@@ -2636,6 +2636,10 @@
   color: var(--property-muted);
   font-weight: 600;
 }
+/* The muted colour is for the icon: as text on this green it is 4.3:1. */
+.property-gallery-empty > p {
+  color: var(--property-ink);
+}
 
 /* Full-screen photo viewer */
 .property-photo-viewer {

@@ -5,7 +5,8 @@ name: Database backup
 # from Railway, so a problem there does not take the backups with it.
 # backup-freshness.yml raises the alarm when a run never starts at all.
 # Restore: download a file and `gunzip -c file.sql.gz | psql "$TARGET_URL"`
-# with PostgreSQL 18 tools (tested on 9 Nov 2026: 44 tables, 21,131 rows).
+# with PostgreSQL 18 tools (tested on 9 Nov 2026: 44 tables, 21,131 rows). A
+# `.gpg` file is decrypted with the private key first (runbooks/restore.md).
 
 on:
   schedule:
@@ -65,13 +66,29 @@ jobs:
           test "$SIZE" -ge "$MIN_BYTES"
           gunzip -c "$FILE" | tail -n 20 | grep -q 'PostgreSQL database dump complete'
 
+      # With a public key set, a stolen storage key reads nothing
+      # (runbooks/before-launch.md). The private key is never used here.
+      - name: Encrypt, when a public key is set
+        if: vars.BACKUP_PUBLIC_KEY != ''
+        env:
+          PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$PUBLIC_KEY" > "$RUNNER_TEMP/backup-key.asc"
+          gpg --batch --quiet --trust-model always --recipient-file "$RUNNER_TEMP/backup-key.asc" \
+            --output "$FILE.gpg" --encrypt "$FILE"
+          rm "$FILE"
+          echo "FILE=$FILE.gpg" >> "$GITHUB_ENV"
+
       - name: Upload to R2
         run: |
           set -euo pipefail
           aws s3 cp "$FILE" "s3://$BUCKET/$PREFIX/$FILE" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           aws s3 ls "s3://$BUCKET/$PREFIX/$FILE" --endpoint-url "$R2_ENDPOINT"
 
+      # Set the variable once an R2 lifecycle rule does this instead.
       - name: Delete backups older than ${{ env.KEEP_DAYS }} days
+        if: vars.BACKUP_EXPIRY_BY_R2 != 'true'
         run: |
           set -euo pipefail
           CUTOFF=$(date -u -d "-$KEEP_DAYS days" +%Y-%m-%d)

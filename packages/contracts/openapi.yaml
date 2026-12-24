@@ -15,6 +15,20 @@ tags:
     description: Property listings, their moderation, and the referral award on approval.
 
 paths:
+  /live:
+    get:
+      tags:
+        - Infrastructure
+      operationId: getLiveness
+      summary: Check that the API process is serving; the database is not asked
+      responses:
+        '200':
+          description: The process is serving. It reached the database before it began to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
   /health:
     get:
       tags:
@@ -17665,6 +17679,12 @@ components:
         preferredDate:
           type: string
           format: date
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: >-
+            Sent again with the same key, the saved request is returned and no
+            business is told twice. Refused if the details differ.
       required:
         - serviceId
         - providerCodes

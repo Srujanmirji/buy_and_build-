@@ -14,20 +14,54 @@ minutes (see [before-launch.md](before-launch.md)).
 1. **Stop writes.** In Railway, open the API service → **Deployments** → the
    active deployment's menu → **Remove**. That stops it; the site shows errors
    until step 7. Merge nothing until then, because a merge deploys the API again.
-2. **Note who was erased since the backup.** If the live database still
-   answers, list accounts deleted after the backup was taken. A restore would
-   bring their personal data back:
+2. **Note who was erased.** A restore would bring their personal data back.
+   When an account is deleted, the API writes `erased-accounts/<user id>` to the
+   uploads bucket, which a lost database does not take with it. List them, with
+   the `R2_*` values from the API service's variables:
+
+   ```bash
+   AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+   AWS_DEFAULT_REGION=auto aws s3 ls "s3://$R2_BUCKET/erased-accounts/" \
+     --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
+     | awk '{print $4}' > ids.txt
+   ```
+
+   Use every id: step 6 skips an account the backup already has as erased.
+
+   The list misses any account whose note was not written. Search the API log,
+   from the backup time on, for `account deletion: erased`, and add the `userId`
+   of each line. That line is logged before the note is written, so it is there
+   even when the process was stopped in between; `not recorded for restores`
+   marks a write that failed. Railway keeps logs for a limited time, so copy them
+   early.
+
+   Neither has accounts deleted before the API began writing them. So if the live
+   database still answers, also add these:
+
    ```sql
    SELECT id FROM identity.users
    WHERE phone LIKE '+999%' AND disabled_at > '<backup time, UTC>';
    ```
-   Save the ids somewhere private (not in the repo or an issue).
+
+   Keep the ids somewhere private (not in the repo or an issue).
+
+   With files on a disk instead of R2 (`FILE_STORAGE` not `r2`), the same list
+   is the `erased-accounts` folder under `STORAGE_ROOT`. If files are ever moved
+   from disk to R2, copy that folder too: the copy script skips it.
+
 3. **Make a new Postgres** in the Railway project (PostgreSQL 18, with PostGIS).
-4. **Load the dump** with PostgreSQL 18 tools:
+4. **Load the dump** with PostgreSQL 18 tools.
+
+   A file that ends in `.gpg` is encrypted. Import the private key from the
+   password manager (`gpg --import backup-private.asc`), and after the download
+   run `gpg --output <file>.sql.gz --decrypt <file>.sql.gz.gpg`. Delete the key
+   file and the plain dump when the restore is done.
+
    ```bash
    aws s3 cp "s3://$BUCKET/postgres/<file>.sql.gz" . --endpoint-url "$R2_ENDPOINT"
    gunzip -c <file>.sql.gz | psql "$NEW_DATABASE_URL" -v ON_ERROR_STOP=1
    ```
+
 5. **Check it.** Table count and a few row counts against what you expect
    (`SELECT count(*) FROM identity.users;`, orders, listings), and that the
    newest `created_at` matches the backup time.

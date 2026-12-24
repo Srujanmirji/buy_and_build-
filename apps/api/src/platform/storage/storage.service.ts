@@ -77,6 +77,8 @@ export type StorageFolder = (typeof FOLDERS)[number];
 /** A phone photo is 2-4MB. Beyond this is a mistake or an attempt to fill the disk. */
 const MAX_BYTES = 8 * 1024 * 1024;
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 /**
  * The one shape a key may have: `folder/uuid.ext`.
  *
@@ -251,6 +253,19 @@ export class StorageService {
   async removeNow(key: string): Promise<void> {
     await this.blobs.remove(checked(key));
     if (contentTypeOf(key)?.startsWith('image/')) await this.removeSized(key);
+  }
+
+  /**
+   * Notes that an account was erased, outside the database, so that a restore
+   * can erase it again (docs/engineering/runbooks/restore.md). One object per
+   * account, `erased-accounts/<user id>`: not a file key, so nothing serves it.
+   */
+  async recordErasedAccount(userId: string): Promise<void> {
+    if (!UUID_PATTERN.test(userId)) {
+      throw new BadRequestError('FILE_KEY_INVALID', 'That is not a file reference.');
+    }
+    const at = Buffer.from(new Date().toISOString());
+    await this.blobs.put(`erased-accounts/${userId}`, at, 'text/plain');
   }
 
   /** Stores a smaller WebP copy of the photo under `key`. */

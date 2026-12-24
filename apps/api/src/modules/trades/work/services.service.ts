@@ -235,12 +235,30 @@ export class ServicesService {
   async request(userId: string, input: CreateServiceRequest) {
     assertCleanText({ brief: input.brief, address: input.address });
     return this.repository.transaction(async (store) => {
-      const d = await this.definition(store, input.serviceId);
-      if (d.niche === 'consultation')
-        refuse('Choose an expert consultation and available appointment.');
       // Before any account: lockPeople's lock is shared, so two sends at once
       // would both count nine.
       await store.lockRequestsBy(userId);
+      // A retry whose first answer was lost. Looked up before every check that
+      // could now refuse what was already saved, the daily cap among them.
+      if (input.idempotencyKey) {
+        const sent = await store.existingRequest(userId, input.idempotencyKey);
+        if (sent) {
+          const to = (await store.recipients(sent.id)).map((p) => p.code);
+          if (
+            sent.serviceId !== input.serviceId ||
+            sent.brief !== clean(input.brief) ||
+            sent.address !== input.address ||
+            sent.pincode !== input.pincode ||
+            sent.preferredDate !== (input.preferredDate ?? null) ||
+            to.sort().join() !== [...input.providerCodes].sort().join()
+          )
+            refuse('Your earlier request was already saved. Open My requests to see it.');
+          return { id: sent.id };
+        }
+      }
+      const d = await this.definition(store, input.serviceId);
+      if (d.niche === 'consultation')
+        refuse('Choose an expert consultation and available appointment.');
       const asked = await store.providersByCodes(input.providerCodes);
       await this.lockPeople(store, userId, asked.map((p) => p.postedByUserId));
       if ((await store.countRequestsSince(userId, new Date(Date.now() - DAY_MS))) >= REQUEST_DAILY_CAP)
@@ -262,6 +280,7 @@ export class ServicesService {
           address: input.address,
           pincode: input.pincode,
           preferredDate: input.preferredDate,
+          idempotencyKey: input.idempotencyKey,
         },
         people.map((p) => p.id),
       );

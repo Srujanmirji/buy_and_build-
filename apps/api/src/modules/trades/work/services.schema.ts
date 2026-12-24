@@ -89,9 +89,12 @@ export const serviceRequests = tradesSchema.table(
     preferredDate: text('preferred_date'),
     status: text('status').notNull().default('open'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    // Null from an app too old to send one; nulls never collide in the index.
+    idempotencyKey: uuid('idempotency_key'),
   },
   (t) => [
     index('service_request_customer').on(t.customerId),
+    uniqueIndex('service_request_idempotency').on(t.customerId, t.idempotencyKey),
     check('service_request_status_check', sql`${t.status} in ('open','accepted','withdrawn')`),
   ],
 );

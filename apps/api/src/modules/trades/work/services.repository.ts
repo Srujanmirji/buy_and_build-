@@ -291,6 +291,14 @@ export class ServicesRepository {
       .where(and(eq(requests.customerId, userId), gte(requests.createdAt, since)));
     return Number(row?.sent ?? 0);
   }
+  async existingRequest(userId: string, key: string) {
+    return (
+      await this.db
+        .select()
+        .from(requests)
+        .where(and(eq(requests.customerId, userId), eq(requests.idempotencyKey, key)))
+    )[0];
+  }
   async insertRequest(input: typeof requests.$inferInsert, providerIds: string[]) {
     const row = (await this.db.insert(requests).values(input).returning({ id: requests.id }))[0]!;
     await this.db

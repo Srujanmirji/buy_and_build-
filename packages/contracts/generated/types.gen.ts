@@ -5282,6 +5282,10 @@ export type CreateServiceRequest = {
     pincode: string;
     address: string;
     preferredDate?: string;
+    /**
+     * Sent again with the same key, the saved request is returned and no business is told twice. Refused if the details differ.
+     */
+    idempotencyKey?: string;
 };
 
 export type CreateServiceQuote = {
@@ -5465,6 +5469,22 @@ export type ServiceProviderReviewItem = {
 export type ServiceOfferingActive = {
     isActive: boolean;
 };
+
+export type GetLivenessData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/live';
+};
+
+export type GetLivenessResponses = {
+    /**
+     * The process is serving. It reached the database before it began to.
+     */
+    200: HealthResponse;
+};
+
+export type GetLivenessResponse = GetLivenessResponses[keyof GetLivenessResponses];
 
 export type GetHealthData = {
     body?: never;

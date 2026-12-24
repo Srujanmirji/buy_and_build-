@@ -64,6 +64,29 @@ after the first rejection.
 
 ---
 
+## Building for the store
+
+From a clean copy on a Mac with Xcode, after the same install and the same
+`EXPO_PUBLIC_*` exports as [Android](../android/README.md#building):
+
+```bash
+cd apps/mobile
+npx expo prebuild -p ios --clean
+open ios/BuyNBuild.xcworkspace
+```
+
+In Xcode, choose the company's team under **Signing & Capabilities**, the device
+**Any iOS Device**, then **Product → Archive → Distribute App → App Store
+Connect**. Xcode makes and keeps the certificate and profile for that team.
+Raise `ios.buildNumber` in `../app.json` for every upload. Restore
+`apps/mobile/package.json` and any deleted README afterwards. Membership
+purchases also need `EXPO_PUBLIC_IAP_PRODUCT_VIEWER` and
+`EXPO_PUBLIC_IAP_PRODUCT_OWNER`, the product ids from App Store Connect.
+
+This store upload **has not been done yet** from these notes.
+
+---
+
 ## When Android is live
 
 1. Enrol in the Apple Developer Program as the organisation

@@ -47,6 +47,18 @@ jobs:
           aws s3 cp "s3://$BUCKET/postgres/$FILE" "$RUNNER_TEMP/$FILE" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           echo "FILE=$RUNNER_TEMP/$FILE" >> "$GITHUB_ENV"
 
+      - name: Decrypt, when the backup is encrypted
+        if: endsWith(env.FILE, '.gpg')
+        env:
+          PRIVATE_KEY: ${{ secrets.BACKUP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$PRIVATE_KEY" | gpg --batch --quiet --import
+          gpg --batch --quiet --output "${FILE%.gpg}" --decrypt "$FILE"
+          echo "FILE=${FILE%.gpg}" >> "$GITHUB_ENV"
+
       - name: Start a throwaway PostgreSQL 18 with no network
         run: |
           set -euo pipefail
@@ -67,4 +79,4 @@ jobs:
 
       - name: Throw it all away
         if: always()
-        run: docker rm -f drill; rm -f "$RUNNER_TEMP"/railway-*.sql.gz
+        run: docker rm -f drill; rm -f "$RUNNER_TEMP"/railway-*.sql.gz*

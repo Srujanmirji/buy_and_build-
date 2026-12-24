@@ -59,17 +59,31 @@ checks new rows only, and run `ALTER TABLE ... VALIDATE CONSTRAINT ...` in a
 migration of a **later** release (in the same release it is the same
 transaction, and the first lock is still held).
 
-## Destructive migrations need a backup first
+## Unsafe migrations need two notes
 
 CI (`scripts/check-destructive-migrations.sh`) fails a pull request that adds a
-migration with `DROP TABLE/COLUMN/SCHEMA/TYPE`, `RENAME`, a column type change,
-`SET NOT NULL`, `TRUNCATE` or `DELETE FROM`, unless the file has a line:
+migration with any of these, unless the file has both of the lines below:
+
+- `DROP TABLE/COLUMN/SCHEMA/TYPE/CONSTRAINT/INDEX/DEFAULT/TRIGGER`, `RENAME`, a
+  column type change, `UPDATE`, `TRUNCATE` or `DELETE FROM`;
+- a new rule that the running version's writes may break: `SET NOT NULL`,
+  `ADD COLUMN ... NOT NULL` without a default, `ADD CONSTRAINT` with `CHECK`,
+  `UNIQUE`, `EXCLUDE` or `PRIMARY KEY`, or `CREATE UNIQUE INDEX`. A rule on a
+  table made in the same file is fine: nothing running writes to it.
 
 ```sql
 -- destructive-ok: <link to the backup run taken for this change>
+-- rollback-ok: <what the previous version does with the new rows>
 ```
 
-Before merging such a change:
+A migration that only adds rules, and deletes and rewrites nothing, says that in
+`destructive-ok` in place of a link.
+
+The second line matters because a rollback keeps the new schema and the new
+rows ([runbooks/rollback.md](runbooks/rollback.md)). A change can break nothing
+and still mean something else to the old code, as `0112` did.
+
+Before merging a change that deletes or rewrites:
 
 1. Run the **Database backup** workflow by hand (Actions → Database backup → Run
    workflow) and wait for it to pass.
@@ -78,3 +92,29 @@ Before merging such a change:
 
 If it goes wrong, restore from that backup with
 [runbooks/restore.md](runbooks/restore.md).
+
+## Tested against the previous release
+
+A pull request that adds a migration also runs the CI job **Migrations against
+the previous release**:
+
+1. It builds a database from the base branch's migrations, adds the rows of that
+   branch's `apps/api/scripts/e2e-database.mjs`, then applies the new
+   migrations (`scripts/check-migrations-on-data.mjs`). It fails if a migration
+   fails on those rows, or if the number of rows in an existing table changes.
+   A migration that means to change it carries `-- rows-ok: <reason>`. It also
+   fails if a migration was passed over: Drizzle applies one only when it is
+   newer than the last one applied, so a migration generated before another
+   landed on the base branch never runs on a database that has the other.
+   Generate it again on the latest base branch.
+2. It runs the base branch's API tests with the new migrations, which is the
+   old code on the new schema (`scripts/check-previous-tests.mjs`). An old test
+   that a new migration breaks on purpose (say it wrote a value that no released
+   code writes) is named in that migration with
+   `-- previous-test-breaks: <the test's full name>`. It still runs: the job
+   passes only when the tests that fail are exactly the ones named. Check the old
+   **code** first: the note is for the test being wrong, not the schema.
+
+The seeded rows are few. Before a migration that rewrites existing rows, also
+run it on a copy of the newest backup, in a scratch database that only your
+machine can reach, and delete that copy afterwards.

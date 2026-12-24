@@ -1,6 +1,8 @@
 name: Post-deploy smoke
 
-# Railway reports each deploy to GitHub as a deployment. When one succeeds,
+# Railway reports each deploy to GitHub as a deployment. When one fails, open an
+# issue: the old version keeps serving, so nothing else says so, and the other
+# service may already be on the new code. When one succeeds,
 # check from outside that the public URLs answer: /health now also proves the
 # API reaches Postgres. Set the SMOKE_API_URL and SMOKE_WEB_URL repository
 # variables (Settings → Variables) to the production origins.
@@ -13,6 +15,35 @@ permissions:
   issues: write # to open an issue when production fails the smoke test
 
 jobs:
+  deploy-failed:
+    # Railway also reports a deploy it skipped because CI failed, and CI has
+    # already said that.
+    if: >-
+      github.event_name == 'deployment_status' &&
+      (github.event.deployment_status.state == 'failure' || github.event.deployment_status.state == 'error') &&
+      !contains(github.event.deployment_status.description, 'CI check suite failed')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open an issue
+        # Event fields reach the shell only as variables, never as script text.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Production deploy failed
+          ENVIRONMENT: ${{ github.event.deployment.environment }}
+          SHA: ${{ github.event.deployment.sha }}
+          LOG_URL: ${{ github.event.deployment_status.log_url }}
+        run: |
+          set -euo pipefail
+          BODY="A deploy to $ENVIRONMENT failed for commit $SHA on $(date -u +%Y-%m-%dT%H:%MZ). Log: ${LOG_URL:-see the Railway dashboard}. The old version is still serving. If the website deployed and the API did not, the site may be ahead of its server: redeploy or roll back (docs/engineering/runbooks/rollback.md)."
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
+          if [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi
+
   smoke:
     if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
     runs-on: ubuntu-latest

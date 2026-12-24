@@ -13,7 +13,7 @@ app/
 ├── ARCHITECTURE.md
 ├── TASKS-app.md
 ├── app.json                  # Expo config: name, icons, permissions, versions
-├── eas.json                  # build profiles: development, preview, production
+                              # no eas.json yet: builds are in android/ and ios/ README.md
 ├── package.json
 │
 ├── src/

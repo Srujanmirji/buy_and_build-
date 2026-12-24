@@ -50,7 +50,7 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `MATERIALS_ORDERING`                                                | **no**         | to sell materials   | no     | `true` lets everyone place and pay for orders. Otherwise only admins can, for testing before launch.                                         |
 | `WEB_CONCURRENCY`                                                   | yes            | no                  | no     | API processes per replica. The database pool is shared out between them.                                                                     |
 | `DB_POOL_MAX`                                                       | no             | no                  | no     | Overrides the pool size per process. Default: 20, shared across `WEB_CONCURRENCY`.                                                           |
-| `LOG_LEVEL`                                                         | no             | no                  | no     | pino level. Default `info`.                                                                                                                  |
+| `LOG_LEVEL`                                                         | no             | no                  | no     | pino level. Default `info`; keep it there in production (runbooks/restore.md).                                                               |
 | `PORT`                                                              | set by Railway | yes                 | no     | Railway sets it.                                                                                                                             |
 | `RAILPACK_BUILD_CMD`, `RAILPACK_START_CMD`, `RAILPACK_NODE_VERSION` | yes            | no                  | no     | Left over from before `railway.ts` set the build and start. Compare them with `railway.ts`, then remove them.                                |
 | `LOAD_TEST_KEY`                                                     | no             | never in normal use | yes    | Lifts rate limits for a load test. Set only for the test, at least 32 characters, then delete it.                                            |
@@ -98,6 +98,9 @@ To check the live result, request `https://www.buynbuild.in/v1/services/catalogu
 | `BACKUP_DATABASE_URL`                                                                                | secret    | `db-backup.yml`: Postgres through its public proxy |
 | `BACKUP_R2_ACCOUNT_ID`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` | secrets   | `db-backup.yml`, `backup-freshness.yml`, `restore-drill.yml` |
 | `BACKUP_R2_READ_ACCESS_KEY_ID`, `BACKUP_R2_READ_SECRET_ACCESS_KEY` (optional)                        | secrets   | A read-only key for the freshness check and drill  |
+| `BACKUP_PUBLIC_KEY` (optional)                                                                       | variable  | `db-backup.yml`: encrypts each dump |
+| `BACKUP_PRIVATE_KEY` (with the public key)                                                           | secret    | `restore-drill.yml`: decrypts the newest dump |
+| `BACKUP_EXPIRY_BY_R2` (optional)                                                                     | variable  | `true` once an R2 lifecycle rule deletes old backups |
 | `SMOKE_API_URL`, `SMOKE_WEB_URL`                                                                     | variables | `smoke.yml`, after each deploy                     |
 
 ## Where the values live
