@@ -11,9 +11,11 @@ import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
+import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { displayMaxScale, heroFades, pageEdge, radius, textStyles } from '@/lib/theme';
 import { ownListingName, ownListingPrice } from '../myListings';
+import { useMyListings } from '../useListings';
 
 /** From the design's 412 wide frame: the photo is 640 high and the words start 152 above its bottom edge. */
 const PHOTO_RATIO = 640 / 412;
@@ -47,6 +49,11 @@ export function PostDone({ headingRef, listing, health, isVideoFailed, videoRefu
   const { width } = useWindowDimensions();
   const isWaiting = listing.status === 'pending_review';
   const actions = nextActions(health, listing);
+  // The answer to posting has no cover photo; the owner's list, refreshed by the post, does.
+  const { user } = useSession();
+  const mine = useMyListings(user?.id ?? null);
+  const cover = listing.coverImageUrl ?? mine.data?.find((each) => each.id === listing.id)?.coverImageUrl ?? null;
+  const isPhotoPending = cover === null && mine.isFetching;
   const photoHeight = Math.round(width * PHOTO_RATIO);
 
   return (
@@ -57,7 +64,7 @@ export function PostDone({ headingRef, listing, health, isVideoFailed, videoRefu
     >
       <Stack.Screen options={{ headerShown: false }} />
       <View style={[styles.photo, { height: photoHeight }]}>
-        <Photo source={imageUri(listing.coverImageUrl, API_BASE_URL)} iconSize={40} />
+        {isPhotoPending ? null : <Photo source={imageUri(cover, API_BASE_URL)} iconSize={40} />}
         <View style={styles.fade} />
       </View>
       <View style={[styles.top, { minHeight: photoHeight - TEXT_RISE, paddingTop: insets.top + 8 }]}>
