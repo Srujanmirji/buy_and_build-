@@ -33,7 +33,7 @@ const HOME_TILES: readonly TypeTile[] = [
   },
   {
     label: 'Villas and houses',
-    patch: { propertyTypes: ['villa'] },
+    patch: { propertyTypes: ['villa', 'independent_house'] },
     photo: require('../../../assets/home/type-villas.jpg'),
     width: 192,
   },

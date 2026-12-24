@@ -35,6 +35,13 @@ test('a shop or a plot never opens Home over a home, but does when there is noth
   assert.equal(newestHomes([land, shop]).featured, shop);
 });
 
+test('a home for sale opens Home before a newer one to rent, because Buy is chosen above it', () => {
+  const rental = home({ listingCode: 'P', purpose: 'rent', publishedAt: '2026-12-23T00:00:00Z', coverImageUrl: 'p.jpg' });
+  const sale = home({ listingCode: 'Q', publishedAt: '2026-12-20T00:00:00Z', coverImageUrl: 'q.jpg' });
+  assert.deepEqual(newestHomes([rental, sale]), { featured: sale, others: [rental] });
+  assert.equal(newestHomes([rental]).featured, rental);
+});
+
 test('without photos the newest home opens it, and without homes nothing does', () => {
   const only = home({});
   assert.deepEqual(newestHomes([only]), { featured: only, others: [] });

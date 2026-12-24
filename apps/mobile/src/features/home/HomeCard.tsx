@@ -24,9 +24,9 @@ export function HomeCard({ listing }: { listing: PublicListing }) {
         onPress={() => router.push(`/properties/${listing.listingCode}`)}
         accessibilityRole="button"
         accessibilityLabel={[price, home, place, photo ? null : 'No photo yet'].filter(Boolean).join(', ')}
-        style={({ pressed }) => [styles.press, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.press, { backgroundColor: c.raised }, pressed && styles.pressed]}
       >
-        <Photo source={photo} emptyLabel="No photo yet" />
+        <Photo source={photo} emptyLabel="No photo yet" emptyTop={34} emptyColor={c.propertiesPale} iconSize={28} />
         <View style={[styles.plate, { backgroundColor: c.overPhoto }]}>
           <Text style={[textStyles.titleSmall, { color: c.ink }]}>{price}</Text>
           <Text style={[textStyles.bodySmall, { color: c.ink }]}>{home}</Text>

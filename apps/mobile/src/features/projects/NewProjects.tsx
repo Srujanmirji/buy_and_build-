@@ -1,6 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { Button } from '@/features/ui/Button';
+import { ScreenState } from '@/features/ui/ScreenState';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { PROJECT_CARD_HEIGHT, PROJECT_CARD_WIDTH, ProjectCardView } from './ProjectCardView';
@@ -13,13 +15,15 @@ const BLUE_DEPTH = 280;
  * The newest building projects in a city ('' for all), in place of the featured
  * home while Home's Projects chip is on. The app has no project search yet.
  */
-export function NewProjects({ cityName }: { cityName: string }) {
+export function NewProjects({ cityName, onPickCity }: { cityName: string; onPickCity: () => void }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const projects = useProjects(cityName, true);
   const where = cityName || 'your area';
   const items = projects.data?.items ?? [];
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+  const isEmpty = !projects.isPending && projects.data !== undefined && items.length === 0;
+  const hasFailed = projects.isError && projects.data === undefined;
 
   const content = () => {
     if (projects.isPending) {
@@ -41,8 +45,16 @@ export function NewProjects({ cityName }: { cityName: string }) {
         </View>
       );
     }
-    if (items.length === 0) {
-      return <Text style={[textStyles.body, sides, { color: c.ink }]}>{`No new projects in ${where} yet.`}</Text>;
+    if (isEmpty) {
+      return (
+        <ScreenState
+          kind="empty"
+          isOnColour
+          title="No new projects yet"
+          message={`New projects in ${where} show here as soon as they are listed.`}
+          action={{ label: 'Choose another city', onPress: onPickCity }}
+        />
+      );
     }
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, sides]}>
@@ -54,11 +66,17 @@ export function NewProjects({ cityName }: { cityName: string }) {
   };
 
   return (
-    <View style={styles.section}>
-      <View style={[styles.blue, { backgroundColor: c.properties }]} />
+    <View style={[styles.section, hasFailed && styles.afterCard]}>
+      {/* The empty house is taller than the drawn blue, so the blue goes to its foot. */}
+      <View style={[styles.blue, isEmpty && styles.whole, { backgroundColor: c.properties }]} />
       <Text accessibilityRole="header" style={[textStyles.titleSmall, styles.title, sides, { color: c.ink }]}>
         {`New projects in ${where}`}
       </Text>
+      {projects.isError && projects.data !== undefined ? (
+        <View style={[styles.stale, sides]}>
+          <RefreshError message={projects.error.message} onRetry={() => void projects.refetch()} />
+        </View>
+      ) : null}
       {content()}
     </View>
   );
@@ -68,6 +86,10 @@ const styles = StyleSheet.create({
   // A hair up, or a seam shows under the blue block above.
   section: { marginTop: -1, overflow: 'hidden' },
   blue: { position: 'absolute', top: 0, left: 0, right: 0, height: BLUE_DEPTH },
+  whole: { height: undefined, bottom: 0 },
+  // Blue under the white card, so its foot does not sit on the blue's edge.
+  afterCard: { paddingBottom: 28 },
+  stale: { paddingBottom: 14 },
   title: { paddingTop: 26, paddingBottom: 14, marginBottom: 0 },
   row: { flexDirection: 'row', gap: 12 },
   skeleton: { width: PROJECT_CARD_WIDTH, height: PROJECT_CARD_HEIGHT, borderRadius: radius.card, borderCurve: 'continuous' },

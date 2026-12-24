@@ -6,6 +6,7 @@ import { SectionTiles } from '@/features/home/SectionTiles';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { minTouch, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -17,53 +18,58 @@ export default function NotFound() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { isScrolled, scrolling } = useScrolled();
   const k = width / DRAWN.width;
   const top = insets.top + 4;
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Stack.Screen options={{ headerShown: false }} />
-      <View
-        style={{
-          height: Math.max(DRAWN.header * k, top + minTouch + DRAWN.street * k),
-          paddingTop: top,
-          backgroundColor: c.propertiesPale,
-        }}
+    <View style={styles.screen}>
+      <ScrollView
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        keyboardShouldPersistTaps="handled"
+        {...scrolling}
       >
-        <View style={[styles.back, sides]}>
-          <RoundIconButton
-            icon="chevronLeft"
-            label="Back"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          />
-        </View>
-        <Street width={width} height={DRAWN.street * k} />
+        <Stack.Screen options={{ headerShown: false }} />
         <View
-          style={[
-            styles.glass,
-            { left: 166 * k, bottom: 74 * k, width: 80 * k, height: 80 * k, borderRadius: 26 * k, backgroundColor: c.page },
-          ]}
+          style={{
+            height: Math.max(DRAWN.header * k, top + minTouch + DRAWN.street * k),
+            paddingTop: top,
+            backgroundColor: c.propertiesPale,
+          }}
         >
-          <Icon name="search" size={42 * k} color={c.ink} />
+          <View style={[styles.back, sides]}>
+            <RoundIconButton
+              icon="chevronLeft"
+              label="Back"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            />
+          </View>
+          <Street width={width} height={DRAWN.street * k} />
+          <View
+            style={[
+              styles.glass,
+              { left: 166 * k, bottom: 74 * k, width: 80 * k, height: 80 * k, borderRadius: 26 * k, backgroundColor: c.page },
+            ]}
+          >
+            <Icon name="search" size={42 * k} color={c.ink} />
+          </View>
         </View>
-      </View>
 
-      <View style={[styles.words, sides]}>
-        <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
-          {'We can’t find\nthat page'}
-        </Text>
-        <Text style={[textStyles.body, styles.message, { color: c.ink }]}>The link may be old, or mistyped.</Text>
-        <Button label="Go to Home" onPress={() => router.replace('/')} />
-      </View>
-      <View style={[styles.tiles, sides]}>
-        <SectionTiles isPale />
-      </View>
-    </ScrollView>
+        <View style={[styles.words, sides]}>
+          <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
+            {'We can’t find\nthat page'}
+          </Text>
+          <Text style={[textStyles.body, styles.message, { color: c.ink }]}>The link may be old, or mistyped.</Text>
+          <Button label="Go to Home" onPress={() => router.replace('/')} />
+        </View>
+        <View style={[styles.tiles, sides]}>
+          <SectionTiles isPale />
+        </View>
+      </ScrollView>
+      <StatusBarCover isShown={isScrolled} tone="properties" />
+    </View>
   );
 }
 
@@ -106,6 +112,7 @@ function House({ x }: { x: number }) {
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   back: { flexDirection: 'row' },
   street: { position: 'absolute', left: 0, bottom: 0 },
   glass: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },

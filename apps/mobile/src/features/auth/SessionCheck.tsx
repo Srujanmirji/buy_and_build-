@@ -61,5 +61,5 @@ function Door() {
 const styles = StyleSheet.create({
   page: { alignSelf: 'stretch', paddingHorizontal: pageEdge, paddingTop: 20, paddingBottom: 24, gap: 20 },
   back: { flexDirection: 'row' },
-  door: { marginTop: 24 },
+  door: { marginTop: 30 },
 });

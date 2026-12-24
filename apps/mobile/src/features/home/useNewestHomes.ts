@@ -12,10 +12,13 @@ export function useNewestHomes(cityName: string, isEnabled: boolean) {
   ];
   const homes = newestHomes(queries.flatMap((query) => query.data?.items ?? []));
   const failed = queries.find((query) => query.isError && query.data === undefined);
+  // One of the two failing still leaves homes to show.
+  const error = homes.featured ? null : (failed?.error ?? null);
   return {
     ...homes,
-    // One of the two failing still leaves homes to show.
-    error: homes.featured ? null : (failed?.error ?? null),
+    error,
+    /** A reload that failed while the page still has something to show: it may be out of date. */
+    refreshError: error ? null : (queries.find((query) => query.isError)?.error ?? null),
     isLoading:
       queries.some((query) => query.isPending) ||
       (!homes.featured && failed !== undefined && queries.some((query) => query.isFetching)),

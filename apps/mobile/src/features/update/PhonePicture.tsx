@@ -8,6 +8,9 @@ import { useColors } from '@/lib/useColors';
 /** Page 2's drawing is 260 by 560; every part scales with it. */
 const s = (drawn: number) => drawn * scale;
 
+/** From the phone's top to the foot of the house in it, where the sheet's top edge goes. */
+export const HOUSE_FOOT = s(535);
+
 /** The phone with the app in it, above "Please update". Decoration only. */
 export function PhonePicture() {
   const c = useColors();

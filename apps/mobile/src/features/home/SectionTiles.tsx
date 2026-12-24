@@ -11,6 +11,9 @@ const BAG_WIDTH = 92 * scale;
 /** The engineer is 128 wide as drawn; the picture is 480 by 595. */
 const ENGINEER_WIDTH = 128 * scale;
 const ENGINEER_HEIGHT = 159 * scale;
+/** How far the pictures stand below the tile's foot, and so how much of the engineer shows. */
+const SUNK = 34;
+const PICTURE_ROOM = ENGINEER_HEIGHT - SUNK;
 
 /** Materials and Services side by side, each in its colour: strong on Home, pale on Not found. */
 export function SectionTiles({ isPale = false }: { isPale?: boolean }) {
@@ -61,12 +64,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 196 * scale,
     padding: 16,
+    // The words keep clear of the picture: large text makes the tile taller.
+    paddingBottom: PICTURE_ROOM,
     borderRadius: radius.card,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
   // The pictures stand below the tile's foot, which cuts them off.
-  bag: { position: 'absolute', right: 12, bottom: -34 },
-  engineer: { position: 'absolute', right: 2, bottom: -34, width: ENGINEER_WIDTH },
+  bag: { position: 'absolute', right: 12, bottom: -SUNK },
+  engineer: { position: 'absolute', right: 2, bottom: -SUNK, width: ENGINEER_WIDTH },
   pressed: { transform: [{ scale: 0.97 }] },
 });

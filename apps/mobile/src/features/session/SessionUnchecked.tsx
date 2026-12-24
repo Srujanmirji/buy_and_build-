@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SessionCheck } from '@/features/auth/SessionCheck';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { useSession } from '@/lib/sessionContext';
 
@@ -7,9 +8,10 @@ import { useSession } from '@/lib/sessionContext';
  * checked: Try again, never Sign in, because nobody has been signed out. Sign
  * out is there too, so an answer that never comes right traps nobody. It
  * goes by itself once the session provider's own retry gets an answer, and
- * asks on arrival rather than waiting for that retry.
+ * asks on arrival rather than waiting for that retry. `isCompact` is for above
+ * the sign-in form, whose number field must stay on the first screen.
  */
-export function SessionUnchecked() {
+export function SessionUnchecked({ isCompact = false }: { isCompact?: boolean }) {
   const { uncheckedReason, recheck, signOut } = useSession();
   const [isChecking, setIsChecking] = useState(false);
 
@@ -25,6 +27,16 @@ export function SessionUnchecked() {
     setIsChecking(false);
   };
 
+  if (!isCompact) {
+    return (
+      <SessionCheck
+        reason={uncheckedReason}
+        isChecking={isChecking}
+        onTryAgain={() => void tryAgain()}
+        onSignOut={() => void signOut()}
+      />
+    );
+  }
   return (
     <ScreenState
       kind="offline"

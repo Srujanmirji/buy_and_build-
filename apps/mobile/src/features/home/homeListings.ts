@@ -14,12 +14,16 @@ const isHome = ({ propertyType }: PublicListing): boolean =>
 
 /**
  * What Home shows, from the newest listings for sale and for rent. "See this
- * home" opens the page on a home: the newest with a photo, else the newest. A
- * shop or a plot opens it only when there is no home. The next newest follow.
+ * home" opens the page on a home: the newest for sale with a photo, because "Buy"
+ * is what is chosen above it, else the newest to rent. A shop or a plot opens it
+ * only when there is no home. The next newest follow.
  */
 export function newestHomes(listings: readonly PublicListing[]): { featured: PublicListing | null; others: PublicListing[] } {
   const newest = [...listings].sort((a, b) => publishedTime(b) - publishedTime(a));
-  const featured = newest.find((listing) => isHome(listing) && listing.coverImageUrl) ?? newest.find(isHome) ?? newest[0] ?? null;
+  const homes = newest.filter(isHome);
+  const forSale = homes.filter((listing) => listing.purpose === 'sale');
+  const withPhoto = ({ coverImageUrl }: PublicListing) => Boolean(coverImageUrl);
+  const featured = forSale.find(withPhoto) ?? homes.find(withPhoto) ?? homes[0] ?? newest[0] ?? null;
   return { featured, others: newest.filter((listing) => listing !== featured).slice(0, NEW_HOMES) };
 }
 

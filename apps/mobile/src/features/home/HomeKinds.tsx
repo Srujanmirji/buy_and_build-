@@ -9,7 +9,7 @@ import { Icon } from '@/features/ui/Icon';
 import { PhotoTile } from '@/features/ui/PhotoTile';
 import { PICTURES } from '@/features/ui/pictures';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** The website's sale bands, in page 2's two-line words. */
@@ -38,7 +38,7 @@ export function HomeKinds({ cityName }: { cityName: string }) {
         <SectionTitle title="What kind of home?" action={{ onPress: () => router.push('/discover') }} />
         <View style={styles.tiles}>
           <View style={styles.wide}>
-            <PhotoTile photo={PICTURES.villa} label="Villas and houses" ratio={TALL} onPress={() => open({ propertyTypes: ['villa'] })} />
+            <PhotoTile photo={PICTURES.villa} label="Villas and houses" ratio={TALL} onPress={() => open({ propertyTypes: ['villa', 'independent_house'] })} />
           </View>
           <View style={styles.narrow}>
             <PhotoTile photo={PICTURES.apartment} label="Apartments" ratio={SHORT} onPress={() => open({ propertyTypes: ['apartment'] })} />
@@ -58,7 +58,9 @@ export function HomeKinds({ cityName }: { cityName: string }) {
       </View>
 
       <View style={[styles.section, sides]}>
-        <SectionTitle title="By budget" />
+        <View style={styles.titleRow}>
+          <SectionTitle title="By budget" />
+        </View>
         <View style={styles.bars}>
           <BudgetBars
             bars={BUDGETS[purpose].map((band) => ({
@@ -74,6 +76,8 @@ export function HomeKinds({ cityName }: { cityName: string }) {
 
 const styles = StyleSheet.create({
   section: { paddingTop: 36 },
+  // As tall as a title with "See all" beside it, as drawn.
+  titleRow: { minHeight: minTouch, justifyContent: 'center' },
   tiles: { marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   wide: { flex: 1.25 },
   narrow: { flex: 1, gap: 12 },

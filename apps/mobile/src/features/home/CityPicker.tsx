@@ -91,7 +91,7 @@ function Message({ words, onRetry }: { words: string; onRetry?: () => void }) {
 /** A city as page 2 draws it: two to a row, a pin above its name, and whether it is the one chosen. */
 function CityTile({ city, isSelected, onPress }: { city: CityOption; isSelected: boolean; onPress: () => void }) {
   const c = useColors();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const detail = cityDetail(city);
   return (
     <Pressable
@@ -120,7 +120,16 @@ function CityTile({ city, isSelected, onPress }: { city: CityOption; isSelected:
         </View>
       </View>
       <View>
-        <Text style={[textStyles.heading, { color: c.ink }]}>{city.name}</Text>
+        {/* One line for one word, so a long name shrinks to fit instead of splitting. */}
+        <Text
+          style={[textStyles.heading, { color: c.ink }]}
+          numberOfLines={city.name.includes(' ') ? 2 : 1}
+          adjustsFontSizeToFit
+          // The floor is a share of the enlarged text, so it falls as the phone's text size grows.
+          minimumFontScale={NAME_MIN_SCALE / Math.max(1, fontScale)}
+        >
+          {city.name}
+        </Text>
         {detail ? <Text style={[textStyles.caption, { color: isSelected ? c.ink : c.muted }]}>{detail}</Text> : null}
       </View>
     </Pressable>
@@ -128,6 +137,8 @@ function CityTile({ city, isSelected, onPress }: { city: CityOption; isSelected:
 }
 
 const TILE_GAP = 12;
+/** "Thiruvananthapuram" on a 360 wide phone needs about 0.64 of the drawn size. */
+const NAME_MIN_SCALE = 0.6;
 
 const styles = StyleSheet.create({
   message: { alignItems: 'flex-start' },

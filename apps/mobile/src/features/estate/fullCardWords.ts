@@ -32,7 +32,7 @@ export function fullCardWords(listing: PublicListing, detail: CardDetail, size: 
   const last = detail === 'posted' ? poster : state;
 
   if (size === 'small') {
-    return { price, title: homeName(listing), place: joined('\n', locality, joined(', ', area, last)) };
+    return { price, title: homeName(listing), place: locality, meta: joined('\n', area, last) };
   }
   if (detail === 'possession') {
     return { price, title: homeName(listing), place: joined(', ', locality, area, state) };

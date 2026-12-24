@@ -33,9 +33,9 @@ export function HomeLoading() {
       <View style={[styles.lifted, sides]}>
         <OverlapCard lift={0}>
           <View style={styles.priceRow}>
-            <View>
-              {block({ width: 104, height: 28 })}
-              {block({ width: 150, height: 14, marginTop: 10 })}
+            <View style={styles.priceWords}>
+              {block({ width: 104 * scale, height: 28 })}
+              {block({ width: 150 * scale, height: 14, marginTop: 10 })}
             </View>
             {block({ width: 126 * scale, height: 48, borderRadius: radius.control })}
           </View>
@@ -60,7 +60,8 @@ export function HomeLoading() {
 }
 
 const styles = StyleSheet.create({
-  block: { borderRadius: radius.checkbox, borderCurve: 'continuous' },
+  block: { maxWidth: '100%', borderRadius: radius.checkbox, borderCurve: 'continuous' },
+  priceWords: { flexShrink: 1 },
   hero: { paddingTop: 22 },
   chips: { marginTop: 18, flexDirection: 'row', gap: 8 },
   chip: { height: 48, borderRadius: radius.control, borderCurve: 'continuous' },

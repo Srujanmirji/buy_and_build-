@@ -10,12 +10,16 @@ import { minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { homeWords } from './homeListings';
 
-/** Page 2's drawn sizes: the picture, the blue under it, and how far the price card climbs back up. */
-const PHOTO_HEIGHT = 224;
+/**
+ * Page 2's drawn sizes: the picture, the blue under it, and how far the price card climbs back up.
+ * A square-edged photo takes some blue above it, or it cuts off the search field's shadow.
+ */
+const PHOTO_ABOVE = 20;
+const PHOTO_HEIGHT = 208;
 const BLUE_UNDER = 46;
 const CARD_LIFT = 52;
 /** The words' least width beside the button, and about what one letter of the large price takes. */
-const WORDS_WIDTH = 170;
+const WORDS_WIDTH = 136;
 const PRICE_LETTER = 17;
 
 /** The featured home's own photo, full width in the blue block where page 2 draws its house. */
@@ -60,7 +64,7 @@ export function FeaturedPrice({ listing }: { listing: PublicListing }) {
 }
 
 const styles = StyleSheet.create({
-  photo: { height: PHOTO_HEIGHT * scale, marginTop: 4, marginBottom: BLUE_UNDER },
+  photo: { height: PHOTO_HEIGHT * scale, marginTop: PHOTO_ABOVE, marginBottom: BLUE_UNDER },
   lifted: { marginTop: -CARD_LIFT },
   // Wraps at large text and on narrow phones: the button drops under the price rather than clip it.
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

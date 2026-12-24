@@ -61,6 +61,6 @@ function HouseOnGround() {
 const styles = StyleSheet.create({
   ground: { flexGrow: 1 },
   // Out to the walls of the panel, which pads its contents by 24, and down to 16 above the button.
-  art: { alignSelf: 'stretch', marginHorizontal: -24, marginBottom: -16 },
+  art: { alignSelf: 'stretch', marginTop: 25, marginHorizontal: -24, marginBottom: -16 },
   line: { height: 3 },
 });

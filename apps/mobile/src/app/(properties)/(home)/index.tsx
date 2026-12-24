@@ -5,6 +5,7 @@ import { AccessibilityInfo, BackHandler, RefreshControl, ScrollView, StyleSheet,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dealSearch } from '@/features/estate/deals';
 import { openSearch } from '@/features/estate/openSearch';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { BlueHero } from '@/features/home/BlueHero';
 import { CityPicker } from '@/features/home/CityPicker';
 import { FeaturedPhoto, FeaturedPrice } from '@/features/home/FeaturedHome';
@@ -18,12 +19,12 @@ import { SellCard } from '@/features/home/SellCard';
 import { useCity } from '@/features/home/useCity';
 import { useNewestHomes } from '@/features/home/useNewestHomes';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
-import { useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { NewProjects } from '@/features/projects/NewProjects';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { minTouch, pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
@@ -101,7 +102,9 @@ export default function Home() {
     <>
       <SellCard />
       <View style={[styles.building, sides]}>
-        <SectionTitle title="Building or repairing?" />
+        <View style={styles.titleRow}>
+          <SectionTitle title="Building or repairing?" />
+        </View>
         <View style={styles.tiles}>
           <SectionTiles />
         </View>
@@ -113,11 +116,19 @@ export default function Home() {
     if (isLoading) return <HomeLoading />;
     if (error) return <HomeProblem error={error} onRetry={retry} bottom={tabSpace} />;
 
-    const { featured, others } = homes;
+    const { featured, others, refreshError } = homes;
+    // Inside the blue, so the house tab still joins the block below it.
+    const stale =
+      !isProjects && refreshError ? (
+        <View style={sides}>
+          <RefreshError message={refreshError.message} onRetry={retry} />
+        </View>
+      ) : null;
     if (!isProjects && !featured) {
       return (
         <>
           <BlueHero {...hero} selected="buy">
+            {stale}
             <ScreenState
               kind="empty"
               isOnColour
@@ -135,9 +146,10 @@ export default function Home() {
     return (
       <>
         <BlueHero {...hero} selected={isProjects ? 'projects' : 'buy'}>
+          {stale}
           {!isProjects && featured ? <FeaturedPhoto listing={featured} /> : null}
         </BlueHero>
-        {isProjects ? <NewProjects cityName={cityName} /> : null}
+        {isProjects ? <NewProjects cityName={cityName} onPickCity={() => setPickingCity(true)} /> : null}
         {!isProjects && featured ? (
           <>
             <FeaturedPrice listing={featured} />
@@ -162,7 +174,7 @@ export default function Home() {
         }}
         onScroll={(event) => setScrolled(event.nativeEvent.contentOffset.y > 8)}
         scrollEventThrottle={32}
-        contentContainerStyle={[styles.page, { paddingBottom: error ? 0 : tabSpace }]}
+        contentContainerStyle={[styles.page, { paddingBottom: error ? 0 : PAGE_END + tabSpace }]}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={
@@ -197,5 +209,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
   building: { paddingTop: 36 },
+  titleRow: { minHeight: minTouch, justifyContent: 'center' },
   tiles: { marginTop: 8 },
 });
