@@ -8,6 +8,7 @@ import { filterLabels } from '@/features/estate/filterLabels';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ListingFullCard } from '@/features/estate/ListingFullCard';
 import { ListingsMessage, LoadFailed } from '@/features/estate/ListingsMessage';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { SearchHeader } from '@/features/estate/SearchHeader';
 import { SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
@@ -103,14 +104,22 @@ export default function Search() {
           <RefreshControl {...refreshColors} refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />
         }
         ListHeaderComponent={
-          <SearchHeader
-            purpose={purpose}
-            filters={filters}
-            status={status}
-            onChange={show}
-            onOpenFilters={() => setFiltering(true)}
-            onOpenSort={() => setSorting(true)}
-          />
+          <>
+            <SearchHeader
+              purpose={purpose}
+              filters={filters}
+              status={status}
+              onChange={show}
+              onOpenFilters={() => setFiltering(true)}
+              onOpenSort={() => setSorting(true)}
+            />
+            {/* With no homes on screen, the message below says it instead. */}
+            {listings.isRefetchError && total ? (
+              <View style={styles.refreshError}>
+                <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
+              </View>
+            ) : null}
+          </>
         }
         ListEmptyComponent={
           <View style={styles.card}>
@@ -192,6 +201,7 @@ function Gap() {
 const styles = StyleSheet.create({
   page: { flexGrow: 1, paddingBottom: 40 },
   card: { paddingHorizontal: pageEdge },
+  refreshError: { paddingHorizontal: pageEdge, paddingBottom: 16 },
   gap: { height: 44 },
   footer: { gap: 8, marginTop: 44, paddingHorizontal: pageEdge },
   footerError: { textAlign: 'center' },
