@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface ScreenHeaderProps {
@@ -13,6 +13,8 @@ export interface ScreenHeaderProps {
   onLeading?: () => void;
   /** Right side: a plain `RoundIconButton`, a `TextLink`, or a word. */
   right?: ReactNode;
+  /** True when the last thing in `right` is a plain `RoundIconButton`: lines its icon up with the margin. */
+  isRightIcon?: boolean;
   /** Between the button row and the title: `StepProgress`. */
   below?: ReactNode;
   title?: string;
@@ -35,6 +37,7 @@ export function ScreenHeader({
   leading,
   onLeading = goBack,
   right,
+  isRightIcon = false,
   below,
   title,
   subtitle,
@@ -67,7 +70,7 @@ export function ScreenHeader({
               />
             </View>
           ) : null}
-          <View style={styles.right}>{right}</View>
+          <View style={[styles.right, isRightIcon && styles.rightIcon]}>{right}</View>
         </View>
       ) : null}
       {below ? <View style={styles.below}>{below}</View> : null}
@@ -75,7 +78,7 @@ export function ScreenHeader({
         <Text
           style={[textStyles[titleSize], { color: c.ink }, below ? styles.afterBelow : hasRow && styles.afterRow]}
           accessibilityRole="header"
-          maxFontSizeMultiplier={titleSize === 'display' ? 2 : undefined}
+          maxFontSizeMultiplier={titleSize === 'display' ? displayMaxScale : undefined}
         >
           {title}
         </Text>
@@ -90,6 +93,7 @@ const styles = StyleSheet.create({
   // Pulled out so the arrow, not the space around it, lines up with the title.
   leading: { marginLeft: -12 },
   right: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
+  rightIcon: { marginRight: -12 },
   below: { marginTop: 8 },
   afterRow: { marginTop: 12 },
   afterBelow: { marginTop: 32 },

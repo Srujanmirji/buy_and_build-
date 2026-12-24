@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/features/ui/Icon';
 import { Photo, type PhotoSource } from '@/features/ui/Photo';
-import { heroFades, pageEdge, textStyles } from '@/lib/theme';
+import { displayMaxScale, heroFades, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface PhotoHeroProps {
   photo: PhotoSource;
+  /** Product cut-outs: the photo sits on the light plate (Product, Enquire). */
+  isOnPlate?: boolean;
   /** Height over width, from the design's 412 wide frame: homes 620/412, property 640/412, product 700/412. */
   ratio?: number;
   /** Price, name or message, in the largest type. Two lines at most stay over the fade. */
@@ -24,6 +26,8 @@ export interface PhotoHeroProps {
   top?: ReactNode;
   /** Under the text: the main button, a note, the search pill. */
   children?: ReactNode;
+  /** Space above `children`: 20 on the section homes, 24 on every other hero. */
+  actionsGap?: number;
   /** Makes the photo itself a button, such as opening the gallery. Needs `photoLabel`. */
   onPressPhoto?: () => void;
   /** Said for that button: "Open photo gallery, 8 photos". */
@@ -42,10 +46,12 @@ export interface PhotoHeroProps {
  * to the page, so large text never climbs out of the fade.
  *
  * Put it first in a ScrollView with `contentInsetAdjustmentBehavior="automatic"`
- * and no top or side padding of its own.
+ * and no top or side padding of its own. For an iPhone with side insets, add the
+ * screen to `FULL_BLEED` in `sideSafeScreenLayout`, or the photo stops short of the edges.
  */
 export function PhotoHero({
   photo,
+  isOnPlate = false,
   ratio = 620 / 412,
   title,
   titleUnit,
@@ -54,6 +60,7 @@ export function PhotoHero({
   textRise = 144,
   top,
   children,
+  actionsGap = 20,
   onPressPhoto,
   photoLabel,
   noPhotoLabel = 'No photos added yet',
@@ -70,7 +77,7 @@ export function PhotoHero({
     // iPhone insets the scroll view below the status bar, so only there is the photo pulled back up.
     <View style={{ marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0 }}>
       <View style={[styles.photo, { height: photoHeight }]}>
-        <Photo source={photo} fallbackIcon={fallbackIcon} iconSize={40} onFail={() => setFailed(photo)} />
+        <Photo source={photo} isOnPlate={isOnPlate} fallbackIcon={fallbackIcon} iconSize={40} onFail={() => setFailed(photo)} />
         {onPressPhoto ? (
           <Pressable
             onPress={onPressPhoto}
@@ -90,15 +97,15 @@ export function PhotoHero({
 
       <View style={[styles.over, sides]}>
         <View style={styles.titleRow} accessible accessibilityRole="header">
-          {/* Capped at twice its size: 48 is already large, and past that a price breaks mid-number. */}
-          <Text style={[textStyles.display, styles.shrink, { color: c.ink }]} maxFontSizeMultiplier={2}>
+          {/* Capped: 48 is already large, and past this "₹1,25,000" breaks mid-number on a 360 wide phone. */}
+          <Text style={[textStyles.display, styles.shrink, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
             {title}
           </Text>
           {titleUnit ? <Text style={[textStyles.heading, { color: c.inkSoft }]}>{titleUnit}</Text> : null}
         </View>
         {line ? <Text style={[textStyles.heading, styles.line, { color: c.ink }]}>{line}</Text> : null}
         {detail ? <Text style={[textStyles.body, styles.detail, { color: c.inkSoft }]}>{detail}</Text> : null}
-        {children ? <View style={styles.actions}>{children}</View> : null}
+        {children ? <View style={[styles.actions, { marginTop: actionsGap }]}>{children}</View> : null}
       </View>
     </View>
   );
@@ -116,5 +123,5 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   line: { marginTop: 6 },
   detail: { marginTop: 2 },
-  actions: { marginTop: 24, gap: 12 },
+  actions: { gap: 12 },
 });
