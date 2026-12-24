@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { router, type Href } from 'expo-router';
+import { router, useSegments, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
@@ -26,6 +26,7 @@ import {
   enableStep,
   shouldOffer,
   shouldRegister,
+  tapMethod,
   within,
   type Permission,
   type PushPrefs,
@@ -140,21 +141,22 @@ export function PushProvider({ children }: { children: ReactNode }) {
 
   // Taps, both while running and the one that launched the app; the hook
   // reports each, and the router opens each once.
+  const segments = useSegments();
   const [routeTap] = useState(() =>
-    createTapRouter((tapped) => {
+    createTapRouter((tapped, from) => {
       const destination = reachable(tapped, MATERIALS_ORDERING);
-      if ('app' in destination) router.push(destination.app as Href, { withAnchor: true });
+      if ('app' in destination) router[tapMethod(from, destination.app)](destination.app as Href, { withAnchor: true });
       else openSitePage(destination.site);
     }),
   );
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
     if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-    routeTap({
-      id: response.notification.request.identifier,
-      data: response.notification.request.content.data,
-    });
-  }, [response, routeTap]);
+    routeTap(
+      { id: response.notification.request.identifier, data: response.notification.request.content.data },
+      segments,
+    );
+  }, [response, routeTap, segments]);
 
   const offerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offer = useCallback(() => {

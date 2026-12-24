@@ -79,16 +79,31 @@ export function createPushPrefs(backend: SecureBackend) {
   };
 }
 
+/** Root screens that lie over the tabs, by first segment. In a tab that segment is a group: '(services)'. */
+const OVER_THE_TABS: ReadonlySet<string> = new Set(['properties', 'material', 'shop', 'services', 'premium', 'photos']);
+/** The push destinations inside the Properties tabs. The others are screens of the root stack. */
+const IN_PROPERTIES_TABS = /^\/(notifications|saved|sell(\/(listings|leads))?|\(properties\)\/.+)$/;
+
+/**
+ * How a tapped push opens its screen. From a page over the tabs, `push` to a
+ * tab would put a second set of tabs on top, so that closes the page instead.
+ * An open form or checkout is never closed.
+ */
+export function tapMethod(segments: readonly string[], path: string): 'push' | 'dismissTo' {
+  return OVER_THE_TABS.has(segments[0] ?? '') && IN_PROPERTIES_TABS.test(path) ? 'dismissTo' : 'push';
+}
+
 /**
  * Routes each tapped push once. The last response is still there after a
  * re-render, and a launch tap must not open its screen again every time.
+ * `segments`: the route the person is on.
  */
-export function createTapRouter(go: (destination: Destination) => void) {
+export function createTapRouter(go: (destination: Destination, segments: readonly string[]) => void) {
   const routed = new Set<string>();
-  return (response: { id: string; data: unknown }) => {
+  return (response: { id: string; data: unknown }, segments: readonly string[] = []) => {
     if (routed.has(response.id)) return;
     routed.add(response.id);
-    go(pushDestination(response.data));
+    go(pushDestination(response.data), segments);
   };
 }
 
