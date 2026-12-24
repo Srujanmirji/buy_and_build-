@@ -10,6 +10,8 @@ export interface SegmentedProps<T extends string> {
   onSelect: (id: T) => void;
   /** What the group chooses, read before the options: "Deal type". */
   accessibilityLabel: string;
+  /** Over a photo: a dark see-through track. iPhone's system control ignores it. */
+  isOnPhoto?: boolean;
 }
 
 /**
@@ -17,14 +19,14 @@ export interface SegmentedProps<T extends string> {
  * section switch). Drawn in React Native until Expo UI brings the system
  * control (IOS.md 3.0). The chosen one is raised, heavier and announced.
  */
-export function Segmented<T extends string>({ options, selected, onSelect, accessibilityLabel }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ options, selected, onSelect, accessibilityLabel, isOnPhoto = false }: SegmentedProps<T>) {
   const c = useColors();
 
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.track, { backgroundColor: c.surface }]}
+      style={[styles.track, { backgroundColor: isOnPhoto ? c.overPhoto : c.surface }]}
     >
       {options.map((option) => {
         const isSelected = option.id === selected;
