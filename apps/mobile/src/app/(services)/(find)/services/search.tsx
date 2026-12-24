@@ -48,6 +48,15 @@ export default function ServiceSearch() {
   };
   const { data, error, refetch, isRefetching, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
     useProviders({ trade, city: area.city, q }, area.isReady);
+  const clearSearch = () => {
+    // Words not searched for yet leave `q` as it was, so clearing the route alone would keep them.
+    setWords('');
+    router.setParams({ trade: '', q: '' });
+  };
+  const openArea = () => {
+    search(words.trim());
+    setPickingArea(true);
+  };
   const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
   const isFiltered = trade !== null || q !== '';
 
@@ -61,7 +70,7 @@ export default function ServiceSearch() {
         </View>
       );
     }
-    const clear = { label: 'Clear search', onPress: () => router.setParams({ trade: '', q: '' }) };
+    const clear = { label: 'Clear search', onPress: clearSearch };
     const everywhere = { label: 'Show all areas', onPress: () => router.setParams({ all: area.pincode ?? '', q: words.trim() }) };
     const what = trade === null ? 'businesses' : tradePlural(trade).toLowerCase();
     return (
@@ -150,7 +159,7 @@ export default function ServiceSearch() {
               ) : null}
               <View style={styles.area}>
                 <Text style={[textStyles.caption, { color: c.muted }]}>{areaNote({ ...area, isListed: true })}</Text>
-                <TextLink label={area.pincode === null ? 'Add your pincode' : 'Change your area'} onPress={() => setPickingArea(true)} />
+                <TextLink label={area.pincode === null ? 'Add your pincode' : 'Change your area'} onPress={openArea} />
               </View>
             </View>
           ) : null
