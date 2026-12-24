@@ -29,10 +29,10 @@ export function useSearchArea(pincode: string | null, isAll: boolean) {
 }
 
 /** The directory a page at a time, once its area is known; `data` is every loaded page as one list. */
-export function useProviders({ trade, city }: ProviderFilter, isReady: boolean) {
+export function useProviders({ trade, city, q = '' }: ProviderFilter, isReady: boolean) {
   return useInfiniteQuery({
-    queryKey: ['providers', trade, city],
-    queryFn: ({ pageParam }) => searchProviders({ trade, city }, pageParam),
+    queryKey: ['providers', trade, city, q],
+    queryFn: ({ pageParam }) => searchProviders({ trade, city, q }, pageParam),
     enabled: isReady,
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,

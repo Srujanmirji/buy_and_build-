@@ -1,26 +1,22 @@
 import { useState } from 'react';
 import { Stack, router } from 'expo-router';
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ListProviderRequest } from '@buybuild/contracts/types';
-import { ChoiceGroup } from '@/features/forms/ChoiceGroup';
+import { BusinessNameField } from '@/features/trades/BusinessNameField';
 import { buildBusiness } from '@/features/trades/businessForm';
 import { TRADES } from '@/features/trades/providerDisplay';
 import { PROVIDER_ALREADY_LISTED, listProvider } from '@/features/trades/trades.client';
+import { Button } from '@/features/ui/Button';
+import { Chip } from '@/features/ui/Chip';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { TextField } from '@/features/ui/TextField';
 import { ApiError } from '@/lib/api';
-import { useKeyboardInset } from '@/lib/useKeyboardInset';
-import { colors, fonts, radius } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 
 type Trade = ListProviderRequest['category'];
-
 
 /**
  * Lists a business in the trade directory.
@@ -30,8 +26,8 @@ type Trade = ListProviderRequest['category'];
  * second in the same category comes back naming the one that already exists.
  */
 export default function ListService() {
+  const c = useColors();
   const [businessName, setBusinessName] = useState('');
-  const keyboard = useKeyboardInset();
   const [category, setCategory] = useState<Trade | ''>('');
   const [about, setAbout] = useState('');
   const [locality, setLocality] = useState('');
@@ -84,153 +80,127 @@ export default function ListService() {
   };
 
   return (
-    <ScrollView style={{ marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ headerShown: true, title: 'List your business' }} />
-
-      <Text style={styles.label}>Business name</Text>
-      <TextInput
-        style={styles.input}
-        value={businessName}
-        onChangeText={setBusinessName}
-        placeholderTextColor={colors.muted}
-        placeholder="Sharma Plumbing Works"
-        editable={!isPosting}
-      />
-
-      <ChoiceGroup
-        label="Trade"
-        choices={TRADES}
-        value={category}
-        onChange={setCategory}
-        disabled={isPosting}
-      />
-
-      <Text style={styles.label}>About the business (optional)</Text>
-      <TextInput
-        style={[styles.input, styles.multiline]}
-        value={about}
-        onChangeText={setAbout}
-        placeholderTextColor={colors.muted}
-        placeholder="What you do, and what you are known for."
-        multiline
-        editable={!isPosting}
-      />
-
-      <Text style={styles.label}>Locality</Text>
-      <TextInput
-        style={styles.input}
-        value={locality}
-        onChangeText={setLocality}
-        placeholderTextColor={colors.muted}
-        placeholder="Vidyanagar"
-        editable={!isPosting}
-      />
-
-      <Text style={styles.label}>City</Text>
-      <TextInput
-        style={styles.input}
-        value={city}
-        onChangeText={setCity}
-        placeholderTextColor={colors.muted}
-        placeholder="Hubballi"
-        editable={!isPosting}
-      />
-
-      <Text style={styles.label}>Pincode</Text>
-      <TextInput
-        style={styles.input}
-        value={pincode}
-        onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-        placeholderTextColor={colors.muted}
-        placeholder="580020"
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!isPosting}
-      />
-
-      <Text style={styles.label}>Years of experience (optional)</Text>
-      <TextInput
-        style={styles.input}
-        value={experienceYears}
-        onChangeText={(text) => setExperienceYears(text.replace(/\D/g, '').slice(0, 2))}
-        placeholderTextColor={colors.muted}
-        placeholder="12"
-        keyboardType="number-pad"
-        editable={!isPosting}
-      />
-
-      <Text style={styles.label}>Projects completed (optional)</Text>
-      <TextInput
-        style={styles.input}
-        value={projectsCompleted}
-        onChangeText={(text) => setProjectsCompleted(text.replace(/\D/g, '').slice(0, 6))}
-        placeholderTextColor={colors.muted}
-        placeholder="140"
-        keyboardType="number-pad"
-        editable={!isPosting}
-      />
-
-      {error !== '' && (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
-
-      <Pressable
-        style={[styles.button, isPosting && styles.busy]}
-        onPress={() => void submit()}
-        disabled={isPosting}
-        accessibilityRole="button"
+    <View style={[styles.screen, { backgroundColor: c.page }]}>
+      <Stack.Screen options={{ title: 'List your business', headerShown: false }} />
+      {/* The footer rides up on Android's keyboard, so what is left here is what can be seen. */}
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.scroll}
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
       >
-        {isPosting ? (
-          <ActivityIndicator color={colors.onAction} />
-        ) : (
-          <Text style={styles.buttonText}>List my business</Text>
-        )}
-      </Pressable>
+        <ScreenHeader leading="back" title="List your business" subtitle="It will show in the Services section." />
+        <View style={styles.main}>
+          <BusinessNameField value={businessName} onChangeText={setBusinessName} isDisabled={isPosting} />
 
-      {/*
-        The rating, the verified badge and the listing code are the server's.
-        Saying so here stops the form implying that filling it in earns one.
-      */}
-      <Text style={styles.muted}>
-        Your business appears in the directory straight away. Being listed is not being verified —
-        the verified badge is added after a check, and nothing on this form grants it.
-      </Text>
-    </ScrollView>
+          <View style={styles.group}>
+            <SectionTitle title="Trade" variant="heading" />
+            <View style={styles.chips}>
+              {TRADES.map((trade) => (
+                <Chip
+                  key={trade.id}
+                  label={trade.label}
+                  isSelected={trade.id === category}
+                  onPress={() => {
+                    if (!isPosting) setCategory(trade.id);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+
+          <TextField
+            label="About the business (optional)"
+            value={about}
+            onChangeText={setAbout}
+            multiline
+            multilineHeight={112}
+            editable={!isPosting}
+          />
+
+          <View style={styles.group}>
+            <SectionTitle title="Where you work from" variant="heading" />
+            <View style={styles.fields}>
+              <TextField label="Locality" value={locality} onChangeText={setLocality} editable={!isPosting} />
+              <View style={styles.pair}>
+                <View style={styles.half}>
+                  <TextField label="City" value={city} onChangeText={setCity} editable={!isPosting} />
+                </View>
+                <View style={styles.half}>
+                  {/* Not optional, though the design says so: it is what places a business in an area. */}
+                  <TextField
+                    label="Pincode"
+                    value={pincode}
+                    onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    editable={!isPosting}
+                  />
+                </View>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.group}>
+            <SectionTitle title="Your experience" variant="heading" note="Optional" />
+            <View style={styles.pair}>
+              <View style={styles.half}>
+                <TextField
+                  label="Years"
+                  accessibilityLabel="Years of experience, optional"
+                  value={experienceYears}
+                  onChangeText={(text) => setExperienceYears(text.replace(/\D/g, '').slice(0, 2))}
+                  keyboardType="number-pad"
+                  editable={!isPosting}
+                />
+              </View>
+              <View style={styles.half}>
+                <TextField
+                  label="Projects completed"
+                  accessibilityLabel="Projects completed, optional"
+                  value={projectsCompleted}
+                  onChangeText={(text) => setProjectsCompleted(text.replace(/\D/g, '').slice(0, 6))}
+                  keyboardType="number-pad"
+                  editable={!isPosting}
+                />
+              </View>
+            </View>
+          </View>
+
+          {/*
+            The rating, the verified badge and the listing code are the server's.
+            Saying so here stops the form implying that filling it in earns one.
+          */}
+          <Text style={[textStyles.caption, { color: c.muted }]}>
+            Your business appears in the directory straight away. Being listed is not being verified: the verified badge is
+            added after a check, and nothing on this form grants it.
+          </Text>
+        </View>
+      </ScrollView>
+      <StickyAction>
+        <View style={styles.footer}>
+          {error ? (
+            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+          <Button label="List my business" onPress={() => void submit()} isLoading={isPosting} />
+        </View>
+      </StickyAction>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
-  label: {
-    fontSize: 11,
-    fontFamily: fonts.bold,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    marginTop: 14,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.control,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 16, fontFamily: fonts.regular,
-    color: colors.ink,
-  },
-  multiline: { minHeight: 88, textAlignVertical: 'top' },
-  muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted, lineHeight: 17, marginTop: 12 },
-  button: {
-    backgroundColor: colors.action,
-    borderRadius: radius.control,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  busy: { opacity: 0.7 },
-  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14, marginTop: 14 },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
+  screen: { flex: 1 },
+  scroll: { flex: 1 },
+  page: { paddingBottom: 24 },
+  main: { paddingTop: 32, paddingHorizontal: pageEdge, gap: 44 },
+  group: { gap: 14 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  fields: { gap: 20 },
+  // By the bottom, so the boxes stay level when one label takes two lines.
+  pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  half: { flex: 1 },
+  footer: { gap: 12 },
 });

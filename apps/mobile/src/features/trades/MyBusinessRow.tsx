@@ -2,9 +2,8 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import { ActionMenu } from '@/features/ui/ActionMenu';
-import { StatusPill } from '@/features/ui/StatusPill';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { minTouch, textStyles } from '@/lib/theme';
 import {
   BUSINESS_ACTION_LABEL,
   businessActions,
@@ -40,28 +39,30 @@ export function MyBusinessRow({ business }: { business: OwnProvider }) {
       }),
   }));
 
+  const isLive = business.status === 'published';
+  const hasMenu = menuItems.length > 0;
   const body = (
-    <View style={styles.words}>
-      <Text style={[textStyles.headline, { color: c.ink }]}>{business.businessName}</Text>
-      <Text style={[textStyles.footnote, { color: c.muted }]}>{tradeLabel(business.category)}</Text>
-      <StatusPill label={status.label} tone={status.tone} />
-      {business.status !== 'published' ? (
-        <Text style={[textStyles.footnote, { color: c.muted }]} selectable>
+    <>
+      <Text style={[textStyles.heading, hasMenu && styles.besideMenu, { color: c.ink }]}>{business.businessName}</Text>
+      <Text style={[textStyles.body, styles.line, { color: c.muted }]}>{tradeLabel(business.category)}</Text>
+      <Text style={[textStyles.labelStrong, styles.line, { color: status.tone === 'error' ? c.danger : c.ink }]}>{status.label}</Text>
+      {isLive ? null : (
+        <Text style={[textStyles.caption, styles.note, { color: c.muted }]} selectable>
           {status.note}
         </Text>
-      ) : null}
-    </View>
+      )}
+    </>
   );
 
   return (
-    <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface }]}>
+    <View>
       {canOpen ? (
         <Pressable
           onPress={() => router.push(`/services/${business.listingCode}`)}
           accessibilityRole="button"
           accessibilityLabel={summary}
           accessibilityHint="Opens the page customers see"
-          style={styles.main}
+          style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         >
           {body}
         </Pressable>
@@ -70,29 +71,26 @@ export function MyBusinessRow({ business }: { business: OwnProvider }) {
           {body}
         </View>
       )}
-      {menuItems.length ? (
-        <ActionMenu
-          title={business.businessName}
-          accessibilityLabel={`Actions for ${business.businessName}`}
-          items={menuItems}
-          isDisabled={action.isPending}
-        />
+      {hasMenu ? (
+        <View style={styles.menu}>
+          <ActionMenu
+            title={business.businessName}
+            accessibilityLabel={`Actions for ${business.businessName}`}
+            items={menuItems}
+            isDisabled={action.isPending}
+          />
+        </View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 4,
-    padding: 12,
-    minHeight: minTouch,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  main: { flex: 1 },
-  words: { gap: 4, alignItems: 'flex-start' },
+  main: { minHeight: minTouch },
+  line: { marginTop: 2 },
+  note: { marginTop: 8 },
+  besideMenu: { paddingRight: 40 },
+  // As on a listing's row: the button's padding runs into the page margin.
+  menu: { position: 'absolute', top: -11, right: -12 },
+  pressed: { opacity: 0.75 },
 });

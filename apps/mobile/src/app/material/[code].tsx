@@ -1,66 +1,61 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
 import type { Sku } from '@buybuild/contracts/types';
-import { PLATFORM_SELLER_KEY, sellerLabel } from '@/features/cart/cart';
-import { useCart } from '@/features/cart/cartStore';
-import { groupByProduct } from '@/features/catalogue/grouping';
+import { formatINRRange } from '@buybuild/utils/formatters';
+import { aboutTitle } from '@/features/catalogue/categoryList';
+import { groupByProduct, type GroupedProduct } from '@/features/catalogue/grouping';
 import { useProduct } from '@/features/catalogue/useCatalogue';
+import { useLocation } from '@/features/location/locationStore';
+import { CartOffers } from '@/features/marketplace/CartOffers';
+import { CompareSellers } from '@/features/marketplace/CompareSellers';
 import { EnquireSheet, type EnquireTarget } from '@/features/marketplace/EnquireSheet';
+import { HeroLoading } from '@/features/marketplace/HeroLoading';
+import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { OptionPicker } from '@/features/marketplace/OptionPicker';
+import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
+import { ProductDetails } from '@/features/marketplace/ProductDetails';
+import { ProductFacts } from '@/features/marketplace/ProductFacts';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
+import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { oneOf, packOf } from '@/features/marketplace/productWords';
+import { Button } from '@/features/ui/Button';
+import { PhotoHero } from '@/features/ui/PhotoHero';
+import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { formatINR } from '@buybuild/utils/formatters';
-import { colors, fonts, radius } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
+import { useColors } from '@/lib/useColors';
 
-const PAGE_END = 40;
-
-/** 1800 basis points is 18%. Whole percents, because every slab is one. */
-function gstPercent(basisPoints: number): string {
-  return `${basisPoints / 100}%`;
-}
+const PAGE_END = 48;
+/** The design's photo: 700 high on a 412 wide phone. */
+const PHOTO_RATIO = 700 / 412;
 
 /**
  * One material's own page, and every seller who can deliver it here.
  *
  * It asks for this product alone, by its SKU code, from the endpoint the shelf
  * reads, so there is no second copy of a price and no catalogue to download.
- *
- * It used to take the first row with this product's id. The catalogue sends
- * one row per seller, so with two sellers that was whichever the API happened
- * to return first — possibly the dearer one, with the cheaper never shown.
- * Now every seller is listed, cheapest first, and the buyer chooses. The cart
- * holds the offer chosen, so checkout bills that seller at that price.
+ * The price on the photo is the range across sellers; each seller's own is in
+ * the list under it, cheapest first.
  *
  * No star rating: nothing in the API can write one, so every rating in the
  * catalogue today is seed data.
  */
 export default function MaterialDetail() {
-  const bottomInset = useBottomInset();
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data, error, isPending, refetch } = useProduct(code);
-  const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
-
   const group = data ? groupByProduct(data)[0] : undefined;
 
   if (isPending) {
     return (
-      <View style={styles.centre}>
-        <Stack.Screen options={{ headerShown: true, title: '' }} />
-        <ActivityIndicator color={colors.muted} />
-      </View>
+      <Page>
+        <HeroLoading label="Loading product" ratio={PHOTO_RATIO} top={<Back />} />
+      </Page>
     );
   }
 
@@ -68,15 +63,10 @@ export default function MaterialDetail() {
   // "not found" is a lie when nobody managed to look.
   if (!group) {
     return (
-      <ScrollView contentContainerStyle={styles.fill}>
-        <Stack.Screen options={{ headerShown: true, title: '' }} />
+      <Page>
+        <ScreenHeader leading="back" />
         {error ? (
-          <ScreenState
-            kind="error"
-            title="Couldn’t load this product"
-            message={error.message}
-            action={{ label: 'Try again', onPress: () => void refetch() }}
-          />
+          <LoadProblem error={error} title="Couldn’t load this product" onRetry={() => void refetch()} />
         ) : (
           <ScreenState
             kind="empty"
@@ -85,251 +75,114 @@ export default function MaterialDetail() {
             action={{ label: 'See all materials', onPress: () => router.dismissTo('/materials') }}
           />
         )}
-      </ScrollView>
+      </Page>
     );
   }
 
-  const { product, offers, offerCount } = group;
-  const priced = offers.filter((offer) => offer.offerId !== null && offer.pricePaise !== null);
-  // With the cart on, our own price is an offer to buy. Without it, only a real
-  // seller is listed, counted or promised a call from.
-  const sellers = MATERIALS_ORDERING ? priced : priced.filter((offer) => offer.sellerId);
-  const sellerCount = MATERIALS_ORDERING ? offerCount : group.sellerCount;
-  const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
+  return <Product group={group} />;
+}
+
+function Product({ group }: { group: GroupedProduct }) {
+  const c = useColors();
+  const { pincode } = useLocation();
+  const [enquiry, setEnquiry] = useState<EnquireTarget | null>(null);
+  const [isPickingPincode, setPickingPincode] = useState(false);
+
+  const { product, offers, offerCount, sellerCount } = group;
+  const range = product.priceRange ?? null;
+  const pack = packOf(product.unit, product.specification);
+  const enquire = (preselect?: string) =>
+    setEnquiry({
+      product: { skuCode: product.skuCode, name: product.name, unit: product.unit },
+      ...(preselect ? { preselect } : {}),
+    });
 
   return (
-    <ScrollView contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}>
-      <Stack.Screen options={{ headerShown: true, title: product.brandName }} />
+    <Page>
+      <PhotoHero
+        photo={imageUri(product.imageUrl, ASSET_BASE_URL)}
+        isOnPlate
+        ratio={PHOTO_RATIO}
+        top={<Back />}
+        title={range ? formatINRRange(range) : 'Price on request'}
+        titleUnit={range ? oneOf(product.unit) : undefined}
+        line={product.name}
+        detail={[pack, range ? 'Prices incl. GST' : null].filter(Boolean).join(' · ') || undefined}
+        noPhotoLabel="No photo"
+        fallbackIcon="box"
+        actionsGap={24}
+      >
+        {/* Not offered where no seller has it: there is nobody to ask. */}
+        {!MATERIALS_ORDERING && canEnquire(pincode, sellerCount) ? (
+          <>
+            <Button label="Enquire now" onPress={() => enquire()} />
+            <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
+              Sellers get your name and number and call you back
+            </Text>
+          </>
+        ) : null}
+      </PhotoHero>
 
-      {uri ? <Image source={{ uri }} style={styles.image} resizeMode="cover" /> : null}
+      <View style={styles.body}>
+        {/* Its sizes or grades, each its own page. */}
+        <OptionPicker skuCode={product.skuCode} />
+        {MATERIALS_ORDERING ? null : (
+          <ProductSellers
+            skuCode={product.skuCode}
+            unit={product.unit}
+            gstRateBp={product.gstRateBp}
+            onSetPincode={() => setPickingPincode(true)}
+          />
+        )}
+        <ProductFacts product={product} title={aboutTitle(product.category)} />
 
-      <Text style={styles.category}>{product.categoryName}</Text>
-      <Text style={styles.name}>{product.name}</Text>
-      <Text style={styles.brand}>{product.brandName}</Text>
-
-      {/* Its sizes or grades, each its own page. */}
-      <OptionPicker skuCode={product.skuCode} />
-
-      {/*
-        The server adds GST per line on top of every price below. Saying so
-        here is the difference between a shelf price and a surprise at checkout.
-      */}
-      {MATERIALS_ORDERING ? (
-        <Text style={styles.muted}>{`Prices plus ${gstPercent(product.gstRateBp)} GST, added at checkout.`}</Text>
-      ) : (
-        // Each seller's own price with GST, stock and dispatch, as on the
-        // website; the enquiry is how the buyer reaches them.
-        <ProductSellers
-          skuCode={product.skuCode}
-          unit={product.unit}
-          gstRateBp={product.gstRateBp}
-          hsnCode={product.hsnCode ?? null}
-          range={product.priceRange ?? null}
-          onEnquire={(sellerId) =>
-            setEnquiry({
-              product: { skuCode: product.skuCode, name: product.name, unit: product.unit },
-              ...(sellerId ? { preselect: sellerId } : {}),
-            })
-          }
-        />
-      )}
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Specification</Text>
-        {product.specification.trim() ? <Text style={styles.cardBody}>{product.specification}</Text> : null}
-        {/* The admin's own list, in the order they set it. */}
-        {(product.specs ?? []).map((spec) => (
-          <Detail key={spec.label} label={spec.label} value={spec.value} />
-        ))}
-        {product.hsnCode ? <Detail label="HSN code" value={product.hsnCode} /> : null}
-        <Detail label="SKU" value={product.skuCode} />
-        {product.isQrVerified ? <Detail label="Verified" value="QR-verified batch" /> : null}
+        {/* From here down nothing is in the design: working features it leaves out. */}
+        {MATERIALS_ORDERING ? (
+          <CartOffers offers={offers.filter(isBuyable)} sellerCount={offerCount} />
+        ) : (
+          <CompareSellers
+            skuCode={product.skuCode}
+            unit={product.unit}
+            gstRateBp={product.gstRateBp}
+            onEnquire={enquire}
+          />
+        )}
+        <ProductDetails product={product} hasSpecification={pack === null} />
       </View>
 
-      {(product.features ?? []).length > 0 ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Key features</Text>
-          {(product.features ?? []).map((feature) => (
-            <Text key={feature} style={styles.cardBody}>
-              ✓ {feature}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
-      {product.description ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>About this product</Text>
-          <Text style={styles.cardBody}>{product.description}</Text>
-        </View>
-      ) : null}
-
-      {/* With the cart on: every seller as an offer to add. Enquiries have
-          their own list above. */}
-      {MATERIALS_ORDERING ? (
-        <>
-          {sellerCount === 0 && offerCount > 0 ? null : (
-            <Text style={styles.sectionTitle}>
-              {sellerCount === 0
-                ? 'Who sells this'
-                : sellerCount === 1
-                  ? 'Sold by'
-                  : `${sellerCount} sellers deliver here · cheapest first`}
-            </Text>
-          )}
-          {offerCount === 0 ? (
-            // Nobody sells it to this pincode: no price, and no button that
-            // pretends there is something to add.
-            <View style={styles.card}>
-              <Text style={styles.price}>Price on request</Text>
-              <Text style={styles.muted}>No seller lists this for your pincode yet.</Text>
-            </View>
-          ) : (
-            sellers.map((offer, index) => (
-              <SellerOffer key={offer.offerId} offer={offer} isCheapest={index === 0 && sellerCount > 1} />
-            ))
-          )}
-        </>
-      ) : null}
       <EnquireSheet target={enquiry} onClose={() => setEnquiry(null)} />
+      <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
+    </Page>
+  );
+}
+
+const isBuyable = (offer: Sku) => offer.offerId !== null && offer.pricePaise !== null;
+
+function Page({ children }: { children: ReactNode }) {
+  const bottomInset = useBottomInset();
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      {children}
     </ScrollView>
   );
 }
 
-/** One seller's terms — their price, stock, minimum — and the button that picks them. */
-function SellerOffer({ offer, isCheapest }: { offer: Sku; isCheapest: boolean }) {
-  const { add, heldSellers } = useCart();
-  const seller = sellerLabel(offer.sellerName);
-  // A seller held after an unanswered checkout: adding now would change what
-  // the retry must send unchanged, and the cart couldn't undo it.
-  const isHeld = heldSellers.includes(offer.sellerId ?? PLATFORM_SELLER_KEY);
-  const canAdd = offer.inStock && !isHeld;
-  const price = offer.pricePaise ?? 0;
-  // The same fallback the cart uses: no minimum set means one.
-  const minQty = Math.max(1, offer.minOrderQty ?? 1);
-
+function Back() {
   return (
-    <View style={[styles.card, isCheapest && styles.cardCheapest]}>
-      <View style={styles.sellerRow}>
-        <Text style={styles.seller}>{seller}</Text>
-        {isCheapest ? <Text style={styles.cheapest}>Cheapest</Text> : null}
-      </View>
-
-      <View style={styles.priceRow}>
-        <Text style={styles.price}>{formatINR(price)}</Text>
-        <Text style={styles.unit}>per {offer.unit}</Text>
-        {offer.mrpPaise != null && offer.mrpPaise > price && (
-          <Text style={styles.mrp}>{formatINR(offer.mrpPaise)}</Text>
-        )}
-      </View>
-
-      <Detail label="Availability" value={offer.inStock ? 'In stock' : 'Out of stock'} />
-      {offer.deliveryTime ? <Detail label="Delivery" value={offer.deliveryTime} /> : null}
-      {/* Written as the catalogue writes the unit. An added s turns kg into kgs. */}
-      <Detail label="Minimum order" value={`${minQty} ${offer.unit}`} />
-
-      {/*
-        Adding starts at the minimum order quantity, not at one: the server
-        refuses anything below it.
-      */}
-      <Pressable
-        style={[styles.button, !canAdd && styles.buttonDisabled]}
-        onPress={() => {
-          add(offer);
-          router.dismissTo('/cart');
-        }}
-        disabled={!canAdd}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canAdd }}
-        accessibilityLabel={
-          isHeld
-            ? `Adding from ${seller} is locked until checkout hears back about your order`
-            : offer.inStock
-              ? `Add ${minQty} ${offer.unit} from ${seller} at ${formatINR(price)} each`
-              : `${seller} is out of stock`
-        }
-      >
-        <Text style={[styles.buttonText, !canAdd && styles.buttonTextDisabled]}>
-          {isHeld ? 'Locked for now' : offer.inStock ? `Add ${minQty} ${offer.unit} to cart` : 'Out of stock'}
-        </Text>
-      </Pressable>
-      {isHeld ? (
-        <Text style={styles.unit}>
-          We didn’t hear back about your order from {seller}. Go to checkout and press Place order
-          to check it.
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
-    </View>
+    <RoundIconButton
+      icon="chevronLeft"
+      label="Back"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/materials'))}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, gap: 6, backgroundColor: colors.page },
-  fill: { flexGrow: 1 },
-  centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  image: { width: '100%', height: 220, borderRadius: radius.card, backgroundColor: colors.surfaceDim, marginBottom: 10 },
-  category: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
-  name: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink },
-  brand: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
-  sectionTitle: {
-    fontSize: 11,
-    fontFamily: fonts.bold,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    marginTop: 20,
-  },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  price: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink },
-  unit: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
-  mrp: { fontSize: 12, fontFamily: fonts.regular, color: colors.placeholder, textDecorationLine: 'line-through' },
-  muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: 14,
-    gap: 8,
-    marginTop: 10,
-  },
-  cardCheapest: { borderColor: colors.ink },
-  cardPressed: { backgroundColor: colors.raised },
-  link: { fontSize: 13, fontFamily: fonts.bold, color: colors.actionText },
-  cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
-  cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 19 },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  seller: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1 },
-  cheapest: {
-    fontSize: 11,
-    fontFamily: fonts.bold,
-    color: colors.success,
-    backgroundColor: colors.successPale,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.control,
-    overflow: 'hidden',
-  },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  detailLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
-  detailValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
-  button: {
-    backgroundColor: colors.action,
-    borderRadius: radius.control,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  buttonDisabled: { backgroundColor: colors.raised },
-  buttonTextDisabled: { color: colors.muted },
-  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
+  page: { flexGrow: 1 },
+  note: { textAlign: 'center' },
+  body: { paddingHorizontal: pageEdge },
 });

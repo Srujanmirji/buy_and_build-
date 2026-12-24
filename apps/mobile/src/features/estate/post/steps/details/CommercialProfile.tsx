@@ -12,7 +12,7 @@ import {
 } from '@buybuild/utils/listing-form/post-branches';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { YES_NO, digits } from '@buybuild/utils/listing-form/post-inputs';
-import { CheckGroup, ChoiceGroup, Field, Subhead, fieldStyles, type FieldsProps } from '../../fields';
+import { CheckGroup, ChoiceGroup, Field, fieldStyles, type FieldsProps } from '../../fields';
 import { TagPicker } from './TagPicker';
 
 type CountKey =
@@ -52,7 +52,6 @@ export function CommercialProfile({ draft, errors, update }: FieldsProps) {
 
   return (
     <>
-      <Subhead>About the space</Subhead>
       <ChoiceGroup
         legend="Type of building"
         options={buildingTypeOptions(draft.propertyType)}

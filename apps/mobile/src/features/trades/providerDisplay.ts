@@ -20,6 +20,33 @@ export function tradeLabel(id: Trade): string {
   return TRADES.find((trade) => trade.id === id)?.label ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** "Contractors": the filter, a tile, and the service named in an interest, as the website words it. */
+export function tradePlural(id: Trade): string {
+  return TRADES.find((trade) => trade.id === id)?.plural ?? tradeLabel(id);
+}
+
+/** What the directory is showing: "4 contractors in Hubballi", "12 businesses for “tiles”". */
+export function directoryHeading({
+  total,
+  trade,
+  city,
+  q,
+}: {
+  total: number;
+  trade: Trade | null;
+  city: string | null;
+  q: string;
+}): string {
+  const one = trade === null ? 'business' : tradeLabel(trade).toLowerCase();
+  const many = trade === null ? 'businesses' : tradePlural(trade).toLowerCase();
+  return `${total} ${total === 1 ? one : many}${q === '' ? '' : ` for “${q}”`}${city === null ? '' : ` in ${city}`}`;
+}
+
+/** "Contractor, Navanagar": the trade and the nearest place it named. */
+export function tradeAndPlace(provider: PublicProvider): string {
+  return [tradeLabel(provider.category), provider.locality.trim() || provider.city].filter(Boolean).join(', ');
+}
+
 /**
  * What the provider says about their own track record — only what is there.
  *

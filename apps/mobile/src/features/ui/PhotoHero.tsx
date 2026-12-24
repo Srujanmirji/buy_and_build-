@@ -8,6 +8,8 @@ import { useColors } from '@/lib/useColors';
 
 export interface PhotoHeroProps {
   photo: PhotoSource;
+  /** Sent with a private photo's address: Post's review of a draft. */
+  photoHeaders?: Record<string, string>;
   /** Product cut-outs: the photo sits on the light plate (Product, Enquire). */
   isOnPlate?: boolean;
   /** Height over width, from the design's 412 wide frame: homes 620/412, property 640/412, product 700/412. */
@@ -56,6 +58,7 @@ export interface PhotoHeroProps {
  */
 export function PhotoHero({
   photo,
+  photoHeaders,
   isOnPlate = false,
   hasTopFade = false,
   ratio = 620 / 412,
@@ -85,7 +88,7 @@ export function PhotoHero({
     // iPhone insets the scroll view below the status bar, so only there is the photo pulled back up.
     <View style={{ marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0 }}>
       <View style={[styles.photo, { height: photoHeight }]}>
-        <Photo source={photo} isOnPlate={isOnPlate} fallbackIcon={fallbackIcon} iconSize={40} onFail={() => setFailed(photo)} />
+        <Photo source={photo} headers={photoHeaders} isOnPlate={isOnPlate} fallbackIcon={fallbackIcon} iconSize={40} onFail={() => setFailed(photo)} />
         {onPressPhoto ? (
           <Pressable
             onPress={onPressPhoto}

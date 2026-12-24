@@ -1,238 +1,92 @@
-import { Platform, View } from 'react-native';
-import { bighaDefault } from '@buybuild/utils/listing-form/land-units';
-import { AREA_UNITS } from '@buybuild/utils/listing-form/post-property';
-import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '@buybuild/utils/listing-form/post-options';
-import { asksCarSpaces, conditionOptions } from '@buybuild/utils/listing-form/post-terms';
-import {
-  BEDROOM_OPTIONS,
-  FURNISHING_OPTIONS,
-  OWNERSHIP_OPTIONS,
-  PARKING_OPTIONS,
-  POSSESSION_OPTIONS,
-  ROAD_WIDTH_UNIT_OPTIONS,
-  YES_NO,
-  areaUnitPatch,
-  dateText,
-  decimal,
-  digits,
-  floorText,
-  todayInIndia,
-} from '@buybuild/utils/listing-form/post-inputs';
-import { FurnishingItemsPicker } from '../../FurnishingItemsPicker';
-import { CheckBox, CheckGroup, ChoiceGroup, Field, FieldError, Subhead, fieldStyles, type FieldsProps } from '../fields';
-import { BedroomSizes } from './details/BedroomSizes';
-import { CommercialProfile } from './details/CommercialProfile';
+import { StyleSheet, View } from 'react-native';
+import { POSSESSION_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
+import { livingAsks } from '@buybuild/utils/listing-form/post-living';
+import { ChoiceGroup, Field, Space, type FieldsProps } from '../fields';
+import { bedroomsShown } from '../rowValues';
+import { AreaField } from './details/AreaField';
+import { CountRow } from './details/CountRow';
 import { FlatmateRoom } from './details/FlatmateRoom';
+import { FurnishingField } from './details/FurnishingField';
+import { MoreDetails } from './details/MoreDetails';
 import { PgProfile } from './details/PgProfile';
-import { PlotProfile } from './details/PlotProfile';
+
+/** The shared options stop at 9, which means nine or more. */
+const MOST_BEDROOMS = 9;
+const MOST_ROOMS = 99;
 
 /**
  * The property profile (mobile posting M2 and M3): the website's DetailsStep
- * for every kind, question for question. A home, commercial space or plot is
- * asked what fits it here; a PG and a flatmate's room have their own parts.
+ * for every kind, question for question. What buyers compare first is on the
+ * page; the rest opens from its rows. A PG and a flatmate's room have their own parts.
  */
 export function DetailsStep({ draft, errors, update }: FieldsProps) {
   const isHome = draft.category === 'residential';
   const isPlot = draft.category === 'plot';
-  const isBuilt = isHome || draft.category === 'commercial';
-  const hasCar = asksCarSpaces(draft);
-  const conditions = conditionOptions(draft);
-  const today = todayInIndia();
-  const unit = AREA_UNITS.find((option) => option.value === draft.areaUnit)?.label ?? 'sq ft';
-  const usualBigha = bighaDefault(draft.state);
+  const fields = { draft, errors, update };
 
-  if (draft.propertyType === 'pg') return <PgProfile draft={draft} errors={errors} update={update} />;
-
-  const area = (
-    <Field
-      label={isPlot ? 'Plot area' : 'Built-up area'}
-      keyboardType="decimal-pad"
-      placeholder={isPlot ? '2400' : '1050'}
-      value={draft.area}
-      onChangeText={(text) => update({ area: decimal(text) })}
-      suffix={unit}
-      error={errors.area}
-    />
-  );
+  if (draft.propertyType === 'pg') return <PgProfile {...fields} />;
 
   return (
     <>
-      <FlatmateRoom draft={draft} update={update} />
+      <Space size={32} />
+      <AreaField label={isPlot ? 'Plot area' : 'Built-up area'} {...fields} />
       {isHome ? (
         <>
-          <ChoiceGroup legend="Bedrooms" options={BEDROOM_OPTIONS} value={draft.bedrooms} onChange={(bedrooms) => update({ bedrooms })} error={errors.bedrooms} />
-          <BedroomSizes draft={draft} update={update} />
+          <Space size={32} />
+          <View style={styles.counts}>
+            <CountRow
+              label="Bedrooms"
+              value={draft.bedrooms}
+              shown={bedroomsShown(draft.bedrooms)}
+              onChange={(bedrooms) => update({ bedrooms })}
+              max={MOST_BEDROOMS}
+              error={errors.bedrooms}
+              isRequired
+            />
+            <CountRow label="Bathrooms" value={draft.bathrooms} onChange={(bathrooms) => update({ bathrooms })} max={MOST_ROOMS} />
+            <CountRow label="Balconies" value={draft.balconies} onChange={(balconies) => update({ balconies })} max={MOST_ROOMS} />
+          </View>
         </>
       ) : null}
-
-      <ChoiceGroup legend="Area unit" options={AREA_UNITS} value={draft.areaUnit} onChange={(areaUnit) => update(areaUnitPatch(draft, areaUnit))} />
-      {draft.areaUnit === 'bigha' ? (
-        <Field
-          label="1 bigha here is (sq ft)"
-          keyboardType="decimal-pad"
-          value={draft.bighaSqft}
-          onChangeText={(text) => update({ bighaSqft: decimal(text) })}
-          hint={
-            usualBigha === undefined
-              ? 'A bigha differs from place to place. Check the land record for its size here.'
-              : `Usual in ${draft.state}. It varies by district, so check the land record.`
-          }
-          error={errors.bighaSqft}
-        />
+      {livingAsks(draft).flatmates ? (
+        <>
+          <Space size={44} />
+          <FlatmateRoom draft={draft} update={update} />
+        </>
       ) : null}
-      {isHome ? (
-        <View style={fieldStyles.row}>
-          <View style={fieldStyles.half}>{area}</View>
-          <View style={fieldStyles.half}>
-            <Field
-              label="Bathrooms"
-              keyboardType="number-pad"
-              maxLength={2}
-              value={draft.bathrooms}
-              onChangeText={(text) => update({ bathrooms: digits(text, 2) })}
-              isOptional
-            />
-          </View>
-        </View>
-      ) : (
-        area
-      )}
-      {isPlot ? <PlotProfile draft={draft} errors={errors} update={update} /> : null}
-
       {isPlot ? null : (
         <>
-          <Subhead>Inside</Subhead>
-          <ChoiceGroup legend="Furnishing" options={FURNISHING_OPTIONS} value={draft.furnishing} onChange={(furnishing) => update({ furnishing })} isOptional />
-          {draft.furnishing === 'semi_furnished' || draft.furnishing === 'fully_furnished' ? (
-            <FurnishingItemsPicker items={draft.furnishingItems} onChange={(furnishingItems) => update({ furnishingItems })} disabled={false} />
-          ) : null}
-          <FieldError message={errors.furnishingItems} />
-          {isHome ? (
-            <ChoiceGroup legend="Kitchen" options={KITCHEN_OPTIONS} value={draft.kitchenType} onChange={(kitchenType) => update({ kitchenType })} isOptional />
-          ) : null}
-          <CheckGroup legend="Flooring" options={FLOORING_OPTIONS} values={draft.flooring} onChange={(flooring) => update({ flooring })} />
-          <ChoiceGroup legend="Parking" options={PARKING_OPTIONS} value={draft.parking} onChange={(parking) => update({ parking })} isOptional />
-          {hasCar ? (
-            <View style={fieldStyles.row}>
-              <View style={fieldStyles.half}>
-                <Field label="Covered car spaces" keyboardType="number-pad" value={draft.coveredParking} onChangeText={(text) => update({ coveredParking: digits(text, 2) })} isOptional />
-              </View>
-              <View style={fieldStyles.half}>
-                <Field label="Open car spaces" keyboardType="number-pad" value={draft.openParking} onChangeText={(text) => update({ openParking: digits(text, 2) })} isOptional />
-              </View>
-            </View>
-          ) : null}
+          <Space size={44} />
+          <FurnishingField {...fields} />
         </>
       )}
-
-      <Subhead>Status</Subhead>
       {draft.purpose === 'sale' ? (
         <>
-          <ChoiceGroup legend="Possession" options={POSSESSION_OPTIONS} value={draft.possession} onChange={(possession) => update({ possession })} isOptional />
+          <Space size={32} />
+          <ChoiceGroup legend="Possession" isSegmented options={POSSESSION_OPTIONS} value={draft.possession} onChange={(possession) => update({ possession })} isOptional />
           {draft.possession === 'under_construction' ? (
-            <Field
-              label="RERA registration number"
-              value={draft.reraNumber}
-              onChangeText={(reraNumber) => update({ reraNumber })}
-              placeholder="PRM/KA/RERA/1251/446/PR/171014/000287"
-              hint="On the project's RERA certificate. Buyers can check it on the state RERA site."
-              error={errors.reraNumber}
-              autoCapitalize="characters"
-              autoCorrect={false}
-            />
-          ) : null}
-          <ChoiceGroup legend="Ownership" options={OWNERSHIP_OPTIONS} value={draft.ownershipType} onChange={(ownershipType) => update({ ownershipType })} isOptional />
-          <ChoiceGroup legend="Is there a loan on it?" options={YES_NO} value={draft.isUnderLoan} onChange={(isUnderLoan) => update({ isUnderLoan })} isOptional />
-        </>
-      ) : null}
-      {conditions.length > 0 ? (
-        <ChoiceGroup legend="What is it now?" options={conditions} value={draft.currentCondition} onChange={(currentCondition) => update({ currentCondition })} isOptional />
-      ) : null}
-      <Field
-        label="Available from"
-        value={draft.availableFrom}
-        onChangeText={(text) => update({ availableFrom: dateText(text) })}
-        placeholder="2027-01-15"
-        hint="Year, month, day."
-        // iOS's number pad has no "-"; Android's numeric keyboard does, and it has no numbers-and-punctuation.
-        keyboardType={Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' })}
-        error={errors.availableFrom}
-        isOptional
-      />
-      {/* Ticked only by today's date, so unticking never wipes a date typed in. */}
-      <CheckBox label="Available immediately" checked={draft.availableFrom === today} onChange={(checked) => update({ availableFrom: checked ? today : '' })} />
-
-      {draft.category === 'commercial' ? <CommercialProfile draft={draft} errors={errors} update={update} /> : null}
-
-      {isPlot ? null : (
-        <>
-          <Subhead>More about it</Subhead>
-          <View style={fieldStyles.row}>
-            <View style={fieldStyles.half}>
+            <>
+              <Space size={24} />
               <Field
-                label="Carpet area"
-                keyboardType="decimal-pad"
-                value={draft.carpetArea}
-                onChangeText={(text) => update({ carpetArea: decimal(text) })}
-                suffix={unit}
-                hint="Inside the walls."
-                error={errors.carpetArea}
-                isOptional
-              />
-            </View>
-            <View style={fieldStyles.half}>
-              <Field
-                label="Super built-up area"
-                keyboardType="decimal-pad"
-                value={draft.superBuiltUpArea}
-                onChangeText={(text) => update({ superBuiltUpArea: decimal(text) })}
-                suffix={unit}
-                hint="With a share of lobbies, lifts and stairs."
-                isOptional
-              />
-            </View>
-          </View>
-          {isHome ? (
-            <Field label="Balconies" keyboardType="number-pad" value={draft.balconies} onChangeText={(text) => update({ balconies: digits(text, 2) })} isOptional />
-          ) : null}
-          <View style={fieldStyles.row}>
-            <View style={fieldStyles.half}>
-              <Field
-                label="Floor"
-                value={draft.floor}
-                onChangeText={(text) => update({ floor: floorText(text) })}
+                label="RERA registration number"
+                value={draft.reraNumber}
+                onChangeText={(reraNumber) => update({ reraNumber })}
+                placeholder="PRM/KA/RERA/1251/446/PR/171014/000287"
+                hint="On the project's RERA certificate. Buyers can check it on the state RERA site."
+                error={errors.reraNumber}
                 autoCapitalize="characters"
                 autoCorrect={false}
-                hint="G for the ground floor."
-                error={errors.floor}
-                isOptional
               />
-            </View>
-            <View style={fieldStyles.half}>
-              <Field label="Floors in the building" keyboardType="number-pad" value={draft.totalFloors} onChangeText={(text) => update({ totalFloors: digits(text, 3) })} isOptional />
-            </View>
-          </View>
-          {isHome ? (
-            <ChoiceGroup legend="Open sides" options={OPEN_SIDES_OPTIONS} value={draft.openSides} onChange={(openSides) => update({ openSides })} isOptional />
-          ) : null}
-          {isBuilt ? (
-            <>
-              <Field
-                label="Width of the road in front"
-                keyboardType="decimal-pad"
-                value={draft.roadWidth}
-                onChangeText={(text) => update({ roadWidth: decimal(text) })}
-                suffix={draft.roadWidthUnit === 'm' ? 'm' : 'ft'}
-                error={errors.roadWidth}
-                isOptional
-              />
-              <ChoiceGroup legend="Road width in" options={ROAD_WIDTH_UNIT_OPTIONS} value={draft.roadWidthUnit} onChange={(roadWidthUnit) => update({ roadWidthUnit })} />
             </>
           ) : null}
         </>
-      )}
-
-      <CheckBox label="More units like this are available" checked={draft.hasSimilarUnits} onChange={(hasSimilarUnits) => update({ hasSimilarUnits })} />
+      ) : null}
+      <Space size={48} />
+      <MoreDetails {...fields} />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  counts: { gap: 8 },
+});

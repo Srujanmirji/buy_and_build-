@@ -6,10 +6,11 @@ import type { ListingDocument } from '@buybuild/contracts/types';
 import { listMyListingDocuments, uploadListingDocument } from '@/features/estate/estate.client';
 import { Button } from '@/features/ui/Button';
 import { useColors } from '@/lib/useColors';
-import { radius, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { DOCUMENT_KINDS, documentName, sendDocument, type PickedDocument } from '../../documents';
+import { FieldError, Note } from '../../fields';
 import { exportedImage } from '../../pickedImage';
-import { Subhead } from '../../fields';
+import { SheetRow } from '../../SheetRow';
 
 type Kind = ListingDocument['kind'];
 
@@ -19,7 +20,7 @@ type Kind = ListingDocument['kind'];
  * app lists what is on file and never previews or links it. The API has no way
  * to take a document off, so a new one replaces the old.
  */
-export function ListingDocuments({ listingId }: { listingId: string }) {
+export function ProofRow({ listingId }: { listingId: string }) {
   const c = useColors();
   const queryClient = useQueryClient();
   const key = ['listing-documents', listingId];
@@ -60,18 +61,21 @@ export function ListingDocuments({ listingId }: { listingId: string }) {
     await send(kind, label, { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' });
   };
 
+  // "Add" only once it is known that nothing is there.
+  const value = busy ? 'Uploading…' : documents.isSuccess ? (documents.data.length > 0 ? 'Added' : '') : null;
+
   return (
-    <View style={styles.section}>
-      <Subhead>Verification documents</Subhead>
-      <Text style={[textStyles.footnote, { color: c.muted }]}>
-        Only you and our review team can open these. A listing with proof on file can earn the Verified badge.
-      </Text>
+    <SheetRow
+      title="Proof of ownership"
+      subtitle="Only you and our review team can open it"
+      value={value}
+      error={DOCUMENT_KINDS.map(({ kind }) => problems[kind]).find(Boolean)}
+    >
+      <Note>Only you and our review team can open these. A listing with proof on file can earn the Verified badge.</Note>
       {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} /> : null}
       {documents.isError ? (
-        <View style={styles.row}>
-          <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
-            {documents.error instanceof Error ? documents.error.message : 'Could not load your documents.'}
-          </Text>
+        <View style={styles.document}>
+          <FieldError message={documents.error instanceof Error ? documents.error.message : 'Could not load your documents.'} isLive />
           <Button label="Try again" variant="secondary" onPress={() => void documents.refetch()} />
         </View>
       ) : null}
@@ -80,24 +84,24 @@ export function ListingDocuments({ listingId }: { listingId: string }) {
             const existing = documents.data.find((row) => row.kind === kind);
             const retry = failed[kind];
             return (
-              <View key={kind} style={[styles.card, { borderColor: c.border, backgroundColor: c.surface }]}>
-                <Text style={[textStyles.headline, { color: c.ink }]}>{label}</Text>
-                <Text style={[textStyles.footnote, { color: c.muted }]}>{hint}</Text>
+              <View key={kind} style={styles.document}>
+                <View>
+                  <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+                    {label}
+                  </Text>
+                  <Text style={[textStyles.body, { color: c.muted }]}>{hint}</Text>
+                </View>
                 {existing ? (
-                  <Text style={[textStyles.footnote, { color: c.success }]}>
+                  <Text style={[textStyles.body, { color: c.ink }]}>
                     On file: {existing.fileName}, uploaded {new Date(existing.uploadedAt).toLocaleDateString('en-IN')}
                   </Text>
                 ) : null}
                 {busy === kind ? (
-                  <Text style={[textStyles.footnote, { color: c.muted }]} accessibilityLiveRegion="polite">
+                  <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
                     Uploading…
                   </Text>
                 ) : null}
-                {problems[kind] ? (
-                  <Text style={[textStyles.footnote, { color: c.error }]} accessibilityRole="alert">
-                    {problems[kind]}
-                  </Text>
-                ) : null}
+                <FieldError message={problems[kind]} isLive />
                 <Button
                   label={existing ? `Replace ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
                   variant="secondary"
@@ -111,15 +115,11 @@ export function ListingDocuments({ listingId }: { listingId: string }) {
             );
           })
         : null}
-      <Text style={[textStyles.footnote, { color: c.muted }]}>
-        Photos and scans only here, up to 8 MB each once compressed. To send a PDF, add it from the website.
-      </Text>
-    </View>
+      <Note>Photos and scans only here, up to 8 MB each once compressed. To send a PDF, add it from the website.</Note>
+    </SheetRow>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12 },
-  row: { gap: 8 },
-  card: { gap: 8, padding: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card },
+  document: { gap: 12 },
 });

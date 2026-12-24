@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Photo, type PhotoSource } from '@/features/ui/Photo';
 import { radius, textStyles } from '@/lib/theme';
@@ -37,6 +38,8 @@ export function ProductTile({
   accessibilityLabel,
 }: ProductTileProps) {
   const c = useColors();
+  // The photo that failed, not a flag, so a new photo in the same place gets its own try.
+  const [failed, setFailed] = useState<PhotoSource>(null);
   const isWide = layout === 'wide';
   const isRow = layout === 'row';
   return (
@@ -47,7 +50,13 @@ export function ProductTile({
       style={({ pressed }) => [isRow ? styles.row : styles.column, layout === 'tile' && styles.half, pressed && styles.pressed]}
     >
       <View style={[styles.photo, isRow ? styles.rowPhoto : isWide ? { aspectRatio: 1 / wideRatio } : styles.tilePhoto]}>
-        <Photo source={photo} isOnPlate fallbackIcon="box" iconSize={40} />
+        {photo === null || photo === failed ? (
+          <View style={[styles.noPhoto, { backgroundColor: c.surface }]}>
+            <Text style={[textStyles.caption, { color: c.muted }]}>No photo</Text>
+          </View>
+        ) : (
+          <Photo source={photo} isOnPlate onFail={() => setFailed(photo)} />
+        )}
       </View>
       <View style={[styles.words, isRow && styles.rowWords, isWide && styles.wideWords]}>
         <Text style={[isWide ? textStyles.headingLight : textStyles.body, { color: c.ink }]}>{name}</Text>
@@ -66,6 +75,7 @@ const styles = StyleSheet.create({
   photo: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   tilePhoto: { aspectRatio: 180 / 216 },
   rowPhoto: { width: 144, height: 168 },
+  noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   words: { marginTop: 14, gap: 2 },
   wideWords: { marginTop: 16 },
   rowWords: { flex: 1, marginTop: 0 },

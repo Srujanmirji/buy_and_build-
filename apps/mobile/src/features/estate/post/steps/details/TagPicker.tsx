@@ -58,9 +58,9 @@ export function TagPicker({ legend, addLabel, suggestions, values, onChange, err
               onPress={() => remove(tag)}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${tag}`}
-              style={({ pressed }) => [styles.chip, { borderColor: c.border, backgroundColor: c.surfaceDim }, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.chip, { backgroundColor: c.raised }, pressed && styles.pressed]}
             >
-              <Text style={[textStyles.subheadline, { color: c.ink }]}>{tag} ×</Text>
+              <Text style={[textStyles.label, { color: c.ink }]}>{tag} ×</Text>
             </Pressable>
           ))}
         </View>
@@ -86,11 +86,9 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: minTouch,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    borderWidth: 1,
+    borderRadius: radius.pill,
     justifyContent: 'center',
   },
   pressed: { opacity: 0.75 },
