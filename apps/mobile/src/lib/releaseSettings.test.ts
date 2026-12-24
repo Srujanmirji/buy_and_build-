@@ -11,6 +11,8 @@ test('the store build asks for no permission it does not use', () => {
   for (const permission of [
     'android.permission.SYSTEM_ALERT_WINDOW',
     'com.android.vending.BILLING',
+    'android.permission.USE_BIOMETRIC',
+    'android.permission.USE_FINGERPRINT',
     'android.permission.READ_EXTERNAL_STORAGE',
     'android.permission.WRITE_EXTERNAL_STORAGE',
   ]) {
