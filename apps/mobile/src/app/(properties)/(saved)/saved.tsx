@@ -1,12 +1,15 @@
+import type { ReactNode } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { ListingsMessage } from '@/features/estate/ListingsMessage';
 import { SavedHomes } from '@/features/estate/SavedHomes';
 import { SavedSearches } from '@/features/estate/SavedSearches';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { ScreenState } from '@/features/ui/ScreenState';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { Segmented } from '@/features/ui/Segmented';
 import { useSession } from '@/lib/sessionContext';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 type Part = 'homes' | 'searches';
@@ -17,71 +20,84 @@ const PARTS: readonly { id: Part; label: string }[] = [
 ];
 
 /**
- * The Saved tab (screen 12): saved homes and saved searches. Which part is
- * open lives in the URL (`/saved?show=searches`). Saving needs an account,
- * browsing doesn't, so signed out it asks rather than redirecting
- * (App Review 5.1.1(v)).
+ * The Saved tab: saved homes and saved searches. Which part is open lives in
+ * the URL (`/saved?show=searches`). Saving needs an account, browsing doesn't,
+ * so signed out it asks rather than redirecting (App Review 5.1.1(v)).
  */
 export default function Saved() {
-  const c = useColors();
   const { user, isRestoring, uncheckedReason } = useSession();
   const { show } = useLocalSearchParams<{ show?: string }>();
   const part: Part = show === 'searches' ? 'searches' : 'homes';
 
   if (isRestoring) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.signedOut}>
-        <Stack.Screen options={{ title: 'Saved' }} />
-        <LoadingSkeleton label="Checking your sign-in" variant="row" count={3} />
-      </ScrollView>
+      <SavedPage>
+        <ScrollView contentContainerStyle={styles.waiting}>
+          <LoadingSkeleton label="Checking your sign-in" variant="row" count={3} />
+        </ScrollView>
+      </SavedPage>
     );
   }
 
   if (uncheckedReason !== null) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.signedOut}>
-        <Stack.Screen options={{ title: 'Saved' }} />
-        <SessionUnchecked />
-      </ScrollView>
+      <SavedPage>
+        <ScrollView contentContainerStyle={styles.unchecked}>
+          <SessionUnchecked />
+        </ScrollView>
+      </SavedPage>
     );
   }
 
   if (!user) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.signedOut}>
-        <Stack.Screen options={{ title: 'Saved' }} />
-        <ScreenState
-          kind="empty"
-          title="Sign in to see what you saved"
-          message="Saved homes and searches live on your account, so they are the same here and on the website."
-          action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Fsaved') }}
-        />
-      </ScrollView>
+      <SavedPage>
+        <ScrollView contentContainerStyle={styles.waiting}>
+          <ListingsMessage
+            top={SIGNED_OUT_TOP}
+            icon="heart"
+            title="Sign in to see what you saved"
+            message="Saved homes and searches live on your account, so they are the same here and on the website."
+            action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Fsaved') }}
+          />
+        </ScrollView>
+      </SavedPage>
     );
   }
 
-  const header = (
-    <View style={styles.header}>
-      <Segmented<Part>
-        options={PARTS}
-        selected={part}
-        onSelect={(next) => router.setParams({ show: next })}
-        accessibilityLabel="Show saved"
-      />
-    </View>
-  );
-
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
-      <Stack.Screen options={{ title: 'Saved' }} />
-      {part === 'homes' ? <SavedHomes header={header} /> : <SavedSearches header={header} />}
+    <SavedPage>
+      <View style={styles.parts}>
+        <Segmented<Part>
+          options={PARTS}
+          selected={part}
+          onSelect={(next) => router.setParams({ show: next })}
+          accessibilityLabel="Show saved"
+        />
+      </View>
+      {part === 'homes' ? <SavedHomes /> : <SavedSearches />}
+    </SavedPage>
+  );
+}
+
+/** The title and the switch stay put while a list scrolls, so Undo is always in view under them. */
+function SavedPage({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={[styles.page, { backgroundColor: c.page }]}>
+      <Stack.Screen options={{ title: 'Saved', headerShown: false }} />
+      <ScreenHeader title="Saved" isPinned />
+      {children}
     </View>
   );
 }
 
+const SIGNED_OUT_TOP = 176;
+
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  signedOut: { flexGrow: 1, padding: 20 },
-  // Bottom padding is the gap above the first row; the list pads the sides.
-  header: { paddingTop: 12, paddingBottom: 12 },
+  page: { flex: 1 },
+  // The title's row is 48 high in the design and 42 here, so 6 more than the 12 drawn.
+  parts: { paddingTop: 18, paddingHorizontal: pageEdge },
+  waiting: { flexGrow: 1, paddingTop: 18, paddingHorizontal: pageEdge, paddingBottom: 40 },
+  unchecked: { flexGrow: 1 },
 });
