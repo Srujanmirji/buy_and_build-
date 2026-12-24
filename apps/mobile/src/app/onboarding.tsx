@@ -1,23 +1,19 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { Button } from '@/features/ui/Button';
+import { TextField } from '@/features/ui/TextField';
+import { TextLink } from '@/features/ui/TextLink';
 import { safeNext } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
-import { colors, fonts, radius } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 
 /**
  * Shown once, straight after the first sign-in, and skippable.
@@ -28,6 +24,7 @@ import { colors, fonts, radius } from '@/lib/theme';
  * number met a questionnaire first. The account screen asks again later.
  */
 export default function OnboardingScreen() {
+  const c = useColors();
   const { user, setUser } = useSession();
   const queryClient = useQueryClient();
   const keyboard = useKeyboardInset();
@@ -78,132 +75,83 @@ export default function OnboardingScreen() {
 
   return (
     <ScrollView style={{ marginTop: top, marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>A few details</Text>
-      <Text style={styles.subtitle}>
+      <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+        A few details
+      </Text>
+      <Text style={[textStyles.body, styles.subtitle, { color: c.muted }]}>
         {MATERIALS_ORDERING
           ? 'So orders reach you and owners know who is calling.'
           : 'So sellers and owners know who is calling.'}{' '}
         You can change these on your account screen any time.
       </Text>
 
-      {error !== '' && (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
+      <View style={styles.fields}>
+        <TextField
+          label="Your name"
+          value={fullName}
+          onChangeText={setFullName}
+          placeholder="Full name"
+          autoComplete="name"
+          editable={!isBusy}
+        />
+        <TextField
+          label="Email (optional)"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="name@example.com"
+          autoComplete="email"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          editable={!isBusy}
+        />
+        <TextField label="City or district" value={city} onChangeText={setCity} placeholder="Hubballi" editable={!isBusy} />
+        <TextField
+          label="Pincode"
+          value={pincode}
+          onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+          placeholder="580020"
+          keyboardType="number-pad"
+          maxLength={6}
+          editable={!isBusy}
+        />
+        <TextField
+          label="House, street and area (optional)"
+          value={addressLine}
+          onChangeText={setAddressLine}
+          placeholder="12, 3rd Cross, Vidyanagar"
+          autoComplete="street-address"
+          maxLength={200}
+          editable={!isBusy}
+        />
+      </View>
 
-      <Text style={styles.label}>Your name</Text>
-      <TextInput
-        style={styles.input}
-        value={fullName}
-        onChangeText={setFullName}
-        placeholderTextColor={colors.muted}
-        placeholder="Full name"
-        autoComplete="name"
-        editable={!isBusy}
-      />
+      {error !== '' ? (
+        <Text style={[textStyles.caption, styles.error, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
 
-      <Text style={styles.label}>Email (optional)</Text>
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        placeholderTextColor={colors.muted}
-        placeholder="name@example.com"
-        autoComplete="email"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        editable={!isBusy}
-      />
-
-      <Text style={styles.label}>City or district</Text>
-      <TextInput
-        style={styles.input}
-        value={city}
-        onChangeText={setCity}
-        placeholderTextColor={colors.muted}
-        placeholder="Hubballi"
-        editable={!isBusy}
-      />
-
-      <Text style={styles.label}>Pincode</Text>
-      <TextInput
-        style={styles.input}
-        value={pincode}
-        onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-        placeholderTextColor={colors.muted}
-        placeholder="580020"
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!isBusy}
-      />
-
-      <Text style={styles.label}>House, street and area (optional)</Text>
-      <TextInput
-        style={styles.input}
-        value={addressLine}
-        onChangeText={setAddressLine}
-        placeholderTextColor={colors.muted}
-        placeholder="12, 3rd Cross, Vidyanagar"
-        autoComplete="street-address"
-        maxLength={200}
-        editable={!isBusy}
-      />
-
-      <Pressable
-        style={[styles.button, isBusy && styles.buttonBusy]}
-        onPress={() => void submit()}
-        disabled={isBusy}
-        accessibilityRole="button"
-      >
-        {isBusy ? <ActivityIndicator color={colors.onAction} /> : <Text style={styles.buttonText}>Continue</Text>}
-      </Pressable>
+      <View style={styles.action}>
+        <Button label="Continue" onPress={() => void submit()} isLoading={isBusy} />
+      </View>
 
       {/* Skipping leaves the account unfinished; nothing else is blocked. */}
-      <Pressable
-        onPress={() => router.dismissTo((safeNext(next) ?? '/') as never, { withAnchor: true })}
-        disabled={isBusy}
-        accessibilityRole="button"
-        style={styles.skip}
-      >
-        <Text style={styles.link}>Skip for now</Text>
-      </Pressable>
+      <View style={styles.skip}>
+        <TextLink
+          label="Skip for now"
+          onPress={() => router.dismissTo((safeNext(next) ?? '/') as never, { withAnchor: true })}
+          isDisabled={isBusy}
+        />
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  skip: { minHeight: 44, justifyContent: 'center' },
-  page: { padding: 24, paddingTop: 32, gap: 10, backgroundColor: colors.page },
-  title: { fontSize: 30, fontFamily: fonts.heading, color: colors.ink },
-  subtitle: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted, lineHeight: 19, marginBottom: 6 },
-  label: {
-    fontSize: 11,
-    fontFamily: fonts.bold,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    marginTop: 12,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.control,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 16, fontFamily: fonts.regular,
-    color: colors.ink,
-  },
-  button: {
-    backgroundColor: colors.action,
-    borderRadius: radius.control,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  buttonBusy: { opacity: 0.7 },
-  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 12, textAlign: 'center', paddingVertical: 12 },
-  error: { backgroundColor: colors.errorPale, borderColor: colors.errorLine, borderWidth: 1, borderRadius: radius.card, padding: 14 },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13 },
+  page: { paddingTop: 16, paddingHorizontal: pageEdge, paddingBottom: 40 },
+  subtitle: { marginTop: 4 },
+  fields: { marginTop: 40, gap: 20 },
+  error: { marginTop: 8 },
+  action: { marginTop: 24 },
+  skip: { marginTop: 8, alignItems: 'center' },
 });

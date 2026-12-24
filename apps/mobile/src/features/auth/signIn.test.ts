@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  groupMobile,
   RESEND_COOLDOWN_SECONDS,
   isNetworkFailure,
   isPlausiblePhone,
@@ -21,6 +22,13 @@ test('only a ten-digit Indian mobile number is sent', () => {
   assert.equal(isPlausiblePhone('5845012345'), false);
   assert.equal(isPlausiblePhone('984501234'), false);
   assert.equal(isPlausiblePhone('98450123456'), false);
+});
+
+test('the number is grouped 5 and 5, with no space to get stuck on while deleting', () => {
+  assert.equal(groupMobile('9845012345'), '98450 12345');
+  assert.equal(groupMobile('984501'), '98450 1');
+  assert.equal(groupMobile('98450'), '98450');
+  assert.equal(groupMobile(''), '');
 });
 
 test('resend stays off for the cooldown, then comes back', () => {

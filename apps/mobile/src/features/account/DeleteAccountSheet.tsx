@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { sendOtp } from '@/features/auth/auth.client';
 import { formatPhone } from '@/features/reveals/contactState';
@@ -7,7 +7,7 @@ import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { deleteAccount, getDeletionCheck } from './accountDeletion.client';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
 
@@ -21,7 +21,7 @@ interface DeleteAccountSheetProps {
 }
 
 /**
- * Account › Delete account (screen 13). App Review 5.1.1(v) and Google Play
+ * Account › Delete account. App Review 5.1.1(v) and Google Play
  * both require it in the app.
  *
  * Explain, then confirm with a code texted to the account's own number. What
@@ -60,15 +60,25 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
   const error = send.error?.message ?? remove.error?.message ?? '';
   const blockers = check.data?.blockers ?? [];
 
+  // By the buttons, not under the long explanation, where it could be off the screen.
+  const problem =
+    error !== '' ? (
+      <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+        {error}
+      </Text>
+    ) : null;
+
   const footer =
     check.data?.canDelete !== true ? undefined : step === 'explain' ? (
       <View style={styles.footer}>
+        {problem}
         <Button
           label={`Text a code to ${formatPhone(phone)}`}
           variant="destructive"
           isLoading={send.isPending}
           onPress={() => send.mutate()}
         />
+        <Button label="Keep my account" variant="secondary" disabled={isBusy} onPress={onClose} />
         {__DEV__ ? (
           <Button
             label="Delete without a code (development)"
@@ -77,10 +87,10 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
             onPress={() => remove.mutate({ accessToken: `dev:${phone}` })}
           />
         ) : null}
-        <Button label="Keep my account" variant="secondary" disabled={isBusy} onPress={onClose} />
       </View>
     ) : (
       <View style={styles.footer}>
+        {problem}
         <Button
           label="Delete my account"
           variant="destructive"
@@ -94,11 +104,18 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
   return (
     <Sheet isVisible={isVisible} title="Delete account" onClose={isBusy ? () => {} : onClose} footer={footer}>
-      {check.isPending ? <ActivityIndicator color={c.muted} accessibilityLabel="Checking your account" /> : null}
+      {check.isPending ? (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Checking your account"
+          style={[styles.loading, { backgroundColor: c.raised }]}
+        />
+      ) : null}
 
       {check.error ? (
         <View style={styles.block}>
-          <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
+          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
             {check.error.message}
           </Text>
           <Button label="Try again" variant="secondary" onPress={() => void check.refetch()} />
@@ -107,38 +124,41 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
       {check.data && !check.data.canDelete ? (
         <View style={styles.block}>
-          <Text style={[textStyles.headline, { color: c.ink }]}>You can’t delete your account yet</Text>
+          <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+            You can’t delete your account yet
+          </Text>
           {blockers.map((blocker) => (
-            <Text key={blocker.kind} style={[textStyles.body, { color: c.body }]}>
+            <Text key={blocker.kind} style={[textStyles.body, { color: c.inkSoft }]}>
               {blocker.message}
             </Text>
           ))}
-          <Text style={[textStyles.footnote, { color: c.muted }]}>Need help? Contact support from Account › Help and support.</Text>
+          <Text style={[textStyles.caption, { color: c.muted }]}>Need help? Contact support from Account › Help and support.</Text>
         </View>
       ) : null}
 
       {check.data?.canDelete && step === 'explain' ? (
-        <View style={styles.block}>
-          {DELETION_GROUPS.map((group) => (
-            <View key={group.heading} style={styles.group}>
-              <Text style={[textStyles.caption, styles.groupHeading, { color: c.muted }]} accessibilityRole="header">
-                {group.heading}
-              </Text>
-              {group.items.map((item) => (
-                <Text key={item} style={[textStyles.subheadline, { color: c.body }]}>
-                  {`• ${item}`}
+        <View>
+          <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+            This cannot be undone
+          </Text>
+          <View style={styles.groups}>
+            {DELETION_GROUPS.map((group) => (
+              <View key={group.heading}>
+                <Text style={[textStyles.labelStrong, { color: c.ink }]} accessibilityRole="header">
+                  {group.heading}
                 </Text>
-              ))}
-            </View>
-          ))}
-          <Text style={[textStyles.headline, { color: c.ink }]}>{DELETION_FINAL}</Text>
+                <Text style={[textStyles.body, styles.groupText, { color: c.inkSoft }]}>{group.text}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={[textStyles.caption, styles.final, { color: c.muted }]}>{DELETION_FINAL}</Text>
         </View>
       ) : null}
 
       {check.data?.canDelete && step === 'code' ? (
         <View style={styles.block}>
           {notice !== '' ? (
-            <Text style={[textStyles.subheadline, { color: c.body }]} accessibilityLiveRegion="polite">
+            <Text style={[textStyles.body, { color: c.inkSoft }]} accessibilityLiveRegion="polite">
               {notice} Enter it to delete your account. This can’t be undone.
             </Text>
           ) : null}
@@ -153,19 +173,15 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
           />
         </View>
       ) : null}
-
-      {error !== '' ? (
-        <Text style={[textStyles.subheadline, { color: c.error }]} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   block: { gap: 12 },
-  group: { gap: 4 },
-  groupHeading: { textTransform: 'uppercase' },
+  loading: { width: '60%', height: 18, borderRadius: radius.pill },
+  groups: { marginTop: 20, gap: 16 },
+  groupText: { marginTop: 2 },
+  final: { marginTop: 16 },
   footer: { gap: 8 },
 });
