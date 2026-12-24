@@ -2,9 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { AgentApplicationStatus } from '@buybuild/contracts/types';
 import { openSitePage, OPENS_IN_BROWSER } from '@/features/account/legalLinks';
 import { Button } from '@/features/ui/Button';
-import { StatusPill } from '@/features/ui/StatusPill';
 import { useColors } from '@/lib/useColors';
-import { radius, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { applicationState } from './applicationState';
 
 /**
@@ -18,36 +17,38 @@ export function AgentApplicationCard({ application }: { application: AgentApplic
   const { action } = state;
 
   return (
-    <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface }]} accessibilityRole="summary">
-      <View style={styles.head}>
-        <Text style={[textStyles.footnote, styles.reference, { color: c.muted }]}>{application.referenceNumber}</Text>
-        <StatusPill label={state.pill} tone={state.tone} />
-      </View>
-      <Text style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
+    <View accessibilityRole="summary">
+      <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
         {state.title}
       </Text>
-      <Text style={[textStyles.subheadline, { color: c.muted }]}>{state.copy}</Text>
+      <Text style={[textStyles.body, styles.line, { color: c.muted }]}>
+        <Text style={[textStyles.labelStrong, { color: state.tone === 'error' ? c.danger : c.ink }]}>{state.pill}</Text>
+        {` · ${application.referenceNumber}`}
+      </Text>
+      <Text style={[textStyles.body, styles.copy, { color: c.inkSoft }]}>{state.copy}</Text>
       {application.reviewerFeedback ? (
-        <View style={[styles.note, { backgroundColor: c.page }]}>
-          <Text style={[textStyles.footnote, { color: c.warning }]}>Note from our team</Text>
-          <Text style={[textStyles.subheadline, { color: c.ink }]}>{application.reviewerFeedback}</Text>
+        <View style={styles.note}>
+          <Text style={[textStyles.labelStrong, { color: c.ink }]}>Note from our team</Text>
+          <Text style={[textStyles.body, { color: c.inkSoft }]}>{application.reviewerFeedback}</Text>
         </View>
       ) : null}
       {action ? (
-        <Button
-          label={action.label}
-          variant="secondary"
-          onPress={() => openSitePage(action.path)}
-          accessibilityHint={OPENS_IN_BROWSER}
-        />
+        <View style={styles.action}>
+          <Button
+            label={action.label}
+            variant="secondary"
+            onPress={() => openSitePage(action.path)}
+            accessibilityHint={OPENS_IN_BROWSER}
+          />
+        </View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 8, padding: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  reference: { flexShrink: 1 },
-  note: { gap: 4, padding: 12, borderRadius: radius.control },
+  line: { marginTop: 2 },
+  copy: { marginTop: 8 },
+  note: { marginTop: 12, gap: 2 },
+  action: { marginTop: 20 },
 });

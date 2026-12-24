@@ -36,6 +36,8 @@ export function DisclosureRow({
 }: DisclosureRowProps) {
   const c = useColors();
   const isSmall = size === 'small';
+  // The arrow belongs to the title's line, not to the middle of both.
+  const isArrowOnTitle = size === 'large' && subtitle !== undefined && photo === undefined;
   const titleStyle = { large: textStyles.title, medium: textStyles.heading, small: textStyles.body }[size];
 
   return (
@@ -48,6 +50,7 @@ export function DisclosureRow({
         styles.row,
         isSmall && styles.small,
         photo !== undefined && styles.withPhoto,
+        isArrowOnTitle && styles.top,
         pressed && styles.pressed,
       ]}
     >
@@ -61,7 +64,9 @@ export function DisclosureRow({
       </View>
       {value ? <Text style={[textStyles.body, styles.value, { color: c.muted }]}>{value}</Text> : null}
       {photo === undefined ? (
-        <Icon name="chevronRight" size={isSmall ? 20 : 22} color={c.muted} />
+        <View style={isArrowOnTitle && styles.arrow}>
+          <Icon name="chevronRight" size={isSmall ? 20 : 22} color={c.muted} />
+        </View>
       ) : (
         <View style={styles.photo}>
           <Photo source={photo} />
@@ -75,6 +80,9 @@ const styles = StyleSheet.create({
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 16 },
   small: { minHeight: 56, paddingVertical: 8 },
   withPhoto: { minHeight: 112, paddingVertical: 8 },
+  top: { alignItems: 'flex-start' },
+  // Centres the 22 icon on the title's 34 line.
+  arrow: { marginTop: 6 },
   words: { flex: 1 },
   under: { marginTop: 6 },
   value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },

@@ -1,5 +1,6 @@
 import type { LeadStatus, Listing, ReceivedContactReveal, ReceivedRevealCounts } from '@buybuild/contracts/types';
 import { formatShortDate } from '../../lib/dates.ts';
+import { listingPrice } from './listingDisplay.ts';
 
 /**
  * The owner's side of Properties (screens 9–11): which of their listings a
@@ -155,13 +156,18 @@ export const RECEIVED_LIMIT = 500;
 
 /**
  * People who asked for the owner's number since the 1st of this month, from
- * the received list. That list holds the latest 500 of each kind, so past that
- * the true number may be higher, and the dashboard says "500+".
+ * the received list. One buyer can be several rows (a reveal and an enquiry, or
+ * two listings) and counts once. That list holds the latest 500 of each kind, so
+ * past that the true number may be higher, and the dashboard says "500+".
  */
-export function askedThisMonth(items: readonly Pick<ReceivedContactReveal, 'revealedAt'>[], now: Date): string {
+export function askedThisMonth(
+  items: readonly Pick<ReceivedContactReveal, 'revealedAt' | 'buyerPhone'>[],
+  now: Date,
+): string {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const count = items.filter((item) => new Date(item.revealedAt).getTime() >= monthStart).length;
-  return count >= RECEIVED_LIMIT ? `${RECEIVED_LIMIT}+` : String(count);
+  const thisMonth = items.filter((item) => new Date(item.revealedAt).getTime() >= monthStart);
+  if (thisMonth.length >= RECEIVED_LIMIT) return `${RECEIVED_LIMIT}+`;
+  return String(new Set(thisMonth.map((item) => item.buyerPhone)).size);
 }
 
 export const LEAD_STATUSES: readonly { id: LeadStatus; label: string }[] = [
@@ -255,4 +261,58 @@ export function emptyFilterCopy(filterName: string, hasMore: boolean): { title: 
   return hasMore
     ? { title: `No ${filterName} listings in the ones shown so far`, message: 'Tap Show more below to look through the rest.' }
     : { title: `No ${filterName} listings`, message: 'Listings move here when their state changes.' };
+}
+
+/**
+ * The small print under a row on My listings, one thought to a line: how
+ * complete it is and what to add, that a paused one is hidden, and when it
+ * leaves search. Null when there is nothing left to do.
+ */
+export function listingCaption(listing: Listing, now = new Date()): string | null {
+  const strength = listingStrength(listing);
+  // The row has room for what to add, not for why.
+  const tip = strength?.tip?.replace(/ — .*$/, '.') ?? null;
+  const percent = strength && tip ? `${strength.percent}% complete` : null;
+  const lines =
+    listing.status === 'paused'
+      ? [['Hidden from buyers', percent].filter(Boolean).join(' · '), tip]
+      : [percent && `${percent} · ${tip}`, expiryNote(listing, now)];
+  return lines.filter(Boolean).join('\n') || null;
+}
+
+/**
+ * "2 BHK flat for rent in Vidyanagar", the title we suggest when posting, in a
+ * row's words: "2 BHK flat, Vidyanagar". A title the owner wrote stays as written.
+ */
+export function shortTitle(title: string): string {
+  return title.trim().replace(/^(.+) for (?:sale|rent) in ([A-Z].*)$/, '$1, $2');
+}
+
+/** What a row calls a listing. From its title: the owner's list does not give the number of bedrooms. */
+export function ownListingName(listing: Pick<Listing, 'title' | 'localityPublic'>): string {
+  const name = shortTitle(listing.title);
+  const place = listing.localityPublic.trim();
+  return name.toLowerCase().includes(place.toLowerCase()) ? name : `${name}, ${place}`;
+}
+
+/** "₹18,000 a month", "₹1.85 Cr" or "Price on request". */
+export function ownListingPrice(listing: Listing): string {
+  return listingPrice(listing).replace('/month', ' a month');
+}
+
+/** The Sell tab's few: live ones first, so a new draft does not push out a home buyers can see. */
+export function hubListings(listings: readonly Listing[], count: number): Listing[] {
+  const isLive = (listing: Listing) => listing.status === 'published';
+  return [...listings.filter(isLive), ...listings.filter((listing) => !isLive(listing))].slice(0, count);
+}
+
+/** Leads nobody has called yet come first, larger; each part keeps the server's order, newest first. */
+export function newLeadsFirst<T extends Pick<ReceivedContactReveal, 'status'>>(leads: readonly T[]): T[] {
+  return [...leads.filter((lead) => lead.status === 'new'), ...leads.filter((lead) => lead.status !== 'new')];
+}
+
+/** "5 people", "1 person" or "No one", before "asked for your number this month". `count` is from `askedThisMonth`. */
+export function peopleCount(count: string): string {
+  if (count === '0') return 'No one';
+  return count === '1' ? '1 person' : `${count} people`;
 }

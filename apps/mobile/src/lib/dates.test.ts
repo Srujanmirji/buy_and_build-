@@ -33,3 +33,10 @@ test('a card says how long ago, then falls back to the date', () => {
   assert.equal(postedAgo(daysBefore(90), now), formatShortDate(daysBefore(90)));
   assert.equal(postedAgo(null, now), null);
 });
+
+test('days are calendar days, not blocks of 24 hours', () => {
+  const morning = new Date(2026, 10, 20, 10);
+  assert.equal(postedAgo(new Date(2026, 10, 20, 0, 5).toISOString(), morning), 'today');
+  assert.equal(postedAgo(new Date(2026, 10, 19, 23).toISOString(), morning), 'yesterday');
+  assert.equal(postedAgo(new Date(2026, 10, 18, 23).toISOString(), morning), '2 days ago');
+});
