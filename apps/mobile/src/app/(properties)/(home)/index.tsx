@@ -143,9 +143,11 @@ export default function Home() {
       );
     }
 
+    // A town with only rentals opens on one, so the chip says so.
+    const shown = featured?.purpose === 'rent' ? 'rent' : 'buy';
     return (
       <>
-        <BlueHero {...hero} selected={isProjects ? 'projects' : 'buy'}>
+        <BlueHero {...hero} selected={isProjects ? 'projects' : shown}>
           {stale}
           {!isProjects && featured ? <FeaturedPhoto listing={featured} /> : null}
         </BlueHero>

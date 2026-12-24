@@ -12,8 +12,6 @@ import { useColors } from '@/lib/useColors';
 /** BrandOnboarding's frame and sizes: the pictures scale together from these. */
 const DRAWN = {
   width: 412,
-  /** From the top of the "Properties" label to the bottom of the two houses. */
-  scene: 570,
   home: { height: 224, bottom: 322 },
   homeLabelBottom: 528,
   house: { height: 366, roof: 45 },
@@ -23,6 +21,7 @@ const DRAWN = {
 } as const;
 /** On a short phone or with large text the page scrolls before the pictures get smaller than this. */
 const SCENE_MIN_HEIGHT = 240;
+const LABEL_PADDING = 8;
 
 /** The first thing a new person sees, once. Browsing needs no account, so there is one way on. */
 export function Welcome({ onBrowse }: { onBrowse: () => void }) {
@@ -57,9 +56,11 @@ export function Welcome({ onBrowse }: { onBrowse: () => void }) {
 
 /** A home standing behind the Materials and Services houses, in whatever height the words leave. */
 function Scene() {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [height, setHeight] = useState(0);
-  const k = Math.min(width / DRAWN.width, height / DRAWN.scene);
+  // The label over the home keeps its size as the pictures shrink, so its height comes off first.
+  const label = (textStyles.heading.lineHeight ?? 0) * fontScale + LABEL_PADDING * 2;
+  const k = Math.min(width / DRAWN.width, (height - label) / DRAWN.homeLabelBottom);
 
   return (
     <View style={styles.scene} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   label: {
     position: 'absolute',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: LABEL_PADDING,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
