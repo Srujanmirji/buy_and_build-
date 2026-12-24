@@ -8,6 +8,8 @@ export type PhotoSource = string | number | null;
 
 export interface PhotoProps {
   source: PhotoSource;
+  /** Sent with a web address: a draft's photos open only for the account that posted it. */
+  headers?: Record<string, string>;
   /** Drawn on grey when there is no photo or it will not load. */
   fallbackIcon?: IconName;
   iconSize?: number;
@@ -22,7 +24,7 @@ export interface PhotoProps {
  * overflow. Never read out: the row, tile or button around it says what it is.
  * Pass catalogue paths through `imageUri()` first.
  */
-export function Photo({ source, fallbackIcon = 'camera', iconSize = 24, isOnPlate = false, onFail }: PhotoProps) {
+export function Photo({ source, headers, fallbackIcon = 'camera', iconSize = 24, isOnPlate = false, onFail }: PhotoProps) {
   const c = useColors();
   // The source that failed, not a flag, so a new photo in the same place gets its own try.
   const [failed, setFailed] = useState<PhotoSource>(null);
@@ -42,7 +44,7 @@ export function Photo({ source, fallbackIcon = 'camera', iconSize = 24, isOnPlat
         // Blending needs Android 10; before it, the photo's own ground shows on the plate.
         <View style={[StyleSheet.absoluteFill, isOnPlate && styles.blend]}>
           <Image
-            source={typeof source === 'string' ? { uri: source } : source}
+            source={typeof source === 'string' ? { uri: source, headers } : source}
             onError={() => {
               setFailed(source);
               onFail?.();
