@@ -169,7 +169,7 @@ export default function RootLayout() {
 
   if (isWelcome) {
     return (
-      <>
+      <SafeAreaProvider>
         <StatusBar style="light" />
         <Welcome
           onBrowse={() => {
@@ -177,7 +177,7 @@ export default function RootLayout() {
             setWelcome(false);
           }}
         />
-      </>
+      </SafeAreaProvider>
     );
   }
 
