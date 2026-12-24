@@ -29,6 +29,7 @@ export function OptionPicker({ skuCode }: { skuCode: string }) {
             <Chip
               key={value}
               label={value}
+              accessibilityLabel={`${name} ${value}`}
               isSelected={isSelected}
               onPress={() => {
                 if (!isSelected) router.replace(`/material/${optionFor(group, current.values, name, value)}`);
