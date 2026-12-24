@@ -34,7 +34,7 @@ function SideSafeArea({ children }: { children: ReactNode }) {
  */
 export function sideSafeScreenLayout({ children: screen, route }: { children: ReactElement; route: { name: string } }) {
   const children = (
-    <ScreenGuard path={route.name}>{needsAccount(route.name) ? <SessionGate>{screen}</SessionGate> : screen}</ScreenGuard>
+    <ScreenGuard path={route.name}>{needsAccount(route.name) ? <SessionGate isTab={route.name === 'sell/index'}>{screen}</SessionGate> : screen}</ScreenGuard>
   );
   if (process.env.EXPO_OS !== 'ios' || isUntouched(route.name)) return children;
   // The nested provider measures this screen itself. The drawn tab bar floats over it: see useTabBarSpace.
