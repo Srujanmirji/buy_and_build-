@@ -18,12 +18,24 @@ export interface ProductTileProps {
    * `wide`: the full width, with a larger price (Shop). `row`: photo at the left (Material search).
    */
   layout?: 'tile' | 'wide' | 'row';
+  /** Height over width of the `wide` photo: 264/372, or 1 for a square product shot. */
+  wideRatio?: number;
   /** The words on screen by default. */
   accessibilityLabel?: string;
 }
 
 /** A product: its photo on a light plate, then name, price and unit (SPEC 4.18, 4.19). */
-export function ProductTile({ photo, name, price, caption, note, onPress, layout = 'tile', accessibilityLabel }: ProductTileProps) {
+export function ProductTile({
+  photo,
+  name,
+  price,
+  caption,
+  note,
+  onPress,
+  layout = 'tile',
+  wideRatio = 264 / 372,
+  accessibilityLabel,
+}: ProductTileProps) {
   const c = useColors();
   const isWide = layout === 'wide';
   const isRow = layout === 'row';
@@ -34,7 +46,7 @@ export function ProductTile({ photo, name, price, caption, note, onPress, layout
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [isRow ? styles.row : styles.column, layout === 'tile' && styles.half, pressed && styles.pressed]}
     >
-      <View style={[styles.photo, isRow ? styles.rowPhoto : isWide ? styles.widePhoto : styles.tilePhoto]}>
+      <View style={[styles.photo, isRow ? styles.rowPhoto : isWide ? { aspectRatio: 1 / wideRatio } : styles.tilePhoto]}>
         <Photo source={photo} isOnPlate fallbackIcon="box" iconSize={40} />
       </View>
       <View style={[styles.words, isRow && styles.rowWords, isWide && styles.wideWords]}>
@@ -53,7 +65,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   photo: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   tilePhoto: { aspectRatio: 180 / 216 },
-  widePhoto: { aspectRatio: 372 / 264 },
   rowPhoto: { width: 144, height: 168 },
   words: { marginTop: 14, gap: 2 },
   wideWords: { marginTop: 16 },

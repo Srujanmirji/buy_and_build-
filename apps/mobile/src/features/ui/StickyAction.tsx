@@ -18,7 +18,7 @@ export interface StickyActionProps extends FooterProps {
    * Left out: a footer that is always there, below the ScrollView in a column.
    * Given: a bar over the page that slides in when true, as on Property once
    * the main button has scrolled off. It covers the end of the page, so leave
-   * 72 plus the larger of 32 and the bottom inset + 16 free under the content.
+   * 72 plus the larger of 24 and the bottom inset + 16 free under the content.
    */
   isShown?: boolean;
 }
@@ -36,7 +36,7 @@ export function StickyAction({ isShown, ...footer }: StickyActionProps) {
   return isShown === undefined ? <Footer {...footer} /> : <SlidingBar isShown={isShown} {...footer} />;
 }
 
-function Footer({ children, price }: FooterProps) {
+function Footer({ children, price, minBottom = 32 }: FooterProps & { minBottom?: number }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
@@ -47,7 +47,7 @@ function Footer({ children, price }: FooterProps) {
         {
           backgroundColor: c.page,
           marginBottom: keyboard,
-          paddingBottom: keyboard > 0 ? 16 : Math.max(32, insets.bottom + 16),
+          paddingBottom: keyboard > 0 ? 16 : Math.max(minBottom, insets.bottom + 16),
           paddingLeft: pageEdge + insets.left,
           paddingRight: pageEdge + insets.right,
         },
@@ -86,7 +86,7 @@ function SlidingBar({ isShown, ...footer }: FooterProps & { isShown: boolean }) 
       accessibilityElementsHidden={!isShown}
       importantForAccessibility={isShown ? 'auto' : 'no-hide-descendants'}
     >
-      <Footer {...footer} />
+      <Footer {...footer} minBottom={24} />
     </Animated.View>
   );
 }

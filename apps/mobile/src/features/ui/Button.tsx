@@ -13,8 +13,11 @@ export interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'destructive';
   /** Before the words: a phone on "Call Imran S." */
   icon?: IconName;
-  /** `small`: 48 high and only as wide as its words, for "Respond" or "Call" in a row or card. */
-  size?: 'regular' | 'small';
+  /**
+   * Both 48 high and only as wide as their words. `small`: "Respond" in a card.
+   * `pill`: tighter, in the label face, for "Call" in a row or "Block" in a sheet.
+   */
+  size?: 'regular' | 'small' | 'pill';
   isLoading?: boolean;
   disabled?: boolean;
   /** Read after the label, only when the result of the tap is not obvious. */
@@ -61,10 +64,10 @@ export function Button({
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isInert, busy: isLoading, expanded: isExpanded }}
-      style={({ pressed }) => [styles.base, size === 'small' && styles.small, { backgroundColor: fill }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.base, size !== 'regular' && styles.small, size === 'pill' && (icon ? styles.iconPill : styles.pill), { backgroundColor: fill }, pressed && styles.pressed]}
     >
       {isLoading ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
-      <Text style={[textStyles.button, styles.label, { color: ink }]}>{label}</Text>
+      <Text style={[size === 'pill' ? textStyles.labelStrong : textStyles.button, styles.label, { color: ink }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -81,6 +84,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   small: { minHeight: minTouch, alignSelf: 'flex-start' },
+  pill: { paddingHorizontal: 20 },
+  iconPill: { paddingLeft: 14, paddingRight: 18 },
   label: { flexShrink: 1, textAlign: 'center' },
   pressed: { opacity: 0.75 },
 });
