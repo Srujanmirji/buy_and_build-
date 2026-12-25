@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
@@ -7,7 +8,6 @@ import { CutOut } from '@/features/ui/CutOut';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
-import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 
 const TITLE = 'Your number is changed';
@@ -22,7 +22,8 @@ const DOTS = [
 export function ChangeNumberDone({ phone }: { phone: string }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  useAnnounce(TITLE);
+  // Both phones: the house panel is no live region, so TalkBack would say nothing.
+  useEffect(() => AccessibilityInfo.announceForAccessibility(TITLE), []);
   return (
     <View style={[styles.fill, { backgroundColor: c.page }]}>
       <ScrollView
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
   art: { alignSelf: 'stretch', gap: 24 },
   plate: {
     alignSelf: 'stretch',
-    paddingHorizontal: 24,
+    paddingHorizontal: 10,
     paddingTop: 18,
     paddingBottom: 20,
     borderRadius: radius.card,

@@ -24,7 +24,10 @@ import { usePhoneChange } from './usePhoneChange';
 
 const LIFT = 88;
 const NEXT: { icon: IconName; text: string }[] = [
-  { icon: 'message', text: 'We text a 6-digit code to the new number.' },
+  {
+    icon: 'message',
+    text: 'We text a 6-digit code to the number you have now, then one to the new number.',
+  },
   {
     icon: 'user',
     text: 'You sign in with the new number from then on. Other devices are signed out.',
@@ -83,7 +86,7 @@ export function ChangeNumber() {
                 phone={change.phone}
                 onChange={change.setPhone}
                 onSubmit={change.sendCode}
-                isEditable={!change.isBusy}
+                isEditable={!change.isSending}
                 isAutoFocused={false}
               />
               {change.step === 'phone' && change.error !== '' ? (
@@ -104,7 +107,7 @@ export function ChangeNumber() {
                 <Button
                   label="Send code"
                   onPress={change.sendCode}
-                  isLoading={change.isBusy && change.step === 'phone'}
+                  isLoading={change.step === 'phone' && change.isSending}
                 />
               </View>
             </OverlapCard>

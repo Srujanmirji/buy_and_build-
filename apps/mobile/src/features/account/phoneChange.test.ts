@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   asksForSupport,
+  codeStepWords,
   endsCodeStep,
+  isAnswerUnknown,
+  isNumberStale,
+  isWaitingForCode,
+  needsCurrentCode,
   phoneChangeMessage,
-  wasChangedAnyway,
 } from './phoneChange.ts';
 
 const refusal = (code: string, status = 409, message = 'Server words.') =>
@@ -47,10 +51,44 @@ test('the code step is left only when another code could not help', () => {
   assert.equal(endsCodeStep(new TypeError('Network request failed')), false);
 });
 
-test('unchanged after a lost reply means the change went through', () => {
-  assert.equal(wasChangedAnyway(refusal('PHONE_UNCHANGED', 400), true), true);
-  assert.equal(wasChangedAnyway(refusal('PHONE_UNCHANGED', 400), false), false);
-  assert.equal(wasChangedAnyway(refusal('PHONE_IN_USE'), true), false);
+test('unchanged for a number that is not the one shown means it already changed', () => {
+  const unchanged = refusal('PHONE_UNCHANGED', 400);
+  assert.equal(isNumberStale(unchanged, '+919000000002', '+919000000001'), true);
+  assert.equal(isNumberStale(unchanged, '+919000000001', '+919000000001'), false);
+  assert.equal(isNumberStale(refusal('PHONE_CHANGE_CONFLICT'), '+919000000002', '+919000000001'), true);
+  assert.equal(isNumberStale(refusal('PHONE_IN_USE'), '+919000000002', '+919000000001'), false);
+});
+
+test('a lost or broken reply leaves the answer unknown, a refusal does not', () => {
+  assert.equal(isAnswerUnknown(new TypeError('Network request failed')), true);
+  assert.equal(isAnswerUnknown(refusal('X', 0)), true);
+  assert.equal(isAnswerUnknown(refusal('X', 502)), true);
+  assert.equal(isAnswerUnknown(refusal('OTP_VERIFICATION_INVALID', 401)), false);
+  assert.equal(isAnswerUnknown(refusal('PHONE_IN_USE', 409)), false);
+});
+
+test('the server asks for the current number first, and says when that ran out', () => {
+  assert.equal(needsCurrentCode(refusal('PHONE_NOT_CONFIRMED', 403)), true);
+  assert.equal(needsCurrentCode(refusal('PHONE_IN_USE')), false);
+  assert.match(phoneChangeMessage(refusal('PHONE_NOT_CONFIRMED', 403)), /15 minutes/);
+});
+
+test('a number just texted is not texted again inside the wait', () => {
+  const sent = { '+919000000001': { at: 1_000, remaining: 2 } };
+  assert.equal(isWaitingForCode(sent, '+919000000001', 20_000), true);
+  assert.equal(isWaitingForCode(sent, '+919000000001', 31_000), false);
+  assert.equal(isWaitingForCode(sent, '+919000000002', 20_000), false);
+});
+
+test('the two code steps read as different and name their own number', () => {
+  const first = codeStepWords('current', '+91 90000 00001');
+  const second = codeStepWords('new', '+91 90000 00002');
+  assert.equal(first.count, 'Step 1 of 2');
+  assert.equal(second.count, 'Step 2 of 2');
+  assert.match(first.heading, /00001/);
+  assert.match(first.explain, /the number you have now/);
+  assert.match(second.heading, /00002/);
+  assert.notEqual(first.button, second.button);
 });
 
 test('support is offered only where the team has to act', () => {
