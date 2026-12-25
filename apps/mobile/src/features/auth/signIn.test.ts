@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  codeFrom,
   groupMobile,
   RESEND_COOLDOWN_SECONDS,
+  isEarlyCode,
   isNetworkFailure,
   isPlausiblePhone,
   lockedMessage,
@@ -38,6 +40,20 @@ test('resend stays off for the cooldown, then comes back', () => {
   assert.equal(resendSecondsLeft(sentAt, sentAt + 10_400), RESEND_COOLDOWN_SECONDS - 10);
   assert.equal(resendSecondsLeft(sentAt, sentAt + RESEND_COOLDOWN_SECONDS * 1000), 0);
   assert.equal(resendSecondsLeft(sentAt, sentAt + 999_999), 0);
+});
+
+test('a new code filled in over an older one replaces it; an extra digit does not', () => {
+  assert.equal(codeFrom('123 456'), '123456');
+  assert.equal(codeFrom('1234567'), '123456');
+  assert.equal(codeFrom('123456789012'), '789012');
+});
+
+test('a code there within seconds of asking is too early to be the new one', () => {
+  const sentAt = 1_000_000;
+  assert.equal(isEarlyCode(sentAt, sentAt), true);
+  assert.equal(isEarlyCode(sentAt, sentAt + 2_800), true);
+  assert.equal(isEarlyCode(sentAt, sentAt + 5_000), false);
+  assert.equal(isEarlyCode(sentAt, sentAt + 15_000), false);
 });
 
 test('a locked number is told the wait in whole minutes, rounded up', () => {

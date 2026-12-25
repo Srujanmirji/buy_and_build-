@@ -147,7 +147,8 @@ have a shadow, all navy tinted.
 | `tabTile` | `0 8px 24px` at 22% | The detached tile |
 | `stickyAction` | `0 -8px 24px` at 12% | The bottom action bar |
 
-No blur and no glass of our own.
+No blur and no glass of our own. One exception: the floating tab bar is Apple's
+Liquid Glass on iOS 26 and later (see Navigation). Never glass on cards or content.
 
 ## The house shape
 
@@ -214,8 +215,14 @@ there, and moving between Materials and Services replaces.
 
 A white rounded bar holding the ordinary tabs, and a **detached navy tile** to its
 right for the section's one special place. 14 from the sides, 16 from the bottom,
-66 high. The same drawing on iPhone and Android. The selected item has a `raised`
+66 high. The same shape on iPhone and Android. The selected item has a `raised`
 pill, navy icon and navy label; the others are `muted`. Labels always show.
+
+**On iOS 26 and later the bar is Liquid Glass** (`expo-glass-effect`), tinted with
+25% `page`. Every label is `ink`, because `muted` is too faint over a photo, and
+the selected pill is 12% `ink`. The tile stays solid navy. Older iPhones and
+Android keep the white bar. With Reduce Transparency on, iOS itself turns the
+glass solid white; no code of ours does it.
 
 | Section | In the bar, in order | The tile |
 | --- | --- | --- |
@@ -380,8 +387,8 @@ Re-check before a release; these pages change. They were not re-read for page 2.
 | Edge-to-edge, system bars respected | Should | [Android: Edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge) | On in `app.json`. |
 
 **Departures the owner approved with page 2** (not checked again against the
-pages above): our own floating bar in place of the system tab bar and Liquid
-Glass, and our own confirm sheets in place of system alerts where a board draws
+pages above): our own floating bar in place of the system tab bar (on Liquid
+Glass since 2026-12-25), and our own confirm sheets in place of system alerts where a board draws
 one.
 
 ## Open
@@ -393,6 +400,20 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-25, glass tab bar on iPhone, chosen by the owner from three pictures.**
+Our white bar, Apple's own tab bar, and our bar on Apple's glass were shown side by
+side; the owner chose the third.
+
+- **Reverses "the same on both phones"** for the bar's surface only. Shape, places
+  and the navy tile stay the same.
+- **Rejected: Apple's own tab bar.** It cannot draw the navy tile, so Sell looked
+  like any other tab.
+- **Tint of 25% white.** With none, the labels were too faint over the navy Leads
+  card on Account. At 60% the glass no longer showed.
+- Measured on Account over that card, the hardest page: about 5.4:1 at the
+  hardest spot. The words behind still show faintly between the labels.
+- Checked on the iOS 27.3 simulator. Not yet on a real iPhone.
 
 **2026-12-25, two fixes from the first test on a real phone (a Redmi).**
 

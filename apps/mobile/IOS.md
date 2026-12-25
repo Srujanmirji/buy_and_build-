@@ -236,7 +236,7 @@ SwiftUI from React", placed inside a `Host` view.
   - **Fallback:** if a control can't match the design or isn't stable, keep the React Native one and record why in DESIGN.md.
 
 - [ ] **3.1 Liquid Glass.** Follow the spec table in DESIGN-AUDIT.md:
-  - system tab bar and navigation bars
+  - system tab bar and navigation bars (the tab bar is done another way: our own bar on glass, DESIGN.md log 2026-12-25)
   - glass buttons (`UIButton.Configuration.glass()` / `.glassEffect()`) only over photos
   - no glass on cards or content
 - [ ] **3.2 Apple in-app purchase for Premium — App Store blocker.** Server side is built dark (2026-12-19, docs/payments/APPLE_IAP.md): `POST /membership/apple/verify` + notifications; the app must set the account token to the user id. App side built dark the same day (DESIGN.md log): StoreKit 2 via expo-iap, Restore, plain Premium screen. Left: store products, a development build, a sandbox purchase on a device.
