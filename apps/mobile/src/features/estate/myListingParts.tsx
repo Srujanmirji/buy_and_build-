@@ -1,8 +1,10 @@
-import { router } from 'expo-router';
+import { router, useSegments } from 'expo-router';
 import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import { Badge, type BadgeProps } from '@/features/ui/Badge';
+import { ownListPath } from '@/features/navigation/sections';
 import { Icon } from '@/features/ui/Icon';
+import { TextLink } from '@/features/ui/TextLink';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { textStyles } from '@/lib/theme';
@@ -42,10 +44,30 @@ export function wordsFor({ listing, askedCount }: MyListingRowProps) {
     line,
     status,
     asked,
+    /** Someone asked, so the count is a link to them. */
+    hasAsked: !isDraft && (askedCount ?? 0) > 0,
     /** What a button says it acts on. */
     name: isDraft ? title : line,
     photo: imageUri(listing.coverImageUrl, API_BASE_URL),
   };
+}
+
+/** "2 people asked": opens the leads page on that home alone. Back returns here. */
+export function AskedLink({ listing, asked, name }: { listing: Listing; asked: string; name: string }) {
+  const segments = useSegments();
+  return (
+    <TextLink
+      label={asked}
+      variant="strong"
+      accessibilityLabel={`${asked} about ${name}. See who`}
+      onPress={() =>
+        router.push({
+          pathname: ownListPath(segments, '/sell/leads'),
+          params: { listing: listing.listingCode },
+        })
+      }
+    />
+  );
 }
 
 export const lowerFirst = (words: string | null) =>

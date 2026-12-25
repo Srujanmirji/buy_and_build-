@@ -170,6 +170,15 @@ export function askedThisMonth(
   return String(new Set(thisMonth.map((item) => item.buyerPhone)).size);
 }
 
+/** The leads page opened from one listing's count (`listing` in the address); no code is all of them. */
+export function leadsForListing<T extends Pick<ReceivedContactReveal, 'subjectType' | 'subjectCode'>>(
+  items: readonly T[],
+  listingCode: string | undefined,
+): T[] {
+  if (!listingCode) return [...items];
+  return items.filter((item) => item.subjectType === 'listing' && item.subjectCode === listingCode);
+}
+
 export const LEAD_STATUSES: readonly { id: LeadStatus; label: string }[] = [
   { id: 'new', label: 'New' },
   { id: 'called', label: 'Called' },
