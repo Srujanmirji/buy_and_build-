@@ -88,6 +88,16 @@ test('interest counts people, not taps, and the owner sees no one by name', asyn
   assert.equal(serialised.includes('+91'), false, 'no phone number reaches the owner');
 });
 
+test('a number a customer types into the service or area does not reach the owner', async () => {
+  const { owner, customers, trades } = await setup();
+  await trades.showInterest(
+    'SRV-2026-000001',
+    { service: 'Leak, call 98450 12345', area: 'Vidyagiri 9845012345' },
+    customers[0]!,
+  );
+  assert.doesNotMatch(JSON.stringify(await trades.interestSummary(owner, 'SRV-2026-000001')), /12345/);
+});
+
 test('the owner is told once per interested person, and never who', async () => {
   const { pg, owner, customers, trades } = await setup();
   const [ravi, sneha] = customers as [string, string];
