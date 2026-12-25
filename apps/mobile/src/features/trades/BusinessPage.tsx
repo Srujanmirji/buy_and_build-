@@ -2,7 +2,6 @@ import { Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { CountTiles } from '@/features/ui/CountTiles';
@@ -18,7 +17,8 @@ import type { businessViewer } from './myBusinesses';
 import { OwnBusinessNote, OwnBusinessRows } from './OwnBusinessPanel';
 import { tradeAndPlace } from './providerDisplay';
 import { PastWorkRow } from './PastWorkRow';
-import { useBusinessViewer, usePastWork } from './useProviders';
+import { BusinessContact } from './BusinessContact';
+import { useBusinessViewer, useOwnBusiness, usePastWork } from './useProviders';
 import { useSendInterest, type SendInterest } from './useSendInterest';
 import { WhatTheyDo } from './WhatTheyDo';
 import { WorkNeededSheet } from './WorkNeededSheet';
@@ -31,7 +31,7 @@ const PAGE_END = 40;
  * business. The number comes from the contact panel, only when asked for.
  */
 export function BusinessPage({
-  provider,
+  provider: listed,
   onBack,
 }: {
   provider: PublicProvider;
@@ -42,9 +42,12 @@ export function BusinessPage({
   const bottomInset = useBottomInset();
   const { isScrolled, scrolling } = useScrolled();
   const interest = useSendInterest();
-  const viewer = useBusinessViewer(provider.listingCode);
+  const viewer = useBusinessViewer(listed.listingCode);
+  // Its owner reads their own row: the public answer is cached and can be a minute old after an edit.
+  const own = useOwnBusiness(listed.listingCode);
+  const provider = own ?? listed;
   // Nothing about past work is shown until there is some.
-  const work = usePastWork(provider.listingCode).data ?? [];
+  const work = usePastWork(listed.listingCode).data ?? [];
 
   if (interest.sent) {
     return (
@@ -78,7 +81,7 @@ export function BusinessPage({
             <BusinessCard provider={provider} interest={interest} viewer={viewer} />
           </OverlapCard>
           {viewer === 'owner' ? (
-            <OwnBusinessRows listingCode={provider.listingCode} jobs={work.length} />
+            <OwnBusinessRows business={provider} />
           ) : work.length > 0 ? (
             <PastWorkRow listingCode={provider.listingCode} work={work} />
           ) : null}
@@ -186,12 +189,7 @@ function BusinessCard({
             ) : null}
             {/* Not drawn, and kept: the number, asked for through its own confirm step. */}
             {viewer === 'customer' ? (
-              <ContactPanel
-                subjectType="provider"
-                subjectCode={provider.listingCode}
-                who="this business"
-                isQuiet
-              />
+              <BusinessContact provider={provider} />
             ) : null}
           </>
         )}

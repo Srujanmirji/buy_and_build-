@@ -56,7 +56,7 @@ function Counts({ summary, business }: PartProps) {
           tone="services"
           size="large"
           tiles={[
-            { value: summary.today, label: 'today' },
+            { value: summary.today, label: 'last 24 hours' },
             { value: summary.thisWeek, label: 'this week' },
             { value: summary.lastMonth, label: 'last month' },
           ]}

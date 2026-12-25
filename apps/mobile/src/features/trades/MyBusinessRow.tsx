@@ -6,8 +6,8 @@ import { useColors } from '@/lib/useColors';
 import { minTouch, textStyles } from '@/lib/theme';
 import {
   BUSINESS_ACTION_LABEL,
-  BUSINESS_PAGE_LABEL,
   businessActions,
+  businessPageLabel,
   businessStatus,
 } from './myBusinesses';
 import { tradeLabel } from './providerDisplay';
@@ -27,7 +27,7 @@ export function MyBusinessRow({ business }: { business: OwnProvider }) {
   // The pages first, so the one that cannot be undone stays last.
   const menuItems = [
     ...menu.pages.map((page) => ({
-      label: BUSINESS_PAGE_LABEL[page],
+      label: businessPageLabel(page, business.isVerified),
       isDestructive: false,
       onPress: () => menu.open(page),
     })),

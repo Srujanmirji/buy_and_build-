@@ -32,6 +32,9 @@ interface CheckCardProps {
   canCancel: boolean;
   /** Its file went in during this visit. */
   isJustSent: boolean;
+  /** A file is going up: no other form may open over it. */
+  isBusy: boolean;
+  onSending: (isSending: boolean) => void;
   onOpen: () => void;
   onCancel: () => void;
   onSent: (saved: ProviderVerificationCheck) => void;
@@ -40,7 +43,7 @@ interface CheckCardProps {
 
 /** One piece of evidence: where it stands, and sending a new one. */
 export function CheckCard(props: CheckCardProps) {
-  const { kind, check, isOpen, isJustSent, onOpen } = props;
+  const { kind, check, isOpen, isJustSent, isBusy, onOpen } = props;
   const c = useColors();
   const { name } = CHECK_TEXT[kind];
   const status = check?.status ?? 'none';
@@ -83,6 +86,7 @@ export function CheckCard(props: CheckCardProps) {
             variant="quiet"
             size="small"
             isStretched
+            disabled={isBusy}
             onPress={onOpen}
           />
         </>
@@ -99,6 +103,7 @@ function CheckForm({
   canCancel,
   onCancel,
   onSent,
+  onSending,
   onFocus,
 }: CheckCardProps) {
   const c = useColors();
@@ -132,6 +137,7 @@ function CheckForm({
     if (!read.ok) return fail(read.error);
     if (!file) return fail('Choose a photo to send.');
     setSending(true);
+    onSending(true);
     setError('');
     try {
       const saved = await sendCheck(providerId, kind, file, read.value);
@@ -142,6 +148,7 @@ function CheckForm({
       fail(cause instanceof Error ? cause.message : 'Could not send that file.');
     } finally {
       setSending(false);
+      onSending(false);
     }
   };
 
@@ -183,7 +190,11 @@ function CheckForm({
             </View>
           </View>
           <View style={styles.link}>
-            <TextLink label="Choose another photo" onPress={() => void choose()} />
+            <TextLink
+              label="Choose another photo"
+              isDisabled={isSending}
+              onPress={() => void choose()}
+            />
           </View>
         </>
       ) : (

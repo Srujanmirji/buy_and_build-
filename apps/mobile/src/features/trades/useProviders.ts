@@ -100,6 +100,12 @@ export function useBusinessViewer(listingCode: string) {
   });
 }
 
+/** The row of your own business with this code, when it is one of yours. */
+export function useOwnBusiness(listingCode: string) {
+  const { user } = useSession();
+  return useMyProviders(user?.id ?? null).data?.find((each) => each.listingCode === listingCode);
+}
+
 /** A business's past work, photos first. */
 export function usePastWork(listingCode: string) {
   return useQuery({

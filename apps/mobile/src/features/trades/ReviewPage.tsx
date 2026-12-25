@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
@@ -10,7 +17,7 @@ import { Photo } from '@/features/ui/Photo';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { businessStatus } from './myBusinesses';
@@ -18,6 +25,7 @@ import { backToBusiness } from './OwnedBusiness';
 import { providerPlace } from './providerDisplay';
 import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 import { useBusinessAction } from './useProviders';
+import { useTitleFits } from './useTitleFits';
 
 const LIFT = 70;
 
@@ -34,6 +42,11 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
   const name = business.businessName;
   const title = isPaused ? `${name} is paused` : isWaiting ? `${name} is under review` : name;
   const picture = tradePicture(business.category);
+  const { width } = useWindowDimensions();
+  // `ScreenHeader` gives words beside a picture 54% of the width between the margins.
+  const column = (width - 2 * pageEdge - insets.left - insets.right) * 0.54;
+  // A long word in the name, or enlarged text, leaves the picture out.
+  const { fits, probe } = useTitleFits(title, column, textStyles.pageTitle, displayMaxScale);
 
   const send = () => {
     setError('');
@@ -55,6 +68,7 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 24 + bottom }}
       >
+        {probe}
         <ScreenHeader
           leading="back"
           onLeading={backToBusiness}
@@ -62,15 +76,17 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
           tone="services"
           overlap={LIFT}
           art={
-            <View style={styles.art}>
-              <Photo
-                source={picture}
-                crop={tradeCrop(picture, 'own')}
-                fallbackIcon={tradeIcon(business.category)}
-                iconSize={40}
-                emptyColor={c.page}
-              />
-            </View>
+            fits ? (
+              <View style={styles.art}>
+                <Photo
+                  source={picture}
+                  crop={tradeCrop(picture, 'own')}
+                  fallbackIcon={tradeIcon(business.category)}
+                  iconSize={40}
+                  emptyColor={c.page}
+                />
+              </View>
+            ) : undefined
           }
         />
         <View style={sides}>

@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import type { PublicProvider } from '@buybuild/contracts/types';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Icon } from '@/features/ui/Icon';
 import { useSession } from '@/lib/sessionContext';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { jobCount } from './pastWork';
-import { useInterestSummary } from './useOwnerPages';
+import { businessPageLabel } from './myBusinesses';
+import { jobsValue } from './pastWork';
+import { useInterestSummary, useMyWork } from './useOwnerPages';
 
 /** In the card at the top of your own business page, in place of the ways to reach it. */
 export function OwnBusinessNote() {
@@ -29,10 +31,17 @@ export function OwnBusinessNote() {
 }
 
 /** What the owner can do from their own page. */
-export function OwnBusinessRows({ listingCode, jobs }: { listingCode: string; jobs: number }) {
+export function OwnBusinessRows({
+  business,
+}: {
+  business: Pick<PublicProvider, 'id' | 'listingCode' | 'isVerified'>;
+}) {
   const c = useColors();
   const { user } = useSession();
+  const { listingCode, isVerified } = business;
   const interest = useInterestSummary(user?.id ?? null, listingCode);
+  // The owner's own list: the public one is cached for a minute.
+  const work = useMyWork(user?.id ?? null, business.id);
   return (
     <View style={[styles.rows, { backgroundColor: c.page, borderColor: c.line }]}>
       <DisclosureRow
@@ -48,14 +57,15 @@ export function OwnBusinessRows({ listingCode, jobs }: { listingCode: string; jo
       </View>
       <View style={[styles.divided, { borderColor: c.line }]}>
         <DisclosureRow
-          title="Get verified"
+          title={businessPageLabel('verification', isVerified)}
+          value={isVerified ? 'Verified' : undefined}
           onPress={() => router.push(`/sell/verification/${listingCode}`)}
         />
       </View>
       <View style={[styles.divided, { borderColor: c.line }]}>
         <DisclosureRow
           title="Photos of your work"
-          value={jobs > 0 ? jobCount(jobs) : 'Add'}
+          value={jobsValue(work.data?.length)}
           onPress={() => router.push(`/sell/work/${listingCode}`)}
         />
       </View>

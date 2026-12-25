@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { areaGroups, areaParams, areaPlace, pickedAreas, toggleArea } from './areaFilter.ts';
+import { areaGroups, areaParams, areaPlace, pickedAreas, toggleArea, noAreaWords } from './areaFilter.ts';
 import { providerSearchPath } from './providerSearch.ts';
 
 const two = 'Hubballi Keshwapur,Hubballi Vidyanagar';
@@ -61,4 +61,9 @@ test('the heading names one area, counts several, and otherwise the district', (
   assert.equal(areaPlace('Dharwad', ['Dharwad Saptapur']), 'Dharwad Saptapur');
   assert.equal(areaPlace('Dharwad', ['A', 'B']), '2 areas of Dharwad');
   assert.equal(areaPlace(null, []), null);
+});
+
+test('a district that lists only its nearest 200 does not say an area does not exist', () => {
+  assert.equal(noAreaWords(' Kusugal ', 40), 'No area matches “Kusugal”.');
+  assert.match(noAreaWords('Kusugal', 200), /Only the 200 nearest areas are listed/);
 });

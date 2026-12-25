@@ -8,6 +8,7 @@ import {
   TRADE_SECTIONS,
   findKinds,
   groupTarget,
+  shownSections,
   type TradeGroup,
 } from '@/features/trades/catalogue';
 import { SEARCH_WORDS_MAX } from '@/features/trades/providerSearch';
@@ -54,7 +55,7 @@ export default function AllTrades() {
   const openTrade = (trade: string) =>
     router.push({ pathname: '/trades/[trade]', params: { trade, all } });
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  const shown = TRADE_SECTIONS.filter((each) => section === '' || each.name === section);
+  const shown = shownSections(section);
   const isSearching = words.trim() !== '';
 
   const pick = (trade: string) => {

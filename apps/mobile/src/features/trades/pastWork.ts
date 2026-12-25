@@ -33,6 +33,10 @@ export const jobSaid = (job: PortfolioItem): string => joined(job.title, jobPlac
 
 export const jobCount = (count: number): string => `${count} ${count === 1 ? 'job' : 'jobs'}`;
 
+/** "Photos of your work" on your own page: nothing until the count is known. */
+export const jobsValue = (count: number | undefined): string | undefined =>
+  count === undefined ? undefined : count === 0 ? 'Add' : jobCount(count);
+
 /** Every job after the first, three to a row of the page's mosaic. */
 export function mosaicRows<T>(jobs: readonly T[]): { item: T; index: number }[][] {
   const rest = jobs.slice(1).map((item, at) => ({ item, index: at + 1 }));

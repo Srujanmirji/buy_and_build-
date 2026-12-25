@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { useLocation } from '@/features/location/locationStore';
 import { useSession } from '@/lib/sessionContext';
+import { businessViewer } from './myBusinesses';
 import { signInReturn } from './providerSearch';
 import { useShowInterest } from './useInterests';
-import { useSearchArea } from './useProviders';
+import { useMyProviders, useSearchArea } from './useProviders';
 import { workChoices, type WorkChoice } from './workNeeded';
 
 /** The API's limit on the area named in an interest. */
@@ -32,6 +34,15 @@ export function useSendInterest() {
   const { pincode } = useLocation();
   const { district } = useSearchArea(pincode, false);
   const interest = useShowInterest();
+  // One cached request for the screen: no card asks for itself.
+  const mine = useMyProviders(user?.id ?? null);
+  const isOwn = (listingCode: string) =>
+    businessViewer({
+      isSignedIn: user !== null,
+      mine: mine.data,
+      isStuck: mine.isError || mine.fetchStatus === 'paused',
+      listingCode,
+    }) === 'owner';
   const [sent, setSent] = useState<SentInterest | null>(null);
   const close = useCallback(() => setSent(null), []);
   // The business being asked about is kept after closing, so the sheet can slide away.
@@ -51,6 +62,8 @@ export function useSendInterest() {
           setOpen(false);
           setSent({ provider, area, work: work.label });
         },
+        // The error line has no live region: without this a screen reader hears nothing.
+        onError: (cause) => AccessibilityInfo.announceForAccessibility(cause.message),
       },
     );
   };
@@ -59,7 +72,8 @@ export function useSendInterest() {
     if (user === null) {
       return router.push(`/auth?next=${encodeURIComponent(signInReturn(path, params))}`);
     }
-    if (interest.isPending) return;
+    // The server refuses an owner's interest.
+    if (interest.isPending || isOwn(provider.listingCode)) return;
     const [first, ...others] = workChoices(provider);
     if (others.length === 0) return post(provider, first);
     interest.reset();
@@ -82,6 +96,7 @@ export function useSendInterest() {
     },
     /** What one business's button and error line need. */
     of: (listingCode: string) => ({
+      isOwn: isOwn(listingCode),
       isSending: interest.isPending && tried === listingCode,
       error: interest.error && tried === listingCode ? interest.error.message : null,
     }),

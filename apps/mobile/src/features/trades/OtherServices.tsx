@@ -108,6 +108,8 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.page}
+        // A tick adds a chip to the card above: the groups (child 2) stay under the finger.
+        maintainVisibleContentPosition={{ minIndexForVisible: 2 }}
       >
         <ScreenHeader
           leading="back"
@@ -164,6 +166,8 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
               {isFull ? <Text style={[textStyles.note, { color: c.ink }]}>{FULL}</Text> : null}
             </View>
           </OverlapCard>
+        </View>
+        <View style={sides} collapsable={false}>
           {groups.map((group) => (
             <Add
               key={group.name}

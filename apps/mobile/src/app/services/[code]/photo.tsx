@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   FlatList,
@@ -21,6 +21,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { Photo } from '@/features/ui/Photo';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { ApiError } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { colors, pageEdge, textStyles } from '@/lib/theme';
@@ -40,6 +41,10 @@ export default function WorkViewer() {
   // Drawn only once there are jobs, so the pager opens on the one that was tapped.
   if (work.data && work.data.length > 0) {
     return <Viewer work={work.data} start={Number(index) || 0} />;
+  }
+  // Gone or paused: the business's own page says so.
+  if (work.error instanceof ApiError && work.error.status === 404) {
+    return <Redirect href={`/services/${code}`} />;
   }
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>

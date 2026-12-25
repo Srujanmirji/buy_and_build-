@@ -8,7 +8,7 @@ import { SearchPill } from '@/features/ui/SearchPill';
 import { Sheet } from '@/features/ui/Sheet';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { AREAS_MAX, areaGroups, toggleArea } from './areaFilter';
+import { AREAS_MAX, areaGroups, noAreaWords, toggleArea } from './areaFilter';
 import { tradeNoun } from './providerDisplay';
 import type { DirectoryArea } from './useDirectoryArea';
 import { useDistrictAreas, useProviderCount } from './useProviders';
@@ -115,7 +115,7 @@ export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
             <View style={styles.others}>{rows(others)}</View>
           ) : words.trim() !== '' ? (
             <Text style={[textStyles.body, { color: c.muted }]} accessibilityLiveRegion="polite">
-              No area matches “{words.trim()}”.
+              {noAreaWords(words, areas.data.length)}
             </Text>
           ) : areas.data.length === 0 ? (
             <Text style={[textStyles.body, { color: c.muted }]}>

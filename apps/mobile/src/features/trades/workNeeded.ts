@@ -1,6 +1,6 @@
 import { tradeLabel as catalogueLabel } from '@buybuild/contracts/trade-labels';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { interestService, tradePlural } from './providerDisplay.ts';
+import { interestService, tradeLabel, tradePlural } from './providerDisplay.ts';
 
 /** The API's limit on the service named in an interest. */
 const SERVICE_MAX = 80;
@@ -26,7 +26,8 @@ export function workChoices({
     .filter((trade) => trade !== category)
     .map((trade) => {
       const sent = (catalogueLabel(trade) ?? trade.replace(/_/g, ' ')).slice(0, SERVICE_MAX);
-      return { trade, sent, label: sent };
+      // The catalogue's own words are sent as they are, mistakes and all, and never shown.
+      return { trade, sent, label: tradeLabel(trade) };
     });
   return [
     { trade: category, sent: interestService(category), label: tradePlural(category) },

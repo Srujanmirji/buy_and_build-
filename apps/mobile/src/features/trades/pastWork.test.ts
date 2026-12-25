@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PortfolioItem } from '@buybuild/contracts/types';
-import { jobCount, jobPlace, jobSaid, jobWords, mosaicRows, sortWork } from './pastWork.ts';
+import { jobCount, jobsValue, jobPlace, jobSaid, jobWords, mosaicRows, sortWork } from './pastWork.ts';
 
 const job = (over: Partial<PortfolioItem>): PortfolioItem => ({
   id: over.title ?? 'id',
@@ -39,6 +39,12 @@ test('a job’s lines name only what was typed', () => {
 test('the count reads as words', () => {
   assert.equal(jobCount(1), '1 job');
   assert.equal(jobCount(4), '4 jobs');
+});
+
+test('the row on your own page says Add only when it knows there are none', () => {
+  assert.equal(jobsValue(undefined), undefined);
+  assert.equal(jobsValue(0), 'Add');
+  assert.equal(jobsValue(4), '4 jobs');
 });
 
 test('the rest of the jobs stand in threes, each keeping its place in the whole list', () => {

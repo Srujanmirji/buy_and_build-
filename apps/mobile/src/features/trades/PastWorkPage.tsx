@@ -2,7 +2,6 @@ import { router, Stack } from 'expo-router';
 import { FlatList, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PortfolioItem, PublicProvider } from '@buybuild/contracts/types';
-import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { Photo } from '@/features/ui/Photo';
@@ -18,6 +17,7 @@ import { shareBusiness } from './BusinessHero';
 import { InterestSent } from './InterestSent';
 import { jobPlace, jobSaid, jobWords, mosaicRows } from './pastWork';
 import { tradeAndPlace } from './providerDisplay';
+import { BusinessContact } from './BusinessContact';
 import { useBusinessViewer } from './useProviders';
 import { useSendInterest } from './useSendInterest';
 import { WorkNeededSheet } from './WorkNeededSheet';
@@ -105,12 +105,7 @@ export function PastWorkPage({ provider, work, onBack }: PastWorkPageProps) {
       </Text>
       {viewer === 'customer' ? (
         <View style={[styles.number, { borderColor: c.line }]}>
-          <ContactPanel
-            subjectType="provider"
-            subjectCode={provider.listingCode}
-            who="this business"
-            isQuiet
-          />
+          <BusinessContact provider={provider} />
         </View>
       ) : null}
     </View>

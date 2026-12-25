@@ -25,7 +25,8 @@ export function workKinds({
 
 export type BuiltWork = { ok: true; request: SavePortfolioItem } | { ok: false; error: string };
 
-export function buildWork(draft: WorkDraft): BuiltWork {
+/** The server takes a job without a photo, but the app has no way to add one later. */
+export function buildWork(draft: WorkDraft, hasPhoto: boolean): BuiltWork {
   const fail = (error: string): BuiltWork => ({ ok: false, error });
   const title = draft.title.trim();
   const city = draft.city.trim();
@@ -38,6 +39,8 @@ export function buildWork(draft: WorkDraft): BuiltWork {
   if (!Number.isInteger(year) || year < 1900 || year > 2100)
     return fail('Enter the year as four digits, like 2026.');
   if (description.length < 10) return fail('Say more about the job, at least 10 characters.');
+
+  if (!hasPhoto) return fail('Choose a photo of the job.');
 
   return {
     ok: true,

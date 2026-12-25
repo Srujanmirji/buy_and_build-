@@ -81,7 +81,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   };
 
   const submit = async () => {
-    const built = buildWork(draft);
+    const built = buildWork(draft, photo !== null);
     if (!built.ok) return fail(built.error);
     setSending(true);
     setError('');

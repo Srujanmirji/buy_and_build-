@@ -122,6 +122,12 @@ function buildSections(): TradeSection[] {
 
 export const TRADE_SECTIONS: readonly TradeSection[] = buildSections();
 
+/** The section the address asks for; one the app does not know asks for none. */
+export function shownSections(name: string): readonly TradeSection[] {
+  const named = TRADE_SECTIONS.filter((section) => section.name === name);
+  return named.length > 0 ? named : TRADE_SECTIONS;
+}
+
 const GROUPS = TRADE_SECTIONS.flatMap((section) => section.groups);
 
 export const findGroup = (slug: string): TradeGroup | undefined =>

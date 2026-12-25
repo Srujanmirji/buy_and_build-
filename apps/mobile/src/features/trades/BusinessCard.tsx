@@ -14,6 +14,7 @@ import {
   BUSINESS_ACTION_LABEL,
   BUSINESS_PAGE_LABEL,
   businessActions,
+  businessPageLabel,
   businessStatus,
   canEditBusiness,
   canOpenProfile,
@@ -107,8 +108,9 @@ export function BusinessCard({ business, isFirst }: { business: OwnProvider; isF
             {pages.map((page) => (
               <View key={page} style={[styles.page, { borderColor: c.line }]}>
                 <DisclosureRow
-                  title={BUSINESS_PAGE_LABEL[page]}
-                  accessibilityLabel={`${BUSINESS_PAGE_LABEL[page]}, ${business.businessName}`}
+                  title={businessPageLabel(page, business.isVerified)}
+                  value={page === 'verification' && business.isVerified ? 'Verified' : undefined}
+                  accessibilityLabel={`${businessPageLabel(page, business.isVerified)}, ${business.businessName}`}
                   onPress={() => menu.open(page)}
                 />
               </View>

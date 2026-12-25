@@ -23,10 +23,14 @@ test('each other service is offered once, after the main trade, worded as the we
   assert.deepEqual(choices[2], {
     trade: 'something_new',
     sent: 'something new',
-    label: 'something new',
+    label: 'Something new',
   });
-  // What the business is told is what the person is shown.
-  assert.equal(choices[1]?.label, choices[1]?.sent);
+});
+
+test('the catalogue’s spelling is sent, and the app’s own name is read', () => {
+  const [, wiring] = workChoices({ category: 'contractors', alsoCategories: ['electricians'] });
+  assert.equal(wiring?.sent, 'Wiring & Elecrtician');
+  assert.equal(wiring?.label, 'Electrician');
 });
 
 test('every name sent fits the API’s 2 to 80 characters', () => {

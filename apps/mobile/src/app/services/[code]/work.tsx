@@ -1,4 +1,4 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PastWorkPage } from '@/features/trades/PastWorkPage';
@@ -7,6 +7,7 @@ import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { ApiError } from '@/lib/api';
 import { pageEdge } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
@@ -26,6 +27,10 @@ export default function PastWork() {
   }
 
   const error = provider.error ?? work.error;
+  // Gone or paused: the business's own page says so; "Try again" never would.
+  if (error instanceof ApiError && error.status === 404) {
+    return <Redirect href={`/services/${code}`} />;
+  }
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Past work' }} />

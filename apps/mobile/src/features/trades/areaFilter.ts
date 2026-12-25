@@ -4,6 +4,16 @@
 export const AREAS_MAX = 50;
 const AREAS_LENGTH_MAX = 2000;
 
+/** The most areas `/v1/geo/areas` sends, nearest first. */
+const AREAS_LISTED_MAX = 200;
+
+/** Under the sheet's search field when nothing matches `words` among the `listed` areas. */
+export function noAreaWords(words: string, listed: number): string {
+  return listed >= AREAS_LISTED_MAX
+    ? `Only the ${AREAS_LISTED_MAX} nearest areas are listed, and “${words.trim()}” is not one of them.`
+    : `No area matches “${words.trim()}”.`;
+}
+
 /**
  * The areas the route asks for. They are tied to the district they were chosen
  * in, so a new pincode or "all areas" never applies another district's.

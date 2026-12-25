@@ -12,7 +12,7 @@ const draft = (over: Partial<WorkDraft> = {}): WorkDraft => ({
 });
 
 test('a filled form is sent trimmed, with the year as a number and no image link', () => {
-  const built = buildWork(draft({ title: '  Compound wall  ' }));
+  const built = buildWork(draft({ title: '  Compound wall  ' }), true);
   assert.ok(built.ok);
   assert.deepEqual(built.request, {
     title: 'Compound wall',
@@ -26,7 +26,7 @@ test('a filled form is sent trimmed, with the year as a number and no image link
 
 test('each missing or short answer says what to fix, by the server limits', () => {
   const error = (over: Partial<WorkDraft>) => {
-    const built = buildWork(draft(over));
+    const built = buildWork(draft(over), true);
     return built.ok ? '' : built.error;
   };
   assert.match(error({ title: 'ab' }), /name of the job/);
@@ -36,6 +36,11 @@ test('each missing or short answer says what to fix, by the server limits', () =
   assert.match(error({ year: '2101' }), /year/);
   assert.match(error({ year: '' }), /year/);
   assert.match(error({ description: 'Too short' }), /10 characters/);
+});
+
+test('a job cannot be added without its photo: there is no way to give it one later', () => {
+  const built = buildWork(draft(), false);
+  assert.equal(built.ok ? '' : built.error, 'Choose a photo of the job.');
 });
 
 test('the kinds of work are the trade and the other services, each once', () => {

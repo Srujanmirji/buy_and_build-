@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import {
   businessActions,
+  businessPageLabel,
   businessPages,
   businessStatus,
   canEditBusiness,
@@ -200,4 +201,10 @@ test('until the own list arrives nobody is offered the number; a guest or a fail
   assert.equal(businessViewer(look), 'unknown');
   assert.equal(businessViewer({ ...look, isStuck: true }), 'customer');
   assert.equal(businessViewer({ ...look, isSignedIn: false }), 'customer');
+});
+
+test('a verified business is not told to get verified', () => {
+  assert.equal(businessPageLabel('verification', false), 'Get verified');
+  assert.equal(businessPageLabel('verification', true), 'Verification');
+  assert.equal(businessPageLabel('work', true), 'Photos of your work');
 });

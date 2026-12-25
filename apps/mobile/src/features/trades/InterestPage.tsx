@@ -62,8 +62,8 @@ export function InterestPage({ business }: { business: OwnProvider }) {
         <ScreenState
           kind="empty"
           tone="services"
-          title="No interest yet"
-          message="No one has tapped “I’m interested” yet. Share your listing and add photos of your work to get noticed."
+          title="No interest lately"
+          message="No one has tapped “I’m interested” in the last 60 days. Share your listing and add photos of your work to get noticed."
           action={isLive ? { label: 'Share your business', onPress: share } : undefined}
         />
       );

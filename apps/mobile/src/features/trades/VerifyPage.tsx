@@ -42,6 +42,7 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
   // Null: the form that is owed opens by itself.
   const [chosen, setChosen] = useState<ProviderCheckKind | null>(null);
   const [justSent, setJustSent] = useState<ProviderCheckKind | null>(null);
+  const [isSending, setSending] = useState(false);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   /** Shown at once, then loaded again for the badge it may have changed. */
@@ -67,6 +68,12 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
         isOpen={(chosen ?? lead) === kind}
         canCancel={chosen === kind && kind !== lead}
         isJustSent={justSent === kind}
+        isBusy={isSending}
+        onSending={(sending) => {
+          // Held open: opening another, or a reload, would unmount the form mid-send.
+          if (sending) setChosen(kind);
+          setSending(sending);
+        }}
         onOpen={() => {
           setJustSent(null);
           setChosen(kind);

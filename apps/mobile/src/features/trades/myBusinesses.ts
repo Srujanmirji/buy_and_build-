@@ -86,6 +86,10 @@ export const BUSINESS_PAGE_LABEL: Record<BusinessPage, string> = {
   work: 'Photos of your work',
 };
 
+/** A verified business is not told to get verified; the page stays for its checks. */
+export const businessPageLabel = (page: BusinessPage, isVerified: boolean): string =>
+  page === 'verification' && isVerified ? 'Verification' : BUSINESS_PAGE_LABEL[page];
+
 export function businessPages(status: Status): BusinessPage[] {
   if (!canEditBusiness(status)) return [];
   const pages: BusinessPage[] = ['interest', 'verification', 'work'];
