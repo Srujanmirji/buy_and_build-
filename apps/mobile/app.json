@@ -11,7 +11,7 @@
     "newArchEnabled": true,
     "android": {
       "package": "in.buynbuild.app",
-      "versionCode": 1,
+      "versionCode": 4,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
