@@ -70,6 +70,7 @@ async function setup() {
     builder: async () => null,
     requirement: async () => null,
     response: async () => null,
+    answer: async () => null,
   }, { listing: async () => [], provider: async () => [] });
   const reveals: RevealsService = new RevealsService(
     new RevealsRepository(db as never),

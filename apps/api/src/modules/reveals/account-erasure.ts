@@ -41,3 +41,13 @@ export async function eraseRevealsAccount(tx: Executor, userId: string, phone: s
 
   await tx.update(contactReveals).set({ secondaryPhone: null }).where(eq(contactReveals.secondaryPhone, phone));
 }
+
+/**
+ * Reveals' part of changing a number: what was disclosed for this account's
+ * subjects was its own number, so it moves with the account. Run while the
+ * account still holds `from`, so no other account's number can match. Second
+ * numbers were typed by a lister and are left as typed.
+ */
+export async function moveRevealedPhone(tx: Executor, from: string, to: string): Promise<void> {
+  await tx.update(contactReveals).set({ phone: to }).where(eq(contactReveals.phone, from));
+}

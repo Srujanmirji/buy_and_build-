@@ -9,6 +9,7 @@ import { zReportPageRequest, zResolveSubjectReportsRequest } from '@buybuild/con
 import { Router } from 'express';
 
 import type { AuditRepository } from '../admin/audit.repository.js';
+import { logIdentityAccessFirst } from '../admin/identity-access-log.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
@@ -93,11 +94,13 @@ export function summariseOpenReports(subjectType: ReportedPageSummary['subjectTy
 }
 
 /** People reporting one kind of subject, and staff closing or acting on the reports. */
+const noOpenReports = () => new NotFoundError('NO_OPEN_REPORTS', 'That page has no open reports');
+
 export class SubjectReportsService {
   constructor(
     private readonly subjectType: SubjectType,
     private readonly store: SubjectReportsStore,
-    private readonly audit?: Pick<AuditRepository, 'record'>,
+    private readonly audit?: Pick<AuditRepository, 'record'> & Partial<Pick<AuditRepository, 'recordBefore'>>,
   ) {}
 
   async report(code: string, reporterUserId: string, input: ReportPageRequest): Promise<ListingReportReceipt> {
@@ -128,26 +131,38 @@ export class SubjectReportsService {
       throw new BadRequestError('TAKE_DOWN_REASON_REQUIRED', 'Say why it is being taken down, in at least 10 characters');
     }
 
+    // A shop take-down is the admin's suspension, so as there: logged first, or not done.
+    const suspends = this.subjectType === 'seller' && body.decision === 'take_down';
+    if (suspends) {
+      // Asked first, so a second press does not log a suspension that never happened.
+      if (!(await this.store.listOpen()).some((row) => row.subjectId === body.subjectId)) throw noOpenReports();
+      await logIdentityAccessFirst(this.audit ?? {}, {
+        action: 'seller.suspended',
+        actorUserId: adminUserId,
+        detail: { reason: takeDownReason },
+        subjectType: this.subjectType,
+        subjectId: body.subjectId,
+      });
+    }
+
     const reportsClosed = await this.store.resolve({
       subjectId: body.subjectId,
       resolution: body.decision === 'dismiss' ? 'dismissed' : 'actioned',
       takeDownReason,
       resolvedBy: adminUserId,
     });
-    if (reportsClosed === 0) throw new NotFoundError('NO_OPEN_REPORTS', 'That page has no open reports');
+    if (reportsClosed === 0) throw noOpenReports();
 
-    const action = { dismiss: 'reports_dismissed', actioned: 'reports_actioned', take_down: 'taken_down' }[body.decision];
-    await this.audit?.record({
-      // A shop take-down is the admin's suspension, so it is logged as one.
-      action:
-        this.subjectType === 'seller' && body.decision === 'take_down'
-          ? 'seller.suspended'
-          : `${this.subjectType}.${action}`,
-      actorUserId: adminUserId,
-      detail: takeDownReason === null ? { reportsClosed } : { reportsClosed, reason: takeDownReason },
-      subjectType: this.subjectType,
-      subjectId: body.subjectId,
-    });
+    if (!suspends) {
+      const action = { dismiss: 'reports_dismissed', actioned: 'reports_actioned', take_down: 'taken_down' }[body.decision];
+      await this.audit?.record({
+        action: `${this.subjectType}.${action}`,
+        actorUserId: adminUserId,
+        detail: takeDownReason === null ? { reportsClosed } : { reportsClosed, reason: takeDownReason },
+        subjectType: this.subjectType,
+        subjectId: body.subjectId,
+      });
+    }
 
     return { reportsClosed };
   }

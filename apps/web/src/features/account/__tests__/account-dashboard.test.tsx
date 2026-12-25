@@ -130,7 +130,7 @@ describe('the account dashboard', () => {
 
     const glance = within(await screen.findByRole('region', { name: 'At a glance' }));
     expect(await glance.findByText('of 2 posted')).toBeInTheDocument();
-    expect(glance.getByRole('link', { name: /People who asked for your number\s*3/ })).toHaveAttribute('href', '/account/leads');
+    expect(glance.getByRole('link', { name: /People who contacted you\s*3/ })).toHaveAttribute('href', '/account/leads');
     expect(glance.getByRole('link', { name: /Reveals left this month\s*4/ })).toBeInTheDocument();
   });
 
@@ -149,6 +149,6 @@ describe('the account dashboard', () => {
 
     const menu = within(await screen.findByRole('navigation', { name: 'Account' }));
     expect(menu.getByRole('link', { name: 'My listings' })).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByText('3 people asked for your number')).toBeInTheDocument();
+    expect(await screen.findByText('3 people contacted you')).toBeInTheDocument();
   });
 });

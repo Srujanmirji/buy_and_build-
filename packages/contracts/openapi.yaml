@@ -216,6 +216,39 @@ paths:
         '409':
           $ref: '#/components/responses/EmailTaken'
 
+  /v1/auth/me/phone/confirm:
+    post:
+      tags:
+        - Authentication
+      operationId: confirmCurrentPhone
+      summary: Prove the account's current number, before changing it
+      description: >-
+        Ask for the code with POST /v1/auth/otp/send to the account's own
+        number. A correct one lets this session, and no other, change the
+        number for the next 15 minutes. Without it the change is refused with
+        PHONE_NOT_CONFIRMED.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPhoneRequest'
+      responses:
+        '204':
+          description: The current number is proved
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/OtpProviderUnavailable'
+
   /v1/auth/me/phone/code:
     post:
       tags:
@@ -250,6 +283,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '502':
           $ref: '#/components/responses/OtpProviderUnavailable'
 
@@ -3106,10 +3141,11 @@ paths:
     post:
       tags: [Requirements]
       operationId: reportRequirementResponse
-      summary: Report a response to a requirement as wrong, not genuine or abusive
+      summary: Report a response to a requirement, or the buyer's answer to it
       description: >-
-        Signed in. Only the buyer who received the response. One open report per person; reporting again changes
-        nothing. Nobody is told who reported it.
+        Signed in. The buyer who received the response reports the response; the person who wrote it reports the
+        buyer's answer, once there is one, whether or not the requirement is still open. Anyone else gets 404. One
+        open report per person; reporting again changes nothing. Nobody is told who reported it.
       security:
         - sessionCookie: []
       parameters:
@@ -7615,6 +7651,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /v1/catalogue/sellers/admin/reports:
@@ -10500,6 +10538,17 @@ components:
           minLength: 10
           maxLength: 20
           description: Any common format; folded to E.164 before counting.
+
+    ConfirmPhoneRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+          description: The code texted to the number the account has now.
 
     ChangePhoneRequest:
       type: object
@@ -14467,7 +14516,7 @@ components:
       properties:
         from:
           type: string
-          enum: [lead, listing, provider, project, builder, requirement, response]
+          enum: [lead, listing, provider, project, builder, requirement, response, answer]
           description: Where the user is blocking from.
         ref:
           type: string
@@ -14475,7 +14524,8 @@ components:
           maxLength: 200
           description: >-
             The lead, requirement or response id, the listing, provider or
-            project code, or the builder slug.
+            project code, or the builder slug. For `answer`, the id of the
+            caller's own response that the buyer answered: it blocks that buyer.
     BlockedPerson:
       type: object
       additionalProperties: false

@@ -1,4 +1,5 @@
 import type { AccountDeletionModules } from './modules/identity/account-deletion.service.js';
+import type { PhoneFollower } from './modules/identity/phone-change.service.js';
 import { hasLiveMembership } from './modules/billing/account-erasure.js';
 import { eraseBlocksAccount } from './modules/blocks/account-erasure.js';
 import { eraseCatalogueAccount } from './modules/catalogue/account-erasure.js';
@@ -8,7 +9,7 @@ import type { Executor } from './modules/notifications/notifications.repository.
 import { countOpenOrders, eraseOrdersAccount } from './modules/orders/account-erasure.js';
 import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
 import { eraseReferralAccount, unpaidAgentRupees } from './modules/referral/account-erasure.js';
-import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
+import { eraseRevealsAccount, moveRevealedPhone } from './modules/reveals/account-erasure.js';
 import { eraseSellerAccount } from './modules/seller/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
 import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/account-erasure.js';
@@ -53,6 +54,13 @@ export function accountDeletionModules(
     afterErase: forgetListing && ((userId) => forgetErasedListings(database, userId, forgetListing)),
   };
 }
+
+/**
+ * The copies the app itself took from an account's number, which move when it
+ * changes. Numbers a person typed (a second contact, an "I'm interested" form)
+ * stay as typed.
+ */
+export const phoneChangeFollowers: readonly PhoneFollower[] = [moveRevealedPhone];
 
 /**
  * Notes an erasure outside the database. The id is logged first: a process

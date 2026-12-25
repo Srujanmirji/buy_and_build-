@@ -349,6 +349,13 @@ export type RequestOtpRequest = {
     phone: string;
 };
 
+export type ConfirmPhoneRequest = {
+    /**
+     * The code texted to the number the account has now.
+     */
+    code: string;
+};
+
 export type ChangePhoneRequest = {
     /**
      * The new number, in any common format.
@@ -3262,9 +3269,9 @@ export type BlockRequest = {
     /**
      * Where the user is blocking from.
      */
-    from: 'lead' | 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response';
+    from: 'lead' | 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response' | 'answer';
     /**
-     * The lead, requirement or response id, the listing, provider or project code, or the builder slug.
+     * The lead, requirement or response id, the listing, provider or project code, or the builder slug. For `answer`, the id of the caller's own response that the buyer answered: it blocks that buyer.
      */
     ref: string;
 };
@@ -5766,6 +5773,47 @@ export type UpdateProfileResponses = {
 
 export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
 
+export type ConfirmCurrentPhoneData = {
+    body: ConfirmPhoneRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/phone/confirm';
+};
+
+export type ConfirmCurrentPhoneErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    429: Problem;
+    /**
+     * MSG91 could not be reached or returned an unusable response.
+     */
+    502: Problem;
+};
+
+export type ConfirmCurrentPhoneError = ConfirmCurrentPhoneErrors[keyof ConfirmCurrentPhoneErrors];
+
+export type ConfirmCurrentPhoneResponses = {
+    /**
+     * The current number is proved
+     */
+    204: void;
+};
+
+export type ConfirmCurrentPhoneResponse = ConfirmCurrentPhoneResponses[keyof ConfirmCurrentPhoneResponses];
+
 export type RequestPhoneChangeCodeData = {
     body: RequestOtpRequest;
     path?: never;
@@ -5786,6 +5834,10 @@ export type RequestPhoneChangeCodeErrors = {
      * The session is valid but lacks the required role.
      */
     403: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    429: Problem;
     /**
      * MSG91 could not be reached or returned an unusable response.
      */
@@ -13670,6 +13722,10 @@ export type ReportSellerErrors = {
      * No valid Buy & Build session was provided.
      */
     401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
     /**
      * The requested resource does not exist for this user.
      */

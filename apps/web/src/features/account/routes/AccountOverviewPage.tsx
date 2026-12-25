@@ -97,7 +97,7 @@ export function AccountOverviewPage() {
           value={`${live.length}`}
           note={listings.state === 'ready' ? `of ${listings.value.length} posted` : undefined}
         />
-        <Stat to="/account/leads" label="People who asked for your number" loaded={askedCounts} value={`${asked}`} />
+        <Stat to="/account/leads" label="People who contacted you" loaded={askedCounts} value={`${asked}`} />
         <Stat
           to="/account/saved"
           label="Saved properties"
@@ -161,8 +161,8 @@ export function AccountOverviewPage() {
           <Card>
             <p className="text-sm text-on-surface-variant">
               {live.length > 0
-                ? 'Nobody has asked for your number yet. When someone does, their name and number appear here.'
-                : 'Post a property, and the people who ask for your number appear here.'}
+                ? 'Nobody has contacted you yet. When someone does, their name and number appear here.'
+                : 'Post a property, and the people who contact you appear here.'}
             </p>
           </Card>
         ) : (

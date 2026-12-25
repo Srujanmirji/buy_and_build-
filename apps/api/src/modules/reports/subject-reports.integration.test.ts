@@ -186,8 +186,14 @@ async function shop(pg: PGlite, userId: string, name: string) {
 
 test('a shop is reported once per person, never by its owner; a take-down suspends it', async () => {
   const { pg, user, owner, audit } = await setup();
+  let logDown = false;
+  const log = async (entry: unknown) => void audit.push(entry as never);
   const shops = new SubjectReportsService('seller', new SellerReportsRepository(drizzle(pg) as never), {
-    record: async (entry) => void audit.push(entry as never),
+    record: log,
+    recordBefore: async (entry) => {
+      if (logDown) throw new Error('audit is down');
+      await log(entry);
+    },
   });
   const sellerId = await shop(pg, owner, 'Hubli Building Mart');
   const gone = await user();
@@ -209,7 +215,18 @@ test('a shop is reported once per person, never by its owner; a take-down suspen
     ['seller', sellerId, sellerId, 'Hubli Building Mart'],
   );
 
-  await shops.resolve({ subjectId: sellerId, decision: 'take_down', reason: 'Takes money and never delivers' }, admin);
+  const takeDown = { subjectId: sellerId, decision: 'take_down', reason: 'Takes money and never delivers' } as const;
+  // As an admin's own suspension: no log, no suspension.
+  logDown = true;
+  await assert.rejects(shops.resolve(takeDown, admin), { code: 'AUDIT_UNAVAILABLE' });
+  const before = await pg.query(`select status from identity.sellers where id = $1`, [sellerId]);
+  assert.deepEqual(before.rows, [{ status: 'active' }]);
+  logDown = false;
+  await shops.resolve(takeDown, admin);
+  // Done already: nothing to close, and no second line in the log.
+  const logged = audit.length;
+  await assert.rejects(shops.resolve(takeDown, admin), { code: 'NO_OPEN_REPORTS' });
+  assert.equal(audit.length, logged);
   const { rows } = await pg.query(`select status from identity.sellers where id = $1`, [sellerId]);
   assert.deepEqual(rows, [{ status: 'suspended' }]);
   // The same entry an admin's own suspension leaves.

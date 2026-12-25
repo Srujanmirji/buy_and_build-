@@ -834,6 +834,13 @@
       "when": 1798211522953,
       "tag": "0118_handy_grey_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1798214959175,
+      "tag": "0119_brief_the_professor",
+      "breakpoints": true
     }
   ]
 }

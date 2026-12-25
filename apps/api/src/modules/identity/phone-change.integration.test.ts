@@ -10,6 +10,8 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import express, { type ErrorRequestHandler } from 'express';
 
+import { phoneChangeFollowers } from '../../account-deletion-modules.js';
+import { eraseRevealsAccount } from '../reveals/account-erasure.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { UnauthorizedError } from '../../platform/http/app-error.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
@@ -61,6 +63,7 @@ async function setup() {
     identity,
     repository,
     new NotificationsService(new NotificationsRepository()),
+    phoneChangeFollowers,
   );
 
   const signIn = async (phone: string) => {
@@ -70,7 +73,15 @@ async function setup() {
     });
     return { id: session.response.user.id, token: session.sessionToken };
   };
+  /** Enters the code texted to the number the account has now. */
+  const confirm = async (token: string) => {
+    const { phone } = await identity.requireUser(token);
+    await identity.sendOtp(phone, 'here');
+    sent.pop();
+    await service.confirmCurrent(token, CODE, 'here');
+  };
   const move = async (token: string, phone: string) => {
+    await confirm(token);
     await service.requestCode(token, phone, 'here');
     return service.change(token, { phone, code: CODE }, 'here');
   };
@@ -80,15 +91,16 @@ async function setup() {
     (await rows<{ phone: string }>(`select phone from identity.users where id = $1`, [id]))[0]!
       .phone;
 
-  return { pg, identity, service, sent, signIn, move, rows, phoneOf };
+  return { pg, db, identity, service, sent, signIn, confirm, move, rows, phoneOf };
 }
 
 test('the account moves to the new number: it signs in with it, and the old one starts afresh', async () => {
-  const { identity, service, sent, signIn, rows } = await setup();
+  const { identity, service, sent, signIn, confirm, rows } = await setup();
   const here = await signIn(OLD);
   const elsewhere = await signIn(OLD);
   await identity.updateProfile(here.token, { fullName: 'Asha Patil' });
 
+  await confirm(here.token);
   const asked = await service.requestCode(here.token, '98450 00002', 'here');
   assert.equal(asked.allowed, true);
   assert.deepEqual(sent, [NEW]);
@@ -135,10 +147,43 @@ test('the account moves to the new number: it signs in with it, and the old one 
   assert.deepEqual(await rows(`select 1 from identity.otp_challenges where phone = $1`, [NEW]), []);
 });
 
+test('a session alone cannot move the account: the current number has to answer first', async () => {
+  const { identity, service, sent, signIn, phoneOf, rows } = await setup();
+  const me = await signIn(OLD);
+  const elsewhere = await signIn(OLD);
+  const refused = { statusCode: 403, code: 'PHONE_NOT_CONFIRMED' };
+
+  await assert.rejects(service.requestCode(me.token, NEW, 'here'), refused);
+  assert.deepEqual(sent, [], 'nothing is texted before that');
+  await identity.sendOtp(NEW, 'here');
+  await assert.rejects(service.change(me.token, { phone: NEW, code: CODE }, 'here'), refused);
+
+  await identity.sendOtp(OLD, 'here');
+  await assert.rejects(service.confirmCurrent(me.token, '000000', 'here'), {
+    code: 'OTP_VERIFICATION_INVALID',
+  });
+  await assert.rejects(service.requestCode(me.token, NEW, 'here'), refused);
+
+  await service.confirmCurrent(me.token, CODE, 'here');
+  await assert.rejects(service.requestCode(elsewhere.token, NEW, 'here'), refused, 'one session only');
+
+  await rows(`update identity.sessions set phone_confirmed_at = now() - interval '16 minutes'`);
+  await assert.rejects(service.change(me.token, { phone: NEW, code: CODE }, 'here'), refused);
+  assert.equal(await phoneOf(me.id), OLD);
+
+  await identity.sendOtp(OLD, 'here');
+  await service.confirmCurrent(me.token, CODE, 'here');
+  await service.change(me.token, { phone: NEW, code: CODE }, 'here');
+  assert.equal(await phoneOf(me.id), NEW);
+  // Spent: the next change asks the number the account has now.
+  await assert.rejects(service.requestCode(me.token, THIRD, 'here'), refused);
+});
+
 test('the number already in use is told only after a correct code', async () => {
-  const { service, sent, signIn, phoneOf, rows } = await setup();
+  const { service, sent, signIn, confirm, phoneOf, rows } = await setup();
   await signIn(NEW);
   const me = await signIn(OLD);
+  await confirm(me.token);
 
   // The code step answers as it does for a free number, so it looks nothing up.
   const taken = await service.requestCode(me.token, NEW, 'here');
@@ -160,8 +205,9 @@ test('the number already in use is told only after a correct code', async () => 
 });
 
 test('wrong codes are counted and lock, and no code is checked without a text', async () => {
-  const { service, signIn, phoneOf } = await setup();
+  const { service, signIn, confirm, phoneOf } = await setup();
   const me = await signIn(OLD);
+  await confirm(me.token);
 
   await assert.rejects(service.change(me.token, { phone: NEW, code: CODE }, 'here'), {
     code: 'OTP_VERIFICATION_INVALID',
@@ -207,6 +253,7 @@ test('staff, delivery, head admin, reviewer and blocked accounts cannot change t
       statusCode: 403,
       code,
     });
+    await assert.rejects(service.confirmCurrent(token, CODE, 'here'), { statusCode: 403, code });
   };
 
   for (const [index, role] of ['admin', 'driver', 'verifier', 'agent'].entries()) {
@@ -243,8 +290,9 @@ test('a role or a block given while the code is checked still refuses the change
     ],
     [`update identity.users set phone = '+919845000009' where id = $1`, 'PHONE_CHANGE_CONFLICT'],
   ] as const) {
-    const { identity, service, signIn, rows } = await setup();
+    const { identity, service, signIn, confirm, rows } = await setup();
     const me = await signIn(OLD);
+    await confirm(me.token);
     await service.requestCode(me.token, NEW, 'here');
     const check = identity.verifyFreshOtp.bind(identity);
     identity.verifyFreshOtp = async (...args) => {
@@ -258,8 +306,9 @@ test('a role or a block given while the code is checked still refuses the change
 });
 
 test('nobody can move to a head admin number or take the reviewers’ one', async () => {
-  const { service, sent, signIn, phoneOf, rows } = await setup();
+  const { service, sent, signIn, confirm, phoneOf, rows } = await setup();
   const me = await signIn(OLD);
+  await confirm(me.token);
   // Not even an ordinary account: the one a real text could be sent for.
   const reviewerAccount = await signIn(REVIEWER);
   await rows(`update identity.users set role = 'admin' where id = $1`, [reviewerAccount.id]);
@@ -297,7 +346,7 @@ test('three changes in thirty days, then no more', async () => {
   assert.equal(await phoneOf(me.id), '+919845000005');
 });
 
-test('the two routes take a number, then a number and its code', async (t) => {
+test('the three routes take the current number’s code, a new number, then its code', async (t) => {
   const { identity, service, signIn } = await setup();
   const me = await signIn(OLD);
   const onError: ErrorRequestHandler = (error, _request, response, _next) => {
@@ -318,9 +367,12 @@ test('the two routes take a number, then a number and its code', async (t) => {
         body: JSON.stringify(body),
       },
     );
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, body: response.status === 204 ? null : await response.json() };
   };
 
+  await identity.sendOtp(OLD, 'here');
+  assert.equal((await post('/me/phone/confirm', {})).status, 400);
+  assert.deepEqual(await post('/me/phone/confirm', { code: CODE }), { status: 204, body: null });
   assert.equal((await post('/me/phone/code', {})).status, 400);
   assert.equal((await post('/me/phone', { phone: NEW })).status, 400);
   assert.deepEqual(await post('/me/phone/code', { phone: NEW }), {
@@ -330,4 +382,30 @@ test('the two routes take a number, then a number and its code', async (t) => {
   const changed = await post('/me/phone', { phone: NEW, code: CODE });
   assert.equal(changed.status, 200);
   assert.equal((changed.body as { phone: string }).phone, NEW);
+});
+
+test('copies taken from the account number follow it, so deletion still finds them', async () => {
+  const { db, signIn, move, rows } = await setup();
+  const me = await signIn(OLD);
+  const buyer = await signIn(THIRD);
+  await rows(
+    `insert into reveals.contact_reveals (user_id, subject_type, subject_code, subject_name, phone, secondary_phone)
+     values ($1, 'listing', 'PROP-1', 'Flat', $2, $3)`,
+    [buyer.id, OLD, HEAD],
+  );
+  await rows(
+    `insert into trades.provider_enquiries (name, phone, email) values ('typed', '9845000001', 'a@example.test')`,
+  );
+
+  await move(me.token, NEW);
+
+  const reveals = () => rows(`select phone, secondary_phone from reveals.contact_reveals`);
+  assert.deepEqual(await reveals(), [{ phone: NEW, secondary_phone: HEAD }]);
+  // Typed on a public form, so it stays as typed.
+  assert.deepEqual(await rows(`select phone from trades.provider_enquiries`), [{ phone: '9845000001' }]);
+
+  await (db as never as { transaction: (run: (tx: never) => Promise<unknown>) => Promise<unknown> }).transaction(
+    (tx) => eraseRevealsAccount(tx, me.id, NEW),
+  );
+  assert.deepEqual(await reveals(), []);
 });

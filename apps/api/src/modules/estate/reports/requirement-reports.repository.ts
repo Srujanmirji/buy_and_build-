@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { lockActiveAccount } from '../../identity/account-lock.js';
@@ -169,27 +169,35 @@ export class RequirementReportsRepository implements SubjectReportsStore {
   }
 }
 
-/** Reports on responses to requirements, made by the buyer who received them. */
+/**
+ * Reports on a response to a requirement, from either side of it: the buyer
+ * reports the response, its writer reports the buyer's answer. Who reported
+ * says which. They share the response's id, so one side is queued and decided
+ * at a time, the answer first.
+ *
+ * ponytail: an answer report arriving while staff look at the response's row
+ * takes that decision. A report kind of its own if that ever happens.
+ */
 export class ResponseReportsRepository implements SubjectReportsStore {
   constructor(private readonly database: NodePgDatabase) {}
 
   async report(input: Parameters<SubjectReportsStore['report']>[0]): Promise<ReportOutcome> {
-    const response = await new RequirementsRepository(this.database).findReceivedResponse(
-      input.code,
-      input.reporterUserId,
-    );
-    if (!response) return 'not_found';
+    const requirements = new RequirementsRepository(this.database);
+    const response = await requirements.findReceivedResponse(input.code, input.reporterUserId);
+    const answer = response ? null : await requirements.findAnswer(input.code, input.reporterUserId);
+    const found = response ?? answer;
+    if (!found) return 'not_found';
 
     return insertReport(
       this.database,
       {
-        responseId: response.id,
-        content: snapshot(response.message),
+        responseId: found.id,
+        content: snapshot(answer ? `Buyer’s answer: ${answer.message ?? '(no message)'}` : found.message!),
         reporterUserId: input.reporterUserId,
         reason: input.reason,
         note: input.note,
       },
-      (tx) => lockResponse(tx, response.id, 'key share'),
+      (tx) => lockResponse(tx, found.id, 'key share'),
     );
   }
 
@@ -199,42 +207,54 @@ export class ResponseReportsRepository implements SubjectReportsStore {
         ...REPORT,
         subjectId: requirementResponses.id,
         responderName: RESPONDER_NAME,
+        isAnswer: sql<boolean>`${requirementReports.reporterUserId} = ${requirementResponses.responderUserId}`,
       })
       .from(requirementReports)
       .innerJoin(requirementResponses, eq(requirementResponses.id, requirementReports.responseId))
       .where(isNull(requirementReports.resolvedAt))
       .orderBy(asc(requirementReports.createdAt));
-    return rows.map(({ responderName, ...row }) => ({
-      ...row,
-      code: row.subjectId,
-      name: `Response from ${responderName ?? 'member'}`,
-    }));
+    const answers = new Set(rows.filter((row) => row.isAnswer).map((row) => row.subjectId));
+    return rows
+      .filter((row) => row.isAnswer || !answers.has(row.subjectId))
+      .map(({ responderName, isAnswer, ...row }) => ({
+        ...row,
+        code: row.subjectId,
+        name: `${isAnswer ? 'Answer to' : 'Response from'} ${responderName ?? 'member'}`,
+      }));
   }
 
-  /** A take-down hides the response. The row stays, so its author cannot post another. */
+  /**
+   * A take-down hides what was reported: the response, or the words of the
+   * answer to it. The row stays, so neither side can send another.
+   */
   async resolve(input: Resolve): Promise<number> {
     return this.database.transaction(async (tx) => {
       await lockResponse(tx, input.subjectId, 'update');
+      const open = and(
+        eq(requirementReports.responseId, input.subjectId),
+        isNull(requirementReports.resolvedAt),
+      );
+      const [response] = await tx
+        .select({ responderUserId: requirementResponses.responderUserId })
+        .from(requirementResponses)
+        .where(eq(requirementResponses.id, input.subjectId));
+      if (!response) return 0;
+      const fromResponder = eq(requirementReports.reporterUserId, response.responderUserId);
+      const [answerReport] = await tx
+        .select({ id: requirementReports.id })
+        .from(requirementReports)
+        .where(and(open, fromResponder))
+        .limit(1);
       const closed = await tx
         .update(requirementReports)
         .set(closing(input))
-        .where(
-          and(
-            eq(requirementReports.responseId, input.subjectId),
-            isNull(requirementReports.resolvedAt),
-          ),
-        )
+        .where(and(open, answerReport ? fromResponder : undefined))
         .returning({ id: requirementReports.id });
       if (closed.length > 0 && input.takeDownReason !== null) {
         await tx
           .update(requirementResponses)
-          .set({ removedAt: new Date() })
-          .where(
-            and(
-              eq(requirementResponses.id, input.subjectId),
-              isNull(requirementResponses.removedAt),
-            ),
-          );
+          .set(answerReport ? { replyMessage: null } : { removedAt: new Date() })
+          .where(eq(requirementResponses.id, input.subjectId));
       }
       return closed.length;
     });
