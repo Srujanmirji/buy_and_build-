@@ -6,6 +6,7 @@ import {
   searchFromParam,
   searchFromWebUrl,
   searchParam,
+  isSameSearch,
   webSearchUrl,
 } from './savedSearch.ts';
 import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
@@ -185,4 +186,12 @@ test('the order facings and amenities were tapped in does not change the address
   const one = { ...EMPTY_FILTERS, facing: [...facing], amenities: ['lift', 'gym'] };
   const other = { ...EMPTY_FILTERS, facing: [...facing].reverse(), amenities: ['gym', 'lift'] };
   assert.equal(webSearchUrl('sale', one), webSearchUrl('sale', other));
+});
+
+test('a search saved on the website, in tap order, is still the same search', () => {
+  const here = webSearchUrl('sale', { ...EMPTY_FILTERS, facing: ['east', 'west'] });
+  const saved = here.replace('east%2Cwest', 'west%2Ceast');
+  assert.notEqual(saved, here);
+  assert.equal(isSameSearch(saved, here), true);
+  assert.equal(isSameSearch(here, webSearchUrl('sale', EMPTY_FILTERS)), false);
 });

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ListingPurpose } from './estate.client';
-import { savedSearchLabel, searchParam, shortLabel, webSearchUrl } from './savedSearch';
+import { savedSearchLabel, searchParam, shortLabel, isSameSearch, webSearchUrl } from './savedSearch';
 import { savedQuery, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 import { usePush } from '@/features/notifications/PushProvider';
@@ -27,7 +27,7 @@ export function SaveSearchButton({
   const { save, remove } = useSavedSearchActions(userId);
   const { offer: offerPush } = usePush();
   const url = webSearchUrl(purpose, filters);
-  const match = saved.data?.find((search) => search.url === url);
+  const match = saved.data?.find((search) => isSameSearch(search.url, url));
   const isBusy = save.isPending || remove.isPending;
 
   const press = () => {

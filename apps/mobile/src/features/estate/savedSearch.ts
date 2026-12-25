@@ -94,6 +94,15 @@ export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
   return `${SEARCH_PATH}?${query}`;
 }
 
+/** The website keeps facings and amenities in the order they were ticked: the order does not make another search. */
+const sortedLists = (url: string): string =>
+  url.replace(
+    /([?&](?:facing|amenities)=)([^&]*)/g,
+    (_, key: string, list: string) => key + list.split(/%2C|,/i).sort().join('%2C'),
+  );
+export const isSameSearch = (one: string, other: string): boolean =>
+  sortedLists(one) === sortedLists(other);
+
 /** A website search URL as the app's filters, or null for any other page. */
 export function searchFromWebUrl(url: string): { purpose: Purpose; filters: SearchFilters } | null {
   const [path, query = ''] = url.split('?');

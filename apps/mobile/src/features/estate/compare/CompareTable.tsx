@@ -174,7 +174,7 @@ function Rates({ listings }: { listings: readonly PublicListing[] }) {
               >
                 {bar.amount ?? bar.missing}
               </Text>
-              {isInside ? null : <View style={styles.above}>{lowest}</View>}
+              {lowest && !isInside ? <View style={styles.above}>{lowest}</View> : null}
               {bar.amount ? (
                 <View
                   style={[
