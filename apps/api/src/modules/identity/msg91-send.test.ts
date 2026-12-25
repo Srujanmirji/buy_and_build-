@@ -70,6 +70,27 @@ test('a refused code keeps MSG91’s reason for our log, with long digit runs ma
   assert.doesNotMatch(error.cause.message, /98000|482913/);
 });
 
+test('a refusal without a message logs the whole answer, with codes, numbers and keys masked', async () => {
+  const error = await rejection(
+    verifyMsg91Otp(
+      PHONE,
+      '482913',
+      'key',
+      answering(402, {
+        status: 'fail',
+        code: '402',
+        errors: ['Not allowed for 919800000071 with 482913', 'authkey 123456AbCdEf789012GhP1'],
+      }),
+    ),
+  );
+
+  assert.ok(error instanceof UnauthorizedError);
+  assert.equal(error.detail, 'That code is wrong or has expired.', 'the caller is not told why');
+  assert.ok(error.cause instanceof Error);
+  assert.match(error.cause.message, /HTTP 402, code 402: .*"status":"fail".*Not allowed for/);
+  assert.doesNotMatch(error.cause.message, /98000|482913|AbCdEf|GhP1/);
+});
+
 test('a refused send logs MSG91’s reason, with long digit runs masked', async () => {
   const error = await rejection(
     sendMsg91Otp(
