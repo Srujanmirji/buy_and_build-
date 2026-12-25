@@ -26,7 +26,9 @@ const OTP_LENGTH = 6;
 const MSG91_INVALID_AUTH_KEY = '201';
 /** Long enough to be a phone number or a sign-in code, spaced or not. */
 const LONG_DIGIT_RUN = /\d(?:[\s-]?\d){5,}/g;
-const MAX_REASON_LENGTH = 200;
+/** Long enough to be an auth key or a token. */
+const LONG_TOKEN = /[A-Za-z0-9_-]{16,}/g;
+const MAX_REASON_LENGTH = 300;
 
 type Fetch = typeof fetch;
 
@@ -126,19 +128,30 @@ interface Msg91Answer {
   body: Record<string, unknown>;
 }
 
-/** What MSG91 said, for our log only: never a phone number or a sign-in code. */
+/**
+ * What MSG91 said, for our log only: never a phone number, a sign-in code or a
+ * key. Some refusals carry no `message`, so those log the whole answer.
+ */
 function msg91Reason({ status, body }: Msg91Answer): Error {
-  const said = `code ${String(body.code ?? 'none')}: ${String(body.message ?? 'no message')}`;
-  const masked = said.replace(LONG_DIGIT_RUN, '[digits removed]').slice(0, MAX_REASON_LENGTH);
+  const said = `code ${String(body.code ?? 'none')}: ${String(body.message ?? JSON.stringify(body))}`;
+  const masked = said
+    .replace(LONG_TOKEN, '[token removed]')
+    .replace(LONG_DIGIT_RUN, '[digits removed]')
+    .slice(0, MAX_REASON_LENGTH);
   return new Error(`MSG91 answered HTTP ${status}, ${masked}`);
 }
 
-async function callMsg91(url: string, authKey: string, fetchRequest: Fetch): Promise<Msg91Answer> {
+async function callMsg91(
+  method: 'GET' | 'POST',
+  url: string,
+  authKey: string,
+  fetchRequest: Fetch,
+): Promise<Msg91Answer> {
   let response: Response;
 
   try {
     response = await fetchRequest(url, {
-      method: 'POST',
+      method,
       headers: { accept: 'application/json', authkey: authKey },
       signal: AbortSignal.timeout(MSG91_TIMEOUT_MS),
     });
@@ -187,7 +200,7 @@ export async function sendMsg91Otp(
   fetchRequest: Fetch = fetch,
 ): Promise<void> {
   const url = `${MSG91_SEND_URL}?template_id=${encodeURIComponent(templateId)}&otp_expiry=${OTP_EXPIRY_MINUTES}&otp_length=${OTP_LENGTH}&mobile=${encodeURIComponent(toMsg91Mobile(phone))}`;
-  const answer = await callMsg91(url, authKey, fetchRequest);
+  const answer = await callMsg91('POST', url, authKey, fetchRequest);
 
   if (answer.body.type !== 'success') {
     throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Could not send a code just now', {
@@ -210,7 +223,9 @@ export async function verifyMsg91Otp(
   fetchRequest: Fetch = fetch,
 ): Promise<string> {
   const url = `${MSG91_CHECK_URL}?otp=${encodeURIComponent(code)}&mobile=${encodeURIComponent(toMsg91Mobile(phone))}`;
-  const answer = await callMsg91(url, authKey, fetchRequest);
+  // GET: MSG91 documents no other method for this address.
+  // https://docs.msg91.com/otp/verify-otp
+  const answer = await callMsg91('GET', url, authKey, fetchRequest);
 
   if (answer.body.type !== 'success') {
     if (String(answer.body.code) === MSG91_INVALID_AUTH_KEY) {
@@ -223,7 +238,9 @@ export async function verifyMsg91Otp(
 
     // Everything else reads as a wrong or expired code, the ordinary case, so
     // an answer we do not recognise still counts towards the lock on guesses.
-    throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong or has expired.');
+    throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong or has expired.', {
+      cause: msg91Reason(answer),
+    });
   }
 
   const verified = normalizePhone(phone);
