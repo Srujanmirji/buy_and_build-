@@ -69,6 +69,7 @@ const ACCOUNT_COPIES = {
   '/sell/listings': 'my-listings',
   '/sell/enquiries': 'my-enquiries',
   '/interests': 'my-interests',
+  '/support': 'my-messages',
 } as const;
 type OwnList = keyof typeof ACCOUNT_COPIES;
 

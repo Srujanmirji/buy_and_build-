@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RequirementResponseResult } from '@buybuild/contracts/types';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { ownListingName, ownListingPrice } from '@/features/estate/myListings';
 import { Field } from '@/features/estate/post/fields';
 import { useMyListings } from '@/features/estate/useListings';
@@ -51,6 +53,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
   const picked = pickedListing(listings.data ?? [], listingCode);
   const isPicking = marked !== undefined;
   const backToMessage = () => setMarked(undefined);
+  const block = useAccountBlock();
 
   const send = () => {
     const code = picked?.listingCode;
@@ -75,6 +78,14 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
       },
     );
   };
+
+  if (block) {
+    return (
+      <Sheet isVisible title="Respond" onClose={onClose}>
+        <BlockedNotice block={block} onLeave={onClose} />
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet

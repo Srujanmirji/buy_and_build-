@@ -1,4 +1,6 @@
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
+import { BlockedPage } from '@/features/account/BlockedPage';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { DraftWizard } from '@/features/estate/post/DraftWizard';
 import { asDraftStep } from '@/features/estate/post/draftFlow';
 import { ownListingHref } from '@/features/estate/ownListingCard';
@@ -19,6 +21,7 @@ const idFrom = (value: unknown) => (typeof value === 'string' && UUID.test(value
 export default function PostProperty() {
   const { user, isRestoring } = useSession();
   const params = useLocalSearchParams<{ draft?: string; edit?: string; again?: string; reason?: string; step?: string }>();
+  const block = useAccountBlock();
   if (isRestoring) return null;
   const editId = idFrom(params.edit);
   const draftId = editId ? undefined : idFrom(params.draft);
@@ -27,6 +30,7 @@ export default function PostProperty() {
     const next = editId ? ownListingHref(editId, 'published', startStep) : draftId ? ownListingHref(draftId, 'draft', startStep) : '/sell/property';
     return <Redirect href={`/auth?next=${encodeURIComponent(next)}`} />;
   }
+  if (block) return <BlockedPage block={block} leading="close" />;
   return (
     <>
       {/* No swipe out: the wizard's own Back and Close ask before losing work. */}

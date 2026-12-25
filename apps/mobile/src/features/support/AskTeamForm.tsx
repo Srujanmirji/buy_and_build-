@@ -1,16 +1,15 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { Sku } from '@buybuild/contracts/types';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
 import { Field } from '@/features/estate/post/fields';
-import { ProductPicture } from '@/features/marketplace/ProductHero';
 import { Button } from '@/features/ui/Button';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
+import type { SectionTone } from '@/features/ui/tone';
 import { useFieldInView } from '@/features/ui/useFieldInView';
-import { pageEdge, scale, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
@@ -26,8 +25,8 @@ import {
 const LIFT = 40;
 
 interface AskTeamFormProps {
-  product: Pick<Sku, 'category' | 'imageUrl'>;
-  pincode: string | null;
+  header: { tone: SectionTone; title: string; subtitle: string; art?: ReactNode };
+  sendLabel: string;
   initial: TeamQuestion;
   isSending: boolean;
   /** The server's own words when it refused, or that it could not be reached. */
@@ -35,10 +34,10 @@ interface AskTeamFormProps {
   onSend: (question: TeamQuestion) => void;
 }
 
-/** A question to our team about a product. The rules are in askTeam.ts. */
+/** A message to our team: about a product, or from Help and support. The rules are in askTeam.ts. */
 export function AskTeamForm({
-  product,
-  pincode,
+  header,
+  sendLabel,
   initial,
   isSending,
   failure,
@@ -87,20 +86,12 @@ export function AskTeamForm({
         contentContainerStyle={styles.page}
       >
         <ScreenHeader
-          tone="materials"
+          tone={header.tone}
           leading="back"
-          title="Ask our team"
-          subtitle={
-            pincode === null
-              ? 'Tell us what you need. We can help you find it.'
-              : `No seller near ${pincode} has this yet. We can help you find it.`
-          }
+          title={header.title}
+          subtitle={header.subtitle}
           overlap={LIFT}
-          art={
-            <View style={styles.picture}>
-              <ProductPicture product={product} height={Math.round(200 * scale)} />
-            </View>
-          }
+          art={header.art}
         />
         <View style={styles.sides}>
           <OverlapCard lift={LIFT} padding={18}>
@@ -159,10 +150,10 @@ export function AskTeamForm({
               {problem}
             </Text>
           ) : null}
-          <Button label="Send to our team" onPress={send} isLoading={isSending} />
+          <Button label={sendLabel} onPress={send} isLoading={isSending} />
         </View>
       </StickyAction>
-      <StatusBarCover isShown={isScrolled} tone="materials" />
+      <StatusBarCover isShown={isScrolled} tone={header.tone} />
     </View>
   );
 }
@@ -170,7 +161,6 @@ export function AskTeamForm({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1, paddingBottom: 24 },
-  picture: { width: 160 },
   sides: { paddingHorizontal: pageEdge, gap: 20 },
   action: { gap: 8 },
 });

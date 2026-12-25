@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider, PortfolioItem } from '@buybuild/contracts/types';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { Button } from '@/features/ui/Button';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
@@ -36,6 +37,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
   const { user } = useSession();
   const { data, error, refetch, isRefetching } = useMyWork(user?.id ?? null, business.id);
   const remove = useRemoveWork();
+  const gate = useBlockedGate();
   // The job is kept after closing, so the sheet can slide away with its words.
   const [asking, setAsking] = useState<PortfolioItem | null>(null);
   const [isAsking, setOpen] = useState(false);
@@ -45,6 +47,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
   const add = () => router.push(`/sell/add-job/${business.listingCode}`);
 
   const ask = (job: PortfolioItem) => {
+    if (gate.stop()) return;
     remove.reset();
     setAsking(job);
     setOpen(true);
@@ -155,6 +158,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
         )}
       />
       <StatusBarCover tone="services" />
+      {gate.sheet}
       <ConfirmSheet
         isVisible={isAsking}
         title="Remove this job?"

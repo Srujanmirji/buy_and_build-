@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
+import { BlockedPage } from '@/features/account/BlockedPage';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
 import { BusinessListed } from '@/features/trades/BusinessListed';
 import {
@@ -20,6 +22,8 @@ const messageOf = (cause: unknown, fallback: string) =>
 /** `/sell/service` lists a business; `/sell/service?code=…` changes one of yours. */
 export default function ListService() {
   const { code } = useLocalSearchParams<{ code?: string }>();
+  const block = useAccountBlock();
+  if (block) return <BlockedPage block={block} leading="close" />;
   return (
     <>
       <Stack.Screen

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { router, useFocusEffect, usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import {
   ENQUIRY_MAX,
   enquiryCount,
@@ -127,6 +129,7 @@ export function EnquirySheet({
   const c = useColors();
   const { isOpen, isSent, problem, message } = enquiry;
   useAnnounce(isOpen ? problem : '');
+  const block = useAccountBlock();
 
   return (
     <Sheet
@@ -134,7 +137,7 @@ export function EnquirySheet({
       title={isSent ? sentTitle : title}
       onClose={enquiry.close}
       footer={
-        isSent ? undefined : (
+        isSent || block ? undefined : (
           <Button
             label={enquiry.isSignedIn ? sendLabel : 'Sign in to send'}
             onPress={enquiry.submit}
@@ -143,7 +146,9 @@ export function EnquirySheet({
         )
       }
     >
-      {isSent ? (
+      {block ? (
+        <BlockedNotice block={block} onLeave={enquiry.close} />
+      ) : isSent ? (
         sent
       ) : (
         <View style={styles.form}>

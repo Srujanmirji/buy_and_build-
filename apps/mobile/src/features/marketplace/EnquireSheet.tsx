@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname, useSegments } from 'expo-router';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { useLocation } from '@/features/location/locationStore';
 import { tabMethod } from '@/features/navigation/sections';
 import { Button } from '@/features/ui/Button';
@@ -54,6 +56,14 @@ interface EnquireSheetProps {
  */
 export function EnquireSheet({ target, onClose, ...rest }: EnquireSheetProps) {
   const { pincode } = useLocation();
+  const block = useAccountBlock();
+  if (target && block) {
+    return (
+      <Sheet isVisible title="Enquiry" onClose={onClose}>
+        <BlockedNotice block={block} onLeave={onClose} />
+      </Sheet>
+    );
+  }
   // Without a pincode there are no sellers to pick, so that is asked first; the enquiry follows once it is set.
   if (target && !pincode) return <PincodeSheet isVisible onClose={onClose} onChosen={() => {}} />;
   return target ? <EnquireForm target={target} onClose={onClose} {...rest} /> : null;

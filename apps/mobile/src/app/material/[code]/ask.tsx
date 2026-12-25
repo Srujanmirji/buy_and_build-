@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import type { Sku } from '@buybuild/contracts/types';
 import { groupByProduct } from '@/features/catalogue/grouping';
 import { useProduct } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
+import { ProductPicture } from '@/features/marketplace/ProductHero';
 import { ProductGone } from '@/features/marketplace/ProductGone';
 import { AskTeamForm } from '@/features/support/AskTeamForm';
 import { AskTeamSent } from '@/features/support/AskTeamSent';
@@ -14,7 +15,7 @@ import { openSupportTicket } from '@/features/support/support.client';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge } from '@/lib/theme';
+import { pageEdge, scale } from '@/lib/theme';
 
 /**
  * Ask our team about a product nobody near the buyer sells. No account is
@@ -76,8 +77,20 @@ function Ask({ product }: { product: Sku }) {
   }
   return (
     <AskTeamForm
-      product={product}
-      pincode={pincode}
+      header={{
+        tone: 'materials',
+        title: 'Ask our team',
+        subtitle:
+          pincode === null
+            ? 'Tell us what you need. We can help you find it.'
+            : `No seller near ${pincode} has this yet. We can help you find it.`,
+        art: (
+          <View style={styles.picture}>
+            <ProductPicture product={product} height={Math.round(200 * scale)} />
+          </View>
+        ),
+      }}
+      sendLabel="Send to our team"
       initial={{
         name: user?.fullName ?? '',
         email: '',
@@ -90,3 +103,7 @@ function Ask({ product }: { product: Sku }) {
     />
   );
 }
+
+const styles = StyleSheet.create({
+  picture: { width: 160 },
+});

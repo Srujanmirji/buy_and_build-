@@ -6,6 +6,7 @@ import {
   questionErrors,
   sentWords,
   ticketRequest,
+  withRequestNumber,
   type TeamQuestion,
 } from './askTeam.ts';
 
@@ -43,6 +44,18 @@ test('the request is trimmed, filed under materials, and leaves an empty phone o
     category: 'Materials & Sellers',
   });
   assert.equal(ticketRequest({ ...filled, phone: ' +91 90000 00000 ' }).phone, '+91 90000 00000');
+});
+
+test('a message about the account is filed as a general one', () => {
+  assert.equal(ticketRequest(filled, 'General Query').category, 'General Query');
+});
+
+test('a follow-up carries the request number it is about', () => {
+  assert.equal(
+    withRequestNumber(filled, 'BNB-HELP-2026-100001').message,
+    'About request BNB-HELP-2026-100001.\n\nI would like a quote.',
+  );
+  assert.equal(withRequestNumber(filled, undefined), filled);
 });
 
 test('when it was sent, on the phone’s own clock', () => {

@@ -22,7 +22,7 @@ test('browsing signed out is allowed', () => {
 });
 
 test('the screens that need an account send you to sign in', () => {
-  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'inbox', 'requirements']) {
+  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'inbox', 'requirements', 'support', 'my-messages', 'change-number']) {
     assert.equal(redirectFor(state({ route })), '/auth', route);
   }
 });

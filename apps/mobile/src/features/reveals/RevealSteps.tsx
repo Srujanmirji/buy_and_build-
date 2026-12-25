@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { Button } from '@/features/ui/Button';
 import type { SectionTone } from '@/features/ui/tone';
 import { useAnnounce } from '@/lib/useAnnounce';
@@ -30,10 +32,14 @@ export function RevealSteps({
   const { state, error, isRevealing, isRetrying, reveal, close, retry } = contact;
   const problem = error ? revealErrorMessage(error) : '';
   useAnnounce(problem);
+  const block = useAccountBlock();
   // Said above every button that can share them.
   const consent = (
     <Text style={[textStyles.label, { color: c.ink }]}>Revealing shares your name and number with {who}, so they can call you back.</Text>
   );
+
+  // The server would refuse the reveal, a number seen before included.
+  if (block) return <BlockedNotice block={block} onLeave={close} />;
 
   return (
     <View style={styles.block}>

@@ -86,6 +86,9 @@ const ACCOUNT_ROUTES = [
   'my-material-enquiries',
   'my-interests',
   'requirements',
+  'support',
+  'my-messages',
+  'change-number',
 ];
 
 /** Whether a screen, by its name in any stack ('sell/property'), means nothing without an account. */

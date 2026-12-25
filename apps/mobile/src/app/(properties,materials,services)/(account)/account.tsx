@@ -5,12 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountGuest } from '@/features/account/AccountGuest';
 import { AccountHeader, CARD_LIFT } from '@/features/account/AccountHeader';
 import { ActivityGrid } from '@/features/account/ActivityGrid';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { BlockedRow } from '@/features/account/BlockedRow';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { MyListingsCard } from '@/features/account/MyListingsCard';
 import { PushSwitch } from '@/features/account/PushSwitch';
 import { CardLine, RowCard } from '@/features/account/RowCard';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { accountPath, isTabShown, ownListPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -23,6 +25,7 @@ import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
@@ -48,6 +51,7 @@ export default function Account() {
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
   const { top } = useSafeAreaInsets();
   const segments = useSegments();
+  const block = useAccountBlock();
   // Said until the person leaves this tab, so a later sign-out does not say it again.
   const [isDeleted, setIsDeleted] = useState(false);
   useFocusEffect(useCallback(() => () => setIsDeleted(false), []));
@@ -103,7 +107,14 @@ export default function Account() {
           <>
             <AccountHeader user={user} />
             <View style={styles.sides}>
-              <MyListingsCard title="My listings" userId={user.id} lift={CARD_LIFT} />
+              {block ? (
+                <View style={styles.blocked}>
+                  <OverlapCard lift={CARD_LIFT} padding={20}>
+                    <BlockedNotice block={block} />
+                  </OverlapCard>
+                </View>
+              ) : null}
+              <MyListingsCard title="My listings" userId={user.id} lift={block ? 0 : CARD_LIFT} />
               <ActivityGrid userId={user.id} hasInterests={isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING })} />
 
               {/* Not on the first drawing: the inbox and what else the app opens. */}
@@ -172,11 +183,11 @@ function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => v
 
 /** With push on, the switch leads and the legal pages get their own card; without it, one card. */
 function Settings({ userId }: { userId: string }) {
-  const help = (
-    <Row label="Help and support" detail={isPushAvailable ? OPENS_IN_BROWSER : undefined} onPress={() => openSitePage('/support')} />
-  );
+  const segments = useSegments();
+  const help = <Row label="Help and support" href={ownListPath(segments, '/support')} />;
   const legal = (
     <>
+      <Row label="About us" href="/about" />
       <LegalRows />
       <Row label="What deleting your account does" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/delete-account')} />
     </>
@@ -268,6 +279,7 @@ function Legal() {
       <RowCard>
         <Row label="Recently viewed" href="/recently-viewed" />
         <Row label="Help and support" onPress={() => openSitePage('/support')} />
+        <Row label="About us" href="/about" />
         <LegalRows />
       </RowCard>
     </View>
@@ -283,6 +295,7 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1 },
   sides: { paddingHorizontal: pageEdge },
   extras: { marginTop: 12 },
+  blocked: { marginBottom: 12 },
   settings: { marginTop: 32 },
   title: { marginBottom: 12 },
   cards: { gap: 10 },

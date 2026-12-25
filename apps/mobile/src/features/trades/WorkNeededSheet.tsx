@@ -16,7 +16,7 @@ export function WorkNeededSheet({ interest }: { interest: SendInterest }) {
   const { asking, isAsking, area, cancel, choose } = interest;
   // Kept with the business it was made for, so another business starts from its own trade.
   const [picked, setPicked] = useState<{ code: string; trade: string } | null>(null);
-  if (!asking) return null;
+  if (!asking) return interest.blockedSheet;
 
   const choices = workChoices(asking);
   const chosen =
@@ -32,41 +32,44 @@ export function WorkNeededSheet({ interest }: { interest: SendInterest }) {
   });
 
   return (
-    <Sheet
-      isVisible={isAsking}
-      title="What do you need?"
-      onClose={cancel}
-      footer={
-        <View style={styles.foot}>
-          {error ? (
-            <Text
-              style={[textStyles.note, styles.centre, { color: c.danger }]}
-              accessibilityRole="alert"
-            >
-              {error}
+    <>
+      {interest.blockedSheet}
+      <Sheet
+        isVisible={isAsking}
+        title="What do you need?"
+        onClose={cancel}
+        footer={
+          <View style={styles.foot}>
+            {error ? (
+              <Text
+                style={[textStyles.note, styles.centre, { color: c.danger }]}
+                accessibilityRole="alert"
+              >
+                {error}
+              </Text>
+            ) : null}
+            <Button
+              label="Yes, I’m interested"
+              isLoading={isSending}
+              onPress={() => choose(chosen)}
+            />
+            <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
+              Your phone number is not shared.
             </Text>
-          ) : null}
-          <Button
-            label="Yes, I’m interested"
-            isLoading={isSending}
-            onPress={() => choose(chosen)}
-          />
-          <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
-            Your phone number is not shared.
-          </Text>
+          </View>
+        }
+      >
+        <Text style={[textStyles.body, { color: c.ink }]}>
+          {asking.businessName} sees the work{area ? ' and your district' : ''}, never who you are.
+        </Text>
+        <View style={styles.grid} accessibilityRole="radiogroup">
+          <MainTile {...tile(main)} />
+          {others.map((choice) => (
+            <SmallTile key={choice.trade} {...tile(choice)} />
+          ))}
         </View>
-      }
-    >
-      <Text style={[textStyles.body, { color: c.ink }]}>
-        {asking.businessName} sees the work{area ? ' and your district' : ''}, never who you are.
-      </Text>
-      <View style={styles.grid} accessibilityRole="radiogroup">
-        <MainTile {...tile(main)} />
-        {others.map((choice) => (
-          <SmallTile key={choice.trade} {...tile(choice)} />
-        ))}
-      </View>
-    </Sheet>
+      </Sheet>
+    </>
   );
 }
 

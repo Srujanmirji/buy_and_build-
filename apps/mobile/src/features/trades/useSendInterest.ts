@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import type { PublicProvider } from '@buybuild/contracts/types';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { useLocation } from '@/features/location/locationStore';
 import { useSession } from '@/lib/sessionContext';
 import { businessViewer } from './myBusinesses';
@@ -34,6 +35,7 @@ export function useSendInterest() {
   const { pincode } = useLocation();
   const { district } = useSearchArea(pincode, false);
   const interest = useShowInterest();
+  const gate = useBlockedGate();
   // One cached request for the screen: no card asks for itself.
   const mine = useMyProviders(user?.id ?? null);
   const isOwn = (listingCode: string) =>
@@ -72,6 +74,7 @@ export function useSendInterest() {
     if (user === null) {
       return router.push(`/auth?next=${encodeURIComponent(signInReturn(path, params))}`);
     }
+    if (gate.stop()) return;
     // The server refuses an owner's interest.
     if (interest.isPending || isOwn(provider.listingCode)) return;
     const [first, ...others] = workChoices(provider);
@@ -85,6 +88,8 @@ export function useSendInterest() {
   return {
     send,
     sent,
+    /** Drawn by `WorkNeededSheet`, which every screen that can send has. */
+    blockedSheet: gate.sheet,
     close,
     area,
     /** The "What do you need?" sheet. */

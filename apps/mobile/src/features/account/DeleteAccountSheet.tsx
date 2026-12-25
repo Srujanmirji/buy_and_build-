@@ -1,4 +1,6 @@
+import { router, useSegments } from 'expo-router';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ownListPath } from '@/features/navigation/sections';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
@@ -7,7 +9,6 @@ import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
-import { openSitePage } from './legalLinks';
 import { useAccountDeletion } from './useAccountDeletion';
 
 /** The picture beside Erased, Taken down and Kept, in that order. */
@@ -39,6 +40,7 @@ interface DeleteAccountSheetProps {
 export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: DeleteAccountSheetProps) {
   const c = useColors();
   const flow = useAccountDeletion(phone, onDeleted);
+  const segments = useSegments();
   const { stage, error, isBusy } = flow;
   useAnnounce(stage === 'check_failed' ? (flow.checkError ?? '') : error);
 
@@ -90,7 +92,14 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
     ),
     blocked: (
       <>
-        <Button label="Help and support" variant="secondary" onPress={() => openSitePage('/support')} />
+        <Button
+          label="Help and support"
+          variant="secondary"
+          onPress={() => {
+            onClose();
+            router.push(ownListPath(segments, '/support'));
+          }}
+        />
         {keep}
       </>
     ),

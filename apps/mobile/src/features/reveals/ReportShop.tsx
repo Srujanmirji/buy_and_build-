@@ -37,7 +37,7 @@ export function ReportShop({ id, name, total, pincode }: Props) {
         title="Report this shop"
         onClose={() => setOpen(false)}
         footer={
-          form.receipt ? null : (
+          form.isClosed ? null : (
             <Button
               label="Send report"
               onPress={form.send}
@@ -56,7 +56,7 @@ export function ReportShop({ id, name, total, pincode }: Props) {
             <Text style={[textStyles.note, { color: c.ink }]}>{shopCount(total, pincode)}</Text>
           </View>
         </View>
-        <ReportFields form={form} />
+        <ReportFields form={form} onLeave={() => setOpen(false)} />
       </Sheet>
     </View>
   );
