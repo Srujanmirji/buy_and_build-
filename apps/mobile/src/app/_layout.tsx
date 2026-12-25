@@ -196,11 +196,14 @@ export default function RootLayout() {
                   {/* Links to these keep their section underneath, or Properties when opened cold. */}
                   <Stack.Screen name="properties/[code]" />
                   <Stack.Screen name="properties/[code]/photos" />
+                  <Stack.Screen name="properties/projects/[code]" />
+                  <Stack.Screen name="properties/builders/[slug]" />
                   <Stack.Screen name="material/[code]" />
                   <Stack.Screen name="shop/[id]" />
                   <Stack.Screen name="services/[code]" />
                   <Stack.Screen name="services/[code]/work" />
                   <Stack.Screen name="services/[code]/photo" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'fade' }} />
+                  <Stack.Screen name="services/experts/[code]" />
                   <Stack.Screen name="premium" options={{ title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
                   <Stack.Screen name="auth" options={modal} />

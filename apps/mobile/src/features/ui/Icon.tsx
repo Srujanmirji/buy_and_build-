@@ -125,6 +125,11 @@ const PATHS = {
   blocks: 'M4 13h7v7H4ZM13 13h7v7h-7ZM8.5 4h7v7h-7Z',
   wrench: 'M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7M5 5l4 4',
   house: HOME,
+  calculator: 'M6 3.500h12v17H6zM9 7h6M9 11h.1M12 11h.1M15 11h.1M9 14h.1M12 14h.1M15 14h.1M9 17h.1M12 17h3',
+  scale: 'M12 4v16M8 20h8M5 7h14M5 7l-2.500 6h5zM19 7l-2.500 6h5z',
+  rupee: 'M7 5h10M7 9h10M8 5c7 0 7 8 0 8h-1l8 7',
+  truss: 'M4 20V8l8-4 8 4v12M4 12h16M4 20h16M4 12l8 8 8-8',
+  book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

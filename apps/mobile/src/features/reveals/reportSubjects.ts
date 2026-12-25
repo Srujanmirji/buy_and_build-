@@ -2,7 +2,7 @@ import type { ReportListingRequest, ReportPageRequest } from '@buybuild/contract
 
 /** What a report is about. Except for a lead and a product, the kind is also the block's `from`. */
 export type ReportSubject = {
-  kind: 'listing' | 'provider' | 'requirement' | 'response' | 'lead' | 'material';
+  kind: 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response' | 'lead' | 'material';
   code: string;
 };
 
@@ -35,6 +35,13 @@ export const CONTACT_CONFIRM =
 const CONTACT_BLOCK =
   'They can’t reveal your number or send you enquiries, and their properties and businesses leave your app. They are not told.';
 
+// A block from a project or a builder: the server hides their listings and
+// businesses only, so never say their projects or builder page leave.
+const BUILDER_STAYS = 'homes and businesses they list leave your app. Their projects and builder page still show.';
+const BUILDER_BLOCK = `They can’t reveal your number or send you enquiries, and ${BUILDER_STAYS} They are not told.`;
+const BUILDER_CONFIRM =
+  'They won’t be able to reveal your number or send you enquiries. Their leads leave your Leads. Homes and businesses they list leave your app. Their projects and builder page still show. They are not told, and nothing is deleted. You can unblock them in Account.';
+
 // A block from the board or from a response hides things only there: never say their leads or what they list leave.
 const NO_CONTACT =
   'They can’t newly get your number, send you enquiries or see your requirements. They are not told, and your Leads don’t change.';
@@ -52,6 +59,8 @@ const REASONS: Copy<ReportPageRequest['reason']>['reasons'] = [
 export const REPORT_COPY: {
   listing: Copy<ReportListingRequest['reason']> & BlockCopy;
   provider: Copy<ReportPageRequest['reason']> & BlockCopy;
+  project: Copy<ReportPageRequest['reason']> & BlockCopy;
+  builder: Copy<ReportPageRequest['reason']> & BlockCopy;
   requirement: Copy<ReportPageRequest['reason']> & BlockCopy;
   response: Copy<ReportPageRequest['reason']> & BlockCopy;
   lead: Copy<ReportPageRequest['reason']>;
@@ -84,6 +93,28 @@ export const REPORT_COPY: {
     blockText: CONTACT_BLOCK,
     confirmText: CONTACT_CONFIRM,
     whom: 'this business',
+  },
+  project: {
+    reasons: REASONS,
+    question: 'What is wrong with this project?',
+    received: 'Thanks. Our team will check this project.',
+    alreadyReported: 'You have already reported this project. Our team will check it.',
+    hint: 'Only our team reads this. The builder never sees who reported it.',
+    blockTitle: 'Block this builder',
+    blockText: BUILDER_BLOCK,
+    confirmText: BUILDER_CONFIRM,
+    whom: 'this builder',
+  },
+  builder: {
+    reasons: REASONS,
+    question: 'What is wrong with this builder?',
+    received: 'Thanks. Our team will check this builder.',
+    alreadyReported: 'You have already reported this builder. Our team will check it.',
+    hint: 'Only our team reads this. The builder never sees who reported it.',
+    blockTitle: 'Block this builder',
+    blockText: BUILDER_BLOCK,
+    confirmText: BUILDER_CONFIRM,
+    whom: 'this builder',
   },
   requirement: {
     reasons: REASONS,
@@ -126,6 +157,8 @@ export const REPORT_COPY: {
 const BASE: Record<ReportSubject['kind'], string> = {
   listing: '/v1/listings',
   provider: '/v1/providers',
+  project: '/v1/projects/public',
+  builder: '/v1/projects/builders',
   requirement: '/v1/listings/requirements',
   response: '/v1/listings/requirement-responses',
   lead: '/v1/contact-reveals/received',

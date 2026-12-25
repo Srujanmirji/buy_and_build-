@@ -38,7 +38,7 @@ export function ReportOrBlock({ subject, about, summary, onBlocked }: ReportOrBl
   const [isBlockOpen, setBlockOpen] = useState(false);
   const form = useReportForm(subject);
   // A page of one thing draws the link in the middle; in a card of a list it sits at the left.
-  const isPageFoot = subject.kind === 'listing' || subject.kind === 'provider';
+  const isPageFoot = subject.kind === 'listing' || subject.kind === 'provider' || subject.kind === 'project' || subject.kind === 'builder';
 
   const open = () => (user === null ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true));
 

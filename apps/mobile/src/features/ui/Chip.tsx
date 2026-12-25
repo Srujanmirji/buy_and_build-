@@ -10,13 +10,15 @@ export interface ChipProps {
   role?: 'button' | 'radio' | 'checkbox';
   /** More than the visible words, such as the question it answers: "Bedrooms: 3 BHK". */
   accessibilityLabel?: string;
+  /** Shares its row equally with its neighbours, with no padding at the sides. */
+  isEqual?: boolean;
 }
 
 /**
  * A filter or choice chip: white with an outline, filled navy when it is on.
  * The state is announced too, so it never rests on colour alone.
  */
-export function Chip({ label, isSelected, onPress, role = 'button', accessibilityLabel = label }: ChipProps) {
+export function Chip({ label, isSelected, onPress, role = 'button', accessibilityLabel = label, isEqual }: ChipProps) {
   const c = useColors();
   const { width } = useWindowDimensions();
   // The design is 412 wide. On a narrower phone the sides give way evenly, so
@@ -32,6 +34,7 @@ export function Chip({ label, isSelected, onPress, role = 'button', accessibilit
       style={({ pressed }) => [
         styles.chip,
         { paddingHorizontal: side, backgroundColor: isSelected ? c.ink : c.page, borderColor: isSelected ? c.ink : c.controlLine },
+        isEqual && styles.equal,
         pressed && styles.pressed,
       ]}
     >
@@ -52,5 +55,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
+  equal: { flex: 1, paddingHorizontal: 0 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

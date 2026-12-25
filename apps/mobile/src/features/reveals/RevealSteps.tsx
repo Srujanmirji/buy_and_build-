@@ -23,7 +23,7 @@ export function RevealSteps({
   contact: Contact;
   who: string;
   tone?: SectionTone;
-  /** A business's sheet: who is asked, drawn first, with the meter and the phone on the button. */
+  /** A business's or builder's sheet: who gets what, drawn first, with the meter and the phone on the button. */
   card?: ReactNode;
 }) {
   const c = useColors();

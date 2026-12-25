@@ -1,6 +1,6 @@
 import type { ContactRevealSummary, LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 
-export type SubjectType = 'listing' | 'provider';
+export type SubjectType = 'listing' | 'provider' | 'project';
 
 /**
  * What the contact panel can show before anybody has asked for a number.

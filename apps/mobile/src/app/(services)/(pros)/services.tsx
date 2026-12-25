@@ -18,6 +18,7 @@ import { areaNote } from '@/features/trades/providerSearch';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
 import { useSendInterest } from '@/features/trades/useSendInterest';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
@@ -75,6 +76,13 @@ export default function Services() {
           />
           <View style={styles.under}>
             <TradeTiles onOpen={openTrade} />
+          </View>
+          <View style={styles.under}>
+            <DisclosureRow
+              title="Expert consultants"
+              subtitle="Advice before you buy or build"
+              onPress={() => router.push('/experts')}
+            />
           </View>
         </View>
         {items.length > 0 ? (

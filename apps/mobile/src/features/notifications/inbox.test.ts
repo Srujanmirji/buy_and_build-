@@ -42,7 +42,8 @@ test('every link a listing notification can carry goes somewhere the app has, or
     ['/account/searches', { app: '/saved?show=searches' }],
     // a response to a buyer requirement: the app's My requirements screen.
     ['/properties/requirements/mine', { app: '/requirements' }],
-    ['/properties/projects/PRJ-2026-000001', { site: '/properties/projects/PRJ-2026-000001' }],
+    ['/properties/projects/PRJ-2026-000001', { app: '/properties/projects/PRJ-2026-000001' }],
+    ['/properties/projects', { app: '/projects' }],
     ['/agent/projects/9b2f', { site: '/agent/projects/9b2f' }],
   ];
   for (const [link, expected] of links) assert.deepEqual(destinationFor(link), expected, link);

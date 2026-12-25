@@ -77,7 +77,7 @@ export function DetailHero({
   );
 }
 
-function AllPhotos({ onPress }: { onPress: () => void }) {
+export function AllPhotos({ onPress }: { onPress: () => void }) {
   const c = useColors();
   return (
     <Pressable
