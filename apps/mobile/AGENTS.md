@@ -2,9 +2,10 @@
 
 Stack, commands, and the rules that are not negotiable. Read
 [ARCHITECTURE.md](ARCHITECTURE.md) for where things go, and
-[DESIGN.md](DESIGN.md) before building or changing any screen: it holds the approved
-design, the platform rules and the design decision log. Log every design decision
-there the same day.
+[DESIGN.md](DESIGN.md) down to its Decision log before building or changing any
+screen: it holds the approved design and the platform rules. Search the log only for
+the part you are changing; the 24 December dark design in it has been replaced. Log every
+design decision there the same day.
 
 ---
 
@@ -17,10 +18,10 @@ there the same day.
 | Navigation      | Expo Router (file-based, `src/app/`)                         |
 | API types       | `@buybuild/contracts` — generated, never hand-written        |
 | Server state    | TanStack Query                                               |
-| Secure storage  | `expo-secure-store` — session token only                     |
-| Other storage   | AsyncStorage — never for anything secret                     |
+| Device storage  | `expo-secure-store` — the session token and a few small saved values. AsyncStorage is not installed. |
 
-Android first. iOS after.
+Android and iPhone are released together (decided 24 December 2026). See
+[ANDROID.md](ANDROID.md) and [IOS.md](IOS.md).
 
 ---
 
@@ -38,8 +39,8 @@ pnpm gen:contracts                       # after any packages/contracts/openapi.
 ```
 
 The backend must be running and reachable. On a physical Android device
-`localhost` is the phone, not your laptop — set the API base URL to your
-machine's LAN address.
+`localhost` is the phone, not your laptop — set
+`EXPO_PUBLIC_API_BASE_URL=http://<LAN IP>:4000`.
 
 ---
 
@@ -74,9 +75,13 @@ trusted; the network in between is not, and neither is a stale app talking to
 a newer API.
 
 ```ts
-const parsed = zOrder.safeParse(await response.json());
-if (!parsed.success) throw new Error('The server returned an unexpected response.');
+const order = await apiRequest('/v1/...', parsedWith(zOrder));
 ```
+
+Use `apiRequest` from `src/lib/api.ts` (`apiUpload` for files), not a hand-rolled
+`fetch`: it adds the token, app headers, time limit and error handling. Use
+`parsedList` only for public lists, never a person's own data: it drops entries it
+cannot read.
 
 ### Money is integer paise
 
@@ -105,8 +110,12 @@ Those folders are native build output. See
 
 ## Conventions
 
+These override the root AGENTS.md: `.ts` files are camelCase, shared parts come from
+`src/features/ui/` (not `packages/ui`), and tests use `node:test`, not vitest or Jest.
+
 - Components: `PascalCase`, one per file
-- Hooks: `useThing`, in `src/hooks/`
+- Hooks: `useThing`, beside their feature in `src/features/<domain>/`; app-wide ones in
+  `src/lib/`
 - Screens: route files in `src/app/`, thin — they wire hooks to a component
 - Comments explain **why**, not what. If the reason is not obvious in six
   months, write it down.

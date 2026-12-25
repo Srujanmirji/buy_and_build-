@@ -17,31 +17,20 @@ app/
 ├── package.json
 │
 ├── src/
-│   ├── app/                  # Expo Router. File path = URL path.
+│   ├── app/                  # Expo Router. File path = URL path; (groups) are left out of it.
 │   │   ├── _layout.tsx       # providers: query client, session, theme
-│   │   ├── index.tsx         # home
-│   │   ├── auth.tsx          # phone → OTP
-│   │   ├── materials/
-│   │   │   ├── index.tsx     # catalogue
-│   │   │   └── [skuId].tsx   # product detail
-│   │   ├── cart.tsx
-│   │   ├── checkout.tsx
-│   │   └── account/
-│   │       ├── index.tsx
-│   │       └── orders.tsx
+│   │   ├── (properties)/     # tabs for each section; screens shared by several tabs
+│   │   ├── (materials)/      #   sit in combined groups such as (home,search,sell,saved)/
+│   │   ├── (services)/
+│   │   └── ...               # screens outside the tabs: material/, properties/, sell/
 │   │
 │   ├── features/             # one folder per domain, mirroring the website
-│   │   ├── auth/
-│   │   ├── materials/
-│   │   ├── orders/
-│   │   └── account/
+│   │   ├── <domain>/         # screens' components, hooks and logic
+│   │   └── ui/               # shared presentational pieces
 │   │
-│   ├── lib/
-│   │   ├── api.ts            # fetch wrapper: base URL, bearer token, problem parsing
-│   │   ├── session.ts        # the token in expo-secure-store, and who is signed in
-│   │   └── formatters.ts     # paise → ₹, dates
-│   │
-│   └── components/           # shared presentational pieces
+│   └── lib/                  # app-wide code
+│       ├── api.ts            # fetch wrapper: base URL, bearer token, problem parsing
+│       └── session.ts        # the token in expo-secure-store, and who is signed in
 │
 ├── android/                  # native build output — see below
 └── ios/                      # native build output — see below
