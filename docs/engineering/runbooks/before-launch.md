@@ -41,7 +41,7 @@ Today one storage key can write and delete every backup.
 5. Encrypt the dumps, so a stolen storage key reads nothing. On a trusted
    computer:
    ```bash
-   gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'BnB backups' future-default default never
+   gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'BnB backups' rsa3072 cert,sign,encrypt never
    gpg --armor --export 'BnB backups' > backup-public.asc
    gpg --armor --export-secret-keys 'BnB backups' > backup-private.asc
    ```

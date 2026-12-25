@@ -107,7 +107,7 @@ test('the dump the backup encrypts is the one the drill gets back', (t) => {
   // The two commands in runbooks/before-launch.md.
   mkdirSync(env.GNUPGHOME, { mode: 0o700 });
   sh(
-    `gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'BnB backups' future-default default never`,
+    `gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'BnB backups' rsa3072 cert,sign,encrypt never`,
   );
   const publicKey = sh(`gpg --armor --export 'BnB backups'`);
   const privateKey = sh(`gpg --armor --export-secret-keys 'BnB backups'`);
