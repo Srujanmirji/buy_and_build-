@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Keyboard, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SessionResponse } from '@buybuild/contracts/types';
@@ -160,6 +160,8 @@ export default function AuthScreen() {
    */
   const beginSession = async (session: SessionResponse) => {
     if (!session.sessionToken) throw new Error('The server did not return a session. Please try again.');
+    // It would stay up over the page that opens next.
+    Keyboard.dismiss();
     // No redirect here. The route guard sees the new session and decides.
     await signIn(session.sessionToken, session.user);
   };

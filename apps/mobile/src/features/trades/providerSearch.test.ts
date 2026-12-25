@@ -78,3 +78,9 @@ test('signing in comes back to the same search, not an unfiltered one', () => {
     '/properties?purpose=rent&city=Pune&bhk=2%2C3',
   );
 });
+
+test('a group’s address asks for all of its categories', () => {
+  const path = providerSearchPath({ trade: 'pest-control', city: null });
+  const category = new URL(path, 'http://x').searchParams.get('category');
+  assert.equal(category, 'pest_control_b2b,pest_control,commercial_pest_control,residential_pest_control');
+});

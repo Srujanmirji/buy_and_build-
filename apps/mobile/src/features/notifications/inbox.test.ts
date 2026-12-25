@@ -20,12 +20,20 @@ test('with ordering off the Orders tab is hidden, so an order link opens the web
 test('website paths are translated to where the app keeps the same thing', () => {
   assert.deepEqual(destinationFor('/sell/listed'), { app: '/sell/listings' });
   assert.deepEqual(destinationFor('/account/leads'), { app: '/sell/leads' });
+  assert.deepEqual(destinationFor('/account/business'), { app: '/sell/business' });
+  assert.deepEqual(destinationFor('/seller/enquiries'), { app: '/sell/enquiries' });
   assert.deepEqual(destinationFor('/account/searches'), { app: '/saved?show=searches' });
   assert.deepEqual(destinationFor('/properties/requirements/mine'), { app: '/requirements' });
+  // "A buyer answered you": the responder's list.
+  assert.deepEqual(destinationFor('/properties/requirements'), { app: '/requirements/answers' });
+});
+
+test('a support answer opens the person’s own messages', () => {
+  assert.deepEqual(destinationFor('/support'), { app: '/support' });
 });
 
 test('a link the app has no screen for opens the website instead', () => {
-  for (const link of ['/support', '/seller', '/services/workspace', '/agent/dashboard', '/properties/projects/PRJ-1']) {
+  for (const link of ['/seller', '/services/workspace', '/agent/dashboard', '/properties/projects/PRJ-1']) {
     assert.deepEqual(destinationFor(link), { site: link }, link);
   }
 });
@@ -41,14 +49,15 @@ test('every link a listing notification can carry goes somewhere the app has, or
     ['/account/searches', { app: '/saved?show=searches' }],
     // a response to a buyer requirement: the app's My requirements screen.
     ['/properties/requirements/mine', { app: '/requirements' }],
-    ['/properties/projects/PRJ-2026-000001', { site: '/properties/projects/PRJ-2026-000001' }],
+    ['/properties/projects/PRJ-2026-000001', { app: '/properties/projects/PRJ-2026-000001' }],
+    ['/properties/projects', { app: '/projects' }],
     ['/agent/projects/9b2f', { site: '/agent/projects/9b2f' }],
   ];
   for (const [link, expected] of links) assert.deepEqual(destinationFor(link), expected, link);
 });
 
 test('a website page under /properties that is not a listing opens the website, not a listing screen that would say "no longer listed"', () => {
-  for (const link of ['/properties/post', '/properties/requirements', '/properties/compare']) {
+  for (const link of ['/properties/post', '/properties/compare']) {
     assert.deepEqual(destinationFor(link), { site: link }, link);
   }
 });
@@ -96,7 +105,7 @@ test('a time today reads as a clock time; anything older as its date', () => {
 test('tapping a push opens what its link names, the same way the inbox does', () => {
   assert.deepEqual(pushDestination({ link: '/order/BNB-2026-000123' }), { app: '/order/BNB-2026-000123' });
   assert.deepEqual(pushDestination({ link: '/account/searches' }), { app: '/saved?show=searches' });
-  assert.deepEqual(pushDestination({ link: '/support' }), { site: '/support' });
+  assert.deepEqual(pushDestination({ link: '/support' }), { app: '/support' });
 });
 
 test('a push with no link, or one the app does not trust, opens the inbox', () => {

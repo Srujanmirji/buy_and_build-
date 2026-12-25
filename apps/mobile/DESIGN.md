@@ -92,7 +92,7 @@ name, so no style sets `fontWeight`.
 | --- | --- | --- |
 | 76 / 84 | `bigNumber`, letter spacing -0.055em | The huge count at the top of Sell, and the reveals left ("4 of 5") on Numbers you have revealed. Nothing else |
 | 46 / 50 | `display` | A property's own price, one big number, the welcome headline |
-| 40 / 44 | `headline` | The line that asks a guest to sign in, on Saved and Sell |
+| 40 / 44 | `headline` | The line that asks a guest to sign in, on Saved and Sell, and the quantity on a shop's newest enquiry ("50 bags") |
 | 34 / 38 | `pageTitle` | A page's title in its tinted header |
 | 28 / 34 | `title` | Large card price, state panel title, stat numbers |
 | 24 / 30 | `titleSmall` | Section title, sheet title |
@@ -158,7 +158,7 @@ through `<HouseShape>`. It appears in:
 1. the three section tabs, each with a cut-out picture,
 2. step progress (one house per step),
 3. the status tab on a property photo ("For sale", "Sold"),
-4. empty, error and success panels,
+4. empty, error and success panels, the blocked account page's picket fence included,
 5. the welcome screen,
 6. the sign-in card on a listing's contact panel.
 
@@ -197,6 +197,7 @@ given; each file says what its props do.
 | `Sheet`, `ConfirmSheet` | See [Sheets](#sheets). Wrap what opens below the fold in `ShowInSheet`. A confirm sheet's two buttons sit side by side from 320 wide, and stack with large text. |
 | `UndoBar` | A message with Undo. Announced; stays until used or replaced, never on a timer. |
 | `StickyAction` | The bottom bar: price and a note, an optional second action, the one main button. |
+| `PhotoSourceSheet` | "Add photos": take a photo or choose from the phone, as two icon tiles. Used by listings, past work and verification papers. |
 | `ActionMenu` | The ⋯ menu: the system menu on iPhone, a sheet on Android. |
 | `Icon` | Every page 2 icon by a plain name. No emoji. |
 | `LoadingSkeleton` | Still blocks shaped like what will arrive. No shimmer. |
@@ -251,12 +252,19 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
   not. They are routes in the root stack, over the tabs, so Back returns to the
   tab they were opened from. A link opened cold has Properties underneath. From
   one of these, reach a tab with `router.dismissTo`: `push` and `navigate` would
-  put a second set of tabs on top.
+  put a second set of tabs on top. Between tabs of one section it is `navigate`, and
+  from Properties to another section `push`. `tabMethod` decides.
 - Lists, Discover, notifications and the seller's own lists stay in their tab. The
   bell stays in your section (`/inbox` from Materials and Services).
 - Full-screen modals (sign in, the post forms) cover the bar and have Close top
   left. Signing in returns to the page that asked.
 - Requirements are one stack over the tabs (`/requirements`), behind sign-in.
+- **Also in the root stack, with no tab bar:** a project, a builder, an expert, a
+  business's past work, compare, the two loan calculators, Ask our team, the pages
+  that look after your business (`/sell/review`, `interest`, `work`, `add-job`,
+  `verification`), Change your number, About us, Become an agent and Help and support.
+- **In a tab, with the bar:** the lists of projects, builders, experts and trades,
+  Recently viewed, and the enquiries you sent or received.
 - Filter and search state lives in the URL, so results can be shared.
 
 ## Sheets
@@ -316,6 +324,7 @@ One design, both phones. These are the differences.
 | ⋯ menu | SwiftUI menu | Sheet listing every action |
 | Alerts and pickers | System, light | System, light |
 | Map | Apple map, light | None until there is a Google Maps key; "Open in Maps" stays |
+| Take a photo | Yes | Android 10 and later; below that the sheet offers only the phone's photos. The camera is declared optional |
 | Pinch to zoom a photo | Yes | No: a tap switches between filling and fitting |
 | Pull to refresh | System | System, coloured by `refreshColors` |
 | Store named | "App Store", never "Google Play" | "Google Play" |
@@ -323,6 +332,12 @@ One design, both phones. These are the differences.
 
 The segmented control is drawn by us on both phones: the iPhone system one cannot
 look like the board.
+
+- **Views that fade, turn or switch off** (Android). A plain `View` whose opacity, transform,
+  `pointerEvents` or screen-reader state changes while it is on screen needs `collapsable={false}`.
+  Without it Android adds and removes the native view as the style changes, and can crash moving
+  its children ("View already has a parent"). `Button` had this fault; a page that switched such
+  a view quickly crashed within a minute, and not at all with the prop (25 Dec 2026, RN 0.86.2).
 
 ## Where the drawing is not followed
 
@@ -360,7 +375,35 @@ Decided while building, for the owner to confirm:
     flatmate) and "Shared 3 BHK flat" (let on sharing basis). Home, Search, Saved,
     similar homes and the property page all use these words.
 21. A saved search says "See homes" only when its types or bedrooms rule out land
-    and shops; otherwise "See listings", a plain "For sale" included.
+    and shops; otherwise "See listings", a plain "For sale" included. Compare
+    follows the same rule.
+
+Decided while building the added screens (2026-12-25), for the owner to confirm:
+
+22. A row chosen in Find your pincode is amber with a navy outline, as drawn, not the
+    blue tint of `RadioRow`. The one exception to that part.
+23. No "Use my location": the app asks for no location permission.
+24. Verification takes photos only, not PDFs, and a finished job needs a photo.
+25. No "Verified" on an expert or a builder unless the server sends it. A RERA number
+    our team has not checked says so and points to the state's website.
+26. Area prices never say "median of N": the server does not send N. They also say
+    that every size and type is counted.
+27. The payments estimate shows only for a flat or villa that is for sale.
+28. More filters has no "homes by size" bars, because they would read as real counts.
+29. Prices in Materials filters read "For one unit, including GST", not "For one bag".
+30. Directions says that buyers see all of it, and to keep the door number for the
+    private box. The drawing says only "Shown on the listing".
+31. Change your number asks for a code from the number you have now before it takes the
+    new one, and says that other devices are signed out. Neither is drawn.
+32. Become an agent leaves out "It takes a few minutes" and "Nothing new to sign in
+    to": the first cannot be shown to be true, and the application is on the website.
+33. An answer to a buyer says "This answer goes to nobody else". The drawn "Nobody else
+    who answered gets your number" is false when the post shared it.
+34. A new message to our team is a form in the app, not the website's, and has no
+    subject to choose.
+35. The location step of an edit says that changing the place removes the Verified badge.
+36. A blocked account keeps every button. Any that would send or change something opens
+    the notice that says why it cannot (`BlockedNotice`), in the same sheet.
 
 ## Content rules
 
@@ -404,11 +447,37 @@ one.
 
 - Verify Google Play's account-deletion and billing rules (pages did not load).
 - iPhone upgrade screens must use Apple's purchase sheet.
-- Listing enquiries ("Ask a question") need a messaging API; planned, not built.
+- Nearby places on a property page: drawn, not built. It needs a Google Maps key.
+- "Photos of your work" inside Edit business: a page pushed from that modal may open
+  underneath it on iPhone, so the list is reached from the business card instead.
+- The product and the property photo viewers handle photo height in different ways.
 
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-25, the added screens, approved by the owner on page 2 and built the same day.**
+Page 2 gained boards for what the website had and the app did not. All are built
+except nearby places.
+
+- **Services:** every trade the website lists, neighbourhoods, "What do you need?",
+  past work, experts, and the pages that look after your business.
+- **Properties:** projects, builders, compare, the payments and affordability
+  calculators, area prices, video links, more filters, recently viewed, messages to an
+  owner, more about the location, photos from the camera, and leads for one listing.
+- **Materials:** filters, find your pincode, ask our team, product photos, the shop's
+  enquiries, your own enquiries, and Report this shop.
+- **Account:** change your number, help and support inside the app, About us, Become an
+  agent, and what a blocked account can and cannot do.
+- **Buyer requirements:** answer a response, and the people who answered you.
+- **Reverses "messaging a property owner is not built".** "Send a message" sits beside
+  the number reveal and uses the project enquiry's sheet.
+- **Reverses "no camera".** The app now asks for the camera, only when "Take a photo" is
+  tapped. The store forms and the privacy text have to say so before a release.
+- **Nothing is only on the website now** except the agent application and the help
+  articles, and both open from the app.
+- **Rejected: changing the number with a code from the new one only.** A signed-in
+  session alone must not be able to move an account.
 
 **2026-12-25, clearer glass and a bar to slide on, asked for by the owner after using it.**
 On a real iPhone 14 Pro Max (iOS 27.2) the bar looked white, and it only took taps.

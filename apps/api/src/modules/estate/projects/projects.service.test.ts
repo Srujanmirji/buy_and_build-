@@ -377,3 +377,117 @@ test('a moderation that changes nothing logs nothing', async () => {
   await assert.rejects(() => noReason.service.moderate('p1', { decision: 'reject' }, 'admin-1'), /what to change/);
   assert.equal(notInReview.calls.audits.length + noReason.calls.audits.length, 0);
 });
+
+const PROJECT_INPUT = { name: 'Sky Gardens', constructionStatus: 'ready' as const, localityPublic: 'Vidyanagar', city: 'Hubballi', state: 'Karnataka' };
+
+test('a project’s text cannot carry a way round the contact reveal', async () => {
+  const { service } = build();
+  const refused = [
+    { name: 'Sky Gardens 98450 12345' },
+    { description: 'Mail sales@skygardens.in for a visit' },
+    { localityPublic: 'Vidyanagar 9845012345' },
+    { amenities: ['Gym', '98450', '12345'] },
+    { reraNumber: '9845012345' },
+    { reraState: 'Call 9845012345' },
+    { name: 'Sky Gardens 98450', localityPublic: '12345' },
+  ];
+  for (const change of refused)
+    await assert.rejects(() => service.update('p1', 'u1', { ...PROJECT_INPUT, ...change }), /Buy ?N ?Build/, JSON.stringify(change));
+});
+
+const CONTACT_WEBSITES = [
+  'https://wa.me./message/ABCDEF12345',
+  'https://x@wa.me/message/ABCDEF12345',
+  'https://user:pass@acme.in/',
+  'https://WA.LINK/abc123',
+  'https://m.me/acmehomes',
+  'https://ig.me/m/acmehomes',
+  'https://go.bit.ly/abc',
+  'https://linktr.ee/acmehomes',
+  'https://acme.in/?p=98450%2012345',
+  'https://acme.in/98450+12345',
+  'https://acme.in/?e=sales@acme.in',
+  'https://acme.in/#98450%2012345',
+  'https://9845012345.acme.in/',
+  'https://acme.in:9845/012345',
+  'https://acme.in/?q=%E0%A4%A',
+];
+
+const ORDINARY_WEBSITES = [
+  'https://www.acmehomes.in/projects/green-park',
+  'https://acme.in/2024/11/05/12',
+  'https://acme.in:8080/about?tab=2#team',
+  'https://acme.in/homes%20for+you',
+];
+
+test('an ordinary website is kept, saved and shown', async () => {
+  const { service } = build();
+  Object.assign(Reflect.get(service, 'repository') as object, {
+    findBuilderByManager: async () => BUILDER,
+    saveBuilder: async (row: object) => ({ ...BUILDER, ...row }),
+  });
+  for (const website of ORDINARY_WEBSITES)
+    assert.equal((await service.saveMyBuilder('u1', { name: 'Acme Homes', website })).website, website);
+});
+
+test('a website saved before the check is not shown', async () => {
+  const { service } = build();
+  for (const website of [...CONTACT_WEBSITES, 'not a url']) {
+    Object.assign(Reflect.get(service, 'repository') as object, {
+      findBuilderByManager: async () => ({ ...BUILDER, website }),
+    });
+    assert.equal((await service.myBuilder('u1'))?.website, null, website);
+  }
+});
+
+test('the state and RERA state saved before the check are cleaned in what guests read', async () => {
+  const { service } = build();
+  const project = {
+    ...DRAFT,
+    name: 'Sky Gardens',
+    description: '',
+    localityPublic: 'Vidyanagar',
+    city: 'Hubballi',
+    state: 'Karnataka 9845012345',
+    reraState: 'Call 98450 12345',
+    amenities: [],
+    publishedAt: null,
+  };
+  Object.assign(Reflect.get(service, 'repository') as object, {
+    findPublishedByCode: async () => ({ project, builder: BUILDER, coverUrl: null }),
+    listLiveListingCodes: async () => [],
+  });
+  const shown = await service.publicProject('PRJ-2026-1');
+  assert.doesNotMatch(JSON.stringify(shown), /98450/);
+  assert.match(shown.state, /^Karnataka /);
+});
+
+test('the builder directory cleans each city and drops one that was only a number', async () => {
+  const row = { builder: BUILDER, projectCount: 3, cities: ['98450 12345', 'Hubballi', 'Hubballi 9845012345', '(98450 12345)'] };
+  const repository = { listPublicBuilders: async () => ({ rows: [row], total: 1 }) };
+  const service = new ProjectsService(repository as never, {} as never, async () => true, {} as never, {} as never);
+  const { items } = await service.listBuilders({ limit: 24, offset: 0 });
+  assert.deepEqual(items[0]?.cities, ['Hubballi', 'Hubballi [contact details removed]']);
+});
+
+test('nor can a builder’s name, about text or website', async () => {
+  const { service } = build();
+  Object.assign(Reflect.get(service, 'repository') as object, { findBuilderByManager: async () => BUILDER });
+  for (const change of [
+    { name: 'Acme 98450 12345' },
+    { description: 'WhatsApp me on 98450 12345' },
+    { website: 'https://wa.me/919845012345' },
+    { website: 'https://api.whatsapp.com/send?phone=919845012345' },
+    { website: 'https://acme.in/call-9845012345' },
+    ...CONTACT_WEBSITES.map((website) => ({ website })),
+  ])
+    await assert.rejects(() => service.saveMyBuilder('u1', { name: 'Acme Homes', ...change }), { statusCode: 400 }, JSON.stringify(change));
+});
+
+test('contact details saved before the check are taken out of what guests read', async () => {
+  const { service } = build();
+  const repository = Reflect.get(service, 'repository') as Record<string, unknown>;
+  repository['findBuilderByManager'] = async () => ({ ...BUILDER, description: 'Call 98450 12345', website: 'https://wa.me/919845012345' });
+  const builder = await service.myBuilder('u1');
+  assert.doesNotMatch(JSON.stringify(builder), /98450/);
+});

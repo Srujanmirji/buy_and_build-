@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { Button } from '@/features/ui/Button';
 import { CountTiles } from '@/features/ui/CountTiles';
 import { CutOut } from '@/features/ui/CutOut';
 import { Icon } from '@/features/ui/Icon';
@@ -8,7 +7,7 @@ import { Photo } from '@/features/ui/Photo';
 import { fonts, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { providerPlace } from './providerDisplay';
-import { SendError, openBusiness, providerSpoken } from './ProviderRow';
+import { InterestButton, SendError, openBusiness, providerSpoken } from './ProviderRow';
 import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 import type { SendInterest } from './useSendInterest';
 import { useTitleFits } from './useTitleFits';
@@ -48,7 +47,7 @@ export function ProviderFeature({
       label: provider.projectsCompleted === 1 ? 'project' : 'projects',
     },
   ].filter((figure) => figure.value > 0);
-  const { isSending, error } = interest.of(provider.listingCode);
+  const { error } = interest.of(provider.listingCode);
 
   return (
     <View style={[styles.card, { backgroundColor: c.services }]}>
@@ -80,13 +79,7 @@ export function ProviderFeature({
       </Pressable>
       <View style={[styles.panel, { backgroundColor: c.page }]}>
         {figures.length > 0 ? <CountTiles tiles={figures} tone="services" size="large" /> : null}
-        <Button
-          label="I’m interested"
-          accessibilityLabel={`I’m interested in ${provider.businessName}`}
-          variant="secondary"
-          isLoading={isSending}
-          onPress={() => interest.send(provider)}
-        />
+        <InterestButton provider={provider} interest={interest} variant="secondary" />
         <SendError message={error} />
       </View>
     </View>

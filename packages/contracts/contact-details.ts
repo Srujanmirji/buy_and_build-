@@ -40,7 +40,7 @@ export function scrubContactDetails(text: string): string {
   return scrubbed + text.slice(at);
 }
 
-const REMOVED = '[contact details removed]';
+export const REMOVED = '[contact details removed]';
 
 /**
  * Every listing text a poster types that a buyer can read, with the words the
@@ -200,9 +200,11 @@ const KEPT_NUMBERS = new RegExp(
     String.raw`\b[1-9]\d{5}\b(?![\s\/_:+*#=|~()\[\]{}'"-]{0,4}\d)(?![.,;]\d)`,
     // 1200-1500 sq ft.
     String.raw`\b\d{3,5}\s{0,2}[-\/]\s{0,2}\d{3,5}\s{0,2}(?:sq\.?\s{0,2}(?:ft|feet|yd|yards|m)|sqft|sft|square|acres?|guntas?|cents?|yards?|yds|ft|feet|sqm|m2)\b`,
+    // ISO 9001:2015, for the certificates builders name; no other number.
+    String.raw`\biso[\s-]{0,2}(?:9001|14001|27001|45001)\s{0,2}:\s{0,2}(?:19|20)\d\d\b`,
     // PRM/KA/RERA/1251/309/PR/171015/000123, and MahaRERA P52100012345 named as one.
     String.raw`\b(?:[a-z]{1,10}\/){1,4}rera(?:\/[a-z0-9]{1,20}){1,8}`,
-    String.raw`(?<=rera[\s:.#-]{0,6}(?:no\.?|number|reg(?:istration)?\.?)?[\s:.#-]{0,6})[a-z]{1,12}\d{10,14}\b`,
+    String.raw`(?<=rera[\s:.#-]{0,6}(?:reg(?:istration)?\.?[\s:.#-]{0,6})?(?:no\.?|number)?[\s:.#-]{0,6})[a-z]{1,12}\d{10,14}\b`,
   ]
     .map((shape) => `${NO_DIGIT_BEFORE}(?:${shape})`)
     .join('|'),
@@ -262,15 +264,22 @@ const NUMBER_VALUE: Readonly<Record<string, number>> = {
 const KARNATAKA_RERA =
   /^PRM\/KA\/RERA\/\d{4}\/\d{3}\/(?:PR|AG)\/(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])\d\d\/\d{6}$/iu;
 
+// Telangana's registration number, P02400001234: its "0" and ten digits read
+// as a landline with an STD code, so this exact shape is not one.
+const TELANGANA_RERA = /^P0[1-5]\d{9}$/iu;
+
 /**
  * Whether a code's digits, read together across its letters and separators,
  * hold a mobile number anywhere, or a part of it between letters is a landline
- * with its STD code. "A98450B12345" and "PRM/KA/RERA/98450/X/12345" do.
+ * with its STD code. "A98450B12345" and "PRM/KA/RERA/98450/X/12345" do, and
+ * so does a number spelled out in words.
  * shortcut: a 7- or 8-digit landline with no STD code passes.
  */
 function hidesPhone(code: string): boolean {
-  if (KARNATAKA_RERA.test(code.trim())) return false;
-  const plain = normalise(code).plain;
+  if (KARNATAKA_RERA.test(code.trim()) || TELANGANA_RERA.test(code.trim())) return false;
+  const plain = normalise(code)
+    .plain.toLowerCase()
+    .replace(NUMBER_WORDS, (word) => String(NUMBER_VALUE[word] ?? ''));
   return (
     /[6-9]\d{9}/u.test(plain.replace(/\D/gu, '')) ||
     plain.split(/\p{L}+/u).some((part) => /^0\d{9,10}$/u.test(part.replace(/\D/gu, '')))

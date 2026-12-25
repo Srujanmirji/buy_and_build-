@@ -88,6 +88,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/listings/requirements?city=Hubballi', 'builder', 'SHAREPHONE-7Q'],
     ['/v1/listings/requirements/mine', 'buyer', 'SHAREPHONE-7Q'],
     [`/v1/listings/requirements/${ids.requirementId}/responses`, 'buyer', 'RESPONSE-7Q'],
+    // A buyer who answered a responder chose to give them their number.
+    ['/v1/listings/requirements/answers', 'owner', 'ANSWER-7Q', ['inApp']],
     ['/v1/listings/saved-searches', 'owner', 'SAVED-SEARCH-7Q'],
 
     // Projects and builders.
@@ -154,6 +156,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     // A product's options for the pickers: catalogue data only.
     ['/v1/catalogue/skus/SKU-7Q/options', null, 'group'],
     ['/v1/catalogue/admin/reports', 'admin', 'SKU-7Q'],
+    ['/v1/catalogue/sellers/admin/reports', 'admin', 'Audit Traders'],
     // The buyer's own delivery number.
     ['/v1/orders', 'buyer', 'ORD-2026-000901', ['delivery']],
     // The buyer's own delivery number.
@@ -227,6 +230,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     // Staff only: a member's phone beside their membership, as the Users tab shows it.
     ['/v1/admin/memberships', 'admin'],
     ['/v1/admin/support-tickets', 'admin', 'TKT-7Q'],
+    ['/v1/support/tickets', 'buyer', 'TKT-7Q'],
+    ['/v1/materials/enquiries', 'buyer', 'MATERIAL-7Q'],
     ['/v1/admin/seller-applications', 'admin', 'SELW-7Q'],
     [`/v1/admin/seller-applications/${ids.sellerApplicationId}/documents`, 'admin', 'seller.pdf'],
     [`/v1/admin/seller-applications/documents/${ids.sellerDocumentId}/file`, 'admin', FILE],
@@ -262,6 +267,7 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/listings/shortlist': OWN,
   '/v1/listings/': OWN,
   '/v1/listings/requirements/mine': OWN,
+  '/v1/listings/requirements/answers': OWN,
   '/v1/listings/saved-searches': OWN,
   '/v1/projects/mine': OWN,
   '/v1/providers/mine': OWN,
@@ -274,6 +280,8 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/seller/applications/products': 'the catalogue, with nothing of anybody’s own on it',
   '/v1/seller/shelves': 'category names and how many products each holds',
   '/v1/auth/verification': OWN,
+  '/v1/support/tickets': OWN,
+  '/v1/materials/enquiries': OWN,
   '/v1/auth/me': OWN,
   '/v1/auth/me/deletion': OWN,
   '/v1/notifications/': OWN,

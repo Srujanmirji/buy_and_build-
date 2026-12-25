@@ -88,8 +88,8 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   const segments = useSegments();
   // The first real segment: a group like "(tabs)" names no screen.
   const route = segments.find((segment) => !segment.startsWith('(')) ?? '';
-  const path = returnPath(segments, usePathname());
-  const params = useGlobalSearchParams<{ next?: string | string[] }>();
+  const params = useGlobalSearchParams<{ next?: string | string[]; listing?: string }>();
+  const path = returnPath(segments, usePathname(), params.listing);
   const next = typeof params.next === 'string' ? params.next : undefined;
 
   useEffect(() => {
@@ -196,9 +196,21 @@ export default function RootLayout() {
                   {/* Links to these keep their section underneath, or Properties when opened cold. */}
                   <Stack.Screen name="properties/[code]" />
                   <Stack.Screen name="properties/[code]/photos" />
+                  <Stack.Screen name="properties/projects/[code]" />
+                  <Stack.Screen name="properties/builders/[slug]" />
                   <Stack.Screen name="material/[code]" />
+                  <Stack.Screen name="material/[code]/ask" />
+                  <Stack.Screen name="material/[code]/photos" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
                   <Stack.Screen name="shop/[id]" />
                   <Stack.Screen name="services/[code]" />
+                  <Stack.Screen name="services/[code]/work" />
+                  <Stack.Screen name="services/[code]/photo" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'fade' }} />
+                  <Stack.Screen name="services/experts/[code]" />
+                  <Stack.Screen name="about" />
+                  <Stack.Screen name="support/index" />
+                  <Stack.Screen name="support/[code]" />
+                  <Stack.Screen name="support/new" />
+                  <Stack.Screen name="change-number" />
                   <Stack.Screen name="premium" options={{ title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
                   <Stack.Screen name="auth" options={modal} />
@@ -209,6 +221,7 @@ export default function RootLayout() {
                   />
                   <Stack.Screen name="sell/property" options={{ ...modal, title: 'Post your property' }} />
                   <Stack.Screen name="sell/service" options={{ ...modal, title: 'List your business' }} />
+                  <Stack.Screen name="sell/add-job/[code]" options={modal} />
                   {/* The photo viewer draws its own chrome, Close included, and fades in over the photo that was tapped. */}
                   <Stack.Screen name="photos/[code]" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'fade' }} />
                 </Stack>

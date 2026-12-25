@@ -1,4 +1,5 @@
 import type { PublicProvider } from '@buybuild/contracts/types';
+import { tradeCategories } from './catalogue.ts';
 
 /** One screenful and a bit; the next page is a button press away. */
 export const PROVIDER_PAGE_SIZE = 24;
@@ -11,15 +12,21 @@ export interface ProviderFilter {
   trade: PublicProvider['category'] | null;
   /** A district; null means all of India. */
   city: string | null;
+  /** Neighbourhoods inside that district; empty means all of it. */
+  areas?: readonly string[];
   /** Words looked for in the trade, the business's name and its place. */
   q?: string;
 }
 
 /** `offset` is how many are already on screen. */
-export function providerSearchPath({ trade, city, q = '' }: ProviderFilter, offset = 0): string {
+export function providerSearchPath(
+  { trade, city, areas = [], q = '' }: ProviderFilter,
+  offset = 0,
+): string {
   const query = new URLSearchParams({ limit: String(PROVIDER_PAGE_SIZE), offset: String(offset) });
-  if (trade !== null) query.set('category', trade);
+  if (trade !== null) query.set('category', tradeCategories(trade));
   if (city !== null) query.set('city', city);
+  if (city !== null && areas.length > 0) query.set('area', areas.join(','));
   if (q.trim() !== '') query.set('q', q.trim().slice(0, SEARCH_WORDS_MAX));
   return `/v1/providers/search?${query.toString()}`;
 }

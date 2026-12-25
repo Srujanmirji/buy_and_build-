@@ -1,26 +1,32 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, useSegments, type Href } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountGuest } from '@/features/account/AccountGuest';
 import { AccountHeader, CARD_LIFT } from '@/features/account/AccountHeader';
 import { ActivityGrid } from '@/features/account/ActivityGrid';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { BlockedRow } from '@/features/account/BlockedRow';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
 import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { MyListingsCard } from '@/features/account/MyListingsCard';
 import { PushSwitch } from '@/features/account/PushSwitch';
 import { CardLine, RowCard } from '@/features/account/RowCard';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { accountPath, isTabShown } from '@/features/navigation/sections';
+import { accountPath, isTabShown, ownListPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { useUnreadCount } from '@/features/notifications/useNotifications';
 import { usePremiumAccess } from '@/features/premium/useMembership';
+import { useCanApply } from '@/features/professional/useCanApply';
+import { useHasShop } from '@/features/seller/useSeller';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
@@ -46,9 +52,15 @@ export default function Account() {
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
   const { top } = useSafeAreaInsets();
   const segments = useSegments();
+  const block = useAccountBlock();
   // Said until the person leaves this tab, so a later sign-out does not say it again.
   const [isDeleted, setIsDeleted] = useState(false);
   useFocusEffect(useCallback(() => () => setIsDeleted(false), []));
+  // A number change whose answer was lost: this page is still mounted under that one, so it has to ask again.
+  const queryClient = useQueryClient();
+  useFocusEffect(
+    useCallback(() => void queryClient.refetchQueries({ queryKey: ['profile'], stale: true }), [queryClient]),
+  );
 
   const { isScrolled, scrolling } = useScrolled();
   const page = {
@@ -101,17 +113,28 @@ export default function Account() {
           <>
             <AccountHeader user={user} />
             <View style={styles.sides}>
-              <MyListingsCard title="My listings" userId={user.id} lift={CARD_LIFT} />
+              {block ? (
+                <View style={styles.blocked}>
+                  <OverlapCard lift={CARD_LIFT} padding={20}>
+                    <BlockedNotice block={block} />
+                  </OverlapCard>
+                </View>
+              ) : null}
+              <MyListingsCard title="My listings" userId={user.id} lift={block ? 0 : CARD_LIFT} />
               <ActivityGrid userId={user.id} hasInterests={isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING })} />
 
               {/* Not on the first drawing: the inbox and what else the app opens. */}
               <View style={styles.extras}>
                 <RowCard>
                   <InboxRow userId={user.id} />
+                  <Row label="Recently viewed" href="/recently-viewed" />
                   <PremiumRow userId={user.id} />
                   {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
                     <Row label="Orders" detail="Building materials" href="/orders" />
                   ) : null}
+                  <Row label="My enquiries" detail="Shops you asked about materials" href="/my-material-enquiries" />
+                  <ShopEnquiriesRow userId={user.id} />
+                  <BecomeProRow />
                   <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
                 </RowCard>
               </View>
@@ -166,11 +189,11 @@ function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => v
 
 /** With push on, the switch leads and the legal pages get their own card; without it, one card. */
 function Settings({ userId }: { userId: string }) {
-  const help = (
-    <Row label="Help and support" detail={isPushAvailable ? OPENS_IN_BROWSER : undefined} onPress={() => openSitePage('/support')} />
-  );
+  const segments = useSegments();
+  const help = <Row label="Help and support" href={ownListPath(segments, '/support')} />;
   const legal = (
     <>
+      <Row label="About us" href="/about" />
       <LegalRows />
       <Row label="What deleting your account does" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/delete-account')} />
     </>
@@ -207,6 +230,17 @@ function Settings({ userId }: { userId: string }) {
 function PremiumRow({ userId }: { userId: string }) {
   const { isVisible } = usePremiumAccess(userId);
   return isVisible ? <Row label="Premium" detail="More owner numbers each month" href="/premium" /> : null;
+}
+
+/** The way into an agent or builder application, for an account that never made one. */
+function BecomeProRow() {
+  return useCanApply() ? <Row label="Become an agent or builder" href="/become-pro" /> : null;
+}
+
+/** Buyers' enquiries to this account's shop, only when it has one. */
+function ShopEnquiriesRow({ userId }: { userId: string }) {
+  const segments = useSegments();
+  return useHasShop(userId) ? <Row label="Enquiries to your shop" href={ownListPath(segments, '/sell/enquiries')} /> : null;
 }
 
 /** The inbox and how much of it is new, inside this section's Account so Back returns here. */
@@ -249,7 +283,9 @@ function Legal() {
   return (
     <View style={styles.legal}>
       <RowCard>
+        <Row label="Recently viewed" href="/recently-viewed" />
         <Row label="Help and support" onPress={() => openSitePage('/support')} />
+        <Row label="About us" href="/about" />
         <LegalRows />
       </RowCard>
     </View>
@@ -265,6 +301,7 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1 },
   sides: { paddingHorizontal: pageEdge },
   extras: { marginTop: 12 },
+  blocked: { marginBottom: 12 },
   settings: { marginTop: 32 },
   title: { marginBottom: 12 },
   cards: { gap: 10 },

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Sku } from '@buybuild/contracts/types';
 import { aboutTitle } from '@/features/catalogue/categoryList';
@@ -18,6 +18,7 @@ import { ProductDetails } from '@/features/marketplace/ProductDetails';
 import { ProductFacts } from '@/features/marketplace/ProductFacts';
 import { ProductGone } from '@/features/marketplace/ProductGone';
 import { ProductGround, ProductLead, ProductLoading } from '@/features/marketplace/ProductHero';
+import { ProductPhotoRow } from '@/features/marketplace/ProductPhotoRow';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
@@ -118,6 +119,7 @@ function Product({ group }: { group: GroupedProduct }) {
       )}
 
       <Sides>
+        <ProductPhotoRow product={product} />
         {isLead ? (
           <>
             {/* A price that is known still shows; an unknown one is not called "on request". */}
@@ -139,7 +141,7 @@ function Product({ group }: { group: GroupedProduct }) {
   );
 }
 
-/** No pincode asks for one; a pincode nobody serves says so and offers another. */
+/** No pincode asks for one; a pincode nobody serves says so and offers our team, or another pincode. */
 function Lead({ product, pincode, onSetPincode }: { product: Sku; pincode: string | null; onSetPincode: () => void }) {
   if (pincode === null) {
     return (
@@ -159,6 +161,7 @@ function Lead({ product, pincode, onSetPincode }: { product: Sku; pincode: strin
           title={`No seller near ${pincode} yet`}
           message="Nobody who serves your pincode sells this yet."
         >
+          <Button label="Ask our team" onPress={() => router.push(`/material/${product.skuCode}/ask`)} />
           <Button label="Change pincode" variant="secondary" onPress={onSetPincode} />
         </HousePanel>
       </View>

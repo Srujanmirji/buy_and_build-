@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, Linking, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from '@/features/ui/Button';
@@ -20,6 +20,10 @@ interface ContactPanelProps {
   name?: string | null;
   /** A row instead of the main button, on a page whose main button is something else. */
   isQuiet?: boolean;
+  /** Under the number: "Contractor, Vidyanagar". */
+  line?: string;
+  /** At the head of the sheet, before the number is asked for. */
+  card?: ReactNode;
 }
 
 /**
@@ -27,7 +31,7 @@ interface ContactPanelProps {
  * The sheet says what it costs, then shows the number. A property shows the
  * number on its page instead (`ListingDetail`); both ask through `useContact`.
  */
-export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = false }: ContactPanelProps) {
+export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = false, line, card }: ContactPanelProps) {
   const c = useColors();
   const contact = useContact(subjectType, subjectCode);
   const { state, revealed } = contact;
@@ -66,6 +70,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
           <View style={styles.block}>
             <RevealedCard
               who={who}
+              line={line}
               revealed={revealed}
               quota={quota}
               tone={tone}
@@ -75,7 +80,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
             <Button label={`Call ${revealed.name}`} icon="phone" onPress={() => call(revealed.phone)} />
           </View>
         ) : (
-          <RevealSteps contact={contact} who={who} tone={tone} />
+          <RevealSteps contact={contact} who={who} tone={tone} card={card} />
         )}
       </Sheet>
     </View>

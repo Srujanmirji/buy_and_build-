@@ -9,7 +9,7 @@ import type {
   ShowInterestResult,
   UpdateProviderRequest,
 } from '@buybuild/contracts/types';
-import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
+import { CONTACT_DETAILS_MESSAGE, hasContactDetails, scrubContactDetails } from '@buybuild/contracts/contact-details';
 
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
 import { interestShown } from '../notifications/lead-messages.js';
@@ -45,6 +45,13 @@ type Repository = Pick<
 function assertNoContactDetails(fields: (string | undefined)[]): void {
   if (fields.some((field) => field !== undefined && hasContactDetails(field)))
     throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
+}
+
+/** An interest's area, unless it finishes a number the service starts ("call 98450", "12345"). */
+function ownerArea(service: string, area: string): string | null {
+  const isSplit =
+    hasContactDetails(`${service}, ${area}`) && !hasContactDetails(service) && !hasContactDetails(area);
+  return isSplit ? null : scrubContactDetails(area);
 }
 
 /** The words every visitor reads on a business. */
@@ -180,7 +187,12 @@ export class TradesService {
     if (!owned) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
 
     const ago = (days: number) => now.getTime() - days * DAY_MS;
-    const rows = await this.repository.listInterestSince(owned.id, new Date(ago(60)));
+    // The customer's own words: a number typed into them is not the business's to have.
+    const rows = (await this.repository.listInterestSince(owned.id, new Date(ago(60)))).map((row) => ({
+      ...row,
+      service: scrubContactDetails(row.service),
+      area: row.area && ownerArea(row.service, row.area),
+    }));
     const month = rows.filter((row) => row.createdAt.getTime() >= ago(30));
     const services = tally(month.map((row) => row.service));
     const areas = tally(month.map((row) => row.area));

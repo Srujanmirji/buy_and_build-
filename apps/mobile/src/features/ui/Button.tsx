@@ -91,7 +91,8 @@ export function Button({
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.content, isOff && styles.off]}>
+      {/* Always its own native view: Android crashes moving the icon out of it when the fade goes on or off. */}
+      <View collapsable={false} style={[styles.content, isOff && styles.off]}>
         {isLoading ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
         <Text style={[textStyles.button, styles.label, { color: ink }]}>{label}</Text>
       </View>

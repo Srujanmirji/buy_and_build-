@@ -776,8 +776,13 @@ export const requirementResponses = estateSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     /** Taken down by staff after a report. The row stays, so its author cannot post it again. */
     removedAt: timestamp('removed_at', { withTimezone: true }),
+    /** The buyer's one answer: it gives this responder the buyer's number, with or without words. */
+    repliedAt: timestamp('replied_at', { withTimezone: true }),
+    replyMessage: text('reply_message'),
   },
   (table) => [
+    check('requirement_responses_reply_check', sql`char_length(${table.replyMessage}) between 1 and 500`),
+    check('requirement_responses_reply_dated_check', sql`${table.replyMessage} is null or ${table.repliedAt} is not null`),
     uniqueIndex('requirement_responses_once_idx').on(table.requirementId, table.responderUserId),
     index('requirement_responses_responder_idx').on(table.responderUserId),
     check('requirement_responses_message_check', sql`char_length(${table.message}) between 1 and 1000`),

@@ -2,12 +2,13 @@ import type { IconName } from '@/features/ui/Icon';
 import type { Crop } from '@/features/ui/CroppedPicture';
 import type { PhotoSource } from '@/features/ui/Photo';
 import { PICTURES, type PictureName } from '@/features/ui/pictures';
+import { findGroup, groupsWith } from './catalogue';
 import { findTrade } from './tradeList';
 
 /**
  * The bundled pictures of each trade. They show the trade, never the business
- * beside them: the API has no photo of a business, so nothing may call one of
- * these its photo or its work.
+ * beside them: none is a photo of the business, so nothing may call one of
+ * these its photo or its work. Its own photos of past work are `PastWorkPage`.
  */
 const CUTS: Readonly<Record<string, PictureName>> = {
   electricians: 'electricianCut',
@@ -67,7 +68,9 @@ export const tradeCrop = (photo: PhotoSource, place?: 'own'): Crop | undefined =
     ? OWN_ELECTRICIAN
     : CROPS.find(([name]) => photo !== null && PICTURES[name] === photo)?.[1];
 
-export const tradeIcon = (trade: string): IconName => findTrade(trade)?.icon ?? 'wrench';
+/** A trade outside the twelve takes its group's icon. */
+export const tradeIcon = (trade: string): IconName =>
+  findTrade(trade)?.icon ?? (findGroup(trade) ?? groupsWith(trade)[0])?.icon ?? 'wrench';
 
 /** `index` is the row's place in its list. */
 export function tradeRowPhoto(trade: string, index: number): PhotoSource {

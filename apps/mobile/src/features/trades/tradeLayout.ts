@@ -1,4 +1,5 @@
-import { interestService, tradePlural } from './providerDisplay.ts';
+import { tradeLabel as catalogueLabel, tradeTerms } from '@buybuild/contracts/trade-labels';
+import { interestService, tradeLabel, tradePlural } from './providerDisplay.ts';
 import { TRADES, findTrade } from './tradeList.ts';
 
 /** Where page 2 puts the trades. Pure, so "each trade once" is tested. */
@@ -36,6 +37,11 @@ export const SEARCH_CHIPS: readonly string[] = [
   ...TRADES.map((trade) => trade.code).filter((code) => !SEARCH_FIRST.includes(code)),
 ];
 
+/** Search's chips with `chosen`: a trade outside the twelve gets its own, first, so it can be seen and cleared. */
+export function searchChips(chosen: string | null): readonly string[] {
+  return chosen === null || SEARCH_CHIPS.includes(chosen) ? SEARCH_CHIPS : [chosen, ...SEARCH_CHIPS];
+}
+
 const PAGE_CHIPS = ['all', 'architects', 'plumbers', 'electricians', 'contractors'];
 
 /** A trade page's chips; `current` is added when it is not one of the drawn ones. */
@@ -54,5 +60,8 @@ export function otherTrades(current: string): string[] {
 
 /** The service kept on an interest, as it is read: the app and the website send "Hvac" for AC repair. */
 export function shownService(service: string, category: string): string {
-  return service === interestService(category) ? tradePlural(category) : service;
+  if (service === interestService(category)) return tradePlural(category);
+  // One of the other services, sent by its name in the catalogue.
+  const other = tradeTerms.find((term) => catalogueLabel(term) === service);
+  return other ? tradeLabel(other) : service;
 }

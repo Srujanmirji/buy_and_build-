@@ -3,6 +3,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { areaPlace } from '@/features/trades/areaFilter';
 import { AreaSheet } from '@/features/trades/AreaSheet';
 import { DirectoryFooter } from '@/features/trades/DirectoryFooter';
 import { WithSent } from '@/features/trades/InterestSent';
@@ -11,17 +12,18 @@ import { ProviderFeature } from '@/features/trades/ProviderFeature';
 import { ProviderRow } from '@/features/trades/ProviderRow';
 import {
   directoryHeading,
+  noneListed,
   providerPlace,
   tradeAndPlace,
-  tradeNoun,
   tradePlural,
 } from '@/features/trades/providerDisplay';
 import { SEARCH_WORDS_MAX, areaNote } from '@/features/trades/providerSearch';
-import { SEARCH_CHIPS } from '@/features/trades/tradeLayout';
+import { searchChips } from '@/features/trades/tradeLayout';
 import { findTrade } from '@/features/trades/tradeList';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
 import { useSendInterest } from '@/features/trades/useSendInterest';
+import { NeighbourhoodFilter, NoneInAreas } from '@/features/trades/NeighbourhoodFilter';
 import { Chip } from '@/features/ui/Chip';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -60,12 +62,12 @@ export default function ServiceSearch() {
   const search = (next: string) => {
     if (next !== q) router.setParams({ q: next });
   };
-  const list = useProviders({ trade, city: area.city, q }, area.isReady);
+  const list = useProviders({ trade, city: area.city, areas: area.areas, q }, area.isReady);
   const { data, error, refetch, isRefetching, isFetchingNextPage } = list;
   const clearSearch = () => {
     // Words not searched for yet leave `q` as it was, so clearing the route alone would keep them.
     setWords('');
-    router.setParams({ trade: '', q: '' });
+    router.setParams({ trade: '', q: '', areas: '', areasIn: '' });
   };
   const openArea = () => {
     search(words.trim());
@@ -95,7 +97,7 @@ export default function ServiceSearch() {
         </View>
       );
     }
-    const what = tradeNoun(trade, 0);
+    if (area.areas.length > 0) return <NoneInAreas area={area} trade={trade} />;
     return (
       <View style={styles.none}>
         <View style={sides}>
@@ -104,7 +106,7 @@ export default function ServiceSearch() {
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
           >
-            {`No ${what}${q === '' ? '' : ` for “${q}”`} listed${area.city === null ? '' : ` in ${area.city}`} yet`}
+            {noneListed({ trade, district: area.city === null ? '' : ` in ${area.city}`, q })}
           </Text>
         </View>
         <NoMatchBody
@@ -140,7 +142,7 @@ export default function ServiceSearch() {
           contentContainerStyle={[styles.chipRow, sides]}
           accessibilityLabel="Trade"
         >
-          {SEARCH_CHIPS.map((id) => (
+          {searchChips(chosen).map((id) => (
             <Chip
               key={id}
               label={tradePlural(id)}
@@ -151,6 +153,7 @@ export default function ServiceSearch() {
           ))}
         </ScrollView>
       </ScreenHeader>
+      <NeighbourhoodFilter area={area} trade={trade} q={q} />
       {data && data.total > 0 ? (
         <View style={[styles.heading, sides]}>
           <Text
@@ -158,7 +161,7 @@ export default function ServiceSearch() {
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
           >
-            {directoryHeading({ total: data.total, trade, city: area.city, q })}
+            {directoryHeading({ total: data.total, trade, city: areaPlace(area.city, area.areas), q })}
           </Text>
         </View>
       ) : null}

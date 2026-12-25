@@ -20,10 +20,12 @@ import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { IdentityService, otpTextCapFromEnv } from './modules/identity/identity.service.js';
+import { PhoneChangeService } from './modules/identity/phone-change.service.js';
 import { parseHeadAdminPhones } from './modules/identity/staff-roles.js';
 import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
-import { accountDeletionModules, erasureRecorder } from './account-deletion-modules.js';
+import { accountDeletionModules, erasureRecorder, phoneChangeFollowers } from './account-deletion-modules.js';
+import { SellerReportsRepository } from './modules/seller/seller-reports.repository.js';
 import { ProductReportsRepository } from './modules/catalogue/product-reports.repository.js';
 import { ProviderReportsRepository } from './modules/trades/provider-reports.repository.js';
 import { SubjectReportsService, createSubjectReportsRouter } from './modules/reports/subject-reports.js';
@@ -299,7 +301,11 @@ const accountDeletion = new AccountDeletionService(
     forgetListing,
   ),
 );
-const identityRouter = createIdentityRouter(identityService, accountDeletion);
+const identityRouter = createIdentityRouter(
+  identityService,
+  accountDeletion,
+  new PhoneChangeService(identityService, identityRepository, notificationsService, phoneChangeFollowers),
+);
 
 // One recorder, shared: every admin action lands in the same log.
 const auditRepository = new AuditRepository(database, logger);
@@ -495,6 +501,15 @@ ordersRouter.use(
   ),
 );
 
+ordersRouter.use(
+  '/catalogue/sellers',
+  createSubjectReportsRouter(
+    '/:code/reports',
+    new SubjectReportsService('seller', new SellerReportsRepository(database), auditRepository),
+    identityService,
+  ),
+);
+
 // Product photos, and the admin's photo and details uploads.
 ordersRouter.use(
   createBulkProductsRouter(
@@ -528,6 +543,7 @@ const blocksService: BlocksService = new BlocksService(new BlocksRepository(data
   builder: (ref) => projectsService.builderOwner(ref),
   requirement: (ref, blockerUserId) => requirementsService.postAuthor(blockerUserId, ref),
   response: (ref, blockerUserId) => requirementsService.responder(blockerUserId, ref),
+  answer: (ref, blockerUserId) => requirementsService.answerer(blockerUserId, ref),
 }, {
   listing: (userIds, limit) => estateService.listLiveCodesOf(userIds, limit),
   provider: (userIds, limit) => tradesService.listLiveCodesOf(userIds, limit),

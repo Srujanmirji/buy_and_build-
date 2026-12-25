@@ -18,6 +18,8 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
+import { reportReasonCheck } from '../reports/report-reasons.js';
+
 export const identitySchema = pgSchema('identity');
 
 /**
@@ -199,6 +201,8 @@ export const sessions = identitySchema.table(
     ipAddress: inet('ip_address'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    /** When this session last proved the account's current number, to change it. Cleared by the change. */
+    phoneConfirmedAt: timestamp('phone_confirmed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -619,5 +623,40 @@ export const sellerPincodes = identitySchema.table(
     check('seller_pincodes_pincode_check', sql`${table.pincode} ~ '^[1-9][0-9]{5}$'`),
     // Every materials browse starts here: which sellers serve this pincode.
     index('seller_pincodes_pincode_idx').on(table.pincode),
+  ],
+);
+
+/**
+ * Someone reporting a shop as wrong, not genuine or abusive. The seller is never
+ * told who. Taking it down in the Abuse Queue suspends the seller.
+ */
+export const sellerReports = identitySchema.table(
+  'seller_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sellerId: uuid('seller_id')
+      .notNull()
+      .references(() => sellers.id, { onDelete: 'cascade' }),
+    reporterUserId: uuid('reporter_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolution: text('resolution'),
+  },
+  (table) => [
+    check('seller_reports_reason_check', reportReasonCheck),
+    check('seller_reports_note_check', sql`length(${table.note}) <= 500`),
+    check('seller_reports_resolution_check', sql`${table.resolution} in ('dismissed', 'actioned')`),
+    check('seller_reports_resolved_together', sql`(${table.resolvedAt} is null) = (${table.resolution} is null)`),
+    // One open report per person per shop: reporting again changes nothing.
+    uniqueIndex('seller_reports_one_open_per_person_idx')
+      .on(table.sellerId, table.reporterUserId)
+      .where(sql`${table.resolvedAt} is null`),
+    // The Abuse Queue reads only open reports.
+    index('seller_reports_open_idx').on(table.createdAt).where(sql`${table.resolvedAt} is null`),
   ],
 );

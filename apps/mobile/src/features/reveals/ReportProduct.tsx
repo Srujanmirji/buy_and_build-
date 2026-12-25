@@ -24,12 +24,12 @@ export function ReportProduct({ code }: { code: string }) {
         title="Report this product"
         onClose={() => setOpen(false)}
         footer={
-          form.receipt ? null : (
+          form.isClosed ? null : (
             <Button label="Send report" onPress={form.send} disabled={form.reason === null} isLoading={form.isSending} />
           )
         }
       >
-        <ReportFields form={form} />
+        <ReportFields form={form} onLeave={() => setOpen(false)} />
       </Sheet>
     </View>
   );

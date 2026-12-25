@@ -5,8 +5,8 @@ import { TabStack } from '@/features/navigation/TabStack';
  * Account is the same screen in every section (DESIGN.md), so this one stack
  * is shared by all three tab bars. Account draws its own title; the inbox keeps
  * a header until it draws, so Back is there while the sign-in is checked.
- * `my-leads`, `my-listings` and `my-interests` are other tabs' lists again, here
- * so that Back from them returns to Account (`ownListPath`).
+ * `my-leads`, `my-listings`, `my-enquiries`, `my-interests` and `my-messages`
+ * are lists that also live elsewhere, here so that Back from them returns to Account (`ownListPath`).
  */
 export const unstable_settings = { anchor: 'account' };
 

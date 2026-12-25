@@ -90,6 +90,8 @@ describe('buyer requirements accessibility (axe)', () => {
         listingCode: null,
         message: 'I have a flat.',
         createdAt: BASE.createdAt,
+        repliedAt: null,
+        replyMessage: null,
       })),
     );
     signInAsBuyer();

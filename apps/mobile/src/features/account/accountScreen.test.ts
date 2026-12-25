@@ -18,7 +18,7 @@ const nameOf = (drawn: Drawn) => (typeof drawn.type === 'function' ? drawn.type.
 
 /** The Account screen with React, the router and the session stood in for: node tests cannot load React Native. */
 function accountScreen(section: string) {
-  const phone = { user: { id: 'u1', phone: '+919845012345' } as object | null, pushed: [] as string[], blur: () => {}, unread: 0 };
+  const phone = { user: { id: 'u1', phone: '+919845012345' } as object | null, pushed: [] as string[], blur: () => {}, unread: 0, asked: [] as unknown[] };
   const slots: unknown[] = [];
   let slot = 0;
   const useState = (initial: unknown) => {
@@ -31,9 +31,10 @@ function accountScreen(section: string) {
     'expo-router': {
       router: { push: (href: string) => phone.pushed.push(href) },
       useSegments: () => [`(${section})`, '(account)', 'account'],
-      useFocusEffect: (effect: () => () => void) => void (phone.blur = effect()),
+      useFocusEffect: (effect: () => (() => void) | void) => void (phone.blur = effect() ?? phone.blur),
     },
     'react-native': { StyleSheet: { create: (styles: object) => styles }, ScrollView: 'ScrollView', AccessibilityInfo: { announceForAccessibility: () => {} } },
+    '@tanstack/react-query': { useQueryClient: () => ({ refetchQueries: async (what: unknown) => void phone.asked.push(what) }) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0 }) },
     '@/lib/sessionContext': {
       useSession: () => ({ user: phone.user, isRestoring: false, uncheckedReason: null, signOut: async () => void (phone.user = null) }),
@@ -109,4 +110,10 @@ test('Account opens the inbox from every section and says how many are unread', 
     phone.user = null;
     assert.deepEqual(inbox(), [], `${section}, signed out`);
   }
+});
+
+test('Account asks for an outdated profile each time it is looked at, so a changed number is not shown old', () => {
+  const { phone, find } = accountScreen('properties');
+  find(() => true);
+  assert.deepEqual(phone.asked, [{ queryKey: ['profile'], stale: true }]);
 });

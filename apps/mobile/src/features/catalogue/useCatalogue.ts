@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocation } from '@/features/location/locationStore';
-import { getProduct, getShelfPage, listBasketSkus, listCategories } from './catalogue.client';
-import { nextOffset, offersToAsk, shelfRows, type ShelfFilters } from './paging';
+import { getFacets, getProduct, getShelfPage, listBasketSkus, listCategories } from './catalogue.client';
+import { nextOffset, offersToAsk, shelfQuery, shelfRows, type ShelfFilters } from './paging';
 
 /**
  * The products in a basket, for wherever the buyer is. An empty basket makes
@@ -28,16 +28,48 @@ export function useBasketSkus(lines: readonly { offerId: string }[]) {
   });
 }
 
+type ShelfSearch = Omit<ShelfFilters, 'pincode'>;
+
+/** One cache for the rows and for their count, so the count costs no request of its own. */
+const shelfOptions = (filters: ShelfFilters) =>
+  infiniteQueryOptions({
+    // The request itself, so a shelf with no choices and one with none ticked are one entry.
+    queryKey: ['shelf', filters.pincode, shelfQuery(filters, 0)],
+    queryFn: ({ pageParam }) => getShelfPage(filters, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, _pages, offset) => nextOffset(last, offset),
+  });
+
 /** The shelf a page at a time; `data` is every loaded page as one list of rows. */
-export function useShelf({ q, category }: Omit<ShelfFilters, 'pincode'>) {
+export function useShelf(search: ShelfSearch) {
   const { pincode } = useLocation();
 
   return useInfiniteQuery({
-    queryKey: ['shelf', pincode, q, category],
-    queryFn: ({ pageParam }) => getShelfPage({ pincode, q, category }, pageParam),
-    initialPageParam: 0,
-    getNextPageParam: (last, _pages, offset) => nextOffset(last, offset),
+    ...shelfOptions({ pincode, ...search }),
     select: (data) => shelfRows(data.pages),
+  });
+}
+
+/** How many cards the same search makes: "4 products". */
+export function useShelfCount(search: ShelfSearch, isWanted = true) {
+  const { pincode } = useLocation();
+
+  return useInfiniteQuery({
+    ...shelfOptions({ pincode, ...search }),
+    select: (data) => data.pages[0]?.cards,
+    enabled: isWanted,
+  });
+}
+
+/** What there is to filter by, counted under the other filters. The old counts stay while new ones load. */
+export function useFacets(search: ShelfSearch, isWanted: boolean) {
+  const { pincode } = useLocation();
+
+  return useQuery({
+    queryKey: ['catalogue-facets', pincode, shelfQuery({ pincode, ...search }, 0)],
+    queryFn: () => getFacets({ pincode, ...search }),
+    placeholderData: keepPreviousData,
+    enabled: isWanted,
   });
 }
 

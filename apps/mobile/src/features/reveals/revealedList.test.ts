@@ -32,7 +32,7 @@ test('each number carries what it is and where its page is', () => {
 
   assert.deepEqual(
     rows.map((row) => [row.kind, row.page?.href ?? null]),
-    [['Property', '/properties/PROP-2026-000001'], ['Business', '/services/SVC-1'], ['Project', null]],
+    [['Property', '/properties/PROP-2026-000001'], ['Business', '/services/SVC-1'], ['Project', '/properties/projects/PRJ-1']],
   );
   assert.deepEqual(rows[0]?.phones, ['+919000000001']);
   assert.deepEqual(rows[2]?.phones, ['+919000000001', '+919000000002']);

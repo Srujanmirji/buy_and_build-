@@ -67,7 +67,9 @@ export function notificationsPath(section: SectionId): '/notifications' | `/(${S
 const ACCOUNT_COPIES = {
   '/sell/leads': 'my-leads',
   '/sell/listings': 'my-listings',
+  '/sell/enquiries': 'my-enquiries',
   '/interests': 'my-interests',
+  '/support': 'my-messages',
 } as const;
 type OwnList = keyof typeof ACCOUNT_COPIES;
 
@@ -82,6 +84,18 @@ export function ownListPath(
 ): OwnList | `/(${SectionId})/(account)/${(typeof ACCOUNT_COPIES)[OwnList]}` {
   const section = sectionOf(segments);
   return section && segments[1] === '(account)' ? `/(${section})/(account)/${ACCOUNT_COPIES[list]}` : list;
+}
+
+/**
+ * How to reach a tab of `section`. On one of that section's own tabs the move is
+ * between tabs, and a tab navigator ignores `dismissTo`. Properties is the root,
+ * so another section opens over it, or Back would close the app. From anywhere
+ * else it has to pop back.
+ */
+export function tabMethod(segments: readonly string[], section: SectionId): 'navigate' | 'push' | 'dismissTo' {
+  const from = sectionOf(segments);
+  if (from === section) return 'navigate';
+  return from === 'properties' ? 'push' : 'dismissTo';
 }
 
 /**

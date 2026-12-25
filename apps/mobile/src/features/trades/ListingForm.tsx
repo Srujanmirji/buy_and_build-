@@ -15,7 +15,8 @@ import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { CountField, FixedTrade, TradeChoice } from './BusinessFields';
 import { BusinessNameField } from './BusinessNameField';
-import type { BusinessDraft } from './businessForm';
+import { keptFor, type BusinessDraft } from './businessForm';
+import { OtherServices } from './OtherServices';
 import { tradeCut } from './tradePhotos';
 
 export const EMPTY_DRAFT: BusinessDraft = {
@@ -104,10 +105,16 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
             ) : (
               <TradeChoice
                 value={draft.category}
-                onChange={(category) => set({ category })}
+                onChange={(category) => set({ category, alsoCategories: keptFor(category, draft.alsoCategories) })}
                 isDisabled={isPosting}
               />
             )}
+            <OtherServices
+              main={draft.category}
+              value={draft.alsoCategories ?? []}
+              onChange={(alsoCategories) => set({ alsoCategories })}
+              isDisabled={isPosting}
+            />
           </View>
 
           <TextField

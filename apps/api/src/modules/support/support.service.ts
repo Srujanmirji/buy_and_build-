@@ -1,13 +1,15 @@
 import { isSupportTopic } from '@buybuild/contracts/support-topics';
+import type { MySupportTicket } from '@buybuild/contracts/types';
 
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { supportAnswered } from '../notifications/review-messages.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 import type { NewTicket, SupportRepository } from './support.repository.js';
 
 type Repository = Pick<
   SupportRepository,
-  'countRecentByEmail' | 'create' | 'listForReview' | 'respond'
+  'countRecentByEmail' | 'create' | 'listForReview' | 'listForUser' | 'respond'
 >;
 
 /**
@@ -102,6 +104,21 @@ export class SupportService {
     };
   }
 
+  /** The signed-in customer's own. The id comes from the session, never the request. */
+  async listMine(userId: string): Promise<MySupportTicket[]> {
+    const rows = await this.repository.listForUser(userId);
+
+    return rows.map((row) => ({
+      ticketCode: row.ticketCode,
+      category: row.category,
+      message: row.message,
+      status: row.status,
+      answer: row.status === 'answered' && row.answerShared ? row.responseNote : null,
+      answeredAt: row.respondedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
   async listForReview() {
     const rows = await this.repository.listForReview();
 
@@ -138,6 +155,13 @@ export class SupportService {
     const note = text(input.note);
     if (status === 'answered' && note === '') {
       throw new BadRequestError('NOTE_REQUIRED', 'Record what you told them.');
+    }
+    // An answer is read by the customer in the app; a closing note stays with the team.
+    if (status === 'answered') {
+      if (note.length > MESSAGE_MAX) {
+        throw new BadRequestError('ANSWER_TOO_LONG', 'Please keep it under 4000 characters.');
+      }
+      assertCleanText({ answer: note });
     }
 
     const notifications = this.notifications;

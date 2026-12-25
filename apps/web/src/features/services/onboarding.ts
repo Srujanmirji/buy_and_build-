@@ -5,13 +5,12 @@ import type {
 } from '@buybuild/contracts/types';
 import { zListProviderRequest, zSaveProfessionalProfile } from '@buybuild/contracts/schemas';
 import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
+import { tradeLabel, tradeTerms } from '@buybuild/contracts/trade-labels';
 import {
   expertRoleChoices,
   genderChoices,
   expertRoleFields,
   rolesFromProfile,
-  tradeLabel,
-  tradeTerms,
 } from './onboarding-options';
 
 /**

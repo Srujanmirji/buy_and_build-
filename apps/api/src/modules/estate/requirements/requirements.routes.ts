@@ -1,6 +1,7 @@
 import {
   zBuyerRequirementRequest,
   zRemoveBuyerRequirementRequest,
+  zRequirementReplyRequest,
   zRespondToRequirementRequest,
   zUpdateBuyerRequirementRequest,
 } from '@buybuild/contracts/schemas';
@@ -15,7 +16,7 @@ import type { RequirementsService } from './requirements.service.js';
 
 type Requirements = Pick<
   RequirementsService,
-  'adminRemove' | 'browse' | 'create' | 'deleteOwned' | 'listMine' | 'respond' | 'responses' | 'update'
+  'adminRemove' | 'answers' | 'browse' | 'create' | 'deleteOwned' | 'listMine' | 'reply' | 'respond' | 'responses' | 'update'
 >;
 type Identity = Pick<IdentityService, 'requireAdmin' | 'requireUser'> &
   Partial<Pick<IdentityService, 'requireStaffRole'>>;
@@ -43,6 +44,12 @@ export function createRequirementsRouter(requirements: Requirements, identity: I
     response.status(200).json(await requirements.listMine(user.id));
   });
 
+  // Before any '/requirements/:requirementId' route, so none can take it for an id.
+  router.get('/requirements/answers', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await requirements.answers(user.id));
+  });
+
   router.patch('/requirements/:requirementId', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     const id = uuidParam(request.params.requirementId);
@@ -68,6 +75,16 @@ export function createRequirementsRouter(requirements: Requirements, identity: I
   router.get('/requirements/:requirementId/responses', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
     response.status(200).json(await requirements.responses(user.id, uuidParam(request.params.requirementId)));
+  });
+
+  router.post('/requirements/:requirementId/responses/:responseId/reply', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const id = uuidParam(request.params.requirementId);
+    const responseId = uuidParam(request.params.responseId);
+    const parsed = zRequirementReplyRequest.safeParse(request.body ?? {});
+    if (!parsed.success) throw new BadRequestError('INVALID_REQUEST_BODY', 'Request body is not a valid answer');
+    await requirements.reply(user.id, id, responseId, parsed.data);
+    response.status(204).end();
   });
 
   router.post('/requirements/:requirementId/remove', async (request, response) => {

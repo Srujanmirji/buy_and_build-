@@ -19,7 +19,7 @@ import { ProviderRow } from '@/features/trades/ProviderRow';
 import {
   providerPlace,
   tradeAndPlace,
-  tradeNoun,
+  noneListed,
   tradePlural,
 } from '@/features/trades/providerDisplay';
 import { tradeChips } from '@/features/trades/tradeLayout';
@@ -29,6 +29,7 @@ import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
 import { useSendInterest } from '@/features/trades/useSendInterest';
 import { useTitleFits } from '@/features/trades/useTitleFits';
+import { NeighbourhoodFilter, NoneInAreas } from '@/features/trades/NeighbourhoodFilter';
 import { Chip } from '@/features/ui/Chip';
 import { CutOut } from '@/features/ui/CutOut';
 import { LoadFailed } from '@/features/ui/LoadFailed';
@@ -53,7 +54,7 @@ export default function TradePros() {
   const trade = param === 'all' ? null : param;
   const area = useDirectoryArea();
   const interest = useSendInterest();
-  const list = useProviders({ trade, city: area.city }, area.isReady);
+  const list = useProviders({ trade, city: area.city, areas: area.areas }, area.isReady);
   const { data, error, refetch, isRefetching, isFetchingNextPage } = list;
   const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
   const pick = (next: string) => router.setParams({ trade: next });
@@ -86,12 +87,13 @@ export default function TradePros() {
     <Stack.Screen options={{ headerShown: false, title, gestureEnabled: !interest.sent }} />
   );
 
-  if (data && data.total === 0) {
+  // With neighbourhoods chosen, the list stays, with its way back to the whole district.
+  if (data && data.total === 0 && area.areas.length === 0) {
     return (
       <>
         {screen}
         <ScrollView {...page} {...scrolling}>
-          <NoMatchHeader trade={param} title={`No ${tradeNoun(trade, 0)} listed${district} yet`} />
+          <NoMatchHeader trade={param} title={noneListed({ trade, district })} />
           <NoMatchBody trade={param} area={area} onPick={pick} />
         </ScrollView>
         <StatusBarCover isShown={isScrolled} tone="services" />
@@ -135,7 +137,7 @@ export default function TradePros() {
             />
           ))}
         </View>
-        {data ? (
+        {data && data.total > 0 ? (
           <Text
             style={[textStyles.heading, styles.count, { color: c.ink }]}
             accessibilityRole="header"
@@ -145,6 +147,7 @@ export default function TradePros() {
           </Text>
         ) : null}
       </View>
+      <NeighbourhoodFilter area={area} trade={trade} />
     </View>
   );
 
@@ -166,6 +169,8 @@ export default function TradePros() {
                 tone="services"
                 onRetry={refresh}
               />
+            ) : data?.total === 0 ? (
+              <NoneInAreas area={area} trade={trade} />
             ) : (
               <View style={[styles.loading, sides]}>
                 <LoadingSkeleton label="Loading businesses" variant="full" count={1} />

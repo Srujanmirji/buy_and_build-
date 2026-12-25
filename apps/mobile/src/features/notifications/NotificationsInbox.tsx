@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { Stack, router, type Href } from 'expo-router';
+import { Stack, router, type Href, useSegments } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Notification } from '@buybuild/contracts/types';
@@ -16,6 +16,7 @@ import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { ownListPath } from '@/features/navigation/sections';
 import { destinationFor, reachable, sectionsByDay } from './inbox';
 import { EarlierRow, TodayRow } from './NotificationRows';
 import { NotificationsEmpty } from './NotificationsEmpty';
@@ -34,6 +35,7 @@ const LIFT = 96;
  * search, where the reason is plain (PushProvider, PHASE1_PLAN N4).
  */
 export function NotificationsInbox() {
+  const segments = useSegments();
   const tabSpace = useTabBarSpace();
   const insets = useSafeAreaInsets();
   const c = useColors();
@@ -56,7 +58,11 @@ export function NotificationsInbox() {
     const linked = destinationFor(item.link);
     if (linked === null) return;
     const destination = reachable(linked, MATERIALS_ORDERING);
-    if ('app' in destination) router.push(destination.app as Href, { withAnchor: true });
+    if ('app' in destination) {
+      // Support messages have a copy in the Account tab, which keeps the bar.
+      const path = destination.app === '/support' ? ownListPath(segments, '/support') : destination.app;
+      router.push(path as Href, { withAnchor: true });
+    }
     else openSitePage(destination.site);
   };
 

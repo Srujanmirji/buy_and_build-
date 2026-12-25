@@ -221,14 +221,15 @@ function TicketCard({
             htmlFor={`note-${ticket.id}`}
             className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block"
           >
-            What you told them (required to answer)
+            Your answer (the customer can read this in the app)
           </label>
           <textarea
             id={`note-${ticket.id}`}
             rows={3}
             value={note}
+            maxLength={4000}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="Refunded the duplicate charge, called and confirmed"
+            placeholder="We refunded the duplicate charge. It reaches your account in 5 to 7 days."
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 resize-y"
           />
 

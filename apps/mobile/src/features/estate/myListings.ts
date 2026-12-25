@@ -170,6 +170,15 @@ export function askedThisMonth(
   return String(new Set(thisMonth.map((item) => item.buyerPhone)).size);
 }
 
+/** The leads page opened from one listing's count (`listing` in the address); no code is all of them. */
+export function leadsForListing<T extends Pick<ReceivedContactReveal, 'subjectType' | 'subjectCode'>>(
+  items: readonly T[],
+  listingCode: string | undefined,
+): T[] {
+  if (!listingCode) return [...items];
+  return items.filter((item) => item.subjectType === 'listing' && item.subjectCode === listingCode);
+}
+
 export const LEAD_STATUSES: readonly { id: LeadStatus; label: string }[] = [
   { id: 'new', label: 'New' },
   { id: 'called', label: 'Called' },
@@ -308,7 +317,7 @@ export function newLeadsFirst<T extends Pick<ReceivedContactReveal, 'status'>>(l
   return [...leads.filter((lead) => lead.status === 'new'), ...leads.filter((lead) => lead.status !== 'new')];
 }
 
-/** "5 people", "1 person" or "No one", before "asked for your number this month". `count` is from `askedThisMonth`. */
+/** "5 people", "1 person" or "No one", before "contacted you this month". `count` is from `askedThisMonth`. */
 export function peopleCount(count: string): string {
   if (count === '0') return 'No one';
   return count === '1' ? '1 person' : `${count} people`;

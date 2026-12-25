@@ -1,5 +1,6 @@
 import {
   zGetCityPlaceResponse,
+  zGetLocalityPlaceResponse,
   zGetShortlistResponse,
   zGetSimilarListingsResponse,
   zListing,
@@ -350,6 +351,17 @@ export function getCityPlace(citySlug: string): Promise<PlaceSummary> {
     anonymous: true,
     fallbackError: 'Could not load localities.',
   });
+}
+
+/** One locality's counts and middle prices; null where it has too few listings for a page. */
+export function getLocalityPlace(citySlug: string, localitySlug: string): Promise<PlaceSummary | null> {
+  return nullWhenNotFound(() =>
+    apiRequest(
+      `/v1/listings/places/${encodeURIComponent(citySlug)}/${encodeURIComponent(localitySlug)}`,
+      parsedWith(zGetLocalityPlaceResponse),
+      { anonymous: true, fallbackError: 'Could not load prices here.' },
+    ),
+  );
 }
 
 /** The signed-in buyer's saved homes, newest first. One sold or rented since stays, with isAvailable false. */

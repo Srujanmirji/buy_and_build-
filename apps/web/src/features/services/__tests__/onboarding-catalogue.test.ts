@@ -9,8 +9,9 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { EXPERT_ROLE_SPECIALIZATIONS } from '@buybuild/contracts/expert-roles';
 import { describe, expect, it } from 'vitest';
-import { expertFilters } from '../directory-catalogue';
-import { expertRoleChoices, expertRoleFields, tradeNiches, tradeTerms } from '../onboarding-options';
+import { expertFilters } from '@buybuild/contracts/trade-catalogue';
+import { tradeNiches, tradeTerms } from '@buybuild/contracts/trade-labels';
+import { expertRoleChoices, expertRoleFields } from '../onboarding-options';
 
 const migrations = join(
   dirname(fileURLToPath(import.meta.url)),

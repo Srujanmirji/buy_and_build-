@@ -40,7 +40,7 @@ export function NearCard({ provider, index, detail, interest }: CardProps & { de
       label: provider.projectsCompleted === 1 ? 'project' : 'projects',
     },
   ].filter((figure) => figure.value > 0);
-  const { isSending, error } = interest.of(provider.listingCode);
+  const { isOwn, error } = interest.of(provider.listingCode);
 
   return (
     <View style={[styles.card, { backgroundColor: c.page, borderColor: c.line }]}>
@@ -68,25 +68,26 @@ export function NearCard({ provider, index, detail, interest }: CardProps & { de
           ) : null}
         </View>
       </Pressable>
-      <View style={styles.buttons}>
-        <View style={styles.see}>
-          {/* The design says "See work"; the API has no work to show, so it does not claim any. */}
-          <Button
-            label="See details"
-            accessibilityLabel={`See details, ${provider.businessName}`}
-            variant="secondary"
-            onPress={() => openBusiness(provider)}
-          />
+      {isOwn ? (
+        <View style={styles.under}>
+          <InterestButton provider={provider} interest={interest} />
         </View>
-        <View style={styles.ask}>
-          <Button
-            label="I’m interested"
-            accessibilityLabel={`I’m interested in ${provider.businessName}`}
-            isLoading={isSending}
-            onPress={() => interest.send(provider)}
-          />
+      ) : (
+        <View style={styles.buttons}>
+          <View style={styles.see}>
+            {/* The design says "See work"; a search result does not say whether there is any. */}
+            <Button
+              label="See details"
+              accessibilityLabel={`See details, ${provider.businessName}`}
+              variant="secondary"
+              onPress={() => openBusiness(provider)}
+            />
+          </View>
+          <View style={styles.ask}>
+            <InterestButton provider={provider} interest={interest} />
+          </View>
         </View>
-      </View>
+      )}
       <SendError message={error} />
     </View>
   );
@@ -96,7 +97,7 @@ export function NearCard({ provider, index, detail, interest }: CardProps & { de
 export function ProviderRow({ provider, index, detail, interest }: CardProps & { detail: string }) {
   const c = useColors();
   const facts = providerFacts(provider);
-  const { isSending, error } = interest.of(provider.listingCode);
+  const { error } = interest.of(provider.listingCode);
 
   return (
     <View style={[styles.card, { backgroundColor: c.page, borderColor: c.line }]}>
@@ -125,16 +126,39 @@ export function ProviderRow({ provider, index, detail, interest }: CardProps & {
         </View>
       </Pressable>
       <View style={styles.under}>
-        <Button
-          label="I’m interested"
-          accessibilityLabel={`I’m interested in ${provider.businessName}`}
-          variant="secondary"
-          isLoading={isSending}
-          onPress={() => interest.send(provider)}
-        />
+        <InterestButton provider={provider} interest={interest} variant="secondary" />
       </View>
       <SendError message={error} />
     </View>
+  );
+}
+
+/** "I'm interested" on a card; on your own business, the way to its page instead. */
+export function InterestButton({
+  provider,
+  interest,
+  variant,
+}: {
+  provider: PublicProvider;
+  interest: SendInterest;
+  variant?: 'secondary';
+}) {
+  const { isOwn, isSending } = interest.of(provider.listingCode);
+  return isOwn ? (
+    <Button
+      label="See your page"
+      accessibilityLabel={`See your page, ${provider.businessName}`}
+      variant="secondary"
+      onPress={() => openBusiness(provider)}
+    />
+  ) : (
+    <Button
+      label="I’m interested"
+      accessibilityLabel={`I’m interested in ${provider.businessName}`}
+      variant={variant}
+      isLoading={isSending}
+      onPress={() => interest.send(provider)}
+    />
   );
 }
 

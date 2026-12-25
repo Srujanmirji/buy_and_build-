@@ -7,7 +7,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { listingCaption, reviewNote } from './myListings';
-import { AddPhotos, pageOf, statusBadge, type wordsFor } from './myListingParts';
+import { AddPhotos, AskedLink, pageOf, statusBadge, type wordsFor } from './myListingParts';
 import { OwnPhoto } from './OwnPhoto';
 import { cardActionLabel, type CardAction, type CardControls, type OwnListingCard } from './ownListingCard';
 import { postAgainNote } from './post/editFlow';
@@ -93,6 +93,16 @@ function CardButton({ listing, words, controls, actions }: CardProps) {
   );
 }
 
+/** The count as its own target, above the card's tap. */
+function Asked({ listing, words }: Pick<CardProps, 'listing' | 'words'>) {
+  if (!words.hasAsked || !words.asked) return null;
+  return (
+    <View style={styles.asked}>
+      <AskedLink listing={listing} asked={words.asked} name={words.name} />
+    </View>
+  );
+}
+
 /** Under a card: our team's note, the next thing worth adding, and what went wrong. */
 function Extras({ listing, actions }: CardProps) {
   const c = useColors();
@@ -141,13 +151,16 @@ export function LargeCard(props: CardProps) {
           </View>
         </Quiet>
         <View style={[styles.plate, { backgroundColor: c.overPhoto }]}>
-          <Quiet style={styles.plateWords}>
-            <Text style={[textStyles.title, { color: c.ink }]}>{words.title}</Text>
-            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
-            {words.asked ? (
-              <Text style={[textStyles.note, { color: c.muted }]}>{words.asked}</Text>
-            ) : null}
-          </Quiet>
+          <View style={[styles.plateWords, styles.through]}>
+            <Quiet>
+              <Text style={[textStyles.title, { color: c.ink }]}>{words.title}</Text>
+              <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
+              {words.asked && !words.hasAsked ? (
+                <Text style={[textStyles.note, { color: c.muted }]}>{words.asked}</Text>
+              ) : null}
+            </Quiet>
+            <Asked listing={listing} words={words} />
+          </View>
           <CardButton {...props} />
         </View>
       </View>
@@ -170,14 +183,17 @@ export function CompactCard(props: CardProps) {
             <OwnPhoto url={words.photo} isThumb />
           </View>
         )}
-        <Quiet style={styles.words}>
-          {statusBadge(listing.status, words.status)}
-          <Text style={[textStyles.heading, styles.price, { color: c.ink }]}>{words.title}</Text>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
-          {words.asked ? (
-            <Text style={[textStyles.note, { color: c.muted }]}>{words.asked}</Text>
-          ) : null}
-        </Quiet>
+        <View style={[styles.words, styles.through]}>
+          <Quiet>
+            {statusBadge(listing.status, words.status)}
+            <Text style={[textStyles.heading, styles.price, { color: c.ink }]}>{words.title}</Text>
+            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
+            {words.asked && !words.hasAsked ? (
+              <Text style={[textStyles.note, { color: c.muted }]}>{words.asked}</Text>
+            ) : null}
+          </Quiet>
+          <Asked listing={listing} words={words} />
+        </View>
       </View>
       <View style={styles.foot}>
         <Quiet style={styles.footWords}>
@@ -235,12 +251,14 @@ export function TakenDownCard({ listing, words, controls, actions }: CardProps) 
           {statusBadge(listing.status, words.status)}
           <Text style={[textStyles.title, styles.price, { color: c.ink }]}>{words.title}</Text>
           <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
-          {words.asked ? (
+          {words.asked && !words.hasAsked ? (
             <Text style={[textStyles.note, { color: c.muted }]}>{words.asked}</Text>
           ) : null}
         </View>
       </View>
       <View style={styles.takenBody}>
+        {/* Outside the group above, which a screen reader reads as one thing. */}
+        <Asked listing={listing} words={words} />
         {note ? <ReviewNote {...note} /> : null}
         {controls.button === 'post_again' ? (
           <View style={styles.again}>
@@ -308,6 +326,8 @@ const styles = StyleSheet.create({
   compact: { ...round, padding: 12, borderWidth: 1 },
   tapShape: { borderRadius: radius.card },
   quiet: { pointerEvents: 'none' },
+  through: { pointerEvents: 'box-none' },
+  asked: { alignSelf: 'flex-start' },
   top: { flexDirection: 'row', gap: 14, pointerEvents: 'box-none' },
   thumb: {
     width: 116 * scale,

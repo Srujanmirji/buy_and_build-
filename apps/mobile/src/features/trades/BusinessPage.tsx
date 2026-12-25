@@ -2,7 +2,6 @@ import { Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { ContactPanel } from '@/features/reveals/ContactPanel';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { CountTiles } from '@/features/ui/CountTiles';
@@ -14,9 +13,15 @@ import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { BusinessHero } from './BusinessHero';
 import { InterestSent } from './InterestSent';
+import type { businessViewer } from './myBusinesses';
+import { OwnBusinessNote, OwnBusinessRows } from './OwnBusinessPanel';
 import { tradeAndPlace } from './providerDisplay';
+import { PastWorkRow } from './PastWorkRow';
+import { BusinessContact } from './BusinessContact';
+import { useBusinessViewer, useOwnBusiness, usePastWork } from './useProviders';
 import { useSendInterest, type SendInterest } from './useSendInterest';
 import { WhatTheyDo } from './WhatTheyDo';
+import { WorkNeededSheet } from './WorkNeededSheet';
 
 const PAGE_END = 40;
 
@@ -26,7 +31,7 @@ const PAGE_END = 40;
  * business. The number comes from the contact panel, only when asked for.
  */
 export function BusinessPage({
-  provider,
+  provider: listed,
   onBack,
 }: {
   provider: PublicProvider;
@@ -37,6 +42,12 @@ export function BusinessPage({
   const bottomInset = useBottomInset();
   const { isScrolled, scrolling } = useScrolled();
   const interest = useSendInterest();
+  const viewer = useBusinessViewer(listed.listingCode);
+  // Its owner reads their own row: the public answer is cached and can be a minute old after an edit.
+  const own = useOwnBusiness(listed.listingCode);
+  const provider = own ?? listed;
+  // Nothing about past work is shown until there is some.
+  const work = usePastWork(listed.listingCode).data ?? [];
 
   if (interest.sent) {
     return (
@@ -67,8 +78,13 @@ export function BusinessPage({
         />
         <View style={sides}>
           <OverlapCard lift={56}>
-            <BusinessCard provider={provider} interest={interest} />
+            <BusinessCard provider={provider} interest={interest} viewer={viewer} />
           </OverlapCard>
+          {viewer === 'owner' ? (
+            <OwnBusinessRows business={provider} />
+          ) : work.length > 0 ? (
+            <PastWorkRow listingCode={provider.listingCode} work={work} />
+          ) : null}
           {also.length > 0 ? (
             <View style={styles.block}>
               <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
@@ -102,23 +118,31 @@ export function BusinessPage({
               ]}
             />
           </View>
-          <View style={styles.report}>
-            <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} onBlocked={onBack} />
-          </View>
+          {viewer === 'customer' ? (
+            <View style={styles.report}>
+              <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} onBlocked={onBack} />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} tone="services" />
+      <WorkNeededSheet interest={interest} />
     </>
   );
 }
 
-/** The card over the picture: who they are, their figures, and the two ways to reach them. */
+/**
+ * The card over the picture: who they are, their figures, and the two ways to
+ * reach them. Its owner is told it is theirs instead.
+ */
 function BusinessCard({
   provider,
   interest,
+  viewer,
 }: {
   provider: PublicProvider;
   interest: SendInterest;
+  viewer: ReturnType<typeof businessViewer>;
 }) {
   const c = useColors();
   const { experienceYears: years, projectsCompleted: projects } = provider;
@@ -143,29 +167,32 @@ function BusinessCard({
         {tiles.length > 0 ? (
           <CountTiles tiles={tiles} tone="services" highlight={0} size="large" />
         ) : null}
-        <Button
-          label="I’m interested"
-          onPress={() => interest.send(provider)}
-          isLoading={isSending}
-        />
-        <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
-          They see that someone is interested, never who
-        </Text>
-        {error ? (
-          <Text
-            style={[textStyles.note, styles.note, { color: c.danger }]}
-            accessibilityRole="alert"
-          >
-            {error}
-          </Text>
-        ) : null}
-        {/* Not drawn, and kept: the number, asked for through its own confirm step. */}
-        <ContactPanel
-          subjectType="provider"
-          subjectCode={provider.listingCode}
-          who="this business"
-          isQuiet
-        />
+        {viewer === 'owner' ? (
+          <OwnBusinessNote />
+        ) : (
+          <>
+            <Button
+              label="I’m interested"
+              onPress={() => interest.send(provider)}
+              isLoading={isSending || viewer === 'unknown'}
+            />
+            <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
+              They see that someone is interested, never who
+            </Text>
+            {error ? (
+              <Text
+                style={[textStyles.note, styles.note, { color: c.danger }]}
+                accessibilityRole="alert"
+              >
+                {error}
+              </Text>
+            ) : null}
+            {/* Not drawn, and kept: the number, asked for through its own confirm step. */}
+            {viewer === 'customer' ? (
+              <BusinessContact provider={provider} />
+            ) : null}
+          </>
+        )}
       </View>
     </View>
   );

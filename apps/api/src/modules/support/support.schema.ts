@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { users } from '../identity/identity.schema.js';
 
@@ -38,6 +38,8 @@ export const tickets = supportSchema.table(
     status: ticketStatus('status').notNull().default('open'),
     /** What an admin replied, and who. */
     responseNote: text('response_note'),
+    /** Whether the note was written for the customer to read; older notes were for the team. */
+    answerShared: boolean('answer_shared').notNull().default(false),
     respondedBy: uuid('responded_by').references(() => users.id),
     respondedAt: timestamp('responded_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

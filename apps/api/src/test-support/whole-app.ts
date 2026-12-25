@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { pino } from 'pino';
 
-import { accountDeletionModules } from '../account-deletion-modules.js';
+import { accountDeletionModules, phoneChangeFollowers } from '../account-deletion-modules.js';
 import { createApp } from '../app.js';
 import { responseCache } from '../platform/cache/response-cache.js';
 import { createObservabilityRouter } from '../platform/observability/observability.routes.js';
@@ -23,6 +23,7 @@ import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.j
 import { createBulkProductsRouter } from '../modules/catalogue/bulk-products.routes.js';
 import { CatalogueService } from '../modules/catalogue/catalogue.service.js';
 import { ProductPhotosService } from '../modules/catalogue/product-photos.service.js';
+import { SellerReportsRepository } from '../modules/seller/seller-reports.repository.js';
 import { ProductReportsRepository } from '../modules/catalogue/product-reports.repository.js';
 import { DeliveryRepository } from '../modules/delivery/delivery.repository.js';
 import { createDeliveryRouter } from '../modules/delivery/delivery.routes.js';
@@ -63,6 +64,7 @@ import { AccountDeletionService } from '../modules/identity/account-deletion.ser
 import { lockActiveAccount } from '../modules/identity/account-lock.js';
 import { createIdentityRouter } from '../modules/identity/identity.routes.js';
 import { hashSessionToken, IdentityService } from '../modules/identity/identity.service.js';
+import { PhoneChangeService } from '../modules/identity/phone-change.service.js';
 import type { NotificationsService } from '../modules/notifications/notifications.service.js';
 import { DevicesRepository } from '../modules/notifications/devices.repository.js';
 import { createInboxRouter } from '../modules/notifications/inbox.routes.js';
@@ -295,6 +297,9 @@ export async function seed(pg: PGlite, storageDir: string) {
     responder_user_id: owner,
     message: 'I have a matching flat for you',
     created_at: '2026-12-01T00:00:00Z',
+    // Answered by that buyer, so the owner reads their number back.
+    replied_at: '2026-12-02T00:00:00Z',
+    reply_message: 'ANSWER-7Q please call me',
   });
   await insert('estate.requirement_responses', {
     requirement_id: requirementId,
@@ -579,6 +584,11 @@ export async function seed(pg: PGlite, storageDir: string) {
   });
   await insert('catalogue.product_reports', {
     sku_id: skuId,
+    reporter_user_id: buyer,
+    reason: 'wrong_info',
+  });
+  await insert('identity.seller_reports', {
+    seller_id: sellerId,
     reporter_user_id: buyer,
     reason: 'wrong_info',
   });
@@ -919,6 +929,14 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
       identity,
     ),
   );
+  ordersRouter.use(
+    '/catalogue/sellers',
+    createSubjectReportsRouter(
+      '/:code/reports',
+      new SubjectReportsService('seller', new SellerReportsRepository(db), audit),
+      identity,
+    ),
+  );
 
   const servicesStore = new ServicesRepository(db);
   const trades = new TradesService(new TradesRepository(db), notifications);
@@ -938,6 +956,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     builder: (ref) => projects.builderOwner(ref),
     requirement: (ref, blockerUserId) => requirements.postAuthor(blockerUserId, ref),
     response: (ref, blockerUserId) => requirements.responder(blockerUserId, ref),
+    answer: (ref, blockerUserId) => requirements.answerer(blockerUserId, ref),
   }, {
     listing: (userIds, limit) => estate.listLiveCodesOf(userIds, limit),
     provider: (userIds, limit) => trades.listLiveCodesOf(userIds, limit),
@@ -966,7 +985,11 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
 
   return createApp(
     logger,
-    createIdentityRouter(identity, accountDeletion),
+    createIdentityRouter(
+      identity,
+      accountDeletion,
+      new PhoneChangeService(identity, identityRepository, notifications, phoneChangeFollowers),
+    ),
     createReferralRouter(referral, identity),
     estateRouter,
     ordersRouter,

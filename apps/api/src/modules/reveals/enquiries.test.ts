@@ -10,7 +10,15 @@ const NOW = new Date('2026-11-27T10:00:00Z');
 const NO_BLOCKS = { isBlocked: async () => false as const, blockedBy: async () => [] };
 
 function buildService(
-  options: { project?: typeof PROJECT | null; outcome?: 'already_sent' | 'daily_limit'; blockedPairs?: string[] } = {},
+  options: {
+    project?: typeof PROJECT | null;
+    outcome?: 'already_sent' | 'daily_limit';
+    blockedPairs?: string[];
+    /** The kind of block: a `contact` one is refused outright, `elsewhere` only for something new. */
+    blockPlace?: 'elsewhere';
+    listing?: boolean;
+    agent?: boolean;
+  } = {},
 ) {
   const sent: Array<Record<string, unknown>> = [];
   const notices: unknown[] = [];
@@ -26,6 +34,9 @@ function buildService(
   });
 
   const repository = {
+    async findPhone() {
+      return '+919845000009';
+    },
     async sendEnquiry(input: Record<string, unknown> & { onSent?: (tx: unknown) => Promise<unknown> }) {
       sent.push(input);
       if (options.outcome) return { ok: false as const, reason: options.outcome };
@@ -73,7 +84,10 @@ function buildService(
     },
   };
 
-  const subjects = { listing: directory([]), provider: directory([]), project: directory([PROJECT.code]) };
+  const listing = options.listing
+    ? { findContactSubject: async () => ({ ...PROJECT, shareWithAgents: false }), listCodesPostedBy: async () => [] }
+    : directory([]);
+  const subjects = { listing, provider: directory([]), project: directory([PROJECT.code]) };
   const notifications = {
     async record(tx: unknown, notice: unknown) {
       notices.push({ tx, notice });
@@ -86,8 +100,8 @@ function buildService(
       ...NO_BLOCKS,
       // "owner>buyer": the owner has blocked the buyer.
       isBlocked: async (owner: string, other: string) =>
-        (options.blockedPairs ?? []).includes(`${owner}>${other}`) && ('contact' as const),
-    }, { isRegisteredProfessional: async () => false }, { monthlyRevealAllowance: async () => 5 }),
+        (options.blockedPairs ?? []).includes(`${owner}>${other}`) && (options.blockPlace ?? ('contact' as const)),
+    }, { isRegisteredProfessional: async () => options.agent ?? false }, { monthlyRevealAllowance: async () => 5 }),
     sent,
     notices,
     statusCalls,
@@ -128,9 +142,9 @@ test('refuses a message that is too short or too long, before looking anything u
   assert.equal(sent.length, 0);
 });
 
-test('only projects take enquiries', async () => {
+test('only projects and listings take messages', async () => {
   const { service } = buildService();
-  await assert.rejects(service.enquire(ask({ subjectType: 'listing' })), { code: 'INVALID_SUBJECT' });
+  await assert.rejects(service.enquire(ask({ subjectType: 'provider' })), { code: 'INVALID_SUBJECT' });
 });
 
 test('an unpublished or unknown project is not found', async () => {
@@ -190,4 +204,14 @@ test('a block is one way: the builder blocking someone else does not stop this b
   const { service, sent } = buildService({ blockedPairs: ['buyer-1>builder-1'] });
   await service.enquire(ask());
   assert.equal(sent.length, 1);
+});
+
+test('a blocked agent on a no-agents listing gets the answer a reveal gives, not the agent refusal', async () => {
+  const listing = ask({ subjectType: 'listing' });
+  await assert.rejects(buildService({ listing: true, agent: true }).service.enquire(listing), {
+    code: 'OWNER_PREFERS_NO_AGENTS',
+  });
+  const blocked = buildService({ listing: true, agent: true, blockedPairs: ['builder-1>buyer-1'], blockPlace: 'elsewhere', outcome: 'already_sent' });
+  await assert.rejects(blocked.service.enquire(listing), { code: 'ENQUIRY_ALREADY_SENT' });
+  assert.equal(blocked.sent[0]!.refuseNew, true);
 });

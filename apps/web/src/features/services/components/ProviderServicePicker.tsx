@@ -3,8 +3,8 @@ import {
   MarketplaceIcon,
   type MarketplaceIconName,
 } from '../../../shared/components/MarketplaceIcon';
-import { directorySections, displayLabel } from '../catalogue-navigation';
-import { tradeNiches } from '../onboarding-options';
+import { displayLabel, tradeNiches } from '@buybuild/contracts/trade-labels';
+import { directorySections } from '../catalogue-navigation';
 import { serviceIcon } from '../service-icons';
 import './services-browse.css';
 

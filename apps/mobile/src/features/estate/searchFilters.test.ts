@@ -30,6 +30,7 @@ test('no filters asks for the purpose alone', () => {
 
 test('every filter becomes the parameter the API reads', () => {
   const query = searchQuery('rent', {
+    ...EMPTY_FILTERS,
     city: '  Hubballi ',
     q: ' villa ',
     propertyTypes: ['apartment', 'villa'],

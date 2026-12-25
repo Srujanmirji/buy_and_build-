@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { YourApplication } from '@/features/estate/ApplicationCard';
@@ -29,6 +30,7 @@ import { useMyAgentApplication } from '@/features/professional/useMyAgentApplica
 import { LeadRow } from '@/features/reveals/LeadRow';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
 import { useReceivedRevealCounts, useReceivedReveals } from '@/features/reveals/useReveals';
+import { ShopEnquiriesLink } from '@/features/seller/ShopEnquiriesLink';
 import { MyBusinessRow } from '@/features/trades/MyBusinessRow';
 import { useMyProviders } from '@/features/trades/useProviders';
 import { Button } from '@/features/ui/Button';
@@ -60,13 +62,18 @@ export default function Sell() {
   const counts = useReceivedRevealCounts(userId);
   const providers = useMyProviders(userId);
   const application = useMyAgentApplication(userId);
+  const queryClient = useQueryClient();
 
   const screen = <Stack.Screen options={{ title: 'Sell', headerShown: false }} />;
   if (isRestoring) return screen;
 
   const queries = [listings, leads, counts, providers, application];
   const isRefreshing = queries.some((query) => query.isRefetching);
-  const refresh = () => queries.forEach((query) => void query.refetch());
+  const refresh = () => {
+    queries.forEach((query) => void query.refetch());
+    // Whether there is a shop is asked by its own link.
+    void queryClient.invalidateQueries({ queryKey: ['seller-application'] });
+  };
 
   const liveCount = listings.data?.filter((listing) => listing.status === 'published').length;
   const asked = leads.data ? askedThisMonth(leads.data.items, new Date()) : null;
@@ -83,6 +90,7 @@ export default function Sell() {
       <YourBusiness providers={providers} isNoteShown={which !== 'nothing'} />
     </>
   );
+  const shop = <ShopEnquiriesLink userId={userId} />;
 
   const face = () => {
     if (!user) return <SellSignedOut />;
@@ -103,13 +111,25 @@ export default function Sell() {
         />
       );
     }
-    if (which === 'nothing') return <SellNothingYet extras={extras} />;
+    if (which === 'nothing') {
+      return (
+        <SellNothingYet
+          extras={
+            <>
+              {shop}
+              {extras}
+            </>
+          }
+        />
+      );
+    }
     return (
       <Hub
         listings={listings}
         leads={leads}
         counts={counts}
         isProfessional={Boolean(application.data)}
+        shop={shop}
         extras={extras}
       />
     );
@@ -130,6 +150,7 @@ export default function Sell() {
       >
         {screen}
         {face()}
+        {user && which === 'applying' ? shop : null}
       </ScrollView>
       <StatusBarCover tone="properties" />
     </>
@@ -141,11 +162,13 @@ interface HubProps {
   leads: ReturnType<typeof useReceivedReveals>;
   counts: ReturnType<typeof useReceivedRevealCounts>;
   isProfessional: boolean;
+  /** The way to a shop's enquiries, under Post a property. */
+  shop: ReactNode;
   /** The application and the business, under everything drawn. */
   extras: ReactNode;
 }
 
-function Hub({ listings, leads, counts, isProfessional, extras }: HubProps) {
+function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps) {
   const c = useColors();
   const window = useWindowDimensions();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -181,6 +204,7 @@ function Hub({ listings, leads, counts, isProfessional, extras }: HubProps) {
             : 'For sale or rent.\nOwners’ listings go live straight away.'}
         </Text>
       </PostCard>
+      {shop}
 
       <View style={[styles.inset, styles.leads]}>
         <SectionTitle
@@ -271,7 +295,7 @@ function Promos() {
   );
 }
 
-/** "5 people / asked for your number this month / 2 listings live". Left out if the leads could not be loaded: their section says why. */
+/** "5 people / contacted you this month / 2 listings live". Left out if the leads could not be loaded: their section says why. */
 function Headline({
   people,
   isLoading,
@@ -285,7 +309,7 @@ function Headline({
   return (
     <View
       accessible
-      accessibilityLabel={isLoading ? 'Loading how many people asked for your number this month' : undefined}
+      accessibilityLabel={isLoading ? 'Loading how many people contacted you this month' : undefined}
       accessibilityState={{ busy: isLoading }}
       style={styles.headline}
     >
@@ -302,7 +326,7 @@ function Headline({
       ) : null}
       {people || isLoading ? (
         <Text style={[textStyles.heading, styles.askedLine, { color: c.ink }]}>
-          asked for your number this month
+          contacted you this month
         </Text>
       ) : null}
       {liveCount === undefined ? null : (

@@ -103,6 +103,7 @@ export function MyListingRow(props: MyListingRowProps & { isLarge?: boolean }) {
   return (
     <View>
       <Card listing={listing} words={words} card={card} controls={controls} actions={actions} />
+      {actions.blockedSheet}
       <ListingActionsSheet
         listing={inSheet}
         isVisible={actions.isManaging}

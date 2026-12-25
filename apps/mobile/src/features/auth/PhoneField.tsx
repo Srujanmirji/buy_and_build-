@@ -15,6 +15,7 @@ export interface PhoneFieldProps {
   onSubmit: () => void;
   isEditable: boolean;
   isAutoFocused: boolean;
+  label?: string;
 }
 
 /** The large mobile number field of sign-in: +91 and ten digits. */
@@ -24,13 +25,14 @@ export function PhoneField({
   onSubmit,
   isEditable,
   isAutoFocused,
+  label = 'Mobile number',
 }: PhoneFieldProps) {
   const c = useColors();
   const isNarrow = useWindowDimensions().width < NARROW;
   const maxScale = isNarrow ? 1 : DIGIT_MAX_SCALE;
   return (
     <View style={styles.field}>
-      <Text style={[textStyles.labelSmall, { color: c.ink }]}>Mobile number</Text>
+      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
       <View style={[styles.box, isNarrow && styles.narrow, { borderColor: c.ink }]}>
         <Text
           style={[textStyles.title, { color: c.muted }]}
@@ -54,7 +56,7 @@ export function PhoneField({
           autoComplete="tel-national"
           textContentType="telephoneNumber"
           editable={isEditable}
-          accessibilityLabel="Mobile number, India, plus 91"
+          accessibilityLabel={`${label}, India, plus 91`}
           autoFocus={isAutoFocused}
         />
       </View>

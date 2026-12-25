@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useLocation } from '@/features/location/locationStore';
+import { areaParams, pickedAreas } from './areaFilter';
 import { useSearchArea } from './useProviders';
 
 /**
@@ -10,7 +11,7 @@ import { useSearchArea } from './useProviders';
  */
 export function useDirectoryArea() {
   const { pincode } = useLocation();
-  const { all } = useLocalSearchParams<{ all?: string }>();
+  const { all, areas, areasIn } = useLocalSearchParams<{ all?: string; areas?: string; areasIn?: string }>();
   const isAll = pincode !== null && all === pincode;
   const area = useSearchArea(pincode, isAll);
   const isEverywhere = area.isReady && area.city === null;
@@ -23,6 +24,9 @@ export function useDirectoryArea() {
     all: isAll ? pincode : '',
     /** What the place at the top says. */
     place: isEverywhere ? 'All areas' : (area.city ?? `Near ${pincode}`),
+    /** Neighbourhoods chosen inside the district. */
+    areas: pickedAreas(areas, areasIn, area.city),
+    setAreas: (next: readonly string[]) => router.setParams(areaParams(next, area.city)),
     setAll: (next: boolean) => router.setParams({ all: next ? (pincode ?? '') : '' }),
   };
 }

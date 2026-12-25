@@ -17,7 +17,7 @@ interface BusinessHeroProps {
 }
 
 /** The website's page for this business, when the website's address is known. */
-function shareMessage(name: string, code: string): string {
+export function shareBusiness(name: string, code: string): string {
   return ASSET_BASE_URL
     ? `${name}\n${ASSET_BASE_URL}/services/${code}`
     : `${name}, listing ${code} on Buy N Build`;
@@ -30,7 +30,7 @@ export function BusinessHero({ trade, name, code, onBack }: BusinessHeroProps) {
   const cut = tradeCut(trade);
   const picture = cut ? null : tradePicture(trade);
   const share = () =>
-    void Share.share({ message: shareMessage(name, code) }).catch(() => undefined);
+    void Share.share({ message: shareBusiness(name, code) }).catch(() => undefined);
 
   return (
     <View

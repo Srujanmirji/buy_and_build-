@@ -1,14 +1,22 @@
-import { zOwnProvider, zProviderSearchResult, zPublicProvider } from '@buybuild/contracts/schemas';
+import {
+  zDistrictAreas,
+  zOwnProvider,
+  zProfessionalDetail,
+  zProviderSearchResult,
+  zPublicProvider,
+} from '@buybuild/contracts/schemas';
 import type {
   ListProviderRequest,
   OwnProvider,
+  PortfolioItem,
   ProviderSearchResult,
+  ProviderStatusChange,
   PublicProvider,
   UpdateProviderRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 import { providerSearchPath, type ProviderFilter } from './providerSearch';
-import { parseMyBusinesses, type BusinessAction } from './myBusinesses';
+import { parseMyBusinesses } from './myBusinesses';
 
 /**
  * Lists a business in the trade directory.
@@ -43,12 +51,43 @@ export function searchProviders(filter: ProviderFilter, offset = 0): Promise<Pro
   });
 }
 
+/** The named areas of one district, nearest to the point first when one is sent. */
+export async function listDistrictAreas(
+  district: string,
+  latitude: number | null,
+  longitude: number | null,
+): Promise<string[]> {
+  const query = new URLSearchParams({ district });
+  if (latitude !== null && longitude !== null) {
+    query.set('lat', String(latitude));
+    query.set('lng', String(longitude));
+  }
+  const { areas } = await apiRequest(`/v1/geo/areas?${query.toString()}`, parsedWith(zDistrictAreas), {
+    anonymous: true,
+    fallbackError: 'Could not load the areas.',
+  });
+  return areas;
+}
+
 export function getPublicProvider(listingCode: string): Promise<PublicProvider> {
   return apiRequest(
     `/v1/providers/${encodeURIComponent(listingCode)}`,
     parsedWith(zPublicProvider),
     { anonymous: true, fallbackError: 'Could not load this business.' },
   );
+}
+
+/** Only the portfolio is read from the business's full profile; the parse drops the rest. */
+const zPastWork = zProfessionalDetail.pick({ portfolio: true });
+
+/** Photos of a business's past work, as it typed them. Public. */
+export async function getPastWork(listingCode: string): Promise<PortfolioItem[]> {
+  const { portfolio } = await apiRequest(
+    `/v1/services/professionals/${encodeURIComponent(listingCode)}`,
+    parsedWith(zPastWork),
+    { anonymous: true, fallbackError: 'Could not load their work.' },
+  );
+  return portfolio;
 }
 
 /** Businesses this account has listed, with their status and our team's reason. */
@@ -67,8 +106,11 @@ export function updateBusiness(listingCode: string, changes: UpdateProviderReque
   });
 }
 
-/** Pause, resume or unlist one of this account's businesses. A 409 says why not. */
-export function changeBusinessStatus(listingCode: string, action: BusinessAction): Promise<OwnProvider> {
+/** Pause, resume, unlist or send back for review one of this account's businesses. A 409 says why not. */
+export function changeBusinessStatus(
+  listingCode: string,
+  action: ProviderStatusChange['action'],
+): Promise<OwnProvider> {
   return apiRequest(
     `/v1/providers/mine/${encodeURIComponent(listingCode)}/status`,
     parsedWith(zOwnProvider),

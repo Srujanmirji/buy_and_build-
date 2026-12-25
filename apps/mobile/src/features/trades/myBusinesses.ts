@@ -42,7 +42,7 @@ export function businessStatus(business: Pick<OwnProvider, 'status' | 'reviewerF
         label: 'Paused by our team',
         tone: 'error',
         // The owner moves it on (request_review); our team doesn't look again unasked.
-        note: `${business.reviewerFeedback ? `Hidden from search. Our team says: ${business.reviewerFeedback}` : 'Hidden from search.'} Fix it, then send it for review on the website.`,
+        note: `${business.reviewerFeedback ? `Hidden from search. Our team says: ${business.reviewerFeedback}` : 'Hidden from search.'} Fix it, then send it for review.`,
       };
     case 'pending_review':
       return { label: 'Under review', tone: 'progress', note: 'Hidden from search until our team publishes it.' };
@@ -74,6 +74,26 @@ export function businessActions(status: Status): BusinessAction[] {
     default:
       return [];
   }
+}
+
+/** The pages an owner has for one business, at `/sell/{page}/{listingCode}`. */
+export type BusinessPage = 'review' | 'interest' | 'verification' | 'work';
+
+export const BUSINESS_PAGE_LABEL: Record<BusinessPage, string> = {
+  review: 'Send for review',
+  interest: 'Interest in your business',
+  verification: 'Get verified',
+  work: 'Photos of your work',
+};
+
+/** A verified business is not told to get verified; the page stays for its checks. */
+export const businessPageLabel = (page: BusinessPage, isVerified: boolean): string =>
+  page === 'verification' && isVerified ? 'Verification' : BUSINESS_PAGE_LABEL[page];
+
+export function businessPages(status: Status): BusinessPage[] {
+  if (!canEditBusiness(status)) return [];
+  const pages: BusinessPage[] = ['interest', 'verification', 'work'];
+  return status === 'paused' ? ['review', ...pages] : pages;
 }
 
 export const BUSINESS_ACTION_LABEL: Record<BusinessAction, string> = {
@@ -127,4 +147,26 @@ export function chooseBusinessAction(action: BusinessAction, business: OwnProvid
       { text: 'Unlist', style: 'default', onPress: run },
     ],
   );
+}
+
+/**
+ * Who is looking at a business's page. The public answer names no owner, so it
+ * is the owner's when its code is in their own list. `unknown` while that list
+ * is on its way: the owner must not be offered their own number or interest.
+ */
+export function businessViewer({
+  isSignedIn,
+  mine,
+  isStuck,
+  listingCode,
+}: {
+  isSignedIn: boolean;
+  mine: readonly Pick<OwnProvider, 'listingCode'>[] | undefined;
+  /** The list failed or cannot be asked for: the server still refuses an owner's interest. */
+  isStuck: boolean;
+  listingCode: string;
+}): 'owner' | 'customer' | 'unknown' {
+  if (!isSignedIn) return 'customer';
+  if (mine) return mine.some((business) => business.listingCode === listingCode) ? 'owner' : 'customer';
+  return isStuck ? 'customer' : 'unknown';
 }

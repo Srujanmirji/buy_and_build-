@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
+import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
 import { API_BASE_URL } from '@/lib/config';
@@ -18,7 +19,7 @@ const PRICE_ROOM = 96 * scale;
 const BESIDE_PRICE = pageEdge * 2 + 2 + PHOTO_WIDTH + 30 + (minTouch - 8);
 
 /**
- * A PG among the results: its photo at the left, the words beside it, Save at the top.
+ * A PG among the results, or a row in Recently viewed: its photo at the left, the words beside it, Save at the top.
  * Where the price would break beside the photo, the photo goes above the words.
  */
 export function ListingRowCard({ listing, now }: { listing: PublicListing; now: Date }) {
@@ -29,7 +30,10 @@ export function ListingRowCard({ listing, now }: { listing: PublicListing; now: 
   const { price, priceUnit, title, place, posted } = resultWords(listing, 'small', now);
   // The "Meals included" filter also finds PGs that charge for food, so those say so honestly.
   const meals = mealsWords(listing);
-  const spoken = [priceUnit ? `${price} ${priceUnit}` : price, title, place, meals, posted, photo ? null : 'No photo yet'];
+  // A PG is chosen by its food, anything else by its size too (Recently viewed lists both).
+  const sqft = listing.propertyType === 'pg' ? null : (listedAreaSqft(listing) ?? listing.plotAreaSqft);
+  const area = sqft ? formatArea(sqft).replace('sq.ft', 'sq ft') : null;
+  const spoken = [priceUnit ? `${price} ${priceUnit}` : price, title, place, area, meals, posted, photo ? null : 'No photo yet'];
 
   return (
     <View style={[styles.card, { backgroundColor: c.page, borderColor: c.line }]}>
@@ -47,6 +51,7 @@ export function ListingRowCard({ listing, now }: { listing: PublicListing; now: 
           {priceUnit ? <Text style={[textStyles.note, { color: c.muted }]}>{priceUnit}</Text> : null}
           <Text style={[textStyles.label, styles.below, { color: c.ink }]}>{title}</Text>
           <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text>
+          {area ? <Text style={[textStyles.note, { color: c.muted }]}>{area}</Text> : null}
           {meals ? (
             <View style={[styles.meals, styles.below]}>
               <Icon name="meals" size={18} color={c.ink} />

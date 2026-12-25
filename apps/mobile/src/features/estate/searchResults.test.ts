@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
-import { countWords, foundNoun, keptFilters, postedLine, resultRows, resultWords } from './searchResults.ts';
+import { countWords, foundNoun, keptFilters, leadPlace, postedLine, resultRows, resultWords } from './searchResults.ts';
 
 const NOW = new Date('2026-12-25T12:00:00Z');
 const home = (extra: Partial<PublicListing> = {}) =>
@@ -74,4 +74,9 @@ test('the kept filters read as the budget bars do', () => {
     '3 BHK',
   ]);
   assert.deepEqual(keptFilters('sale', { ...EMPTY_FILTERS, propertyTypes: COMMERCIAL_TYPES }), []);
+});
+
+test('the newest viewed home says its place and size on one line', () => {
+  assert.equal(leadPlace(home({ localityPublic: 'Keshwapur', superBuiltUpAreaSqft: 2850 })), 'Keshwapur, 2,850 sq ft');
+  assert.equal(leadPlace(home({ localityPublic: ' ', city: 'Hubballi', superBuiltUpAreaSqft: null, builtUpAreaSqft: null, carpetAreaSqft: null, plotAreaSqft: null })), 'Hubballi');
 });

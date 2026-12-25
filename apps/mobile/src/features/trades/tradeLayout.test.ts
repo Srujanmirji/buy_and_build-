@@ -7,6 +7,7 @@ import {
   HOME_TILES,
   SEARCH_CHIPS,
   otherTrades,
+  searchChips,
   shownService,
   tradeChips,
 } from './tradeLayout.ts';
@@ -45,4 +46,12 @@ test('an interest sent in the website’s words reads as the trade, and other wo
   assert.equal(shownService('Hvac', 'hvac'), 'AC repair');
   assert.equal(shownService('Contractors', 'contractors'), 'Contractors');
   assert.equal(shownService('House wiring', 'electricians'), 'House wiring');
+  // One of the other services, sent by its catalogue name.
+  assert.equal(shownService('Wiring & Elecrtician', 'contractors'), 'Electrician');
+});
+
+test('Search shows the chosen trade’s chip even when it is not one of the twelve', () => {
+  assert.deepEqual(searchChips(null), SEARCH_CHIPS);
+  assert.deepEqual(searchChips('plumbers'), SEARCH_CHIPS);
+  assert.deepEqual(searchChips('lock'), ['lock', ...SEARCH_CHIPS]);
 });

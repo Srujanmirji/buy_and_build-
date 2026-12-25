@@ -1,7 +1,7 @@
 import type { ExpertType } from '@buybuild/contracts/types';
 import { zExpertType } from '@buybuild/contracts/schemas';
-import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
-import { expertFilters, providerFilters } from './directory-catalogue';
+import { expertFilters } from '@buybuild/contracts/trade-catalogue';
+import { titleCase } from '@buybuild/contracts/trade-labels';
 import { expertSpecializations } from './service-types';
 
 /**
@@ -12,76 +12,6 @@ import { expertSpecializations } from './service-types';
  * client's Sheet1), so what someone registers as is exactly what customers
  * filter by.
  */
-
-const ACRONYMS = new Set(['AC', 'TV', 'CCTV', 'POP', 'B2B', 'HVAC', '2D', '3D']);
-
-/** "WIRING & ELECRTICIAN" → "Wiring & Elecrtician"; acronyms stay upper case. */
-export function titleCase(label: string) {
-  return label
-    .trim()
-    .split(/\s+/)
-    .map((word) =>
-      ACRONYMS.has(word.toUpperCase())
-        ? word.toUpperCase()
-        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
-    )
-    .join(' ');
-}
-
-export interface TradeChoice {
-  /** The category the listing is saved under: the filter's own term. */
-  term: string;
-  label: string;
-}
-
-export interface TradeNiche {
-  id: string;
-  heading: string;
-  section: string;
-  choices: TradeChoice[];
-}
-
-const B2B = /^(CCTV )?B2B$/i;
-
-/** Sheet1's provider niches, each with the trades a professional can register under. */
-export const tradeNiches: TradeNiche[] = providerFilters.flatMap((section) =>
-  section.niches.map((niche) => {
-    const seen = new Set<string>();
-    const choices: TradeChoice[] = [];
-    for (const option of niche.options) {
-      if (option.all) continue;
-      const term = canonicalServiceType(option.terms[0]!);
-      if (seen.has(term)) continue;
-      seen.add(term);
-      choices.push({
-        term,
-        label: B2B.test(option.label)
-          ? `${titleCase(niche.heading)} for businesses`
-          : titleCase(option.label),
-      });
-    }
-    return {
-      id: niche.id,
-      heading: titleCase(niche.heading),
-      section: titleCase(section.heading ?? 'More services'),
-      choices,
-    };
-  }),
-);
-
-/** The niche a saved category belongs to — the first one listing it. */
-export function nicheForTerm(term: string) {
-  return tradeNiches.find((niche) => niche.choices.some((choice) => choice.term === term));
-}
-
-export function tradeLabel(term: string) {
-  return nicheForTerm(term)?.choices.find((choice) => choice.term === term)?.label;
-}
-
-/** Every trade term a professional can register under, once each. */
-export const tradeTerms = [
-  ...new Set(tradeNiches.flatMap((niche) => niche.choices.map((choice) => choice.term))),
-];
 
 export interface ExpertRoleChoice {
   /** What is saved: an expert type where the API knows one, else a specialization. */

@@ -18,6 +18,7 @@ import { areaNote } from '@/features/trades/providerSearch';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
 import { useSendInterest } from '@/features/trades/useSendInterest';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
@@ -54,6 +55,8 @@ export default function Services() {
   const openTrade = (trade: string) =>
     router.push({ pathname: '/trades/[trade]', params: { trade, all: area.all ?? '' } });
 
+  const openTrades = () => router.push({ pathname: '/trades', params: { all: area.all ?? '' } });
+
   const items = (data?.items ?? []).slice(0, NEAR_YOU);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const isFailed = !data && error !== null;
@@ -69,10 +72,17 @@ export default function Services() {
         <View style={[styles.section, sides]}>
           <SectionTitle
             title="Find by trade"
-            action={{ onPress: openSearch, accessibilityLabel: 'See all trades' }}
+            action={{ onPress: openTrades, accessibilityLabel: 'See all trades' }}
           />
           <View style={styles.under}>
             <TradeTiles onOpen={openTrade} />
+          </View>
+          <View style={styles.under}>
+            <DisclosureRow
+              title="Expert consultants"
+              subtitle="Advice before you buy or build"
+              onPress={() => router.push('/experts')}
+            />
           </View>
         </View>
         {items.length > 0 ? (

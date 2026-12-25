@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
-import { expertFilters, providerFilters } from '../directory-catalogue';
+import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalogue';
 import {
   buildCatalogueExamples,
   exampleExperts,

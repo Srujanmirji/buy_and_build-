@@ -78,3 +78,25 @@ test('blocking from the board or a response never says their leads or Leads chan
   );
   assert.match(REPORT_COPY.response.blockText, /^Their responses are hidden\./);
 });
+
+test('a project is reported to its own page and blocks its builder', () => {
+  assert.equal(reportPath({ kind: 'project', code: 'PRJ-1' }), '/v1/projects/public/PRJ-1/reports');
+  assert.deepEqual(REPORT_COPY.project.reasons, REPORT_COPY.provider.reasons);
+  assert.equal(REPORT_COPY.project.whom, 'this builder');
+  assert.notEqual(REPORT_COPY.project.confirmText, CONTACT_CONFIRM);
+});
+
+test('a builder is reported to its own page and blocked by its slug', () => {
+  assert.equal(
+    reportPath({ kind: 'builder', code: 'sample-developers' }),
+    '/v1/projects/builders/sample-developers/reports',
+  );
+  assert.equal(REPORT_COPY.builder.whom, 'this builder');
+});
+
+test('a shop is reported to the seller endpoint, in the three reasons, without calling it a listing', () => {
+  assert.equal(reportPath({ kind: 'seller', code: 'a/b' }), '/v1/catalogue/sellers/a%2Fb/reports');
+  assert.deepEqual(REPORT_COPY.seller.reasons, REPORT_COPY.provider.reasons);
+  assert.equal(REPORT_COPY.seller.question, 'What is wrong with this shop?');
+  assert.equal(REPORT_COPY.seller.hint, 'Only our team reads this. The shop never sees who reported it.');
+});

@@ -318,6 +318,8 @@ function wholeNumber(value: unknown): number | null {
 
 const SORTS: readonly SkuSort[] = ['relevance', 'price_asc', 'price_desc'];
 const SLUG = /^[a-z0-9_]{1,40}$/;
+/** Brands may be longer than categories: `brands_slug_check`. */
+const BRAND_SLUG = /^[a-z0-9_]{1,60}$/;
 const SKU_CODE = /^[A-Za-z0-9_-]{1,40}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** A product page, or a basket: more than this is not either. */
@@ -361,7 +363,7 @@ function toSkuQuery(query: Record<string, unknown>): SkuQuery {
     ...(q === '' ? {} : { q }),
     ...(category === undefined ? {} : { category: category as string }),
     ...(query.subcategory === undefined ? {} : { subcategories: listOf(query.subcategory, SLUG, 'subcategory') }),
-    ...(query.brand === undefined ? {} : { brands: listOf(query.brand, SLUG, 'brand') }),
+    ...(query.brand === undefined ? {} : { brands: listOf(query.brand, BRAND_SLUG, 'brand') }),
     ...(query.seller === undefined ? {} : { sellers: listOf(query.seller, UUID, 'seller') }),
     ...(query.inStock === 'true' ? { inStock: true } : {}),
     ...(sort === undefined ? {} : { sort: sort as SkuSort }),

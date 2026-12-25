@@ -1,14 +1,24 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateProfileRequest } from '@buybuild/contracts/types';
 import { useSession } from '@/lib/sessionContext';
 import { getProfile, updateProfile } from './account.client';
 
 export function useProfile(userId: string | null) {
-  return useQuery({
+  const { user, setUser } = useSession();
+  const query = useQuery({
     queryKey: ['profile', userId],
     queryFn: getProfile,
     enabled: userId !== null,
   });
+  // The session's copy of the number can miss a change whose reply never arrived.
+  const phone = query.data?.id === user?.id ? query.data?.phone : undefined;
+  useEffect(() => {
+    if (user && phone && user.phone !== phone) setUser({ ...user, phone });
+    // Only a new answer from the server moves it, never a change of the session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone]);
+  return query;
 }
 
 /**

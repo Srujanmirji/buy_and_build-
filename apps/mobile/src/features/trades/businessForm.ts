@@ -1,4 +1,27 @@
+import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
 import type { ListProviderRequest, OwnProvider, UpdateProviderRequest } from '@buybuild/contracts/types';
+import { otherKinds } from './catalogue.ts';
+
+/** The server takes no more other services than this. */
+export const MAX_OTHER = 10;
+
+/** Each once by the name the server files it under, never the main trade, ten at the most. */
+function others(main: string, list: readonly string[] = []): string[] {
+  const own = canonicalServiceType(main);
+  return [...new Set(list.map(canonicalServiceType))].filter((slug) => slug !== own).slice(0, MAX_OTHER);
+}
+
+/** One tick or untick. The eleventh is not added. */
+export function toggleOther(list: readonly string[], slug: string): string[] {
+  if (list.includes(slug)) return list.filter((each) => each !== slug);
+  return list.length < MAX_OTHER ? [...list, slug] : [...list];
+}
+
+/** After the main trade changes: only what the new one's groups offer. */
+export function keptFor(main: string, list: readonly string[] = []): string[] {
+  const offered = new Set(otherKinds(main).flatMap((group) => group.kinds.map((kind) => kind.slug)));
+  return list.filter((slug) => offered.has(slug));
+}
 
 /** The "List your business" form as typed. Its rules live here so they are tested without a phone. */
 export interface BusinessDraft {
@@ -10,6 +33,8 @@ export interface BusinessDraft {
   pincode: string;
   experienceYears: string;
   projectsCompleted: string;
+  /** The other services ticked. Left out until one is. */
+  alsoCategories?: readonly string[];
 }
 
 export type BuiltBusiness = { ok: true; request: ListProviderRequest } | { ok: false; error: string };
@@ -44,12 +69,14 @@ export function buildBusiness(draft: BusinessDraft): BuiltBusiness {
   const hasProjects = draft.projectsCompleted.trim() !== '';
   const projects = hasProjects ? parseCount(draft.projectsCompleted, 100_000) : null;
   if (hasProjects && projects === null) return fail('Projects completed should be a whole number.');
+  const alsoCategories = others(draft.category, draft.alsoCategories);
 
   return {
     ok: true,
     request: {
       businessName,
       category: draft.category,
+      ...(alsoCategories.length === 0 ? {} : { alsoCategories }),
       ...(about === '' ? {} : { about }),
       locality,
       city,
@@ -63,6 +90,7 @@ export function buildBusiness(draft: BusinessDraft): BuiltBusiness {
 /** The listing form filled with a business, for editing it. */
 export function businessDraft(business: OwnProvider): BusinessDraft {
   const count = (value: number) => (value > 0 ? String(value) : '');
+  const also = others(business.category, business.alsoCategories);
   return {
     businessName: business.businessName,
     category: business.category,
@@ -72,6 +100,7 @@ export function businessDraft(business: OwnProvider): BusinessDraft {
     pincode: business.pincode ?? '',
     experienceYears: count(business.experienceYears),
     projectsCompleted: count(business.projectsCompleted),
+    ...(also.length === 0 ? {} : { alsoCategories: also }),
   };
 }
 
@@ -85,6 +114,10 @@ export function buildBusinessEdit(draft: BusinessDraft, business: OwnProvider): 
   const built = buildBusiness(draft);
   if (!built.ok) return built;
   const { businessName, about = '', locality = '', city, pincode, experienceYears = 0, projectsCompleted = 0 } = built.request;
+  const also = others(business.category, draft.alsoCategories);
+  const listed = others(business.category, business.alsoCategories);
+  // The same services in another order are not a change.
+  const isSame = also.length === listed.length && also.every((slug) => listed.includes(slug));
   const changes: UpdateProviderRequest = {
     ...(businessName === business.businessName ? {} : { businessName }),
     ...(about === (business.about ?? '') ? {} : { about }),
@@ -93,6 +126,8 @@ export function buildBusinessEdit(draft: BusinessDraft, business: OwnProvider): 
     ...(pincode === (business.pincode ?? undefined) ? {} : { pincode }),
     ...(experienceYears === business.experienceYears ? {} : { experienceYears }),
     ...(projectsCompleted === business.projectsCompleted ? {} : { projectsCompleted }),
+    // The list replaces what was there, so an empty one clears it.
+    ...(isSame ? {} : { alsoCategories: also }),
   };
   if (Object.keys(changes).length === 0) return { ok: false, error: 'Change a detail first.' };
   return { ok: true, changes };

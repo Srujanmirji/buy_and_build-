@@ -5,10 +5,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ListingDocument } from '@buybuild/contracts/types';
 import { listMyListingDocuments, uploadListingDocument } from '@/features/estate/estate.client';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { launchPicker } from '@/features/ui/PhotoSourceSheet';
 import { useReduceMotion } from '@/lib/motion';
+import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { documentName, sendDocument, type PickedDocument } from '../../documents';
 import { RowItem } from '../../parts';
-import { PICK_FAILED, exportedImage } from '../../pickedImage';
+import { exportedImage } from '../../pickedImage';
 import { RowError } from '../../SheetRow';
 import { DocumentsPage } from './DocumentsPage';
 
@@ -44,12 +46,12 @@ function useDocuments(listingId: string) {
     AccessibilityInfo.announceForAccessibility(result.message);
   };
 
-  const pick = async (kind: Kind, label: string) => {
+  const pick = async (kind: Kind, label: string, from: PhotoFrom) => {
     let file: PickedDocument | null = null;
     setBusy(kind);
     setPreparing(true);
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
+      const result = await launchPicker(from, {
         mediaTypes: ['images'],
         // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
         preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
@@ -59,15 +61,16 @@ function useDocuments(listingId: string) {
       const asset = result.canceled ? undefined : result.assets[0];
       if (asset) file = { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' };
     } catch {
-      setProblems((now) => ({ ...now, [kind]: PICK_FAILED }));
+      setProblems((now) => ({ ...now, [kind]: pickFailedWords(from) }));
       // "Try that file again" would send the one before, not the one that could not be read.
       setFailed((now) => ({ ...now, [kind]: undefined }));
-      AccessibilityInfo.announceForAccessibility(PICK_FAILED);
+      AccessibilityInfo.announceForAccessibility(pickFailedWords(from));
     } finally {
       setPreparing(false);
       setBusy(null);
     }
-    if (file) await send(kind, label, file);
+    // Not awaited: the choosing sheet closes now, and the card shows the upload.
+    if (file) void send(kind, label, file);
   };
 
   return { documents, busy, isPreparing, problems, failed, pick, send };

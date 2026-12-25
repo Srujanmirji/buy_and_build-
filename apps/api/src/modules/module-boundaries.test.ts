@@ -23,6 +23,8 @@ import { fileURLToPath } from 'node:url';
 const ALLOWED = new Set([
   // Requirements a buyer blocked this lister from must drop out in SQL, or paging and totals lie.
   'estate/requirements/requirements.repository.ts -> blocks/blocks.schema.js',
+  // A responder's answers carry each buyer's name and number; one joined query, not one lookup per row.
+  'estate/requirements/requirements.repository.ts -> identity/identity.schema.js',
   // admin reads everything for the console; it wants read models of its own.
   'admin/admin.repository.ts -> estate/estate.schema.js',
   'admin/admin.repository.ts -> identity/identity.schema.js',
@@ -54,6 +56,9 @@ const ALLOWED = new Set([
   'premium/premium.repository.ts -> identity/identity.schema.js',
   'referral/agent-applications.repository.ts -> identity/identity.schema.js',
   'reveals/reveals.repository.ts -> identity/identity.schema.js',
+  // Seller tables live in identity's schema, so shop reports and their erasure do too.
+  'seller/account-erasure.ts -> identity/identity.schema.js',
+  'seller/seller-reports.repository.ts -> identity/identity.schema.js',
   'seller/seller.repository.ts -> catalogue/catalogue.schema.js',
   'seller/seller.repository.ts -> identity/identity.schema.js',
   'support/support.repository.ts -> identity/identity.schema.js',

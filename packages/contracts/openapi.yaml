@@ -216,6 +216,123 @@ paths:
         '409':
           $ref: '#/components/responses/EmailTaken'
 
+  /v1/auth/me/phone/confirm:
+    post:
+      tags:
+        - Authentication
+      operationId: confirmCurrentPhone
+      summary: Prove the account's current number, before changing it
+      description: >-
+        Ask for the code with POST /v1/auth/otp/send to the account's own
+        number. A correct one lets this session, and no other, change the
+        number for the next 15 minutes. Without it the change is refused with
+        PHONE_NOT_CONFIRMED.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPhoneRequest'
+      responses:
+        '204':
+          description: The current number is proved
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/OtpProviderUnavailable'
+
+  /v1/auth/me/phone/code:
+    post:
+      tags:
+        - Authentication
+      operationId: requestPhoneChangeCode
+      summary: Text a code to the number the signed-in user wants to move to
+      description: >-
+        The first step of changing the sign-in number. The code goes to the new
+        number, with the same limits and answer as /otp/send. It never says
+        whether that number already has an account. Refused before any text
+        with PHONE_UNCHANGED for the current number, PHONE_NOT_SUPPORTED for
+        one that is not an Indian mobile, PHONE_CHANGE_NOT_ALLOWED for staff,
+        delivery and other non-customer accounts, and ACCOUNT_BLOCKED.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestOtpRequest'
+      responses:
+        '200':
+          description: Whether a code was sent, or how long to wait before asking again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpRequestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/OtpProviderUnavailable'
+
+  /v1/auth/me/phone:
+    post:
+      tags:
+        - Authentication
+      operationId: changePhone
+      summary: Move the signed-in account to a new number with the code texted to it
+      description: >-
+        The account keeps everything and signs in with the new number from then
+        on. Every other session ends; this one stays. PHONE_IN_USE is answered
+        only after a correct code. PHONE_CHANGE_CONFLICT means the number was
+        changed meanwhile. At most three changes in 30 days
+        (PHONE_CHANGE_LIMIT). Five wrong codes lock the number for an hour
+        (OTP_LOCKED).
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePhoneRequest'
+      responses:
+        '200':
+          description: The profile, with the new number.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: PHONE_IN_USE or PHONE_CHANGE_CONFLICT.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/OtpProviderUnavailable'
+
   /v1/auth/me/deletion:
     get:
       tags:
@@ -948,6 +1065,33 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+  /v1/listings/requirements/answers:
+    get:
+      tags:
+        - Requirements
+      operationId: listRequirementAnswers
+      summary: Buyers who answered what you sent them
+      description: >-
+        Your own responses that the buyer answered, newest first, at most 50,
+        each with the buyer's name and number. This is the only place that
+        number is given to a responder the buyer chose. It stays after the
+        requirement is closed. Left out once staff remove the requirement or
+        the response, the buyer's account is disabled, or either of you blocks
+        the other.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequirementAnswer'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/listings/requirements/{requirementId}:
     patch:
       tags:
@@ -1060,6 +1204,41 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /v1/listings/requirements/{requirementId}/responses/{responseId}/reply:
+    post:
+      tags:
+        - Requirements
+      operationId: replyToRequirementResponse
+      summary: Answer one response to your requirement, giving that person your number
+      description: >-
+        Once per response (409 `ALREADY_ANSWERED`). The responder gets your name,
+        number and message, and is told you answered. Only your own requirement:
+        anything else, and a response you cannot see, answers 404
+        `RESPONSE_NOT_FOUND`. If either of you has blocked the other, 404
+        `CONTACT_UNAVAILABLE`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: requirementId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: responseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequirementReplyRequest'
+      responses:
+        '204': { description: Sent. }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409': { description: You have already answered this response (`ALREADY_ANSWERED`). }
 
   /v1/listings/requirements/{requirementId}/remove:
     post:
@@ -1755,8 +1934,8 @@ paths:
         shows. Only published listings are returned, and only the fields safe to
         show a stranger: the locality, never the exact address, and never the
         poster's identity or phone number. Private fields (second number, unit
-        number, exact address, directions, tower, brokerage) are never
-        filterable or sortable. Unknown filter values are dropped rather than
+        number, exact address), and the tower, directions and brokerage a
+        listing's own page may show, are never filterable or sortable. Unknown filter values are dropped rather than
         refused, so a stale shared link still shows results. Filters combine
         with AND; a value list inside one filter matches any of its values.
       parameters:
@@ -2962,10 +3141,11 @@ paths:
     post:
       tags: [Requirements]
       operationId: reportRequirementResponse
-      summary: Report a response to a requirement as wrong, not genuine or abusive
+      summary: Report a response to a requirement, or the buyer's answer to it
       description: >-
-        Signed in. Only the buyer who received the response. One open report per person; reporting again changes
-        nothing. Nobody is told who reported it.
+        Signed in. The buyer who received the response reports the response; the person who wrote it reports the
+        buyer's answer, once there is one, whether or not the requirement is still open. Anyone else gets 404. One
+        open report per person; reporting again changes nothing. Nobody is told who reported it.
       security:
         - sessionCookie: []
       parameters:
@@ -3369,11 +3549,12 @@ paths:
   /v1/contact-reveals/enquiries:
     post:
       operationId: sendEnquiry
-      summary: Send a written enquiry about a project to its builder
+      summary: Send a written enquiry about a project to its builder, or about a property to its owner
       description: >-
-        Free: the builder's number is not disclosed. The buyer's name, number
-        and message go to the builder's leads, which the form says before it
-        is sent. One per buyer per project, and at most 10 a day.
+        Free: the builder's or owner's number is not disclosed. The buyer's
+        name, number and message go to their leads, which the form says before
+        it is sent. One per buyer per project or property, and at most 10 a day
+        across both. A property is refused as a reveal of it would be.
       tags: [reveals]
       requestBody:
         required: true
@@ -3392,10 +3573,19 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: >-
+            OWNER_PREFERS_NO_AGENTS: the property's owner asked not to be
+            contacted by agents or builders, and this account is registered as
+            one.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Already sent about this project (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
+          description: Already sent about this project or property (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
   /v1/contact-reveals/received:
     get:
       operationId: getReceivedContactReveals
@@ -3449,9 +3639,10 @@ paths:
       operationId: getReceivedContactRevealCounts
       summary: How many people asked on each of the signed-in owner's listings
       description: >-
-        One row per listing or business that anyone other than the owner has
-        revealed; none for the rest. Every reveal counts, whether or not the
-        buyer shared their details, since a count names nobody.
+        One row per listing, business or project that anyone other than the
+        owner has revealed or sent an enquiry about; none for the rest. A person
+        who did both counts once. Every reveal counts, whether or not the buyer
+        shared their details, since a count names nobody.
       tags: [reveals]
       responses:
         '200':
@@ -6186,6 +6377,29 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /v1/support/tickets:
+    get:
+      operationId: listMySupportTickets
+      summary: My support messages and our answers
+      description: >-
+        Signed in. The caller's own tickets only, newest first, at most 50.
+        `answer` is filled only for an answered ticket whose answer was written
+        for the customer to read.
+      tags: [support]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The caller's tickets. Empty when they never wrote in.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/MySupportTicket'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
     post:
       operationId: openSupportTicket
       summary: Ask for help. No account required.
@@ -7407,6 +7621,94 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/catalogue/sellers/{sellerId}/reports:
+    post:
+      tags: [Orders]
+      operationId: reportSeller
+      summary: Report a shop as wrong, not genuine or abusive
+      description: >-
+        Signed in. One open report per person per shop; reporting again changes
+        nothing. Only a shop that is trading can be reported, and not your own.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - { name: sellerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/catalogue/sellers/admin/reports:
+    get:
+      tags: [Orders]
+      operationId: listReportedSellers
+      summary: Shops with open reports, most-reported first (staff)
+      description: In each summary `code` is the seller id.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The reported shops.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/catalogue/sellers/admin/reports/resolve:
+    post:
+      tags: [Orders]
+      operationId: resolveSellerReports
+      summary: Close every open report on one shop, optionally suspending the seller (staff)
+      description: >-
+        Dismiss, mark actioned, or take down. A take-down suspends the seller and
+        is audited as a suspension.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSubjectReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/catalogue/sellers:
     get:
       tags:
@@ -7552,6 +7854,29 @@ paths:
                 $ref: '#/components/schemas/ProductOptions'
 
   /v1/materials/enquiries:
+    get:
+      tags:
+        - Orders
+      operationId: listMyMaterialEnquiries
+      summary: The material enquiries I have sent
+      description: >-
+        Signed in, own only, newest first. One press of Send to several shops is
+        one item naming each of them. The shops' own call status is not returned.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: One page. Empty when nothing was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyMaterialEnquiryPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
     post:
       tags:
         - Orders
@@ -10214,6 +10539,33 @@ components:
           maxLength: 20
           description: Any common format; folded to E.164 before counting.
 
+    ConfirmPhoneRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+          description: The code texted to the number the account has now.
+
+    ChangePhoneRequest:
+      type: object
+      additionalProperties: false
+      required: [phone, code]
+      properties:
+        phone:
+          type: string
+          minLength: 10
+          maxLength: 20
+          description: The new number, in any common format.
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+          description: The code texted to the new number.
+
     OtpRequestResult:
       type: object
       additionalProperties: false
@@ -10939,7 +11291,7 @@ components:
     RequirementResponse:
       type: object
       description: A response as the buyer sees it. Not the responder's number.
-      required: [id, responderName, responderKind, listingCode, message, createdAt]
+      required: [id, responderName, responderKind, listingCode, message, createdAt, repliedAt, replyMessage]
       properties:
         id: { type: string, format: uuid }
         responderName: { type: string, nullable: true }
@@ -10947,6 +11299,32 @@ components:
         listingCode: { type: string, nullable: true }
         message: { type: string }
         createdAt: { type: string, format: date-time }
+        repliedAt: { type: string, format: date-time, nullable: true, description: When you answered. Null until then. }
+        replyMessage: { type: string, nullable: true, description: What you sent with your answer. }
+
+    RequirementReplyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        message: { type: string, maxLength: 500 }
+
+    RequirementAnswer:
+      type: object
+      description: A buyer's answer as the responder sees it.
+      required: [responseId, requirementId, city, intent, propertyTypes, buyerName, buyerPhone, message, repliedAt]
+      properties:
+        responseId: { type: string, format: uuid }
+        requirementId: { type: string, format: uuid }
+        city: { type: string }
+        intent: { type: string, enum: [buy, rent] }
+        propertyTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType'
+        buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
+        buyerPhone: { type: string }
+        message: { type: string, nullable: true }
+        repliedAt: { type: string, format: date-time }
 
     RemoveBuyerRequirementRequest:
       type: object
@@ -11877,8 +12255,8 @@ components:
           type: integer
           nullable: true
           description: >-
-            Median asking price per square foot of built-up area, across sales
-            that gave one. Null until enough do — a median of two listings is
+            Median asking price per square foot, across sales that gave an area:
+            the built-up area, else the super built-up, else the carpet area. Null until enough do — a median of two listings is
             an anecdote.
         medianMonthlyRentPaise:
           type: integer
@@ -13157,6 +13535,18 @@ components:
         createdAt:
           type: string
           format: date-time
+    MySupportTicket:
+      type: object
+      additionalProperties: false
+      required: [ticketCode, category, message, status, answer, answeredAt, createdAt]
+      properties:
+        ticketCode: { type: string }
+        category: { type: string }
+        message: { type: string }
+        status: { type: string, enum: [open, answered, closed] }
+        answer: { type: string, nullable: true }
+        answeredAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
     SupportTicketDecision:
       type: object
       required: [id, ticketCode, status, responseNote]
@@ -14086,16 +14476,16 @@ components:
       additionalProperties: false
       required: [subjectType, subjectCode, message]
       properties:
-        subjectType: { type: string, enum: [project] }
+        subjectType: { type: string, enum: [project, listing] }
         subjectCode: { type: string, minLength: 1 }
         message: { type: string, minLength: 10, maxLength: 1000 }
     EnquirySent:
       type: object
       required: [subjectType, subjectCode, name]
       properties:
-        subjectType: { type: string, enum: [project] }
+        subjectType: { type: string, enum: [project, listing] }
         subjectCode: { type: string }
-        name: { type: string, description: The project the enquiry went to. }
+        name: { type: string, description: The project or property the enquiry was about. }
     ReceivedContactReveal:
       type: object
       required: [id, kind, subjectType, subjectCode, subjectName, buyerName, buyerPhone, revealedAt, message, status]
@@ -14126,7 +14516,7 @@ components:
       properties:
         from:
           type: string
-          enum: [lead, listing, provider, project, builder, requirement, response]
+          enum: [lead, listing, provider, project, builder, requirement, response, answer]
           description: Where the user is blocking from.
         ref:
           type: string
@@ -14134,7 +14524,8 @@ components:
           maxLength: 200
           description: >-
             The lead, requirement or response id, the listing, provider or
-            project code, or the builder slug.
+            project code, or the builder slug. For `answer`, the id of the
+            caller's own response that the buyer answered: it blocks that buyer.
     BlockedPerson:
       type: object
       additionalProperties: false
@@ -14247,14 +14638,15 @@ components:
       additionalProperties: false
       required: [subjectType, subjectId, code, name, openReports, reasons, notes, firstReportedAt]
       properties:
-        subjectType: { type: string, enum: [project, builder, material, provider, requirement, response, lead] }
+        subjectType: { type: string, enum: [project, builder, material, provider, requirement, response, lead, seller] }
         subjectId: { type: string, format: uuid }
         code:
           type: string
           description: >-
             For its public page: the project code, builder slug, product (SKU)
             code or business listing code. For a requirement, response or lead,
-            which have no public page, the same id as `subjectId`.
+            which have no public page, the same id as `subjectId`. For a seller
+            (shop) also the seller id, which its public page takes.
         name: { type: string }
         openReports: { type: integer }
         reasons:
@@ -15058,6 +15450,38 @@ components:
         message:
           type: string
           maxLength: 500
+
+    MyMaterialEnquiryPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyMaterialEnquiry'
+        total: { type: integer, description: How many enquiries in all, not how many shops. }
+        page: { type: integer }
+        limit: { type: integer }
+
+    MyMaterialEnquiry:
+      type: object
+      additionalProperties: false
+      required: [id, createdAt, skuCode, productName, imageUrl, unit, quantity, pincode, message, sellers]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        skuCode: { type: string, nullable: true }
+        productName: { type: string, nullable: true }
+        imageUrl: { type: string, nullable: true, description: Null once the product is withdrawn. }
+        unit: { type: string, nullable: true }
+        quantity: { type: integer, nullable: true }
+        pincode: { type: string }
+        message: { type: string, nullable: true }
+        sellers:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnquirySeller'
 
     MaterialEnquiryResult:
       type: object

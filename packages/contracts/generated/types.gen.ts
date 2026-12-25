@@ -349,6 +349,24 @@ export type RequestOtpRequest = {
     phone: string;
 };
 
+export type ConfirmPhoneRequest = {
+    /**
+     * The code texted to the number the account has now.
+     */
+    code: string;
+};
+
+export type ChangePhoneRequest = {
+    /**
+     * The new number, in any common format.
+     */
+    phone: string;
+    /**
+     * The code texted to the new number.
+     */
+    code: string;
+};
+
 export type OtpRequestResult = {
     allowed: boolean;
     /**
@@ -724,6 +742,36 @@ export type RequirementResponse = {
     listingCode: string | null;
     message: string;
     createdAt: string;
+    /**
+     * When you answered. Null until then.
+     */
+    repliedAt: string | null;
+    /**
+     * What you sent with your answer.
+     */
+    replyMessage: string | null;
+};
+
+export type RequirementReplyRequest = {
+    message?: string;
+};
+
+/**
+ * A buyer's answer as the responder sees it.
+ */
+export type RequirementAnswer = {
+    responseId: string;
+    requirementId: string;
+    city: string;
+    intent: 'buy' | 'rent';
+    propertyTypes: Array<'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse'>;
+    /**
+     * Null when the buyer has not given one.
+     */
+    buyerName: string | null;
+    buyerPhone: string;
+    message: string | null;
+    repliedAt: string;
 };
 
 export type RemoveBuyerRequirementRequest = {
@@ -1824,7 +1872,7 @@ export type PlaceSummary = {
     saleCount: number;
     rentCount: number;
     /**
-     * Median asking price per square foot of built-up area, across sales that gave one. Null until enough do — a median of two listings is an anecdote.
+     * Median asking price per square foot, across sales that gave an area: the built-up area, else the super built-up, else the carpet area. Null until enough do — a median of two listings is an anecdote.
      */
     medianPricePerSqftPaise: number | null;
     /**
@@ -2702,6 +2750,16 @@ export type SupportTicketReceipt = {
     createdAt: string;
 };
 
+export type MySupportTicket = {
+    ticketCode: string;
+    category: string;
+    message: string;
+    status: 'open' | 'answered' | 'closed';
+    answer: string | null;
+    answeredAt: string | null;
+    createdAt: string;
+};
+
 export type SupportTicketDecision = {
     id: string;
     ticketCode: string;
@@ -3161,16 +3219,16 @@ export type ReceivedContactReveals = {
 };
 
 export type EnquiryRequest = {
-    subjectType: 'project';
+    subjectType: 'project' | 'listing';
     subjectCode: string;
     message: string;
 };
 
 export type EnquirySent = {
-    subjectType: 'project';
+    subjectType: 'project' | 'listing';
     subjectCode: string;
     /**
-     * The project the enquiry went to.
+     * The project or property the enquiry was about.
      */
     name: string;
 };
@@ -3211,9 +3269,9 @@ export type BlockRequest = {
     /**
      * Where the user is blocking from.
      */
-    from: 'lead' | 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response';
+    from: 'lead' | 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response' | 'answer';
     /**
-     * The lead, requirement or response id, the listing, provider or project code, or the builder slug.
+     * The lead, requirement or response id, the listing, provider or project code, or the builder slug. For `answer`, the id of the caller's own response that the buyer answered: it blocks that buyer.
      */
     ref: string;
 };
@@ -3292,10 +3350,10 @@ export type ReportPageRequest = {
 };
 
 export type ReportedPageSummary = {
-    subjectType: 'project' | 'builder' | 'material' | 'provider' | 'requirement' | 'response' | 'lead';
+    subjectType: 'project' | 'builder' | 'material' | 'provider' | 'requirement' | 'response' | 'lead' | 'seller';
     subjectId: string;
     /**
-     * For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`.
+     * For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`. For a seller (shop) also the seller id, which its public page takes.
      */
     code: string;
     name: string;
@@ -3788,6 +3846,32 @@ export type MaterialEnquiryRequest = {
      */
     quantity?: number;
     message?: string;
+};
+
+export type MyMaterialEnquiryPage = {
+    items: Array<MyMaterialEnquiry>;
+    /**
+     * How many enquiries in all
+     */
+    total: number;
+    page: number;
+    limit: number;
+};
+
+export type MyMaterialEnquiry = {
+    id: string;
+    createdAt: string;
+    skuCode: string | null;
+    productName: string | null;
+    /**
+     * Null once the product is withdrawn.
+     */
+    imageUrl: string | null;
+    unit: string | null;
+    quantity: number | null;
+    pincode: string;
+    message: string | null;
+    sellers: Array<EnquirySeller>;
 };
 
 export type MaterialEnquiryResult = {
@@ -5689,6 +5773,133 @@ export type UpdateProfileResponses = {
 
 export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
 
+export type ConfirmCurrentPhoneData = {
+    body: ConfirmPhoneRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/phone/confirm';
+};
+
+export type ConfirmCurrentPhoneErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    429: Problem;
+    /**
+     * MSG91 could not be reached or returned an unusable response.
+     */
+    502: Problem;
+};
+
+export type ConfirmCurrentPhoneError = ConfirmCurrentPhoneErrors[keyof ConfirmCurrentPhoneErrors];
+
+export type ConfirmCurrentPhoneResponses = {
+    /**
+     * The current number is proved
+     */
+    204: void;
+};
+
+export type ConfirmCurrentPhoneResponse = ConfirmCurrentPhoneResponses[keyof ConfirmCurrentPhoneResponses];
+
+export type RequestPhoneChangeCodeData = {
+    body: RequestOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/phone/code';
+};
+
+export type RequestPhoneChangeCodeErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    429: Problem;
+    /**
+     * MSG91 could not be reached or returned an unusable response.
+     */
+    502: Problem;
+};
+
+export type RequestPhoneChangeCodeError = RequestPhoneChangeCodeErrors[keyof RequestPhoneChangeCodeErrors];
+
+export type RequestPhoneChangeCodeResponses = {
+    /**
+     * Whether a code was sent, or how long to wait before asking again
+     */
+    200: OtpRequestResult;
+};
+
+export type RequestPhoneChangeCodeResponse = RequestPhoneChangeCodeResponses[keyof RequestPhoneChangeCodeResponses];
+
+export type ChangePhoneData = {
+    body: ChangePhoneRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/phone';
+};
+
+export type ChangePhoneErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * PHONE_IN_USE or PHONE_CHANGE_CONFLICT.
+     */
+    409: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    429: Problem;
+    /**
+     * MSG91 could not be reached or returned an unusable response.
+     */
+    502: Problem;
+};
+
+export type ChangePhoneError = ChangePhoneErrors[keyof ChangePhoneErrors];
+
+export type ChangePhoneResponses = {
+    /**
+     * The profile, with the new number.
+     */
+    200: UserProfile;
+};
+
+export type ChangePhoneResponse = ChangePhoneResponses[keyof ChangePhoneResponses];
+
 export type GetAccountDeletionCheckData = {
     body?: never;
     path?: never;
@@ -6432,6 +6643,31 @@ export type ListMyBuyerRequirementsResponses = {
 
 export type ListMyBuyerRequirementsResponse = ListMyBuyerRequirementsResponses[keyof ListMyBuyerRequirementsResponses];
 
+export type ListRequirementAnswersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirements/answers';
+};
+
+export type ListRequirementAnswersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListRequirementAnswersError = ListRequirementAnswersErrors[keyof ListRequirementAnswersErrors];
+
+export type ListRequirementAnswersResponses = {
+    /**
+     * Newest first.
+     */
+    200: Array<RequirementAnswer>;
+};
+
+export type ListRequirementAnswersResponse = ListRequirementAnswersResponses[keyof ListRequirementAnswersResponses];
+
 export type DeleteBuyerRequirementData = {
     body?: never;
     path: {
@@ -6579,6 +6815,50 @@ export type RespondToBuyerRequirementResponses = {
 };
 
 export type RespondToBuyerRequirementResponse = RespondToBuyerRequirementResponses[keyof RespondToBuyerRequirementResponses];
+
+export type ReplyToRequirementResponseData = {
+    body: RequirementReplyRequest;
+    path: {
+        requirementId: string;
+        responseId: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{requirementId}/responses/{responseId}/reply';
+};
+
+export type ReplyToRequirementResponseErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * You have already answered this response (`ALREADY_ANSWERED`).
+     */
+    409: unknown;
+};
+
+export type ReplyToRequirementResponseError = ReplyToRequirementResponseErrors[keyof ReplyToRequirementResponseErrors];
+
+export type ReplyToRequirementResponseResponses = {
+    /**
+     * Sent.
+     */
+    204: void;
+};
+
+export type ReplyToRequirementResponseResponse = ReplyToRequirementResponseResponses[keyof ReplyToRequirementResponseResponses];
 
 export type RemoveBuyerRequirementData = {
     body: RemoveBuyerRequirementRequest;
@@ -9036,11 +9316,15 @@ export type SendEnquiryErrors = {
      */
     401: Problem;
     /**
+     * OWNER_PREFERS_NO_AGENTS: the property's owner asked not to be contacted by agents or builders, and this account is registered as one.
+     */
+    403: Problem;
+    /**
      * The requested resource does not exist for this user.
      */
     404: Problem;
     /**
-     * Already sent about this project (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
+     * Already sent about this project or property (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
      */
     409: unknown;
 };
@@ -12037,6 +12321,31 @@ export type SetSellerCommissionResponses = {
 
 export type SetSellerCommissionResponse = SetSellerCommissionResponses[keyof SetSellerCommissionResponses];
 
+export type ListMySupportTicketsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/support/tickets';
+};
+
+export type ListMySupportTicketsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMySupportTicketsError = ListMySupportTicketsErrors[keyof ListMySupportTicketsErrors];
+
+export type ListMySupportTicketsResponses = {
+    /**
+     * The caller's tickets. Empty when they never wrote in.
+     */
+    200: Array<MySupportTicket>;
+};
+
+export type ListMySupportTicketsResponse = ListMySupportTicketsResponses[keyof ListMySupportTicketsResponses];
+
 export type OpenSupportTicketData = {
     body: {
         name: string;
@@ -13395,6 +13704,111 @@ export type ResolveMaterialReportsResponses = {
 
 export type ResolveMaterialReportsResponse = ResolveMaterialReportsResponses[keyof ResolveMaterialReportsResponses];
 
+export type ReportSellerData = {
+    body: ReportPageRequest;
+    path: {
+        sellerId: string;
+    };
+    query?: never;
+    url: '/v1/catalogue/sellers/{sellerId}/reports';
+};
+
+export type ReportSellerErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportSellerError = ReportSellerErrors[keyof ReportSellerErrors];
+
+export type ReportSellerResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportSellerResponse = ReportSellerResponses[keyof ReportSellerResponses];
+
+export type ListReportedSellersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/sellers/admin/reports';
+};
+
+export type ListReportedSellersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedSellersError = ListReportedSellersErrors[keyof ListReportedSellersErrors];
+
+export type ListReportedSellersResponses = {
+    /**
+     * The reported shops.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedSellersResponse = ListReportedSellersResponses[keyof ListReportedSellersResponses];
+
+export type ResolveSellerReportsData = {
+    body: ResolveSubjectReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/sellers/admin/reports/resolve';
+};
+
+export type ResolveSellerReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveSellerReportsError = ResolveSellerReportsErrors[keyof ResolveSellerReportsErrors];
+
+export type ResolveSellerReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolveSellerReportsResponse = ResolveSellerReportsResponses[keyof ResolveSellerReportsResponses];
+
 export type ListSellersNearbyData = {
     body?: never;
     path?: never;
@@ -13510,6 +13924,34 @@ export type ListProductOptionsResponses = {
 };
 
 export type ListProductOptionsResponse = ListProductOptionsResponses[keyof ListProductOptionsResponses];
+
+export type ListMyMaterialEnquiriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/materials/enquiries';
+};
+
+export type ListMyMaterialEnquiriesErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyMaterialEnquiriesError = ListMyMaterialEnquiriesErrors[keyof ListMyMaterialEnquiriesErrors];
+
+export type ListMyMaterialEnquiriesResponses = {
+    /**
+     * One page. Empty when nothing was sent.
+     */
+    200: MyMaterialEnquiryPage;
+};
+
+export type ListMyMaterialEnquiriesResponse = ListMyMaterialEnquiriesResponses[keyof ListMyMaterialEnquiriesResponses];
 
 export type SendMaterialEnquiryData = {
     body: MaterialEnquiryRequest;

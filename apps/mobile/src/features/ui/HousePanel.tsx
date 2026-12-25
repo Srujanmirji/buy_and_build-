@@ -70,6 +70,7 @@ export function HousePanel({
           </View>
         ) : null}
         <View
+          collapsable={false}
           accessible={isAlert}
           accessibilityRole={isAlert ? 'alert' : undefined}
           accessibilityLiveRegion={isAlert ? 'polite' : 'none'}

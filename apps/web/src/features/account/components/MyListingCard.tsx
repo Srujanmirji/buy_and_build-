@@ -129,15 +129,15 @@ export function MyListingCard({
           {askedCount !== null && listing.status !== 'rejected' ? (
             <p className="text-xs font-semibold text-on-surface">
               {askedCount === 0 ? (
-                'Nobody has asked for your number yet'
+                'Nobody has contacted you yet'
               ) : (
                 <Link
                   to={`/account/leads?listing=${encodeURIComponent(listing.listingCode)}`}
                   className="hover:underline"
                 >
                   {askedCount === 1
-                    ? '1 person asked for your number'
-                    : `${askedCount} people asked for your number`}
+                    ? '1 person contacted you'
+                    : `${askedCount} people contacted you`}
                 </Link>
               )}
             </p>

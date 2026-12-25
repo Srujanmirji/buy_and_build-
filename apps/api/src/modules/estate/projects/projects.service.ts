@@ -12,6 +12,14 @@ import type {
   StaffRole,
   VerifyProjectReraRequest,
 } from '@buybuild/contracts/types';
+import {
+  contactDetailsCode,
+  hasContactDetails,
+  listingContactMessage,
+  listingFieldProblem,
+  REMOVED,
+  scrubContactDetails as clean,
+} from '@buybuild/contracts/contact-details';
 
 import { assertCleanText } from '../../../platform/content/word-filter.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../../platform/http/app-error.js';
@@ -70,16 +78,47 @@ export function submitProblem(
   return null;
 }
 
+// Chat links, and the shorteners and link-in-bio pages that hide one.
+const CONTACT_HOSTS = [
+  'wa.me', 'whatsapp.com', 'wa.link', 't.me', 'telegram.me', 'm.me', 'ig.me',
+  'bit.ly', 'tinyurl.com', 'linktr.ee', 'cutt.ly', 'rb.gy', 'goo.gl',
+];
+
+/**
+ * A chat link, or contact details inside the address: a way to the builder, not
+ * their website. An address that cannot be read counts as one.
+ */
+function isContactLink(url: string): boolean {
+  try {
+    const { username, password, hostname, port, pathname, search, hash } = new URL(url);
+    const host = hostname.replace(/\.+$/, '');
+    // The port goes with the path, as a number can start in one and end in the other.
+    const rest = decodeURIComponent(`${port}${pathname}${search}${hash}`.replaceAll('+', ' '));
+    return (
+      username !== '' ||
+      password !== '' ||
+      CONTACT_HOSTS.some((name) => host === name || host.endsWith(`.${name}`)) ||
+      /(?:\d[-._]?){10}/.test(host) ||
+      hasContactDetails(rest)
+    );
+  } catch {
+    return true;
+  }
+}
+
 function cleanWebsite(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? '';
   if (trimmed === '') return null;
   try {
     const url = new URL(trimmed);
-    if (url.protocol === 'http:' || url.protocol === 'https:') return url.toString();
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && !isContactLink(url.href)) return url.href;
   } catch {
     // fall through to the refusal below
   }
-  throw new BadRequestError('INVALID_WEBSITE', 'The website must be a full http:// or https:// address.');
+  throw new BadRequestError(
+    'INVALID_WEBSITE',
+    'The website must be a full http:// or https:// address, not a chat or short link, and without a phone number or email.',
+  );
 }
 
 /** The audit action each moderation decision is recorded as. */
@@ -89,15 +128,20 @@ const MODERATION_ACTIONS = {
   reject: 'project.taken_down',
 } as const satisfies Record<ModerateProjectRequest['decision'], string>;
 
+/*
+ * Guests read all of this, and the builder's number is given out only by a
+ * reveal. Contact details are refused on save; `clean` covers rows saved
+ * before that check.
+ */
 function toBuilder(row: BuilderRow): Builder {
   return {
     id: row.id,
     slug: row.slug,
-    name: row.name,
-    description: row.description,
+    name: clean(row.name),
+    description: row.description && clean(row.description),
     logoUrl: row.logoUrl,
     establishedYear: row.establishedYear,
-    website: row.website,
+    website: row.website !== null && isContactLink(row.website) ? null : row.website,
     isVerified: row.isVerified,
   };
 }
@@ -117,16 +161,16 @@ function toCard(summary: ProjectSummaryRow): ProjectCard {
   const { project, builder } = summary;
   return {
     projectCode: project.projectCode,
-    name: project.name,
+    name: clean(project.name),
     constructionStatus: project.constructionStatus,
-    localityPublic: project.localityPublic,
-    city: project.city,
+    localityPublic: clean(project.localityPublic),
+    city: clean(project.city),
     coverImageUrl: summary.coverUrl,
     pricePaiseFrom: summary.pricePaiseFrom,
     pricePaiseTo: summary.pricePaiseTo,
     bedrooms: summary.bedrooms,
     possessionDate: project.possessionDate,
-    builderName: builder.name,
+    builderName: clean(builder.name),
     builderSlug: builder.slug,
     isReraVerified: project.reraVerifiedAt !== null,
   };
@@ -141,18 +185,18 @@ function toPublic(
   const { project, builder } = summary;
   return {
     ...toCard(summary),
-    description: project.description,
+    description: clean(project.description),
     launchDate: project.launchDate,
-    state: project.state,
+    state: clean(project.state),
     pincode: project.pincode,
     latitude: project.latitude,
     longitude: project.longitude,
     landAreaSqft: project.landAreaSqft,
     towerCount: project.towerCount,
     totalUnits: project.totalUnits,
-    amenities: project.amenities,
+    amenities: project.amenities.map(clean),
     reraNumber: project.reraNumber,
-    reraState: project.reraState,
+    reraState: project.reraState && clean(project.reraState),
     configurations: configurations.map(toConfiguration),
     media: media.map((row) => ({ id: row.id, kind: row.kind as 'photo' | 'floor_plan', url: row.url, isCover: row.isCover })),
     builder: toBuilder(builder),
@@ -161,8 +205,39 @@ function toPublic(
   };
 }
 
-/** What a project form sends, as columns: blanks become nulls, text is trimmed, blocked words refused. */
+/** A number typed into a project would reach every guest and skip the reveal, as in a listing. */
+function assertNoContactDetails(input: ProjectInput): void {
+  const texts = {
+    projectName: input.name,
+    description: input.description,
+    localityPublic: input.localityPublic,
+    city: input.city,
+    state: input.state,
+    reraNumber: input.reraNumber,
+  };
+  for (const field of Object.keys(texts) as (keyof typeof texts)[]) {
+    const problem = listingFieldProblem(field, texts[field]);
+    if (problem !== null) throw new BadRequestError(contactDetailsCode(field), problem);
+  }
+  if (hasContactDetails(input.reraState ?? ''))
+    throw new BadRequestError(
+      'RERA_STATE_HAS_CONTACT_DETAILS',
+      'Remove phone numbers, emails and links from the RERA state; buyers reach you through Buy N Build.',
+    );
+  // The name and locality sit side by side, so a number split across them is still one.
+  if (hasContactDetails(`${input.name}, ${input.localityPublic}`))
+    throw new BadRequestError(contactDetailsCode('localityPublic'), listingContactMessage('localityPublic'));
+  // Together too: a number split across two amenities is still a number.
+  if (hasContactDetails((input.amenities ?? []).join(', ')))
+    throw new BadRequestError(
+      'AMENITIES_HAS_CONTACT_DETAILS',
+      'Remove phone numbers, emails and links from the amenities; buyers reach you through Buy N Build.',
+    );
+}
+
+/** What a project form sends, as columns: blanks become nulls, text is trimmed, blocked words and contact details refused. */
 function projectColumns(input: ProjectInput) {
+  assertNoContactDetails(input);
   assertCleanText({
     name: input.name,
     description: input.description,
@@ -237,6 +312,11 @@ export class ProjectsService {
     const name = input.name.trim();
     // Public at once: an approved builder's page is not reviewed again.
     assertCleanText({ name, description: input.description });
+    if (hasContactDetails(name) || hasContactDetails(input.description ?? ''))
+      throw new BadRequestError(
+        'CONTACT_DETAILS_IN_BUILDER',
+        'Remove phone numbers, emails and links from the name and about text; buyers reach you through Buy N Build.',
+      );
     if (name.length < 2) throw new BadRequestError('INVALID_NAME', 'Give the builder’s name.');
 
     const existing = await this.repository.findBuilderByManager(userId);
@@ -459,7 +539,12 @@ export class ProjectsService {
   async listBuilders(filters: BuilderDirectorySearch): Promise<BuilderDirectoryResult> {
     const { rows, total } = await this.repository.listPublicBuilders(filters);
     return {
-      items: rows.map((row) => ({ ...toBuilder(row.builder), projectCount: row.projectCount, cities: row.cities })),
+      items: rows.map((row) => ({
+        ...toBuilder(row.builder),
+        projectCount: row.projectCount,
+        // A city that was only a number has no letter left once it is removed.
+        cities: [...new Set(row.cities.map(clean))].filter((city) => /\p{L}/u.test(city.replaceAll(REMOVED, ''))),
+      })),
       total,
     };
   }

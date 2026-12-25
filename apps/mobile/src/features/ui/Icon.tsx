@@ -24,6 +24,7 @@ const PATHS = {
   user: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5',
   home: HOME,
   close: 'M6 6l12 12M18 6L6 18',
+  mail: 'M3.500 6h17v12.500h-17zM4 7l8 6 8-6',
   tag: 'M4 4h8l8.5 8.5-8 8L4 12zM7.25 8.5a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0 -2.5 0',
   chevronDown: 'M6 9l6 6 6-6',
   check: 'M5 12.5l4.500 4.500L19 7.500',
@@ -35,6 +36,7 @@ const PATHS = {
   minus: 'M5 12h14',
   share: 'M12 15V4M8 7.500L12 4l4 3.500M6 12v8h12v-8',
   grid: 'M4 4h6.5v6.5H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M14.25 9a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0 -2.5 0',
   lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
   document: 'M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h3',
   camera: 'M4 8h3.500L9 5.500h6L16.500 8H20v11H4zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0',
@@ -49,6 +51,8 @@ const PATHS = {
   meals: 'M7 4v16M4.500 4v4.500a2.500 2.500 0 0 0 5 0V4M17 20v-6M17 14c-2 0-3-2-3-5s1.200-5 3-5z',
   shop: 'M4 10l1.500-5h13L20 10M5 10v10h14V10M4 10h16M10 20v-5h4v5',
   clock: 'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M12 7v5l3.500 2',
+  idCard:
+    'M3 6h18v12H3zM14 10h4M14 13.5h4M6 15.5c.3-1.7 1.3-2.5 2.7-2.5s2.4.8 2.7 2.5M7.1 10.3a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0',
   block: 'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M6 6l12 12',
   eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
   refresh: 'M19 12a7 7 0 1 1-2.200-5.100M19 4v4.500h-4.500',
@@ -114,6 +118,10 @@ const PATHS = {
   warehouse: 'M3.500 20V9L12 4.500 20.500 9v11M7 20v-8h10v8M7 15h10',
   searchOff: 'M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M16 16l4.500 4.500M9 9l4 4M13 9l-4 4',
   download: 'M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14',
+  calculator: 'M6 3.500h12v17H6zM9 7.500h6M9 12h.1M12 12h.1M15 12h.1M9 16h.1M12 16h.1M15 16h.1',
+  compare: 'M4 5h6v14H4zM14 5h6v14h-6z',
+  /** Drawn filled. */
+  play: 'M8 5.500l11 6.500-11 6.500z',
 
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   building: 'M4 22V4h12v18M16 10h4v12M8 8h4M8 12h4M8 16h4M2 22h20',
@@ -124,12 +132,16 @@ const PATHS = {
   blocks: 'M4 13h7v7H4ZM13 13h7v7h-7ZM8.5 4h7v7h-7Z',
   wrench: 'M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7M5 5l4 4',
   house: HOME,
+  scale: 'M12 4v16M8 20h8M5 7h14M5 7l-2.500 6h5zM19 7l-2.500 6h5z',
+  rupee: 'M7 5h10M7 9h10M8 5c7 0 7 8 0 8h-1l8 7',
+  truss: 'M4 20V8l8-4 8 4v12M4 12h16M4 20h16M4 12l8 8 8-8',
+  book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
 /** Solid shapes; every other icon is an outline. */
-const FILLED: ReadonlySet<IconName> = new Set<IconName>(['heartFilled', 'more']);
+const FILLED: ReadonlySet<IconName> = new Set<IconName>(['heartFilled', 'more', 'play']);
 
 export function Icon({
   name,

@@ -27,6 +27,7 @@ import {
   toggleValue,
   type ProfessionalDraft,
 } from '../onboarding';
+import { nicheForTerm, tradeLabel, tradeNiches } from '@buybuild/contracts/trade-labels';
 import {
   experienceChoices,
   genderChoices,
@@ -34,14 +35,11 @@ import {
   expertRoleChoices,
   expertSpecializationChoices,
   languageChoices,
-  nicheForTerm,
   projectChoices,
   providerCredentialChoices,
   providerSpecializationChoices,
   providerWorkCredentialChoices,
   rolesFromProfile,
-  tradeLabel,
-  tradeNiches,
 } from '../onboarding-options';
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';

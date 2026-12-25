@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { directorySearchTerms, expertFilters, providerFilters } from '../directory-catalogue';
+import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalogue';
+import { directorySearchTerms } from '../directory-catalogue';
 import { canonicalServiceType, serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
 
 describe('service type filter', () => {

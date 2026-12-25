@@ -1551,6 +1551,56 @@ export class OrdersRepository {
     return { items, total: Number(counted?.total ?? 0), newCount: Number(fresh?.total ?? 0) };
   }
 
+  /**
+   * One page of a buyer's enquiries. One press of Send is one row per shop, all
+   * stamped by the same transaction, so the page is cut on those groups here.
+   * Grouped in SQL: a JavaScript date would drop the microseconds.
+   */
+  async listBuyerEnquiries(userId: string, page: number, limit: number) {
+    const mine = eq(materialEnquiries.userId, userId);
+    const groupId = sql<string>`min(${materialEnquiries.id}::text)`;
+    const [items, [counted]] = await Promise.all([
+      this.database
+        .select({
+          id: groupId,
+          createdAt: materialEnquiries.createdAt,
+          skuCode: materialEnquiries.skuCode,
+          productName: materialEnquiries.productName,
+          imageUrl: skus.imageUrl,
+          unit: materialEnquiries.unit,
+          quantity: materialEnquiries.quantity,
+          pincode: materialEnquiries.pincode,
+          message: materialEnquiries.message,
+          sellers: sql<{ sellerId: string; businessName: string }[]>`json_agg(
+            json_build_object('sellerId', ${sellers.id}, 'businessName', ${sellers.businessName})
+            order by ${sellers.businessName}, ${sellers.id})`,
+        })
+        .from(materialEnquiries)
+        .innerJoin(sellers, eq(sellers.id, materialEnquiries.sellerId))
+        .leftJoin(skus, and(eq(skus.skuCode, materialEnquiries.skuCode), eq(skus.isActive, true)))
+        .where(mine)
+        .groupBy(
+          materialEnquiries.createdAt,
+          materialEnquiries.skuCode,
+          materialEnquiries.productName,
+          materialEnquiries.unit,
+          materialEnquiries.quantity,
+          materialEnquiries.pincode,
+          materialEnquiries.message,
+          skus.imageUrl,
+        )
+        .orderBy(desc(materialEnquiries.createdAt), desc(groupId))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      this.database
+        .select({ total: sql<number>`count(distinct ${materialEnquiries.createdAt})::int` })
+        .from(materialEnquiries)
+        .where(mine),
+    ]);
+
+    return { items, total: counted?.total ?? 0 };
+  }
+
   /** How many enquiries each seller has yet to call back, and since when. Only sellers with one. */
   async countNewEnquiriesBySeller() {
     return this.database

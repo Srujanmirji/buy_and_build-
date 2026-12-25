@@ -88,7 +88,7 @@ test('answering the last support ticket clears the Support count', async () => {
   renderTab('support');
   expect(await screen.findByRole('option', { name: 'Support (1)' })).toBeInTheDocument();
 
-  await user.type(await screen.findByLabelText(/What you told them/), 'Called and explained');
+  await user.type(await screen.findByLabelText(/Your answer/), 'Called and explained');
   await user.click(screen.getByRole('button', { name: 'Mark answered' }));
 
   expect(await screen.findByRole('option', { name: 'Support' })).toBeInTheDocument();

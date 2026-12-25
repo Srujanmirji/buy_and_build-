@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import type { Listing } from '@buybuild/contracts/types';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import type { SheetChoice } from './ListingActionsSheet';
 import type { ListingAction } from './myListings';
 import { pageOf } from './myListingParts';
@@ -14,6 +15,7 @@ const SHEET_GONE_MS = 320;
 /** The sheets, the actions and what went wrong: the same whatever the card looks like. */
 export function useCardActions(listing: Listing) {
   const postAgain = usePostAgain();
+  const gate = useBlockedGate();
   const [isManaging, setManaging] = useState(false);
   const [isDeleting, setDeleting] = useState(false);
   const action = useListingAction(() => {
@@ -33,7 +35,7 @@ export function useCardActions(listing: Listing) {
     setManaging(true);
   };
   const askDelete = () => {
-    if (action.isPending) return;
+    if (action.isPending || gate.stop()) return;
     action.reset();
     setDeleting(true);
   };
@@ -58,6 +60,8 @@ export function useCardActions(listing: Listing) {
   };
   const perform = (chosen: SheetChoice) => {
     if (chosen === 'view') return leave(() => pageOf(listing)?.());
+    // Everything else writes. The notice waits for the manage sheet to go.
+    if (gate.stop()) return setManaging(false);
     if (chosen === 'continue' || chosen === 'edit') {
       return leave(() => router.push(ownListingHref(listing.id, listing.status)));
     }
@@ -68,6 +72,7 @@ export function useCardActions(listing: Listing) {
 
   return {
     perform,
+    blockedSheet: gate.sheet,
     openSheet,
     askDelete,
     isBusy: action.isPending || postAgain.isPending,

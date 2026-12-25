@@ -14,13 +14,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import type { PublicListing } from '@buybuild/contracts/types';
 import { pageTitle } from '@/features/estate/detail/detailModel';
 import type { LabelledPhoto } from '@/features/estate/listingDisplay';
 import { mediaPhotos, shareMessage } from '@/features/estate/listingPage';
 import { PlanImage } from '@/features/estate/PlanImage';
 import { PhotoThumbs, PlanThumbs } from '@/features/estate/ViewerThumbs';
 import { useListing } from '@/features/estate/useListings';
+import { projectPhotos, projectShareMessage } from '@/features/projects/projectPage';
+import { useProject } from '@/features/projects/useProjects';
 import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { PeakedPhotoTab } from '@/features/ui/PeakedPhotoTab';
@@ -46,19 +47,32 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
  * The full-screen viewer of photos or floor plans (boards PhotoViewer and
  * FloorPlanView), a modal over the page it came from. Swipe between them, pinch
  * to zoom, or use Previous and Next: the buttons are for a screen reader and
- * one hand.
+ * one hand. With `project=1` the code is a new project's, not a home's.
  */
 export default function PhotoViewer() {
   const insets = useSafeAreaInsets();
-  const { code, index, plans } = useLocalSearchParams<{ code: string; index?: string; plans?: string }>();
+  const { code, index, plans, project } = useLocalSearchParams<{ code: string; index?: string; plans?: string; project?: string }>();
   const isPlans = plans === '1';
+  const isProject = project === '1';
   const noun = isPlans ? 'floor plan' : 'photo';
-  const listing = useListing(code ?? '');
-  const photos = listing.data ? mediaPhotos(listing.data, API_BASE_URL, isPlans) : [];
+  // An empty code asks for nothing, so only one of the two is read.
+  const home = useListing(isProject ? '' : (code ?? ''));
+  const build = useProject(isProject ? (code ?? '') : '');
+  const source = isProject ? build : home;
+  const photos = build.data
+    ? projectPhotos(build.data.media, isPlans ? 'floor_plan' : 'photo', API_BASE_URL)
+    : home.data
+      ? mediaPhotos(home.data, API_BASE_URL, isPlans)
+      : [];
+  const about = build.data
+    ? { subtitle: build.data.name, shareLabel: 'Share this project', message: projectShareMessage(build.data, ASSET_BASE_URL) }
+    : home.data
+      ? { subtitle: pageTitle(home.data), shareLabel: 'Share this property', message: shareMessage(home.data, ASSET_BASE_URL) }
+      : null;
 
   // The pager is drawn only once there are photos, so it opens on the one that was tapped.
-  if (listing.data && photos.length > 0) {
-    return <Viewer listing={listing.data} photos={photos} start={Number(index) || 0} isPlans={isPlans} />;
+  if (about && photos.length > 0) {
+    return <Viewer {...about} photos={photos} start={Number(index) || 0} isPlans={isPlans} />;
   }
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
@@ -66,23 +80,39 @@ export default function PhotoViewer() {
       <View style={[styles.emptyBar, { paddingLeft: 8 + insets.left }]}>
         <RoundIconButton icon="close" label={`Close ${noun}s`} onPress={close} variant="plain" />
       </View>
-      {listing.isPending ? (
+      {source.isPending ? (
         <View style={styles.loading}>
           <LoadingSkeleton label={`Loading ${noun}s`} variant="full" count={1} />
         </View>
       ) : (
         <ScreenState
-          kind={listing.isError ? 'error' : 'empty'}
-          title={listing.isError ? `Couldn't load ${noun}s` : `No ${noun}s yet`}
-          message={listing.isError ? 'Check your connection, then try again.' : `The owner hasn’t added ${noun}s for this home.`}
-          action={listing.isError ? { label: 'Try again', onPress: () => void listing.refetch() } : undefined}
+          kind={source.isError ? 'error' : 'empty'}
+          title={source.isError ? `Couldn't load ${noun}s` : `No ${noun}s yet`}
+          message={
+            source.isError
+              ? 'Check your connection, then try again.'
+              : isProject
+                ? `The builder hasn’t added ${noun}s for this project.`
+                : `The owner hasn’t added ${noun}s for this home.`
+          }
+          action={source.isError ? { label: 'Try again', onPress: () => void source.refetch() } : undefined}
         />
       )}
     </View>
   );
 }
 
-function Viewer({ listing, photos, start, isPlans }: { listing: PublicListing; photos: LabelledPhoto[]; start: number; isPlans: boolean }) {
+interface ViewerProps {
+  /** Under the photo's name: the home or the project. */
+  subtitle: string;
+  shareLabel: string;
+  message: string;
+  photos: LabelledPhoto[];
+  start: number;
+  isPlans: boolean;
+}
+
+function Viewer({ subtitle, shareLabel, message, photos, start, isPlans }: ViewerProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const first = Math.min(Math.max(start, 0), photos.length - 1);
@@ -107,7 +137,7 @@ function Viewer({ listing, photos, start, isPlans }: { listing: PublicListing; p
     setCurrent(clamped);
     pages.current?.scrollToIndex({ index: clamped, animated: true });
   };
-  const share = () => void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) });
+  const share = () => void Share.share({ message });
 
   return (
     <View style={styles.screen}>
@@ -140,7 +170,7 @@ function Viewer({ listing, photos, start, isPlans }: { listing: PublicListing; p
         {isPlans ? null : <ClockFade height={insets.top + 24} />}
         <View style={[styles.top, { top: insets.top + 8, left: 16 + insets.left, right: 16 + insets.right }]}>
           <RoundIconButton icon="close" label={`Close ${noun}s`} onPress={close} />
-          <RoundIconButton icon="share" label="Share this property" onPress={share} />
+          <RoundIconButton icon="share" label={shareLabel} onPress={share} />
         </View>
         {isPlans ? null : (
           <>
@@ -157,11 +187,11 @@ function Viewer({ listing, photos, start, isPlans }: { listing: PublicListing; p
         keyboardShouldPersistTaps="handled"
       >
         <View style={[styles.about, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
-          <View style={styles.words} accessibilityLiveRegion={isPlans ? 'polite' : 'none'}>
+          <View collapsable={false} style={styles.words} accessibilityLiveRegion={isPlans ? 'polite' : 'none'}>
             <Text style={[textStyles.title, { color: colors.ink }]} accessibilityRole="header">
               {title}
             </Text>
-            <Text style={[textStyles.bodySmall, { color: colors.muted }]}>{pageTitle(listing)}</Text>
+            <Text style={[textStyles.bodySmall, { color: colors.muted }]}>{subtitle}</Text>
           </View>
           <Step icon="chevronLeft" label={`Previous ${noun}`} onPress={() => go(current - 1)} isDisabled={current === 0} isSmall={isPlans} />
           <Step icon="chevronRight" label={`Next ${noun}`} onPress={() => go(current + 1)} isDisabled={current >= photos.length - 1} isSmall={isPlans} />

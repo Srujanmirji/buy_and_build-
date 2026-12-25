@@ -4,7 +4,12 @@ import type { OwnProvider } from '@buybuild/contracts/types';
 import { ActionMenu } from '@/features/ui/ActionMenu';
 import { useColors } from '@/lib/useColors';
 import { minTouch, textStyles } from '@/lib/theme';
-import { BUSINESS_ACTION_LABEL, businessActions, businessStatus } from './myBusinesses';
+import {
+  BUSINESS_ACTION_LABEL,
+  businessActions,
+  businessPageLabel,
+  businessStatus,
+} from './myBusinesses';
 import { tradeLabel } from './providerDisplay';
 import { useBusinessMenu } from './useBusinessMenu';
 
@@ -19,11 +24,19 @@ export function MyBusinessRow({ business }: { business: OwnProvider }) {
   const status = businessStatus(business);
   const summary = `${business.businessName}, ${tradeLabel(business.category)}, ${status.label}`;
 
-  const menuItems = businessActions(business.status).map((each) => ({
-    label: BUSINESS_ACTION_LABEL[each],
-    isDestructive: each === 'unlist',
-    onPress: () => menu.run(each),
-  }));
+  // The pages first, so the one that cannot be undone stays last.
+  const menuItems = [
+    ...menu.pages.map((page) => ({
+      label: businessPageLabel(page, business.isVerified),
+      isDestructive: false,
+      onPress: () => menu.open(page),
+    })),
+    ...businessActions(business.status).map((each) => ({
+      label: BUSINESS_ACTION_LABEL[each],
+      isDestructive: each === 'unlist',
+      onPress: () => menu.run(each),
+    })),
+  ];
 
   const isLive = business.status === 'published';
   const hasMenu = menuItems.length > 0;

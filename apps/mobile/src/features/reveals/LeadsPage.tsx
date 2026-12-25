@@ -1,12 +1,18 @@
 import { useState } from 'react';
-import { Stack, router, useLocalSearchParams, useSegments } from 'expo-router';
+import { Stack, router, useLocalSearchParams, usePathname, useSegments } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { asLeadStatus, newLeadsFirst } from '@/features/estate/myListings';
+import {
+  asLeadStatus,
+  leadsForListing,
+  newLeadsFirst,
+  RECEIVED_LIMIT,
+} from '@/features/estate/myListings';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { Art, LinkRows } from '@/features/estate/SellParts';
 import { ownListPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { LeadFilter } from '@/features/reveals/LeadFilter';
+import { ListingLeadsFoot, ListingLeadsTop, useListingLeads } from '@/features/reveals/ListingLeads';
 import { LeadFeature, LeadRow } from '@/features/reveals/LeadRow';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
 import { useReceivedReveals } from '@/features/reveals/useReveals';
@@ -14,7 +20,8 @@ import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { returnPath } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -26,22 +33,32 @@ const OVERLAP = 56;
  * Leads, pushed from See all on Sell or from Account (`my-leads`): buyers who revealed the owner's number or
  * sent an enquiry (the latest 500), new ones first, the newest new one on its own
  * card. The status filter lives in the URL (`/sell/leads?status=new`). Tapping a
- * lead opens its sheet.
+ * lead opens its sheet. `?listing=CODE`, from a listing's count, keeps to that
+ * home and names it at the top.
  */
 export function LeadsPage() {
   const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
-  const params = useLocalSearchParams<{ status?: string }>();
+  const params = useLocalSearchParams<{ status?: string; listing?: string }>();
   const status = asLeadStatus(params.status);
   const leads = useReceivedReveals(user?.id ?? null);
   const [openId, setOpenId] = useState<string | null>(null);
   const items = leads.data?.items ?? [];
-  const shown = newLeadsFirst(status ? items.filter((lead) => lead.status === status) : items);
+  const code = params.listing || undefined;
+  const signInBack = returnPath(useSegments(), usePathname(), code);
+  const home = useListingLeads(user?.id ?? null, code);
+  const about = leadsForListing(items, code);
+  const shown = newLeadsFirst(status ? about.filter((lead) => lead.status === status) : about);
+  const { isScrolled, scrolling } = useScrolled(code);
   const feature = shown[0]?.status === 'new' ? shown[0] : null;
   const rest = feature ? shown.slice(1) : shown;
   const open = items.find((lead) => lead.id === openId);
   const setStatus = (next: string | undefined) => router.setParams({ status: next });
+
+  const filter = user ? (
+    <LeadFilter selected={status} onSelect={(next) => setStatus(next ?? undefined)} />
+  ) : null;
 
   const empty = () => {
     // The only lead is already on its own card above.
@@ -53,7 +70,7 @@ export function LeadsPage() {
           kind="empty"
           title="Sign in to see your leads"
           message="They live on your account, so they are the same here and on the website."
-          action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Fsell%2Fleads') }}
+          action={{ label: 'Sign in', onPress: () => router.push(`/auth?next=${encodeURIComponent(signInBack)}`) }}
         />
       );
     }
@@ -84,6 +101,22 @@ export function LeadsPage() {
         />
       );
     }
+    if (code) {
+      return (
+        <ScreenState
+          kind="empty"
+          title="No one to call here"
+          message={
+            // An unknown count (still loading, or failed) claims nothing.
+            home.count === null
+              ? 'No buyer’s details are listed here for this listing.'
+              : home.count > 0
+                ? 'Buyers who chose not to share their details are counted on your listing but are not listed here.'
+                : 'No one has asked about this listing yet.'
+          }
+        />
+      );
+    }
     return <NoOneYet />;
   };
 
@@ -107,19 +140,33 @@ export function LeadsPage() {
             />
           </View>
         )}
+        {...scrolling}
+        ListFooterComponent={
+          code ? (
+            <ListingLeadsFoot
+              hasRows={shown.length > 0}
+              total={leads.data && items.length < RECEIVED_LIMIT ? items.length : null}
+              onAll={() => router.setParams({ listing: undefined, status: undefined })}
+            />
+          ) : null
+        }
         ListHeaderComponent={
           <>
             <Stack.Screen options={{ title: 'Leads', headerShown: false }} />
-            <ScreenHeader
-              leading="back"
-              title="Leads"
-              tone="properties"
-              overlap={feature ? OVERLAP : 0}
-            >
-              {user ? (
-                <LeadFilter selected={status} onSelect={(next) => setStatus(next ?? undefined)} />
-              ) : null}
-            </ScreenHeader>
+            {code ? (
+              <ListingLeadsTop listing={home.listing} count={home.count} overlap={feature ? OVERLAP : 0}>
+                {filter}
+              </ListingLeadsTop>
+            ) : (
+              <ScreenHeader
+                leading="back"
+                title="Leads"
+                tone="properties"
+                overlap={feature ? OVERLAP : 0}
+              >
+                {filter}
+              </ScreenHeader>
+            )}
             {feature ? (
               <View style={[styles.inset, styles.feature]}>
                 <LeadFeature lead={feature} onOpen={() => setOpenId(feature.id)} />
@@ -138,11 +185,15 @@ export function LeadsPage() {
           <RefreshControl
             {...refreshColors}
             refreshing={leads.isRefetching}
-            onRefresh={() => void leads.refetch()}
+            onRefresh={() => {
+              void leads.refetch();
+              if (code) home.refetch();
+            }}
           />
         }
       />
-      <StatusBarCover tone="properties" />
+      {/* Over a photo there is no tint to match, and nothing to hide until it scrolls. */}
+      {home.listing ? <StatusBarCover isShown={isScrolled} /> : <StatusBarCover tone="properties" />}
       {open ? <LeadSheet key={open.id} lead={open} onClose={() => setOpenId(null)} /> : null}
     </View>
   );

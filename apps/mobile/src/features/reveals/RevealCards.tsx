@@ -178,14 +178,27 @@ export function RefusedCard({ message }: { message: string }) {
 }
 
 /** A bar for each reveal of the month, filled while it is unspent. The words beside it say the same. */
-function RevealMeter({ remaining, quota }: { remaining: number; quota: number | null }) {
+export function RevealMeter({
+  remaining,
+  quota,
+  isSpending = false,
+}: {
+  remaining: number;
+  quota: number | null;
+  /** Before a reveal: the bar about to be spent is green, as drawn. */
+  isSpending?: boolean;
+}) {
   const c = useColors();
   const bars = meterBars(remaining, quota);
   if (bars.length === 0) return null;
   return (
     <View style={styles.meter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {bars.map((isLeft, bar) => (
-        <View key={bar} style={[styles.bar, { borderColor: c.ink }, isLeft && { backgroundColor: c.ink }]} />
+        <View key={bar} style={[
+            styles.bar,
+            { borderColor: c.ink },
+            isLeft && { backgroundColor: isSpending && bar === remaining - 1 ? c.services : c.ink },
+          ]} />
       ))}
     </View>
   );

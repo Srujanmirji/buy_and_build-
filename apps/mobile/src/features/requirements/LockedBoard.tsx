@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCanApply } from '@/features/professional/useCanApply';
 import { Button } from '@/features/ui/Button';
 import { PICTURES } from '@/features/ui/pictures';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { TextLink } from '@/features/ui/TextLink';
 import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
@@ -26,6 +28,7 @@ export function LockedBoard() {
   const c = useColors();
   const bottomInset = useBottomInset();
   const [approved, listed] = INELIGIBLE_STEPS;
+  const canApply = useCanApply();
 
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
@@ -60,11 +63,22 @@ export function LockedBoard() {
         <View style={styles.actions}>
           <Text style={[textStyles.body, styles.then, { color: c.ink }]}>Then this opens up.</Text>
           <Button label="Post a property" onPress={() => router.push('/sell/property')} />
+          {canApply ? (
+            <Button
+              label="Become an agent or builder"
+              variant="secondary"
+              onPress={() => router.push('/become-pro')}
+            />
+          ) : null}
           <Button
             label="Post what you are looking for"
             variant="secondary"
             onPress={() => router.push('/requirements/form')}
           />
+          {/* Answers already given stay open to someone the board has closed to. */}
+          <View style={styles.answers}>
+            <TextLink label="Buyers who answered you" variant="strong" onPress={() => router.push('/requirements/answers')} />
+          </View>
         </View>
       </ScrollView>
       <StatusBarCover tone="properties" />
@@ -137,4 +151,5 @@ const styles = StyleSheet.create({
   },
   actions: { paddingHorizontal: pageEdge, paddingTop: 24, gap: 10 },
   then: { textAlign: 'center', marginBottom: 10 },
+  answers: { alignItems: 'center' },
 });

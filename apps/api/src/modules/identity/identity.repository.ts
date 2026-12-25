@@ -1,7 +1,8 @@
 import type { StaffRole } from '@buybuild/contracts/types';
-import { and, desc, eq, gt, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { ConflictError } from '../../platform/http/app-error.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import { queueFileDeletion } from '../files/file-deletions.js';
 import { erasedPhone } from './erased-phone.js';
@@ -110,6 +111,32 @@ const SELECT_PROFILE = {
   staffRoles: STAFF_ROLES_SQL,
 };
 
+/** What a number change is checked against, read under the account's row lock. */
+export type LockedAccount = Pick<
+  IdentityUser,
+  'blockedAt' | 'blockedReason' | 'disabledAt' | 'phone' | 'role' | 'staffRoles'
+>;
+
+/**
+ * The unique constraint decides two accounts racing for one number. Anything
+ * else is passed on without the query's parameters, which hold the number and
+ * would be logged.
+ */
+function phoneUpdateError(error: unknown): Error {
+  let cause = error;
+  while (cause instanceof Error && cause.cause instanceof Error) cause = cause.cause;
+  const { code, constraint, message } = (cause ?? {}) as { code?: string; constraint?: string; message?: string };
+  if (code === '23505' && constraint === 'users_phone_unique') return phoneInUse();
+  return Object.assign(new Error(`Changing a phone number failed: ${message}`), { code });
+}
+
+export function phoneInUse(): ConflictError {
+  return new ConflictError(
+    'PHONE_IN_USE',
+    'That number already has an account. Sign in with it instead, or use another number.',
+  );
+}
+
 /**
  * What `failed_code_count` holds while wrong codes have a number locked.
  *
@@ -117,6 +144,14 @@ const SELECT_PROFILE = {
  * codes. Only the second may refuse a code, so this marks which one it is.
  */
 const LOCKED_BY_WRONG_CODES = -1;
+
+function confirmedSession(tokenHash: Buffer, since: Date) {
+  return and(
+    eq(sessions.tokenHash, tokenHash),
+    isNull(sessions.revokedAt),
+    gt(sessions.phoneConfirmedAt, since),
+  );
+}
 
 export class IdentityRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -674,6 +709,104 @@ export class IdentityRepository {
       codes: deletedCodes.length,
       counters: deletedCounters.length,
     };
+  }
+
+  /** Notes that this session has just proved the account's current number. */
+  async confirmSessionPhone(tokenHash: Buffer): Promise<void> {
+    await this.database
+      .update(sessions)
+      .set({ phoneConfirmedAt: new Date() })
+      .where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.revokedAt)));
+  }
+
+  async isSessionPhoneConfirmed(tokenHash: Buffer, since: Date): Promise<boolean> {
+    const rows = await this.database
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(confirmedSession(tokenHash, since))
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  /** Spends the proof, inside the change's transaction. False when there is none left. */
+  async spendSessionPhoneConfirmation(tx: Executor, tokenHash: Buffer, since: Date): Promise<boolean> {
+    const rows = await tx
+      .update(sessions)
+      .set({ phoneConfirmedAt: null })
+      .where(confirmedSession(tokenHash, since))
+      .returning({ id: sessions.id });
+    return rows.length > 0;
+  }
+
+  /**
+   * Moves an account to a new sign-in number and ends its other sessions, all
+   * or nothing. `alsoInTransaction` sees the account as it is under its row
+   * lock, and throws to refuse. Push devices are not tied to sessions, so they
+   * are left.
+   */
+  async changePhone(
+    userId: string,
+    { phone, keepTokenHash }: { phone: string; keepTokenHash: Buffer },
+    alsoInTransaction: (tx: Executor, account: LockedAccount) => Promise<void>,
+  ): Promise<void> {
+    await this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .select({
+          phone: users.phone,
+          role: users.role,
+          disabledAt: users.disabledAt,
+          blockedAt: users.blockedAt,
+          blockedReason: users.blockedReason,
+        })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!row) throw new Error('The account changing its number has no row');
+      // A statement of its own, so a role granted while we waited for the lock is seen.
+      const roles = await tx
+        .select({ staffRole: staffRoles.staffRole })
+        .from(staffRoles)
+        .where(eq(staffRoles.userId, userId));
+      await alsoInTransaction(tx, { ...row, staffRoles: roles.map((r) => r.staffRole as StaffRole) });
+
+      const now = new Date();
+      await tx
+        .update(users)
+        .set({ phone, phoneVerifiedAt: now, updatedAt: now })
+        .where(eq(users.id, userId))
+        .catch((error: unknown) => {
+          throw phoneUpdateError(error);
+        });
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(
+          and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.tokenHash, keepTokenHash)),
+        );
+    });
+  }
+
+  /**
+   * The number changes this account made in the last `days`, from the audit
+   * trail. Raw SQL, as for the shared-numbers count in requirements: the trail
+   * is admin's, and this has to run inside the change's own transaction.
+   */
+  async countPhoneChanges(tx: Executor, userId: string, days: number): Promise<number> {
+    const result = await tx.execute(sql`
+      select count(*)::int as n from audit.entries
+      where actor_user_id = ${userId} and action = 'account.phone_changed'
+        and created_at > now() - make_interval(days => ${days}::int)
+    `);
+    return (result.rows[0] as { n: number }).n;
+  }
+
+  /** No numbers: the trail refuses deletes, so one would outlive the account. */
+  async recordPhoneChange(tx: Executor, userId: string): Promise<void> {
+    await tx.execute(sql`
+      insert into audit.entries (actor_user_id, action, subject_type, subject_id)
+      values (${userId}, 'account.phone_changed', 'user', ${userId})
+    `);
   }
 
   /**

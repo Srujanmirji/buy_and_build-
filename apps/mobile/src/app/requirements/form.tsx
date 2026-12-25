@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { BlockedPage } from '@/features/account/BlockedPage';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { GonePanel } from '@/features/requirements/GonePanel';
@@ -38,6 +40,7 @@ export default function RequirementFormScreen() {
   const mine = useMyRequirements(user?.id ?? null);
   const post = usePostRequirement();
   const update = useUpdateRequirement();
+  const block = useAccountBlock();
   const [failure, setFailure] = useState('');
   const [posted, setPosted] = useState(false);
   const [isChanged, setChanged] = useState(false);
@@ -47,6 +50,8 @@ export default function RequirementFormScreen() {
     if (isChanged) router.back();
   }, [isChanged]);
   const saved = id ? mine.data?.find((requirement) => requirement.id === id) : undefined;
+
+  if (block) return <BlockedPage block={block} leading="back" />;
 
   if (id) {
     if (mine.isPending) {

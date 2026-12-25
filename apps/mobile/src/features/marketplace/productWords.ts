@@ -96,3 +96,8 @@ export function shopRows<T>(items: readonly T[]): ShopRow<T>[] {
   }
   return rows.filter((row) => row.items.length > 0);
 }
+
+/** "4 products for 580020", under a shop's name. */
+export function shopCount(total: number, pincode: string): string {
+  return `${total} ${total === 1 ? 'product' : 'products'} for ${pincode}`;
+}

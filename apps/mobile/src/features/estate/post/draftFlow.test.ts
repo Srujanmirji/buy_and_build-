@@ -553,3 +553,17 @@ describe('keeping the draft as it was', () => {
     assert.equal(beforeRestart(null, BASICS, { ...BASICS, purpose: 'sale' }), null);
   });
 });
+
+test('a location answer saved, then rubbed out, is cleared on the draft', async () => {
+  const held: Record<string, unknown> = {};
+  const api = {
+    start: async () => ({ id: 'draft-1' }),
+    // As the server does: a field left out keeps what it had.
+    update: async (_id: string, patch: UpdateListingRequest) => Object.assign(held, JSON.parse(JSON.stringify(patch))),
+    remove: async () => undefined,
+  };
+  const typed = { directions: 'Flat 404, second left', towerName: 'Tower B', unitNoPrivate: '12' };
+  const saved = await saveDraft({ ...LOCATED, ...typed }, api, undefined, 'location');
+  await saveDraft({ ...saved, directions: '', towerName: '', unitNoPrivate: '' }, api, undefined, 'review');
+  for (const key of Object.keys(typed)) assert.equal(held[key], '', key);
+});

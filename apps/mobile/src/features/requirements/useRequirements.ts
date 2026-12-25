@@ -7,8 +7,10 @@ import {
   deleteRequirement,
   fetchBoard,
   fetchMyRequirements,
+  fetchRequirementAnswers,
   fetchRequirementResponses,
   postRequirement,
+  replyToResponse,
   respondToRequirement,
   updateRequirement,
 } from './requirements.client';
@@ -85,4 +87,24 @@ export function useRespond() {
 export function describeFailure(error: unknown, fallback: string): string {
   if (error instanceof ApiError) return failureMessage(error, fallback);
   return error instanceof Error && error.message.trim() ? error.message : fallback;
+}
+
+export function useReply(requirementId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ responseId, message }: { responseId: string; message: string }) =>
+      replyToResponse(requirementId, responseId, message ? { message } : {}),
+    // Sent or refused as stale, the card on screen is out of date.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['requirements', 'responses', requirementId] }),
+  });
+}
+
+export function useRequirementAnswers(userId: string | null) {
+  return useQuery({
+    queryKey: ['requirements', 'answers', userId],
+    queryFn: fetchRequirementAnswers,
+    enabled: userId !== null,
+    // Opened from "A buyer answered you": a list held from before would not have them.
+    refetchOnMount: 'always',
+  });
 }

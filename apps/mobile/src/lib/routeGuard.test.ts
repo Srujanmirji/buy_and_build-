@@ -22,7 +22,7 @@ test('browsing signed out is allowed', () => {
 });
 
 test('the screens that need an account send you to sign in', () => {
-  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'inbox', 'requirements']) {
+  for (const route of ['onboarding', 'checkout', 'order', 'orders', 'sell', 'notifications', 'inbox', 'requirements', 'support', 'my-messages', 'change-number']) {
     assert.equal(redirectFor(state({ route })), '/auth', route);
   }
 });
@@ -116,7 +116,7 @@ test('a session that ends on the inbox comes back to it in the same section', ()
     assert.equal(redirectFor(state({ route: 'inbox', path })), `/auth?next=${encodeURIComponent(inbox)}`);
     assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth', next: path })), inbox);
   }
-  for (const list of ['my-leads', 'my-listings', 'my-interests']) {
+  for (const list of ['my-leads', 'my-listings', 'my-enquiries', 'my-material-enquiries', 'my-interests']) {
     const path = returnPath(['(services)', '(account)', list], `/${list}`);
     const auth = `/auth?next=${encodeURIComponent(`/(services)/(account)/${list}`)}`;
     assert.equal(redirectFor(state({ route: list, path })), auth, list);
@@ -177,5 +177,16 @@ test('ordering is off unless the app was built with it on', () => {
 test('with ordering off, the rest of Materials stays open', () => {
   for (const route of ['materials', 'material', 'categories', 'material-search', 'shop']) {
     assert.equal(redirectFor(state({ route, isOrdering: false })), null, route);
+  }
+});
+
+test('sign-in comes back to the leads of the listing that was asked for', () => {
+  const code = 'PROP-2026-580608';
+  assert.equal(returnPath(['(properties)', '(sell)', 'sell', 'leads'], '/sell/leads', code), `/sell/leads?listing=${code}`);
+  assert.equal(returnPath(['(services)', '(account)', 'my-leads'], '/my-leads', code), `/(services)/(account)/my-leads?listing=${code}`);
+  // Only the leads pages carry it, and only a listing code: anybody can type a link.
+  assert.equal(returnPath(['sell', 'listings'], '/sell/listings', code), '/sell/listings');
+  for (const typed of ['x&next=/evil', '', ['a'], undefined]) {
+    assert.equal(returnPath(['sell', 'leads'], '/sell/leads', typed), '/sell/leads');
   }
 });

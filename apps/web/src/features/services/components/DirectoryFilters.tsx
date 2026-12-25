@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router';
-import { expertFilters, filterValues, providerFilters } from '../directory-catalogue';
+import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalogue';
+import { filterValues } from '../directory-catalogue';
 import { AreaFilter } from './AreaFilter';
 import '../../../styles/services-reference.css';
 

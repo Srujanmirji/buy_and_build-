@@ -17,10 +17,14 @@ const BOARD_UNTOLD: BlockRow = { icon: 'bellOff', text: 'They are not told, and 
 export function blockRows(kind: BlockableSubject['kind'] | 'lead'): BlockRow[] {
   if (kind === 'requirement') return [{ icon: 'block', text: 'Posts like this one from them leave your board.' }, NO_CONTACT, BOARD_UNTOLD];
   if (kind === 'response') return [{ icon: 'block', text: 'Their responses are hidden.' }, NO_CONTACT, BOARD_UNTOLD];
+  const leaves =
+    kind === 'project' || kind === 'builder'
+      ? 'Homes and businesses they list leave your app. Their projects and builder page still show.'
+      : 'Their properties and businesses leave your app.';
   return [
     { icon: 'phone', text: 'They won’t be able to reveal your number or send you enquiries.' },
     { icon: 'user', text: 'Their leads leave your Leads.' },
-    { icon: 'home', text: 'Their properties and businesses leave your app.' },
+    { icon: 'home', text: leaves },
     { icon: 'bellOff', text: 'They are not told, and nothing is deleted. You can unblock them in Account.' },
   ];
 }

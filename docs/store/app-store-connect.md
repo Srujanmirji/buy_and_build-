@@ -188,7 +188,7 @@ Sign in with Apple is not needed: the app uses only its own sign-in (phone numbe
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
-### Review notes (limit 4000 bytes, now 3757 with the OWNER line as written; re-check if you add much)
+### Review notes (limit 4000 bytes, now 3857 with the OWNER line as written; re-check if you add much)
 
 Before you paste:
 
@@ -223,7 +223,7 @@ PHONE NUMBERS
 Phone numbers are locked until a signed-in user asks for one. Each account has a limited number of free requests a month. The user is told first that the other person will receive their number.
 
 PLEASE DO NOT PUBLISH
-An owner's listing or a business page may go live straight away. Please look at the posting screens but do not publish. Photos and a video are picked from the photo library; the app does not use the camera or the microphone.
+An owner's listing or a business page may go live straight away. Please look at the posting screens but do not publish. Photos are taken with the camera or picked from the photo library, and a video is picked from the library; the app does not use the microphone.
 
 USER-GENERATED CONTENT
 - Filter: our server refuses text that others will read (such as listings, business pages, buyer requirements, answers and enquiry notes) if it contains a listed abusive, sexual or hate word. It matches whole words in text; it does not check photos or video.
@@ -239,6 +239,7 @@ Account tab, then "Delete account" at the bottom. It asks for a code sent to the
 
 PERMISSIONS
 - Photos: only to attach photos, a video or a property paper to a listing.
+- Camera: asked for only when the user chooses Take a photo.
 - Location: not requested. Users type a pincode. If a listing has a pin, its page shows it on a small Apple map; tapping it opens Google Maps outside the app.
 - Push notifications: not used in this version.
 

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { ChoiceBoxes } from '@/features/estate/ChoiceBoxes';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
 import { TextField } from '@/features/ui/TextField';
 import { toneColors, type SectionTone } from '@/features/ui/tone';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { REPORT_COPY, type ReportBody, type ReportSubject } from './reportSubjects';
@@ -22,8 +25,9 @@ export function useReportForm(subject: ReportSubject) {
   const [reason, setReason] = useState<ReportBody['reason'] | null>(null);
   const [note, setNote] = useState('');
   const report = useReport(subject);
+  const block = useAccountBlock();
   // The section it is made from: a business's page, a product's page, or Properties for the rest.
-  const tone: SectionTone = subject.kind === 'provider' ? 'services' : subject.kind === 'material' ? 'materials' : 'properties';
+  const tone: SectionTone = subject.kind === 'provider' ? 'services' : subject.kind === 'material' || subject.kind === 'seller' ? 'materials' : 'properties';
 
   const send = () => {
     if (reason === null) return;
@@ -39,17 +43,31 @@ export function useReportForm(subject: ReportSubject) {
     setNote,
     send,
     receipt: report.data?.status,
+    /** The server would refuse it, so the notice stands where the form was. */
+    block,
+    /** Nothing left to send: the caller draws no "Send report". */
+    isClosed: block !== null || report.data !== undefined,
     isSending: report.isPending,
     error: report.error,
   };
 }
 
 /** Why, and anything more; once sent, the thanks (boards ReportListing and ReportSent). Used by "Report or block", a product's report and a lead's sheet. */
-export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> }) {
+export function ReportFields({
+  form,
+  onLeave,
+}: {
+  form: ReturnType<typeof useReportForm>;
+  /** Closes the sheet this is in, before the help page opens. */
+  onLeave?: () => void;
+}) {
   const c = useColors();
   const { copy, receipt } = form;
+  useAnnounce(form.error?.message ?? '');
   // Enlarged text needs whole chips that wrap, not a third of the row each.
   const isRow = useWindowDimensions().fontScale <= 1.15 && copy.reasons.length === THIRDS.length;
+
+  if (form.block) return <BlockedNotice block={form.block} onLeave={onLeave} />;
 
   return (
     <View>
@@ -99,7 +117,7 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
         </>
       )}
       {form.error ? (
-        <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert">
+        <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {form.error.message}
         </Text>
       ) : null}

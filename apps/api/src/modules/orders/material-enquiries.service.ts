@@ -1,6 +1,7 @@
 import type {
   MaterialEnquiryRequest,
   MaterialEnquiryResult,
+  MyMaterialEnquiryPage,
   SellerEnquiry,
   SellerEnquiryPage,
 } from '@buybuild/contracts/types';
@@ -18,6 +19,7 @@ type Repository = Pick<
   | 'findEnquiryTargets'
   | 'sendMaterialEnquiries'
   | 'listSellerEnquiries'
+  | 'listBuyerEnquiries'
   | 'countNewEnquiriesBySeller'
   | 'setEnquiryStatus'
 >;
@@ -30,6 +32,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ENQUIRY_STATUSES: readonly EnquiryStatus[] = ['new', 'called', 'closed'];
 const SELLER_PAGE_SIZE = 20;
 const MAX_SELLER_PAGE_SIZE = 100;
+const MAX_BUYER_PAGE_SIZE = 50;
 
 type EnquiryRow = Awaited<ReturnType<OrdersRepository['listSellerEnquiries']>>['items'][number];
 
@@ -157,6 +160,20 @@ export class MaterialEnquiriesService {
     return {
       sentTo: outcome.sent.map((row) => named(row.sellerId)),
       alreadySent: outcome.alreadySent.map(named),
+    };
+  }
+
+  /** What this buyer has sent. The shop's own status is its private note, so it is not here. */
+  async listMine(userId: string, query: Record<string, unknown>): Promise<MyMaterialEnquiryPage> {
+    const page = positiveInt(query.page, 1, 100_000);
+    const limit = positiveInt(query.limit, SELLER_PAGE_SIZE, MAX_BUYER_PAGE_SIZE);
+    const { items, total } = await this.repository.listBuyerEnquiries(userId, page, limit);
+
+    return {
+      items: items.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+      total,
+      page,
+      limit,
     };
   }
 

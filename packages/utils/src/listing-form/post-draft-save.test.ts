@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changedFields, savePatch, stepPatch, withoutRefusedText } from './post-draft.ts';
+import { changedFields, savePatch, stepPatch, toDraftPatch, withoutRefusedText } from './post-draft.ts';
 import { CATEGORIES, EMPTY_DRAFT, FORM_TEXT_FIELDS, stepErrors, type OwnerListingDraft } from './post-property.ts';
 import { LISTING_TEXT_FIELDS } from '@buybuild/contracts/contact-details';
 
@@ -101,4 +101,15 @@ test('an emptied RERA number is sent as null, and PG rooms are never cleared', (
 
 test('eighteen property types are on offer across the four categories', () => {
   assert.equal(CATEGORIES.flatMap((category) => category.types).length, 18);
+});
+
+const LOCATION_ANSWERS = ['subLocality', 'landmark', 'towerName', 'projectName', 'directions', 'unitNoPrivate', 'exactAddressPrivate'] as const;
+
+test('a location answer left or rubbed empty is sent as empty, so a draft does not keep the old one', () => {
+  for (const blank of ['', '  ']) {
+    const patch = toDraftPatch({ ...DRAFT, ...Object.fromEntries(LOCATION_ANSWERS.map((key) => [key, blank])) });
+    for (const key of LOCATION_ANSWERS) assert.equal(patch[key], '', key);
+  }
+  const typed = toDraftPatch({ ...DRAFT, directions: ' Second left ' });
+  assert.equal(typed.directions, 'Second left');
 });

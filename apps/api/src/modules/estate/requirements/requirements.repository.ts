@@ -1,8 +1,9 @@
-import { and, count, desc, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { userBlocks } from '../../blocks/blocks.schema.js';
 import { lockActiveAccount } from '../../identity/account-lock.js';
+import { users } from '../../identity/identity.schema.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { buyerRequirements, listings, requirementResponses } from '../estate.schema.js';
 
@@ -17,6 +18,31 @@ export type RespondOutcome =
   | { outcome: 'gone' }
   | { outcome: 'already_responded' }
   | { outcome: 'over_limit' };
+
+export type ReplyOutcome = 'sent' | 'gone' | 'already_answered' | 'unreachable';
+
+/** The most answers one read sends a responder. */
+const ANSWERS_LIMIT = 50;
+
+/** A block between two accounts, made by either of them from anywhere. */
+const blockedEitherWay = (first: string, second: string) => sql`exists (
+  select 1 from ${userBlocks} b
+  where (b.blocker_user_id = ${first} and b.blocked_user_id = ${second})
+     or (b.blocker_user_id = ${second} and b.blocked_user_id = ${first})
+)`;
+
+/**
+ * A block that takes a buyer's answer off the responder's list: any block the
+ * buyer made, and any of the responder's but one kind. A `board` block is made
+ * on an anonymous post: hiding the answer to another requirement would tell the
+ * responder who wrote that post, so it hides only the answer to its own.
+ */
+const answerBlocked = (responderUserId: string) => sql`exists (
+  select 1 from ${userBlocks} b
+  where (b.blocker_user_id = estate.buyer_requirements.user_id and b.blocked_user_id = ${responderUserId})
+     or (b.blocker_user_id = ${responderUserId} and b.blocked_user_id = estate.buyer_requirements.user_id
+         and (b.place <> 'board' or b.post_id = estate.buyer_requirements.id))
+)`;
 
 /** One lister's responses and number claims take turns, so two at once cannot both slip under the cap. */
 const lockResponder = (tx: Executor, userId: string) =>
@@ -246,6 +272,35 @@ export class RequirementsRepository {
     return row ?? null;
   }
 
+  /**
+   * The buyer's answer to this responder's own response, to report or block
+   * them by. Whatever the requirement's status, and whatever is blocked: the
+   * words were sent.
+   */
+  async findAnswer(responseId: string, responderUserId: string) {
+    if (!UUID.test(responseId)) return null;
+    const [row] = await this.database
+      .select({
+        id: requirementResponses.id,
+        buyerUserId: buyerRequirements.userId,
+        buyerName: users.fullName,
+        message: requirementResponses.replyMessage,
+      })
+      .from(requirementResponses)
+      .innerJoin(buyerRequirements, eq(buyerRequirements.id, requirementResponses.requirementId))
+      .innerJoin(users, eq(users.id, buyerRequirements.userId))
+      .where(
+        and(
+          eq(requirementResponses.id, responseId),
+          eq(requirementResponses.responderUserId, responderUserId),
+          isNotNull(requirementResponses.repliedAt),
+          isNull(requirementResponses.removedAt),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
   async listMine(userId: string) {
     return this.database
       .select({
@@ -428,6 +483,8 @@ export class RequirementsRepository {
         listingCode: listings.listingCode,
         message: requirementResponses.message,
         createdAt: requirementResponses.createdAt,
+        repliedAt: requirementResponses.repliedAt,
+        replyMessage: requirementResponses.replyMessage,
       })
       .from(requirementResponses)
       .leftJoin(listings, eq(listings.id, requirementResponses.listingId))
@@ -438,5 +495,106 @@ export class RequirementsRepository {
         ),
       )
       .orderBy(desc(requirementResponses.createdAt));
+  }
+
+  /**
+   * Saves the buyer's one answer to a response on their own requirement, and
+   * tells the responder in the same transaction. Accounts are locked in the
+   * order `respond` uses.
+   *
+   * 'gone' covers everything the buyer cannot see. 'unreachable' is a block
+   * between the two, made anywhere, or a disabled responder: they are not sent
+   * a number they asked not to hear from, or could not read.
+   *
+   * The number is not counted against SHARED_NUMBERS_PER_DAY: that cap stops
+   * listers collecting numbers, and here the buyer chose the person.
+   */
+  async reply(
+    input: { requirementId: string; responseId: string; buyerUserId: string; message: string | null },
+    alsoInTransaction?: (tx: Executor, to: { responderUserId: string; city: string }) => Promise<unknown>,
+  ): Promise<ReplyOutcome> {
+    const onTheirs = and(
+      eq(requirementResponses.id, input.responseId),
+      eq(requirementResponses.requirementId, input.requirementId),
+      eq(buyerRequirements.userId, input.buyerUserId),
+      ne(buyerRequirements.status, 'removed'),
+    );
+    return this.database.transaction(async (tx) => {
+      const [found] = await tx
+        .select({ responderUserId: requirementResponses.responderUserId })
+        .from(requirementResponses)
+        .innerJoin(buyerRequirements, eq(buyerRequirements.id, requirementResponses.requirementId))
+        .where(onTheirs);
+      if (!found) return 'gone';
+      const { responderUserId } = found;
+      if (!(await lockActiveAccount(tx, input.buyerUserId))) return 'gone';
+      const responderIsActive = await lockActiveAccount(tx, responderUserId);
+      // The requirement first, the order its deletion cascades in; a take-down waits, or is found here.
+      const [requirement] = await tx
+        .select({ city: buyerRequirements.city })
+        .from(buyerRequirements)
+        .where(and(eq(buyerRequirements.id, input.requirementId), ne(buyerRequirements.status, 'removed')))
+        .for('share');
+      if (!requirement) return 'gone';
+      // Two answers at once: the second waits here and reads the first's.
+      const [response] = await tx
+        .select({ repliedAt: requirementResponses.repliedAt })
+        .from(requirementResponses)
+        .where(
+          and(
+            eq(requirementResponses.id, input.responseId),
+            responseShown(sql.raw('"estate"."requirement_responses"')),
+          ),
+        )
+        .for('update');
+      if (!response) return 'gone';
+      if (response.repliedAt) return 'already_answered';
+      const { rows } = await tx.execute<{ blocked: boolean }>(
+        sql`select ${blockedEitherWay(input.buyerUserId, responderUserId)} as blocked`,
+      );
+      if (!responderIsActive || rows[0]?.blocked) return 'unreachable';
+      await tx
+        .update(requirementResponses)
+        .set({ repliedAt: new Date(), replyMessage: input.message })
+        .where(eq(requirementResponses.id, input.responseId));
+      await alsoInTransaction?.(tx, { responderUserId, city: requirement.city });
+      return 'sent';
+    });
+  }
+
+  /**
+   * The buyers who answered this responder, newest first, with each buyer's
+   * name and number: the one read that carries them. Left out once staff take
+   * the requirement or the response down, the buyer's account is disabled, or
+   * a block between the two says so (`answerBlocked`).
+   */
+  async listAnswers(responderUserId: string) {
+    return this.database
+      .select({
+        responseId: requirementResponses.id,
+        requirementId: buyerRequirements.id,
+        city: buyerRequirements.city,
+        intent: buyerRequirements.intent,
+        propertyTypes: buyerRequirements.propertyTypes,
+        buyerName: users.fullName,
+        buyerPhone: users.phone,
+        message: requirementResponses.replyMessage,
+        repliedAt: requirementResponses.repliedAt,
+      })
+      .from(requirementResponses)
+      .innerJoin(buyerRequirements, eq(buyerRequirements.id, requirementResponses.requirementId))
+      .innerJoin(users, eq(users.id, buyerRequirements.userId))
+      .where(
+        and(
+          eq(requirementResponses.responderUserId, responderUserId),
+          isNotNull(requirementResponses.repliedAt),
+          isNull(requirementResponses.removedAt),
+          ne(buyerRequirements.status, 'removed'),
+          isNull(users.disabledAt),
+          sql`not ${answerBlocked(responderUserId)}`,
+        ),
+      )
+      .orderBy(desc(requirementResponses.repliedAt))
+      .limit(ANSWERS_LIMIT);
   }
 }

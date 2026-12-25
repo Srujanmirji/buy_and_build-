@@ -28,6 +28,8 @@ export interface ScreenHeaderProps {
   tone?: SectionTone;
   /** A picture at the right of the title, standing behind the words and cut off by the tint's foot. */
   art?: ReactNode;
+  /** The words' part of the row beside `art`, when the title needs more than 54%. */
+  artWords?: `${number}%`;
   /** More tint under the words, for an `OverlapCard` with the same `lift` to sit on. */
   overlap?: number;
   /** Space above a title with no button row over it. A tab's tinted first screen is drawn with 12. */
@@ -115,6 +117,7 @@ function TitleBlock({
   subtitle,
   titleSize = 'title',
   art,
+  artWords,
   right,
   below,
   isTinted,
@@ -129,7 +132,7 @@ function TitleBlock({
     <View style={[styles.heading, isStacked && styles.stacked, below ? styles.afterBelow : hasRow && styles.afterRow]}>
       {/* First, so the words are drawn over it. */}
       {art ? <View style={styles.art}>{art}</View> : null}
-      <View style={[!isStacked && styles.words, art ? styles.besideArt : null]}>
+      <View style={[!isStacked && styles.words, art ? [styles.besideArt, artWords !== undefined && { width: artWords }] : null]}>
         {title ? (
           <Text
             style={[
@@ -165,7 +168,8 @@ const styles = StyleSheet.create({
   rightIcon: { marginRight: -12 },
   below: { marginTop: 14 },
   under: { marginTop: 18, gap: 10 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Over what is under the title: a calculator's picture reaches up behind the words.
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 1 },
   stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   words: { flex: 1 },
   // 200 of the 372 between the margins; `flex` would give the words the whole row.

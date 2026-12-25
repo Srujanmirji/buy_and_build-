@@ -36,6 +36,8 @@ export interface PhotoCardProps {
   cornerInset?: number;
   /** The one large card at the top of a list, as Saved draws it: a bigger price on a roomier plate. `large` only. */
   isLead?: boolean;
+  /** Given when the card is a tick box: announced as one, ticked or not. */
+  isChecked?: boolean;
 }
 
 /** Heights and widths as drawn on the 412 wide frame. */
@@ -53,7 +55,7 @@ const PRICE = { large: textStyles.title, carousel: textStyles.titleSmall, projec
 const TITLE = { large: textStyles.labelSmall, carousel: textStyles.labelSmall, project: textStyles.rowTitle, small: textStyles.noteStrong };
 
 /** A home or project: its photo, with price and name on a white plate over the foot. */
-export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, onPress, accessibilityLabel, corner, status, height = CARD_HEIGHT[size], emptyIcon, cornerInset = 8, isLead = false }: PhotoCardProps) {
+export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, onPress, accessibilityLabel, corner, status, height = CARD_HEIGHT[size], emptyIcon, cornerInset = 8, isLead = false, isChecked }: PhotoCardProps) {
   const c = useColors();
   const window = useWindowDimensions();
   const isLarge = size === 'large';
@@ -80,7 +82,8 @@ export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, o
     <View style={[styles.card, isSmall && styles.half, { width }]}>
       <Pressable
         onPress={onPress}
-        accessibilityRole="button"
+        accessibilityRole={isChecked === undefined ? 'button' : 'checkbox'}
+        accessibilityState={isChecked === undefined ? undefined : { checked: isChecked }}
         accessibilityLabel={accessibilityLabel ?? spoken}
         // The plate is in the flow, so large text makes the card taller instead of covering it.
         style={({ pressed }) => [styles.press, isSmall && styles.smallPress, isLead && styles.leadPress, clear, { minHeight: height * scale }, pressed && styles.pressed]}

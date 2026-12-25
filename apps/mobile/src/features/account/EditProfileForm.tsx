@@ -9,6 +9,7 @@ import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { useFieldInView } from '@/features/ui/useFieldInView';
+import { useSession } from '@/lib/sessionContext';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
@@ -28,11 +29,14 @@ export interface EditProfileFormProps {
   profile: UserProfile;
   onDone: () => void;
   onSignIn: () => void;
+  onChangeNumber: () => void;
 }
 
 /** Edit profile, a full page. It stays mounted if the session ends, so nothing typed is lost. */
-export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormProps) {
+export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: EditProfileFormProps) {
   const c = useColors();
+  // The form keeps the profile it started with; a changed number is on the session.
+  const { user } = useSession();
   const editor = useProfileEditor(profile);
   useUnsavedChangesGuard(editor);
   const { isScrolled, scrolling } = useScrolled();
@@ -68,11 +72,12 @@ export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormPr
           title="Your details"
           overlap={LIFT}
         >
-          {/* The account is the phone number: changing it is a new sign-in, not a text field. */}
+          {/* The account is the phone number: changing it takes a code, not a text field. */}
           <View accessible>
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>Phone</Text>
-            <Text style={[textStyles.title, { color: c.ink }]}>{formatPhone(profile.phone)}</Text>
+            <Text style={[textStyles.title, { color: c.ink }]}>{formatPhone(user?.phone ?? profile.phone)}</Text>
           </View>
+          {user ? <TextLink label="Change number" onPress={onChangeNumber} /> : null}
         </ScreenHeader>
 
         <View style={styles.sides}>

@@ -19,9 +19,9 @@ import { pageEdge, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { DoneHouse } from './DoneHouse';
-import { tradePlural } from './providerDisplay';
 import { tradeCut } from './tradePhotos';
 import type { SendInterest, SentInterest } from './useSendInterest';
+import { WorkNeededSheet } from './WorkNeededSheet';
 
 interface InterestSentProps extends SentInterest {
   onClose: () => void;
@@ -34,7 +34,7 @@ interface InterestSentProps extends SentInterest {
  * business was told. It stands in for the screen it was sent from, so no link
  * can open it without anything having been sent.
  */
-export function InterestSent({ provider, area, onClose, isInTab = false }: InterestSentProps) {
+export function InterestSent({ provider, area, work, onClose, isInTab = false }: InterestSentProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const bottomInset = useBottomInset();
@@ -96,7 +96,7 @@ export function InterestSent({ provider, area, onClose, isInTab = false }: Inter
             // The design says "City"; what is sent is the district of the buyer's pincode.
             ...(area === null ? [] : [{ label: 'District', value: area }]),
             { label: 'Sent', value: 'Today' },
-            { label: 'Work needed', value: tradePlural(provider.category) },
+            { label: 'Work needed', value: work },
           ]}
         />
       </ScrollView>
@@ -106,20 +106,22 @@ export function InterestSent({ provider, area, onClose, isInTab = false }: Inter
 }
 
 /**
- * A tab screen with "Interest sent" over it. The screen stays mounted, so
- * closing returns to the business that was tapped, not to the top of the list.
+ * A tab screen with "Interest sent" over it, and the question asked before
+ * sending. The screen stays mounted, so closing returns to the business that
+ * was tapped, not to the top of the list.
  */
 export function WithSent({
   interest,
   children,
 }: {
-  interest: Pick<SendInterest, 'sent' | 'close'>;
+  interest: SendInterest;
   children: ReactNode;
 }) {
   const { sent, close } = interest;
   return (
     <View style={styles.screen}>
       <View
+        collapsable={false}
         style={styles.screen}
         accessibilityElementsHidden={sent !== null}
         importantForAccessibility={sent ? 'no-hide-descendants' : 'auto'}
@@ -131,6 +133,7 @@ export function WithSent({
           <InterestSent {...sent} onClose={close} isInTab />
         </View>
       ) : null}
+      <WorkNeededSheet interest={interest} />
     </View>
   );
 }

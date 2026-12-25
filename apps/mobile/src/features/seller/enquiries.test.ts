@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { SellerEnquiry } from '@buybuild/contracts/types';
+import {
+  asEnquiryStatus,
+  emptyFilterWords,
+  enquiryActions,
+  enquiryPages,
+  enquiryWhen,
+  nextEnquiryPage,
+  quantityWords,
+  waitingWords,
+} from './enquiries.ts';
+
+const NOW = new Date(2026, 11, 25, 15, 0);
+const at = (day: number, hour = 10, minute = 20) =>
+  new Date(2026, 11, day, hour, minute).toISOString();
+
+test('the address holds only a state the server knows', () => {
+  assert.equal(asEnquiryStatus('called'), 'called');
+  assert.equal(asEnquiryStatus('answered'), null);
+  assert.equal(asEnquiryStatus(undefined), null);
+});
+
+test('today says the time, yesterday says so, older says the date', () => {
+  assert.equal(enquiryWhen(at(25), NOW), 'Today, 10:20 am');
+  assert.equal(enquiryWhen(at(24), NOW), 'Yesterday');
+  assert.equal(enquiryWhen(at(22), NOW), '22 December');
+  assert.equal(enquiryWhen('not a date', NOW), '');
+});
+
+test('a quantity reads with its unit, and none is said when none was given', () => {
+  assert.equal(quantityWords(50, 'bag'), '50 bags');
+  assert.equal(quantityWords(1, 'bag'), '1 bag');
+  assert.equal(quantityWords(500, 'kg'), '500 kg');
+  assert.equal(quantityWords(100000, 'brick'), '1,00,000 bricks');
+  assert.equal(quantityWords(5, null), '5');
+  assert.equal(quantityWords(null, 'bag'), null);
+});
+
+test('each state offers the next one, and a closed enquiry can be reopened', () => {
+  const to = (status: SellerEnquiry['status'], isFeature = false) =>
+    enquiryActions(status, isFeature).map((action) => `${action.label}>${action.status}`);
+  assert.deepEqual(to('new'), ['Mark called>called', 'Close>closed']);
+  assert.deepEqual(to('new', true), ['Mark called>called', 'Close enquiry>closed']);
+  assert.deepEqual(to('called'), ['Close>closed']);
+  assert.deepEqual(to('closed'), ['Reopen>new']);
+});
+
+const enquiry = (id: string) => ({ id }) as SellerEnquiry;
+const page = (number: number, total: number, ids: string[]) => ({
+  items: ids.map(enquiry),
+  total,
+  page: number,
+  limit: 2,
+  newCount: number,
+});
+
+test('a repeat on the next page is listed once, and the count is the latest', () => {
+  const merged = enquiryPages([page(1, 4, ['a', 'b']), page(2, 4, ['b', 'c'])]);
+  assert.deepEqual(
+    merged.items.map((each) => each.id),
+    ['a', 'b', 'c'],
+  );
+  assert.equal(merged.newCount, 2);
+});
+
+test('there is a next page until the total is reached', () => {
+  assert.equal(nextEnquiryPage(page(1, 3, ['a', 'b'])), 2);
+  assert.equal(nextEnquiryPage(page(2, 3, ['c'])), undefined);
+  assert.equal(nextEnquiryPage(page(2, 9, [])), undefined);
+});
+
+test('how many are waiting is said only as the server counted it', () => {
+  assert.equal(waitingWords(2), '2 waiting for a call with your price.');
+  assert.equal(waitingWords(0), 'Nobody is waiting for a call.');
+  assert.equal(waitingWords(undefined), 'Call buyers back with your price.');
+});
+
+test('an empty New filter does not say the seller marks enquiries new', () => {
+  assert.deepEqual(emptyFilterWords('new'), {
+    title: 'No new enquiries',
+    message: 'New ones appear here when a buyer asks.',
+  });
+  assert.deepEqual(emptyFilterWords('called'), {
+    title: 'Nothing marked called',
+    message: 'Enquiries move here as you mark them.',
+  });
+  assert.equal(emptyFilterWords('closed').title, 'Nothing marked closed');
+});

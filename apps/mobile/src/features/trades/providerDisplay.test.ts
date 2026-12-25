@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { directoryHeading, interestService, providerFacts, providerPlace, tradeAndPlace, tradeLabel, tradeNoun, tradePlural } from './providerDisplay.ts';
+import { directoryHeading, interestService, noneListed, providerFacts, providerPlace, tradeAndPlace, tradeLabel, tradeNoun, tradePlural } from './providerDisplay.ts';
 
 const provider = (over: Partial<PublicProvider> = {}): PublicProvider => ({
   id: 'p1',
@@ -49,8 +49,23 @@ test('every trade the API can send has a label', () => {
 });
 
 test('a trade this version does not know reads as words, not as a code', () => {
-  assert.equal(tradeLabel('solar'), 'Solar');
+  assert.equal(tradeLabel('earthing_testing'), 'Earthing testing');
   assert.equal(tradeLabel('pest_control'), 'Pest control');
+});
+
+test('a trade outside the twelve reads as the catalogue says it, never as its code', () => {
+  assert.equal(tradeLabel('solar'), 'Solar technician');
+  assert.equal(tradeLabel('beuty_makeover'), 'Beauty makeover');
+  assert.equal(tradePlural('pest_control_b2b'), 'Pest control for businesses');
+  assert.equal(tradePlural('pest-control'), 'Pest control');
+  assert.equal(tradeAndPlace(provider({ category: 'lock' })), 'Locksmith, Gokul Road');
+});
+
+test('a trade with no plural of its own is counted in businesses and named beside them', () => {
+  assert.equal(directoryHeading({ total: 4, trade: 'solar', city: 'Hubballi', q: '' }), '4 businesses in Hubballi');
+  assert.equal(noneListed({ trade: 'lock', district: ' in Dharwad district' }), 'Locksmith: no businesses listed in Dharwad district yet');
+  assert.equal(noneListed({ trade: 'plumbers', district: '' }), 'No plumbers listed yet');
+  assert.equal(noneListed({ trade: null, district: ' in Hubballi', q: 'tiles' }), 'No businesses for “tiles” listed in Hubballi yet');
 });
 
 test('a trade page 2 draws reads as the person who does it, never as its code', () => {
@@ -60,7 +75,8 @@ test('a trade page 2 draws reads as the person who does it, never as its code', 
   assert.equal(tradePlural('hvac'), 'AC repair');
   assert.equal(tradeNoun('hvac', 4), 'AC technicians');
   assert.equal(tradeNoun('flooring', 1), 'tile layer');
-  assert.equal(tradeNoun('solar', 2), 'solar');
+  assert.equal(tradeNoun('solar', 2), 'businesses');
+  assert.equal(tradeNoun('solar', 1), 'business');
   assert.equal(tradeNoun(null, 2), 'businesses');
 });
 

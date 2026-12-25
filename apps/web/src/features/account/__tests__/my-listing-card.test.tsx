@@ -64,7 +64,7 @@ describe('an owner’s listing card', () => {
       'href',
       '/properties/PROP-1',
     );
-    expect(screen.getByRole('link', { name: '3 people asked for your number' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '3 people contacted you' })).toHaveAttribute(
       'href',
       '/account/leads?listing=PROP-1',
     );

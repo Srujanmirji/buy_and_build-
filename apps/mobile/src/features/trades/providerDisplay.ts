@@ -1,12 +1,18 @@
 import type { PublicProvider } from '@buybuild/contracts/types';
+import { findGroup, kindLabel } from './catalogue.ts';
 import { findTrade } from './tradeList.ts';
 
 type Trade = PublicProvider['category'];
 
-/** A trade the app does not name reads as words: 'pest_control' is "Pest control". */
+/**
+ * The twelve by their own names, the rest as the catalogue says them; a group's
+ * address reads as the group. Only a slug neither knows reads as its words.
+ */
 export function tradeLabel(id: Trade): string {
   const words = id.replace(/[_-]+/g, ' ').trim();
-  return findTrade(id)?.one ?? words.charAt(0).toUpperCase() + words.slice(1);
+  return (
+    findTrade(id)?.one ?? kindLabel(id) ?? findGroup(id)?.name ?? words.charAt(0).toUpperCase() + words.slice(1)
+  );
 }
 
 /** "Contractors": the filter, a tile, and the service named in an interest, as the website words it. */
@@ -26,11 +32,26 @@ export function interestService(id: Trade): string {
 
 /** The trade inside a sentence: "4 contractors", "1 AC technician", "No businesses". */
 export function tradeNoun(trade: Trade | null, count: number): string {
-  if (trade === null) return count === 1 ? 'business' : 'businesses';
+  // Only the twelve have a plural to say: "4 locksmith" and "2 pest control" are not sentences.
+  if (trade === null || !findTrade(trade)) return count === 1 ? 'business' : 'businesses';
   const label = tradeLabel(trade);
   const noun = /^[A-Z]{2}/.test(label) ? label : label.toLowerCase();
-  // Every named trade takes an s; a slug we have no word for is left as it is.
-  return count === 1 || !findTrade(trade) ? noun : `${noun}s`;
+  return count === 1 ? noun : `${noun}s`;
+}
+
+/** "No plumbers listed in Hubballi yet", or "Locksmith: no businesses listed in Hubballi yet". */
+export function noneListed({
+  trade,
+  district,
+  q = '',
+}: {
+  trade: Trade | null;
+  /** " in Dharwad district", or "" for everywhere. */
+  district: string;
+  q?: string;
+}): string {
+  const words = `${tradeNoun(trade, 0)}${q === '' ? '' : ` for “${q}”`} listed${district} yet`;
+  return trade === null || findTrade(trade) ? `No ${words}` : `${tradeLabel(trade)}: no ${words}`;
 }
 
 /** What the directory is showing: "4 contractors in Hubballi", "12 businesses for “tiles”". */

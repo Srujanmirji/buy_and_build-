@@ -39,17 +39,22 @@ const MOVED: Record<string, string> = {
   '/account': accountPath(['(properties)']),
   '/sell/listed': '/sell/listings',
   '/account/leads': '/sell/leads',
+  '/account/business': '/sell/business',
+  '/seller/enquiries': '/sell/enquiries',
   '/account/searches': '/saved?show=searches',
   '/properties/requirements/mine': '/requirements',
+  '/properties/requirements': '/requirements/answers',
+  '/properties/projects': '/projects',
+  '/support': '/support',
 };
 
 /** Screens the app has, by the website path that names them. */
 // A listing page is a listing code (PROP-2026-000001), so website pages such as /properties/post open the website, not a "no longer listed" screen.
-const APP_SCREENS = [/^\/properties\/PROP-\d{4}-\d+$/, /^\/order\/[A-Za-z0-9-]+$/, /^\/sell$/];
+const APP_SCREENS = [/^\/properties\/PROP-\d{4}-\d+$/, /^\/properties\/projects\/PRJ-\d{4}-\d+$/, /^\/order\/[A-Za-z0-9-]+$/, /^\/sell$/];
 
 /**
  * Notifications are written once for both clients, with the website's paths.
- * Most map to a screen here; the rest (support, seller and agent tools) open
+ * Most map to a screen here; the rest (seller and agent tools) open
  * the website rather than go nowhere. Anything that is not an in-app path is
  * ignored: the server drops those, and the app does not trust that it did.
  */

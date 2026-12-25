@@ -45,5 +45,10 @@ export function createSupportRouter(service: SupportService, identity: Identity)
     response.status(201).json(await service.open(request.body, userId, newReference()));
   });
 
+  router.get('/tickets', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await service.listMine(user.id));
+  });
+
   return router;
 }

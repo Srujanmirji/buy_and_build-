@@ -46,6 +46,25 @@ export class SupportRepository {
     return row?.value ?? 0;
   }
 
+  /** One customer's own tickets, newest first; nothing that names staff or the row. */
+  async listForUser(userId: string, limit = 50) {
+    return this.database
+      .select({
+        ticketCode: tickets.ticketCode,
+        category: tickets.category,
+        message: tickets.message,
+        status: tickets.status,
+        responseNote: tickets.responseNote,
+        answerShared: tickets.answerShared,
+        respondedAt: tickets.respondedAt,
+        createdAt: tickets.createdAt,
+      })
+      .from(tickets)
+      .where(eq(tickets.userId, userId))
+      .orderBy(desc(tickets.createdAt))
+      .limit(limit);
+  }
+
   /**
    * What the desk shows: everyone still waiting, then what was handled lately.
    * The page filters this one list, so an open ticket must never lose its place
@@ -110,6 +129,7 @@ export class SupportRepository {
         .set({
           status: input.status,
           responseNote: input.responseNote,
+          answerShared: input.status === 'answered',
           respondedBy: input.respondedBy,
           respondedAt: new Date(),
         })
