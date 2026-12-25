@@ -29,23 +29,26 @@ export function ListingsMessage({ top, icon, title, line, message, action, isAle
         title={title}
         message={line ? undefined : message}
         isAlert={isAlert}
-        // The panel has no slot for a bold line, so both go where a picture would.
+        // The panel has no slot for a bold line, and its floor, where its buttons go, is behind
+        // the tab bar under the search header: so all of it goes where a picture would.
         art={
-          line ? (
-            <View style={styles.words}>
-              <Text style={[textStyles.rowTitle, styles.centre, { color: c.ink }]}>{line}</Text>
-              <Text style={[textStyles.body, styles.centre, styles.message, { color: c.ink }]}>{message}</Text>
-            </View>
-          ) : undefined
+          <View style={styles.art}>
+            {line ? (
+              <View style={styles.words}>
+                <Text style={[textStyles.rowTitle, styles.centre, { color: c.ink }]}>{line}</Text>
+                <Text style={[textStyles.body, styles.centre, styles.message, { color: c.ink }]}>{message}</Text>
+              </View>
+            ) : null}
+            {action ? <Button label={action.label} onPress={action.onPress} /> : null}
+          </View>
         }
-      >
-        {action ? <Button label={action.label} onPress={action.onPress} /> : null}
-      </HousePanel>
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  art: { alignSelf: 'stretch', gap: 16 },
   // 8 under the title, not the picture's 16.
   words: { alignItems: 'center', gap: 6, marginTop: -8 },
   centre: { textAlign: 'center' },

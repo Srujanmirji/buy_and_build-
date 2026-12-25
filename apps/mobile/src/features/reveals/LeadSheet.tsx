@@ -43,7 +43,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const save = useSetLeadStatus();
   const report = useReportForm({ kind: 'lead', code: lead.id });
   // While typing, only the main button stays under the field: the links would leave it no room.
-  const isTyping = useKeyboardCover() > 0;
+  const isTyping = useKeyboardCover(false) > 0;
   const [isReporting, setReporting] = useState(false);
   const [isBlocking, setBlocking] = useState(false);
   const [status, setStatus] = useState<LeadStatus>(lead.status);

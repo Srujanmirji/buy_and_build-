@@ -39,10 +39,17 @@ export function WizardScroll({
   const fieldInView = useFieldInView(useKeyboardCover() > 0);
   const scroll = fieldInView.ref;
   const pageTop = usePageTop();
-  useEffect(() => scroll.current?.scrollTo({ y: pageTop, animated: false }), [isWho, pageTop, scroll]);
+  // Not as it opens: it is at its top already, and iPhone has yet to make room for the status bar.
+  const shownWho = useRef(isWho);
+  useEffect(() => {
+    if (shownWho.current === isWho) return;
+    shownWho.current = isWho;
+    scroll.current?.scrollTo({ y: pageTop, animated: false });
+  }, [isWho, pageTop, scroll]);
 
   const [problems] = useState(() => new Set<Problem>());
   const offset = useRef(0);
+  const contentHeight = useRef(0);
   const isStill = useReduceMotion();
   useEffect(() => {
     if (refusals === 0) return undefined;
@@ -57,8 +64,10 @@ export function WizardScroll({
           // The message sits under its field, so it is placed low enough to show both.
           const place = height * PROBLEM_PLACE;
           if (tops.length > 0 && (first < place / 2 || first > height * 0.8)) {
+            // Kept to the page by hand: `scrollToOverflowEnabled` lets iPhone go past its end.
+            const end = contentHeight.current - height;
             scroll.current?.scrollTo({
-              y: Math.max(pageTop, offset.current + first - place),
+              y: Math.max(pageTop, Math.min(end, offset.current + first - place)),
               animated: !isStill,
             });
           }
@@ -76,7 +85,11 @@ export function WizardScroll({
           offset.current = event.nativeEvent.contentOffset.y;
           onScroll(event);
         }}
+        onContentSizeChange={(_width, height) => {
+          contentHeight.current = height;
+        }}
         contentInsetAdjustmentBehavior="automatic"
+        scrollToOverflowEnabled
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
       >

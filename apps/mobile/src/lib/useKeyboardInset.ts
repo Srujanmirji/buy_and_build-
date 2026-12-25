@@ -34,19 +34,22 @@ export function useKeyboardInset(below = 0): number {
 /**
  * What the keyboard covers of the bottom of the window, on both phones: for a
  * view that nothing else moves, such as a sheet. It moves with the iPhone's keyboard.
+ *
+ * `isAnimated` is false in a sheet: a layout animation started while the sheet
+ * still slides in loses the change, and leaves the sheet behind the keyboard.
  */
-export function useKeyboardCover(): number {
+export function useKeyboardCover(isAnimated = true): number {
   const android = useKeyboardInset();
   const [ios, setIos] = useState(0);
 
   useEffect(() => {
     if (process.env.EXPO_OS !== 'ios') return;
     const subscription = Keyboard.addListener('keyboardWillChangeFrame', (event) => {
-      Keyboard.scheduleLayoutAnimation(event);
+      if (isAnimated) Keyboard.scheduleLayoutAnimation(event);
       setIos(iosKeyboardOverlap(Dimensions.get('window').height, event.endCoordinates.screenY));
     });
     return () => subscription.remove();
-  }, []);
+  }, [isAnimated]);
 
   return process.env.EXPO_OS === 'ios' ? ios : android;
 }

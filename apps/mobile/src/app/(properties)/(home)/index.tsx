@@ -181,6 +181,7 @@ export default function Home() {
         contentContainerStyle={[styles.page, { paddingBottom: error ? 0 : PAGE_END + tabSpace }]}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
+        scrollToOverflowEnabled
         refreshControl={
           <RefreshControl
             {...refreshColors}

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -24,6 +24,9 @@ import { useColors } from '@/lib/useColors';
 const LIFT = 56;
 const PAGE_END = 32;
 
+/** The keyboard's return key goes on to the next field, and the keyboard stays up. */
+const GOES_ON = { returnKeyType: 'next', submitBehavior: 'submit' } as const;
+
 /**
  * Shown once, straight after the first sign-in, and skippable.
  *
@@ -46,6 +49,9 @@ export default function OnboardingScreen() {
   const [addressLine, setAddressLine] = useState('');
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
+  const emailField = useRef<TextInput>(null);
+  const cityField = useRef<TextInput>(null);
+  const pincodeField = useRef<TextInput>(null);
   const [error, setError] = useState('');
   const [isBusy, setIsBusy] = useState(false);
 
@@ -124,8 +130,11 @@ export default function OnboardingScreen() {
                 placeholder="Full name"
                 autoComplete="name"
                 editable={!isBusy}
+                {...GOES_ON}
+                onSubmitEditing={() => emailField.current?.focus()}
               />
               <TextField
+                ref={emailField}
                 label="Email (optional)"
                 value={email}
                 onChangeText={setEmail}
@@ -134,9 +143,21 @@ export default function OnboardingScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 editable={!isBusy}
+                {...GOES_ON}
+                onSubmitEditing={() => cityField.current?.focus()}
               />
-              <TextField label="City or district" value={city} onChangeText={setCity} placeholder="Hubballi" editable={!isBusy} />
               <TextField
+                ref={cityField}
+                label="City or district"
+                value={city}
+                onChangeText={setCity}
+                placeholder="Hubballi"
+                editable={!isBusy}
+                {...GOES_ON}
+                onSubmitEditing={() => pincodeField.current?.focus()}
+              />
+              <TextField
+                ref={pincodeField}
                 label="Pincode"
                 value={pincode}
                 onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
@@ -144,6 +165,8 @@ export default function OnboardingScreen() {
                 keyboardType="number-pad"
                 maxLength={6}
                 editable={!isBusy}
+                // iPhone's number keyboard has no return key: this puts a Done button above it.
+                returnKeyType="done"
               />
               <TextField
                 label="House, street and area (optional)"
@@ -153,6 +176,7 @@ export default function OnboardingScreen() {
                 autoComplete="street-address"
                 maxLength={200}
                 editable={!isBusy}
+                returnKeyType="done"
               />
             </View>
           </OverlapCard>

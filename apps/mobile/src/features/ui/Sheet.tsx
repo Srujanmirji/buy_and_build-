@@ -154,7 +154,7 @@ function SheetBody({
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const keyboard = useKeyboardCover();
+  const keyboard = useKeyboardCover(false);
   const isReduced = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(0));
   const { drag, dragHandlers } = useDragToClose(onClose);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
@@ -16,6 +16,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' |
   multilineHeight?: number;
   /** Outlines the field in danger. The caller shows the message under it. */
   hasError?: boolean;
+  ref?: Ref<TextInput>;
 }
 
 /**
