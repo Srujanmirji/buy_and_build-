@@ -78,6 +78,7 @@ const ACCOUNT_ROUTES = [
   'inbox',
   'my-leads',
   'my-listings',
+  'my-enquiries',
   'my-interests',
   'requirements',
 ];

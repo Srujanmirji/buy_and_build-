@@ -12,11 +12,12 @@ import { MyListingsCard } from '@/features/account/MyListingsCard';
 import { PushSwitch } from '@/features/account/PushSwitch';
 import { CardLine, RowCard } from '@/features/account/RowCard';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { accountPath, isTabShown } from '@/features/navigation/sections';
+import { accountPath, isTabShown, ownListPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { useUnreadCount } from '@/features/notifications/useNotifications';
 import { usePremiumAccess } from '@/features/premium/useMembership';
+import { useHasShop } from '@/features/seller/useSeller';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
@@ -112,6 +113,7 @@ export default function Account() {
                   {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
                     <Row label="Orders" detail="Building materials" href="/orders" />
                   ) : null}
+                  <ShopEnquiriesRow userId={user.id} />
                   <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
                 </RowCard>
               </View>
@@ -207,6 +209,12 @@ function Settings({ userId }: { userId: string }) {
 function PremiumRow({ userId }: { userId: string }) {
   const { isVisible } = usePremiumAccess(userId);
   return isVisible ? <Row label="Premium" detail="More owner numbers each month" href="/premium" /> : null;
+}
+
+/** Buyers' enquiries to this account's shop, only when it has one. */
+function ShopEnquiriesRow({ userId }: { userId: string }) {
+  const segments = useSegments();
+  return useHasShop(userId) ? <Row label="Enquiries to your shop" href={ownListPath(segments, '/sell/enquiries')} /> : null;
 }
 
 /** The inbox and how much of it is new, inside this section's Account so Back returns here. */

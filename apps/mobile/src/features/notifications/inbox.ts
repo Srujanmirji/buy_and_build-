@@ -39,6 +39,7 @@ const MOVED: Record<string, string> = {
   '/account': accountPath(['(properties)']),
   '/sell/listed': '/sell/listings',
   '/account/leads': '/sell/leads',
+  '/seller/enquiries': '/sell/enquiries',
   '/account/searches': '/saved?show=searches',
   '/properties/requirements/mine': '/requirements',
 };
