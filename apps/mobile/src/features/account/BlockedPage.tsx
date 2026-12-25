@@ -1,5 +1,13 @@
 import { router } from 'expo-router';
-import { Image, ScrollView, StyleSheet, Text, View, type ColorValue } from 'react-native';
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type ColorValue,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 import { Button } from '@/features/ui/Button';
@@ -122,8 +130,9 @@ function List({
   fill: ColorValue;
 }) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={[styles.list, { backgroundColor: fill }]}>
+    <View style={[styles.list, { flexBasis: 150 * fontScale, backgroundColor: fill }]}>
       <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
         {title}
       </Text>
@@ -148,7 +157,6 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   list: {
     flexGrow: 1,
-    flexBasis: 150,
     padding: 16,
     gap: 10,
     borderRadius: radius.card,

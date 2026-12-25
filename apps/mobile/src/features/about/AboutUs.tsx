@@ -1,6 +1,16 @@
 import { router, type Href } from 'expo-router';
-import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LEGAL_PAGES, openSitePage } from '@/features/account/legalLinks';
+import {
+  Alert,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { CardLine, RowCard } from '@/features/account/RowCard';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
@@ -183,6 +193,7 @@ export function AboutUs() {
                 <DisclosureRow
                   title={page.label}
                   role="link"
+                  accessibilityHint={OPENS_IN_BROWSER}
                   onPress={() => openSitePage(page.path)}
                 />
               </CardLine>
@@ -214,8 +225,14 @@ function PillarCard({
   height,
 }: Pillar & { height: number }) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={[styles.pillar, { backgroundColor: toneColors(tone).pale }]}>
+    <View
+      style={[
+        styles.pillar,
+        { flexBasis: 150 * fontScale, backgroundColor: toneColors(tone).pale },
+      ]}
+    >
       <Image
         source={picture ?? undefined}
         style={[styles.picture, { height }]}
@@ -249,7 +266,6 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   pillar: {
     flexGrow: 1,
-    flexBasis: 150,
     overflow: 'hidden',
     borderRadius: radius.card,
     borderCurve: 'continuous',
