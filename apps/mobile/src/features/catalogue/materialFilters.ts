@@ -120,8 +120,23 @@ export function filterCount({
 export const isBackwards = ({ minPrice, maxPrice }: Pick<ShelfChoices, 'minPrice' | 'maxPrice'>) =>
   minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice);
 
-/** "Ordinary Portland Cement (OPC)" is "OPC" on a bag, which holds one short word. */
-export const bagName = (name: string) => /\(([^()]{2,8})\)\s*$/.exec(name)?.[1] ?? name;
+/** "Ordinary Portland Cement (OPC)" is "OPC" on a bag, "White Cement" is "White": it holds one short word. */
+export const bagName = (name: string) =>
+  /\(([^()]{2,8})\)\s*$/.exec(name)?.[1] ?? name.replace(/ cement$/i, '');
+
+/** The server refuses a whole request over a brand key longer than its limit, though the database allows 60. */
+export const sendableBrands = <T extends { slug: string }>(brands: readonly T[]): T[] =>
+  brands.filter((brand) => SLUG.test(brand.slug));
+
+/** A ticked one the answer left out stays, at no products, so it can be unticked. */
+export function withTicked(
+  options: readonly { id: string; name: string; count: number }[],
+  chosen: readonly string[],
+  nameFor: (id: string) => string,
+) {
+  const left = chosen.filter((id) => !options.some((option) => option.id === id));
+  return [...options, ...left.map((id) => ({ id, name: nameFor(id), count: 0 }))];
+}
 
 export const productCount = (count: number) => `${count} ${count === 1 ? 'product' : 'products'}`;
 

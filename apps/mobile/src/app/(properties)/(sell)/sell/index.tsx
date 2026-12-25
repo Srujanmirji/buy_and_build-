@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { YourApplication } from '@/features/estate/ApplicationCard';
@@ -61,13 +62,18 @@ export default function Sell() {
   const counts = useReceivedRevealCounts(userId);
   const providers = useMyProviders(userId);
   const application = useMyAgentApplication(userId);
+  const queryClient = useQueryClient();
 
   const screen = <Stack.Screen options={{ title: 'Sell', headerShown: false }} />;
   if (isRestoring) return screen;
 
   const queries = [listings, leads, counts, providers, application];
   const isRefreshing = queries.some((query) => query.isRefetching);
-  const refresh = () => queries.forEach((query) => void query.refetch());
+  const refresh = () => {
+    queries.forEach((query) => void query.refetch());
+    // Whether there is a shop is asked by its own link.
+    void queryClient.invalidateQueries({ queryKey: ['seller-application'] });
+  };
 
   const liveCount = listings.data?.filter((listing) => listing.status === 'published').length;
   const asked = leads.data ? askedThisMonth(leads.data.items, new Date()) : null;

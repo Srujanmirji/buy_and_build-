@@ -23,6 +23,7 @@ import { PeakedPhotoTab } from '@/features/ui/PeakedPhotoTab';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { ASSET_BASE_URL } from '@/lib/config';
+import { useReduceMotion } from '@/lib/motion';
 import { colors, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { productPhotos } from './productPhotos';
 import { packOf, priceWords, productShareMessage } from './productWords';
@@ -32,7 +33,7 @@ const MAX_ZOOM = 3;
 const LIP = 40;
 const DIP = 14;
 /** The photo area as drawn on a 412 by 915 frame. */
-const MEDIA = { width: 412, height: 915, photo: 556 };
+const MEDIA = { width: 412, height: 915, photo: 594 };
 const THUMB = { width: 98 * scale, chosen: 156 * scale, height: 132 };
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/materials'));
@@ -78,6 +79,7 @@ export function ProductPhotoViewer() {
 function Viewer({ product, photos, start }: { product: Sku; photos: string[]; start: number }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const isReduced = useReduceMotion();
   const first = Math.min(Math.max(start, 0), photos.length - 1);
   const [current, setCurrent] = useState(first);
   const pages = useRef<FlatList<string>>(null);
@@ -96,7 +98,7 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
   const go = (next: number) => {
     const clamped = Math.min(Math.max(next, 0), photos.length - 1);
     setCurrent(clamped);
-    pages.current?.scrollToIndex({ index: clamped, animated: true });
+    pages.current?.scrollToIndex({ index: clamped, animated: !isReduced });
   };
   const share = () =>
     void Share.share({

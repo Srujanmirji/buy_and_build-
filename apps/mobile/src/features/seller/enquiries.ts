@@ -65,3 +65,11 @@ export function waitingWords(newCount: number | undefined): string {
     ? 'Nobody is waiting for a call.'
     : `${newCount} waiting for a call with your price.`;
 }
+
+/** What an empty status filter says. New ones come from buyers; the seller marks only the others. */
+export function emptyFilterWords(status: EnquiryStatus) {
+  if (status === 'new') {
+    return { title: 'No new enquiries', message: 'New ones appear here when a buyer asks.' };
+  }
+  return { title: `Nothing marked ${status}`, message: 'Enquiries move here as you mark them.' };
+}

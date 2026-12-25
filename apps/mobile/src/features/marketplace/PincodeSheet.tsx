@@ -57,6 +57,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
         isVisible
         title="Find your pincode"
         onClose={onClose}
+        onBack={() => setFinding(false)}
         footer={
           <Button
             label={found ? `Show sellers for ${found.pincode}` : 'Show sellers'}

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, View } from 
 import type { CatalogueFacet, CatalogueFacets } from '@buybuild/contracts/types';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
+import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -14,6 +15,7 @@ import { ToggleRow } from '@/features/ui/ToggleRow';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useReduceMotion } from '@/lib/motion';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { FilterOptions } from './FilterOptions';
@@ -21,8 +23,10 @@ import {
   NO_CHOICES,
   isBackwards,
   productCount,
+  sendableBrands,
   toggled,
   toggledType,
+  withTicked,
   type ShelfChoices,
 } from './materialFilters';
 import { TypeBags } from './TypeBags';
@@ -30,6 +34,7 @@ import { useFacets, useShelfCount } from './useCatalogue';
 
 /** Digits of a rupee bound, as the website allows. */
 const PRICE_DIGITS = 9;
+const BACKWARDS = 'The lowest price is above the highest.';
 
 export interface MaterialFilterPageProps {
   isVisible: boolean;
@@ -77,6 +82,19 @@ export function MaterialFilterPage({
   const count = useShelfCount(search, isVisible);
   const isKeyboardUp = useKeyboardCover(false) > 0;
   const inView = useFieldInView(isKeyboardUp);
+  useAnnounce(isVisible && pincode !== null && isBackwards(price) ? BACKWARDS : '');
+  // The last name seen for each brand and seller, for a ticked one an answer leaves out.
+  const [seen, setSeen] = useState<{ from?: CatalogueFacets; names: Record<string, string> }>({
+    names: {},
+  });
+  if (facets.data && facets.data !== seen.from) {
+    const { brands, sellers } = facets.data;
+    const named = [
+      ...brands.map((each) => [each.slug, each.name]),
+      ...sellers.map((each) => [each.id, each.name]),
+    ];
+    setSeen({ from: facets.data, names: { ...seen.names, ...Object.fromEntries(named) } });
+  }
 
   const set = (next: Partial<ShelfChoices>) => setDraft((current) => ({ ...current, ...next }));
   const keepPrice = () => {
@@ -117,9 +135,15 @@ export function MaterialFilterPage({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
-          {facets.error ? (
+          {!facets.error ? null : facets.data ? (
             <RefreshError message={facets.error.message} onRetry={() => void facets.refetch()} />
-          ) : null}
+          ) : (
+            <LoadProblem
+              error={facets.error}
+              title="Couldn’t load the filters"
+              onRetry={() => void facets.refetch()}
+            />
+          )}
           {facets.isPending ? (
             <LoadingSkeleton label="Loading filters" variant="row" count={3} />
           ) : null}
@@ -131,8 +155,8 @@ export function MaterialFilterPage({
             {pincode === null ? (
               <View style={styles.noPincode}>
                 <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-                  Prices depend on who delivers to you. Set your pincode to filter by price, seller
-                  and stock.
+                  Prices depend on which sellers serve your pincode. Set it to filter by price,
+                  seller and stock.
                 </Text>
                 <Button
                   label="Set pincode"
@@ -164,8 +188,9 @@ export function MaterialFilterPage({
                   <Text
                     style={[textStyles.note, styles.under, { color: c.danger }]}
                     accessibilityRole="alert"
+                    accessibilityLiveRegion="polite"
                   >
-                    The lowest price is above the highest.
+                    {BACKWARDS}
                   </Text>
                 ) : (
                   <Text style={[textStyles.note, styles.under, { color: c.muted }]}>
@@ -182,7 +207,11 @@ export function MaterialFilterPage({
                 question="Brand"
                 searchLabel="Search brands"
                 none="No brands here yet."
-                options={facets.data.brands.map((brand) => ({ ...brand, id: brand.slug }))}
+                options={withTicked(
+                  sendableBrands(facets.data.brands).map((brand) => ({ ...brand, id: brand.slug })),
+                  draft.brands,
+                  (slug) => seen.names[slug] ?? slug,
+                )}
                 chosen={draft.brands}
                 onToggle={(slug) => set({ brands: toggled(draft.brands, slug) })}
               />
@@ -194,7 +223,11 @@ export function MaterialFilterPage({
               <FilterOptions
                 question="Seller"
                 none="No sellers serve this pincode yet."
-                options={facets.data.sellers}
+                options={withTicked(
+                  facets.data.sellers,
+                  draft.sellers,
+                  (id) => seen.names[id] ?? 'Seller',
+                )}
                 chosen={draft.sellers}
                 onToggle={(id) => set({ sellers: toggled(draft.sellers, id) })}
               />
@@ -296,7 +329,7 @@ const styles = StyleSheet.create({
   title: { marginBottom: 12 },
   noPincode: { gap: 12 },
   // Side by side as drawn; one under the other where large text needs the width.
-  prices: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
+  prices: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   price: { flexGrow: 1, flexBasis: 140 },
   under: { marginTop: 12 },
   card: {

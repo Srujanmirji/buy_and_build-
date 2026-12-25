@@ -1,9 +1,10 @@
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { SellerEnquiry } from '@buybuild/contracts/types';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { Badge, type BadgeProps } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { radius, shadows, textStyles } from '@/lib/theme';
+import { radius, shadows, stackFromScale, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import {
   ENQUIRY_STATUSES,
@@ -75,8 +76,13 @@ function useActions(enquiry: SellerEnquiry, isFeature: boolean) {
 
 function Problem({ message }: { message: string | undefined }) {
   const c = useColors();
+  useAnnounce(message ?? '');
   return message ? (
-    <Text style={[textStyles.note, styles.problem, { color: c.danger }]} accessibilityRole="alert">
+    <Text
+      style={[textStyles.note, styles.problem, { color: c.danger }]}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
       {message}
     </Text>
   ) : null;
@@ -146,6 +152,8 @@ export function EnquiryRow({
   const c = useColors();
   const words = wordsFor(enquiry);
   const { buttons, error } = useActions(enquiry, false);
+  // With large text the buttons would squeeze the words to a sliver, so they go under them.
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
     <View
       style={[
@@ -156,8 +164,8 @@ export function EnquiryRow({
       ]}
     >
       <View style={[styles.inner, !isFirst && [styles.rule, { borderColor: c.line }]]}>
-        <View style={styles.row}>
-          <View style={styles.words}>
+        <View style={[styles.row, isStacked && styles.stacked]}>
+          <View style={!isStacked && styles.words}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>{words.name}</Text>
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.product}</Text>
             <Text style={[textStyles.bodySmall, { color: c.muted }]}>{words.line}</Text>
@@ -219,6 +227,7 @@ const styles = StyleSheet.create({
   inner: { paddingTop: 14, paddingBottom: 16 },
   rule: { borderTopWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
   words: { flex: 1 },
   status: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   actions: { minWidth: ACTIONS_WIDTH, gap: 8 },

@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   // Search's own bar button, in a box of its own width as drawn.
   boxed: {
     flex: 0,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     borderWidth: 1.5,
     borderRadius: radius.control,
     borderCurve: 'continuous',

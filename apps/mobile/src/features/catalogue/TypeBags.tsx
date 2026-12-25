@@ -30,7 +30,8 @@ export function TypeBags({ types, chosen, onToggle }: TypeBagsProps) {
           !isOn && (type.subcategories ?? []).some((each) => chosen.includes(each.slug));
         const ink = isOn ? c.onInk : c.ink;
         const fill = isOn ? c.ink : type.count > 0 ? c.materialsPale : c.page;
-        const edge = isPartly ? c.ink : type.count > 0 || isOn ? fill : c.line;
+        // Every bag not ticked needs an edge that can be seen: its fill is too faint on white.
+        const edge = isPartly || isOn ? c.ink : c.controlLine;
         const words = type.count > 0 ? productCount(type.count) : 'None';
         return (
           <Pressable

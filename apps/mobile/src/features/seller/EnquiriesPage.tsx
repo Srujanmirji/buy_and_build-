@@ -2,6 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -12,7 +13,13 @@ import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { ENQUIRY_STATUSES, asEnquiryStatus, waitingWords, type EnquiryStatus } from './enquiries';
+import {
+  ENQUIRY_STATUSES,
+  asEnquiryStatus,
+  emptyFilterWords,
+  waitingWords,
+  type EnquiryStatus,
+} from './enquiries';
 import { EnquiryFeature, EnquiryRow } from './EnquiryCards';
 import { useEnquiries } from './useSeller';
 
@@ -27,7 +34,7 @@ const OVERLAP = 56;
 export function EnquiriesPage() {
   const tabSpace = useTabBarSpace();
   const c = useColors();
-  const { user } = useSession();
+  const { user, uncheckedReason } = useSession();
   const params = useLocalSearchParams<{ status?: string }>();
   const status = asEnquiryStatus(params.status);
   const enquiries = useEnquiries(user?.id ?? null, status);
@@ -39,6 +46,8 @@ export function EnquiriesPage() {
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
 
   const empty = () => {
+    // Say why, instead of loading forever.
+    if (uncheckedReason !== null) return <SessionUnchecked />;
     // The only one is already on its own card above.
     if (feature) return null;
     if (enquiries.isPending) {
@@ -61,13 +70,11 @@ export function EnquiriesPage() {
       );
     }
     if (status) {
-      const label = ENQUIRY_STATUSES.find((each) => each.id === status)?.label.toLowerCase();
       return (
         <ScreenState
           kind="empty"
           tone="materials"
-          title={`Nothing marked ${label}`}
-          message="Enquiries move here as you mark them."
+          {...emptyFilterWords(status)}
           action={{ label: 'Show all', onPress: () => setStatus(null) }}
         />
       );

@@ -10,8 +10,10 @@ import {
   filterCount,
   isBackwards,
   productCount,
+  sendableBrands,
   toggled,
   toggledType,
+  withTicked,
 } from './materialFilters.ts';
 import { searchReturnPath } from '../marketplace/enquiry.ts';
 import { shelfQuery } from './paging.ts';
@@ -122,7 +124,21 @@ test('signing in from a filtered search comes back to the same filters', () => {
 
 test('a bag shows the short name in brackets, and a count reads as words', () => {
   assert.equal(bagName('Ordinary Portland Cement (OPC)'), 'OPC');
-  assert.equal(bagName('White cement'), 'White cement');
+  assert.equal(bagName('White Cement'), 'White');
   assert.equal(productCount(1), '1 product');
   assert.equal(productCount(0), '0 products');
+});
+
+test('a ticked option the answer left out stays, at no products, so it can be unticked', () => {
+  const options = [{ id: 'acc', name: 'ACC', count: 2 }];
+  assert.deepEqual(withTicked(options, ['acc', 'ambuja'], () => 'Ambuja'), [
+    ...options,
+    { id: 'ambuja', name: 'Ambuja', count: 0 },
+  ]);
+  assert.deepEqual(withTicked(options, [], () => ''), options);
+});
+
+test('a brand the server would refuse a request over is not offered', () => {
+  const brands = [{ slug: 'acc' }, { slug: 'a'.repeat(40) }, { slug: 'a'.repeat(41) }];
+  assert.deepEqual(sendableBrands(brands), brands.slice(0, 2));
 });

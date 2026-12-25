@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { SellerEnquiry } from '@buybuild/contracts/types';
 import {
   asEnquiryStatus,
+  emptyFilterWords,
   enquiryActions,
   enquiryPages,
   enquiryWhen,
@@ -74,4 +75,16 @@ test('how many are waiting is said only as the server counted it', () => {
   assert.equal(waitingWords(2), '2 waiting for a call with your price.');
   assert.equal(waitingWords(0), 'Nobody is waiting for a call.');
   assert.equal(waitingWords(undefined), 'Call buyers back with your price.');
+});
+
+test('an empty New filter does not say the seller marks enquiries new', () => {
+  assert.deepEqual(emptyFilterWords('new'), {
+    title: 'No new enquiries',
+    message: 'New ones appear here when a buyer asks.',
+  });
+  assert.deepEqual(emptyFilterWords('called'), {
+    title: 'Nothing marked called',
+    message: 'Enquiries move here as you mark them.',
+  });
+  assert.equal(emptyFilterWords('closed').title, 'Nothing marked closed');
 });
