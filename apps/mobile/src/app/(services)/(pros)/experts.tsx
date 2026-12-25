@@ -172,7 +172,7 @@ export default function Experts() {
             )
           }
           ListFooterComponent={
-            experts.hasNextPage && items.length > 0 ? (
+            experts.hasNextPage && (items.length > 0 || isFetchNextPageError) ? (
               <View style={[styles.footer, sides]}>
                 {isFetchNextPageError ? (
                   <Text style={[textStyles.caption, styles.footerError, { color: c.danger }]}>
