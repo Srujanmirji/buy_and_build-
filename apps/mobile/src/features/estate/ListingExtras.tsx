@@ -12,6 +12,7 @@ import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { AreaPrices } from './AreaPrices';
 import { EmiCard } from './calc/EmiCard';
+import { CompareEntry } from './compare/CompareEntry';
 import { contactPoster, moreRows, ownTitle, pageKind } from './detail/detailModel';
 import { Grid, Section } from './detail/parts';
 import { homeName } from './listingCard';
@@ -74,7 +75,10 @@ export function ListingExtras({
           <FactRows facts={price.facts} />
         </Section>
       ) : null}
-      <EmiCard listing={listing} isUnderFacts={Boolean(price)} />
+      <View style={[styles.stack, price ? styles.underFacts : styles.alone]}>
+        <EmiCard listing={listing} />
+        <CompareEntry listing={listing} />
+      </View>
 
       {plans.length > 0 ? (
         <Section
@@ -216,6 +220,8 @@ const styles = StyleSheet.create({
   compactPlate: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.segment, borderCurve: 'continuous' },
   heart: { position: 'absolute', top: 8, right: 8 },
   stack: { gap: 12 },
+  underFacts: { marginTop: 12 },
+  alone: { marginTop: 36 },
   plans: { gap: 8 },
   plan: { width: 220, height: 160, borderRadius: radius.control, overflow: 'hidden' },
   pressed: { opacity: 0.75 },

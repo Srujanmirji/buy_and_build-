@@ -12,8 +12,8 @@ const SHORT_TYPE: Partial<Record<PropertyType, string>> = {
   independent_house: 'house',
 };
 
-const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
-const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
+export const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
+export const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
   ready: 'Ready to move',
   under_construction: 'Under construction',
 };

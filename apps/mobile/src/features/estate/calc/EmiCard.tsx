@@ -17,13 +17,7 @@ import { useColors } from '@/lib/useColors';
  * calculator. It shows for what the website estimates (`estimateEmi`), with
  * every assumption beside the figure, so it cannot be read as an offer.
  */
-export function EmiCard({
-  listing,
-  isUnderFacts,
-}: {
-  listing: PublicListing;
-  isUnderFacts: boolean;
-}) {
+export function EmiCard({ listing }: { listing: PublicListing }) {
   const c = useColors();
   const isForSale = listing.purpose === 'sale' && listing.isAvailable;
   const estimate = isForSale ? estimateEmi(listing.salePricePaise, listing.propertyType) : null;
@@ -49,7 +43,6 @@ export function EmiCard({
       accessibilityHint="Opens the loan calculator"
       style={({ pressed }) => [
         styles.card,
-        isUnderFacts ? styles.under : styles.alone,
         { backgroundColor: c.properties },
         pressed && styles.pressed,
       ]}
@@ -68,8 +61,6 @@ export function EmiCard({
 
 const styles = StyleSheet.create({
   card: { padding: 18, gap: 4, borderRadius: radius.card, borderCurve: 'continuous' },
-  under: { marginTop: 12 },
-  alone: { marginTop: 36 },
   foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   terms: { flex: 1 },
   plate: {
