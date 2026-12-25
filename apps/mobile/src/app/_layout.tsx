@@ -196,6 +196,7 @@ export default function RootLayout() {
                   {/* Links to these keep their section underneath, or Properties when opened cold. */}
                   <Stack.Screen name="properties/[code]" />
                   <Stack.Screen name="properties/[code]/photos" />
+                  <Stack.Screen name="properties/projects/[code]" />
                   <Stack.Screen name="material/[code]" />
                   <Stack.Screen name="shop/[id]" />
                   <Stack.Screen name="services/[code]" />

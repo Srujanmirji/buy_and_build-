@@ -13,7 +13,7 @@ export interface RevealedRow {
   /** One or two, E.164. */
   phones: string[];
   revealedAt: string;
-  /** Its page in the app. Projects have none. */
+  /** Its page in the app. */
   page: { label: string; href: string } | null;
 }
 
@@ -23,11 +23,11 @@ export interface RevealedPage {
   rows: RevealedRow[];
 }
 
-function pageOf({ subjectType, subjectCode }: ContactRevealEntry): RevealedRow['page'] {
+function pageOf({ subjectType, subjectCode }: ContactRevealEntry): NonNullable<RevealedRow['page']> {
   const code = encodeURIComponent(subjectCode);
   if (subjectType === 'listing') return { label: 'Open the property', href: `/properties/${code}` };
   if (subjectType === 'provider') return { label: 'Open the business', href: `/services/${code}` };
-  return null;
+  return { label: 'Open the project', href: `/properties/projects/${code}` };
 }
 
 export function revealedPage({ items, monthlyQuota, revealsRemaining }: ContactRevealSummary): RevealedPage {

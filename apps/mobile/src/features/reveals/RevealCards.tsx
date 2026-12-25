@@ -178,7 +178,7 @@ export function RefusedCard({ message }: { message: string }) {
 }
 
 /** A bar for each reveal of the month, filled while it is unspent. The words beside it say the same. */
-function RevealMeter({ remaining, quota }: { remaining: number; quota: number | null }) {
+export function RevealMeter({ remaining, quota }: { remaining: number; quota: number | null }) {
   const c = useColors();
   const bars = meterBars(remaining, quota);
   if (bars.length === 0) return null;
