@@ -201,6 +201,7 @@ export default function RootLayout() {
                   <Stack.Screen name="material/[code]" />
                   <Stack.Screen name="shop/[id]" />
                   <Stack.Screen name="services/[code]" />
+                  <Stack.Screen name="services/experts/[code]" />
                   <Stack.Screen name="premium" options={{ title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
                   <Stack.Screen name="auth" options={modal} />

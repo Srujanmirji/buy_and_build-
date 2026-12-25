@@ -155,7 +155,7 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
         )}
       </StickyAction>
 
-      <ProjectRevealSheet contact={contact} builderName={builder} />
+      <ProjectRevealSheet contact={contact} name={builder} />
       <ProjectEnquirySheet enquiry={enquiry} project={project} />
     </View>
   );

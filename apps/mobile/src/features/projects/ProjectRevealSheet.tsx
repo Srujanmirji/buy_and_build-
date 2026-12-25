@@ -8,61 +8,72 @@ import type { Contact } from '@/features/reveals/useContact';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
+import { toneColors } from '@/features/ui/tone';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
- * The builder's number: what a reveal shares and costs, then the number. The
- * number is only ever the answer to the reveal (`useContact`).
+ * The builder's or an expert's number: what a reveal shares and costs, then the
+ * number. The number is only ever the answer to the reveal (`useContact`).
  */
 export function ProjectRevealSheet({
   contact,
-  builderName,
+  name,
+  kind = 'builder',
 }: {
   contact: Contact;
-  builderName: string;
+  /** Whose number: the builder's name, or the expert's business name. */
+  name: string;
+  kind?: 'builder' | 'expert';
 }) {
   const { state, revealed } = contact;
+  const who = `the ${kind}`;
+  const tone = kind === 'expert' ? 'services' : 'properties';
   const quota = state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null;
   // The button a screen reader was on goes away with the number's arrival, so say it.
   const shownPhone = revealed?.phone;
   useEffect(() => {
     if (shownPhone)
       AccessibilityInfo.announceForAccessibility(
-        `${builderName}, phone number ${formatPhone(shownPhone)}`,
+        `${name}, phone number ${formatPhone(shownPhone)}`,
       );
-  }, [shownPhone, builderName]);
+  }, [shownPhone, name]);
 
   const call = (phone: string) => void Linking.openURL(`tel:${phone}`);
   const findInAccount = () => {
     contact.close();
     // As `ContactPanel`: a `push` from a root page would stack a second set of tabs.
-    router.dismissTo('/(properties)/(account)/revealed', { withAnchor: true });
+    router.dismissTo(
+      kind === 'expert' ? '/(services)/(account)/revealed' : '/(properties)/(account)/revealed',
+      { withAnchor: true },
+    );
   };
 
   return (
     <Sheet
       isVisible={contact.isOpen && state.kind !== 'signed_out'}
-      title={`Contact ${builderName}`}
+      title={`Contact ${name}`}
       onClose={contact.close}
     >
       {revealed ? (
         <View style={styles.block}>
           <RevealedCard
-            who="the builder"
+            who={who}
+            tone={tone}
             revealed={revealed}
             quota={quota}
             onCall={call}
             onFind={findInAccount}
           />
-          <Button label={`Call ${builderName}`} icon="phone" onPress={() => call(revealed.phone)} />
+          <Button label={`Call ${name}`} icon="phone" onPress={() => call(revealed.phone)} />
         </View>
       ) : (
         <View style={styles.block}>
-          {state.kind === 'can_reveal' ? <Swap /> : null}
+          {state.kind === 'can_reveal' ? <Swap kind={kind} /> : null}
           <RevealSteps
             contact={contact}
-            who="the builder"
+            who={who}
+            tone={tone}
             meter={
               state.kind === 'can_reveal' && !state.isFree ? (
                 <RevealMeter remaining={state.remaining} quota={state.quota} />
@@ -76,11 +87,12 @@ export function ProjectRevealSheet({
 }
 
 /** Who gets what, side by side. */
-function Swap() {
+function Swap({ kind }: { kind: 'builder' | 'expert' }) {
   const c = useColors();
+  const { fill, pale } = toneColors(kind === 'expert' ? 'services' : 'properties');
   const sides: { icon: IconName; who: string; gets: string; fill: ColorValue }[] = [
-    { icon: 'phone', who: 'You see', gets: 'The builder’s number', fill: c.properties },
-    { icon: 'user', who: 'They see', gets: 'Your name and number', fill: c.propertiesPale },
+    { icon: 'phone', who: 'You see', gets: `The ${kind}’s number`, fill },
+    { icon: 'user', who: 'They see', gets: 'Your name and number', fill: pale },
   ];
   return (
     <View style={styles.sides}>
