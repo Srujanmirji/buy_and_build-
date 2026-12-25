@@ -184,6 +184,12 @@ function Job({
   const photo = imageUri(job.imageUrl, API_BASE_URL);
   const isLarge = isFirst && photo !== null;
   const words = [jobWords(job), job.year].filter(Boolean).join(', ');
+  const title = (
+    <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+      {job.title}
+    </Text>
+  );
+  const about = <Text style={[textStyles.note, { color: c.muted }]}>{words}</Text>;
   const remove = (
     <Button
       label="Remove"
@@ -194,22 +200,30 @@ function Job({
       onPress={onRemove}
     />
   );
-  return (
-    <View
-      style={[
-        styles.job,
-        isLarge ? styles.large : styles.row,
-        { backgroundColor: c.page, borderColor: c.line },
-      ]}
-    >
-      <View style={[isLarge ? styles.wide : styles.side, { backgroundColor: c.raised }]}>
-        <Photo source={photo} emptyColor={c.servicesPale} />
+  const picture = <Photo source={photo} emptyColor={c.servicesPale} />;
+  const box = [styles.job, { backgroundColor: c.page, borderColor: c.line }];
+
+  if (isLarge) {
+    return (
+      <View style={[box, styles.large]}>
+        <View style={styles.wide}>{picture}</View>
+        <View style={styles.largeWords}>
+          {title}
+          {/* Side by side; large text drops the button under the words. */}
+          <View style={styles.foot}>
+            <View style={styles.about}>{about}</View>
+            <View style={styles.beside}>{remove}</View>
+          </View>
+        </View>
       </View>
-      <View style={isLarge ? styles.largeWords : styles.rowWords}>
-        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-          {job.title}
-        </Text>
-        <Text style={[textStyles.note, { color: c.muted }]}>{words}</Text>
+    );
+  }
+  return (
+    <View style={[box, styles.row]}>
+      <View style={styles.side}>{picture}</View>
+      <View style={styles.rowWords}>
+        {title}
+        {about}
         <View style={styles.remove}>{remove}</View>
       </View>
     </View>
@@ -237,6 +251,9 @@ const styles = StyleSheet.create({
   large: { overflow: 'hidden' },
   row: { flexDirection: 'row', gap: 14, padding: 12 },
   wide: { height: 212 * scale },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  about: { flexGrow: 1, flexBasis: 160 },
+  beside: { flexGrow: 1, minWidth: 104 },
   side: {
     width: 124 * scale,
     minHeight: 132 * scale,
