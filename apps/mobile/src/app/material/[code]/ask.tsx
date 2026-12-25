@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import type { Sku } from '@buybuild/contracts/types';
 import { groupByProduct } from '@/features/catalogue/grouping';
@@ -30,23 +30,28 @@ export default function AskAboutProduct() {
       <Stack.Screen options={{ headerShown: false }} />
       {product ? (
         <Ask product={product} />
-      ) : isPending || error ? (
-        <View>
-          <ScreenHeader leading="back" />
-          {isPending ? (
-            <View style={{ padding: pageEdge }}>
-              <LoadingSkeleton label="Loading product" variant="row" count={2} />
-            </View>
-          ) : (
-            <LoadProblem
-              error={error}
-              title="Couldn’t load this product"
-              onRetry={() => void refetch()}
-            />
-          )}
-        </View>
       ) : (
-        <ProductGone />
+        // Its header and ProductGone expect a scroll view: iPhone insets that below the status bar.
+        <ScrollView contentInsetAdjustmentBehavior="automatic">
+          {isPending || error ? (
+            <>
+              <ScreenHeader leading="back" />
+              {isPending ? (
+                <View style={{ padding: pageEdge }}>
+                  <LoadingSkeleton label="Loading product" variant="row" count={2} />
+                </View>
+              ) : (
+                <LoadProblem
+                  error={error}
+                  title="Couldn’t load this product"
+                  onRetry={() => void refetch()}
+                />
+              )}
+            </>
+          ) : (
+            <ProductGone />
+          )}
+        </ScrollView>
       )}
     </>
   );

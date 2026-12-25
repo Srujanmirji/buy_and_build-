@@ -45,7 +45,7 @@ export function AskTeamSent({ receipt, email, productName, pincode }: AskTeamSen
         <RoundIconButton
           icon="close"
           label="Close"
-          onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/materials'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/materials'))}
           variant="onPage"
         />
       </View>
