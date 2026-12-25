@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect } from 'react';
+import { AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { openSitePage, OPENS_IN_BROWSER } from '@/features/account/legalLinks';
 import { ApplicationCard } from '@/features/estate/ApplicationCard';
 import { Problem } from '@/features/estate/SellLoaded';
@@ -113,6 +114,17 @@ function Apply() {
   const c = useColors();
   const { user, isRestoring } = useSession();
   const application = useMyAgentApplication(user?.id ?? null);
+  const { refetch } = application;
+
+  // They apply in the browser: ask again when they come back to the app.
+  useEffect(() => {
+    if (!user) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refetch();
+    });
+    return () => subscription.remove();
+  }, [user, refetch]);
+
   const isLoading = isRestoring || (user !== null && application.isPending && !application.error);
 
   if (isLoading) {
