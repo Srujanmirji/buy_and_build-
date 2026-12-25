@@ -25,6 +25,7 @@ import {
 } from '@/features/projects/projectSearch';
 import { useProjectPages } from '@/features/projects/useProjects';
 import { Button } from '@/features/ui/Button';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
@@ -133,7 +134,9 @@ export default function Projects() {
               ) : null}
               {filters.builder ? (
                 <TextLink label="Show all builders" onPress={() => show({ builder: undefined })} />
-              ) : null}
+              ) : (
+                <DisclosureRow title="Browse builders" onPress={() => router.push('/builders')} />
+              )}
               {projects.isRefetchError && total > 0 ? (
                 <RefreshError
                   message={projects.error.message}

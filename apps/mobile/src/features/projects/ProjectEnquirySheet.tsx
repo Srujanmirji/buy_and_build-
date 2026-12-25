@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { router, useFocusEffect, usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, Image as SvgImage, Path } from 'react-native-svg';
-import type { PublicProject } from '@buybuild/contracts/types';
+import type { ProjectCard } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { housePath } from '@/features/ui/housePath';
 import { HousePanel } from '@/features/ui/HousePanel';
@@ -107,11 +107,11 @@ export function ProjectEnquirySheet({
   project,
 }: {
   enquiry: ReturnType<typeof useProjectEnquiry>;
-  project: PublicProject;
+  project: ProjectCard;
 }) {
   const c = useColors();
   const { isOpen, isSent, problem, message } = enquiry;
-  const builder = project.builder.name;
+  const builder = project.builderName;
   const cover = imageUri(project.coverImageUrl, API_BASE_URL);
   useAnnounce(isOpen ? problem : '');
 
@@ -184,13 +184,13 @@ function Sent({
   cover,
   onClose,
 }: {
-  project: PublicProject;
+  project: ProjectCard;
   cover: string | null;
   onClose: () => void;
 }) {
   const c = useColors();
   const [width, setWidth] = useState(0);
-  const title = `${project.builder.name} has your message about ${project.name}`;
+  const title = `${project.builderName} has your message about ${project.name}`;
   const words = 'It went with your name and number. Their team will call you back.';
   useAnnounce(`${title}. ${words}`);
   const actions = (

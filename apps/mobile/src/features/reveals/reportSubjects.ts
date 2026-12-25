@@ -2,7 +2,7 @@ import type { ReportListingRequest, ReportPageRequest } from '@buybuild/contract
 
 /** What a report is about. Except for a lead and a product, the kind is also the block's `from`. */
 export type ReportSubject = {
-  kind: 'listing' | 'provider' | 'project' | 'requirement' | 'response' | 'lead' | 'material';
+  kind: 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response' | 'lead' | 'material';
   code: string;
 };
 
@@ -53,6 +53,7 @@ export const REPORT_COPY: {
   listing: Copy<ReportListingRequest['reason']> & BlockCopy;
   provider: Copy<ReportPageRequest['reason']> & BlockCopy;
   project: Copy<ReportPageRequest['reason']> & BlockCopy;
+  builder: Copy<ReportPageRequest['reason']> & BlockCopy;
   requirement: Copy<ReportPageRequest['reason']> & BlockCopy;
   response: Copy<ReportPageRequest['reason']> & BlockCopy;
   lead: Copy<ReportPageRequest['reason']>;
@@ -91,6 +92,17 @@ export const REPORT_COPY: {
     question: 'What is wrong with this project?',
     received: 'Thanks. Our team will check this project.',
     alreadyReported: 'You have already reported this project. Our team will check it.',
+    hint: 'Only our team reads this. The builder never sees who reported it.',
+    blockTitle: 'Block this builder',
+    blockText: CONTACT_BLOCK,
+    confirmText: CONTACT_CONFIRM,
+    whom: 'this builder',
+  },
+  builder: {
+    reasons: REASONS,
+    question: 'What is wrong with this builder?',
+    received: 'Thanks. Our team will check this builder.',
+    alreadyReported: 'You have already reported this builder. Our team will check it.',
     hint: 'Only our team reads this. The builder never sees who reported it.',
     blockTitle: 'Block this builder',
     blockText: CONTACT_BLOCK,
@@ -139,6 +151,7 @@ const BASE: Record<ReportSubject['kind'], string> = {
   listing: '/v1/listings',
   provider: '/v1/providers',
   project: '/v1/projects/public',
+  builder: '/v1/projects/builders',
   requirement: '/v1/listings/requirements',
   response: '/v1/listings/requirement-responses',
   lead: '/v1/contact-reveals/received',

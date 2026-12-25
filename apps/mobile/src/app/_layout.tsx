@@ -197,6 +197,7 @@ export default function RootLayout() {
                   <Stack.Screen name="properties/[code]" />
                   <Stack.Screen name="properties/[code]/photos" />
                   <Stack.Screen name="properties/projects/[code]" />
+                  <Stack.Screen name="properties/builders/[slug]" />
                   <Stack.Screen name="material/[code]" />
                   <Stack.Screen name="shop/[id]" />
                   <Stack.Screen name="services/[code]" />

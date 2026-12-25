@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PublicProject } from '@buybuild/contracts/types';
 import { Section } from '@/features/estate/detail/parts';
 import { mapsUrl } from '@/features/estate/listingDisplay';
 import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Icon } from '@/features/ui/Icon';
-import { API_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { BuilderMark } from './BuilderMark';
+import { builderPath } from './builderSearch';
 
 /** The lower blocks of a project's page: who builds it, where it is and the homes listed in it. */
 
@@ -17,13 +17,7 @@ export function ReraAndBuilder({ project }: { project: PublicProject }) {
   const c = useColors();
   const { builder, reraNumber } = project;
   const state = project.reraState ?? 'the state';
-  const logo = imageUri(builder.logoUrl, API_BASE_URL);
   const since = builder.establishedYear ? `Building since ${builder.establishedYear}` : null;
-  const initials = builder.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join('');
   return (
     <Section title={reraNumber ? 'RERA and builder' : 'Builder'}>
       <View style={styles.cards}>
@@ -50,13 +44,7 @@ export function ReraAndBuilder({ project }: { project: PublicProject }) {
           </View>
         ) : null}
         <Pressable
-          // The list is in a tab: a `push` from here would stack a second set of tabs.
-          onPress={() =>
-            router.dismissTo(
-              { pathname: '/projects', params: { builder: builder.slug } },
-              { withAnchor: true },
-            )
-          }
+          onPress={() => router.push(builderPath(builder.slug))}
           accessibilityRole="button"
           accessibilityLabel={[builder.name, since, 'All projects by this builder']
             .filter(Boolean)
@@ -68,18 +56,7 @@ export function ReraAndBuilder({ project }: { project: PublicProject }) {
             pressed && styles.pressed,
           ]}
         >
-          <View style={[styles.tile, styles.initials, { backgroundColor: c.properties }]}>
-            {logo ? (
-              <Image
-                source={{ uri: logo }}
-                style={StyleSheet.absoluteFill}
-                resizeMode="cover"
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <Text style={[textStyles.rowTitle, { color: c.ink }]}>{initials}</Text>
-            )}
-          </View>
+          <BuilderMark name={builder.name} logoUrl={builder.logoUrl} size={56} fill={c.properties} />
           <View style={styles.grow}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>{builder.name}</Text>
             {since ? <Text style={[textStyles.note, { color: c.muted }]}>{since}</Text> : null}
@@ -159,6 +136,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initials: { overflow: 'hidden' },
   pressed: { opacity: 0.75 },
 });

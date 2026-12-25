@@ -85,3 +85,11 @@ test('a project is reported to its own page and blocks its builder', () => {
   assert.equal(REPORT_COPY.project.whom, 'this builder');
   assert.equal(REPORT_COPY.project.confirmText, CONTACT_CONFIRM);
 });
+
+test('a builder is reported to its own page and blocked by its slug', () => {
+  assert.equal(
+    reportPath({ kind: 'builder', code: 'sample-developers' }),
+    '/v1/projects/builders/sample-developers/reports',
+  );
+  assert.equal(REPORT_COPY.builder.whom, 'this builder');
+});
