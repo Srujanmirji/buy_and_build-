@@ -1,6 +1,7 @@
 import {
   zBuyerRequirementPage,
   zMyBuyerRequirement,
+  zRequirementAnswer,
   zRequirementResponse,
   zRequirementResponseResult,
 } from '@buybuild/contracts/schemas';
@@ -8,6 +9,8 @@ import type {
   BuyerRequirementPage,
   BuyerRequirementRequest,
   MyBuyerRequirement,
+  RequirementAnswer,
+  RequirementReplyRequest,
   RequirementResponse,
   RequirementResponseResult,
   RespondToRequirementRequest,
@@ -70,5 +73,18 @@ export function respondToRequirement(id: string, body: RespondToRequirementReque
     method: 'POST',
     body,
     fallbackError: 'Could not send your response.',
+  });
+}
+
+/** The buyer answers one response, giving that person their name and number. 204, no body. */
+export function replyToResponse(requirementId: string, responseId: string, body: RequirementReplyRequest): Promise<void> {
+  const path = `${BASE}/${encodeURIComponent(requirementId)}/responses/${encodeURIComponent(responseId)}/reply`;
+  return apiRequest(path, () => undefined, { method: 'POST', body, fallbackError: 'Could not send your answer.' });
+}
+
+/** Buyers who answered this person. The one read that carries their numbers: nothing stores or logs it. */
+export function fetchRequirementAnswers(): Promise<RequirementAnswer[]> {
+  return apiRequest(`${BASE}/answers`, parsedWith(zRequirementAnswer.array()), {
+    fallbackError: 'Could not load the answers.',
   });
 }

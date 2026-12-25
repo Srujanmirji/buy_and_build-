@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement, RequirementResponse } from '@buybuild/contracts/types';
@@ -7,8 +8,9 @@ import { Icon } from '@/features/ui/Icon';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { AnswerSheet } from './AnswerSheet';
 import { postedOn } from './requirementDisplay';
-import { responseCountText, responsesNote } from './requirementState';
+import { responseCountText, responsesNote, youAnswered } from './requirementState';
 import { describeFailure, useRequirementResponses } from './useRequirements';
 
 interface Props {
@@ -23,6 +25,9 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
   const c = useColors();
   const { data, error, isPending, refetch } = useRequirementResponses(requirement.id, true);
   const isShared = requirement.contactPreference === 'share_phone';
+  // Held here, not on the card: a refetch that drops the response must not take the words with it.
+  const [answering, setAnswering] = useState<RequirementResponse | null>(null);
+  const [notice, setNotice] = useState('');
 
   return (
     <View style={isTitled ? styles.section : styles.under}>
@@ -54,8 +59,32 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
       ) : null}
       {/* Every answer can be from someone since blocked: then there is nothing to draw. */}
       {data?.map((response) => (
-        <Response key={response.id} response={response} title={title} />
+        <Response
+          key={response.id}
+          response={response}
+          title={title}
+          onAnswer={() => {
+            setNotice('');
+            setAnswering(response);
+          }}
+        />
       ))}
+      {notice ? (
+        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+          {notice}
+        </Text>
+      ) : null}
+      {answering ? (
+        <AnswerSheet
+          requirementId={requirement.id}
+          response={answering}
+          onClose={() => setAnswering(null)}
+          onStale={(message) => {
+            setAnswering(null);
+            setNotice(message);
+          }}
+        />
+      ) : null}
       {data?.length ? (
         <View style={styles.note}>
           <Icon name={isShared ? 'phone' : 'lock'} size={22} color={c.ink} />
@@ -68,9 +97,15 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
   );
 }
 
-function Response({ response, title }: { response: RequirementResponse; title: string }) {
+interface ResponseProps {
+  response: RequirementResponse;
+  title: string;
+  onAnswer: () => void;
+}
+
+function Response({ response, title, onAnswer }: ResponseProps) {
   const c = useColors();
-  const { id, responderName, responderKind, createdAt, message, listingCode } = response;
+  const { id, responderName, responderKind, createdAt, message, listingCode, repliedAt, replyMessage } = response;
   const name = responderName ?? 'A Buy N Build member';
 
   return (
@@ -89,7 +124,18 @@ function Response({ response, title }: { response: RequirementResponse; title: s
       <View style={[styles.bubble, { backgroundColor: c.propertiesPale }]}>
         <Text style={[textStyles.body, { color: c.ink }]}>{message}</Text>
       </View>
-      <View style={[styles.links, !listingCode && styles.alone]}>
+      {repliedAt ? (
+        <View style={styles.answered}>
+          <Text style={[textStyles.noteStrong, { color: c.ink }]}>{youAnswered(repliedAt)}</Text>
+          {replyMessage ? <Text style={[textStyles.body, { color: c.ink }]}>{replyMessage}</Text> : null}
+        </View>
+      ) : null}
+      <View style={[styles.links, !listingCode && repliedAt !== null && styles.alone]}>
+        {repliedAt ? null : (
+          <View style={styles.see}>
+            <Button label="Answer" variant="dark" accessibilityLabel={`Answer ${name}`} onPress={onAnswer} />
+          </View>
+        )}
         {listingCode ? (
           <View style={styles.see}>
             <Button
@@ -130,6 +176,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 4,
     borderCurve: 'continuous',
   },
+  answered: { marginBottom: 14, gap: 4 },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
   alone: { marginTop: -8 },
   see: { flexGrow: 1, flexBasis: 160 },
