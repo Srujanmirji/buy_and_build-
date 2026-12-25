@@ -1,8 +1,8 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { CODE_LENGTH } from '@/features/auth/signIn';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-export const CODE_LENGTH = 6;
 /** The digits are already 28: past this they no longer fit their boxes on a 360 wide phone. */
 const DIGIT_MAX_SCALE = 1.2;
 
@@ -68,7 +68,8 @@ export function CodeBoxes({ code, refused, onChange, onClearRefused }: CodeBoxes
         /* iPhone offers the code from Messages; Android reads it from the SMS. */
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
-        maxLength={CODE_LENGTH}
+        /* Room for a second code: see `codeFrom`. */
+        maxLength={2 * CODE_LENGTH}
         accessibilityLabel="6-digit code"
         autoFocus
       />

@@ -30,6 +30,29 @@ export function resendSecondsLeft(sentAtMs: number, nowMs: number): number {
   return Math.max(0, RESEND_COOLDOWN_SECONDS - elapsed);
 }
 
+export const CODE_LENGTH = 6;
+
+/** The code in what the field now holds. A second whole code filled in after the first replaces it. */
+export function codeFrom(text: string): string {
+  const digits = text.replace(/\D/g, '');
+  return digits.length >= 2 * CODE_LENGTH ? digits.slice(-CODE_LENGTH) : digits.slice(0, CODE_LENGTH);
+}
+
+/** Nobody gets a text and types its six digits faster than this. */
+const EARLY_CODE_MS = 5000;
+
+export const EARLY_CODE_NOTE = 'Check our newest text first, then tap Sign in.';
+
+/**
+ * Whether a full code came too soon after asking to be sent without a look.
+ *
+ * The phone can offer the code from an older text while the new one is still on
+ * its way. Sending that by itself is refused, and counts as a wrong try.
+ */
+export function isEarlyCode(sentAtMs: number, nowMs: number): boolean {
+  return nowMs - sentAtMs < EARLY_CODE_MS;
+}
+
 /**
  * A locked number, in words. The server sends seconds; a person needs minutes,
  * rounded up so "Try again in 1 minute" is never a lie.

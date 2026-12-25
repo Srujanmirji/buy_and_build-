@@ -5,11 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SessionResponse } from '@buybuild/contracts/types';
 import { TermsAndPrivacy } from '@/features/account/TermsAndPrivacy';
 import { sendOtp, signInAsDeveloper, verifyOtp } from '@/features/auth/auth.client';
-import { CODE_LENGTH, CodeBoxes } from '@/features/auth/CodeBoxes';
+import { CodeBoxes } from '@/features/auth/CodeBoxes';
 import { HeaderHouse } from '@/features/auth/HeaderHouse';
 import { LockedNotice } from '@/features/auth/LockedNotice';
 import { PhoneField } from '@/features/auth/PhoneField';
 import {
+  CODE_LENGTH,
+  codeFrom,
+  EARLY_CODE_NOTE,
+  isEarlyCode,
   isNetworkFailure,
   isPlausiblePhone,
   lockedMessage,
@@ -69,6 +73,7 @@ export default function AuthScreen() {
   const [error, setError] = useState('');
   const [lockedFor, setLockedFor] = useState('');
   const [refused, setRefused] = useState('');
+  const [isCodeEarly, setIsCodeEarly] = useState(false);
   const [remaining, setRemaining] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [sentAt, setSentAt] = useState(0);
@@ -185,12 +190,18 @@ export default function AuthScreen() {
   const changeCode = (text: string) => {
     // The field stays editable while a code is checked, so the keyboard stays up; what is typed then is dropped.
     if (isBusy || isVerifying.current) return;
-    const digits = text.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    const digits = codeFrom(text);
+    // A seventh digit changes nothing, and must not send the code again.
+    if (digits === code) return;
     setCode(digits);
     // A new digit retires the red code, or deleting back to nothing would bring it back.
     if (digits !== '') setRefused('');
+    const isFull = digits.length === CODE_LENGTH;
+    const isEarly = isFull && isEarlyCode(sentAt, Date.now());
+    setIsCodeEarly(isEarly);
+    if (isEarly) AccessibilityInfo.announceForAccessibility(EARLY_CODE_NOTE);
     // The code from Messages arrives all at once: sign in without another tap.
-    if (digits.length === CODE_LENGTH) void submitCode(digits);
+    else if (isFull) void submitCode(digits);
   };
 
   const clearRefused = () => {
@@ -289,6 +300,9 @@ export default function AuthScreen() {
               </View>
             )}
             {errorLine}
+            {step === 'code' && isCodeEarly && code !== '' && error === '' ? (
+              <Text style={[textStyles.note, styles.error, { color: c.ink }]}>{EARLY_CODE_NOTE}</Text>
+            ) : null}
             <View style={styles.action}>
               <Button
                 label={step === 'phone' ? 'Send code' : 'Sign in'}
