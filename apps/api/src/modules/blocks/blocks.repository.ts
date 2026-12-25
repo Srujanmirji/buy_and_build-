@@ -77,15 +77,17 @@ export class BlocksRepository {
   }
 
   /**
-   * Everyone this person has blocked from a lead, listing, business or project:
-   * one query, for filtering a whole list. Board and response blocks are left
-   * out, or a lead vanishing would name the writer of an anonymous requirement.
+   * Everyone this person has blocked from a lead, listing, business or project,
+   * newest first: one query, for filtering a whole list. Board and response
+   * blocks are left out, or a lead or listing vanishing would name the writer
+   * of an anonymous requirement.
    */
   async blockedBy(blockerUserId: string): Promise<string[]> {
     const rows = await this.database
       .select({ id: userBlocks.blockedUserId })
       .from(userBlocks)
-      .where(and(eq(userBlocks.blockerUserId, blockerUserId), eq(userBlocks.place, 'contact')));
+      .where(and(eq(userBlocks.blockerUserId, blockerUserId), eq(userBlocks.place, 'contact')))
+      .orderBy(desc(userBlocks.createdAt));
     return rows.map((row) => row.id);
   }
 }

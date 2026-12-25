@@ -528,6 +528,9 @@ const blocksService: BlocksService = new BlocksService(new BlocksRepository(data
   builder: (ref) => projectsService.builderOwner(ref),
   requirement: (ref, blockerUserId) => requirementsService.postAuthor(blockerUserId, ref),
   response: (ref, blockerUserId) => requirementsService.responder(blockerUserId, ref),
+}, {
+  listing: (userIds, limit) => estateService.listLiveCodesOf(userIds, limit),
+  provider: (userIds, limit) => tradesService.listLiveCodesOf(userIds, limit),
 });
 const revealsRepository = new RevealsRepository(database);
 const revealsService: RevealsService = new RevealsService(
