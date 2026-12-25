@@ -423,8 +423,8 @@ On a real iPhone 14 Pro Max (iOS 27.2) the bar looked white, and it only took ta
 - **Rejected: the drop over the labels**, as Apple draws it. It bent the names past reading.
 - **Rejected: swelling the whole bar** as well. iOS then drew the grown names blurred.
 - **A long press no longer opens a tab.** It did so under a finger resting before a slide.
-- Checked on the iOS 27.3 simulator, white bar included. The slide is not yet tried on a
-  real iPhone or on Android.
+- Checked on the iOS 27.3 simulator, white bar included. The owner tried the slide on a real
+  iPhone in version 4 and approved it. Not yet tried on Android.
 
 **2026-12-25, glass tab bar on iPhone, chosen by the owner from three pictures.**
 Our white bar, Apple's own tab bar, and our bar on Apple's glass were shown side by
