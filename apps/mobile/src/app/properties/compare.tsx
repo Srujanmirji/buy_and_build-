@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Stack, router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CompareNotices } from '@/features/estate/compare/CompareNotices';
 import { compareTitle } from '@/features/estate/compare/compareModel';
 import { CompareSheet } from '@/features/estate/compare/CompareSheet';
@@ -10,8 +10,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { TextLink } from '@/features/ui/TextLink';
-import { pageEdge } from '@/lib/theme';
+import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useBottomInset } from '@/lib/useBottomInset';
 
@@ -43,12 +42,19 @@ export default function Compare() {
           overlap={hasColumns ? COMPARE_LIFT : 0}
           right={
             picks.length > 0 ? (
-              <TextLink
-                label="Change homes"
-                variant="strong"
+              <Pressable
                 onPress={() => setChanging(true)}
-                isAtEnd
-              />
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.change,
+                  { backgroundColor: c.page },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[textStyles.labelSmall, { color: c.ink }]}>
+                  {title === 'Compare homes' ? 'Change homes' : 'Change listings'}
+                </Text>
+              </Pressable>
             ) : undefined
           }
         />
@@ -99,6 +105,14 @@ export default function Compare() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  change: {
+    minHeight: minTouch,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  pressed: { opacity: 0.75 },
   page: { flexGrow: 1 },
   body: { paddingHorizontal: pageEdge, paddingTop: 12, gap: 12 },
   // The columns reach up into the header.

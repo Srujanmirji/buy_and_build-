@@ -5,7 +5,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
 import { Grid } from '@/features/estate/detail/parts';
 import { homeName } from '@/features/estate/listingCard';
-import { priceParts } from '@/features/estate/listingDisplay';
+import { priceParts, unavailableLabel } from '@/features/estate/listingDisplay';
 import { useShortlist } from '@/features/estate/useShortlist';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
@@ -195,6 +195,7 @@ function PickCard({
   const size = area ? formatArea(area).replace('sq.ft', 'sq ft') : null;
   const place = listing.localityPublic.trim() || listing.city;
   const name = homeName(listing);
+  const off = listing.isAvailable ? null : unavailableLabel(listing);
   return (
     <View style={[styles.pick, { borderColor: isPicked ? c.ink : c.page }]}>
       <PhotoCard
@@ -205,10 +206,11 @@ function PickCard({
         priceUnit={per ?? undefined}
         title={name}
         place={[place, size].filter(Boolean).join('\n')}
-        status={isThis ? 'This home' : undefined}
+        status={off ?? (isThis ? 'This home' : undefined)}
         accessibilityLabel={[
           isPicked ? 'Picked' : 'Not picked',
           isThis ? 'this home' : null,
+          off,
           amount,
           per ? 'a month' : null,
           name,
