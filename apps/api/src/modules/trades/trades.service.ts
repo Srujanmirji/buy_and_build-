@@ -47,6 +47,13 @@ function assertNoContactDetails(fields: (string | undefined)[]): void {
     throw new BadRequestError('CONTACT_DETAILS_IN_LISTING', CONTACT_DETAILS_MESSAGE);
 }
 
+/** An interest's area, unless it finishes a number the service starts ("call 98450", "12345"). */
+function ownerArea(service: string, area: string): string | null {
+  const isSplit =
+    hasContactDetails(`${service}, ${area}`) && !hasContactDetails(service) && !hasContactDetails(area);
+  return isSplit ? null : scrubContactDetails(area);
+}
+
 /** The words every visitor reads on a business. */
 function assertPublicText({ businessName, about, city, locality }: UpdateProviderRequest): void {
   assertCleanText({ businessName, about, city, locality });
@@ -184,7 +191,7 @@ export class TradesService {
     const rows = (await this.repository.listInterestSince(owned.id, new Date(ago(60)))).map((row) => ({
       ...row,
       service: scrubContactDetails(row.service),
-      area: row.area && scrubContactDetails(row.area),
+      area: row.area && ownerArea(row.service, row.area),
     }));
     const month = rows.filter((row) => row.createdAt.getTime() >= ago(30));
     const services = tally(month.map((row) => row.service));

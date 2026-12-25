@@ -180,6 +180,25 @@ test('a RERA number is not taken for a phone number, unless it hides one', () =>
   }
 });
 
+test('a RERA number spelled out in words is still a phone number', () => {
+  for (const reraNumber of [
+    'nine eight four five oh one two three four five',
+    'NINE EIGHT FOUR FIVE OH ONE TWO THREE FOUR FIVE',
+    'P nine 8 four 5 zero 1 two 3 four 5',
+  ]) {
+    assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
+  }
+});
+
+test('a Telangana RERA number passes, and only that exact shape', () => {
+  for (const reraNumber of ['P02400001234', 'p01100005678', 'P05200000001']) {
+    assert.doesNotThrow(() => assertNoContactDetails({ reraNumber }), reraNumber);
+  }
+  for (const reraNumber of ['P09845012345', 'P0240000123', 'P00845012345', 'P06845012345', 'Q02400001234', 'P02400001234 P09845012345']) {
+    assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
+  }
+});
+
 test('an amenity is one of the known keys, so it cannot carry free text', () => {
   for (const schema of [zSubmitListingRequest.shape.amenities, zUpdateListingRequest.shape.amenities]) {
     assert.equal(schema.safeParse(['lift', 'power_backup']).success, true);
