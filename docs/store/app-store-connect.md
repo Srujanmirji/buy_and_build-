@@ -5,6 +5,21 @@ Anything written as `OWNER: ...` is for you to fill in.
 
 The iPhone app is released together with the Android app, from the company's own Apple account. These answers describe version 1.0.0 as the code is on 25 December 2026.
 
+Checked on 25 December 2026 against Apple's help pages, linked where they matter. App Store Connect itself has not been opened yet, so if a label differs, go with what the screen says.
+
+## App record (New App window)
+
+Create this once. It needs the Account Holder, Admin or App Manager role, and Apple blocks it until the Account Holder has signed the latest agreement in **Business** ([Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)).
+
+| Field | Answer |
+|---|---|
+| Platform | iOS |
+| Name, language, bundle ID | From "App information" below |
+| SKU | `buynbuild-ios-1`. Only the company sees it. It can't be changed later |
+| User access | Full Access |
+
+`in.buynbuild.app` appears in the bundle ID list only after it is registered to the company's team, in Xcode or on the developer website. It can't be changed after the first upload.
+
 ## App information
 
 ### Name (limit 30 characters, now 11)
@@ -13,7 +28,7 @@ The iPhone app is released together with the Android app, from the company's own
 Buy N Build
 ```
 
-If Apple says the name is taken, stop and tell the developer. Don't invent another one.
+If Apple says the name is taken, stop and tell the developer. Don't invent another one. The client should choose a second name in advance: on 25 December 2026 the Indian App Store had an app called "Buy and Build" from another developer. That is not the same name, but only the New App window shows whether "Buy N Build" is free.
 
 ### Subtitle (limit 30 characters, now 30)
 
@@ -34,6 +49,7 @@ Homes, materials, local trades
 | Availability | India only |
 | Devices | iPhone only (the app is not set up for iPad) |
 | Version | 1.0.0 |
+| Version release | **Manually release this version.** The other choice can put the iPhone app live as soon as Apple approves it, before Android is ready |
 
 ## Version page
 
@@ -43,7 +59,7 @@ Homes, materials, local trades
 Look for a home to buy or rent, compare building material prices for your pincode, and find local trades. Open to anyone in India.
 ```
 
-### Description (limit 4000 characters, now 2251)
+### Description (limit 4000 characters, now 2413)
 
 ```text
 Buy N Build brings three things you need when you find, build or repair a home into one app: property, building materials and local trades. It is open to people anywhere in India. What you see in each place depends on who has listed there.
@@ -59,7 +75,7 @@ PROPERTIES
 
 BUILDING MATERIALS
 - Browse materials, then enter your pincode to see which shops serve it
-- Where shops have added prices, compare estimated price ranges including GST
+- See estimated price ranges including GST. With your pincode set, open a product to compare the prices that shops have added
 - Send an enquiry to the shops you choose, with the quantity and a short note
 - The shop can call you back. You agree the price and everything else with them directly
 
@@ -72,11 +88,11 @@ LOCAL TRADES
 YOUR NUMBER, YOUR CHOICE
 - Browse without an account. You sign in with your mobile number to contact people, save or post
 - Phone numbers are not shown on public listings. Someone signed in has to ask for them
-- When you ask for a number, or send a shop an enquiry, that person or business gets your number, and your name if you have added it, so they can call you back
+- When you ask for a number, or send a shop an enquiry, that person or business gets your number, and your name if you have added it, so they can call you back. With an enquiry, the shop also gets your pincode
 - Report a property, a business page or a buyer requirement, or block the person behind it
 - Delete your account at any time from the Account tab
 
-Buy N Build connects you with owners, agents, shops and businesses. It is not a party to your deal, and you cannot order or pay in the app. Prices shown for materials are estimates. Check the property, the papers, the price and the work for yourself before you pay anyone.
+Buy N Build connects you with owners, agents, shops and businesses. It is not a party to your deal, and you cannot order or pay in the app. Price ranges for materials are estimates, and a shop's own price can change, so confirm it with the shop. Check the property, the papers, the price and the work for yourself before you pay anyone.
 
 For people aged 18 and over.
 
@@ -125,28 +141,35 @@ See `README.md`, "Screenshots for both stores".
 
 ## Age rating
 
-Check when you fill this in: the exact wording of Apple's questionnaire was not confirmed. Answer by meaning.
+In **App Information**, click **Set Up Age Ratings**. Apple's categories were read on 25 December 2026 ([definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/), [steps](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)).
 
 | Question about | Answer |
 |---|---|
-| Violence, horror, sexual content, nudity, profanity | None |
-| Alcohol, tobacco, drugs, medical content | None |
-| Gambling, contests, loot boxes | None / No |
+| Parental controls, age assurance | No |
 | Unrestricted web access | No |
 | User-generated content | Yes. People post property listings, photos, videos, business pages and buyer requirements |
-| Messaging or chat | There is no chat. A buyer can attach a short note to a materials enquiry, and agents, builders and owners can answer a buyer's requirement with a message. If Apple's wording counts that as messaging, answer Yes |
+| Social media | No. There is no feed and there are no likes, comments or reposts |
+| Social media disabled for users under 13 | No, or leave it unticked. That answer needs Apple's age check, which the app does not use |
+| Messaging and chat | Yes. There is no live chat, but a buyer can send shops a note with an enquiry, and people can answer a buyer's requirement with a message. Apple's definition covers users who "directly communicate with one another" by text |
+| Shared location | No. A listing shows the property's place, not where a person is |
 | Advertising | No |
-| Parental controls, age assurance | No |
-| Made for Kids | No. The terms say users must be 18 or older. If Apple offers to set a higher rating by hand, choose 18+ |
+| Profanity, horror, dating | None / No |
+| Alcohol, tobacco or drugs | Infrequent. A rental or PG listing can say that smoking or drinking is allowed in the house. The app has no other content about them |
+| Medical or wellness | None / No |
+| Mature themes, sexual content, nudity | None |
+| Violence, guns or other weapons | None |
+| Gambling, simulated gambling, contests, loot boxes | None / No |
+| Age categories and override | Choose **Override to Higher Age Rating**, then **18+**. This is required: the answers above give a low rating, and our Terms say users must be 18. Do not choose Made for Kids |
+| Age suitability URL | Leave empty |
 
 ## Other questions Apple asks
 
 | Question | Answer |
 |---|---|
-| Does the app use encryption? | Only standard HTTPS. This is the exempt answer. Check when you fill this in: the wording of the options |
+| Does the app use encryption? | Only the standard HTTPS built into iOS, which is the exempt answer. The build already says so (`ITSAppUsesNonExemptEncryption` is false), so Apple should not ask. If it does, choose the answer for standard or exempt encryption |
 | Does it contain third-party content? | Yes. Users post listings and photos, and confirm they have the right to (Terms, section 3) |
 | Does it use the advertising identifier (IDFA)? | No |
-| EU trader status (DSA) | OWNER: the app is offered in India only. Check what App Store Connect asks, and answer truthfully (ask your lawyer) |
+| EU trader status (DSA) | OWNER: this must be answered even for an India-only app. An Account Holder or Admin does it in **Business > Agreements > Compliance > Digital Services Act**. Apple says that if you don't distribute in the EU, "you're not acting as a trader on the App Store", which points to **This is not a trader account**. It is a legal statement by the company, so the client confirms it. If an EU country is ever added, answer it again first ([Apple's page](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)) |
 
 ## App Review information
 
@@ -163,7 +186,7 @@ Sign in with Apple is not needed: the app uses only its own sign-in (phone numbe
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
-### Review notes (limit 4000 bytes, now 3019 with the OWNER line as written; re-check if you add much)
+### Review notes (limit 4000 bytes, now 3572 with the OWNER line as written; re-check if you add much)
 
 Before you paste:
 
@@ -177,6 +200,8 @@ The app takes no orders or payments, arranges no delivery and sells nothing. Pre
 
 You can browse without signing in.
 
+The first time the app opens, tap "Browse homes" on the welcome screen.
+
 HOW TO SIGN IN
 The app uses only our own sign-in, a phone number and an SMS code; there is no third-party or social login. We have set up a reviewer login with a fixed code, so you do not need to receive an SMS.
 1. Open the Account tab and tap Sign in.
@@ -184,11 +209,12 @@ The app uses only our own sign-in, a phone number and an SMS code; there is no t
 3. Tap Send code.
 4. Enter the code given in the Password field of the sign-in information.
 If a "A few details" screen appears, fill it in with anything or tap Skip for now.
+You are then back on the Account tab. Tap Home to go on.
 
 WHAT TO OPEN
-- Properties: the app opens here. Open a listing.
-- Materials: tap Materials at the top. Enter pincode 580020.
-- Services: tap Services at the top. Open a business.
+- Properties: on Home, open a listing.
+- Materials: on Home, tap Materials at the top. Tap the location at the top left, enter 580020 and tap Show.
+- Services: on Home, tap Services at the top. Open a business.
 - Post a property: Properties, then the Sell tab.
 
 PHONE NUMBERS
@@ -199,23 +225,29 @@ An owner's listing or a business page may go live straight away. Please look at 
 
 USER-GENERATED CONTENT
 - Filter: our server refuses text that others will read (such as listings, business pages, buyer requirements, answers and enquiry notes) if it contains a listed abusive, sexual or hate word. It matches whole words in text; it does not check photos or video.
-- Report: "Report or block" is on property pages, business pages, buyer requirements and the answers to them; a lead has its own report and block controls. Reports go to our team.
+- Report: open a property or a business, scroll to the bottom and tap "Report or block". The same link is on buyer requirements and the answers to them, and a lead has its own report and block controls. Buyer requirements open only to approved agents and builders and to owners whose listing we have checked, so a new account sees "Not open to you yet". Answers and leads appear only after another person contacts the account. Reports go to our team.
 - Block: blocked people are listed in the Account tab and can be unblocked there.
 - Moderation: our team reviews listings and can remove them. Listings from agents and builders are checked before they appear; owners' listings and business pages appear straight away and are checked after.
-- Contact: support@buynbuild.in
+- Contact, and reports about anything else, including a shop: support@buynbuild.in
 
 ACCOUNT DELETION
 Account tab, then "Delete account" at the bottom. It asks for a code sent to the account's number; for the reviewer login, enter the same fixed code as in the Password field. Deleting cannot be undone, and signing in again starts a new, empty account, so please do not delete the reviewer account between resubmissions.
 
 PERMISSIONS
 - Photos: only to attach photos, a video or a property paper to a listing.
-- Location: not requested. Users type a pincode. A property page shows the listing's pin on Apple Maps.
+- Location: not requested. Users type a pincode. If a listing has a pin, its page shows it on a small Apple map; tapping it opens Google Maps outside the app.
 - Push notifications: not used in this version.
 
 PRIVACY POLICY
 Linked from the sign-in screen and from the Account tab.
 ```
 
-OWNER: check the shops and businesses a reviewer will see in Materials and Services. If any are placeholders or marked "(Demo)", decide whether they stay. Do not say they are real if they are not.
+**Stop before submitting.** Looked at on the live server on 25 December 2026:
+
+- Properties has one listing, titled "Test listing". Its text says "Please ignore it".
+- Materials prices come from shops marked "(Demo)".
+- Services has no businesses, so "Open a business" in the notes above cannot be done.
+
+App Review Guideline 2.1 says placeholder text and other temporary content must be removed before submission. OWNER: get real listings, shops and businesses in, and have the test ones removed, before the app goes to App Review. TestFlight with the company's own team can go ahead now.
 
 OWNER: try pincode 580020 on the live app first and make sure it shows something. If it doesn't, put a pincode that does into the notes.
