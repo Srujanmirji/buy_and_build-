@@ -216,6 +216,88 @@ paths:
         '409':
           $ref: '#/components/responses/EmailTaken'
 
+  /v1/auth/me/phone/code:
+    post:
+      tags:
+        - Authentication
+      operationId: requestPhoneChangeCode
+      summary: Text a code to the number the signed-in user wants to move to
+      description: >-
+        The first step of changing the sign-in number. The code goes to the new
+        number, with the same limits and answer as /otp/send. It never says
+        whether that number already has an account. Refused before any text
+        with PHONE_UNCHANGED for the current number, PHONE_NOT_SUPPORTED for
+        one that is not an Indian mobile, PHONE_CHANGE_NOT_ALLOWED for staff,
+        delivery and other non-customer accounts, and ACCOUNT_BLOCKED.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestOtpRequest'
+      responses:
+        '200':
+          description: Whether a code was sent, or how long to wait before asking again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpRequestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '502':
+          $ref: '#/components/responses/OtpProviderUnavailable'
+
+  /v1/auth/me/phone:
+    post:
+      tags:
+        - Authentication
+      operationId: changePhone
+      summary: Move the signed-in account to a new number with the code texted to it
+      description: >-
+        The account keeps everything and signs in with the new number from then
+        on. Every other session ends; this one stays. PHONE_IN_USE is answered
+        only after a correct code. PHONE_CHANGE_CONFLICT means the number was
+        changed meanwhile. At most three changes in 30 days
+        (PHONE_CHANGE_LIMIT). Five wrong codes lock the number for an hour
+        (OTP_LOCKED).
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePhoneRequest'
+      responses:
+        '200':
+          description: The profile, with the new number.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: PHONE_IN_USE or PHONE_CHANGE_CONFLICT.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/OtpProviderUnavailable'
+
   /v1/auth/me/deletion:
     get:
       tags:
@@ -10418,6 +10500,22 @@ components:
           minLength: 10
           maxLength: 20
           description: Any common format; folded to E.164 before counting.
+
+    ChangePhoneRequest:
+      type: object
+      additionalProperties: false
+      required: [phone, code]
+      properties:
+        phone:
+          type: string
+          minLength: 10
+          maxLength: 20
+          description: The new number, in any common format.
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+          description: The code texted to the new number.
 
     OtpRequestResult:
       type: object

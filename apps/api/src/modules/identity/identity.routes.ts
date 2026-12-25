@@ -1,4 +1,5 @@
 import {
+  zChangePhoneRequest,
   zCompleteOnboardingRequest,
   zDeleteAccountRequest,
   zRequestOtpRequest,
@@ -11,6 +12,7 @@ import { BadRequestError } from '../../platform/http/app-error.js';
 import { clientIp, clientIpKey } from '../../platform/http/client-ip.js';
 import type { AccountDeletionService } from './account-deletion.service.js';
 import type { IdentityService } from './identity.service.js';
+import type { PhoneChangeService } from './phone-change.service.js';
 import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS, readSessionToken } from './session-cookie.js';
 
 type Service = Pick<
@@ -28,6 +30,7 @@ type Service = Pick<
 export function createIdentityRouter(
   service: Service,
   deletion?: Pick<AccountDeletionService, 'check' | 'deleteAccount'>,
+  phoneChange?: Pick<PhoneChangeService, 'requestCode' | 'change'>,
 ): Router {
   const router = Router();
 
@@ -154,6 +157,28 @@ export function createIdentityRouter(
         await service.updateProfile(readSessionToken(request), parsed.data),
       );
   });
+
+  if (phoneChange) {
+    router.post('/me/phone/code', async (request, response) => {
+      const parsed = zRequestOtpRequest.safeParse(request.body);
+      if (!parsed.success) throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the new phone number');
+
+      response
+        .status(200)
+        .json(await phoneChange.requestCode(readSessionToken(request), parsed.data.phone, clientIpKey(request)));
+    });
+
+    router.post('/me/phone', async (request, response) => {
+      const parsed = zChangePhoneRequest.safeParse(request.body);
+      if (!parsed.success) {
+        throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the new number and the code texted to it');
+      }
+
+      response
+        .status(200)
+        .json(await phoneChange.change(readSessionToken(request), parsed.data, clientIpKey(request)));
+    });
+  }
 
   if (deletion) {
     router.get('/me/deletion', async (request, response) => {

@@ -64,6 +64,7 @@ import { AccountDeletionService } from '../modules/identity/account-deletion.ser
 import { lockActiveAccount } from '../modules/identity/account-lock.js';
 import { createIdentityRouter } from '../modules/identity/identity.routes.js';
 import { hashSessionToken, IdentityService } from '../modules/identity/identity.service.js';
+import { PhoneChangeService } from '../modules/identity/phone-change.service.js';
 import type { NotificationsService } from '../modules/notifications/notifications.service.js';
 import { DevicesRepository } from '../modules/notifications/devices.repository.js';
 import { createInboxRouter } from '../modules/notifications/inbox.routes.js';
@@ -983,7 +984,11 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
 
   return createApp(
     logger,
-    createIdentityRouter(identity, accountDeletion),
+    createIdentityRouter(
+      identity,
+      accountDeletion,
+      new PhoneChangeService(identity, identityRepository, notifications),
+    ),
     createReferralRouter(referral, identity),
     estateRouter,
     ordersRouter,

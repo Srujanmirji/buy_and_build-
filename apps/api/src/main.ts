@@ -20,6 +20,7 @@ import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { IdentityService, otpTextCapFromEnv } from './modules/identity/identity.service.js';
+import { PhoneChangeService } from './modules/identity/phone-change.service.js';
 import { parseHeadAdminPhones } from './modules/identity/staff-roles.js';
 import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
@@ -300,7 +301,11 @@ const accountDeletion = new AccountDeletionService(
     forgetListing,
   ),
 );
-const identityRouter = createIdentityRouter(identityService, accountDeletion);
+const identityRouter = createIdentityRouter(
+  identityService,
+  accountDeletion,
+  new PhoneChangeService(identityService, identityRepository, notificationsService),
+);
 
 // One recorder, shared: every admin action lands in the same log.
 const auditRepository = new AuditRepository(database, logger);

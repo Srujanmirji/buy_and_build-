@@ -349,6 +349,17 @@ export type RequestOtpRequest = {
     phone: string;
 };
 
+export type ChangePhoneRequest = {
+    /**
+     * The new number, in any common format.
+     */
+    phone: string;
+    /**
+     * The code texted to the new number.
+     */
+    code: string;
+};
+
 export type OtpRequestResult = {
     allowed: boolean;
     /**
@@ -5754,6 +5765,88 @@ export type UpdateProfileResponses = {
 };
 
 export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
+
+export type RequestPhoneChangeCodeData = {
+    body: RequestOtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/phone/code';
+};
+
+export type RequestPhoneChangeCodeErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * MSG91 could not be reached or returned an unusable response.
+     */
+    502: Problem;
+};
+
+export type RequestPhoneChangeCodeError = RequestPhoneChangeCodeErrors[keyof RequestPhoneChangeCodeErrors];
+
+export type RequestPhoneChangeCodeResponses = {
+    /**
+     * Whether a code was sent, or how long to wait before asking again
+     */
+    200: OtpRequestResult;
+};
+
+export type RequestPhoneChangeCodeResponse = RequestPhoneChangeCodeResponses[keyof RequestPhoneChangeCodeResponses];
+
+export type ChangePhoneData = {
+    body: ChangePhoneRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/phone';
+};
+
+export type ChangePhoneErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * PHONE_IN_USE or PHONE_CHANGE_CONFLICT.
+     */
+    409: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    429: Problem;
+    /**
+     * MSG91 could not be reached or returned an unusable response.
+     */
+    502: Problem;
+};
+
+export type ChangePhoneError = ChangePhoneErrors[keyof ChangePhoneErrors];
+
+export type ChangePhoneResponses = {
+    /**
+     * The profile, with the new number.
+     */
+    200: UserProfile;
+};
+
+export type ChangePhoneResponse = ChangePhoneResponses[keyof ChangePhoneResponses];
 
 export type GetAccountDeletionCheckData = {
     body?: never;

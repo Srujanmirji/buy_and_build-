@@ -379,6 +379,15 @@ export const zRequestOtpRequest = z.object({
     })
 });
 
+export const zChangePhoneRequest = z.object({
+    phone: z.string().min(10).max(20).register(z.globalRegistry, {
+        description: 'The new number, in any common format.'
+    }),
+    code: z.string().min(4).max(8).register(z.globalRegistry, {
+        description: 'The code texted to the new number.'
+    })
+});
+
 export const zOtpRequestResult = z.object({
     allowed: z.boolean(),
     remaining: z.int().register(z.globalRegistry, {
@@ -6254,6 +6263,20 @@ export const zUpdateProfileBody = zUpdateProfileRequest;
  * The updated profile.
  */
 export const zUpdateProfileResponse = zUserProfile;
+
+export const zRequestPhoneChangeCodeBody = zRequestOtpRequest;
+
+/**
+ * Whether a code was sent, or how long to wait before asking again
+ */
+export const zRequestPhoneChangeCodeResponse = zOtpRequestResult;
+
+export const zChangePhoneBody = zChangePhoneRequest;
+
+/**
+ * The profile, with the new number.
+ */
+export const zChangePhoneResponse = zUserProfile;
 
 /**
  * Whether deletion is possible, and what stands in the way.
