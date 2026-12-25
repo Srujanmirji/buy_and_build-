@@ -4,6 +4,8 @@ import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { zSessionUser } from '@buybuild/contracts/schemas';
 import type { SessionUser } from '@buybuild/contracts/types';
+import { PICKS_KEY, picksStore } from '@/features/estate/compare/comparePicks';
+import { recentStore } from '@/features/estate/recent/recentHomes';
 import { removePushDevice } from '@/features/notifications/notifications.client';
 import { signOutInOrder, within } from '@/features/notifications/push';
 import { REMOVE_WAIT_MS, tokenToRemove } from '@/features/notifications/pushDevice';
@@ -71,11 +73,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   /**
    * Signed out means nothing of theirs stays in memory: profile, reveal
-   * history, orders. The next person on this phone starts from an empty cache.
+   * history, orders. The next person on this phone starts from an empty cache,
+   * with none of the homes this one viewed or picked to compare. Every way a
+   * session ends comes through here, a refused token included.
    */
   const endSession = useCallback(() => {
     latest.current += 1;
+    void recentStore.clear().catch(() => undefined);
+    void picksStore.clear().catch(() => undefined);
     queryClient.clear();
+    // A read racing the delete must not bring the old picks back.
+    queryClient.setQueryData(PICKS_KEY, []);
     setUser(null);
     setUnchecked(null);
     setIsRestoring(false);

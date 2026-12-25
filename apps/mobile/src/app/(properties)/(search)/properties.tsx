@@ -12,7 +12,7 @@ import { SearchError } from '@/features/estate/SearchError';
 import { SearchHeader, SearchSummary } from '@/features/estate/SearchHeader';
 import { SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
-import type { SearchFilters } from '@/features/estate/searchFilters';
+import { offeredFilters, type SearchFilters } from '@/features/estate/searchFilters';
 import { RESULT_HEIGHTS, countWords, foundNoun, keptFilters, resultRows } from '@/features/estate/searchResults';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages, useListings } from '@/features/estate/useListings';
@@ -220,6 +220,7 @@ export default function Search() {
       <SortSheet
         isVisible={isSorting}
         sort={filters.sort}
+        hasArea={offeredFilters(purpose, filters).isMeasured}
         onClose={() => setSorting(false)}
         onChoose={(sort) => {
           setSorting(false);

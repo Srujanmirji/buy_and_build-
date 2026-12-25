@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import type { ListingPurpose } from './estate.client';
-import { savedSearchLabel, searchParam, webSearchUrl } from './savedSearch';
-import { searchParams, type SearchFilters } from './searchFilters';
+import { savedSearchLabel, searchParam, shortLabel, isSameSearch, webSearchUrl } from './savedSearch';
+import { savedQuery, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 import { usePush } from '@/features/notifications/PushProvider';
 import { BarButton } from './BarButton';
@@ -27,7 +27,7 @@ export function SaveSearchButton({
   const { save, remove } = useSavedSearchActions(userId);
   const { offer: offerPush } = usePush();
   const url = webSearchUrl(purpose, filters);
-  const match = saved.data?.find((search) => search.url === url);
+  const match = saved.data?.find((search) => isSameSearch(search.url, url));
   const isBusy = save.isPending || remove.isPending;
 
   const press = () => {
@@ -46,10 +46,11 @@ export function SaveSearchButton({
     }
     // The alert runs this query: the filters without paging or order.
     save.mutate(
-      { label: savedSearchLabel(purpose, filters), url, query: searchParams(purpose, filters) },
+      { label: shortLabel(savedSearchLabel(purpose, filters)), url, query: savedQuery(purpose, filters) },
       {
         onSuccess: () => {
-          onNote('Saved. We will tell you when new listings match, at most once a day.');
+          const unchecked = filters.available ? ' Alerts do not check the available date.' : '';
+          onNote(`Saved. We will tell you when new listings match, at most once a day.${unchecked}`);
           // A first saved search is the moment to ask about push (N4).
           offerPush();
         },

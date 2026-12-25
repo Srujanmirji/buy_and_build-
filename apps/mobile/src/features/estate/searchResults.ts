@@ -96,6 +96,13 @@ export function postedLine(listing: PublicListing, now: Date): string {
   return joined(', ', listing.listedBy ? POSTER[listing.listedBy] : null, postedAgo(listing.publishedAt, now));
 }
 
+/** "Keshwapur, 2,850 sq ft", under the newest card in Recently viewed. */
+export function leadPlace(listing: PublicListing): string {
+  const sqft = listedAreaSqft(listing) ?? listing.plotAreaSqft;
+  const area = sqft ? formatArea(sqft).replace('sq.ft', 'sq ft') : null;
+  return joined(', ', listing.localityPublic.trim() || listing.city.trim(), area);
+}
+
 /** A search card's words. The large card puts area and poster at the right, the small one under the place. */
 export function resultWords(listing: PublicListing, size: 'large' | 'small', now: Date) {
   const { amount, per } = priceParts(listing);

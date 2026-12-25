@@ -168,7 +168,8 @@ const styles = StyleSheet.create({
   rightIcon: { marginRight: -12 },
   below: { marginTop: 14 },
   under: { marginTop: 18, gap: 10 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Over what is under the title: a calculator's picture reaches up behind the words.
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 1 },
   stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   words: { flex: 1 },
   // 200 of the 372 between the margins; `flex` would give the words the whole row.

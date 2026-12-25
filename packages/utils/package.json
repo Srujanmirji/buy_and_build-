@@ -11,6 +11,7 @@
     "./listing-facts": "./src/listing-facts.ts",
     "./listing-details": "./src/listing-details.ts",
     "./listing-highlights": "./src/listing-highlights.ts",
+    "./loan": "./src/loan.ts",
     "./listing-form/post-property": "./src/listing-form/post-property.ts",
     "./listing-form/post-draft": "./src/listing-form/post-draft.ts",
     "./listing-form/post-basics": "./src/listing-form/post-basics.ts",

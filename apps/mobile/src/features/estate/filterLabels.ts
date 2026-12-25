@@ -1,6 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { dealOf } from './deals.ts';
 import { propertyTypeLabel } from './listingDisplay.ts';
+import { moreLabels } from './filterChoices.ts';
 import { BUDGETS, COMMERCIAL_TYPES, type SearchFilters } from './searchFilters.ts';
 
 const BEDROOM_LABEL: Record<string, string> = { '0': '1 RK', '4': '4+ BHK' };
@@ -34,5 +35,6 @@ export function filterLabels(purpose: PublicListing['purpose'], filters: SearchF
     filters.isVerifiedOnly ? 'Verified sellers' : null,
     filters.hasMeals ? 'Meals included' : null,
     PG_FOR_LABEL[filters.pgFor],
+    ...moreLabels(filters),
   ].filter((label): label is string => Boolean(label));
 }

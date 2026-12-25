@@ -5,6 +5,7 @@ import { ListingDetail } from '@/features/estate/ListingDetail';
 import { ListingGone, ListingLoading } from '@/features/estate/ListingStates';
 import { recordListingView } from '@/features/estate/estate.client';
 import { missingView, shouldRecordView, unavailableCopy } from '@/features/estate/listingPage';
+import { useRecordViewed } from '@/features/estate/recent/recentHomes';
 import { useListing, useMyListings, useUnavailableListing } from '@/features/estate/useListings';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
@@ -24,6 +25,8 @@ export default function PropertyDetail() {
   const bottomInset = useBottomInset();
   const { code } = useLocalSearchParams<{ code: string }>();
   const listing = useListing(code ?? '');
+  // Kept on the phone for "Recently viewed": the code and the time, never the listing.
+  useRecordViewed(listing.data?.listingCode);
   const { user } = useSession();
   // The public listing never says who posted it, so ask the viewer's own
   // listings. A failed check leaves contact offered, as it always was.

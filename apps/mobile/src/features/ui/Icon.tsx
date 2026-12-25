@@ -115,6 +115,10 @@ const PATHS = {
   warehouse: 'M3.500 20V9L12 4.500 20.500 9v11M7 20v-8h10v8M7 15h10',
   searchOff: 'M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M16 16l4.500 4.500M9 9l4 4M13 9l-4 4',
   download: 'M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14',
+  calculator: 'M6 3.500h12v17H6zM9 7.500h6M9 12h.1M12 12h.1M15 12h.1M9 16h.1M12 16h.1M15 16h.1',
+  compare: 'M4 5h6v14H4zM14 5h6v14h-6z',
+  /** Drawn filled. */
+  play: 'M8 5.500l11 6.500-11 6.500z',
 
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   building: 'M4 22V4h12v18M16 10h4v12M8 8h4M8 12h4M8 16h4M2 22h20',
@@ -135,7 +139,7 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 /** Solid shapes; every other icon is an outline. */
-const FILLED: ReadonlySet<IconName> = new Set<IconName>(['heartFilled', 'more']);
+const FILLED: ReadonlySet<IconName> = new Set<IconName>(['heartFilled', 'more', 'play']);
 
 export function Icon({
   name,
