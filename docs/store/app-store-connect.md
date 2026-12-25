@@ -223,7 +223,7 @@ PHONE NUMBERS
 Phone numbers are locked until a signed-in user asks for one. Each account has a limited number of free requests a month. The user is told first that the other person will receive their number.
 
 PLEASE DO NOT PUBLISH
-An owner's listing or a business page may go live straight away. Please look at the posting screens but do not publish. Photos and a video are picked from the photo library; the app does not use the camera or the microphone.
+An owner's listing or a business page may go live straight away. Please look at the posting screens but do not publish. Photos are taken with the camera or picked from the photo library, and a video is picked from the library; the app does not use the microphone.
 
 USER-GENERATED CONTENT
 - Filter: our server refuses text that others will read (such as listings, business pages, buyer requirements, answers and enquiry notes) if it contains a listed abusive, sexual or hate word. It matches whole words in text; it does not check photos or video.

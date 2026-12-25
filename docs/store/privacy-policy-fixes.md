@@ -29,7 +29,7 @@ We collect only the data needed to run the marketplace. What we hold depends on 
 - Error reports: if a screen breaks, or the app cannot read something, it sends us the error message, technical details, the screen name, the app version and a short description of the app or phone software. We do not attach your name, number or account.
 - Notifications: if we offer app notifications and you turn them on, a token that lets us send alerts to your phone.
 
-The app does not read your phone's location, contacts, camera or microphone. It has no advertising or analytics tracking.
+The app does not read your phone's location, contacts or microphone. It uses the camera only when you choose to take a photo. It has no advertising or analytics tracking.
 
 If you place an order for materials on our website when ordering is available, we also keep the order, delivery address, invoice and payment confirmation.
 ```
