@@ -2702,6 +2702,16 @@ export type SupportTicketReceipt = {
     createdAt: string;
 };
 
+export type MySupportTicket = {
+    ticketCode: string;
+    category: string;
+    message: string;
+    status: 'open' | 'answered' | 'closed';
+    answer: string | null;
+    answeredAt: string | null;
+    createdAt: string;
+};
+
 export type SupportTicketDecision = {
     id: string;
     ticketCode: string;
@@ -12036,6 +12046,31 @@ export type SetSellerCommissionResponses = {
 };
 
 export type SetSellerCommissionResponse = SetSellerCommissionResponses[keyof SetSellerCommissionResponses];
+
+export type ListMySupportTicketsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/support/tickets';
+};
+
+export type ListMySupportTicketsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMySupportTicketsError = ListMySupportTicketsErrors[keyof ListMySupportTicketsErrors];
+
+export type ListMySupportTicketsResponses = {
+    /**
+     * The caller's tickets. Empty when they never wrote in.
+     */
+    200: Array<MySupportTicket>;
+};
+
+export type ListMySupportTicketsResponse = ListMySupportTicketsResponses[keyof ListMySupportTicketsResponses];
 
 export type OpenSupportTicketData = {
     body: {

@@ -227,6 +227,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     // Staff only: a member's phone beside their membership, as the Users tab shows it.
     ['/v1/admin/memberships', 'admin'],
     ['/v1/admin/support-tickets', 'admin', 'TKT-7Q'],
+    ['/v1/support/tickets', 'buyer', 'TKT-7Q'],
     ['/v1/admin/seller-applications', 'admin', 'SELW-7Q'],
     [`/v1/admin/seller-applications/${ids.sellerApplicationId}/documents`, 'admin', 'seller.pdf'],
     [`/v1/admin/seller-applications/documents/${ids.sellerDocumentId}/file`, 'admin', FILE],
@@ -274,6 +275,7 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/seller/applications/products': 'the catalogue, with nothing of anybody’s own on it',
   '/v1/seller/shelves': 'category names and how many products each holds',
   '/v1/auth/verification': OWN,
+  '/v1/support/tickets': OWN,
   '/v1/auth/me': OWN,
   '/v1/auth/me/deletion': OWN,
   '/v1/notifications/': OWN,

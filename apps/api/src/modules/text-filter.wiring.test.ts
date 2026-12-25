@@ -14,6 +14,7 @@ import { SellerService } from './seller/seller.service.js';
 import { ProfessionalsService } from './trades/professionals/professionals.service.js';
 import { TradesService } from './trades/trades.service.js';
 import { ServicesService } from './trades/work/services.service.js';
+import { SupportService } from './support/support.service.js';
 
 /**
  * Every place a person's words are saved for others to read refuses blocked words. The
@@ -30,6 +31,7 @@ const only = (known: object = {}) =>
   }) as never;
 
 const BAD = 'what a chutiya';
+const support = new SupportService(only());
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111';
 
 const requirements = new RequirementsService(
@@ -135,6 +137,7 @@ const WRITES: Record<string, () => unknown> = {
       { details: { fullName: 'Asha Rao', displayName: BAD, primaryCity: 'Hubballi' } },
       'u',
     ),
+  'support answer': () => support.respond({ id: 't', status: 'answered', note: BAD, adminUserId: 'a' }),
   'product name': () => catalogue.saveProduct({ skuCode: 'mat-1', name: BAD }),
   'product group name': () => catalogue.saveProductGroup({ name: BAD }),
   'product details sheet': () => parseDetailRows([{ skuCode: 'mat-1', description: BAD }]),

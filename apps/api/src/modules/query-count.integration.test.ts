@@ -80,6 +80,12 @@ async function seedSize(pg: PGlite, n: number) {
     [rows[0]!.id, hashSessionToken(`token-saver-${tag}`)],
   );
   await pg.query(
+    `insert into support.tickets (ticket_code, user_id, name, email, category, message)
+     select 'TKT-' || $3 || '-' || i, $1, 'Saver', 'saver@example.test', 'General Query', 'Please help me with this.'
+     from generate_series(1, $2::int) i`,
+    [rows[0]!.id, n, tag],
+  );
+  await pg.query(
     `insert into estate.shortlisted_listings (user_id, listing_id)
      select $1, id from estate.listings where city = $2`,
     [rows[0]!.id, tag],
@@ -111,6 +117,7 @@ const cases: Case[] = [
       assert.equal(new Set(phones).size, items.length, 'each row carries its own buyer’s number');
     },
   },
+  { name: 'my support tickets', path: () => '/v1/support/tickets', as: (t) => `saver-${t}` },
   { name: 'shortlist', path: () => '/v1/listings/shortlist', as: (t) => `saver-${t}` },
 ];
 

@@ -135,7 +135,7 @@ describe('AdminOverview, AuditLogView, and SupportQueueView upgrades', () => {
     render(<SupportQueueView />);
     expect(await screen.findByText('Urgent Buyer')).toBeInTheDocument();
     expect(screen.queryByText('Closed Buyer')).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Refunded the duplicate charge/i).tagName).toBe('TEXTAREA');
+    expect(screen.getByPlaceholderText(/We refunded the duplicate charge/).tagName).toBe('TEXTAREA');
 
     await user.click(screen.getByRole('button', { name: 'Closed' }));
     expect(screen.getByText('Closed Buyer')).toBeInTheDocument();

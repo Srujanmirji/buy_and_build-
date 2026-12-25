@@ -3416,6 +3416,20 @@ export const zSupportTicketReceipt = z.object({
     createdAt: z.iso.datetime()
 });
 
+export const zMySupportTicket = z.object({
+    ticketCode: z.string(),
+    category: z.string(),
+    message: z.string(),
+    status: z.enum([
+        'open',
+        'answered',
+        'closed'
+    ]),
+    answer: z.string().nullable(),
+    answeredAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime()
+});
+
 export const zSupportTicketDecision = z.object({
     id: z.uuid(),
     ticketCode: z.string(),
@@ -8354,6 +8368,13 @@ export const zSetSellerCommissionResponse = z.object({
     commissionBp: z.int().nullish()
 }).register(z.globalRegistry, {
     description: 'The seller, with the rate now on file.'
+});
+
+/**
+ * The caller's tickets. Empty when they never wrote in.
+ */
+export const zListMySupportTicketsResponse = z.array(zMySupportTicket).max(50).register(z.globalRegistry, {
+    description: 'The caller\'s tickets. Empty when they never wrote in.'
 });
 
 export const zOpenSupportTicketBody = z.object({
