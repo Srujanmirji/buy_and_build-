@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
+import { router, useSegments } from 'expo-router';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ownListPath } from '@/features/navigation/sections';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
@@ -39,6 +40,7 @@ interface DeleteAccountSheetProps {
 export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: DeleteAccountSheetProps) {
   const c = useColors();
   const flow = useAccountDeletion(phone, onDeleted);
+  const segments = useSegments();
   const { stage, error, isBusy } = flow;
   useAnnounce(stage === 'check_failed' ? (flow.checkError ?? '') : error);
 
@@ -95,7 +97,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
           variant="secondary"
           onPress={() => {
             onClose();
-            router.push('/support');
+            router.push(ownListPath(segments, '/support'));
           }}
         />
         {keep}

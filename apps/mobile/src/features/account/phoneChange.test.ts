@@ -9,6 +9,7 @@ import {
   isWaitingForCode,
   needsCurrentCode,
   phoneChangeMessage,
+  stepAfterRefusal,
 } from './phoneChange.ts';
 
 const refusal = (code: string, status = 409, message = 'Server words.') =>
@@ -78,6 +79,13 @@ test('a number just texted is not texted again inside the wait', () => {
   assert.equal(isWaitingForCode(sent, '+919000000001', 20_000), true);
   assert.equal(isWaitingForCode(sent, '+919000000001', 31_000), false);
   assert.equal(isWaitingForCode(sent, '+919000000002', 20_000), false);
+});
+
+test('a refusal sends the person to step 1, to the number page, or nowhere', () => {
+  assert.equal(stepAfterRefusal(refusal('PHONE_NOT_CONFIRMED', 403)), 'current');
+  assert.equal(stepAfterRefusal(refusal('PHONE_IN_USE')), 'phone');
+  assert.equal(stepAfterRefusal(refusal('OTP_VERIFICATION_INVALID', 401)), 'stay');
+  assert.equal(stepAfterRefusal(new TypeError('Network request failed')), 'stay');
 });
 
 test('the two code steps read as different and name their own number', () => {

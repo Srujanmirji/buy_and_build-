@@ -42,7 +42,7 @@ const focusOnMount = (node: View | null) => {
 export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const c = useColors();
   const save = useSetLeadStatus();
-  const gate = useBlockedGate();
+  const gate = useBlockedGate(onClose);
   const report = useReportForm({ kind: 'lead', code: lead.id });
   // While typing, only the main button stays under the field: the links would leave it no room.
   const isTyping = useKeyboardCover(false) > 0;

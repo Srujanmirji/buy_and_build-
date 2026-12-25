@@ -17,12 +17,11 @@ import { useSession } from '@/lib/sessionContext';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { getProfile } from './account.client';
 import {
-  endsCodeStep,
   isAnswerUnknown,
   isNumberStale,
   isWaitingForCode,
-  needsCurrentCode,
   phoneChangeMessage,
+  stepAfterRefusal,
   type CodeStep,
   type SentCodes,
 } from './phoneChange';
@@ -100,7 +99,7 @@ export function usePhoneChange() {
     try {
       await textCode('new', isResend);
     } catch (cause) {
-      if (!needsCurrentCode(cause)) throw cause;
+      if (stepAfterRefusal(cause) !== 'current') throw cause;
       // Said only to someone who had already got as far as the new number.
       await reproveCurrent(cause, isResend);
     }
@@ -128,7 +127,7 @@ export function usePhoneChange() {
         // The refusal below still says what happened.
       }
     }
-    if (endsCodeStep(cause)) open('phone');
+    if (stepAfterRefusal(cause) === 'phone') open('phone');
     setError(phoneChangeMessage(cause));
   };
 
@@ -195,7 +194,7 @@ export function usePhoneChange() {
     try {
       await resync(await changePhone(e164, code));
     } catch (cause) {
-      if (needsCurrentCode(cause)) {
+      if (stepAfterRefusal(cause) === 'current') {
         await reproveCurrent(cause, true);
         return;
       }
@@ -204,7 +203,8 @@ export function usePhoneChange() {
         try {
           if (await resync()) return;
         } catch {
-          // Still no answer; the failure below is what there is to say.
+          // Still no answer. Account and Your details ask again when next looked at.
+          void queryClient.invalidateQueries({ queryKey: ['profile'] });
         }
       }
       throw cause;

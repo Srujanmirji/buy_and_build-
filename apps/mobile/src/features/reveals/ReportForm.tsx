@@ -58,7 +58,7 @@ export function ReportFields({
 }: {
   form: ReturnType<typeof useReportForm>;
   /** Closes the sheet this is in, before the help page opens. */
-  onLeave: () => void;
+  onLeave?: () => void;
 }) {
   const c = useColors();
   const { copy, receipt } = form;

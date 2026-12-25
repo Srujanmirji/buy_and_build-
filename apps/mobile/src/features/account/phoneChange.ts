@@ -36,6 +36,10 @@ export const endsCodeStep = (cause: unknown): boolean => ENDS_CODE_STEP.includes
 /** The server wants the code from the current number before anything else. */
 export const needsCurrentCode = (cause: unknown): boolean => codeOf(cause) === 'PHONE_NOT_CONFIRMED';
 
+/** Where a refused request leaves the person. */
+export const stepAfterRefusal = (cause: unknown): 'current' | 'phone' | 'stay' =>
+  needsCurrentCode(cause) ? 'current' : endsCodeStep(cause) ? 'phone' : 'stay';
+
 /** No usable answer: the request may have gone through all the same. */
 export function isAnswerUnknown(cause: unknown): boolean {
   const status = (cause as { status?: unknown } | null)?.status;
