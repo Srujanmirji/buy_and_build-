@@ -110,6 +110,6 @@ test('an answered response says when', () => {
 });
 
 test('the responses note says how to reach a responder', () => {
-  assert.match(responsesNote('in_app'), /^Your number is private\. Answer /);
+  assert.equal(responsesNote('in_app'), 'Your number is private, and if you answer someone, only they get your name and number.');
   assert.match(responsesNote('share_phone'), /Answer them to send a message\.$/);
 });

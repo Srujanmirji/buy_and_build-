@@ -25,6 +25,8 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
   const c = useColors();
   const { data, error, isPending, refetch } = useRequirementResponses(requirement.id, true);
   const isShared = requirement.contactPreference === 'share_phone';
+  // The server refuses any answer on a post our team removed.
+  const canAnswer = requirement.status !== 'removed';
   // Held here, not on the card: a refetch that drops the response must not take the words with it.
   const [answering, setAnswering] = useState<RequirementResponse | null>(null);
   const [notice, setNotice] = useState('');
@@ -63,10 +65,14 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
           key={response.id}
           response={response}
           title={title}
-          onAnswer={() => {
-            setNotice('');
-            setAnswering(response);
-          }}
+          onAnswer={
+            canAnswer
+              ? () => {
+                  setNotice('');
+                  setAnswering(response);
+                }
+              : undefined
+          }
         />
       ))}
       {notice ? (
@@ -85,7 +91,7 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
           }}
         />
       ) : null}
-      {data?.length ? (
+      {data?.length && canAnswer ? (
         <View style={styles.note}>
           <Icon name={isShared ? 'phone' : 'lock'} size={22} color={c.ink} />
           <Text style={[textStyles.bodySmall, styles.shrink, { color: c.ink }]}>
@@ -100,13 +106,15 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
 interface ResponseProps {
   response: RequirementResponse;
   title: string;
-  onAnswer: () => void;
+  /** Left out where the server would refuse an answer. */
+  onAnswer?: () => void;
 }
 
 function Response({ response, title, onAnswer }: ResponseProps) {
   const c = useColors();
   const { id, responderName, responderKind, createdAt, message, listingCode, repliedAt, replyMessage } = response;
   const name = responderName ?? 'A Buy N Build member';
+  const isAnswerable = onAnswer !== undefined && repliedAt === null;
 
   return (
     <View style={[styles.card, { borderColor: c.line, backgroundColor: c.page }]}>
@@ -130,12 +138,12 @@ function Response({ response, title, onAnswer }: ResponseProps) {
           {replyMessage ? <Text style={[textStyles.body, { color: c.ink }]}>{replyMessage}</Text> : null}
         </View>
       ) : null}
-      <View style={[styles.links, !listingCode && repliedAt !== null && styles.alone]}>
-        {repliedAt ? null : (
+      <View style={[styles.links, !listingCode && !isAnswerable && styles.alone]}>
+        {isAnswerable ? (
           <View style={styles.see}>
             <Button label="Answer" variant="dark" accessibilityLabel={`Answer ${name}`} onPress={onAnswer} />
           </View>
-        )}
+        ) : null}
         {listingCode ? (
           <View style={styles.see}>
             <Button

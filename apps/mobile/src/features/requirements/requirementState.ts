@@ -98,7 +98,7 @@ export function contactLine(preference: MyBuyerRequirement['contactPreference'])
 export function responsesNote(preference: MyBuyerRequirement['contactPreference']): string {
   return preference === 'share_phone'
     ? 'Each person who responded was given your number and can call you. Answer them to send a message.'
-    : 'Your number is private. Answer someone to give them your number, or open the listing they quote.';
+    : 'Your number is private, and if you answer someone, only they get your name and number.';
 }
 
 /** Said before the send button: who gets what. `responderName` is null for someone who gave none. */

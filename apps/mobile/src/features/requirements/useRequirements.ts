@@ -104,5 +104,7 @@ export function useRequirementAnswers(userId: string | null) {
     queryKey: ['requirements', 'answers', userId],
     queryFn: fetchRequirementAnswers,
     enabled: userId !== null,
+    // Opened from "A buyer answered you": a list held from before would not have them.
+    refetchOnMount: 'always',
   });
 }
