@@ -4,10 +4,10 @@ import { Chip } from '@/features/ui/Chip';
 import { NumberField } from '@/features/ui/NumberField';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { useColors } from '@/lib/useColors';
-import { radius, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { pincodePatch } from '../draftFlow';
 import { Field, FieldError, type FieldsProps } from '../fields';
-import { Picture } from '../Picture';
+import { MoreLocation } from './MoreLocation';
 
 /** Suggested localities shown at once; the field still takes any name. */
 const LOCALITY_SUGGESTIONS = 8;
@@ -21,7 +21,7 @@ export interface LocationProps extends FieldsProps {
   onRetry?: () => void;
 }
 
-/** The pincode and locality (mobile posting M1); the wizard looks the pincode up. */
+/** The pincode and locality (mobile posting M1), then the optional rest; the wizard looks the pincode up. */
 export function LocationFields({ draft, errors, update, isLooking, localities, failure, onRetry }: LocationProps) {
   const c = useColors();
   const typed = draft.locality.trim().toLowerCase();
@@ -64,27 +64,8 @@ export function LocationFields({ draft, errors, update, isLooking, localities, f
           ) : null}
         </View>
       </OverlapCard>
-      <BuyersSee place={[draft.locality.trim(), draft.city].filter(Boolean).join(', ')} />
+      <MoreLocation draft={draft} errors={errors} update={update} />
     </>
-  );
-}
-
-/** What the listing will say about where it is, over a picture of a home. */
-function BuyersSee({ place }: { place: string }) {
-  const c = useColors();
-  return (
-    <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>
-      <View style={styles.words}>
-        {place ? (
-          <>
-            <Text style={[textStyles.bodySmall, { color: c.ink }]}>Buyers will see</Text>
-            <Text style={[textStyles.titleSmall, { color: c.ink }]}>{place}</Text>
-          </>
-        ) : null}
-        <Text style={[textStyles.bodySmall, { color: c.ink }]}>Your exact address is never shown.</Text>
-      </View>
-      <Picture name="villaCut" width="100%" style={styles.home} />
-    </View>
   );
 }
 
@@ -92,8 +73,4 @@ const styles = StyleSheet.create({
   card: { gap: 20 },
   pincode: { gap: 8 },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  panel: { marginTop: 32, minHeight: 304, justifyContent: 'space-between', gap: 8, overflow: 'hidden', borderRadius: radius.card, borderCurve: 'continuous' },
-  words: { padding: 18, paddingBottom: 0, gap: 4 },
-  // Runs a little past the panel's corner, as drawn.
-  home: { width: '100%', marginLeft: 4, marginBottom: -4 },
 });

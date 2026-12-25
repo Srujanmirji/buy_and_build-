@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import type { ProviderCheckKind, ProviderVerificationCheck } from '@buybuild/contracts/types';
 import { documentName, type PickedDocument } from '@/features/estate/post/documents';
-import { PICK_FAILED } from '@/features/estate/post/pickedImage';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
+import { PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
+import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { useColors } from '@/lib/useColors';
 import { CHECK_STATUS, CHECK_TEXT, readReference, referenceShown } from './checkRules';
 import { photoProblem } from './jobForm';
@@ -112,23 +113,24 @@ function CheckForm({
   const [reference, setReference] = useState(kind === 'identity' ? '' : (check?.reference ?? ''));
   const [file, setFile] = useState<PickedDocument | null>(null);
   const [error, setError] = useState('');
+  const [isChoosing, setChoosing] = useState(false);
   const [isSending, setSending] = useState(false);
   const fail = (message: string) => {
     setError(message);
     AccessibilityInfo.announceForAccessibility(message);
   };
 
-  const choose = async () => {
+  const choose = async (from: PhotoFrom) => {
     setError('');
     try {
-      const picked = await pickPhoto();
+      const picked = await pickPhoto(from);
       if (!picked) return;
       const problem = photoProblem(picked);
       if (problem) return fail(problem);
       setFile({ ...picked, name: documentName(picked, text.name) });
       AccessibilityInfo.announceForAccessibility('Photo chosen.');
     } catch {
-      fail(PICK_FAILED);
+      fail(pickFailedWords(from));
     }
   };
 
@@ -193,7 +195,7 @@ function CheckForm({
             <TextLink
               label="Choose another photo"
               isDisabled={isSending}
-              onPress={() => void choose()}
+              onPress={() => setChoosing(true)}
             />
           </View>
         </>
@@ -204,7 +206,7 @@ function CheckForm({
           variant="secondary"
           icon="image"
           disabled={isSending}
-          onPress={() => void choose()}
+          onPress={() => setChoosing(true)}
         />
       )}
       {error ? (
@@ -212,6 +214,13 @@ function CheckForm({
           {error}
         </Text>
       ) : null}
+      <PhotoSourceSheet
+        isVisible={isChoosing}
+        title="Add a photo"
+        note="A photo or scan: JPEG, PNG or WebP, up to 8 MB."
+        onPick={choose}
+        onClose={() => setChoosing(false)}
+      />
       <Button label={text.send} isLoading={isSending} onPress={() => void submit()} />
       {canCancel ? (
         <Button label="Cancel" variant="quiet" disabled={isSending} onPress={onCancel} />

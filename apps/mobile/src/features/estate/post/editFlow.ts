@@ -98,6 +98,15 @@ export function editExplainer(role: OwnerListingDraft['role'], status: string): 
     : 'Changes are saved as you go.';
 }
 
+/**
+ * Said on the location step of an edit: the API drops the Verified badge when
+ * where the property is changes, the private unit number and address included.
+ */
+export const placeNote = (isEditing: boolean, step: string): string =>
+  isEditing && step === 'location'
+    ? 'Changing where the property is, even the private unit number, removes the Verified badge if your listing has one. Only our team can give it back.'
+    : '';
+
 const SAVED_AS_YOU_GO = 'Changes are saved as you go.';
 
 /** `editExplainer`'s words as the card draws them: the first sentence as its heading, saving said last. */

@@ -47,10 +47,14 @@ export function safeNext(value: string | undefined): string | null {
 /**
  * The address sign-in comes back to. The Account stack is in all three
  * sections, so its screens keep their section; without it the router opens
- * Materials' one.
+ * Materials' one. The leads pages keep the listing they were opened for.
  */
-export function returnPath(segments: readonly string[], pathname: string): string {
-  return segments[1] === '(account)' ? `/${segments.join('/')}` : pathname;
+export function returnPath(segments: readonly string[], pathname: string, listing?: unknown): string {
+  const path = segments[1] === '(account)' ? `/${segments.join('/')}` : pathname;
+  const isLeads = path === '/sell/leads' || path.endsWith('/my-leads');
+  return isLeads && typeof listing === 'string' && /^PROP-\d{4}-\d+$/.test(listing)
+    ? `${path}?listing=${listing}`
+    : path;
 }
 
 function withNext(base: '/auth' | '/onboarding', next: string | null): Redirect {

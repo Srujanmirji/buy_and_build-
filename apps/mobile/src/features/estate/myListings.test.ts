@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Listing } from '@buybuild/contracts/types';
 import {
   askedByCode,
+  leadsForListing,
   askedThisMonth,
   asLeadStatus,
   asListingFilter,
@@ -236,4 +237,17 @@ test('new leads come first and each part keeps its order', () => {
 
 test('the headline counts people in words', () => {
   assert.deepEqual(['0', '1', '5', '500+'].map(peopleCount), ['No one', '1 person', '5 people', '500+ people']);
+});
+
+test('a listing in the address shows only the people who asked about that home', () => {
+  const lead = (id: string, subjectType: 'listing' | 'project' | 'provider', subjectCode: string) => ({
+    id,
+    subjectType,
+    subjectCode,
+  });
+  const leads = [lead('1', 'listing', 'BNB-1'), lead('2', 'listing', 'BNB-2'), lead('3', 'provider', 'BNB-1')];
+  assert.deepEqual(leadsForListing(leads, 'BNB-1').map((each) => each.id), ['1']);
+  assert.equal(leadsForListing(leads, undefined).length, 3);
+  assert.equal(leadsForListing(leads, '').length, 3);
+  assert.deepEqual(leadsForListing(leads, 'BNB-9'), []);
 });

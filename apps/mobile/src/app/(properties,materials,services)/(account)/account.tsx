@@ -17,6 +17,7 @@ import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { useUnreadCount } from '@/features/notifications/useNotifications';
 import { usePremiumAccess } from '@/features/premium/useMembership';
+import { useCanApply } from '@/features/professional/useCanApply';
 import { useHasShop } from '@/features/seller/useSeller';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
@@ -115,6 +116,7 @@ export default function Account() {
                     <Row label="Orders" detail="Building materials" href="/orders" />
                   ) : null}
                   <ShopEnquiriesRow userId={user.id} />
+                  <BecomeProRow />
                   <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
                 </RowCard>
               </View>
@@ -210,6 +212,11 @@ function Settings({ userId }: { userId: string }) {
 function PremiumRow({ userId }: { userId: string }) {
   const { isVisible } = usePremiumAccess(userId);
   return isVisible ? <Row label="Premium" detail="More owner numbers each month" href="/premium" /> : null;
+}
+
+/** The way into an agent or builder application, for an account that never made one. */
+function BecomeProRow() {
+  return useCanApply() ? <Row label="Become an agent or builder" href="/become-pro" /> : null;
 }
 
 /** Buyers' enquiries to this account's shop, only when it has one. */
