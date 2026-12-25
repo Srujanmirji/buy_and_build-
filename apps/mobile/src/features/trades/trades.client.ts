@@ -1,4 +1,9 @@
-import { zOwnProvider, zProviderSearchResult, zPublicProvider } from '@buybuild/contracts/schemas';
+import {
+  zDistrictAreas,
+  zOwnProvider,
+  zProviderSearchResult,
+  zPublicProvider,
+} from '@buybuild/contracts/schemas';
 import type {
   ListProviderRequest,
   OwnProvider,
@@ -41,6 +46,24 @@ export function searchProviders(filter: ProviderFilter, offset = 0): Promise<Pro
     anonymous: true,
     fallbackError: 'Could not load services.',
   });
+}
+
+/** The named areas of one district, nearest to the point first when one is sent. */
+export async function listDistrictAreas(
+  district: string,
+  latitude: number | null,
+  longitude: number | null,
+): Promise<string[]> {
+  const query = new URLSearchParams({ district });
+  if (latitude !== null && longitude !== null) {
+    query.set('lat', String(latitude));
+    query.set('lng', String(longitude));
+  }
+  const { areas } = await apiRequest(`/v1/geo/areas?${query.toString()}`, parsedWith(zDistrictAreas), {
+    anonymous: true,
+    fallbackError: 'Could not load the areas.',
+  });
+  return areas;
 }
 
 export function getPublicProvider(listingCode: string): Promise<PublicProvider> {

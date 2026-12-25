@@ -8,6 +8,7 @@ import { canRetryLookup, searchArea, type ProviderFilter } from './providerSearc
 import {
   changeBusinessStatus,
   getPublicProvider,
+  listDistrictAreas,
   listMyProviders,
   listProvider,
   searchProviders,
@@ -25,6 +26,8 @@ export function useSearchArea(pincode: string | null, isAll: boolean) {
   return {
     ...searchArea({ pincode, isAll, district: place.data?.district, hasFailed: place.isError }),
     district: place.data?.district ?? null,
+    latitude: place.data?.latitude ?? null,
+    longitude: place.data?.longitude ?? null,
     hasFailed: place.isError,
     canRetry: canRetryLookup(place.error),
     /** Looks the pincode up again; the list then loads for its district by itself. */
@@ -36,11 +39,11 @@ export function useSearchArea(pincode: string | null, isAll: boolean) {
  * The directory a page at a time, once its area is known; `data` is every
  * loaded page as one list, without the businesses of people the user blocked.
  */
-export function useProviders({ trade, city, q = '' }: ProviderFilter, isReady: boolean) {
+export function useProviders({ trade, city, areas = [], q = '' }: ProviderFilter, isReady: boolean) {
   const { providers: hidden } = useHiddenCodes();
   const query = useInfiniteQuery({
-    queryKey: ['providers', trade, city, q],
-    queryFn: ({ pageParam }) => searchProviders({ trade, city, q }, pageParam),
+    queryKey: ['providers', trade, city, q, areas],
+    queryFn: ({ pageParam }) => searchProviders({ trade, city, areas, q }, pageParam),
     enabled: isReady,
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,
@@ -48,6 +51,30 @@ export function useProviders({ trade, city, q = '' }: ProviderFilter, isReady: b
   });
   useSkipHiddenPages(query);
   return query;
+}
+
+/** How many the chosen neighbourhoods would list, for the sheet's button. */
+export function useProviderCount(filter: ProviderFilter, isOpen: boolean) {
+  return useQuery({
+    queryKey: ['provider-count', filter.trade, filter.city, filter.q ?? '', filter.areas ?? []],
+    queryFn: async () => (await searchProviders(filter)).total,
+    enabled: isOpen,
+  });
+}
+
+/** The named areas of a district, nearest to the pincode first when we know where that is. */
+export function useDistrictAreas(
+  district: string | null,
+  latitude: number | null,
+  longitude: number | null,
+  isOpen: boolean,
+) {
+  return useQuery({
+    queryKey: ['district-areas', district, latitude, longitude],
+    queryFn: () => listDistrictAreas(district ?? '', latitude, longitude),
+    enabled: isOpen && district !== null,
+    staleTime: Infinity,
+  });
 }
 
 export function useProvider(listingCode: string) {

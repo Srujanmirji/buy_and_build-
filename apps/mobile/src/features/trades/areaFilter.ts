@@ -1,0 +1,45 @@
+/** The rules of the neighbourhood filter. The chosen areas live in the route, so a search can be shared. */
+
+/** The API's limit on the whole `area` list. */
+const AREAS_MAX = 2000;
+
+/**
+ * The areas the route asks for. They are tied to the district they were chosen
+ * in, so a new pincode or "all areas" never applies another district's.
+ */
+export function pickedAreas(
+  areas: string | undefined,
+  areasIn: string | undefined,
+  city: string | null,
+): string[] {
+  if (city === null || areasIn !== city) return [];
+  return (areas ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+export function areaParams(picked: readonly string[], city: string | null) {
+  return { areas: picked.join(','), areasIn: picked.length === 0 ? '' : (city ?? '') };
+}
+
+export function toggleArea(picked: readonly string[], name: string): string[] {
+  if (picked.includes(name)) return picked.filter((each) => each !== name);
+  const next = [...picked, name];
+  return next.join(',').length > AREAS_MAX ? [...picked] : next;
+}
+
+/** The sheet's two groups: what is chosen, and the rest matching the words typed. */
+export function areaGroups(all: readonly string[], picked: readonly string[], words: string) {
+  const needle = words.trim().toLowerCase();
+  return {
+    chosen: [...picked],
+    others: all.filter((name) => !picked.includes(name) && name.toLowerCase().includes(needle)),
+  };
+}
+
+/** Where a filtered list is, for its heading. */
+export function areaPlace(city: string | null, picked: readonly string[]): string | null {
+  if (picked.length === 0) return city;
+  return picked.length === 1 ? (picked[0] ?? city) : `${picked.length} areas of ${city}`;
+}
