@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { MyMaterialEnquiry } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { OverlapCard } from '@/features/ui/OverlapCard';
@@ -18,6 +18,9 @@ export const SENT_OVERLAP = 56;
 /** The drawn bag's width on the newest card. */
 const BAG = 110 * scale;
 
+/** The smallest a long count may shrink to. */
+const COUNT_MIN_SIZE = 20;
+
 const openShop = (sellerId: string) => router.push(`/shop/${sellerId}`);
 
 /** The buyer's own words, as plain text. */
@@ -33,6 +36,9 @@ function Message({ text }: { text: string }) {
 /** The newest one: how much on amber beside the product, then each shop that has it. */
 export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
+  // The floor is a share of the enlarged text, so it falls as the phone's text size grows.
+  const countFloor = COUNT_MIN_SIZE / (textStyles.display.fontSize * Math.min(Math.max(fontScale, 1), displayMaxScale));
   const { skuCode, message, sellers } = enquiry;
   const { count, line } = featureAmount(enquiry);
   const photo = imageUri(enquiry.imageUrl, ASSET_BASE_URL);
@@ -50,10 +56,10 @@ export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
               <Text
                 style={[textStyles.display, { color: c.ink }]}
                 maxFontSizeMultiplier={displayMaxScale}
-                // A lakh of bricks is one number: it shrinks, down to about 20, and never breaks.
+                // A lakh of bricks is one number: it shrinks and never breaks.
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.5}
+                minimumFontScale={countFloor}
               >
                 {count}
               </Text>
