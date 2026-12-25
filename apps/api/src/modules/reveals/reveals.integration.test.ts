@@ -73,6 +73,9 @@ async function setup() {
     builder: async () => null,
     requirement: async () => null,
     response: async () => null,
+  }, {
+    listing: (userIds, limit) => estate.listLiveCodesOf(userIds, limit),
+    provider: (userIds, limit) => trades.listLiveCodesOf(userIds, limit),
   });
   const premium = new PremiumService(new PremiumRepository(db as never));
   /** Owners holding the owner plan, standing in for billing. */
@@ -401,6 +404,50 @@ test('blocking is refused for yourself, idempotent, and only from the owner’s 
   await blocks.block(buyer, { from: 'listing', ref: listing.listingCode });
   assert.deepEqual((await blocks.list(buyer)).map((row) => row.label), ['Flat']);
   assert.ok(JSON.stringify(await blocks.list(buyer)).match(/\+91/) === null, 'the list carries no number');
+});
+
+test('blocking someone from a listing hides their live listings and businesses, until unblocked', async () => {
+  const { pg, user, owner, post, trades, blocks } = await setup();
+  const buyer = await user('Buyer');
+  const listing = await post('Flat');
+  const other = await post('Another flat');
+  const closed = await post('Rented flat');
+  await pg.query(`update estate.listings set status = 'expired' where listing_code = $1`, [closed.listingCode]);
+  await pg.query(`insert into geo.pincodes (pincode, district, state) values ('580031', 'DHARWAD', 'KARNATAKA')`);
+  const business = (businessName: string, category: string) =>
+    trades.list({ businessName, category, locality: 'Vidyanagar', city: 'Hubballi', pincode: '580031' }, owner);
+  const provider = await business('Owner Plumbing', 'plumbers');
+  const paused = await business('Owner Painting', 'painting');
+  await pg.query(`update trades.providers set status = 'paused' where listing_code = $1`, [paused.listingCode]);
+
+  const nothing = { hiddenListingCodes: [], hiddenProviderCodes: [] };
+  assert.deepEqual(await blocks.hiddenCodes(buyer), nothing, 'nobody blocked, nothing hidden');
+
+  const block = await blocks.block(buyer, { from: 'listing', ref: listing.listingCode });
+  const hidden = await blocks.hiddenCodes(buyer);
+  assert.deepEqual([...hidden.hiddenListingCodes].sort(), [listing.listingCode, other.listingCode, closed.listingCode].sort());
+  assert.equal(hidden.hiddenListingCodes.at(-1), closed.listingCode, 'live ones first');
+  assert.deepEqual(hidden.hiddenProviderCodes, [provider.listingCode]);
+  assert.ok(!JSON.stringify(hidden).includes(owner), 'no user id leaves the server');
+  assert.deepEqual(await blocks.hiddenCodes(owner), nothing, 'one way: the blocked person sees no change');
+
+  await blocks.unblock(buyer, block.id);
+  assert.deepEqual(await blocks.hiddenCodes(buyer), nothing);
+});
+
+test('a block from the board or a response hides no listings, which would name an anonymous writer', async () => {
+  const { pg, user, owner, post, blocks } = await setup();
+  const buyer = await user('Buyer');
+  await post('Flat');
+  for (const place of ['board', 'board_phone', 'response']) {
+    await pg.query(
+      `insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label, place) values ($1, $2, 'Someone', $3)`,
+      [buyer, owner, place],
+    );
+  }
+
+  assert.equal((await blocks.list(buyer)).length, 3);
+  assert.deepEqual(await blocks.hiddenCodes(buyer), { hiddenListingCodes: [], hiddenProviderCodes: [] });
 });
 
 // --- a listing's second number and the owner's agent preference (6a) ------

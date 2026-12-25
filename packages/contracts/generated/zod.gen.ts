@@ -3955,7 +3955,13 @@ export const zBlockedPerson = z.object({
 });
 
 export const zBlockedPeople = z.object({
-    items: z.array(zBlockedPerson)
+    items: z.array(zBlockedPerson),
+    hiddenListingCodes: z.array(z.string()).register(z.globalRegistry, {
+        description: 'Codes of the listings, live or still in someone\'s Saved, of people blocked from a lead, listing, business, project or builder, live ones first, at most 1,000. An older server leaves this out; read that as none.'
+    }).optional(),
+    hiddenProviderCodes: z.array(z.string()).register(z.globalRegistry, {
+        description: 'The same for their live service businesses, at most 1,000. An older server leaves this out; read that as none.'
+    }).optional()
 });
 
 export const zNotification = z.object({

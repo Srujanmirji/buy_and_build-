@@ -1256,6 +1256,22 @@ export class EstateRepository {
     return rows.map((row) => row.code);
   }
 
+  /**
+   * The codes of these people's listings that anyone may still see, live ones
+   * first: a sold or paused home stays in Saved. One query however many people.
+   */
+  async listLiveCodesOf(userIds: string[], limit: number): Promise<string[]> {
+    if (userIds.length === 0) return [];
+    const rows = await this.database
+      .select({ code: listings.listingCode })
+      .from(listings)
+      .where(and(inArray(listings.postedByUserId, userIds), inArray(listings.status, [...SHORTLIST_VISIBLE_STATUSES, ...STUB_STATUSES])))
+      .orderBy(sql`${listings.status} <> 'published'`, desc(listings.publishedAt), asc(listings.id))
+      .limit(limit);
+
+    return rows.map((row) => row.code);
+  }
+
   // ── Photos ──────────────────────────────────────────────────────────────
 
   /**

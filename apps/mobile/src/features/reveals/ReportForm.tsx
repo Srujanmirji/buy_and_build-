@@ -22,8 +22,8 @@ export function useReportForm(subject: ReportSubject) {
   const [reason, setReason] = useState<ReportBody['reason'] | null>(null);
   const [note, setNote] = useState('');
   const report = useReport(subject);
-  // A business's page is Services green; everywhere else a report is made from is blue.
-  const tone: SectionTone = subject.kind === 'provider' ? 'services' : 'properties';
+  // The section it is made from: a business's page, a product's page, or Properties for the rest.
+  const tone: SectionTone = subject.kind === 'provider' ? 'services' : subject.kind === 'material' ? 'materials' : 'properties';
 
   const send = () => {
     if (reason === null) return;
@@ -44,7 +44,7 @@ export function useReportForm(subject: ReportSubject) {
   };
 }
 
-/** Why, and anything more; once sent, the thanks (boards ReportListing and ReportSent). Used by "Report or block" and by a lead's sheet. */
+/** Why, and anything more; once sent, the thanks (boards ReportListing and ReportSent). Used by "Report or block", a product's report and a lead's sheet. */
 export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> }) {
   const c = useColors();
   const { copy, receipt } = form;

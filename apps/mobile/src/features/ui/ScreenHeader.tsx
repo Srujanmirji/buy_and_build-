@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { toneColors, type SectionTone } from '@/features/ui/tone';
-import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface ScreenHeaderProps {
@@ -12,7 +12,7 @@ export interface ScreenHeaderProps {
   leading?: 'back' | 'close';
   /** What that button does. By default it goes back, or Home when nothing is behind this screen. */
   onLeading?: () => void;
-  /** Right side: a `RoundIconButton`, a `TextLink`, or a word. With no `leading` or `below` it sits beside the title. */
+  /** Right side: a `RoundIconButton`, a `TextLink`, or a word. With no `leading` or `below` it sits beside the title, or under it at large text sizes. */
   right?: ReactNode;
   /** True when the last thing in `right` is a plain `RoundIconButton`: lines its icon up with the margin. */
   isRightIcon?: boolean;
@@ -122,12 +122,14 @@ function TitleBlock({
   isBeside,
 }: TitleBlockProps) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
+  const isStacked = isBeside && fontScale > stackFromScale;
   if (!title && !subtitle && !art) return null;
   return (
-    <View style={[styles.heading, below ? styles.afterBelow : hasRow && styles.afterRow]}>
+    <View style={[styles.heading, isStacked && styles.stacked, below ? styles.afterBelow : hasRow && styles.afterRow]}>
       {/* First, so the words are drawn over it. */}
       {art ? <View style={styles.art}>{art}</View> : null}
-      <View style={[styles.words, art ? styles.besideArt : null]}>
+      <View style={[!isStacked && styles.words, art ? styles.besideArt : null]}>
         {title ? (
           <Text
             style={[
@@ -164,6 +166,7 @@ const styles = StyleSheet.create({
   below: { marginTop: 14 },
   under: { marginTop: 18, gap: 10 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   words: { flex: 1 },
   // 200 of the 372 between the margins; `flex` would give the words the whole row.
   besideArt: { flex: 0, width: '54%' },

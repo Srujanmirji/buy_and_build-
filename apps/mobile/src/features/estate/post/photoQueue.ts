@@ -63,6 +63,11 @@ export interface PhotoQueueListener {
 /** Hold the step until a saved draft's photos have been read. */
 export const PHOTO_LOADING_HOLD = 'The photos already on this listing are still loading.';
 export const PHOTO_LOAD_HOLD = 'The photos already on this listing did not load. Load them again to go on.';
+export const VIDEO_PREPARING_HOLD = 'Your video is still being prepared. Continue once it is added.';
+
+/** Why the step cannot be left yet: the photos' own reason first, then a video the phone is still converting. */
+export const mediaHold = (photosHold: string, isVideoPreparing: boolean): string =>
+  photosHold || (isVideoPreparing ? VIDEO_PREPARING_HOLD : '');
 
 const reason = postingFailureMessage;
 

@@ -7,7 +7,7 @@ import { readSessionToken } from '../identity/session-cookie.js';
 import type { BlocksService } from './blocks.service.js';
 
 type Identity = Pick<IdentityService, 'requireUser'>;
-type Blocks = Pick<BlocksService, 'block' | 'list' | 'unblock'>;
+type Blocks = Pick<BlocksService, 'block' | 'hiddenCodes' | 'list' | 'unblock'>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,7 +18,9 @@ export function createBlocksRouter(blocks: Blocks, identity: Identity): Router {
   router.get('/', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
 
-    response.status(200).json({ items: await blocks.list(user.id) });
+    const [items, hidden] = await Promise.all([blocks.list(user.id), blocks.hiddenCodes(user.id)]);
+
+    response.status(200).json({ items, ...hidden });
   });
 
   router.post('/', async (request, response) => {

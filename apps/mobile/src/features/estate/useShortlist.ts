@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PublicListing, Shortlist } from '@buybuild/contracts/types';
+import { useHiddenCodes } from '@/features/reveals/useHiddenCodes';
 import { useSession } from '@/lib/sessionContext';
 import { getShortlist, saveListing, unsaveListing } from './estate.client';
 
@@ -14,8 +15,20 @@ export function useShortlist() {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: keyFor(userId), queryFn: getShortlist, enabled: userId !== null });
-  const savedCodes = new Set((query.data?.items ?? []).map((listing) => listing.listingCode));
+  const { listings: hidden } = useHiddenCodes();
+  const query = useQuery({
+    queryKey: keyFor(userId),
+    queryFn: getShortlist,
+    enabled: userId !== null,
+    // A blocked person's home leaves the list but stays saved: its heart says so, and unblocking brings it back.
+    select: (data) => ({
+      ...data,
+      items: data.items.filter((listing) => !hidden.has(listing.listingCode)),
+      noLongerListed: data.noLongerListed?.filter((stub) => !hidden.has(stub.listingCode)),
+      savedCodes: data.items.map((listing) => listing.listingCode),
+    }),
+  });
+  const savedCodes = new Set(query.data?.savedCodes);
 
   const toggle = useMutation({
     mutationFn: ({ listing, save }: { listing: PublicListing; save: boolean }) =>

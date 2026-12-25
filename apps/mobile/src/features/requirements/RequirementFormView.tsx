@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
+import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
 import { Field, FieldError } from '@/features/estate/post/fields';
 import { BudgetBars } from '@/features/ui/BudgetBars';
 import { Button } from '@/features/ui/Button';
@@ -22,6 +23,7 @@ import {
   NOTE_MAX,
   REQUIREMENT_TYPE_OPTIONS,
   bandsFor,
+  hasDraftChanges,
   intentPatch,
   requirementErrors,
   type Intent,
@@ -69,12 +71,20 @@ interface Props {
   onSubmit: (draft: RequirementDraft) => Promise<void>;
   failure: string;
   isSending: boolean;
+  /** Saved, or signed out and on the way to sign-in: leaving asks nothing. */
+  canLeaveFreely: boolean;
 }
 
 /** "Post what you are looking for", and the same form to change one. Every rule is in requirementForm.ts. */
-export function RequirementFormView({ initial, saved, title, submitLabel, onSubmit, failure, isSending }: Props) {
+export function RequirementFormView({ initial, saved, title, submitLabel, onSubmit, failure, isSending, canLeaveFreely }: Props) {
   const c = useColors();
-  const [draft, setDraft] = useState(initial);
+  // Kept, because the page makes a new `initial` each time it draws.
+  const [first] = useState(initial);
+  const [draft, setDraft] = useState(first);
+  useUnsavedChangesGuard({
+    isDirty: !canLeaveFreely && hasDraftChanges(draft, first),
+    isSaving: !canLeaveFreely && isSending,
+  });
   const [errors, setErrors] = useState<RequirementErrors>({});
   // A saved kind that is not among the first six must not be hidden.
   const [isShowingAll, setShowingAll] = useState(() => initial.propertyTypes.some((kind) => !FIRST_KINDS.includes(kind)));

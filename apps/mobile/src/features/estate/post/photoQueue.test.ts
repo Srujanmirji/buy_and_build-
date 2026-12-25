@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD } from '@buybuild/utils/listing-form/post-photos';
-import { PHOTO_LOAD_HOLD, createPhotoQueue, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
+import { PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
 
 type Call = [string, ...unknown[]];
 
@@ -307,4 +307,10 @@ describe('photo queue', () => {
     await Promise.all([loading, adding]);
     assert.deepEqual(state().items.map((item) => [item.id, item.serverId]), [['picked-1', 'server-1']]);
   });
+});
+
+test('a video still being prepared holds the step, after anything the photos are waiting for', () => {
+  assert.equal(mediaHold('', false), '');
+  assert.equal(mediaHold('', true), VIDEO_PREPARING_HOLD);
+  assert.equal(mediaHold(PHOTO_FAILED_HOLD, true), PHOTO_FAILED_HOLD);
 });

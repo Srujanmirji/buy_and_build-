@@ -1,4 +1,4 @@
-import type { BlockRequest, BlockedPerson } from '@buybuild/contracts/types';
+import type { BlockRequest, BlockedPeople, BlockedPerson } from '@buybuild/contracts/types';
 
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { BlockPlace, BlocksRepository, BlockRow } from './blocks.repository.js';
@@ -14,6 +14,12 @@ export type BlockTarget = (
   blockerUserId: string,
 ) => Promise<{ userId: string; label: string; place?: BlockPlace; postId?: string } | null>;
 
+/** The live posts of these people, as public codes. Each module answers for its own. */
+export type LiveCodes = (userIds: string[], limit: number) => Promise<string[]>;
+
+/** The newest blocks looked up, and the most codes of each kind sent: far past real use. */
+const MAX_HIDDEN = 1000;
+
 /**
  * Who blocked whom, for reveals to check before giving a number out.
  *
@@ -25,6 +31,7 @@ export class BlocksService {
   constructor(
     private readonly repository: Repository,
     private readonly targets: Record<BlockRequest['from'], BlockTarget>,
+    private readonly live: Record<'listing' | 'provider', LiveCodes>,
   ) {}
 
   async block(blockerUserId: string, request: BlockRequest): Promise<BlockedPerson> {
@@ -45,6 +52,22 @@ export class BlocksService {
 
   async list(blockerUserId: string): Promise<BlockedPerson[]> {
     return (await this.repository.list(blockerUserId)).map(toBlockedPerson);
+  }
+
+  /**
+   * What the app leaves out of its lists: the live listings and businesses of
+   * people blocked by a contact block. Never a board or response block
+   * (`blockedBy`), and only codes, never whose they are.
+   */
+  async hiddenCodes(
+    blockerUserId: string,
+  ): Promise<Required<Pick<BlockedPeople, 'hiddenListingCodes' | 'hiddenProviderCodes'>>> {
+    const userIds = (await this.repository.blockedBy(blockerUserId)).slice(0, MAX_HIDDEN);
+    const [hiddenListingCodes, hiddenProviderCodes] = await Promise.all([
+      this.live.listing(userIds, MAX_HIDDEN),
+      this.live.provider(userIds, MAX_HIDDEN),
+    ]);
+    return { hiddenListingCodes, hiddenProviderCodes };
   }
 
   /**

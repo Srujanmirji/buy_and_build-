@@ -24,7 +24,7 @@ Each one of these can stop or reject the app.
 - [ ] **Report, block and word filter.** The stores ask for these where people can post. The code has "Report or block" on property pages, business pages, buyer requirements and their answers, the same controls on leads, and a server filter that refuses blocked words in text. OWNER: ask the developer to confirm that the builds you upload and the live server have all of it. Material seller pages have no report button.
 - [ ] **Reviewer sign-in.** Google's and Apple's reviewers can't get your SMS. The server supports a reviewer number with a fixed code, for signing in and for Delete account. The developer still has to set `REVIEW_LOGIN_PHONE` and `REVIEW_LOGIN_CODE` on the live API, then you try both on each build you upload.
 - [ ] **SMS for real users.** Website codes arrive. The app sends its code a different way, so sign in once on the release build with an ordinary number.
-- [ ] **Something to look at.** A reviewer who opens empty sections may reject the app as unfinished. Properties, Materials (with pincode 580020) and Services must each show real content. Don't add made-up listings.
+- [ ] **Something to look at.** A reviewer who opens empty sections, test listings or demo shops may reject the app as unfinished. On 25 December 2026 that is what the live app showed. Properties, Materials (with pincode 580020) and Services must each show real content. Don't add made-up listings.
 - [ ] **The right builds.** Ask the developer to confirm, for the exact files you upload: made from the latest code, version 1.0.0, uses the live server and `https://www.buynbuild.in`, and has ordering, Premium and push switched off. Android: targets Android 16 (API level 36) or higher, is an Android App Bundle (.aab) and supports 16 KB memory pages.
 - [ ] **Package name.** After creating the app, check on the Play Console home page that `in.buynbuild.app` is registered to the company. It can never be changed or reused. OWNER: in App Store Connect, the bundle ID must be the same.
 
@@ -53,20 +53,21 @@ Google Play will show the public the company's legal name, address, D-U-N-S numb
 4. Get the reviewer sign-in and both builds from the developer. Try each on a real phone.
 5. Take the screenshots from those builds. Look at the feature graphic and icon in `images/` and approve them.
 6. Google: fill in `play-store-listing.md`, then `play-app-content.md`. Upload to internal testing first.
-7. Apple: fill in `app-store-connect.md`, then `apple-app-privacy.md`. Try the build in TestFlight first.
+7. Apple: the Account Holder signs the latest agreement and the trader question is answered. Create the app record, fill in `app-store-connect.md`, then `apple-app-privacy.md`. Try the build in TestFlight first.
 8. Read both listings once more, then submit both.
+9. When Apple approves the app it is not live yet: its status is Pending Developer Release. Once Android is ready too, release the iPhone version by hand in App Store Connect.
 
 ## Screenshots for both stores
 
 Take each store's pictures on its own kind of phone, from the build you are uploading.
 
-| Store                      | Size                                                                                                                             | How many                                                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Google Play, phone         | 1080 x 1920 upright (each side 320 to 3,840 px, long side at most 2.3 times the short side). JPEG or 24-bit PNG, no transparency | Up to 8. Take the 6 below; at least 4 at 1080 px or more to be eligible for Google's recommendation layouts |
-| App Store, iPhone 6.9 inch | 1320 x 2868, 1290 x 2796 or 1260 x 2736 upright                                                                                  | Take the 6 below                                                                                            |
-| App Store, iPhone 6.5 inch | 1284 x 2778 or 1242 x 2688. Only required if there is no 6.9 inch set                                                            | None, if you have the 6.9 inch set                                                                          |
+| Store                    | Size                                                                                                                             | How many                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Google Play, phone       | 1080 x 1920 upright (each side 320 to 3,840 px, long side at most 2.3 times the short side). JPEG or 24-bit PNG, no transparency | Up to 8. Take the 6 below; at least 4 at 1080 px or more to be eligible for Google's recommendation layouts |
+| App Store, medium iPhone | 1206 x 2622 or 1179 x 2556 upright (iPhone 18 Pro, 17 Pro, 17, 16). **Apple lists this size as required**                        | Take the 6 below                                                                                            |
+| App Store, large iPhone  | 1320 x 2868, 1290 x 2796 or 1260 x 2736 upright (iPhone 18 Pro Max, 17 Pro Max, Air)                                             | Take the same 6. Without them, Apple's page asks for 1284 x 2778 or 1242 x 2688 instead                     |
 
-Read on 25 December 2026: Google, [Add preview assets to showcase your app](https://support.google.com/googleplay/android-developer/answer/9866151); Apple, [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/). Not confirmed from Apple's page: the file types and the most pictures allowed. App Store Connect tells you when you upload.
+Read on 25 December 2026: Google, [Add preview assets to showcase your app](https://support.google.com/googleplay/android-developer/answer/9866151); Apple, [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/). Apple takes 1 to 10 pictures for each size, as JPEG or PNG with no transparency.
 
 Apple's page also says that from April 2027, apps built with the iOS 27.1 SDK or later will need iPhone Duo screenshots too. Nothing to do for this submission unless App Store Connect asks.
 
@@ -79,7 +80,9 @@ The six screens, in this order:
 3. A property page with photos (on iPhone it can show the map; the Android app has no map)
 4. Materials: products with price ranges for a pincode
 5. Services: the directory or a business page
-6. Account tab, signed out (signed in, it can show a phone number)
+6. Materials: one product's page with its price range. Don't use the signed-out Account tab for the App Store: it is mostly a sign-in page. Five pictures are enough if there is no good sixth
+
+**Wait before taking the App Store set.** On 25 December 2026 the live app showed one test listing, shops marked "(Demo)" and no service businesses. Take the pictures once real content is in.
 
 Rules for every picture: use real content you are allowed to show. No made-up listings, shops or reviews. No phone number on screen. No "Verified" label or badge in the shot. Don't show Cart, Orders, Premium or a notification prompt. Clear the phone's notification bar first.
 
@@ -98,7 +101,8 @@ The main things marked `OWNER` in the store files are here.
 | OWNER: approval of the Play icon and feature graphic in `images/`                      | The listing                                                                           |
 | OWNER: the App Review contact name, phone and email                                    | App Store Connect                                                                     |
 | OWNER: that BUY N BUILD INTERNET PRIVATE LIMITED is the name on the Apple account      | App Store copyright line                                                              |
-| OWNER: trader or non-trader (ask your lawyer)                                          | The company Play account                                                              |
+| OWNER: trader or non-trader (ask your lawyer)                                          | The company Play account, and App Store Connect under Business > Agreements           |
+| OWNER: a second-choice app name, in case "Buy N Build" is taken                        | App Store Connect, New App window                                                     |
 
 ## Three things to remember
 

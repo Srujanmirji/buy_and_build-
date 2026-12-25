@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateProviderRequest } from '@buybuild/contracts/types';
 import { lookupPincode } from '@/features/estate/estate.client';
-import { mergePages } from '@/lib/pages';
+import { useHiddenCodes, useSkipHiddenPages } from '@/features/reveals/useHiddenCodes';
+import { mergePages, visiblePages } from '@/lib/pages';
 import type { BusinessAction } from './myBusinesses';
 import { canRetryLookup, searchArea, type ProviderFilter } from './providerSearch';
 import {
@@ -31,16 +32,22 @@ export function useSearchArea(pincode: string | null, isAll: boolean) {
   };
 }
 
-/** The directory a page at a time, once its area is known; `data` is every loaded page as one list. */
+/**
+ * The directory a page at a time, once its area is known; `data` is every
+ * loaded page as one list, without the businesses of people the user blocked.
+ */
 export function useProviders({ trade, city, q = '' }: ProviderFilter, isReady: boolean) {
-  return useInfiniteQuery({
+  const { providers: hidden } = useHiddenCodes();
+  const query = useInfiniteQuery({
     queryKey: ['providers', trade, city, q],
     queryFn: ({ pageParam }) => searchProviders({ trade, city, q }, pageParam),
     enabled: isReady,
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,
-    select: (data) => mergePages(data.pages),
+    select: (data) => visiblePages(data.pages, hidden),
   });
+  useSkipHiddenPages(query);
+  return query;
 }
 
 export function useProvider(listingCode: string) {

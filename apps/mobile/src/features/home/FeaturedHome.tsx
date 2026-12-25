@@ -6,7 +6,7 @@ import { OverlapCard } from '@/features/ui/OverlapCard';
 import { Photo } from '@/features/ui/Photo';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { displayMaxScale, minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { homeWords } from './homeListings';
 
@@ -50,7 +50,7 @@ export function FeaturedPrice({ listing }: { listing: PublicListing }) {
         <OverlapCard lift={0}>
           <View style={styles.row}>
             <View style={[styles.words, { minWidth: wordsWidth }]}>
-              <Text style={[textStyles.pageTitle, { color: c.ink }]}>{price}</Text>
+              <Text style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>{price}</Text>
               <Text style={[textStyles.bodySmall, styles.line, { color: c.muted }]}>{featured}</Text>
             </View>
             <View style={[styles.button, { backgroundColor: c.action }]}>

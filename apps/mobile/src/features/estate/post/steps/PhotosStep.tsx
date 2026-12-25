@@ -102,8 +102,8 @@ export function PhotosStep({ draft, errors, update, photos, video, onVideo }: Ph
             <FieldError message={photos.problem} isLive />
           </SheetRow>
         ) : null}
-        <SheetRow title="Video" value={video ? 'Added' : ''}>
-          <VideoPicker video={video} onVideo={onVideo} />
+        <SheetRow title="Video" value={photos.isVideoPreparing ? 'Preparing…' : video ? 'Added' : ''} error={photos.videoProblem}>
+          <VideoPicker photos={photos} video={video} onVideo={onVideo} />
         </SheetRow>
         {isLinkShown ? null : (
           <SheetRow title="YouTube link" value={draft.videoUrl.trim() ? 'Added' : ''}>

@@ -3466,6 +3466,11 @@ paths:
     get:
       operationId: listBlocks
       summary: The people the signed-in user has blocked, newest first
+      description: >-
+        Also the public codes of what those people have live, for the app to
+        leave out of its lists. Only for people blocked from a lead, listing,
+        business, project or builder. A block from a requirement or a response
+        adds no codes, or they would name an anonymous writer.
       tags: [blocks]
       responses:
         '200':
@@ -3483,7 +3488,9 @@ paths:
         One way: the blocked person can no longer reveal this user's number or
         send them an enquiry. What is hidden from the blocker depends on where
         they blocked: from a lead, listing, business, project or builder, that
-        person's leads; from a requirement, their requirements; from a response,
+        person's leads, and their live listings and businesses, whose codes
+        listBlocks returns for the app to leave out (public search itself does
+        not change); from a requirement, their requirements; from a response,
         their responses. Nothing is deleted and they are not told. Blocking someone already blocked
         returns the same block. The target is named by what the user saw (a
         lead, requirement or response id, a listing, provider or project code,
@@ -14150,6 +14157,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BlockedPerson'
+        hiddenListingCodes:
+          type: array
+          description: >-
+            Codes of the listings, live or still in someone's Saved, of people
+            blocked from a lead, listing, business, project or builder, live
+            ones first, at most 1,000. An older
+            server leaves this out; read that as none.
+          items: { type: string }
+        hiddenProviderCodes:
+          type: array
+          description: >-
+            The same for their live service businesses, at most 1,000. An older
+            server leaves this out; read that as none.
+          items: { type: string }
     Notification:
       type: object
       additionalProperties: false

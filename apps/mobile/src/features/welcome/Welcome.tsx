@@ -6,7 +6,7 @@ import { CutOut } from '@/features/ui/CutOut';
 import { HouseShape } from '@/features/ui/HouseShape';
 import { PlainBag } from '@/features/ui/PlainBag';
 import { StickyAction } from '@/features/ui/StickyAction';
-import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, textStyles, tileLabelMaxScale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** BrandOnboarding's frame and sizes: the pictures scale together from these. */
@@ -59,7 +59,7 @@ function Scene() {
   const { width, fontScale } = useWindowDimensions();
   const [height, setHeight] = useState(0);
   // The label over the home keeps its size as the pictures shrink, so its height comes off first.
-  const label = (textStyles.heading.lineHeight ?? 0) * fontScale + LABEL_PADDING * 2;
+  const label = (textStyles.heading.lineHeight ?? 0) * Math.min(fontScale, tileLabelMaxScale) + LABEL_PADDING * 2;
   const k = Math.min(width / DRAWN.width, (height - label) / DRAWN.homeLabelBottom);
 
   return (
@@ -115,7 +115,7 @@ function Label({ text, style }: { text: string; style: StyleProp<ViewStyle> }) {
   const c = useColors();
   return (
     <View style={[styles.label, { backgroundColor: c.page }, style]}>
-      <Text style={[textStyles.heading, styles.labelText, { color: c.ink }]}>{text}</Text>
+      <Text style={[textStyles.heading, styles.labelText, { color: c.ink }]} maxFontSizeMultiplier={tileLabelMaxScale}>{text}</Text>
     </View>
   );
 }

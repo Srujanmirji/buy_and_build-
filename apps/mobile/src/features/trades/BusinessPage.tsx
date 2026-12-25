@@ -103,7 +103,7 @@ export function BusinessPage({
             />
           </View>
           <View style={styles.report}>
-            <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} />
+            <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} onBlocked={onBack} />
           </View>
         </View>
       </ScrollView>

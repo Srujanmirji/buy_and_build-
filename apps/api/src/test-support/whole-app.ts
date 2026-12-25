@@ -938,6 +938,9 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     builder: (ref) => projects.builderOwner(ref),
     requirement: (ref, blockerUserId) => requirements.postAuthor(blockerUserId, ref),
     response: (ref, blockerUserId) => requirements.responder(blockerUserId, ref),
+  }, {
+    listing: (userIds, limit) => estate.listLiveCodesOf(userIds, limit),
+    provider: (userIds, limit) => trades.listLiveCodesOf(userIds, limit),
   });
   const reveals: RevealsService = new RevealsService(
     revealsRepository,

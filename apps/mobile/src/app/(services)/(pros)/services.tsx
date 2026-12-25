@@ -40,7 +40,7 @@ export default function Services() {
   const [isPickingArea, setPickingArea] = useState(false);
   const area = useDirectoryArea();
   const interest = useSendInterest();
-  const { data, error, refetch, isRefetching } = useProviders(
+  const { data, error, refetch, isRefetching, hasNextPage } = useProviders(
     { trade: null, city: area.city },
     area.isReady,
   );
@@ -61,7 +61,8 @@ export default function Services() {
   const content = () => {
     if (isFailed && error)
       return <ServicesProblem error={error} onRetry={refresh} bottom={PAGE_END + tabSpace} />;
-    if (!data) return <ServicesLoading />;
+    // Nothing to show and more to come: the first page was all from people they blocked.
+    if (!data || (items.length === 0 && hasNextPage && !error)) return <ServicesLoading />;
     return (
       <>
         <ServicesHero onSearch={openSearch} onTrade={openTrade} />

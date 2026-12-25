@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { LoadFailed } from '@/features/ui/LoadFailed';
@@ -40,7 +40,12 @@ export default function RequirementFormScreen() {
   const update = useUpdateRequirement();
   const [failure, setFailure] = useState('');
   const [posted, setPosted] = useState(false);
+  const [isChanged, setChanged] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  // Not from `submit`: the form must first draw without its leave question, or it would hold this Back.
+  useEffect(() => {
+    if (isChanged) router.back();
+  }, [isChanged]);
   const saved = id ? mine.data?.find((requirement) => requirement.id === id) : undefined;
 
   if (id) {
@@ -106,7 +111,7 @@ export default function RequirementFormScreen() {
         const patch = toPatch(draft, saved);
         // Nothing changed: the API refuses an empty change, and there is nothing to save.
         if (Object.keys(patch).length > 0) await update.mutateAsync({ id: saved.id, patch });
-        router.back();
+        setChanged(true);
       } else {
         await post.mutateAsync(toRequest(draft));
         setPosted(true);
@@ -126,6 +131,7 @@ export default function RequirementFormScreen() {
       onSubmit={submit}
       failure={failure}
       isSending={post.isPending || update.isPending}
+      canLeaveFreely={isChanged || user === null}
     />
   );
 }

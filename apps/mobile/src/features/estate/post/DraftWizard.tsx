@@ -287,7 +287,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   // Both ways out of the form ask first when something would be lost.
   const close = () => {
     const unsentPhotos = [...photos.photos, ...photos.floorPlans].filter((photo) => photo.status !== 'uploaded').length;
-    leave({ draft, unsentPhotos, hasVideo: video !== null, isEditing }, () => {
+    leave({ draft, unsentPhotos, hasVideo: video !== null || photos.isVideoPreparing, isEditing }, () => {
       // Photos go up without a step save, so the screens behind are told on the way out.
       void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
       void queryClient.invalidateQueries({ queryKey: ['listing'] });

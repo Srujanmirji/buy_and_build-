@@ -57,7 +57,17 @@ test('an order named by a notification opens on the website instead', () => {
   assert.deepEqual(inbox.reachable({ app: '/order/BNB-1' }, false), { site: '/account/orders' });
 });
 
-const APP_JSON = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8')) as { expo: { extra: Record<string, unknown> } };
+const APP_JSON = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8')) as {
+  expo: { extra: Record<string, unknown>; ios: { config?: { usesNonExemptEncryption?: boolean } }; plugins: (string | [string, unknown])[] };
+};
+
+test('the iPhone build asks Apple for no push permission and answers the encryption question', () => {
+  const plugins = APP_JSON.expo.plugins.map((plugin) => (typeof plugin === 'string' ? plugin : plugin[0]));
+  const gate = plugins.indexOf('./plugins/push-entitlement.js');
+  // Expo runs the plugin listed last first, so the one that removes comes before the one that adds.
+  assert.ok(gate !== -1 && gate < plugins.indexOf('expo-notifications'));
+  assert.equal(APP_JSON.expo.ios.config?.usesNonExemptEncryption, false);
+});
 
 function pushDevice(env: Record<string, string>, extra: Record<string, unknown>, prompts: string[] = []) {
   const unanswered = async () => ({ granted: false, canAskAgain: true });

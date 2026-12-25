@@ -244,11 +244,12 @@ function Row({
   );
 }
 
-/** Signed out, or unchecked: the two pages anyone may read. */
+/** Signed out, or unchecked: help, for a code that never arrives or a complaint, and the two pages anyone may read. */
 function Legal() {
   return (
     <View style={styles.legal}>
       <RowCard>
+        <Row label="Help and support" onPress={() => openSitePage('/support')} />
         <LegalRows />
       </RowCard>
     </View>

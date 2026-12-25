@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSessionToken } from '@/lib/useSessionToken';
 import { deleteListingPhoto, listListingPhotos, updateListingPhoto, uploadListingPhoto } from '../estate.client';
-import { createPhotoQueue, type PhotoApi, type PhotoQueueState } from './photoQueue';
+import { createPhotoQueue, mediaHold, type PhotoApi, type PhotoQueueState } from './photoQueue';
 
 const API: PhotoApi = {
   upload: uploadListingPhoto,
@@ -22,6 +22,20 @@ export function useDraftPhotos(serverId: string) {
   const [state, setState] = useState<PhotoQueueState>(EMPTY);
   const [problem, setProblem] = useState('');
   const [queue] = useState(() => createPhotoQueue(API, { onChange: setState, onProblem: setProblem }));
+  // Kept here, not in the video's sheet: the phone goes on converting after the sheet closes.
+  const [isVideoPreparing, setVideoPreparing] = useState(false);
+  const [videoProblem, setVideoProblem] = useState('');
+  // The phone cannot be told to stop converting, so a pick given up on is ignored when it lands.
+  const latestPick = useRef(0);
+  const startVideoPick = () => {
+    const pick = ++latestPick.current;
+    setVideoPreparing(true);
+    return () => pick === latestPick.current;
+  };
+  const endVideoPick = () => {
+    latestPick.current += 1;
+    setVideoPreparing(false);
+  };
   const token = useSessionToken();
 
   // A replaced draft is handed over by restart(), so only the first draft is loaded here.
@@ -34,9 +48,14 @@ export function useDraftPhotos(serverId: string) {
     photos: state.items.filter((item) => item.kind === 'photo'),
     floorPlans: state.items.filter((item) => item.kind === 'floor_plan'),
     busy: state.busy,
-    hold: queue.hold(),
+    hold: mediaHold(queue.hold(), isVideoPreparing),
     problem,
     setProblem,
+    isVideoPreparing,
+    startVideoPick,
+    endVideoPick,
+    videoProblem,
+    setVideoProblem,
     token,
   };
 }

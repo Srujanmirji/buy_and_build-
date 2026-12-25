@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { displayMaxScale, minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { HOME_DEALS, type HomeDeal } from './homeDeals';
 
@@ -26,7 +26,7 @@ export function BlueHero({ title, selected, onDeal, onSearch, children }: BlueHe
   return (
     <View style={{ backgroundColor: c.properties }}>
       <View style={[styles.top, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
-        <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
+        <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
           {title}
         </Text>
         <View style={styles.chips}>

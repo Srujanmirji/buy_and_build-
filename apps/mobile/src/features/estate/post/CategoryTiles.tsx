@@ -2,7 +2,7 @@ import { Image, Pressable, StyleSheet, Text, View, type AccessibilityState } fro
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { Icon } from '@/features/ui/Icon';
 import { PICTURES } from '@/features/ui/pictures';
-import { radius, textStyles, type Palette } from '@/lib/theme';
+import { radius, textStyles, tileLabelMaxScale, type Palette } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { Picture } from './Picture';
 
@@ -35,7 +35,7 @@ export function CategoryTiles({ options, value, onChange, isFirst, isEditing }: 
             <View style={[styles.picture, { backgroundColor: c.propertiesPale }]}>
               <SmallPicture id={option.id} isWide={rest.length === 2} />
             </View>
-            <Text style={[textStyles.noteStrong, styles.smallLabel, { color: c.ink }]}>{option.label}</Text>
+            <Text style={[textStyles.noteStrong, styles.smallLabel, { color: c.ink }]} maxFontSizeMultiplier={tileLabelMaxScale}>{option.label}</Text>
           </Tile>
         ))}
       </View>
