@@ -1,0 +1,1 @@
+ALTER TABLE "support"."tickets" ADD COLUMN "answer_shared" boolean DEFAULT false NOT NULL;

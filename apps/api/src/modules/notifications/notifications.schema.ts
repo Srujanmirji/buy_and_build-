@@ -33,6 +33,8 @@ export const NOTIFICATION_KINDS = [
   'saved_search_match',
   'project_reviewed',
   'requirement_response',
+  // To a responder the buyer answered.
+  'requirement_answered',
   'listing_expiring',
   'listing_expired',
   'listing_photo_removed',
@@ -45,6 +47,8 @@ export const NOTIFICATION_KINDS = [
   // To an agent, when their payout bank account is set or changed.
   'payout_account_changed',
   'payment_unapplied',
+  // To the account, when the number it signs in with is changed.
+  'phone_changed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

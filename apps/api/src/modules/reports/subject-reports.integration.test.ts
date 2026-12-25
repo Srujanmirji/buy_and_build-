@@ -13,6 +13,8 @@ import pino from 'pino';
 
 import { ProductReportsRepository } from '../catalogue/product-reports.repository.js';
 import { ProviderReportsRepository } from '../trades/provider-reports.repository.js';
+import { eraseSellerAccount } from '../seller/account-erasure.js';
+import { SellerReportsRepository } from '../seller/seller-reports.repository.js';
 import { ForbiddenError, UnauthorizedError } from '../../platform/http/app-error.js';
 import { createErrorHandler } from '../../platform/http/error.middleware.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
@@ -169,4 +171,69 @@ test('the HTTP edge: reporting needs a session, the queue and resolving need an 
     server.close();
     await once(server, 'close');
   }
+});
+
+async function shop(pg: PGlite, userId: string, name: string) {
+  const application = (await pg.query<{ id: string }>(
+    `insert into identity.seller_applications (user_id, reference_number) values ($1, $2) returning id`,
+    [userId, `APP-${name}`],
+  )).rows[0]!.id;
+  return (await pg.query<{ id: string }>(
+    `insert into identity.sellers (user_id, application_id, business_name) values ($1, $2, $3) returning id`,
+    [userId, application, name],
+  )).rows[0]!.id;
+}
+
+test('a shop is reported once per person, never by its owner; a take-down suspends it', async () => {
+  const { pg, user, owner, audit } = await setup();
+  const shops = new SubjectReportsService('seller', new SellerReportsRepository(drizzle(pg) as never), {
+    record: async (entry) => void audit.push(entry as never),
+  });
+  const sellerId = await shop(pg, owner, 'Hubli Building Mart');
+  const gone = await user();
+  const goneShop = await shop(pg, gone, 'Gone Traders');
+  await pg.query(`update identity.users set disabled_at = now() where id = $1`, [gone]);
+  const buyer = await user();
+  const admin = await user();
+
+  for (const bad of ['admin', '11111111-1111-4111-8111-111111111111', goneShop]) {
+    await assert.rejects(shops.report(bad, buyer, { reason: 'abusive' }), { code: 'SELLER_NOT_FOUND' });
+  }
+  await assert.rejects(shops.report(sellerId, owner, { reason: 'abusive' }), { code: 'CANNOT_REPORT_OWN_PAGE' });
+  assert.equal((await shops.report(sellerId, buyer, { reason: 'not_genuine' })).status, 'received');
+  assert.equal((await shops.report(sellerId, buyer, { reason: 'abusive' })).status, 'already_reported');
+
+  const [open] = await shops.openReports();
+  assert.deepEqual(
+    [open?.subjectType, open?.subjectId, open?.code, open?.name],
+    ['seller', sellerId, sellerId, 'Hubli Building Mart'],
+  );
+
+  await shops.resolve({ subjectId: sellerId, decision: 'take_down', reason: 'Takes money and never delivers' }, admin);
+  const { rows } = await pg.query(`select status from identity.sellers where id = $1`, [sellerId]);
+  assert.deepEqual(rows, [{ status: 'suspended' }]);
+  // The same entry an admin's own suspension leaves.
+  assert.equal(audit.at(-1)?.action, 'seller.suspended');
+  await assert.rejects(shops.report(sellerId, await user(), { reason: 'abusive' }), { code: 'SELLER_NOT_FOUND' });
+});
+
+test('erasing an account removes the reports it made and closes those about its shop', async () => {
+  const { pg, user, owner } = await setup();
+  const db = drizzle(pg);
+  const store = new SellerReportsRepository(db as never);
+  const mine = await shop(pg, owner, 'Leaving Traders');
+  const other = await shop(pg, await user(), 'Staying Traders');
+  const buyer = await user();
+  await store.report({ code: mine, reporterUserId: buyer, reason: 'abusive', note: 'about the one leaving' });
+  await store.report({ code: other, reporterUserId: owner, reason: 'abusive', note: 'made by the one leaving' });
+  await store.report({ code: other, reporterUserId: buyer, reason: 'wrong_info', note: null });
+
+  await eraseSellerAccount(db as never, owner);
+  await eraseSellerAccount(db as never, owner);
+
+  assert.deepEqual((await store.listOpen()).map((row) => row.subjectId), [other]);
+  const { rows } = await pg.query<{ reporter_user_id: string; open: boolean }>(
+    `select reporter_user_id, resolved_at is null as open from identity.seller_reports order by open`,
+  );
+  assert.deepEqual(rows, [{ reporter_user_id: buyer, open: false }, { reporter_user_id: buyer, open: true }]);
 });

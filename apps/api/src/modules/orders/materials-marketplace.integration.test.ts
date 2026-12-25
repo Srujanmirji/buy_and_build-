@@ -433,6 +433,61 @@ test('a seller marks an enquiry, and cannot touch another seller’s', async () 
   });
 });
 
+test('a buyer reads their own enquiries, one per press of Send, with every shop asked', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const buyer = await user('Asha');
+  const other = await user('Ravi');
+  const both = [sellers.hubli.id, sellers.basaveshwar.id];
+  await pg.query(`update catalogue.skus set image_url = 'https://img.example.test/c.jpg' where id = $1`, [
+    products.cement.id,
+  ]);
+
+  await enquiries.send(buyer, {
+    pincode: HERE,
+    sellerIds: both,
+    skuCode: products.cement.skuCode,
+    quantity: 40,
+    message: 'Call after six',
+  });
+  await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+  await enquiries.send(other, { pincode: HERE, sellerIds: both });
+  // The shop's own note on it is not the buyer's to read.
+  await pg.query(`update orders.material_enquiries set status = 'called'`);
+
+  const page = await enquiries.listMine(buyer, {});
+  assert.deepEqual([page.total, page.page, page.limit, page.items.length], [2, 1, 20, 2]);
+  const [general, cement] = page.items;
+  assert.deepEqual(
+    [general!.skuCode, general!.productName, general!.imageUrl, general!.quantity, general!.message],
+    [null, null, null, null, null],
+  );
+  assert.deepEqual(general!.sellers, [{ sellerId: sellers.hubli.id, businessName: 'Hubli Building Mart' }]);
+  assert.deepEqual(
+    [cement!.skuCode, cement!.productName, cement!.unit, cement!.quantity, cement!.pincode, cement!.message],
+    [products.cement.skuCode, 'Product 1', 'bag', 40, HERE, 'Call after six'],
+  );
+  assert.equal(cement!.imageUrl, 'https://img.example.test/c.jpg');
+  assert.deepEqual(
+    cement!.sellers.map((seller) => seller.businessName),
+    ['Hubli Building Mart', 'Sri Basaveshwar Traders'],
+  );
+  const ids = await pg.query<{ id: string }>(
+    `select min(id::text) as id from orders.material_enquiries where user_id = $1 group by created_at order by created_at desc`,
+    [buyer],
+  );
+  assert.deepEqual(page.items.map((item) => item.id), ids.rows.map((row) => row.id));
+  assert.doesNotMatch(JSON.stringify(page), /phone|status|buyer|\+91/);
+
+  // Pages count sends, not rows.
+  const second = await enquiries.listMine(buyer, { page: '2', limit: '1' });
+  assert.deepEqual([second.total, second.items.map((item) => item.id)], [2, [cement!.id]]);
+  assert.deepEqual((await enquiries.listMine(buyer, { page: '9' })).total, 2);
+  assert.equal((await enquiries.listMine(buyer, { limit: '999' })).limit, 50);
+
+  await pg.query(`update catalogue.skus set is_active = false where id = $1`, [products.cement.id]);
+  assert.equal((await enquiries.listMine(buyer, {})).items[1]!.imageUrl, null);
+});
+
 test("deleting a buyer's account deletes the enquiries they sent", async () => {
   const { db, user, sellers, enquiries } = await setup();
   const buyer = await user();

@@ -142,6 +142,8 @@ describe('my requirements', () => {
         listingCode: 'PROP-2026-000009',
         message: 'I have a 2 BHK in Baner.',
         createdAt: '2026-12-11T00:00:00.000Z',
+        repliedAt: null,
+        replyMessage: null,
       },
     ]);
     const { container } = renderAt(<MyRequirementsPage />);
@@ -270,6 +272,8 @@ describe('report or block, on requirements', () => {
     listingCode: null,
     message: 'I have a 2 BHK in Baner.',
     createdAt: '2026-12-11T00:00:00.000Z',
+    repliedAt: null,
+    replyMessage: null,
   };
 
   const blockResponder = async (user: ReturnType<typeof userEvent.setup>) => {

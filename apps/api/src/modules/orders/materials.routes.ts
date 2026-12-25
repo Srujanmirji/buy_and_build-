@@ -14,7 +14,7 @@ import type { ShopsService } from './shops.service.js';
  */
 export function createMaterialsRouter(
   shops: Pick<ShopsService, 'sellersNearby' | 'sellerShop' | 'sellersStocking' | 'productOptions'>,
-  enquiries: Pick<MaterialEnquiriesService, 'send'>,
+  enquiries: Pick<MaterialEnquiriesService, 'listMine' | 'send'>,
   identity: Pick<IdentityService, 'requireUser'>,
   // Public, the same for every viewer, keyed by URL: safe to cache.
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
@@ -35,6 +35,11 @@ export function createMaterialsRouter(
 
   router.get('/catalogue/skus/:skuCode/options', publicReadCache, async (request, response) => {
     response.status(200).json(await shops.productOptions(String(request.params.skuCode)));
+  });
+
+  router.get('/materials/enquiries', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    response.status(200).json(await enquiries.listMine(user.id, request.query));
   });
 
   router.post('/materials/enquiries', async (request, response) => {

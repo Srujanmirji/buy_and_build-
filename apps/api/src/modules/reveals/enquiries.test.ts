@@ -128,9 +128,9 @@ test('refuses a message that is too short or too long, before looking anything u
   assert.equal(sent.length, 0);
 });
 
-test('only projects take enquiries', async () => {
+test('only projects and listings take messages', async () => {
   const { service } = buildService();
-  await assert.rejects(service.enquire(ask({ subjectType: 'listing' })), { code: 'INVALID_SUBJECT' });
+  await assert.rejects(service.enquire(ask({ subjectType: 'provider' })), { code: 'INVALID_SUBJECT' });
 });
 
 test('an unpublished or unknown project is not found', async () => {

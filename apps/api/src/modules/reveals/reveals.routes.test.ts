@@ -100,7 +100,7 @@ test('an enquiry with no project, a short message or an unknown type is refused'
   for (const body of [
     { subjectType: 'project', message: 'Is the 3 BHK still available?' },
     { subjectType: 'project', subjectCode: 'PRJ-1', message: 'hi' },
-    { subjectType: 'listing', subjectCode: 'PRJ-1', message: 'Is the 3 BHK still available?' },
+    { subjectType: 'provider', subjectCode: 'PRJ-1', message: 'Is the 3 BHK still available?' },
   ]) {
     const { status, calls } = await postEnquiry(body);
     assert.equal(status, 400, JSON.stringify(body));

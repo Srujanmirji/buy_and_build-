@@ -12,7 +12,8 @@ const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * paid for. Case-insensitive, as Express's routing is.
  */
 const EXEMPT: readonly RegExp[] = [
-  /^\S+ \/(auth|support|notifications|blocks)(\/|$)/i,
+  // Not the number change: that moves the account, so a block covers it.
+  /^\S+ \/(auth(?!\/me\/phone)|support|notifications|blocks)(\/|$)/i,
   // Admin routes check the staff role themselves.
   /^\S+ \/((listings|referral|projects|agent-applications|services|ads)\/)?admin(\/|$)/i,
   /^POST \/(catalogue|providers|listings\/requirements|listings\/requirement-responses|contact-reveals\/received)\/admin\/reports\/resolve\/?$/i,

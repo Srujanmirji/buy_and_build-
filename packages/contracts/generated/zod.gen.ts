@@ -379,6 +379,15 @@ export const zRequestOtpRequest = z.object({
     })
 });
 
+export const zChangePhoneRequest = z.object({
+    phone: z.string().min(10).max(20).register(z.globalRegistry, {
+        description: 'The new number, in any common format.'
+    }),
+    code: z.string().min(4).max(8).register(z.globalRegistry, {
+        description: 'The code texted to the new number.'
+    })
+});
+
 export const zOtpRequestResult = z.object({
     allowed: z.boolean(),
     remaining: z.int().register(z.globalRegistry, {
@@ -889,9 +898,51 @@ export const zRequirementResponse = z.object({
     responderKind: z.enum(['agent', 'owner']),
     listingCode: z.string().nullable(),
     message: z.string(),
-    createdAt: z.iso.datetime()
+    createdAt: z.iso.datetime(),
+    repliedAt: z.iso.datetime().nullable(),
+    replyMessage: z.string().nullable()
 }).register(z.globalRegistry, {
     description: 'A response as the buyer sees it. Not the responder\'s number.'
+});
+
+export const zRequirementReplyRequest = z.object({
+    message: z.string().max(500).optional()
+});
+
+/**
+ * A buyer's answer as the responder sees it.
+ */
+export const zRequirementAnswer = z.object({
+    responseId: z.uuid(),
+    requirementId: z.uuid(),
+    city: z.string(),
+    intent: z.enum(['buy', 'rent']),
+    propertyTypes: z.array(z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ])),
+    buyerName: z.string().nullable(),
+    buyerPhone: z.string(),
+    message: z.string().nullable(),
+    repliedAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'A buyer\'s answer as the responder sees it.'
 });
 
 export const zRemoveBuyerRequirementRequest = z.object({
@@ -3416,6 +3467,20 @@ export const zSupportTicketReceipt = z.object({
     createdAt: z.iso.datetime()
 });
 
+export const zMySupportTicket = z.object({
+    ticketCode: z.string(),
+    category: z.string(),
+    message: z.string(),
+    status: z.enum([
+        'open',
+        'answered',
+        'closed'
+    ]),
+    answer: z.string().nullable(),
+    answeredAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime()
+});
+
 export const zSupportTicketDecision = z.object({
     id: z.uuid(),
     ticketCode: z.string(),
@@ -3914,16 +3979,16 @@ export const zReceivedRevealCounts = z.object({
 });
 
 export const zEnquiryRequest = z.object({
-    subjectType: z.enum(['project']),
+    subjectType: z.enum(['project', 'listing']),
     subjectCode: z.string().min(1),
     message: z.string().min(10).max(1000)
 });
 
 export const zEnquirySent = z.object({
-    subjectType: z.enum(['project']),
+    subjectType: z.enum(['project', 'listing']),
     subjectCode: z.string(),
     name: z.string().register(z.globalRegistry, {
-        description: 'The project the enquiry went to.'
+        description: 'The project or property the enquiry was about.'
     })
 });
 
@@ -4021,11 +4086,12 @@ export const zReportedPageSummary = z.object({
         'provider',
         'requirement',
         'response',
-        'lead'
+        'lead',
+        'seller'
     ]),
     subjectId: z.uuid(),
     code: z.string().register(z.globalRegistry, {
-        description: 'For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`.'
+        description: 'For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`. For a seller (shop) also the seller id, which its public page takes.'
     }),
     name: z.string(),
     openReports: z.int(),
@@ -4521,6 +4587,28 @@ export const zMaterialEnquiryRequest = z.object({
 export const zEnquirySeller = z.object({
     sellerId: z.uuid(),
     businessName: z.string()
+});
+
+export const zMyMaterialEnquiry = z.object({
+    id: z.uuid(),
+    createdAt: z.iso.datetime(),
+    skuCode: z.string().nullable(),
+    productName: z.string().nullable(),
+    imageUrl: z.string().nullable(),
+    unit: z.string().nullable(),
+    quantity: z.int().nullable(),
+    pincode: z.string(),
+    message: z.string().nullable(),
+    sellers: z.array(zEnquirySeller)
+});
+
+export const zMyMaterialEnquiryPage = z.object({
+    items: z.array(zMyMaterialEnquiry),
+    total: z.int().register(z.globalRegistry, {
+        description: 'How many enquiries in all'
+    }),
+    page: z.int(),
+    limit: z.int()
 });
 
 export const zMaterialEnquiryResult = z.object({
@@ -6176,6 +6264,20 @@ export const zUpdateProfileBody = zUpdateProfileRequest;
  */
 export const zUpdateProfileResponse = zUserProfile;
 
+export const zRequestPhoneChangeCodeBody = zRequestOtpRequest;
+
+/**
+ * Whether a code was sent, or how long to wait before asking again
+ */
+export const zRequestPhoneChangeCodeResponse = zOtpRequestResult;
+
+export const zChangePhoneBody = zChangePhoneRequest;
+
+/**
+ * The profile, with the new number.
+ */
+export const zChangePhoneResponse = zUserProfile;
+
 /**
  * Whether deletion is possible, and what stands in the way.
  */
@@ -6373,6 +6475,13 @@ export const zListMyBuyerRequirementsResponse = z.array(zMyBuyerRequirement).reg
     description: 'Newest first, removed ones included so the buyer sees why.'
 });
 
+/**
+ * Newest first.
+ */
+export const zListRequirementAnswersResponse = z.array(zRequirementAnswer).register(z.globalRegistry, {
+    description: 'Newest first.'
+});
+
 export const zDeleteBuyerRequirementPath = z.object({
     requirementId: z.uuid()
 });
@@ -6416,6 +6525,20 @@ export const zRespondToBuyerRequirementPath = z.object({
  * Responded.
  */
 export const zRespondToBuyerRequirementResponse = zRequirementResponseResult;
+
+export const zReplyToRequirementResponseBody = zRequirementReplyRequest;
+
+export const zReplyToRequirementResponsePath = z.object({
+    requirementId: z.uuid(),
+    responseId: z.uuid()
+});
+
+/**
+ * Sent.
+ */
+export const zReplyToRequirementResponseResponse = z.void().register(z.globalRegistry, {
+    description: 'Sent.'
+});
 
 export const zRemoveBuyerRequirementBody = zRemoveBuyerRequirementRequest;
 
@@ -8356,6 +8479,13 @@ export const zSetSellerCommissionResponse = z.object({
     description: 'The seller, with the rate now on file.'
 });
 
+/**
+ * The caller's tickets. Empty when they never wrote in.
+ */
+export const zListMySupportTicketsResponse = z.array(zMySupportTicket).max(50).register(z.globalRegistry, {
+    description: 'The caller\'s tickets. Empty when they never wrote in.'
+});
+
 export const zOpenSupportTicketBody = z.object({
     name: z.string(),
     email: z.string(),
@@ -8842,6 +8972,31 @@ export const zResolveMaterialReportsBody = zResolveSubjectReportsRequest;
  */
 export const zResolveMaterialReportsResponse = zResolvePageReportsResult;
 
+export const zReportSellerBody = zReportPageRequest;
+
+export const zReportSellerPath = z.object({
+    sellerId: z.uuid()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportSellerResponse = zListingReportReceipt;
+
+/**
+ * The reported shops.
+ */
+export const zListReportedSellersResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported shops.'
+});
+
+export const zResolveSellerReportsBody = zResolveSubjectReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolveSellerReportsResponse = zResolvePageReportsResult;
+
 export const zListSellersNearbyQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
         description: 'The buyer\'s pincode.'
@@ -8892,6 +9047,16 @@ export const zListProductOptionsPath = z.object({
  * The options; `group` is null when this product has none.
  */
 export const zListProductOptionsResponse = zProductOptions;
+
+export const zListMyMaterialEnquiriesQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(50).optional().default(20)
+});
+
+/**
+ * One page. Empty when nothing was sent.
+ */
+export const zListMyMaterialEnquiriesResponse = zMyMaterialEnquiryPage;
 
 export const zSendMaterialEnquiryBody = zMaterialEnquiryRequest;
 
