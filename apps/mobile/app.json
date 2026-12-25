@@ -30,7 +30,8 @@
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
       "buildNumber": "1",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false }
     },
     "plugins": [
       ["expo-router", { "sitemap": false }],
@@ -46,6 +47,7 @@
       "expo-video",
       "expo-iap",
       "expo-font",
+      "./plugins/push-entitlement.js",
       ["expo-notifications", { "defaultChannel": "default" }],
       [
         "expo-image-picker",
