@@ -98,6 +98,17 @@ test('a number a customer types into the service or area does not reach the owne
   assert.doesNotMatch(JSON.stringify(await trades.interestSummary(owner, 'SRV-2026-000001')), /12345/);
 });
 
+test('a number split between the service and the area does not reach the owner', async () => {
+  const { owner, customers, trades } = await setup();
+  await trades.showInterest('SRV-2026-000001', { service: 'Leak, call 98450', area: '12345' }, customers[0]!);
+  await trades.showInterest('SRV-2026-000001', { service: 'Tank 1500', area: 'Hubballi 580029' }, customers[1]!);
+  const { recent } = await trades.interestSummary(owner, 'SRV-2026-000001');
+  assert.deepEqual(
+    recent.map(({ service, area }) => [service, area]).sort(),
+    [['Leak, call 98450', null], ['Tank 1500', 'Hubballi 580029']],
+  );
+});
+
 test('the owner is told once per interested person, and never who', async () => {
   const { pg, owner, customers, trades } = await setup();
   const [ravi, sneha] = customers as [string, string];
