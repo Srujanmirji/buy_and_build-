@@ -1,10 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import type { PickedDocument } from '@/features/estate/post/documents';
 import { exportedImage } from '@/features/estate/post/pickedImage';
+import { launchPicker } from '@/features/ui/PhotoSourceSheet';
+import type { PhotoFrom } from '@/lib/photoFrom';
 
-/** One photo from the library, or null when the person backed out. Rejects when the phone cannot hand it over. */
-export async function pickPhoto(): Promise<PickedDocument | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({
+/** One photo from the camera or the library, or null when the person backed out. Rejects when the phone cannot hand it over. */
+export async function pickPhoto(from: PhotoFrom): Promise<PickedDocument | null> {
+  const result = await launchPicker(from, {
     mediaTypes: ['images'],
     // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
     preferredAssetRepresentationMode:

@@ -4,11 +4,11 @@ import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import type { PickedDocument } from '@/features/estate/post/documents';
-import { PICK_FAILED } from '@/features/estate/post/pickedImage';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { Photo } from '@/features/ui/Photo';
+import { PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
@@ -18,6 +18,7 @@ import { useFieldInView } from '@/features/ui/useFieldInView';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
+import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { addWork, uploadWorkPhoto } from './owner.client';
 import { pickPhoto } from './pickPhoto';
 import { useReloadWork } from './useOwnerPages';
@@ -44,6 +45,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   }));
   const [photo, setPhoto] = useState<PickedDocument | null>(null);
   const [error, setError] = useState('');
+  const [isChoosing, setChoosing] = useState(false);
   const [isSending, setSending] = useState(false);
   // Set once the job is on the server and only its photo is left to send.
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -66,17 +68,17 @@ export function WorkForm({ business }: { business: OwnProvider }) {
     AccessibilityInfo.announceForAccessibility(message);
   };
 
-  const choose = async () => {
+  const choose = async (from: PhotoFrom) => {
     setError('');
     try {
-      const picked = await pickPhoto();
+      const picked = await pickPhoto(from);
       if (!picked) return;
       const problem = photoProblem(picked);
       if (problem) return fail(problem);
       setPhoto(picked);
       AccessibilityInfo.announceForAccessibility('Photo chosen.');
     } catch {
-      fail(PICK_FAILED);
+      fail(pickFailedWords(from));
     }
   };
 
@@ -144,7 +146,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
                     variant="quiet"
                     icon="image"
                     disabled={isSending}
-                    onPress={() => void choose()}
+                    onPress={() => setChoosing(true)}
                   />
                 </View>
               </View>
@@ -213,6 +215,13 @@ export function WorkForm({ business }: { business: OwnProvider }) {
         </View>
       </ScrollView>
       <StatusBarCover tone="services" />
+      <PhotoSourceSheet
+        isVisible={isChoosing}
+        title="Add a photo"
+        note="JPEG, PNG or WebP, up to 8 MB."
+        onPick={choose}
+        onClose={() => setChoosing(false)}
+      />
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.footer}>
           {error ? (

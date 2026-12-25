@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { AccessibilityInfo, StyleSheet, View, findNodeHandle, type StyleProp, type ViewStyle } from 'react-native';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
+import { launchPicker, PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { pickPhotos, uploadProgress } from '@buybuild/utils/listing-form/post-photos';
 import { radius } from '@/lib/theme';
+import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
-import { PICK_FAILED, exportedImage } from '../../pickedImage';
+import { exportedImage } from '../../pickedImage';
 import { PHOTO_LOADING_HOLD, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
 import type { DraftPhotos } from '../../useDraftPhotos';
 import { FailedPhoto } from './FailedPhoto';
@@ -30,7 +32,7 @@ const LIMITS = 'Any photo on your phone, up to 8 MB each once compressed';
 const SHEET_GONE_MS = 400;
 
 /**
- * Photos, or floor plans: picked from the library (several at once), each sent
+ * Photos, or floor plans: taken with the camera, or picked from the library (several at once), each sent
  * to the draft as soon as it is picked. After a remove, cover or retry the
  * screen reader lands where the website's keyboard focus does.
  *
@@ -41,6 +43,7 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   const c = useColors();
   const [note, setNote] = useState('');
   const [isPreparing, setPreparing] = useState(false);
+  const [isChoosing, setChoosing] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const tiles = useRef(new Map<string, View | null>());
   const [focusOn, setFocusOn] = useState<{ key: string } | null>(null);
@@ -71,19 +74,23 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
     if (progress) AccessibilityInfo.announceForAccessibility(progress);
   }, [progress]);
 
-  const pick = async () => {
+  const add = () => {
     setNote('');
     // Until the draft's own photos are read, the room left is not known.
     if (!photos.queue.loaded()) return setNote(photos.hold);
     const room = max - items.length;
     // A limit of 0 would mean "no limit" to the picker.
     if (room <= 0) return setNote(`Up to ${max} ${noun}. Remove one to add another.`);
+    setChoosing(true);
+  };
+
+  const pick = async (from: PhotoFrom) => {
     setPreparing(true);
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
+      const result = await launchPicker(from, {
         mediaTypes: ['images'],
         allowsMultipleSelection: true,
-        selectionLimit: room,
+        selectionLimit: max - items.length,
         // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
         preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
         // Meant to keep a detailed 48 MP photo under the 8 MB limit.
@@ -100,8 +107,8 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
       if (problem) AccessibilityInfo.announceForAccessibility(problem);
       void photos.queue.add(kept, kind);
     } catch {
-      setNote(PICK_FAILED);
-      AccessibilityInfo.announceForAccessibility(PICK_FAILED);
+      setNote(pickFailedWords(from));
+      AccessibilityInfo.announceForAccessibility(pickFailedWords(from));
     } finally {
       setPreparing(false);
     }
@@ -134,7 +141,7 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   const tile = (list: readonly QueuedPhoto[], slot: number, style: StyleProp<ViewStyle>) => {
     const photo = list[slot];
     if (!photo) {
-      return <AddTile key={ADD} ref={keep(ADD)} style={style} label={items.length ? `Add more ${noun}` : `Add ${noun}`} hint={LIMITS} isPreparing={isPreparing} onPress={() => void pick()} />;
+      return <AddTile key={ADD} ref={keep(ADD)} style={style} label={items.length ? `Add more ${noun}` : `Add ${noun}`} hint={LIMITS} isPreparing={isPreparing} onPress={add} />;
     }
     const index = items.indexOf(photo);
     return (
@@ -217,6 +224,13 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
           <FieldError message={note} isLive />
         </View>
       ) : null}
+      <PhotoSourceSheet
+        isVisible={isChoosing}
+        title={`Add ${noun}`}
+        note={`Up to ${max} ${noun}, up to 8 MB each once compressed.`}
+        onPick={pick}
+        onClose={() => setChoosing(false)}
+      />
       <PhotoSheet
         isVisible={open !== null}
         photo={shown?.photo ?? null}

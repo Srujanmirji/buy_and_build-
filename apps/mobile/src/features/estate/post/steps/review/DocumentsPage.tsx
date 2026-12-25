@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
@@ -32,6 +34,13 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const [first, ...others] = DOCUMENT_KINDS;
   const { isScrolled, scrolling } = useScrolled();
+  // Which kind of paper is being added; the camera or the library is asked next.
+  const [paper, setPaper] = useState<(typeof DOCUMENT_KINDS)[number] | null>(null);
+  const [isAdding, setAdding] = useState(false);
+  const add = (kind: (typeof DOCUMENT_KINDS)[number]) => {
+    setPaper(kind);
+    setAdding(true);
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
@@ -54,13 +63,13 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
                 <Button label="Try again" variant="secondary" onPress={() => void documents.refetch()} />
               </View>
             ) : null}
-            {documents.isSuccess && first ? <Document proof={proof} isFirst {...first} /> : null}
+            {documents.isSuccess && first ? <Document proof={proof} isFirst {...first} onAdd={() => add(first)} /> : null}
           </OverlapCard>
           <View style={styles.rest}>
             {documents.isSuccess
               ? others.map((other) => (
                   <View key={other.kind} style={[styles.outlined, { borderColor: c.line }]}>
-                    <Document proof={proof} {...other} />
+                    <Document proof={proof} {...other} onAdd={() => add(other)} />
                   </View>
                 ))
               : null}
@@ -70,6 +79,13 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} tone="properties" />
+      <PhotoSourceSheet
+        isVisible={isAdding}
+        title={paper ? `Add ${paper.label.toLowerCase()}` : ''}
+        note="Photos and scans only, up to 8 MB each once compressed."
+        onPick={async (from) => paper && proof.pick(paper.kind, paper.label, from)}
+        onClose={() => setAdding(false)}
+      />
       <StickyAction>
         <Button label="Back to review" onPress={onClose} />
       </StickyAction>
@@ -77,12 +93,12 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
   );
 }
 
-type DocumentProps = (typeof DOCUMENT_KINDS)[number] & { proof: Documents; isFirst?: boolean };
+type DocumentProps = (typeof DOCUMENT_KINDS)[number] & { proof: Documents; isFirst?: boolean; onAdd: () => void };
 
 /** One kind of document: what it is, the file on record, and Add or Replace. */
-function Document({ proof, kind, label, hint, isFirst = false }: DocumentProps) {
+function Document({ proof, kind, label, hint, isFirst = false, onAdd }: DocumentProps) {
   const c = useColors();
-  const { documents, busy, isPreparing, problems, failed, pick, send } = proof;
+  const { documents, busy, isPreparing, problems, failed, send } = proof;
   const existing = documents.data?.find((row) => row.kind === kind);
   const retry = failed[kind];
 
@@ -105,10 +121,10 @@ function Document({ proof, kind, label, hint, isFirst = false }: DocumentProps) 
         label={existing ? `Replace ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
         variant={existing ? 'secondary' : 'quiet'}
         icon={existing ? undefined : 'plus'}
-        onPress={() => void pick(kind, label)}
+        onPress={onAdd}
         isLoading={busy === kind}
         disabled={busy !== null}
-        accessibilityHint="Choose a photo or scan from your gallery"
+        accessibilityHint="Take a photo, or choose one from your phone"
       />
       {retry ? <Button label="Try that file again" variant="secondary" onPress={() => void send(kind, label, retry)} disabled={busy !== null} /> : null}
     </View>

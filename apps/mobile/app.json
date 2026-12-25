@@ -52,8 +52,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose photos of the property you are listing.",
-          "cameraPermission": false,
+          "photosPermission": "Choose photos for your property listings, your past work and your verification papers.",
+          "cameraPermission": "Take photos for your property listings, your past work and your verification papers.",
           "microphonePermission": false
         }
       ],
