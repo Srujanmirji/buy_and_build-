@@ -56,6 +56,11 @@ export function NewProjects({ cityName, onPickCity }: { cityName: string; onPick
           title="No new projects yet"
           message={`New projects in ${where} show here as soon as they are listed.`}
           action={{ label: 'Choose another city', onPress: onPickCity }}
+          // With nothing here there is no "See all", and the list is still the way to other cities.
+          secondaryAction={{
+            label: 'See all cities',
+            onPress: () => router.push({ pathname: '/projects', params: projectListParams('') }),
+          }}
         />
       );
     }

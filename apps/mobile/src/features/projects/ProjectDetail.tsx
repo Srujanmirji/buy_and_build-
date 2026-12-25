@@ -17,15 +17,8 @@ import { useColors } from '@/lib/useColors';
 import { ProjectEnquirySheet, useProjectEnquiry } from './ProjectEnquirySheet';
 import { factsLine, projectPhotos, projectShareMessage, talkWords } from './projectPage';
 import { ProjectRevealSheet } from './ProjectRevealSheet';
-import {
-  About,
-  BuildingStage,
-  FloorPlans,
-  ListedHomes,
-  Location,
-  ReraAndBuilder,
-  Units,
-} from './ProjectSections';
+import { ListedHomes, Location, ReraAndBuilder } from './ProjectPlaceSections';
+import { About, BuildingStage, FloorPlans, Units } from './ProjectSections';
 import { projectWords } from './projectWords';
 
 /** Height over width of the opening photo. */
