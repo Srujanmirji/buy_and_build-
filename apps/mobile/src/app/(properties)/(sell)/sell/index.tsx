@@ -271,7 +271,7 @@ function Promos() {
   );
 }
 
-/** "5 people / asked for your number this month / 2 listings live". Left out if the leads could not be loaded: their section says why. */
+/** "5 people / contacted you this month / 2 listings live". Left out if the leads could not be loaded: their section says why. */
 function Headline({
   people,
   isLoading,
@@ -285,7 +285,7 @@ function Headline({
   return (
     <View
       accessible
-      accessibilityLabel={isLoading ? 'Loading how many people asked for your number this month' : undefined}
+      accessibilityLabel={isLoading ? 'Loading how many people contacted you this month' : undefined}
       accessibilityState={{ busy: isLoading }}
       style={styles.headline}
     >
@@ -302,7 +302,7 @@ function Headline({
       ) : null}
       {people || isLoading ? (
         <Text style={[textStyles.heading, styles.askedLine, { color: c.ink }]}>
-          asked for your number this month
+          contacted you this month
         </Text>
       ) : null}
       {liveCount === undefined ? null : (

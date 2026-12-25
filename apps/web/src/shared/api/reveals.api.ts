@@ -60,7 +60,7 @@ export async function fetchContactReveals(): Promise<ContactRevealSummary> {
 /** Who asked for the signed-in owner's number, and theirs in return. */
 export async function fetchReceivedReveals(): Promise<ReceivedContactReveal[]> {
   const response = await fetch('/v1/contact-reveals/received', { credentials: 'include' });
-  if (!response.ok) throw await problemFrom(response, 'Could not load who asked for your number.');
+  if (!response.ok) throw await problemFrom(response, 'Could not load who contacted you.');
 
   const parsed = zReceivedContactReveals.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
