@@ -17,6 +17,7 @@ import { InterestSent } from './InterestSent';
 import { tradeAndPlace } from './providerDisplay';
 import { useSendInterest, type SendInterest } from './useSendInterest';
 import { WhatTheyDo } from './WhatTheyDo';
+import { WorkNeededSheet } from './WorkNeededSheet';
 
 const PAGE_END = 40;
 
@@ -108,6 +109,7 @@ export function BusinessPage({
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} tone="services" />
+      <WorkNeededSheet interest={interest} />
     </>
   );
 }
