@@ -67,6 +67,7 @@ export function notificationsPath(section: SectionId): '/notifications' | `/(${S
 const ACCOUNT_COPIES = {
   '/sell/leads': 'my-leads',
   '/sell/listings': 'my-listings',
+  '/sell/enquiries': 'my-enquiries',
   '/interests': 'my-interests',
 } as const;
 type OwnList = keyof typeof ACCOUNT_COPIES;

@@ -38,6 +38,8 @@ export interface SheetProps {
   title: string;
   /** Asks to close: Close, the dimmed page, a drag down or Android Back. Ignore it to stay open. */
   onClose: () => void;
+  /** For a sheet with a step inside it: Android Back steps back instead of closing. */
+  onBack?: () => void;
   /** iPhone shows it as "Reset" beside Close; Android as "Clear all". */
   onReset?: () => void;
   children: ReactNode;
@@ -91,7 +93,7 @@ export function Sheet({ isVisible, isOverlay = false, ...body }: SheetProps) {
       transparent
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={body.onClose}
+      onRequestClose={body.onBack ?? body.onClose}
     >
       {sheet}
     </Modal>

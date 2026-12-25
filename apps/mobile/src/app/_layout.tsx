@@ -199,6 +199,8 @@ export default function RootLayout() {
                   <Stack.Screen name="properties/projects/[code]" />
                   <Stack.Screen name="properties/builders/[slug]" />
                   <Stack.Screen name="material/[code]" />
+                  <Stack.Screen name="material/[code]/ask" />
+                  <Stack.Screen name="material/[code]/photos" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
                   <Stack.Screen name="shop/[id]" />
                   <Stack.Screen name="services/[code]" />
                   <Stack.Screen name="services/[code]/work" />

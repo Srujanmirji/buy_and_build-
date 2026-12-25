@@ -40,6 +40,7 @@ const MOVED: Record<string, string> = {
   '/sell/listed': '/sell/listings',
   '/account/leads': '/sell/leads',
   '/account/business': '/sell/business',
+  '/seller/enquiries': '/sell/enquiries',
   '/account/searches': '/saved?show=searches',
   '/properties/requirements/mine': '/requirements',
   '/properties/projects': '/projects',

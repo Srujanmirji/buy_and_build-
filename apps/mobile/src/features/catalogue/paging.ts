@@ -1,4 +1,5 @@
 import type { Sku } from '@buybuild/contracts/types';
+import { atPincode, choiceQuery, type ShelfChoices } from './materialFilters.ts';
 
 /** Offers one request may name: the server refuses more (MAX_LISTED in orders.service.ts). */
 const MAX_NAMED = 50;
@@ -14,24 +15,29 @@ export interface ShelfFilters {
   pincode: string | null;
   q: string;
   category: string | null;
+  /** Material search's filters and order. Left out where a shelf has neither. */
+  choices?: ShelfChoices;
 }
 
 export interface SkuPage {
   rows: Sku[];
   /** Products matching the filters, not only the ones on this page. */
   total: number;
+  /** Cards those products make, a product with sizes counted once. */
+  cards?: number;
 }
 
 /**
  * The query string for one page of the shelf. It always carries a limit:
  * without one the server picks its own page size, and paging here would skip rows.
  */
-export function shelfQuery({ pincode, q, category }: ShelfFilters, offset: number): string {
+export function shelfQuery({ pincode, q, category, choices }: ShelfFilters, offset: number): string {
   const params = [`limit=${PAGE_SIZE}`, `offset=${offset}`];
   const words = q.trim();
   if (pincode) params.push(`pincode=${encodeURIComponent(pincode)}`);
   if (words) params.push(`q=${encodeURIComponent(words)}`);
   if (category) params.push(`category=${encodeURIComponent(category)}`);
+  if (choices) params.push(...choiceQuery(atPincode(choices, pincode)));
   return params.join('&');
 }
 

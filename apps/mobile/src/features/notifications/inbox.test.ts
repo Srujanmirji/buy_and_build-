@@ -21,6 +21,7 @@ test('website paths are translated to where the app keeps the same thing', () =>
   assert.deepEqual(destinationFor('/sell/listed'), { app: '/sell/listings' });
   assert.deepEqual(destinationFor('/account/leads'), { app: '/sell/leads' });
   assert.deepEqual(destinationFor('/account/business'), { app: '/sell/business' });
+  assert.deepEqual(destinationFor('/seller/enquiries'), { app: '/sell/enquiries' });
   assert.deepEqual(destinationFor('/account/searches'), { app: '/saved?show=searches' });
   assert.deepEqual(destinationFor('/properties/requirements/mine'), { app: '/requirements' });
 });

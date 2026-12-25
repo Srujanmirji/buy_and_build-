@@ -9,7 +9,7 @@ const DEBOUNCE_MS = 300;
 /** District and pincode names do not change from one minute to the next. */
 const SUGGESTIONS_STALE_MS = 60 * 60 * 1000;
 
-function useDebounced<T>(value: T, delayMs: number): T {
+export function useDebounced<T>(value: T, delayMs: number): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(value), delayMs);

@@ -46,6 +46,7 @@ test('a list opened from Account stays in Account, so Back returns there', () =>
     assert.equal(ownListPath(segments, '/sell/leads'), `/(${section})/(account)/my-leads`);
     assert.equal(ownListPath(segments, '/sell/listings'), `/(${section})/(account)/my-listings`);
     assert.equal(ownListPath(segments, '/interests'), `/(${section})/(account)/my-interests`);
+    assert.equal(ownListPath(segments, '/sell/enquiries'), `/(${section})/(account)/my-enquiries`);
   }
   assert.equal(ownListPath(['(properties)', '(sell)', 'sell', 'leads'], '/sell/listings'), '/sell/listings');
 });

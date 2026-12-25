@@ -1,5 +1,5 @@
-import { zCategory, zSku } from '@buybuild/contracts/schemas';
-import type { Category, Sku } from '@buybuild/contracts/types';
+import { zCatalogueFacets, zCategory, zSku } from '@buybuild/contracts/schemas';
+import type { CatalogueFacets, Category, Sku } from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
 import { basketQueries, shelfQuery, shelfRows, type ShelfFilters, type SkuPage } from './paging';
 
@@ -47,9 +47,19 @@ export function getShelfPage(filters: ShelfFilters, offset: number): Promise<Sku
     (json, response) => ({
       rows: listOf(parseSku)(json),
       total: Number(response.headers.get('X-Total-Count')) || 0,
+      cards: Number(response.headers.get('X-Card-Count') ?? Number.NaN),
     }),
     { anonymous: true, fallbackError: 'Could not load the catalogue.' },
   );
+}
+
+/** The types, brands and sellers to filter by, each with its count of cards. No phone numbers: id, name and count. */
+export function getFacets(filters: ShelfFilters): Promise<CatalogueFacets> {
+  // The shelf's own query: the server reads the filters and ignores the page and the order.
+  return apiRequest(`/v1/catalogue/facets?${shelfQuery(filters, 0)}`, parsedWith(zCatalogueFacets), {
+    anonymous: true,
+    fallbackError: 'Could not load the filters.',
+  });
 }
 
 /** One product: a row for every seller who reaches this pincode. Empty if it is no longer sold. */

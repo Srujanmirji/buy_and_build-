@@ -10,6 +10,7 @@ import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { OpensPhotos } from './ProductPhotoRow';
 import { productShareMessage } from './productWords';
 
 /** How far the tint reaches above an iPhone's scroll view, so that pulling it down shows no white. */
@@ -103,7 +104,9 @@ export function ProductGround({ product }: { product: Sku }) {
     <View style={[styles.ground, { marginTop, height, backgroundColor: c.materialsPale }]}>
       <BounceTint />
       <View style={styles.standing}>
-        <ProductPicture product={product} height={height - inset - HEAD - FOOT} />
+        <OpensPhotos product={product}>
+          <ProductPicture product={product} height={height - inset - HEAD - FOOT} />
+        </OpensPhotos>
       </View>
       <View style={[styles.buttons, styles.over, { top: inset + 8 }]}>
         <Back />
@@ -131,7 +134,9 @@ export function ProductLead({ product, lift, children }: { product: Sku; lift: n
         <ShareProduct product={product} />
       </View>
       <View style={styles.leadPicture}>
-        <ProductPicture product={product} height={Math.round(386 * scale)} />
+        <OpensPhotos product={product}>
+          <ProductPicture product={product} height={Math.round(386 * scale)} />
+        </OpensPhotos>
       </View>
       <View style={{ marginTop: -lift }}>{children}</View>
     </View>

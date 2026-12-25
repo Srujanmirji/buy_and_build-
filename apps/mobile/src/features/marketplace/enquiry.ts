@@ -163,13 +163,14 @@ export function signInPath(returnTo: string): `/auth?next=${string}` {
   return `/auth?next=${encodeURIComponent(returnTo)}`;
 }
 
-/** Material search by its full address: the tab it is in, with the words and the category that were on screen. */
+/** Material search by its full address: the tab it is in, with the words, the category and the filters that were on screen. */
 export function searchReturnPath(
   segments: readonly string[],
-  { q, category }: { q: string; category: string | null },
+  { q, category, filters = {} }: { q: string; category: string | null; filters?: Record<string, string> },
 ): string {
-  const query = [q && `q=${encodeURIComponent(q)}`, category && `category=${encodeURIComponent(category)}`]
-    .filter(Boolean)
+  const query = Object.entries({ q, category: category ?? '', ...filters })
+    .filter(([, value]) => value !== '')
+    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
     .join('&');
   return `/${segments.join('/')}${query ? `?${query}` : ''}`;
 }
