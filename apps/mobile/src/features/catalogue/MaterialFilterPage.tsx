@@ -90,8 +90,8 @@ export function MaterialFilterPage({
   if (facets.data && facets.data !== seen.from) {
     const { brands, sellers } = facets.data;
     const named = [
-      ...brands.map((each) => [each.slug, each.name]),
-      ...sellers.map((each) => [each.id, each.name]),
+      ...brands.map((each) => [each.slug, each.name] as const),
+      ...sellers.map((each) => [each.id, each.name] as const),
     ];
     setSeen({ from: facets.data, names: { ...seen.names, ...Object.fromEntries(named) } });
   }
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   noPincode: { gap: 12 },
   // Side by side as drawn; one under the other where large text needs the width.
   prices: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  price: { flexGrow: 1, flexBasis: 140 },
+  price: { flexGrow: 1, flexBasis: 130 },
   under: { marginTop: 12 },
   card: {
     paddingHorizontal: 16,
