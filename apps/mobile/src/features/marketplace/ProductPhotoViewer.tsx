@@ -161,7 +161,7 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
           ]}
         >
           <View style={styles.words}>
-            <Text style={[textStyles.titleSmall, { color: colors.ink }]} accessibilityRole="header">
+            <Text style={[textStyles.title, { color: colors.ink }]} accessibilityRole="header">
               {product.name}
             </Text>
             {price ? (
