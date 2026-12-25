@@ -186,7 +186,7 @@ Sign in with Apple is not needed: the app uses only its own sign-in (phone numbe
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
-### Review notes (limit 4000 bytes, now 3572 with the OWNER line as written; re-check if you add much)
+### Review notes (limit 4000 bytes, now 3757 with the OWNER line as written; re-check if you add much)
 
 Before you paste:
 
@@ -228,7 +228,9 @@ USER-GENERATED CONTENT
 - Report: open a property or a business, scroll to the bottom and tap "Report or block". The same link is on buyer requirements and the answers to them, and a lead has its own report and block controls. Buyer requirements open only to approved agents and builders and to owners whose listing we have checked, so a new account sees "Not open to you yet". Answers and leads appear only after another person contacts the account. Reports go to our team.
 - Block: blocked people are listed in the Account tab and can be unblocked there.
 - Moderation: our team reviews listings and can remove them. Listings from agents and builders are checked before they appear; owners' listings and business pages appear straight away and are checked after.
-- Contact, and reports about anything else, including a shop: support@buynbuild.in
+- A material product has "Report this product" at the bottom, and a shop has "Report this shop", which opens our support page.
+- Blocking someone from a property or a business also removes their properties and businesses from your app.
+- Contact: support@buynbuild.in
 
 ACCOUNT DELETION
 Account tab, then "Delete account" at the bottom. It asks for a code sent to the account's number; for the reviewer login, enter the same fixed code as in the Password field. Deleting cannot be undone, and signing in again starts a new, empty account, so please do not delete the reviewer account between resubmissions.
