@@ -9,6 +9,7 @@ import { Sheet } from '@/features/ui/Sheet';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
 import { radius, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { postedOn } from './requirementDisplay';
 import { REPLY_MAX, isStale, shareLine } from './requirementState';
@@ -33,6 +34,7 @@ export function AnswerSheet({ requirementId, response, onClose, onStale }: Props
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
   const reply = useReply(requirementId);
+  useAnnounce(failure);
   const { id, responderName, responderKind, createdAt } = response;
   const close = () => {
     if (!reply.isPending) onClose();
@@ -101,7 +103,7 @@ export function AnswerSheet({ requirementId, response, onClose, onStale }: Props
           They can call you back. This answer goes to nobody else.
         </Text>
         {failure ? (
-          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
             {failure}
           </Text>
         ) : null}

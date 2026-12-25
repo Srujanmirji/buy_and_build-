@@ -7,6 +7,7 @@ import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { AnswerSheet } from './AnswerSheet';
 import { postedOn } from './requirementDisplay';
@@ -30,6 +31,7 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
   // Held here, not on the card: a refetch that drops the response must not take the words with it.
   const [answering, setAnswering] = useState<RequirementResponse | null>(null);
   const [notice, setNotice] = useState('');
+  useAnnounce(notice);
 
   return (
     <View style={isTitled ? styles.section : styles.under}>
@@ -76,7 +78,7 @@ export function RequirementResponses({ requirement, title, isTitled }: Props) {
         />
       ))}
       {notice ? (
-        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {notice}
         </Text>
       ) : null}
