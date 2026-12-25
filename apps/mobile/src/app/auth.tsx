@@ -199,7 +199,11 @@ export default function AuthScreen() {
     const isFull = digits.length === CODE_LENGTH;
     const isEarly = isFull && isEarlyCode(sentAt, Date.now());
     setIsCodeEarly(isEarly);
-    if (isEarly) AccessibilityInfo.announceForAccessibility(EARLY_CODE_NOTE);
+    if (isEarly) {
+      // The note takes the place of an older message, such as "Enter the code".
+      setError('');
+      AccessibilityInfo.announceForAccessibility(EARLY_CODE_NOTE);
+    }
     // The code from Messages arrives all at once: sign in without another tap.
     else if (isFull) void submitCode(digits);
   };
