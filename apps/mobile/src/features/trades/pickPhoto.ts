@@ -9,10 +9,14 @@ export async function pickPhoto(): Promise<PickedDocument | null> {
     // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
     preferredAssetRepresentationMode:
       ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    quality: 0.8,
+    // As the listing photos: keeps a detailed one under the 8 MB limit.
+    quality: 0.5,
     exif: false,
   });
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset) return null;
-  return { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' };
+  const file = exportedImage(asset, process.env.EXPO_OS);
+  // Android does not say how big its copy is. Read it, so one too large is refused before a job is added for it.
+  const size = file.size ?? (await (await fetch(file.uri)).blob()).size;
+  return { ...file, size, name: asset.fileName ?? '' };
 }

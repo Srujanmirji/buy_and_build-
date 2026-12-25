@@ -3,7 +3,6 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
 import { BusinessListed } from '@/features/trades/BusinessListed';
-import { WorkStrip } from '@/features/trades/WorkStrip';
 import {
   buildBusiness,
   buildBusinessEdit,
@@ -86,15 +85,7 @@ function EditBusiness({ code }: { code: string }) {
       router.back();
       return null;
     };
-    return (
-      <ListingForm
-        key={code}
-        initial={businessDraft(business)}
-        isEdit
-        onSubmit={submit}
-        work={<WorkStrip business={business} />}
-      />
-    );
+    return <ListingForm key={code} initial={businessDraft(business)} isEdit onSubmit={submit} />;
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,12 +36,10 @@ interface BusinessFormProps {
   isEdit: boolean;
   /** Sends the form. Resolves with what to fix, or null once it has been taken. */
   onSubmit: (draft: BusinessDraft) => Promise<string | null>;
-  /** Under the trade, when editing: the photos of its work. */
-  work?: ReactNode;
 }
 
 /** List your business, and the same form filled in for changing one. */
-export function ListingForm({ initial, isEdit, onSubmit, work }: BusinessFormProps) {
+export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
@@ -118,8 +116,6 @@ export function ListingForm({ initial, isEdit, onSubmit, work }: BusinessFormPro
               isDisabled={isPosting}
             />
           </View>
-
-          {work}
 
           <TextField
             label="About the business (optional)"
