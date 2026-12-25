@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { cameraOptions, pickFailedWords } from './photoFrom.ts';
+import { cameraOptions, canTakePhoto, pickFailedWords } from './photoFrom.ts';
 
 test('the camera takes one still photo, compressed as a picked one is', () => {
   const library = {
@@ -32,4 +32,10 @@ test('the build asks for the camera in words, never for the microphone, and noth
   }
   assert.equal(picker.microphonePermission, false);
   assert.ok(!expo.android.blockedPermissions.includes('android.permission.CAMERA'));
+});
+
+test('the camera is not offered below Android 10, where the picker also wants a storage permission we block', () => {
+  for (const version of [24, 28]) assert.equal(canTakePhoto('android', version), false);
+  assert.equal(canTakePhoto('android', 29), true);
+  assert.equal(canTakePhoto('ios', '17.0'), true);
 });

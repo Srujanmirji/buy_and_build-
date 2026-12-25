@@ -1,10 +1,16 @@
 import { useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { AccessibilityInfo, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
-import { CAMERA_REFUSED, cameraOptions, pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import {
+  CAMERA_REFUSED,
+  cameraOptions,
+  canTakePhoto,
+  pickFailedWords,
+  type PhotoFrom,
+} from '@/lib/photoFrom';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -32,7 +38,7 @@ interface PhotoSourceSheetProps {
   onClose: () => void;
 }
 
-/** "Take a photo" or "Choose from your phone". */
+/** "Take a photo" or "Choose from your phone"; only the second where the camera cannot work. */
 export function PhotoSourceSheet({
   isVisible,
   title,
@@ -82,12 +88,14 @@ export function PhotoSourceSheet({
     <Sheet isVisible={isVisible} title={title} onClose={close}>
       <View style={styles.body}>
         <View style={styles.tiles}>
-          <Tile
-            icon="camera"
-            label="Take a photo"
-            fill={c.action}
-            onPress={() => void choose('camera')}
-          />
+          {canTakePhoto(Platform.OS, Platform.Version) ? (
+            <Tile
+              icon="camera"
+              label="Take a photo"
+              fill={c.action}
+              onPress={() => void choose('camera')}
+            />
+          ) : null}
           <Tile
             icon="image"
             label="Choose from your phone"

@@ -8,6 +8,14 @@ export function cameraOptions<M>(library: { mediaTypes: M; quality: number; exif
   return { mediaTypes: library.mediaTypes, quality: library.quality, exif: library.exif };
 }
 
+/**
+ * Below Android 10 (API 29) the picker opens the camera only with
+ * WRITE_EXTERNAL_STORAGE as well, which app.json blocks. `os` and `version` are
+ * React Native's `Platform.OS` and `Platform.Version`.
+ */
+export const canTakePhoto = (os: string, version: number | string): boolean =>
+  os !== 'android' || Number(version) >= 29;
+
 export const CAMERA_REFUSED =
   'Camera access is off. Turn it on in Settings, or choose a photo from your phone.';
 
