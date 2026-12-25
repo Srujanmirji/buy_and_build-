@@ -86,6 +86,15 @@ export function ownListPath(
 }
 
 /**
+ * How to reach a tab of `section`. On one of that section's own tabs the move is
+ * between tabs, and a tab navigator ignores `dismissTo`. From a page over the
+ * tabs, or from another section, it has to pop back.
+ */
+export function tabMethod(segments: readonly string[], section: SectionId): 'navigate' | 'dismissTo' {
+  return sectionOf(segments) === section ? 'navigate' : 'dismissTo';
+}
+
+/**
  * Whether a section tab is shown. While materials take enquiries there is no
  * Cart and no Orders. A hidden tab's routes can't be opened, so gate any link
  * to them on this too, and keep shared routes opened from outside their section

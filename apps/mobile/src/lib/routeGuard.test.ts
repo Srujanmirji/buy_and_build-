@@ -116,7 +116,7 @@ test('a session that ends on the inbox comes back to it in the same section', ()
     assert.equal(redirectFor(state({ route: 'inbox', path })), `/auth?next=${encodeURIComponent(inbox)}`);
     assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth', next: path })), inbox);
   }
-  for (const list of ['my-leads', 'my-listings', 'my-enquiries', 'my-interests']) {
+  for (const list of ['my-leads', 'my-listings', 'my-enquiries', 'my-material-enquiries', 'my-interests']) {
     const path = returnPath(['(services)', '(account)', list], `/${list}`);
     const auth = `/auth?next=${encodeURIComponent(`/(services)/(account)/${list}`)}`;
     assert.equal(redirectFor(state({ route: list, path })), auth, list);

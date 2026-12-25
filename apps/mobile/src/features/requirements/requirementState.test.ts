@@ -11,6 +11,9 @@ import {
   requirementActions,
   respondProblem,
   responseCountText,
+  responsesNote,
+  shareLine,
+  youAnswered,
 } from './requirementState.ts';
 
 const failure = (status: number, code: string | undefined, message = 'server words') => ({ status, code, message });
@@ -82,4 +85,34 @@ test('an answered requirement mentions a number only if the API returned one', (
   assert.equal(answeredLine(null, true), 'There is no number to show you: the buyer sees your response in the app.');
   assert.equal(responseCountText(1), '1 response');
   assert.equal(responseCountText(0), '0 responses');
+});
+
+test('answering a response: its refusals, and which of them mean the list is old', () => {
+  assert.equal(failureMessage(failure(409, 'ALREADY_ANSWERED'), 'x'), 'You have already answered this response.');
+  assert.equal(failureMessage(failure(404, 'RESPONSE_NOT_FOUND'), 'x'), 'That response is no longer there.');
+  assert.equal(failureMessage(failure(404, 'CONTACT_UNAVAILABLE'), 'x'), 'server words');
+  assert.equal(isStale(failure(409, 'ALREADY_ANSWERED')), true);
+  assert.equal(isStale(failure(404, 'RESPONSE_NOT_FOUND')), true);
+  assert.equal(isStale(failure(404, 'CONTACT_UNAVAILABLE')), false);
+});
+
+test('before answering, the sheet says exactly what is shared', () => {
+  assert.equal(shareLine('Ravi M.', true), 'Ravi M. gets your name and number');
+  assert.equal(shareLine('Ravi M.', false), 'Ravi M. gets your number');
+  assert.equal(shareLine(null, false), 'They get your number');
+  assert.equal(shareLine(null, true), 'They get your name and number');
+});
+
+test('an answered response says when', () => {
+  const now = new Date(2026, 11, 25, 12);
+  assert.equal(youAnswered(new Date(2026, 11, 20, 12).toISOString(), now), 'You answered on 20 December');
+  assert.equal(youAnswered(now.toISOString(), now), 'You answered today');
+});
+
+test('the responses note says only what holds after the choice has been changed', () => {
+  assert.equal(responsesNote('in_app'), 'Your number is private now. Anyone you answer gets your name and number.');
+  assert.equal(
+    responsesNote('share_phone'),
+    'People who respond while your number is shared get it. Answer someone to be sure they have your number.',
+  );
 });

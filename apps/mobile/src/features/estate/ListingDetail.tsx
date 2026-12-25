@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { officeSpace, pgCharges, pgRoomCards } from '@buybuild/utils/listing-highlights';
 import { formatPhone, revealErrorMessage } from '@/features/reveals/contactState';
+import { useEnquiry } from '@/features/reveals/EnquirySheet';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { RevealSteps } from '@/features/reveals/RevealSteps';
 import { useContact } from '@/features/reveals/useContact';
@@ -37,6 +38,8 @@ import {
   similarFilters,
   visitsSection,
 } from './detail/detailModel';
+import { canMessage } from './detail/messageRules';
+import { MessageOwnerSheet } from './detail/MessageOwner';
 import { HeadlineTiles } from './detail/HeadlineTiles';
 import { Chips, IconTiles, NotedFacts, Section } from './detail/parts';
 import { PgRooms, RentIncludes } from './detail/PgSections';
@@ -73,6 +76,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const { isScrolled, scrolling } = useScrolled();
   const contact = useContact('listing', listing.listingCode);
   const { state, revealed, close } = contact;
+  const enquiry = useEnquiry('listing', listing.listingCode);
 
   const shownPhone = revealed?.phone;
   // The server's name for a listing is its title; this is the person who posted it.
@@ -119,8 +123,16 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const sides = { left: pageEdge + insets.left, right: pageEdge + insets.right };
   const padded = { paddingLeft: sides.left, paddingRight: sides.right };
 
+  const isMessageable = canMessage(listing.isAvailable, choice.kind);
   const contactCard = (
-    <ContactCard listing={listing} choice={choice} contact={contact} isOwn={isOwn} onSearch={searchHomes} onCall={call} />
+    <>
+      <ContactCard listing={listing} choice={choice} contact={contact} isOwn={isOwn} onSearch={searchHomes} onCall={call} />
+      {isMessageable ? (
+        <View style={styles.message}>
+          <Button label="Send a message" variant="secondary" onPress={enquiry.open} />
+        </View>
+      ) : null}
+    </>
   );
 
   return (
@@ -152,6 +164,9 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
+      {isOwn ? null : (
+        <MessageOwnerSheet enquiry={enquiry} listing={listing} photo={photos[0]?.uri ?? null} onSimilar={searchSimilar} />
+      )}
 
       {hasFooter ? (
         <StickyAction price={priceParts(listing).amount} note={priceNote(listing, revealed !== undefined)}>
@@ -323,6 +338,7 @@ const styles = StyleSheet.create({
   // Drawn a weight lighter than the price above it.
   name: { marginTop: 6, fontFamily: fonts.heading },
   card: { marginTop: 20 },
+  message: { marginTop: 12 },
   // The figures bring 18 above them; 16 is drawn under the house.
   signIn: { marginTop: 14, marginBottom: -2 },
   about: { gap: 16 },

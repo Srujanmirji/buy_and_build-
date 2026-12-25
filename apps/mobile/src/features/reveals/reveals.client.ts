@@ -1,11 +1,14 @@
 import {
   zContactRevealSummary,
+  zEnquirySent,
   zReceivedContactReveals,
   zReceivedRevealCounts,
   zRevealedContact,
 } from '@buybuild/contracts/schemas';
 import type {
   ContactRevealSummary,
+  EnquiryRequest,
+  EnquirySent,
   ReceivedContactReveals,
   ReceivedRevealCounts,
   RevealedContact,
@@ -55,5 +58,18 @@ export function setLeadStatus(revealId: string, request: SetLeadStatusRequest): 
     method: 'PATCH',
     body: request,
     fallbackError: 'Could not save this lead.',
+  });
+}
+
+/** A written message: the builder or owner gets the buyer's name and number, and the buyer gets nothing of theirs. */
+export function sendEnquiry({
+  subjectType,
+  subjectCode,
+  message,
+}: EnquiryRequest): Promise<EnquirySent> {
+  return apiRequest('/v1/contact-reveals/enquiries', parsedWith(zEnquirySent), {
+    method: 'POST',
+    body: { subjectType, subjectCode, message },
+    fallbackError: 'Could not send your message.',
   });
 }

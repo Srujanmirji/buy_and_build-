@@ -14,6 +14,7 @@ export default function RequirementsStack() {
     <Stack screenOptions={{ ...options, headerShown: false }} screenLayout={sideSafeScreenLayout}>
       <Stack.Screen name="index" options={{ title: 'My requirements' }} />
       <Stack.Screen name="board" options={{ title: 'Buyer requirements' }} />
+      <Stack.Screen name="answers" options={{ title: 'Buyers who answered you' }} />
       <Stack.Screen name="form" options={{ title: 'Post what you are looking for' }} />
     </Stack>
   );

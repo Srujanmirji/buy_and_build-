@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountPath, isTabShown, notificationsPath, ownListPath, sectionMove, sectionOf } from './sections.ts';
+import { accountPath, isTabShown, notificationsPath, ownListPath, sectionMove, sectionOf, tabMethod } from './sections.ts';
 
 test('staying in a section is not a move', () => {
   assert.equal(sectionMove('materials', 'materials'), null);
@@ -78,5 +78,17 @@ test('Home and Account are always there', () => {
     for (const name of ['(home)', '(shop)', '(pros)', '(account)']) {
       assert.equal(isTabShown(name, { isOrdering }), true, name);
     }
+  }
+});
+
+test('a tab of your own section is reached by navigating: a tab navigator ignores dismissTo', () => {
+  for (const tab of ['(shop)', '(categories)', '(find)', '(account)']) {
+    assert.equal(tabMethod(['(materials)', tab, 'page'], 'materials'), 'navigate', tab);
+  }
+});
+
+test('from a page over the tabs, or another section, a tab is reached by popping back', () => {
+  for (const segments of [['material', '[code]'], ['shop', '[id]'], ['(properties)', '(account)', 'page'], ['(services)', '(account)', 'page']]) {
+    assert.equal(tabMethod(segments, 'materials'), 'dismissTo', segments.join('/'));
   }
 });

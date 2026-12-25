@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getProductOptions,
   getSellerShop,
   listSellersNearby,
   listSellersStocking,
+  listMyEnquiries,
   sendMaterialEnquiry,
 } from './marketplace.client';
+import { nextSentPage, sentEnquiries } from './myEnquiries';
 import { nearbySellersState } from './nearbySellers';
 import { productSellersState, type SellerPricing, type SellerSort } from './sellerOffers';
 import { shopState } from './shopState';
@@ -49,7 +51,22 @@ export function useProductOptions(skuCode: string | null) {
 }
 
 export function useSendEnquiry() {
-  return useMutation({ mutationFn: sendMaterialEnquiry });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sendMaterialEnquiry,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-material-enquiries'] }),
+  });
+}
+
+export function useMyEnquiries(userId: string | null) {
+  return useInfiniteQuery({
+    queryKey: ['my-material-enquiries', userId],
+    queryFn: ({ pageParam }) => listMyEnquiries(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: nextSentPage,
+    select: (data) => sentEnquiries(data.pages),
+    enabled: userId !== null,
+  });
 }
 
 /** The sellers near the buyer as cards, or why there are none to show. */

@@ -10,6 +10,7 @@ import { Button } from '@/features/ui/Button';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { ListingPicker } from './ListingPicker';
@@ -42,6 +43,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
   const [marked, setMarked] = useState<string | null | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState('');
+  useAnnounce(failure);
   const respond = useRespond();
   const { user } = useSession();
   const listings = useMyListings(user?.id ?? null);
@@ -140,7 +142,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
             The buyer sees your name and message. You get their number only if they chose to share it.
           </Text>
           {failure ? (
-            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
               {failure}
             </Text>
           ) : null}

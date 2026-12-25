@@ -24,6 +24,8 @@ test('website paths are translated to where the app keeps the same thing', () =>
   assert.deepEqual(destinationFor('/seller/enquiries'), { app: '/sell/enquiries' });
   assert.deepEqual(destinationFor('/account/searches'), { app: '/saved?show=searches' });
   assert.deepEqual(destinationFor('/properties/requirements/mine'), { app: '/requirements' });
+  // "A buyer answered you": the responder's list.
+  assert.deepEqual(destinationFor('/properties/requirements'), { app: '/requirements/answers' });
 });
 
 test('a link the app has no screen for opens the website instead', () => {
@@ -51,7 +53,7 @@ test('every link a listing notification can carry goes somewhere the app has, or
 });
 
 test('a website page under /properties that is not a listing opens the website, not a listing screen that would say "no longer listed"', () => {
-  for (const link of ['/properties/post', '/properties/requirements', '/properties/compare']) {
+  for (const link of ['/properties/post', '/properties/compare']) {
     assert.deepEqual(destinationFor(link), { site: link }, link);
   }
 });

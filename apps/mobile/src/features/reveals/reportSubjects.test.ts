@@ -93,3 +93,10 @@ test('a builder is reported to its own page and blocked by its slug', () => {
   );
   assert.equal(REPORT_COPY.builder.whom, 'this builder');
 });
+
+test('a shop is reported to the seller endpoint, in the three reasons, without calling it a listing', () => {
+  assert.equal(reportPath({ kind: 'seller', code: 'a/b' }), '/v1/catalogue/sellers/a%2Fb/reports');
+  assert.deepEqual(REPORT_COPY.seller.reasons, REPORT_COPY.provider.reasons);
+  assert.equal(REPORT_COPY.seller.question, 'What is wrong with this shop?');
+  assert.equal(REPORT_COPY.seller.hint, 'Only our team reads this. The shop never sees who reported it.');
+});

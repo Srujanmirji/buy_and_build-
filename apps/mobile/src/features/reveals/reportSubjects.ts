@@ -1,13 +1,13 @@
 import type { ReportListingRequest, ReportPageRequest } from '@buybuild/contracts/types';
 
-/** What a report is about. Except for a lead and a product, the kind is also the block's `from`. */
+/** What a report is about. Except for a lead, a product and a shop, the kind is also the block's `from`. */
 export type ReportSubject = {
-  kind: 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response' | 'lead' | 'material';
+  kind: 'listing' | 'provider' | 'project' | 'builder' | 'requirement' | 'response' | 'lead' | 'material' | 'seller';
   code: string;
 };
 
-/** What "Report or block" is about. A lead has its own block button on its sheet; a product has nobody behind it to block. */
-export type BlockableSubject = { kind: Exclude<ReportSubject['kind'], 'lead' | 'material'>; code: string };
+/** What "Report or block" is about. A lead has its own block button on its sheet; a product has nobody behind it to block; a shop has no block. */
+export type BlockableSubject = { kind: Exclude<ReportSubject['kind'], 'lead' | 'material' | 'seller'>; code: string };
 
 export type ReportBody = ReportListingRequest | ReportPageRequest;
 
@@ -65,6 +65,7 @@ export const REPORT_COPY: {
   response: Copy<ReportPageRequest['reason']> & BlockCopy;
   lead: Copy<ReportPageRequest['reason']>;
   material: Copy<ReportPageRequest['reason']>;
+  seller: Copy<ReportPageRequest['reason']>;
 } = {
   listing: {
     reasons: [
@@ -152,6 +153,13 @@ export const REPORT_COPY: {
     alreadyReported: 'You have already reported this product. Our team will check it.',
     hint: 'Only our team reads this. Sellers never see who reported it.',
   },
+  seller: {
+    reasons: REASONS,
+    question: 'What is wrong with this shop?',
+    received: 'Thanks. Our team will check this shop.',
+    alreadyReported: 'You have already reported this shop. Our team will check it.',
+    hint: 'Only our team reads this. The shop never sees who reported it.',
+  },
 };
 
 const BASE: Record<ReportSubject['kind'], string> = {
@@ -163,6 +171,7 @@ const BASE: Record<ReportSubject['kind'], string> = {
   response: '/v1/listings/requirement-responses',
   lead: '/v1/contact-reveals/received',
   material: '/v1/catalogue/skus',
+  seller: '/v1/catalogue/sellers',
 };
 
 export function reportPath({ kind, code }: ReportSubject): string {

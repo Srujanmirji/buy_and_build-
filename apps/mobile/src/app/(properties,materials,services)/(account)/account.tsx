@@ -115,6 +115,7 @@ export default function Account() {
                   {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
                     <Row label="Orders" detail="Building materials" href="/orders" />
                   ) : null}
+                  <Row label="My enquiries" detail="Shops you asked about materials" href="/my-material-enquiries" />
                   <ShopEnquiriesRow userId={user.id} />
                   <BecomeProRow />
                   <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />

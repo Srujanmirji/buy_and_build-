@@ -1,5 +1,6 @@
 import {
   zMaterialEnquiryResult,
+  zMyMaterialEnquiryPage,
   zNearbySellerList,
   zProductOptions,
   zSellerStorePage,
@@ -8,6 +9,7 @@ import {
 import type {
   MaterialEnquiryRequest,
   MaterialEnquiryResult,
+  MyMaterialEnquiryPage,
   NearbySellerList,
   ProductOptions,
   SellerStorePage,
@@ -83,5 +85,14 @@ export function sendMaterialEnquiry(
       body: enquiry,
       fallbackError: 'Could not send your enquiry.',
     },
+  );
+}
+
+/** What the signed-in buyer has sent, newest first. Shops come with a name only, never a number. */
+export function listMyEnquiries(page: number): Promise<MyMaterialEnquiryPage> {
+  return apiRequest(
+    `/v1/materials/enquiries?page=${page}&limit=20`,
+    parsedWith<MyMaterialEnquiryPage>(zMyMaterialEnquiryPage),
+    { fallbackError: 'Could not load your enquiries.' },
   );
 }

@@ -1,4 +1,5 @@
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
+import { postedOn } from './requirementDisplay.ts';
 import { MAX_OPEN_REQUIREMENTS } from './requirementForm.ts';
 
 /** What a failed request carries: ApiError's shape, without importing it (and the native modules behind it). */
@@ -10,9 +11,10 @@ export interface Failure {
 
 export const MESSAGE_MAX = 1000;
 export const LISTING_CODE_MAX = 40;
+export const REPLY_MAX = 500;
 
 /** Codes that mean the list on screen is out of date, not that the text is wrong. */
-const STALE_CODES = ['ALREADY_RESPONDED', 'REQUIREMENT_NOT_FOUND'];
+const STALE_CODES = ['ALREADY_RESPONDED', 'REQUIREMENT_NOT_FOUND', 'ALREADY_ANSWERED', 'RESPONSE_NOT_FOUND'];
 
 /** In the app's own words where the code says exactly what is wrong; the server's sentence otherwise. */
 const WORDS: Record<string, string> = {
@@ -20,6 +22,8 @@ const WORDS: Record<string, string> = {
   REQUIREMENT_REMOVED: 'Our team removed this requirement, so it cannot be changed.',
   REQUIREMENT_NOT_FOUND: 'This requirement is no longer there.',
   ALREADY_RESPONDED: 'You have already responded to this requirement.',
+  ALREADY_ANSWERED: 'You have already answered this response.',
+  RESPONSE_NOT_FOUND: 'That response is no longer there.',
   OWN_REQUIREMENT: 'This is your own requirement. You cannot respond to it.',
   LISTING_NOT_YOURS: 'That listing is not one of your live listings. Choose another, or send without one.',
   SHARED_NUMBERS_DAILY_LIMIT:
@@ -93,8 +97,19 @@ export function contactLine(preference: MyBuyerRequirement['contactPreference'])
 /** What the responses list tells the buyer about reaching responders. Responders' numbers are never returned. */
 export function responsesNote(preference: MyBuyerRequirement['contactPreference']): string {
   return preference === 'share_phone'
-    ? 'Each person who responded was given your number and can call you. You cannot reply from here.'
-    : 'Your number is private, and there is no reply from here yet. To talk to someone, open the listing they quote.';
+    ? 'People who respond while your number is shared get it. Answer someone to be sure they have your number.'
+    : 'Your number is private now. Anyone you answer gets your name and number.';
+}
+
+/** Said before the send button: who gets what. `responderName` is null for someone who gave none. */
+export function shareLine(responderName: string | null, hasOwnName: boolean): string {
+  const what = hasOwnName ? 'your name and number' : 'your number';
+  return responderName ? `${responderName} gets ${what}` : `They get ${what}`;
+}
+
+export function youAnswered(repliedAt: string, now = new Date()): string {
+  const day = postedOn(repliedAt, now);
+  return day === 'today' ? 'You answered today' : `You answered on ${day}`;
 }
 
 /** The text of a response, or what is wrong with it. The API strips contact details from the message itself. */

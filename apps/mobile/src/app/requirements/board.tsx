@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
 import { RefreshError } from '@/features/estate/RefreshError';
@@ -15,6 +16,7 @@ import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { TextLink } from '@/features/ui/TextLink';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
@@ -83,6 +85,7 @@ export default function Board() {
         overlap={lift ? lift - 4 : 0}
       >
         <BoardFilterBar filters={filters} onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))} />
+        <TextLink label="Buyers who answered you" variant="strong" onPress={() => router.push('/requirements/answers')} />
       </ScreenHeader>
       {notice ? (
         <Text style={[textStyles.body, styles.edges, styles.notice, { color: c.danger }]} accessibilityRole="alert">
