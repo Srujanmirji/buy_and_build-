@@ -10,9 +10,7 @@ import { imageUri } from '@/lib/images';
 import { displayMaxScale, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { enquiryWhen } from '../seller/enquiries';
-import { manyOf } from './productWords';
-import { groupIndian } from '../ui/numberText';
-import { askedLine, enquiryName, isBaggedCement, sentToWords } from './myEnquiries';
+import { askedLine, enquiryName, featureAmount, isBaggedCement, sentToWords } from './myEnquiries';
 
 /** How far the newest enquiry's card reaches up over the header. */
 export const SENT_OVERLAP = 56;
@@ -35,9 +33,9 @@ function Message({ text }: { text: string }) {
 /** The newest one: how much on amber beside the product, then each shop that has it. */
 export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
   const c = useColors();
-  const { quantity, unit, pincode, skuCode, message, sellers } = enquiry;
+  const { skuCode, message, sellers } = enquiry;
+  const { count, line } = featureAmount(enquiry);
   const photo = imageUri(enquiry.imageUrl, ASSET_BASE_URL);
-  const units = unit === null || quantity === null ? '' : quantity === 1 ? unit : manyOf(unit);
   return (
     <OverlapCard lift={SENT_OVERLAP} padding={0}>
       <View style={[styles.top, { backgroundColor: c.materials }]}>
@@ -45,19 +43,17 @@ export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
           <Text style={[textStyles.labelSmall, { color: c.ink }]}>
             {enquiryWhen(enquiry.createdAt, new Date())}
           </Text>
-          {quantity === null ? (
-            <Text style={[textStyles.title, { color: c.ink }]}>For {pincode}</Text>
+          {count === null ? (
+            <Text style={[textStyles.title, { color: c.ink }]}>{line}</Text>
           ) : (
             <View>
               <Text
                 style={[textStyles.display, { color: c.ink }]}
                 maxFontSizeMultiplier={displayMaxScale}
               >
-                {groupIndian(String(quantity))}
+                {count}
               </Text>
-              <Text style={[textStyles.label, { color: c.ink }]}>
-                {units ? `${units} for ${pincode}` : `For ${pincode}`}
-              </Text>
+              <Text style={[textStyles.label, { color: c.ink }]}>{line}</Text>
             </View>
           )}
         </View>
@@ -70,13 +66,13 @@ export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
               fallbackIcon="shop"
               iconSize={40}
               isOnPlate
-              plateColor={c.materials}
+              plateColor={c.materialsPale}
             />
           )}
         </View>
       </View>
       <View style={styles.body}>
-        <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
           {enquiryName(enquiry)}
         </Text>
         {message ? <Message text={message} /> : null}

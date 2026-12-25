@@ -1,5 +1,7 @@
 import type { MyMaterialEnquiry, MyMaterialEnquiryPage } from '@buybuild/contracts/types';
 import { quantityWords } from '../seller/enquiries.ts';
+import { groupIndian } from '../ui/numberText.ts';
+import { manyOf } from './productWords.ts';
 
 /** The buyer's own material enquiries: what a row says, and how the pages join. */
 
@@ -19,6 +21,16 @@ export function askedLine({ quantity, unit, pincode }: MyMaterialEnquiry): strin
   return amount === null ? `For ${pincode}` : `${amount} for ${pincode}`;
 }
 
+/** The newest card draws the count large, with its unit and pincode under it. */
+export function featureAmount({ quantity, unit, pincode }: MyMaterialEnquiry) {
+  if (quantity === null) return { count: null, line: `For ${pincode}` };
+  const units = unit === null ? null : quantity === 1 ? unit : manyOf(unit);
+  return {
+    count: groupIndian(String(quantity)),
+    line: units === null ? `For ${pincode}` : `${units} for ${pincode}`,
+  };
+}
+
 export const sentToWords = (shops: number) => `Sent to ${shops} ${shops === 1 ? 'shop' : 'shops'}`;
 
 /**
@@ -26,4 +38,4 @@ export const sentToWords = (shops: number) => `Sent to ${shops} ${shops === 1 ? 
  * catalogue photo is a maker's bag, and the app ships no company's brand.
  */
 export const isBaggedCement = ({ unit, productName }: MyMaterialEnquiry) =>
-  unit === 'bag' && /\bcement\b/i.test(productName ?? '');
+  /\bbag\b/i.test(unit ?? '') && /\b(cement|opc|ppc|psc)\b/i.test(productName ?? '');
