@@ -1,6 +1,7 @@
-import { Stack, router } from 'expo-router';
+import { Stack, router, useSegments } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { tabMethod } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
@@ -23,6 +24,7 @@ import { useMyEnquiries } from './useMarketplace';
 export function MyEnquiriesPage() {
   const tabSpace = useTabBarSpace();
   const c = useColors();
+  const segments = useSegments();
   const { user, uncheckedReason } = useSession();
   const enquiries = useMyEnquiries(user?.id ?? null);
   const [feature, ...rest] = enquiries.data ?? [];
@@ -62,7 +64,7 @@ export function MyEnquiriesPage() {
         message="When you ask a shop for a price, it shows here."
         action={{
           label: 'Browse materials',
-          onPress: () => router.dismissTo('/materials', { withAnchor: true }),
+          onPress: () => router[tabMethod(segments, 'materials')]('/materials', { withAnchor: true }),
         }}
       />
     );
