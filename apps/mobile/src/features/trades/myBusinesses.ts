@@ -42,7 +42,7 @@ export function businessStatus(business: Pick<OwnProvider, 'status' | 'reviewerF
         label: 'Paused by our team',
         tone: 'error',
         // The owner moves it on (request_review); our team doesn't look again unasked.
-        note: `${business.reviewerFeedback ? `Hidden from search. Our team says: ${business.reviewerFeedback}` : 'Hidden from search.'} Fix it, then send it for review on the website.`,
+        note: `${business.reviewerFeedback ? `Hidden from search. Our team says: ${business.reviewerFeedback}` : 'Hidden from search.'} Fix it, then send it for review.`,
       };
     case 'pending_review':
       return { label: 'Under review', tone: 'progress', note: 'Hidden from search until our team publishes it.' };
@@ -74,6 +74,17 @@ export function businessActions(status: Status): BusinessAction[] {
     default:
       return [];
   }
+}
+
+/** The pages an owner has for one business, at `/sell/{page}/{listingCode}`. */
+export type BusinessPage = 'review';
+
+export const BUSINESS_PAGE_LABEL: Record<BusinessPage, string> = {
+  review: 'Send for review',
+};
+
+export function businessPages(status: Status): BusinessPage[] {
+  return status === 'paused' ? ['review'] : [];
 }
 
 export const BUSINESS_ACTION_LABEL: Record<BusinessAction, string> = {

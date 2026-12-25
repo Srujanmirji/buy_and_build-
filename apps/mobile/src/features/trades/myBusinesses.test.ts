@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import {
   businessActions,
+  businessPages,
   businessStatus,
   canEditBusiness,
   canOpenProfile,
@@ -54,11 +55,18 @@ test('a business our team paused is never "Live", even though it was published o
   assert.notEqual(status.tone, 'success');
 });
 
-test('a team-paused owner is told to fix it and send it for review on the website, not to wait', () => {
+test('a team-paused owner is told to fix it and send it for review, not to wait', () => {
   for (const reviewerFeedback of ['Fix the photos.', null]) {
     const { note } = businessStatus(business({ status: 'paused', reviewerFeedback }));
-    assert.match(note, /send it for review on the website/, String(reviewerFeedback));
+    assert.match(note, /Fix it, then send it for review\./, String(reviewerFeedback));
+    assert.doesNotMatch(note, /website/);
   }
+});
+
+test('only a business our team paused can be sent for review, and never an unlisted one', () => {
+  assert.deepEqual(businessPages('paused'), ['review']);
+  for (const status of ['published', 'unavailable', 'pending_review', 'archived', 'draft'] as const)
+    assert.equal(businessPages(status).includes('review'), false, status);
 });
 
 test('every owner status has its own label, and anything else is "Not live"', () => {

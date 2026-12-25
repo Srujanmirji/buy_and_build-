@@ -11,6 +11,7 @@ import { radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import {
   BUSINESS_ACTION_LABEL,
+  BUSINESS_PAGE_LABEL,
   businessActions,
   businessStatus,
   canEditBusiness,
@@ -75,6 +76,14 @@ export function BusinessCard({ business, isFirst }: { business: OwnProvider; isF
         <Text style={[textStyles.bodySmall, { color: isFirst ? c.muted : c.ink }]} selectable>
           {status.note}
         </Text>
+        {business.status === 'paused' ? (
+          <Button
+            label={BUSINESS_PAGE_LABEL.review}
+            accessibilityLabel={`${BUSINESS_PAGE_LABEL.review} ${business.businessName}`}
+            variant="secondary"
+            onPress={() => menu.open('review')}
+          />
+        ) : null}
         {businessActions(business.status).length > 0 ? (
           <View style={styles.buttons}>
             {businessActions(business.status).map((action) => (

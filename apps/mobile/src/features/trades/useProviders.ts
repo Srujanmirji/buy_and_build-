@@ -1,10 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UpdateProviderRequest } from '@buybuild/contracts/types';
+import type { ProviderStatusChange, UpdateProviderRequest } from '@buybuild/contracts/types';
 import { lookupPincode } from '@/features/estate/estate.client';
 import { useHiddenCodes, useSkipHiddenPages } from '@/features/reveals/useHiddenCodes';
 import { mergePages, visiblePages } from '@/lib/pages';
 import { useSession } from '@/lib/sessionContext';
-import { businessViewer, type BusinessAction } from './myBusinesses';
+import { businessViewer } from './myBusinesses';
 import { sortWork } from './pastWork';
 import { canRetryLookup, searchArea, type ProviderFilter } from './providerSearch';
 import {
@@ -135,11 +135,11 @@ export function useListBusiness() {
   return useMutation({ mutationFn: listProvider, onSuccess: reload });
 }
 
-/** Pause, resume or unlist. */
+/** Pause, resume, unlist, or send back for review. */
 export function useBusinessAction() {
   const reload = useReloadBusinesses();
   return useMutation({
-    mutationFn: ({ listingCode, action }: { listingCode: string; action: BusinessAction }) =>
+    mutationFn: ({ listingCode, action }: { listingCode: string; action: ProviderStatusChange['action'] }) =>
       changeBusinessStatus(listingCode, action),
     onSettled: reload,
   });

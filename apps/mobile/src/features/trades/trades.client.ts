@@ -10,12 +10,13 @@ import type {
   OwnProvider,
   PortfolioItem,
   ProviderSearchResult,
+  ProviderStatusChange,
   PublicProvider,
   UpdateProviderRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 import { providerSearchPath, type ProviderFilter } from './providerSearch';
-import { parseMyBusinesses, type BusinessAction } from './myBusinesses';
+import { parseMyBusinesses } from './myBusinesses';
 
 /**
  * Lists a business in the trade directory.
@@ -105,8 +106,11 @@ export function updateBusiness(listingCode: string, changes: UpdateProviderReque
   });
 }
 
-/** Pause, resume or unlist one of this account's businesses. A 409 says why not. */
-export function changeBusinessStatus(listingCode: string, action: BusinessAction): Promise<OwnProvider> {
+/** Pause, resume, unlist or send back for review one of this account's businesses. A 409 says why not. */
+export function changeBusinessStatus(
+  listingCode: string,
+  action: ProviderStatusChange['action'],
+): Promise<OwnProvider> {
   return apiRequest(
     `/v1/providers/mine/${encodeURIComponent(listingCode)}/status`,
     parsedWith(zOwnProvider),
