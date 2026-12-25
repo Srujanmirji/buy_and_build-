@@ -108,6 +108,7 @@ export default function Account() {
               <View style={styles.extras}>
                 <RowCard>
                   <InboxRow userId={user.id} />
+                  <Row label="Recently viewed" href="/recently-viewed" />
                   <PremiumRow userId={user.id} />
                   {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
                     <Row label="Orders" detail="Building materials" href="/orders" />
@@ -249,6 +250,7 @@ function Legal() {
   return (
     <View style={styles.legal}>
       <RowCard>
+        <Row label="Recently viewed" href="/recently-viewed" />
         <Row label="Help and support" onPress={() => openSitePage('/support')} />
         <LegalRows />
       </RowCard>

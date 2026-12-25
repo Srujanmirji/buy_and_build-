@@ -1,0 +1,141 @@
+import { router, Stack } from 'expo-router';
+import { AccessibilityInfo, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useComparedListings } from '@/features/estate/compare/useCompare';
+import { RefreshError } from '@/features/estate/RefreshError';
+import { ResultRow } from '@/features/estate/ResultCard';
+import { isCramped } from '@/features/estate/savedCards';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { useHiddenCodes } from '@/features/reveals/useHiddenCodes';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { ScreenState } from '@/features/ui/ScreenState';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { TextLink } from '@/features/ui/TextLink';
+import { pageEdge } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+import { useRecentCodes } from './recentHomes';
+import { recentRows } from './recentStore';
+
+/** How far the newest card reaches up into the tinted header, as drawn. */
+const LIFT = 112;
+
+/**
+ * The listings this phone opened lately, newest first. Only their codes are
+ * kept, so each is read afresh: a new price shows, and one that was sold,
+ * rented or taken down drops out, as on the website.
+ */
+export function RecentlyViewed() {
+  const c = useColors();
+  const tabSpace = useTabBarSpace();
+  const { width, fontScale } = useWindowDimensions();
+  const { isScrolled, scrolling } = useScrolled();
+  const { listings: hidden } = useHiddenCodes();
+  const { codes, clear } = useRecentCodes();
+  const kept = (codes ?? []).filter((code) => !hidden.has(code));
+  // The server has no way to ask for several at once, and there are eight at most.
+  const { listings, isLoading, failed, retry } = useComparedListings(kept);
+  const live = listings.filter((listing) => listing.isAvailable);
+  const isWaiting = codes === undefined || isLoading;
+  const rows = isWaiting ? [] : recentRows(live, isCramped(width, fontScale));
+  // One clock per render, so every card agrees.
+  const now = new Date();
+
+  const clearAll = () => {
+    clear();
+    AccessibilityInfo.announceForAccessibility('Recently viewed cleared');
+  };
+
+  const nothing = isWaiting ? (
+    <View style={styles.sides}>
+      <LoadingSkeleton label="Loading what you viewed" variant="full" count={1} />
+    </View>
+  ) : failed.length > 0 ? (
+    <ScreenState
+      kind="error"
+      title="Couldn't load these"
+      message="Check your connection, then try again."
+      action={{ label: 'Try again', onPress: retry }}
+    />
+  ) : (
+    <ScreenState
+      kind="empty"
+      title={kept.length > 0 ? 'No longer listed' : 'Nothing viewed yet'}
+      message={
+        kept.length > 0
+          ? 'The listings you viewed have since been rented, sold or taken down.'
+          : 'Listings you open appear here, so you can get back to them.'
+      }
+      action={{ label: 'Browse properties', onPress: () => router.dismissTo('/properties') }}
+    />
+  );
+
+  return (
+    <View style={[styles.screen, { backgroundColor: c.page }]}>
+      <Stack.Screen options={{ title: 'Recently viewed', headerShown: false }} />
+      <FlatList
+        {...scrolling}
+        data={rows}
+        keyExtractor={(row) => row.items.map((listing) => listing.listingCode).join()}
+        renderItem={({ item, index }) => (
+          <View style={styles.sides}>
+            <ResultRow
+              deal="buy"
+              kind={item.kind}
+              items={item.items}
+              isFirst={index === 0}
+              now={now}
+            />
+          </View>
+        )}
+        ItemSeparatorComponent={Gap}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
+        ListHeaderComponent={
+          <View style={rows.length > 0 ? styles.lifted : styles.header}>
+            <ScreenHeader
+              tone="properties"
+              leading="back"
+              title="Recently viewed"
+              subtitle="Kept on this phone only."
+              overlap={rows.length > 0 ? LIFT : 0}
+              right={
+                kept.length > 0 ? (
+                  <TextLink
+                    label="Clear"
+                    accessibilityLabel="Clear recently viewed"
+                    onPress={clearAll}
+                    isAtEnd
+                  />
+                ) : undefined
+              }
+            />
+          </View>
+        }
+        ListEmptyComponent={nothing}
+        ListFooterComponent={
+          rows.length > 0 && failed.length > 0 ? (
+            <View style={[styles.sides, styles.footer]}>
+              <RefreshError message="Some could not be loaded." onRetry={retry} />
+            </View>
+          ) : null
+        }
+      />
+      <StatusBarCover isShown={isScrolled} tone="properties" />
+    </View>
+  );
+}
+
+function Gap() {
+  return <View style={styles.gap} />;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  page: { flexGrow: 1 },
+  header: { marginBottom: 16 },
+  // The newest card reaches up into the header.
+  lifted: { marginBottom: -LIFT },
+  sides: { paddingHorizontal: pageEdge },
+  gap: { height: 12 },
+  footer: { marginTop: 12 },
+});

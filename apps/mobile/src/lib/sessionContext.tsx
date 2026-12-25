@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { zSessionUser } from '@buybuild/contracts/schemas';
 import type { SessionUser } from '@buybuild/contracts/types';
+import { recentStore } from '@/features/estate/recent/recentHomes';
 import { removePushDevice } from '@/features/notifications/notifications.client';
 import { signOutInOrder, within } from '@/features/notifications/push';
 import { REMOVE_WAIT_MS, tokenToRemove } from '@/features/notifications/pushDevice';
@@ -166,6 +167,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Bounded: with a stalled connection the phone still signs out. The token
     // then stays registered to this account until it is replaced (N1's limit).
     const token = await within(tokenToRemove(), REMOVE_WAIT_MS).catch(() => null);
+    // What this person looked at is theirs, not the next one's on this phone.
+    await recentStore.clear().catch(() => undefined);
     await signOutInOrder({
       token,
       removeDevice: (pushToken) => within(removePushDevice(pushToken), REMOVE_WAIT_MS),
