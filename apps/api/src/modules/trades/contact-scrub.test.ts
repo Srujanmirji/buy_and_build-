@@ -218,7 +218,10 @@ test('a phone number written after a certificate or a RERA name is still removed
   ]) {
     for (const phone of ['9845012345', 'P9845012345', '98450 12345', 'P09845012345']) {
       const text = `${before} ${phone}`;
-      assert.ok(!scrubContactDetails(text).replace(/\D/g, '').includes('9845012345'), `${text} -> ${scrubContactDetails(text)}`);
+      assert.ok(
+        !scrubContactDetails(text).replace(/\D/g, '').includes('9845012345'),
+        `${text} -> ${scrubContactDetails(text)}`,
+      );
     }
   }
   // Only real certificate numbers are kept, so "ISO" cannot front a number.
