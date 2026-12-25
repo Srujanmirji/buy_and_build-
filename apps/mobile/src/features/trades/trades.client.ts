@@ -1,12 +1,14 @@
 import {
   zDistrictAreas,
   zOwnProvider,
+  zProfessionalDetail,
   zProviderSearchResult,
   zPublicProvider,
 } from '@buybuild/contracts/schemas';
 import type {
   ListProviderRequest,
   OwnProvider,
+  PortfolioItem,
   ProviderSearchResult,
   PublicProvider,
   UpdateProviderRequest,
@@ -72,6 +74,19 @@ export function getPublicProvider(listingCode: string): Promise<PublicProvider> 
     parsedWith(zPublicProvider),
     { anonymous: true, fallbackError: 'Could not load this business.' },
   );
+}
+
+/** Only the portfolio is read from the business's full profile; the parse drops the rest. */
+const zPastWork = zProfessionalDetail.pick({ portfolio: true });
+
+/** Photos of a business's past work, as it typed them. Public. */
+export async function getPastWork(listingCode: string): Promise<PortfolioItem[]> {
+  const { portfolio } = await apiRequest(
+    `/v1/services/professionals/${encodeURIComponent(listingCode)}`,
+    parsedWith(zPastWork),
+    { anonymous: true, fallbackError: 'Could not load their work.' },
+  );
+  return portfolio;
 }
 
 /** Businesses this account has listed, with their status and our team's reason. */

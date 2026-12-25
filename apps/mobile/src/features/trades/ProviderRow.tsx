@@ -70,7 +70,7 @@ export function NearCard({ provider, index, detail, interest }: CardProps & { de
       </Pressable>
       <View style={styles.buttons}>
         <View style={styles.see}>
-          {/* The design says "See work"; the API has no work to show, so it does not claim any. */}
+          {/* The design says "See work"; a search result does not say whether there is any. */}
           <Button
             label="See details"
             accessibilityLabel={`See details, ${provider.businessName}`}

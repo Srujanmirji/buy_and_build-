@@ -7,8 +7,8 @@ import { findTrade } from './tradeList';
 
 /**
  * The bundled pictures of each trade. They show the trade, never the business
- * beside them: the API has no photo of a business, so nothing may call one of
- * these its photo or its work.
+ * beside them: none is a photo of the business, so nothing may call one of
+ * these its photo or its work. Its own photos of past work are `PastWorkPage`.
  */
 const CUTS: Readonly<Record<string, PictureName>> = {
   electricians: 'electricianCut',

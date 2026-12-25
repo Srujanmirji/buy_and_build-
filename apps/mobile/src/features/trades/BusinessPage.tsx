@@ -9,16 +9,16 @@ import { CountTiles } from '@/features/ui/CountTiles';
 import { FactRows } from '@/features/ui/FactRows';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { useSession } from '@/lib/sessionContext';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { BusinessHero } from './BusinessHero';
 import { InterestSent } from './InterestSent';
-import { businessViewer } from './myBusinesses';
+import type { businessViewer } from './myBusinesses';
 import { OwnBusinessNote, OwnBusinessRows } from './OwnBusinessPanel';
 import { tradeAndPlace } from './providerDisplay';
-import { useMyProviders } from './useProviders';
+import { PastWorkRow } from './PastWorkRow';
+import { useBusinessViewer, usePastWork } from './useProviders';
 import { useSendInterest, type SendInterest } from './useSendInterest';
 import { WhatTheyDo } from './WhatTheyDo';
 import { WorkNeededSheet } from './WorkNeededSheet';
@@ -42,14 +42,9 @@ export function BusinessPage({
   const bottomInset = useBottomInset();
   const { isScrolled, scrolling } = useScrolled();
   const interest = useSendInterest();
-  const { user } = useSession();
-  const mine = useMyProviders(user?.id ?? null);
-  const viewer = businessViewer({
-    isSignedIn: user !== null,
-    mine: mine.data,
-    isStuck: mine.isError || mine.fetchStatus === 'paused',
-    listingCode: provider.listingCode,
-  });
+  const viewer = useBusinessViewer(provider.listingCode);
+  // Nothing about past work is shown until there is some.
+  const work = usePastWork(provider.listingCode).data ?? [];
 
   if (interest.sent) {
     return (
@@ -82,7 +77,11 @@ export function BusinessPage({
           <OverlapCard lift={56}>
             <BusinessCard provider={provider} interest={interest} viewer={viewer} />
           </OverlapCard>
-          {viewer === 'owner' ? <OwnBusinessRows listingCode={provider.listingCode} /> : null}
+          {viewer === 'owner' ? (
+            <OwnBusinessRows listingCode={provider.listingCode} jobs={work.length} />
+          ) : work.length > 0 ? (
+            <PastWorkRow listingCode={provider.listingCode} work={work} />
+          ) : null}
           {also.length > 0 ? (
             <View style={styles.block}>
               <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">

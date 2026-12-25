@@ -4,6 +4,7 @@ import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Icon } from '@/features/ui/Icon';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { jobCount } from './pastWork';
 
 /** In the card at the top of your own business page, in place of the ways to reach it. */
 export function OwnBusinessNote() {
@@ -26,7 +27,7 @@ export function OwnBusinessNote() {
 }
 
 /** What the owner can do from their own page. */
-export function OwnBusinessRows({ listingCode }: { listingCode: string }) {
+export function OwnBusinessRows({ listingCode, jobs }: { listingCode: string; jobs: number }) {
   const c = useColors();
   return (
     <View style={[styles.rows, { backgroundColor: c.page, borderColor: c.line }]}>
@@ -34,6 +35,15 @@ export function OwnBusinessRows({ listingCode }: { listingCode: string }) {
         title="Edit details"
         onPress={() => router.push({ pathname: '/sell/service', params: { code: listingCode } })}
       />
+      {jobs > 0 ? (
+        <View style={[styles.divided, { borderColor: c.line }]}>
+          <DisclosureRow
+            title="Photos of your work"
+            value={jobCount(jobs)}
+            onPress={() => router.push(`/services/${listingCode}/work`)}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -55,6 +65,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   words: { flex: 1, gap: 6 },
+  divided: { borderTopWidth: 1 },
   rows: {
     marginTop: 16,
     paddingHorizontal: 16,

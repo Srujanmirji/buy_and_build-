@@ -3,10 +3,13 @@ import type { UpdateProviderRequest } from '@buybuild/contracts/types';
 import { lookupPincode } from '@/features/estate/estate.client';
 import { useHiddenCodes, useSkipHiddenPages } from '@/features/reveals/useHiddenCodes';
 import { mergePages, visiblePages } from '@/lib/pages';
-import type { BusinessAction } from './myBusinesses';
+import { useSession } from '@/lib/sessionContext';
+import { businessViewer, type BusinessAction } from './myBusinesses';
+import { sortWork } from './pastWork';
 import { canRetryLookup, searchArea, type ProviderFilter } from './providerSearch';
 import {
   changeBusinessStatus,
+  getPastWork,
   getPublicProvider,
   listDistrictAreas,
   listMyProviders,
@@ -82,6 +85,28 @@ export function useProvider(listingCode: string) {
     queryKey: ['provider', listingCode],
     queryFn: () => getPublicProvider(listingCode),
     enabled: listingCode !== '',
+  });
+}
+
+/** Whether the person looking at a business's page is its owner; see `businessViewer`. */
+export function useBusinessViewer(listingCode: string) {
+  const { user } = useSession();
+  const mine = useMyProviders(user?.id ?? null);
+  return businessViewer({
+    isSignedIn: user !== null,
+    mine: mine.data,
+    isStuck: mine.isError || mine.fetchStatus === 'paused',
+    listingCode,
+  });
+}
+
+/** A business's past work, photos first. */
+export function usePastWork(listingCode: string) {
+  return useQuery({
+    queryKey: ['past-work', listingCode],
+    queryFn: () => getPastWork(listingCode),
+    enabled: listingCode !== '',
+    select: sortWork,
   });
 }
 
