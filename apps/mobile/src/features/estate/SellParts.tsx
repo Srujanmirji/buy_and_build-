@@ -67,7 +67,7 @@ export function SellCounts({
 }) {
   const c = useColors();
   const tiles = [
-    { value: asked, label: 'people asked for your number this month', flex: 1.7 },
+    { value: asked, label: 'people contacted you this month', flex: 1.7 },
     { value: String(live), label: 'listings live', flex: 1 },
   ];
   return (

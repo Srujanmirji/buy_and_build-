@@ -7,6 +7,7 @@ import {
   TooManyRequestsError,
   UnauthorizedError,
 } from '../../platform/http/app-error.js';
+import type { Executor } from '../notifications/notifications.repository.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { phoneInUse, type IdentityRepository, type LockedAccount } from './identity.repository.js';
 import {
@@ -38,6 +39,13 @@ type Repository = Pick<
 >;
 
 /**
+ * A module's part of a number change, run inside its transaction: moves the
+ * copies it took from the account's number, so deleting the account still finds
+ * them and nobody is handed the old one.
+ */
+export type PhoneFollower = (tx: Executor, from: string, to: string) => Promise<unknown>;
+
+/**
  * Moving an account to a new sign-in number, with a code texted to the new one.
  *
  * Only an ordinary customer may: a staff, delivery or reviewer number decides
@@ -48,6 +56,7 @@ export class PhoneChangeService {
     private readonly identity: Identity,
     private readonly repository: Repository,
     private readonly notifications: Pick<NotificationsService, 'record'>,
+    private readonly followers: readonly PhoneFollower[],
   ) {}
 
   /** Never looks the number up, so it cannot be used to ask who has an account. */
@@ -101,6 +110,7 @@ export class PhoneChangeService {
           );
         }
         await this.repository.recordPhoneChange(tx, user.id);
+        for (const follow of this.followers) await follow(tx, user.phone, phone);
         await this.notifications.record(tx, {
           userId: user.id,
           kind: 'phone_changed',

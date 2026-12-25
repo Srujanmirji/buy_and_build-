@@ -1,6 +1,8 @@
-ALTER TABLE "notifications"."notifications" DROP CONSTRAINT "notifications_kind_check";--> statement-breakpoint
+-- destructive-ok: adds two nullable columns and two rules on them, and deletes and rewrites nothing
+-- rollback-ok: the previous version neither reads nor writes the two columns, and empty ones pass both rules
+-- The CHECKs are NOT VALID, so the table is not read again under its lock. The notification kind
+-- is added once, in 0118: responses before notifications is the order a response takes them in.
 ALTER TABLE "estate"."requirement_responses" ADD COLUMN "replied_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "estate"."requirement_responses" ADD COLUMN "reply_message" text;--> statement-breakpoint
-ALTER TABLE "estate"."requirement_responses" ADD CONSTRAINT "requirement_responses_reply_check" CHECK (char_length("estate"."requirement_responses"."reply_message") between 1 and 500);--> statement-breakpoint
-ALTER TABLE "estate"."requirement_responses" ADD CONSTRAINT "requirement_responses_reply_dated_check" CHECK ("estate"."requirement_responses"."reply_message" is null or "estate"."requirement_responses"."replied_at" is not null);--> statement-breakpoint
-ALTER TABLE "notifications"."notifications" ADD CONSTRAINT "notifications_kind_check" CHECK (kind in ('service_update', 'order_confirmed', 'order_received', 'order_dispatched', 'order_delivered', 'order_delivered_seller', 'seller_application_approved', 'seller_application_rejected', 'seller_application_more_info', 'agent_application_approved', 'agent_application_rejected', 'agent_application_more_info', 'support_replied', 'listing_approved', 'listing_rejected', 'listing_paused', 'listing_restored', 'contact_revealed', 'enquiry_received', 'material_enquiry_received', 'saved_search_match', 'project_reviewed', 'requirement_response', 'requirement_answered', 'listing_expiring', 'listing_expired', 'listing_photo_removed', 'saved_listing_unavailable', 'saved_listing_price_drop', 'order_cancelled', 'order_refunded', 'order_refunded_seller', 'payout_account_changed', 'payment_unapplied'));
+ALTER TABLE "estate"."requirement_responses" ADD CONSTRAINT "requirement_responses_reply_check" CHECK (char_length("estate"."requirement_responses"."reply_message") between 1 and 500) NOT VALID;--> statement-breakpoint
+ALTER TABLE "estate"."requirement_responses" ADD CONSTRAINT "requirement_responses_reply_dated_check" CHECK ("estate"."requirement_responses"."reply_message" is null or "estate"."requirement_responses"."replied_at" is not null) NOT VALID;

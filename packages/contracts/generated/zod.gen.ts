@@ -4000,12 +4000,13 @@ export const zBlockRequest = z.object({
         'project',
         'builder',
         'requirement',
-        'response'
+        'response',
+        'answer'
     ]).register(z.globalRegistry, {
         description: 'Where the user is blocking from.'
     }),
     ref: z.string().min(1).max(200).register(z.globalRegistry, {
-        description: 'The lead, requirement or response id, the listing, provider or project code, or the builder slug.'
+        description: 'The lead, requirement or response id, the listing, provider or project code, or the builder slug. For `answer`, the id of the caller\'s own response that the buyer answered: it blocks that buyer.'
     })
 });
 
