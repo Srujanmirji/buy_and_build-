@@ -410,7 +410,7 @@ Decided while building the added screens (2026-12-25), for the owner to confirm:
 - Plain English in sentence case. No middle dots joining facts, no em dashes.
 - **Locked phone numbers are absent, not hidden.** Not in props, state, logs or on
   screen, not masked or blurred. The number arrives only after
-  `POST /leads/reveal`.
+  `POST /v1/contact-reveals`.
 - **No star ratings anywhere.** Nothing can write a review yet, so every rating in
   the data is seed data.
 - **No invented discounts or "was" prices**, and no delivery-time promise.

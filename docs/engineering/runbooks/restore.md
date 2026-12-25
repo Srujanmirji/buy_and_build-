@@ -49,7 +49,7 @@ minutes (see [before-launch.md](before-launch.md)).
    is the `erased-accounts` folder under `STORAGE_ROOT`. If files are ever moved
    from disk to R2, copy that folder too: the copy script skips it.
 
-3. **Make a new Postgres** in the Railway project (PostgreSQL 18, with PostGIS).
+3. **Make a new Postgres** in the Railway project (PostgreSQL 18).
 4. **Load the dump** with PostgreSQL 18 tools.
 
    A file that ends in `.gpg` is encrypted. Import the private key from the

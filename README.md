@@ -2,7 +2,7 @@
 
 A marketplace for people building or renovating in Indian cities — properties, verified tradespeople, and construction materials in one place.
 
-**Stack:** Node.js + Express · PostgreSQL + PostGIS · Redis · React (Vite) · React Native · Railway
+**Stack:** Node.js + Express · PostgreSQL · Redis · React (Vite) · React Native · Railway
 
 ---
 
@@ -21,11 +21,7 @@ Read these before writing any code. They exist so agents stop asking what the da
 | **[apps/mobile/README.md](apps/mobile/README.md)**                         | The Android and iOS app — stack, structure, what is blocked | ⬜ not started |
 | **.env.example**                                                           | Required environment variables                              | ⬜             |
 
-`CLAUDE.md` is a symlink to `AGENTS.md` — Claude Code and Codex read different filenames, same rules.
-
-```bash
-ln -s AGENTS.md CLAUDE.md
-```
+`CLAUDE.md` holds one line that imports `AGENTS.md` — Claude Code and Codex read different filenames, same rules.
 
 ## Order things were decided
 
