@@ -23,6 +23,8 @@ import { fileURLToPath } from 'node:url';
 const ALLOWED = new Set([
   // Requirements a buyer blocked this lister from must drop out in SQL, or paging and totals lie.
   'estate/requirements/requirements.repository.ts -> blocks/blocks.schema.js',
+  // A responder's answers carry each buyer's name and number; one joined query, not one lookup per row.
+  'estate/requirements/requirements.repository.ts -> identity/identity.schema.js',
   // admin reads everything for the console; it wants read models of its own.
   'admin/admin.repository.ts -> estate/estate.schema.js',
   'admin/admin.repository.ts -> identity/identity.schema.js',

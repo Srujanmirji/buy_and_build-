@@ -33,6 +33,8 @@ export const NOTIFICATION_KINDS = [
   'saved_search_match',
   'project_reviewed',
   'requirement_response',
+  // To a responder the buyer answered.
+  'requirement_answered',
   'listing_expiring',
   'listing_expired',
   'listing_photo_removed',

@@ -85,6 +85,12 @@ async function seedSize(pg: PGlite, n: number) {
      from generate_series(1, $2::int) i`,
     [rows[0]!.id, n, tag],
   );
+  // The saver also answered n buyers, and each answered back.
+  await pg.query(
+    `insert into estate.requirement_responses (requirement_id, responder_user_id, message, replied_at)
+     select id, $1, 'I have one', now() from estate.buyer_requirements where city = $2`,
+    [rows[0]!.id, tag],
+  );
   // One send to two shops per product.
   await pg.query(
     `insert into orders.material_enquiries (user_id, seller_id, sku_code, pincode, created_at)
@@ -125,6 +131,7 @@ const cases: Case[] = [
     },
   },
   { name: 'my support tickets', path: () => '/v1/support/tickets', as: (t) => `saver-${t}` },
+  { name: 'my requirement answers', path: () => '/v1/listings/requirements/answers', as: (t) => `saver-${t}` },
   { name: 'my material enquiries', path: () => '/v1/materials/enquiries', as: (t) => `saver-${t}` },
   { name: 'shortlist', path: () => '/v1/listings/shortlist', as: (t) => `saver-${t}` },
 ];

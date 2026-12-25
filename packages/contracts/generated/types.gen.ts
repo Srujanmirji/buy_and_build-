@@ -724,6 +724,36 @@ export type RequirementResponse = {
     listingCode: string | null;
     message: string;
     createdAt: string;
+    /**
+     * When you answered. Null until then.
+     */
+    repliedAt: string | null;
+    /**
+     * What you sent with your answer.
+     */
+    replyMessage: string | null;
+};
+
+export type RequirementReplyRequest = {
+    message?: string;
+};
+
+/**
+ * A buyer's answer as the responder sees it.
+ */
+export type RequirementAnswer = {
+    responseId: string;
+    requirementId: string;
+    city: string;
+    intent: 'buy' | 'rent';
+    propertyTypes: Array<'apartment' | 'villa' | 'plot' | 'commercial_office' | 'commercial_shop' | 'warehouse' | 'industrial' | 'agricultural' | 'builder_floor' | 'serviced_apartment' | 'farmhouse' | 'other_residential' | 'hospitality' | 'other_commercial' | 'pg' | 'independent_house' | 'duplex' | 'penthouse'>;
+    /**
+     * Null when the buyer has not given one.
+     */
+    buyerName: string | null;
+    buyerPhone: string;
+    message: string | null;
+    repliedAt: string;
 };
 
 export type RemoveBuyerRequirementRequest = {
@@ -6468,6 +6498,31 @@ export type ListMyBuyerRequirementsResponses = {
 
 export type ListMyBuyerRequirementsResponse = ListMyBuyerRequirementsResponses[keyof ListMyBuyerRequirementsResponses];
 
+export type ListRequirementAnswersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/listings/requirements/answers';
+};
+
+export type ListRequirementAnswersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListRequirementAnswersError = ListRequirementAnswersErrors[keyof ListRequirementAnswersErrors];
+
+export type ListRequirementAnswersResponses = {
+    /**
+     * Newest first.
+     */
+    200: Array<RequirementAnswer>;
+};
+
+export type ListRequirementAnswersResponse = ListRequirementAnswersResponses[keyof ListRequirementAnswersResponses];
+
 export type DeleteBuyerRequirementData = {
     body?: never;
     path: {
@@ -6615,6 +6670,50 @@ export type RespondToBuyerRequirementResponses = {
 };
 
 export type RespondToBuyerRequirementResponse = RespondToBuyerRequirementResponses[keyof RespondToBuyerRequirementResponses];
+
+export type ReplyToRequirementResponseData = {
+    body: RequirementReplyRequest;
+    path: {
+        requirementId: string;
+        responseId: string;
+    };
+    query?: never;
+    url: '/v1/listings/requirements/{requirementId}/responses/{responseId}/reply';
+};
+
+export type ReplyToRequirementResponseErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+    /**
+     * You have already answered this response (`ALREADY_ANSWERED`).
+     */
+    409: unknown;
+};
+
+export type ReplyToRequirementResponseError = ReplyToRequirementResponseErrors[keyof ReplyToRequirementResponseErrors];
+
+export type ReplyToRequirementResponseResponses = {
+    /**
+     * Sent.
+     */
+    204: void;
+};
+
+export type ReplyToRequirementResponseResponse = ReplyToRequirementResponseResponses[keyof ReplyToRequirementResponseResponses];
 
 export type RemoveBuyerRequirementData = {
     body: RemoveBuyerRequirementRequest;

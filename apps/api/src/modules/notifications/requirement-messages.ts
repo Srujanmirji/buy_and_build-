@@ -21,6 +21,22 @@ export function requirementResponded(response: {
   };
 }
 
+/** What a responder is told when the buyer answers them. The number stays behind sign-in. */
+export function requirementAnswered(answer: {
+  responderUserId: string;
+  responseId: string;
+  city: string;
+}): NotificationInput {
+  return {
+    userId: answer.responderUserId,
+    kind: 'requirement_answered',
+    title: 'A buyer answered you',
+    body: `A buyer answered what you sent about their requirement in ${answer.city}.`,
+    link: '/properties/requirements',
+    dedupeKey: `requirement-answer:${answer.responseId}`,
+  };
+}
+
 /**
  * Staff took the buyer's requirement off the board. The reason is written for
  * the buyer; their requirements page shows it in full.

@@ -296,6 +296,9 @@ export async function seed(pg: PGlite, storageDir: string) {
     responder_user_id: owner,
     message: 'I have a matching flat for you',
     created_at: '2026-12-01T00:00:00Z',
+    // Answered by that buyer, so the owner reads their number back.
+    replied_at: '2026-12-02T00:00:00Z',
+    reply_message: 'ANSWER-7Q please call me',
   });
   await insert('estate.requirement_responses', {
     requirement_id: requirementId,

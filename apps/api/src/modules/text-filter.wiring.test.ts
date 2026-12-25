@@ -90,6 +90,7 @@ const WRITES: Record<string, () => unknown> = {
     }),
   'requirement locality': () => requirements.update('u', 'id', { localities: [BAD] }),
   'requirement response': () => requirements.respond(viewer, 'id', { message: BAD }),
+  'requirement answer': () => requirements.reply('u', 'id', 'response', { message: BAD }),
   'business listing': () =>
     trades.list(
       { businessName: BAD, category: 'plumbers', city: 'Hubballi', pincode: '580021' },

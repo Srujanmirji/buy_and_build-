@@ -6,6 +6,8 @@ import type {
   BuyerRequirementPage,
   BuyerRequirementRequest,
   MyBuyerRequirement,
+  RequirementAnswer,
+  RequirementReplyRequest,
   RequirementResponse,
   RequirementResponseResult,
   RespondToRequirementRequest,
@@ -14,7 +16,7 @@ import type {
 
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
-import { requirementResponded } from '../../notifications/requirement-messages.js';
+import { requirementAnswered, requirementResponded } from '../../notifications/requirement-messages.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError } from '../../../platform/http/app-error.js';
 import {
   SHARED_NUMBERS_PER_DAY,
@@ -181,6 +183,37 @@ export class RequirementsService {
       listingCode: row.listingCode ?? null,
       message: row.message,
       createdAt: row.createdAt.toISOString(),
+      repliedAt: row.repliedAt?.toISOString() ?? null,
+      replyMessage: row.replyMessage,
+    }));
+  }
+
+  /** The buyer answers one response, which gives that responder their name and number. */
+  async reply(userId: string, id: string, responseId: string, body: RequirementReplyRequest): Promise<void> {
+    const message = body.message?.trim() || null;
+    assertCleanText({ message });
+    const notifications = this.notifications;
+    const outcome = await this.repository.reply(
+      { requirementId: id, responseId, buyerUserId: userId, message },
+      notifications &&
+        ((tx, to) => notifications.record(tx, requirementAnswered({ ...to, responseId }))),
+    );
+    if (outcome === 'gone') throw new NotFoundError('RESPONSE_NOT_FOUND', 'No such response');
+    if (outcome === 'unreachable') {
+      throw new NotFoundError('CONTACT_UNAVAILABLE', "This person can't be reached right now.");
+    }
+    if (outcome === 'already_answered') {
+      throw new ConflictError('ALREADY_ANSWERED', 'You have already answered this response');
+    }
+  }
+
+  /** What buyers sent back to this responder. */
+  async answers(userId: string): Promise<RequirementAnswer[]> {
+    return (await this.repository.listAnswers(userId)).map((row) => ({
+      ...row,
+      intent: row.intent as RequirementAnswer['intent'],
+      propertyTypes: row.propertyTypes as RequirementAnswer['propertyTypes'],
+      repliedAt: row.repliedAt!.toISOString(),
     }));
   }
 

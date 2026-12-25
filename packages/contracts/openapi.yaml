@@ -948,6 +948,33 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+  /v1/listings/requirements/answers:
+    get:
+      tags:
+        - Requirements
+      operationId: listRequirementAnswers
+      summary: Buyers who answered what you sent them
+      description: >-
+        Your own responses that the buyer answered, newest first, at most 50,
+        each with the buyer's name and number. This is the only place that
+        number is given to a responder the buyer chose. It stays after the
+        requirement is closed. Left out once staff remove the requirement or
+        the response, the buyer's account is disabled, or either of you blocks
+        the other.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequirementAnswer'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/listings/requirements/{requirementId}:
     patch:
       tags:
@@ -1060,6 +1087,41 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /v1/listings/requirements/{requirementId}/responses/{responseId}/reply:
+    post:
+      tags:
+        - Requirements
+      operationId: replyToRequirementResponse
+      summary: Answer one response to your requirement, giving that person your number
+      description: >-
+        Once per response (409 `ALREADY_ANSWERED`). The responder gets your name,
+        number and message, and is told you answered. Only your own requirement:
+        anything else, and a response you cannot see, answers 404
+        `RESPONSE_NOT_FOUND`. If either of you has blocked the other, 404
+        `CONTACT_UNAVAILABLE`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: requirementId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: responseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequirementReplyRequest'
+      responses:
+        '204': { description: Sent. }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409': { description: You have already answered this response (`ALREADY_ANSWERED`). }
 
   /v1/listings/requirements/{requirementId}/remove:
     post:
@@ -11082,7 +11144,7 @@ components:
     RequirementResponse:
       type: object
       description: A response as the buyer sees it. Not the responder's number.
-      required: [id, responderName, responderKind, listingCode, message, createdAt]
+      required: [id, responderName, responderKind, listingCode, message, createdAt, repliedAt, replyMessage]
       properties:
         id: { type: string, format: uuid }
         responderName: { type: string, nullable: true }
@@ -11090,6 +11152,32 @@ components:
         listingCode: { type: string, nullable: true }
         message: { type: string }
         createdAt: { type: string, format: date-time }
+        repliedAt: { type: string, format: date-time, nullable: true, description: When you answered. Null until then. }
+        replyMessage: { type: string, nullable: true, description: What you sent with your answer. }
+
+    RequirementReplyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        message: { type: string, maxLength: 500 }
+
+    RequirementAnswer:
+      type: object
+      description: A buyer's answer as the responder sees it.
+      required: [responseId, requirementId, city, intent, propertyTypes, buyerName, buyerPhone, message, repliedAt]
+      properties:
+        responseId: { type: string, format: uuid }
+        requirementId: { type: string, format: uuid }
+        city: { type: string }
+        intent: { type: string, enum: [buy, rent] }
+        propertyTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubmitListingRequest/properties/propertyType'
+        buyerName: { type: string, nullable: true, description: Null when the buyer has not given one. }
+        buyerPhone: { type: string }
+        message: { type: string, nullable: true }
+        repliedAt: { type: string, format: date-time }
 
     RemoveBuyerRequirementRequest:
       type: object

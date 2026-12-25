@@ -889,9 +889,51 @@ export const zRequirementResponse = z.object({
     responderKind: z.enum(['agent', 'owner']),
     listingCode: z.string().nullable(),
     message: z.string(),
-    createdAt: z.iso.datetime()
+    createdAt: z.iso.datetime(),
+    repliedAt: z.iso.datetime().nullable(),
+    replyMessage: z.string().nullable()
 }).register(z.globalRegistry, {
     description: 'A response as the buyer sees it. Not the responder\'s number.'
+});
+
+export const zRequirementReplyRequest = z.object({
+    message: z.string().max(500).optional()
+});
+
+/**
+ * A buyer's answer as the responder sees it.
+ */
+export const zRequirementAnswer = z.object({
+    responseId: z.uuid(),
+    requirementId: z.uuid(),
+    city: z.string(),
+    intent: z.enum(['buy', 'rent']),
+    propertyTypes: z.array(z.enum([
+        'apartment',
+        'villa',
+        'plot',
+        'commercial_office',
+        'commercial_shop',
+        'warehouse',
+        'industrial',
+        'agricultural',
+        'builder_floor',
+        'serviced_apartment',
+        'farmhouse',
+        'other_residential',
+        'hospitality',
+        'other_commercial',
+        'pg',
+        'independent_house',
+        'duplex',
+        'penthouse'
+    ])),
+    buyerName: z.string().nullable(),
+    buyerPhone: z.string(),
+    message: z.string().nullable(),
+    repliedAt: z.iso.datetime()
+}).register(z.globalRegistry, {
+    description: 'A buyer\'s answer as the responder sees it.'
 });
 
 export const zRemoveBuyerRequirementRequest = z.object({
@@ -6410,6 +6452,13 @@ export const zListMyBuyerRequirementsResponse = z.array(zMyBuyerRequirement).reg
     description: 'Newest first, removed ones included so the buyer sees why.'
 });
 
+/**
+ * Newest first.
+ */
+export const zListRequirementAnswersResponse = z.array(zRequirementAnswer).register(z.globalRegistry, {
+    description: 'Newest first.'
+});
+
 export const zDeleteBuyerRequirementPath = z.object({
     requirementId: z.uuid()
 });
@@ -6453,6 +6502,20 @@ export const zRespondToBuyerRequirementPath = z.object({
  * Responded.
  */
 export const zRespondToBuyerRequirementResponse = zRequirementResponseResult;
+
+export const zReplyToRequirementResponseBody = zRequirementReplyRequest;
+
+export const zReplyToRequirementResponsePath = z.object({
+    requirementId: z.uuid(),
+    responseId: z.uuid()
+});
+
+/**
+ * Sent.
+ */
+export const zReplyToRequirementResponseResponse = z.void().register(z.globalRegistry, {
+    description: 'Sent.'
+});
 
 export const zRemoveBuyerRequirementBody = zRemoveBuyerRequirementRequest;
 

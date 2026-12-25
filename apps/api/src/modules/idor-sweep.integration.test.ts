@@ -365,6 +365,13 @@ function guarded(ids: Ids, uploads: Record<'video' | 'voice-over', string>): Gua
       proof: { as: 'owner2', status: 201, why: 'the capability: a lister with a live listing' },
     },
     {
+      method: 'POST',
+      path: `/v1/listings/requirements/${ids.requirementId}/responses/${ids.responseId}/reply`,
+      as: 'buyer2',
+      body: {},
+      proof: { as: 'buyer' },
+    },
+    {
       method: 'DELETE',
       path: `/v1/listings/requirements/${ids.requirementId}`,
       as: 'buyer2',

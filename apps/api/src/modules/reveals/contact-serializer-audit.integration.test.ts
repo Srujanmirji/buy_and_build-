@@ -88,6 +88,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/listings/requirements?city=Hubballi', 'builder', 'SHAREPHONE-7Q'],
     ['/v1/listings/requirements/mine', 'buyer', 'SHAREPHONE-7Q'],
     [`/v1/listings/requirements/${ids.requirementId}/responses`, 'buyer', 'RESPONSE-7Q'],
+    // A buyer who answered a responder chose to give them their number.
+    ['/v1/listings/requirements/answers', 'owner', 'ANSWER-7Q', ['inApp']],
     ['/v1/listings/saved-searches', 'owner', 'SAVED-SEARCH-7Q'],
 
     // Projects and builders.
@@ -265,6 +267,7 @@ const OPEN_TO_SIGNED_IN: Record<string, string> = {
   '/v1/listings/shortlist': OWN,
   '/v1/listings/': OWN,
   '/v1/listings/requirements/mine': OWN,
+  '/v1/listings/requirements/answers': OWN,
   '/v1/listings/saved-searches': OWN,
   '/v1/projects/mine': OWN,
   '/v1/providers/mine': OWN,
