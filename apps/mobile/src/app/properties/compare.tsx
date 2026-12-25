@@ -66,7 +66,12 @@ export default function Compare() {
             onRetry={retry}
           />
           {hasColumns ? (
-            <CompareTable listings={listings} onRemove={(code) => remove([code])} />
+            <>
+              <CompareTable listings={listings} onRemove={(code) => remove([code])} />
+              {isLoading ? (
+                <LoadingSkeleton label="Loading the rest" variant="row" count={1} />
+              ) : null}
+            </>
           ) : !isReady || isLoading ? (
             <LoadingSkeleton label="Loading comparison" variant="full" count={1} />
           ) : null}

@@ -10,9 +10,11 @@ import {
   loanFigures,
   loanFromPrice,
   paiseParam,
+  rateLimit,
   typedPaise,
   typedRate,
   typedYears,
+  yearsLimit,
 } from '@/features/estate/calc/calcModel';
 import { Button } from '@/features/ui/Button';
 import { NumberField } from '@/features/ui/NumberField';
@@ -44,7 +46,11 @@ export default function LoanCalculator() {
       footnote="An estimate to plan with, not an offer. A lender’s own rate, fees and rules decide the real figures."
     >
       <OverlapCard lift={LIFT} padding={18}>
-        <Answer loanPaise={typedPaise(loan)} figures={figures} />
+        <Answer
+          loanPaise={typedPaise(loan)}
+          figures={figures}
+          limit={rateLimit(rate) ?? yearsLimit(years)}
+        />
       </OverlapCard>
       <View>
         <NumberField
@@ -74,15 +80,17 @@ function Note({ children }: { children: string }) {
 function Answer({
   loanPaise,
   figures,
+  limit,
 }: {
   loanPaise: number;
   figures: ReturnType<typeof loanFigures>;
+  limit: string | null;
 }) {
   const c = useColors();
   if (!figures) {
     return (
       <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
-        Enter a loan, rate and tenure.
+        {limit ?? 'Enter a loan, rate and tenure.'}
       </Text>
     );
   }

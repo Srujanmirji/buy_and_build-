@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { homeName } from '@/features/estate/listingCard';
 import { priceParts, unavailableLabel } from '@/features/estate/listingDisplay';
@@ -11,7 +11,15 @@ import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { pageEdge, radius, scale, shadows, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { compareRows, priceBars, sizeBlocks } from './compareModel';
+import {
+  compareNoun,
+  compareRows,
+  compareTitle,
+  isPlateInBar,
+  priceBars,
+  seeLabel,
+  sizeBlocks,
+} from './compareModel';
 
 /** How far the columns' tops reach into the header. */
 export const COMPARE_LIFT = 72;
@@ -31,6 +39,8 @@ export function CompareTable({
   onRemove: (code: string) => void;
 }) {
   const c = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  const noun = compareNoun(compareTitle(listings));
   return (
     <View>
       <View style={styles.columns}>
@@ -49,9 +59,9 @@ export function CompareTable({
         {listings.map((listing) => (
           <View key={listing.listingCode} style={styles.column}>
             <Button
-              label="See home"
+              label={seeLabel(noun, listings.length, width, fontScale)}
               variant="secondary"
-              size="small"
+              size="pill"
               isStretched
               accessibilityLabel={`See ${nameOf(listing)}`}
               onPress={() => router.push(`/properties/${listing.listingCode}`)}
@@ -60,7 +70,7 @@ export function CompareTable({
         ))}
       </View>
       <Text style={[textStyles.note, styles.footnote, { color: c.muted }]}>
-        As stated by whoever listed each home. Your picks stay on this phone.
+        {`As stated by whoever listed each ${noun}. Your picks stay on this phone.`}
       </Text>
     </View>
   );
@@ -69,30 +79,42 @@ export function CompareTable({
 function Column({ listing, onRemove }: { listing: PublicListing; onRemove: () => void }) {
   const c = useColors();
   const { amount, per } = priceParts(listing);
+  const price = per ? `${amount} a month` : amount;
+  const off = listing.isAvailable ? null : unavailableLabel(listing);
   return (
     <View style={[styles.column, styles.card, { backgroundColor: c.page }]}>
-      <View style={styles.photo}>
-        <Photo
-          source={imageUri(listing.coverImageUrl, API_BASE_URL)}
-          emptyColor={c.propertiesPale}
-          emptyLabel="No photo"
-          iconSize={24}
-        />
-        <View style={styles.remove}>
-          <RoundIconButton
-            icon="close"
-            label={`Remove ${nameOf(listing)} from comparison`}
-            onPress={onRemove}
-            iconSize={20}
+      <Pressable
+        onPress={() => router.push(`/properties/${listing.listingCode}`)}
+        accessibilityRole="button"
+        accessibilityLabel={[price, nameOf(listing), off].filter(Boolean).join(', ')}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <View style={styles.photo}>
+          <Photo
+            source={imageUri(listing.coverImageUrl, API_BASE_URL)}
+            emptyColor={c.propertiesPale}
+            emptyLabel="No photo"
+            iconSize={24}
           />
         </View>
-      </View>
-      <View style={styles.words} accessible>
-        <Text style={[textStyles.price, { color: c.ink }]}>{amount}</Text>
-        {per ? <Text style={[textStyles.caption, { color: c.muted }]}>a month</Text> : null}
-        <Text style={[textStyles.noteStrong, { color: c.ink }]}>{homeName(listing)}</Text>
-        <Text style={[textStyles.note, { color: c.muted }]}>{placeOf(listing)}</Text>
-        {listing.isAvailable ? null : <Badge label={unavailableLabel(listing)} tone="neutral" />}
+        <View style={styles.words}>
+          <Text style={[textStyles.price, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+            {amount}
+          </Text>
+          {per ? <Text style={[textStyles.caption, { color: c.muted }]}>a month</Text> : null}
+          <Text style={[textStyles.noteStrong, { color: c.ink }]}>{homeName(listing)}</Text>
+          <Text style={[textStyles.note, { color: c.muted }]}>{placeOf(listing)}</Text>
+          {off ? <Badge label={off} tone="neutral" /> : null}
+        </View>
+      </Pressable>
+      {/* Beside the card's own button, not inside it, so each is its own target. */}
+      <View style={styles.remove}>
+        <RoundIconButton
+          icon="close"
+          label={`Remove ${nameOf(listing)} from comparison`}
+          onPress={onRemove}
+          iconSize={20}
+        />
       </View>
     </View>
   );
@@ -112,6 +134,7 @@ function Title({ children }: { children: string }) {
 
 function Rates({ listings }: { listings: readonly PublicListing[] }) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   const bars = priceBars(listings);
   if (bars.length === 0) return null;
   return (
@@ -120,9 +143,17 @@ function Rates({ listings }: { listings: readonly PublicListing[] }) {
       <View style={[styles.columns, styles.bars, { borderColor: c.ink }]}>
         {bars.map((bar, index) => {
           const listing = listings[index];
+          const height = BAR * scale * bar.share;
+          const isInside = isPlateInBar(height, fontScale);
+          // On a bar too short to hold it, the plate would make it taller than a dearer one.
+          const lowest = bar.isLowest ? (
+            <View style={[styles.lowest, { backgroundColor: c.page }]}>
+              <Text style={[textStyles.captionStrong, { color: c.ink }]}>Lowest</Text>
+            </View>
+          ) : null;
           const spoken = [
             listing && nameOf(listing),
-            bar.amount ?? 'not stated',
+            bar.amount ?? bar.missing.toLowerCase(),
             bar.isLowest ? 'lowest' : null,
           ];
           return (
@@ -138,24 +169,23 @@ function Rates({ listings }: { listings: readonly PublicListing[] }) {
                   styles.centre,
                   { color: c.ink },
                 ]}
+                numberOfLines={bar.amount ? 1 : undefined}
+                adjustsFontSizeToFit={bar.amount !== null}
               >
-                {bar.amount ?? 'Not stated'}
+                {bar.amount ?? bar.missing}
               </Text>
+              {isInside ? null : <View style={styles.above}>{lowest}</View>}
               {bar.amount ? (
                 <View
                   style={[
                     styles.fill,
                     {
-                      minHeight: BAR * scale * bar.share,
+                      minHeight: height,
                       backgroundColor: bar.isLowest ? c.properties : c.propertiesStep2,
                     },
                   ]}
                 >
-                  {bar.isLowest ? (
-                    <View style={[styles.lowest, { backgroundColor: c.page }]}>
-                      <Text style={[textStyles.captionStrong, { color: c.ink }]}>Lowest</Text>
-                    </View>
-                  ) : null}
+                  {isInside ? lowest : null}
                 </View>
               ) : null}
             </View>
@@ -209,6 +239,8 @@ function Sizes({ listings }: { listings: readonly PublicListing[] }) {
                     styles.centre,
                     { color: c.ink },
                   ]}
+                  numberOfLines={block.amount ? 1 : undefined}
+                  adjustsFontSizeToFit={block.amount !== null}
                 >
                   {block.amount ?? 'Not stated'}
                 </Text>
@@ -286,6 +318,8 @@ const styles = StyleSheet.create({
   },
   lowest: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.badge },
   centre: { textAlign: 'center' },
+  above: { alignItems: 'center' },
+  pressed: { opacity: 0.75 },
   sizes: { alignItems: 'center' },
   size: { flex: 1, alignItems: 'center' },
   block: {

@@ -6,10 +6,12 @@ import {
   loanFigures,
   loanFromPrice,
   paiseParam,
+  rateLimit,
   rateWords,
   typedPaise,
   typedRate,
   typedYears,
+  yearsLimit,
 } from './calcModel.ts';
 
 const LAKH = 100_000 * 100;
@@ -91,4 +93,11 @@ test('price per square foot, only with both', () => {
   assert.equal(rateWords(75 * LAKH, '1200'), '₹6,250');
   assert.equal(rateWords(75 * LAKH, ''), null);
   assert.equal(rateWords(0, '1200'), null);
+});
+
+test('a figure past the limit says what the limit is', () => {
+  assert.equal(yearsLimit('45'), 'Tenure can be up to 40 years.');
+  assert.equal(rateLimit('40'), 'Rate can be up to 36%.');
+  for (const fine of ['', '.', '20', '36']) assert.equal(rateLimit(fine), null);
+  for (const fine of ['', '0', '40']) assert.equal(yearsLimit(fine), null);
 });

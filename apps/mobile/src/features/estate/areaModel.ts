@@ -1,5 +1,5 @@
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
-import { formatINR } from '@buybuild/utils/formatters';
+import { formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
 import { versusMedian } from '@buybuild/utils/listing-facts';
 import { pageKind } from './detail/detailModel.ts';
 
@@ -39,7 +39,8 @@ const figure = (paise: number): Figure => ({
 
 /**
  * This home's figure, only where it is the same kind as the middle one: the
- * sale figure is per built-up square foot, and a room's rent is not a home's.
+ * sale figure is per square foot of the area the server divides by (built-up,
+ * else super built-up, else carpet), and a room's rent is not a home's.
  */
 function ownPaise(listing: PublicListing): number | null {
   if (!listing.isAvailable) return null;
@@ -47,8 +48,9 @@ function ownPaise(listing: PublicListing): number | null {
     const isPart = listing.occupancy === 'flatmates' || listing.occupancy === 'sharing';
     return isPart ? null : (listing.monthlyRentPaise ?? null);
   }
-  const { salePricePaise, builtUpAreaSqft } = listing;
-  return salePricePaise && builtUpAreaSqft ? Math.round(salePricePaise / builtUpAreaSqft) : null;
+  const { salePricePaise } = listing;
+  const area = listedAreaSqft(listing);
+  return salePricePaise && area ? Math.round(salePricePaise / area) : null;
 }
 
 export function areaModel(listing: PublicListing, place: PlaceSummary) {
@@ -63,7 +65,7 @@ export function areaModel(listing: PublicListing, place: PlaceSummary) {
     locality,
     headline: versus ? versus.charAt(0).toUpperCase() + versus.slice(1) : `The middle ${word} here`,
     about: isSale
-      ? `Asking price per sq ft, across the homes and other property for sale in ${locality} now that give a built-up area.`
+      ? `Asking price per sq ft, across the homes and other property for sale in ${locality} now that give an area.`
       : `Asking rent a month, across the ${place.rentCount} rentals listed in ${locality} now.`,
     middleLabel: `Middle ${word}`,
     middle: figure(middle),

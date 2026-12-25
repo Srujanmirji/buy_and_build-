@@ -46,7 +46,7 @@ test('a home above the middle price is set beside it, with the counts', () => {
     model?.counts.map((count) => `${count.value} ${count.label}`),
     ['5 Listed here', '3 For sale', '2 For rent'],
   );
-  assert.match(model?.about ?? '', /per sq ft.*for sale in Keshwapur.*built-up area/);
+  assert.match(model?.about ?? '', /per sq ft.*for sale in Keshwapur.*that give an area/);
 });
 
 test('without enough homes on the server there is nothing to show', () => {
@@ -55,10 +55,9 @@ test('without enough homes on the server there is nothing to show', () => {
 });
 
 test('this home is left out where the two figures would not be alike', () => {
-  // The middle price is per built-up square foot: a carpet area is another figure.
-  const carpetOnly = areaModel({ ...home, builtUpAreaSqft: null, carpetAreaSqft: 2000 }, place);
-  assert.equal(carpetOnly?.own, null);
-  assert.equal(carpetOnly?.headline, 'The middle price here');
+  const noArea = areaModel({ ...home, builtUpAreaSqft: null }, place);
+  assert.equal(noArea?.own, null);
+  assert.equal(noArea?.headline, 'The middle price here');
   assert.equal(areaModel({ ...home, isAvailable: false }, place)?.own, null);
 });
 
@@ -79,4 +78,10 @@ test('rent is compared by the month, but not for a room or a share', () => {
     areaModel({ ...rented, monthlyRentPaise: 2_010_000 }, rentals)?.headline,
     'About the middle rent here',
   );
+});
+
+test('the area is chosen as the server chooses it: built-up, super built-up, carpet', () => {
+  const bare = { ...home, builtUpAreaSqft: null };
+  assert.equal(areaModel({ ...bare, superBuiltUpAreaSqft: 3000 }, place)?.own?.paise, 616_667);
+  assert.equal(areaModel({ ...bare, carpetAreaSqft: 2000 }, place)?.own?.paise, 925_000);
 });

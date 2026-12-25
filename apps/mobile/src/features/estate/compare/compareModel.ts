@@ -52,6 +52,8 @@ export function priceBars(listings: readonly PublicListing[]) {
     return {
       code: listing.listingCode,
       amount: rate === null ? null : formatINR(rate * 100),
+      /** The words where there is no amount: a rent has no price to work it from. */
+      missing: listing.purpose === 'rent' ? DOES_NOT_APPLY : NOT_STATED,
       share: rate === null ? 0 : rate / top,
       isLowest: rate !== null && rate === lowest,
     };
@@ -75,22 +77,35 @@ export function sizeBlocks(listings: readonly PublicListing[]) {
   });
 }
 
-type Fact = (listing: PublicListing) => string | null | undefined;
+const NOT_STATED = 'Not stated';
+const DOES_NOT_APPLY = 'Does not apply';
 
-const FACTS: readonly [string, Fact][] = [
+type Fact = (listing: PublicListing) => string | null | undefined;
+type Cannot = (listing: PublicListing) => boolean;
+
+const isLand: Cannot = (listing) => pageKind(listing) === 'land';
+
+/** A fact, and when a listing that does not give it could not have. */
+const FACTS: readonly [string, Fact, Cannot?][] = [
   [
     'Bedrooms',
     ({ bedrooms }) => (bedrooms == null ? null : bedrooms === 0 ? '1 RK' : String(bedrooms)),
+    (listing) => isLand(listing) || pageKind(listing) === 'commercial',
   ],
-  ['Bathrooms', ({ bathrooms }) => (bathrooms ? String(bathrooms) : null)],
+  ['Bathrooms', ({ bathrooms }) => (bathrooms ? String(bathrooms) : null), isLand],
   ['Facing', ({ facing }) => (facing ? humanise(facing) : null)],
   ['Parking', (listing) => listingSpecs(listing).find((spec) => spec.label === 'Parking')?.value],
-  ['Furnishing', furnishingLabel],
-  ['Possession', ({ possessionStatus }) => possessionStatus && POSSESSION[possessionStatus]],
+  ['Furnishing', furnishingLabel, isLand],
+  [
+    'Possession',
+    ({ possessionStatus }) => possessionStatus && POSSESSION[possessionStatus],
+    ({ purpose }) => purpose !== 'sale',
+  ],
   [
     'Deposit',
     ({ purpose, securityDepositPaise }) =>
       purpose === 'rent' && securityDepositPaise ? formatINR(securityDepositPaise) : null,
+    ({ purpose }) => purpose === 'sale',
   ],
   ['Listed by', ({ listedBy }) => listedBy && POSTER[listedBy]],
 ];
@@ -98,11 +113,13 @@ const FACTS: readonly [string, Fact][] = [
 export function compareRows(
   listings: readonly PublicListing[],
 ): { label: string; values: string[] }[] {
-  return FACTS.flatMap(([label, fact]) => {
+  return FACTS.flatMap(([label, fact, cannot]) => {
     const values = listings.map(fact);
-    return values.some(Boolean)
-      ? [{ label, values: values.map((value) => value || 'Not stated') }]
-      : [];
+    if (!values.some(Boolean)) return [];
+    const words = listings.map(
+      (listing, at) => values[at] || (cannot?.(listing) ? DOES_NOT_APPLY : NOT_STATED),
+    );
+    return [{ label, values: words }];
   });
 }
 
@@ -112,3 +129,31 @@ export function compareTitle(listings: readonly PublicListing[]): string {
   );
   return isAllHomes ? 'Compare homes' : 'Compare listings';
 }
+
+/** What the rest of the page calls them, to match its title. */
+export const compareNoun = (title: string): 'home' | 'listing' =>
+  title === 'Compare homes' ? 'home' : 'listing';
+
+/** "See home" where a column holds it on one line, else "See": the spoken label has the whole name. */
+export function seeLabel(
+  noun: 'home' | 'listing',
+  columns: number,
+  width: number,
+  fontScale: number,
+): string {
+  // Two 20 margins and 8 between columns; a pill button's padding and border take 31.
+  const room = (width - 40 - 8 * (columns - 1)) / columns - 31;
+  // The words' widths in the button's face at normal text size.
+  return (noun === 'home' ? 70 : 88) * fontScale <= room ? `See ${noun}` : 'See';
+}
+
+/** Whether a bar is tall enough to hold "Lowest": its line, the plate's padding and the bar's own. */
+export const isPlateInBar = (height: number, fontScale: number): boolean =>
+  height >= 18 * fontScale + 18;
+
+/** The cards under "Also picked": what was held when the sheet opened stays, ticked or not. */
+export const otherPicks = (
+  held: readonly string[],
+  picks: readonly string[],
+  shown: readonly (string | undefined)[],
+): string[] => [...new Set([...held, ...picks])].filter((code) => !shown.includes(code));

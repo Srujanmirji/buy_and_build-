@@ -179,3 +179,10 @@ test('a PG search is worded, with who it is for, meals and photos', () => {
     'With photos',
   ]);
 });
+
+test('the order facings and amenities were tapped in does not change the address', () => {
+  const [facing] = [['east', 'west'] as const];
+  const one = { ...EMPTY_FILTERS, facing: [...facing], amenities: ['lift', 'gym'] };
+  const other = { ...EMPTY_FILTERS, facing: [...facing].reverse(), amenities: ['gym', 'lift'] };
+  assert.equal(webSearchUrl('sale', one), webSearchUrl('sale', other));
+});

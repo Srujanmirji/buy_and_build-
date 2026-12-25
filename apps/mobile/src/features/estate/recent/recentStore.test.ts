@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_RECENT, createRecentStore, parseRecent, recentRows } from './recentStore.ts';
+import {
+  MAX_RECENT,
+  createRecentStore,
+  parseRecent,
+  isStillWaiting,
+  recentRows,
+} from './recentStore.ts';
 
 const phone = () => {
   const held = new Map<string, string>();
@@ -65,4 +71,11 @@ test('one large card, one pair, then rows; large cards only when two columns wou
     recentRows([1, 2, 3], true).map((row) => row.kind),
     ['large', 'row', 'row'],
   );
+});
+
+test('the list waits only while it has nothing to show', () => {
+  assert.equal(isStillWaiting(undefined, false, 0), true);
+  assert.equal(isStillWaiting(['A'], true, 0), true);
+  assert.equal(isStillWaiting(['A', 'B'], true, 1), false);
+  assert.equal(isStillWaiting([], false, 0), false);
 });

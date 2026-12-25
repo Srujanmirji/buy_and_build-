@@ -57,6 +57,13 @@ export function createRecentStore(backend: SecureBackend, key: string) {
   };
 }
 
+/** Skeleton only while there is nothing to show: one slow or failed listing does not hide the rest. */
+export const isStillWaiting = (
+  codes: readonly string[] | undefined,
+  isLoading: boolean,
+  shown: number,
+) => codes === undefined || (isLoading && shown === 0);
+
 export interface RecentRow<T> {
   kind: 'large' | 'pair' | 'row';
   items: T[];

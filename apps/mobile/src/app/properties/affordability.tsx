@@ -10,10 +10,12 @@ import { CalcPage, RateAndTenure } from '@/features/estate/calc/CalcPage';
 import {
   MAX_AMOUNT_DIGITS,
   affordabilityWords,
+  rateLimit,
   rateWords,
   typedPaise,
   typedRate,
   typedYears,
+  yearsLimit,
 } from '@/features/estate/calc/calcModel';
 import { Button } from '@/features/ui/Button';
 import { CutOut } from '@/features/ui/CutOut';
@@ -39,11 +41,13 @@ export default function AffordabilityCalculator() {
     typedRate(rate),
     typedYears(years),
   );
+  const line = rateLimit(rate) ?? yearsLimit(years) ?? answer.line;
 
   return (
     <CalcPage
       title="How much home can I afford?"
-      art={<CutOut name="houseCut" height={130 * scale} />}
+      // 330 wide, as drawn.
+      picture={<CutOut name="houseCut" height={183 * scale} />}
       overlap={LIFT}
       footnote="Estimates to plan with, not offers. A lender’s own rate, fees and rules decide the real figures."
     >
@@ -62,7 +66,7 @@ export default function AffordabilityCalculator() {
               </Text>
             </>
           ) : null}
-          <Text style={[textStyles.body, { color: c.ink }]}>{answer.line}</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>{line}</Text>
         </View>
       </OverlapCard>
       <NumberField

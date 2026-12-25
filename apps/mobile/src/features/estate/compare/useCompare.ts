@@ -1,12 +1,9 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as SecureStore from 'expo-secure-store';
 import { getPublicListing } from '@/features/estate/estate.client';
 import { useHiddenCodes } from '@/features/reveals/useHiddenCodes';
 import { ApiError } from '@/lib/api';
-import { createPicksStore } from './picksStore';
+import { PICKS_KEY, picksStore } from './comparePicks';
 
-const store = createPicksStore(SecureStore, 'compare_homes');
-const KEY = ['compare-picks'];
 const NONE: string[] = [];
 
 /** The picked codes, one live list for the property page, the sheet and the page. A blocked person's is left out. */
@@ -14,15 +11,15 @@ export function useComparePicks() {
   const queryClient = useQueryClient();
   const { listings: hidden } = useHiddenCodes();
   const held = useQuery({
-    queryKey: KEY,
-    queryFn: store.read,
+    queryKey: PICKS_KEY,
+    queryFn: picksStore.read,
     staleTime: Infinity,
     gcTime: Infinity,
   });
   const setPicks = (next: string[]) => {
-    queryClient.setQueryData(KEY, next);
+    queryClient.setQueryData(PICKS_KEY, next);
     // If the phone cannot keep them, they still hold until the app closes.
-    store.save(next).catch(() => undefined);
+    picksStore.save(next).catch(() => undefined);
   };
   return {
     picks: (held.data ?? NONE).filter((code) => !hidden.has(code)),

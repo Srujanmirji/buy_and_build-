@@ -42,7 +42,7 @@ export function VideoLink({
         <Photo source={photo} emptyColor={c.propertiesPale} fallbackIcon="video" emptyTop={40} />
         <View style={styles.middle}>
           <View style={[styles.play, { backgroundColor: c.overPhoto }]}>
-            <Icon name="play" size={36} color={c.ink} />
+            <Icon name="play" size={46} color={c.ink} />
           </View>
         </View>
         <View style={[styles.plate, { backgroundColor: c.overPhoto }]}>
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   block: { gap: 8 },
   // In the flow, so large text makes the card taller instead of covering the picture's button.
   card: {
-    minHeight: 300 * scale,
+    minHeight: 392 * scale,
     padding: 10,
     gap: 10,
     borderRadius: radius.card,
@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
   },
   middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   play: {
-    width: 80,
-    height: 80,
+    width: 96,
+    height: 96,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

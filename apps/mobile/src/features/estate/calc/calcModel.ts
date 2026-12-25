@@ -31,6 +31,12 @@ function within(text: string, max: number): number | null {
 export const typedRate = (text: string): number | null => within(text, MAX_RATE);
 export const typedYears = (text: string): number | null => within(text, MAX_YEARS) || null;
 
+/** What to say of a figure past its limit, which would otherwise just work nothing out. */
+export const rateLimit = (text: string): string | null =>
+  Number(text) > MAX_RATE ? `Rate can be up to ${MAX_RATE}%.` : null;
+export const yearsLimit = (text: string): string | null =>
+  Number(text) > MAX_YEARS ? `Tenure can be up to ${MAX_YEARS} years.` : null;
+
 /** The loan page's first amount, in rupee digits. */
 export const loanFromPrice = (pricePaise: number): string =>
   String(Math.round((pricePaise * loanToValue(pricePaise)) / 100));
