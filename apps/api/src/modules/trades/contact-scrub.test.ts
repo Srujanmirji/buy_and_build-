@@ -192,6 +192,39 @@ test('prices, dates, areas, pincodes and RERA numbers are not contact details', 
   }
 });
 
+test('a Telangana RERA number, an ISO certificate and a registration number are kept', () => {
+  for (const text of [
+    'TS RERA P02400001234',
+    'RERA No. P02400001234',
+    'TS RERA registration number P02400001234',
+    'ISO 9001:2015 certified builder',
+    'An ISO 14001:2015 and safety audited firm',
+    'MahaRERA registration number P52100012345',
+    'MahaRERA reg. no. P52100012345',
+  ]) {
+    assert.equal(scrubContactDetails(text), text);
+  }
+});
+
+test('a phone number written after a certificate or a RERA name is still removed', () => {
+  for (const before of [
+    'ISO',
+    'ISO 9001:2015',
+    'TS RERA P02400001234',
+    'RERA registration',
+    'RERA number',
+    'RERA registration number',
+    'MahaRERA registration number P52100012345',
+  ]) {
+    for (const phone of ['9845012345', 'P9845012345', '98450 12345', 'P09845012345']) {
+      const text = `${before} ${phone}`;
+      assert.ok(!scrubContactDetails(text).replace(/\D/g, '').includes('9845012345'), `${text} -> ${scrubContactDetails(text)}`);
+    }
+  }
+  // Only real certificate numbers are kept, so "ISO" cannot front a number.
+  assert.equal(hasContactDetails('ISO 9845:2012'), true);
+});
+
 test('the check stays fast on long hostile text', () => {
   for (const text of [
     'a'.repeat(100_000),
@@ -209,6 +242,10 @@ test('the check stays fast on long hostile text', () => {
     'x dot '.repeat(16_000),
     '\uFE0F'.repeat(100_000),
     '1\u20131'.repeat(33_000),
+    'iso '.repeat(25_000),
+    'iso 9001:2015 '.repeat(7_000),
+    'rera registration number '.repeat(4_000),
+    'rera . . '.repeat(11_000),
   ]) {
     const started = performance.now();
     hasContactDetails(text);
