@@ -9,6 +9,8 @@ Checked on 25 December 2026 against Apple's help pages, linked where they matter
 
 ## App record (New App window)
 
+**Done on 25 December 2026.** The record is "Buy N Build", Apple ID 6852006100. Version 1.0.0 is set to manual release and its listing text is saved as a draft. Build 1 was uploaded to TestFlight the same day. Nothing has been sent to App Review.
+
 Create this once. It needs the Account Holder, Admin or App Manager role, and Apple blocks it until the Account Holder has signed the latest agreement in **Business** ([Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)).
 
 | Field | Answer |
@@ -41,7 +43,7 @@ Homes, materials, local trades
 | Field | Answer |
 |---|---|
 | Bundle ID | `in.buynbuild.app` |
-| Primary language | English (India). If it isn't offered, English (U.K.) |
+| Primary language | English (U.K.). App Store Connect didn't offer English (India) on 25 December 2026 |
 | Primary category | Lifestyle |
 | Secondary category | Shopping (optional) |
 | Price | Free |
@@ -133,7 +135,7 @@ Always use the `www`. Fix the policy before you submit: see `privacy-policy-fixe
 2026 BUY N BUILD INTERNET PRIVATE LIMITED
 ```
 
-OWNER: confirm this is the legal name on the Apple account.
+This is the company name on the Apple account, checked on 25 December 2026.
 
 ## Screenshots
 
