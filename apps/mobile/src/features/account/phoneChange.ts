@@ -6,7 +6,7 @@ const WORDS: Record<string, string> = {
     'That number already has an account. Sign in with it instead, or use another number.',
   PHONE_CHANGE_NOT_ALLOWED: 'This account’s number can only be changed by our team.',
   PHONE_CHANGE_LIMIT:
-    'You have changed your number 3 times in 30 days. Try again later, or contact support.',
+    'You have changed your number too many times recently. Try again later, or contact support.',
   PHONE_UNCHANGED: 'That is already your number. Enter a different one.',
 };
 
