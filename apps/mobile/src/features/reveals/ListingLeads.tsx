@@ -82,7 +82,7 @@ export function ListingLeadsTop({
         noPhotoLabel="No photo yet"
         top={<RoundIconButton icon="chevronLeft" label="Back" onPress={goBack} />}
       />
-      <View style={[styles.words, { paddingBottom: overlap + 4 }]}>
+      <View style={[styles.words, { paddingBottom: overlap + 16 }]}>
         <Text
           style={[textStyles.display, { color: c.ink }]}
           accessibilityRole="header"

@@ -20,7 +20,9 @@ import { useMyAgentApplication } from './useMyAgentApplication';
 /** The website's application form; signed out there, it asks them to sign in first. */
 const APPLY_PATH = '/agent/onboarding';
 /** How far the first card reaches up over the pictures. */
-const LIFT = 56;
+const LIFT = 74;
+/** What shows of the pictures, as drawn: the building's height at its 292 width. */
+const ART_HEIGHT = 286;
 
 const GAINS: readonly { icon: IconName; title: string; words: string }[] = [
   {
@@ -67,9 +69,11 @@ export function BecomeProPage() {
             Become an agent or builder
           </Text>
           <View style={styles.art}>
-            <Art name="officeCut" width={232} />
+            <View style={styles.building}>
+              <Art name="officeCut" width={292} />
+            </View>
             <View style={styles.person}>
-              <Art name="contractorCut" width={150} />
+              <Art name="contractorCut" width={252} />
             </View>
           </View>
         </ScreenHeader>
@@ -196,7 +200,7 @@ function KeepReady() {
       </Text>
       <View style={styles.ready}>
         <View style={[styles.box, styles.flex, { backgroundColor: c.properties }]} accessible>
-          <Icon name="document" size={32} color={c.ink} />
+          <Icon name="idCard" size={38} color={c.ink} />
           <Text style={[textStyles.heading, styles.pan, { color: c.ink }]}>PAN card</Text>
           <Text style={[textStyles.bodySmall, { color: c.ink }]}>
             The number and a scan. Write your name as it is on the card.
@@ -223,8 +227,8 @@ function KeepReady() {
   );
 }
 
-const STEP_GAP = 8;
-const HOUSE_HEIGHT = 80;
+const STEP_GAP = 6;
+const HOUSE_HEIGHT = 86;
 const round = { borderRadius: radius.control, borderCurve: 'continuous' } as const;
 
 const styles = StyleSheet.create({
@@ -234,8 +238,15 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   center: { textAlign: 'center' },
   // The pictures stand on the tint's foot, behind the card's top.
-  art: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: -24, marginHorizontal: -8 },
-  person: { marginLeft: 'auto' },
+  art: {
+    height: ART_HEIGHT * scale,
+    overflow: 'hidden',
+    // Past the header's side and foot padding, to the screen's edges and the tint's foot.
+    marginHorizontal: -pageEdge,
+    marginBottom: -(24 + LIFT),
+  },
+  building: { position: 'absolute', left: -34 * scale, bottom: 0 },
+  person: { position: 'absolute', right: -26 * scale, bottom: -34 * scale },
   gain: { flexDirection: 'row', gap: 14, paddingVertical: 14 },
   rule: { borderTopWidth: 1 },
   tile: {
@@ -250,10 +261,10 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: pageEdge, paddingTop: 36 },
   steps: { flexDirection: 'row', gap: STEP_GAP, marginTop: 14 },
   house: { height: HOUSE_HEIGHT, marginBottom: 8 },
-  number: { position: 'absolute', left: 0, right: 0, top: 26, textAlign: 'center' },
-  ready: { flexDirection: 'row', gap: 12, marginTop: 14 },
-  column: { flex: 1, gap: 12 },
+  number: { position: 'absolute', left: 0, right: 0, top: 30, textAlign: 'center' },
+  ready: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  column: { flex: 1, gap: 10 },
   box: { ...round, padding: 16 },
-  pan: { marginTop: 24, marginBottom: 6 },
+  pan: { marginTop: 'auto', paddingTop: 46, marginBottom: 4 },
   also: { marginTop: 16 },
 });

@@ -105,9 +105,12 @@ export function LeadsPage() {
           kind="empty"
           title="No one to call here"
           message={
-            home.count
-              ? 'Buyers who chose not to share their details are counted on your listing but are not listed here.'
-              : 'No one has asked about this listing yet.'
+            // An unknown count (still loading, or failed) claims nothing.
+            home.count === null
+              ? 'No buyer’s details are listed here for this listing.'
+              : home.count > 0
+                ? 'Buyers who chose not to share their details are counted on your listing but are not listed here.'
+                : 'No one has asked about this listing yet.'
           }
         />
       );
