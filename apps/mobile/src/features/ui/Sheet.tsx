@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   Animated,
+  AppState,
   Keyboard,
   Modal,
   PanResponder,
@@ -17,6 +18,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -159,6 +161,7 @@ function SheetBody({
   const [progress] = useState(() => new Animated.Value(0));
   const { drag, dragHandlers } = useDragToClose(onClose);
   const { scrollProps, showView } = useScrollIntoView(keyboard > 0);
+  useKeyboardForAutoFocus();
 
   useEffect(() => {
     const move = Animated.timing(progress, {
@@ -221,6 +224,33 @@ function SheetBody({
       </Animated.View>
     </View>
   );
+}
+
+/**
+ * Android ignores an `autoFocus` field that asks for the keyboard before the
+ * Modal's window can take it: the field gets the cursor, and no keyboard. So it
+ * asks again once the page's window has lost the focus ("blur") and the sheet's
+ * has had a moment to get it. Focusing a field that has the focus does nothing,
+ * so it is blurred first.
+ */
+function useKeyboardForAutoFocus() {
+  useEffect(() => {
+    if (isIos) return;
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const windowChange = AppState.addEventListener('blur', () => {
+      windowChange.remove();
+      wait = setTimeout(() => {
+        const field = TextInput.State.currentlyFocusedInput();
+        if (!field || Keyboard.isVisible()) return;
+        field.blur();
+        field.focus();
+      }, ENTER_MS);
+    });
+    return () => {
+      windowChange.remove();
+      clearTimeout(wait);
+    };
+  }, []);
 }
 
 function SheetHeader({
