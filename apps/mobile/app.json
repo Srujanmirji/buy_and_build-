@@ -29,7 +29,7 @@
     },
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "supportsTablet": false,
       "config": { "usesNonExemptEncryption": false }
     },
