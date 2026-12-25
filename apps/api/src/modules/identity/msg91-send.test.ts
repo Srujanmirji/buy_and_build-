@@ -36,6 +36,40 @@ test('asks MSG91 for a code that lasts 5 minutes, matching the DLT template text
   assert.equal(params.get('mobile'), '919845012345');
 });
 
+test('checks a code with GET, the only method MSG91 documents for it', async () => {
+  let requested = '';
+  let method: string | undefined;
+  const fakeFetch = (async (url: string, init?: RequestInit) => {
+    requested = url;
+    method = init?.method;
+    return new Response(JSON.stringify({ type: 'success', message: 'OTP verified success' }));
+  }) as unknown as typeof fetch;
+
+  assert.equal(await verifyMsg91Otp(PHONE, '482913', 'key', fakeFetch), PHONE);
+
+  assert.equal(method, 'GET');
+  const params = new URL(requested).searchParams;
+  assert.equal(params.get('otp'), '482913');
+  assert.equal(params.get('mobile'), '919800000071');
+});
+
+test('a refused code keeps MSG91’s reason for our log, with long digit runs masked', async () => {
+  const error = await rejection(
+    verifyMsg91Otp(
+      PHONE,
+      '482913',
+      'key',
+      answering(200, { type: 'error', message: 'OTP 482913 not match for 919800000071' }),
+    ),
+  );
+
+  assert.ok(error instanceof UnauthorizedError);
+  assert.equal(error.detail, 'That code is wrong or has expired.', 'the caller is not told why');
+  assert.ok(error.cause instanceof Error);
+  assert.match(error.cause.message, /HTTP 200, code none: OTP \[digits removed\] not match/);
+  assert.doesNotMatch(error.cause.message, /98000|482913/);
+});
+
 test('a refused send logs MSG91’s reason, with long digit runs masked', async () => {
   const error = await rejection(
     sendMsg91Otp(

@@ -7,7 +7,7 @@ import express, { Router } from 'express';
 import pino from 'pino';
 
 import { createApp } from '../../app.js';
-import { UpstreamServiceError } from './app-error.js';
+import { UnauthorizedError, UpstreamServiceError } from './app-error.js';
 import { createErrorHandler } from './error.middleware.js';
 
 const silentLogger = pino({ level: 'silent' });
@@ -107,6 +107,43 @@ test('server errors log their underlying cause', async () => {
 
     assert.equal(log.level, 50);
     assert.match(log.err?.message ?? '', /MSG91 timed out/);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});
+
+test('a refused sign-in logs why, and does not tell the caller', async () => {
+  const logLines: string[] = [];
+  const logger = pino(
+    new Writable({
+      write(chunk, _encoding, callback) {
+        logLines.push(chunk.toString());
+        callback();
+      },
+    }),
+  );
+  const app = express();
+  app.get('/refused', () => {
+    throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong or has expired.', {
+      cause: new Error('MSG91 answered HTTP 200, code none: OTP expired'),
+    });
+  });
+  app.use(createErrorHandler(logger));
+
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+
+    const response = await fetch(`http://127.0.0.1:${address.port}/refused`);
+    assert.equal(response.status, 401);
+    assert.doesNotMatch(await response.text(), /MSG91/);
+
+    const log = JSON.parse(logLines.at(-1) ?? '') as { reason?: string };
+    assert.equal(log.reason, 'MSG91 answered HTTP 200, code none: OTP expired');
   } finally {
     server.close();
     await once(server, 'close');

@@ -18,8 +18,9 @@ export class BadRequestError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(code: string, detail?: string) {
-    super(401, code, 'Unauthorized', detail);
+  /** `cause` is for our log only: its message is logged, so it must hold nothing private. */
+  constructor(code: string, detail?: string, options?: ErrorOptions) {
+    super(401, code, 'Unauthorized', detail, options);
   }
 }
 

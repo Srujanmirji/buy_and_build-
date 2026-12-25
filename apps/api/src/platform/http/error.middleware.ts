@@ -8,6 +8,7 @@ import {
   PayloadTooLargeError,
   ServiceUnavailableError,
   TooManyRequestsError,
+  UnauthorizedError,
 } from './app-error.js';
 
 const INTERNAL_ERROR_CODE = 'INTERNAL_ERROR';
@@ -122,7 +123,11 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       if (appError.statusCode >= 500) {
         logger.error({ ...logContext, err: appError }, 'request failed');
       } else {
-        logger.warn(logContext, 'request rejected');
+        const reason =
+          appError instanceof UnauthorizedError && appError.cause instanceof Error
+            ? { reason: appError.cause.message }
+            : {};
+        logger.warn({ ...logContext, ...reason }, 'request rejected');
       }
 
       const problem: Problem = {
