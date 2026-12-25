@@ -38,14 +38,24 @@ export function CompareSheet({ isVisible, title, onClose, current, onCompare }: 
       isVisible={isVisible}
       title={title}
       onClose={onClose}
-      footer={<Foot onClose={onClose} onCompare={onCompare} />}
+      footer={
+        <Foot
+          noun={title === 'Compare homes' ? 'homes' : 'listings'}
+          onClose={onClose}
+          onCompare={onCompare}
+        />
+      }
     >
       <PickList current={current} onClose={onClose} />
     </Sheet>
   );
 }
 
-function Foot({ onClose, onCompare }: Pick<CompareSheetProps, 'onClose' | 'onCompare'>) {
+function Foot({
+  noun,
+  onClose,
+  onCompare,
+}: Pick<CompareSheetProps, 'onClose' | 'onCompare'> & { noun: string }) {
   const c = useColors();
   const { picks } = useComparePicks();
   const findAnother = () => {
@@ -61,7 +71,7 @@ function Foot({ onClose, onCompare }: Pick<CompareSheetProps, 'onClose' | 'onCom
         <TextLink label="Find another home" variant="strong" onPress={findAnother} isAtEnd />
       </View>
       <Button
-        label={picks.length < 2 ? 'Pick at least 2' : `Compare ${picks.length}`}
+        label={picks.length < 2 ? 'Pick at least 2' : `Compare ${picks.length} ${noun}`}
         onPress={onCompare}
         disabled={picks.length < 2}
       />
@@ -200,7 +210,7 @@ function PickCard({
           isPicked ? 'Picked' : 'Not picked',
           isThis ? 'this home' : null,
           amount,
-          per,
+          per ? 'a month' : null,
           name,
           place,
           size,

@@ -82,7 +82,10 @@ export default function AffordabilityCalculator() {
       <Text style={[textStyles.note, { color: c.muted }]}>
         {`Assumes all your EMIs stay within ${AFFORDABLE_SHARE_OF_INCOME * 100}% of take-home pay, and the RBI’s limits on how much of the price a bank may lend.`}
       </Text>
-      <Button label="See homes for sale" onPress={() => router.dismissTo('/properties')} />
+      <Button
+        label="See homes for sale"
+        onPress={() => router.dismissTo({ pathname: '/properties', params: { purpose: 'sale' } })}
+      />
       <PricePerSqft />
     </CalcPage>
   );
