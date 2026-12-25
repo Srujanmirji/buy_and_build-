@@ -79,6 +79,7 @@ const ACCOUNT_ROUTES = [
   'my-leads',
   'my-listings',
   'my-enquiries',
+  'my-material-enquiries',
   'my-interests',
   'requirements',
 ];

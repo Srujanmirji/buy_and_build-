@@ -224,6 +224,14 @@ function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0
   return (
     <HousePanel tone="materials" icon="check" title={outcome.title} message={outcome.message} isAlert>
       <Button label="Done" onPress={onClose} />
+      <Button
+        label="See my enquiries"
+        variant="secondary"
+        onPress={() => {
+          onClose();
+          router.dismissTo('/(materials)/(account)/my-material-enquiries', { withAnchor: true });
+        }}
+      />
     </HousePanel>
   );
 }
