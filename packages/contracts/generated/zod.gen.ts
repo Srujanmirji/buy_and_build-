@@ -379,6 +379,12 @@ export const zRequestOtpRequest = z.object({
     })
 });
 
+export const zConfirmPhoneRequest = z.object({
+    code: z.string().min(4).max(8).register(z.globalRegistry, {
+        description: 'The code texted to the number the account has now.'
+    })
+});
+
 export const zChangePhoneRequest = z.object({
     phone: z.string().min(10).max(20).register(z.globalRegistry, {
         description: 'The new number, in any common format.'
@@ -6264,6 +6270,15 @@ export const zUpdateProfileBody = zUpdateProfileRequest;
  * The updated profile.
  */
 export const zUpdateProfileResponse = zUserProfile;
+
+export const zConfirmCurrentPhoneBody = zConfirmPhoneRequest;
+
+/**
+ * The current number is proved
+ */
+export const zConfirmCurrentPhoneResponse = z.void().register(z.globalRegistry, {
+    description: 'The current number is proved'
+});
 
 export const zRequestPhoneChangeCodeBody = zRequestOtpRequest;
 

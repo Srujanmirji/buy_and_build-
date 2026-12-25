@@ -349,6 +349,13 @@ export type RequestOtpRequest = {
     phone: string;
 };
 
+export type ConfirmPhoneRequest = {
+    /**
+     * The code texted to the number the account has now.
+     */
+    code: string;
+};
+
 export type ChangePhoneRequest = {
     /**
      * The new number, in any common format.
@@ -5765,6 +5772,47 @@ export type UpdateProfileResponses = {
 };
 
 export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
+
+export type ConfirmCurrentPhoneData = {
+    body: ConfirmPhoneRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me/phone/confirm';
+};
+
+export type ConfirmCurrentPhoneErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * Too many authentication attempts were made.
+     */
+    429: Problem;
+    /**
+     * MSG91 could not be reached or returned an unusable response.
+     */
+    502: Problem;
+};
+
+export type ConfirmCurrentPhoneError = ConfirmCurrentPhoneErrors[keyof ConfirmCurrentPhoneErrors];
+
+export type ConfirmCurrentPhoneResponses = {
+    /**
+     * The current number is proved
+     */
+    204: void;
+};
+
+export type ConfirmCurrentPhoneResponse = ConfirmCurrentPhoneResponses[keyof ConfirmCurrentPhoneResponses];
 
 export type RequestPhoneChangeCodeData = {
     body: RequestOtpRequest;

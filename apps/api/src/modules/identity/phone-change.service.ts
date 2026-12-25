@@ -20,6 +20,8 @@ import { effectiveStaffRoles } from './staff-roles.js';
 /** Successful changes one account may make in the window. */
 const MAX_CHANGES = 3;
 const CHANGE_WINDOW_DAYS = 30;
+/** How long a code from the current number lets the change go on: time to read a second text. */
+const CONFIRMED_MS = 15 * 60_000;
 
 type Identity = Pick<
   IdentityService,
@@ -35,7 +37,13 @@ type Identity = Pick<
 >;
 type Repository = Pick<
   IdentityRepository,
-  'changePhone' | 'clearOtpAttempts' | 'countPhoneChanges' | 'recordPhoneChange'
+  | 'changePhone'
+  | 'clearOtpAttempts'
+  | 'confirmSessionPhone'
+  | 'countPhoneChanges'
+  | 'isSessionPhoneConfirmed'
+  | 'recordPhoneChange'
+  | 'spendSessionPhoneConfirmation'
 >;
 
 /**
@@ -45,8 +53,21 @@ type Repository = Pick<
  */
 export type PhoneFollower = (tx: Executor, from: string, to: string) => Promise<unknown>;
 
+const confirmedSince = () => new Date(Date.now() - CONFIRMED_MS);
+
+function notConfirmed(): ForbiddenError {
+  return new ForbiddenError(
+    'PHONE_NOT_CONFIRMED',
+    'First enter the code we text to the number you have now. If you no longer have it, contact support.',
+  );
+}
+
 /**
- * Moving an account to a new sign-in number, with a code texted to the new one.
+ * Moving an account to a new sign-in number: a code from the number it has now,
+ * then one from the new number.
+ *
+ * A session alone is not enough, as for deleting an account: whoever holds a
+ * stolen one could otherwise keep the account, and shut its owner out, for good.
  *
  * Only an ordinary customer may: a staff, delivery or reviewer number decides
  * what the account can do, so those are changed by the team.
@@ -58,6 +79,19 @@ export class PhoneChangeService {
     private readonly notifications: Pick<NotificationsService, 'record'>,
     private readonly followers: readonly PhoneFollower[],
   ) {}
+
+  /**
+   * Checks the code texted to the account's own number, by the ordinary
+   * sign-in request. This session may then change the number for 15 minutes.
+   */
+  async confirmCurrent(sessionToken: string | undefined, code: string, visitor: string): Promise<void> {
+    const user = await this.identity.requireUser(sessionToken);
+    this.identity.requireNotBlocked(user);
+    this.ordinaryOrRefuse(user);
+    await this.identity.verifyFreshOtp({ phone: user.phone, code }, { ownPhone: user.phone, visitor });
+    await this.repository.confirmSessionPhone(hashSessionToken(sessionToken!));
+    await this.repository.clearOtpAttempts(user.phone);
+  }
 
   /** Never looks the number up, so it cannot be used to ask who has an account. */
   async requestCode(
@@ -101,6 +135,12 @@ export class PhoneChangeService {
           );
         }
         this.ordinaryOrRefuse(account);
+        const isConfirmed = await this.repository.spendSessionPhoneConfirmation(
+          tx,
+          hashSessionToken(sessionToken!),
+          confirmedSince(),
+        );
+        if (!isConfirmed) throw notConfirmed();
         if (
           (await this.repository.countPhoneChanges(tx, user.id, CHANGE_WINDOW_DAYS)) >= MAX_CHANGES
         ) {
@@ -134,6 +174,11 @@ export class PhoneChangeService {
     }
     this.identity.requireNotBlocked(user);
     this.ordinaryOrRefuse(user);
+    const isConfirmed = await this.repository.isSessionPhoneConfirmed(
+      hashSessionToken(sessionToken!),
+      confirmedSince(),
+    );
+    if (!isConfirmed) throw notConfirmed();
     return { user, phone };
   }
 

@@ -35,6 +35,10 @@ test(
             .sessionToken,
       ),
     );
+    for (const [index, phone] of ['+919845000001', '+919845000003'].entries()) {
+      await identity.sendOtp(phone, 'here');
+      await service.confirmCurrent(tokens[index], '123456', 'here');
+    }
     await identity.sendOtp(WANTED, 'here');
 
     const results = await Promise.allSettled(
