@@ -15,7 +15,7 @@ import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
 import type { SearchFilters } from '@/features/estate/searchFilters';
 import { RESULT_HEIGHTS, countWords, foundNoun, keptFilters, resultRows } from '@/features/estate/searchResults';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
-import { useListingPages } from '@/features/estate/useListings';
+import { useListingPages, useListings } from '@/features/estate/useListings';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
@@ -78,6 +78,12 @@ export default function Search() {
   // which a live region does not reliably read.
   const isEmpty = total === 0 && !listings.isError;
   const searchUrl = webSearchUrl(purpose, filters);
+
+  // Nothing for sale (or for rent) here at all: offer the other, when it has some.
+  const otherDeal = deal === 'buy' ? 'rent' : 'buy';
+  const other = dealSearch(otherDeal, filters.city);
+  const isOtherAsked = isEmpty && narrowedBy.length === 0 && (deal === 'buy' || deal === 'rent');
+  const otherTotal = useListings(other.purpose, other.filters, isOtherAsked).data?.total ?? 0;
   useEffect(() => {
     if (isEmpty) AccessibilityInfo.announceForAccessibility(emptyTitle);
   }, [isEmpty, emptyTitle, searchUrl]);
@@ -142,6 +148,18 @@ export default function Search() {
                 title={`Couldn’t load${noun.includes(' ') ? '\n' : ' '}${noun}`}
                 kept={narrowedBy}
                 onRetry={() => void listings.refetch()}
+              />
+            ) : isOtherAsked && otherTotal > 0 ? (
+              <ListingsMessage
+                top={0}
+                icon="search"
+                title={emptyTitle}
+                line={city || undefined}
+                message={`You can see ${countWords(otherDeal, otherTotal)} instead.`}
+                action={{
+                  label: `See ${foundNoun(otherDeal)}`,
+                  onPress: () => show(other.purpose, { ...other.filters, sort: filters.sort }),
+                }}
               />
             ) : narrowedBy.length > 0 || city ? (
               <ListingsMessage

@@ -232,6 +232,8 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     marginBottom: 0,
     lineHeight: undefined,
+    // A paragraph of its own on iPhone: see NumberField.
+    textAlign: 'left',
     borderWidth: 1.5,
     borderRadius: radius.control,
     borderCurve: 'continuous',

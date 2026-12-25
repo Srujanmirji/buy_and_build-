@@ -46,5 +46,5 @@ const styles = StyleSheet.create({
   box: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderWidth: 1.5, borderRadius: radius.control, borderCurve: 'continuous' },
   // Its own width rather than the text's, or a long placeholder pushes the unit off the box.
   // The title style's line height and clipping room are for text, not an input: they push the digits off centre.
-  input: { flex: 1, minWidth: 0, lineHeight: undefined, includeFontPadding: false, paddingVertical: 0, paddingHorizontal: 0, paddingBottom: 0, marginBottom: 0 },
+  input: { flex: 1, minWidth: 0, lineHeight: undefined, textAlign: 'left', includeFontPadding: false, paddingVertical: 0, paddingHorizontal: 0, paddingBottom: 0, marginBottom: 0 },
 });

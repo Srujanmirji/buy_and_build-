@@ -274,6 +274,7 @@ export default function AuthScreen() {
                 phone={phone}
                 onChange={(digits) => {
                   setPhone(digits);
+                  setError('');
                   setLockedFor('');
                 }}
                 onSubmit={() => void requestCode()}

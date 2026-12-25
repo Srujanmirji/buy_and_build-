@@ -147,7 +147,8 @@ const styles = StyleSheet.create({
   focused: { outlineWidth: 3, outlineOffset: 3 },
   number: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   // Fills the box, so a tap anywhere in it starts typing.
-  input: { flex: 1, minHeight: 72, paddingVertical: 0, paddingHorizontal: 0 },
+  // `textAlign` gives it a paragraph of its own: iPhone reuses fields, and with no line height set it keeps the last one's, which cut the placeholder in half.
+  input: { flex: 1, minHeight: 72, paddingVertical: 0, paddingHorizontal: 0, textAlign: 'left' },
   unit: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 4 },
   readable: { marginTop: 4, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 8, borderRadius: radius.control, borderCurve: 'continuous' },
   pressed: { opacity: 0.75 },

@@ -39,7 +39,13 @@ export function WizardScroll({
   const fieldInView = useFieldInView(useKeyboardCover() > 0);
   const scroll = fieldInView.ref;
   const pageTop = usePageTop();
-  useEffect(() => scroll.current?.scrollTo({ y: pageTop, animated: false }), [isWho, pageTop, scroll]);
+  // Not as it opens: it is at its top already, and iPhone has yet to make room for the status bar.
+  const shownWho = useRef(isWho);
+  useEffect(() => {
+    if (shownWho.current === isWho) return;
+    shownWho.current = isWho;
+    scroll.current?.scrollTo({ y: pageTop, animated: false });
+  }, [isWho, pageTop, scroll]);
 
   const [problems] = useState(() => new Set<Problem>());
   const offset = useRef(0);
@@ -77,6 +83,7 @@ export function WizardScroll({
           onScroll(event);
         }}
         contentInsetAdjustmentBehavior="automatic"
+        scrollToOverflowEnabled
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={contentContainerStyle}
       >

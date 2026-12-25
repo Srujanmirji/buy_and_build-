@@ -84,5 +84,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
     paddingHorizontal: 0,
     lineHeight: undefined,
+    // A paragraph of its own on iPhone: see NumberField.
+    textAlign: 'left',
   },
 });

@@ -33,7 +33,10 @@ export function useKeyboardInset(below = 0): number {
 
 /**
  * What the keyboard covers of the bottom of the window, on both phones: for a
- * view that nothing else moves, such as a sheet. It moves with the iPhone's keyboard.
+ * view that nothing else moves, such as a sheet.
+ *
+ * No `Keyboard.scheduleLayoutAnimation` for it: iPhone then lost the change in a
+ * sheet still sliding in, and left the sheet behind the keyboard.
  */
 export function useKeyboardCover(): number {
   const android = useKeyboardInset();
@@ -42,7 +45,6 @@ export function useKeyboardCover(): number {
   useEffect(() => {
     if (process.env.EXPO_OS !== 'ios') return;
     const subscription = Keyboard.addListener('keyboardWillChangeFrame', (event) => {
-      Keyboard.scheduleLayoutAnimation(event);
       setIos(iosKeyboardOverlap(Dimensions.get('window').height, event.endCoordinates.screenY));
     });
     return () => subscription.remove();
