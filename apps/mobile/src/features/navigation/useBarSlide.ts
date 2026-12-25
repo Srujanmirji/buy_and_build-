@@ -12,8 +12,8 @@ const MAGNIFY = 0.14;
 /** How far a fast finger (points per millisecond) pulls the drop out, and the most it may. */
 const STRETCH_PER_SPEED = 0.16;
 const STRETCH_MAX = 0.28;
-/** Long enough that an uneven finger does not make the drop shake. */
-const STRETCH_OUT_MS = 90;
+/** Each move counts this much, so an uneven finger does not make the drop shake. */
+const STRETCH_SMOOTHING = 0.25;
 const STRETCH_BACK_MS = 200;
 
 interface BarSlideOptions {
@@ -35,6 +35,34 @@ interface Slide {
   isDown: boolean;
 }
 
+/** How far the drop is pulled out of shape, from 0. */
+function createStretch() {
+  const value = new Animated.Value(0);
+  let pulled = 0;
+  return {
+    value,
+    /** Set outright: an animation started anew on every move would never get past its first frame. */
+    follow(speed: number) {
+      const target = Math.min(Math.abs(speed) * STRETCH_PER_SPEED, STRETCH_MAX);
+      pulled += (target - pulled) * STRETCH_SMOOTHING;
+      value.setValue(pulled);
+      // A finger that stops sends no more moves, so every move also starts the way back.
+      Animated.timing(value, {
+        toValue: 0,
+        duration: STRETCH_BACK_MS,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) pulled = 0;
+      });
+    },
+    /** A slide that was cut short can leave some behind. */
+    clear() {
+      pulled = 0;
+      value.setValue(0);
+    },
+  };
+}
+
 /**
  * The selected pill of the tab bar: it moves to a tab that was tapped, follows a
  * finger sliding along the bar, and opens the place where the finger lets go.
@@ -47,7 +75,7 @@ export function useBarSlide({ count, cell, left, selected, hasDrop, onPick }: Ba
   const [lead] = useState(() => new Animated.Value(0));
   /** 0 is the flat pill, 1 the drop risen off the bar. */
   const [lift] = useState(() => new Animated.Value(0));
-  const [stretch] = useState(() => new Animated.Value(0));
+  const [stretch] = useState(createStretch);
   const [slide, setSlide] = useState<Slide | null>(null);
   /** On its way to a tab that was tapped. */
   const [isTravelling, setTravelling] = useState(false);
@@ -60,18 +88,6 @@ export function useBarSlide({ count, cell, left, selected, hasDrop, onPick }: Ba
       index: slideIndex(pageX - left, cell, count),
       isDown: true,
     });
-    const pullOut = (speed: number) => {
-      const pull = Math.min(Math.abs(speed) * STRETCH_PER_SPEED, STRETCH_MAX);
-      // A finger that stops sends no more moves, so every move also starts the way back.
-      Animated.sequence([
-        Animated.timing(stretch, {
-          toValue: pull,
-          duration: STRETCH_OUT_MS,
-          useNativeDriver: true,
-        }),
-        Animated.timing(stretch, { toValue: 0, duration: STRETCH_BACK_MS, useNativeDriver: true }),
-      ]).start();
-    };
     const letGo = (next: Slide | null) => {
       Animated.timing(lift, {
         toValue: 0,
@@ -110,7 +126,7 @@ export function useBarSlide({ count, cell, left, selected, hasDrop, onPick }: Ba
       },
       onPanResponderMove: (_, { moveX, vx }) => {
         x.setValue(slideLeft(moveX - left, cell, count));
-        if (isLively) pullOut(vx);
+        if (isLively) stretch.follow(vx);
         const next = over(moveX);
         setSlide((now) => (now?.isDown && now.index === next.index ? now : next));
       },
@@ -137,22 +153,29 @@ export function useBarSlide({ count, cell, left, selected, hasDrop, onPick }: Ba
       done();
       return;
     }
+    const moves = [
+      Animated.timing(x, {
+        toValue: index * cell,
+        duration: SETTLE_MS,
+        easing: standardEase,
+        useNativeDriver: true,
+      }),
+    ];
     if (!isLettingGo && last.index !== index && isLively) {
+      stretch.clear();
       setTravelling(true);
-      Animated.sequence([
-        Animated.timing(lift, { toValue: 1, duration: SETTLE_MS / 2, useNativeDriver: true }),
-        Animated.timing(lift, { toValue: 0, duration: SETTLE_MS / 2, useNativeDriver: true }),
-      ]).start();
+      moves.push(
+        Animated.sequence([
+          Animated.timing(lift, { toValue: 1, duration: SETTLE_MS / 2, useNativeDriver: true }),
+          Animated.timing(lift, { toValue: 0, duration: SETTLE_MS / 2, useNativeDriver: true }),
+        ]),
+      );
     }
-    Animated.timing(x, {
-      toValue: index * cell,
-      duration: SETTLE_MS,
-      easing: standardEase,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
+    // Both to the end, or the drop would vanish at full height while the phone is busy.
+    Animated.parallel(moves, { stopTogether: false }).start(({ finished }) => {
       if (finished) done();
     });
-  }, [cell, index, isDown, isLively, isReduced, lift, slide, x]);
+  }, [cell, index, isDown, isLively, isReduced, lift, slide, stretch, x]);
 
   const moves = useMemo(() => {
     const at = Animated.add(x, lead);
@@ -176,7 +199,7 @@ export function useBarSlide({ count, cell, left, selected, hasDrop, onPick }: Ba
   return {
     ...moves,
     lift,
-    stretch,
+    stretch: stretch.value,
     index,
     isMoving: slide !== null || isTravelling,
     handlers: responder.panHandlers,
