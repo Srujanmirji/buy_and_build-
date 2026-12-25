@@ -152,9 +152,11 @@ export async function apiUpload<T>(
   fallbackError: string,
   parse: (json: unknown) => T,
   method: 'POST' | 'PUT' = 'POST',
+  /** Extra request headers, for what goes with a file but not in its address. */
+  extraHeaders: Record<string, string> = {},
 ): Promise<T> {
   const token = await readSessionToken();
-  const headers: Record<string, string> = { ...APP_HEADERS, Accept: 'application/json', 'Content-Type': contentType };
+  const headers: Record<string, string> = { ...extraHeaders, ...APP_HEADERS, Accept: 'application/json', 'Content-Type': contentType };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const { response, json } = await send(path, { method, headers, body }, UPLOAD_LIMIT_MS);

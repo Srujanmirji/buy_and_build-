@@ -77,17 +77,18 @@ export function businessActions(status: Status): BusinessAction[] {
 }
 
 /** The pages an owner has for one business, at `/sell/{page}/{listingCode}`. */
-export type BusinessPage = 'review' | 'interest' | 'work';
+export type BusinessPage = 'review' | 'interest' | 'verification' | 'work';
 
 export const BUSINESS_PAGE_LABEL: Record<BusinessPage, string> = {
   review: 'Send for review',
   interest: 'Interest in your business',
+  verification: 'Get verified',
   work: 'Photos of your work',
 };
 
 export function businessPages(status: Status): BusinessPage[] {
   if (!canEditBusiness(status)) return [];
-  const pages: BusinessPage[] = ['interest', 'work'];
+  const pages: BusinessPage[] = ['interest', 'verification', 'work'];
   return status === 'paused' ? ['review', ...pages] : pages;
 }
 

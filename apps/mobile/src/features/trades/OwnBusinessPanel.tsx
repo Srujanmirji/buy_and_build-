@@ -48,6 +48,12 @@ export function OwnBusinessRows({ listingCode, jobs }: { listingCode: string; jo
       </View>
       <View style={[styles.divided, { borderColor: c.line }]}>
         <DisclosureRow
+          title="Get verified"
+          onPress={() => router.push(`/sell/verification/${listingCode}`)}
+        />
+      </View>
+      <View style={[styles.divided, { borderColor: c.line }]}>
+        <DisclosureRow
           title="Photos of your work"
           value={jobs > 0 ? jobCount(jobs) : 'Add'}
           onPress={() => router.push(`/sell/work/${listingCode}`)}

@@ -75,7 +75,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
             <View style={styles.card}>
               <View style={styles.count}>
                 <View style={[styles.mark, { backgroundColor: c.services }]}>
-                  <Icon name="grid" size={28} color={c.ink} />
+                  <Icon name="image" size={28} color={c.ink} />
                 </View>
                 <View style={styles.grow}>
                   <Text

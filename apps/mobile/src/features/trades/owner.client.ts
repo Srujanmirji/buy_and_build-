@@ -1,14 +1,20 @@
 import {
   zProfessionalSettings,
   zProviderInterestSummary,
+  zProviderVerificationCheck,
+  zProviderVerificationChecks,
   zServiceMutationResult,
 } from '@buybuild/contracts/schemas';
 import type {
   PortfolioItem,
+  ProviderCheckKind,
   ProviderInterestSummary,
+  ProviderVerificationCheck,
+  ProviderVerificationChecks,
   SavePortfolioItem,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import { checkHeaders } from './checkRules';
 import { photoProblem } from './jobForm';
 
 /** What only the owner of a business may read or change. */
@@ -65,5 +71,36 @@ export function removeWork(id: string): Promise<{ id: string }> {
     `/v1/services/portfolio/${encodeURIComponent(id)}`,
     parsedWith(zServiceMutationResult),
     { method: 'DELETE', fallbackError: 'Could not remove the job.' },
+  );
+}
+
+const checksPath = (providerId: string) =>
+  `/v1/services/providers/${encodeURIComponent(providerId)}/checks`;
+
+/** What has been sent for the Verified badge. A PAN comes back as its last four only. */
+export function getChecks(providerId: string): Promise<ProviderVerificationChecks> {
+  return apiRequest(checksPath(providerId), parsedWith(zProviderVerificationChecks), {
+    fallbackError: 'Could not load your checks.',
+  });
+}
+
+/** One file per check, as the raw body; the number goes in a header, never the address. */
+export async function sendCheck(
+  providerId: string,
+  kind: ProviderCheckKind,
+  file: { uri: string; mimeType: string; name: string },
+  reference: string,
+): Promise<ProviderVerificationCheck> {
+  const blob = await (await fetch(file.uri)).blob();
+  const problem = photoProblem({ mimeType: file.mimeType, size: blob.size });
+  if (problem) throw new Error(problem);
+  return apiUpload(
+    `${checksPath(providerId)}/${encodeURIComponent(kind)}`,
+    blob,
+    file.mimeType,
+    'Could not send that file.',
+    parsedWith(zProviderVerificationCheck),
+    'PUT',
+    checkHeaders(reference, file.name),
   );
 }

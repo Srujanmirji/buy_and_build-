@@ -142,6 +142,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
                   <Button
                     label={photo ? 'Change photo' : 'Choose photo'}
                     variant="quiet"
+                    icon="image"
                     disabled={isSending}
                     onPress={() => void choose()}
                   />

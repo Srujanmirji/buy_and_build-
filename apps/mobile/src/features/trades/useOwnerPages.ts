@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getInterestSummary, listMyWork, removeWork } from './owner.client';
+import { getChecks, getInterestSummary, listMyWork, removeWork } from './owner.client';
 import { sortWork } from './pastWork';
 
 export function useInterestSummary(userId: string | null, listingCode: string) {
@@ -32,4 +32,17 @@ export function useReloadWork() {
 export function useRemoveWork() {
   const reload = useReloadWork();
   return useMutation({ mutationFn: removeWork, onSettled: reload });
+}
+
+/**
+ * The checks of one business. They hold registration numbers, so nothing of
+ * them is kept once the page is closed.
+ */
+export function useChecks(userId: string | null, providerId: string) {
+  return useQuery({
+    queryKey: ['checks', userId, providerId],
+    queryFn: () => getChecks(providerId),
+    enabled: userId !== null,
+    gcTime: 0,
+  });
 }
