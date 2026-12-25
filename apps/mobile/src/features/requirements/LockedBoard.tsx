@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCanApply } from '@/features/professional/useCanApply';
 import { Button } from '@/features/ui/Button';
 import { PICTURES } from '@/features/ui/pictures';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -26,6 +27,7 @@ export function LockedBoard() {
   const c = useColors();
   const bottomInset = useBottomInset();
   const [approved, listed] = INELIGIBLE_STEPS;
+  const canApply = useCanApply();
 
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
@@ -60,6 +62,13 @@ export function LockedBoard() {
         <View style={styles.actions}>
           <Text style={[textStyles.body, styles.then, { color: c.ink }]}>Then this opens up.</Text>
           <Button label="Post a property" onPress={() => router.push('/sell/property')} />
+          {canApply ? (
+            <Button
+              label="Become an agent or builder"
+              variant="secondary"
+              onPress={() => router.push('/become-pro')}
+            />
+          ) : null}
           <Button
             label="Post what you are looking for"
             variant="secondary"
