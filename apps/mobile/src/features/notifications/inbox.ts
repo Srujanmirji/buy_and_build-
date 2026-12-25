@@ -44,6 +44,7 @@ const MOVED: Record<string, string> = {
   '/account/searches': '/saved?show=searches',
   '/properties/requirements/mine': '/requirements',
   '/properties/projects': '/projects',
+  '/support': '/support',
 };
 
 /** Screens the app has, by the website path that names them. */
@@ -52,7 +53,7 @@ const APP_SCREENS = [/^\/properties\/PROP-\d{4}-\d+$/, /^\/properties\/projects\
 
 /**
  * Notifications are written once for both clients, with the website's paths.
- * Most map to a screen here; the rest (support, seller and agent tools) open
+ * Most map to a screen here; the rest (seller and agent tools) open
  * the website rather than go nowhere. Anything that is not an in-app path is
  * ignored: the server drops those, and the app does not trust that it did.
  */

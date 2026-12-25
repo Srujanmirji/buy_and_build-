@@ -1,9 +1,9 @@
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { AccountBlock } from './accountBlock';
-import { openSitePage } from './legalLinks';
 
 /**
  * What a blocked person is told: on Account, and in place of a form the server
@@ -14,7 +14,7 @@ export function BlockedNotice({ block, onLeave }: { block: AccountBlock; onLeave
   const c = useColors();
   const help = () => {
     onLeave?.();
-    openSitePage('/support');
+    router.push('/support');
   };
 
   return (

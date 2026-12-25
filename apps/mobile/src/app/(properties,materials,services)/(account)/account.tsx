@@ -180,9 +180,7 @@ function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => v
 
 /** With push on, the switch leads and the legal pages get their own card; without it, one card. */
 function Settings({ userId }: { userId: string }) {
-  const help = (
-    <Row label="Help and support" detail={isPushAvailable ? OPENS_IN_BROWSER : undefined} onPress={() => openSitePage('/support')} />
-  );
+  const help = <Row label="Help and support" href="/support" />;
   const legal = (
     <>
       <Row label="About us" href="/about" />

@@ -26,8 +26,12 @@ test('website paths are translated to where the app keeps the same thing', () =>
   assert.deepEqual(destinationFor('/properties/requirements/mine'), { app: '/requirements' });
 });
 
+test('a support answer opens the person’s own messages', () => {
+  assert.deepEqual(destinationFor('/support'), { app: '/support' });
+});
+
 test('a link the app has no screen for opens the website instead', () => {
-  for (const link of ['/support', '/seller', '/services/workspace', '/agent/dashboard', '/properties/projects/PRJ-1']) {
+  for (const link of ['/seller', '/services/workspace', '/agent/dashboard', '/properties/projects/PRJ-1']) {
     assert.deepEqual(destinationFor(link), { site: link }, link);
   }
 });
@@ -99,7 +103,7 @@ test('a time today reads as a clock time; anything older as its date', () => {
 test('tapping a push opens what its link names, the same way the inbox does', () => {
   assert.deepEqual(pushDestination({ link: '/order/BNB-2026-000123' }), { app: '/order/BNB-2026-000123' });
   assert.deepEqual(pushDestination({ link: '/account/searches' }), { app: '/saved?show=searches' });
-  assert.deepEqual(pushDestination({ link: '/support' }), { site: '/support' });
+  assert.deepEqual(pushDestination({ link: '/support' }), { app: '/support' });
 });
 
 test('a push with no link, or one the app does not trust, opens the inbox', () => {

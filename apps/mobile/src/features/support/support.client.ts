@@ -1,5 +1,12 @@
-import { zSupportTicketReceipt } from '@buybuild/contracts/schemas';
-import type { OpenSupportTicketData, SupportTicketReceipt } from '@buybuild/contracts/types';
+import {
+  zListMySupportTicketsResponse,
+  zSupportTicketReceipt,
+} from '@buybuild/contracts/schemas';
+import type {
+  MySupportTicket,
+  OpenSupportTicketData,
+  SupportTicketReceipt,
+} from '@buybuild/contracts/types';
 import { apiRequest, parsedWith } from '@/lib/api';
 
 /**
@@ -13,5 +20,12 @@ export function openSupportTicket(
     method: 'POST',
     body,
     fallbackError: 'Could not send your message. Please try again.',
+  });
+}
+
+/** The signed-in person's own messages, newest first, at most 50. */
+export function listMySupportTickets(): Promise<MySupportTicket[]> {
+  return apiRequest('/v1/support/tickets', parsedWith(zListMySupportTicketsResponse), {
+    fallbackError: 'Could not load your messages.',
   });
 }
