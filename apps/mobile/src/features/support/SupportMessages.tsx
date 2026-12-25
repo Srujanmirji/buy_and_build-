@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MySupportTicket } from '@buybuild/contracts/types';
@@ -39,6 +40,12 @@ export function SupportMessages() {
   // At most 50 (the server's cap), so no paging and no virtual list.
   const { lead, earlier } = splitTickets(tickets.data ?? []);
   const hasMessages = lead !== null || earlier.length > 0;
+  // Only a pull spins: the list is also asked again by itself on every visit.
+  const [isPulled, setPulled] = useState(false);
+  const refresh = () => {
+    setPulled(true);
+    void tickets.refetch().finally(() => setPulled(false));
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
@@ -47,11 +54,7 @@ export function SupportMessages() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
         refreshControl={
-          <RefreshControl
-            refreshing={tickets.isRefetching}
-            onRefresh={() => void tickets.refetch()}
-            {...refreshColors}
-          />
+          <RefreshControl refreshing={isPulled} onRefresh={refresh} {...refreshColors} />
         }
       >
         <ScreenHeader
@@ -88,8 +91,8 @@ export function SupportMessages() {
                 />
               ) : null}
               {earlier.length > 0 ? (
-                <View style={lead ? styles.earlier : styles.alone}>
-                  {lead ? <SectionTitle title="Earlier" variant="heading" /> : null}
+                <View style={lead ? styles.others : styles.alone}>
+                  {lead ? <SectionTitle title="Your other messages" variant="heading" /> : null}
                   <RowCard>
                     {earlier.map((ticket) => (
                       <CardLine key={ticket.ticketCode}>
@@ -181,7 +184,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   sides: { paddingHorizontal: pageEdge },
   loading: { paddingTop: 12 },
-  earlier: { marginTop: 32, gap: 12 },
+  others: { marginTop: 32, gap: 12 },
   alone: { marginTop: 16 },
   write: { marginTop: 20, gap: 8 },
   centre: { textAlign: 'center' },

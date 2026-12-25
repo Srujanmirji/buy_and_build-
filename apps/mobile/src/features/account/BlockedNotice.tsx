@@ -8,19 +8,29 @@ import type { AccountBlock } from './accountBlock';
 /**
  * What a blocked person is told: on Account, and in place of a form the server
  * would refuse. The reason is plain text. `onLeave` closes a sheet first, so it
- * does not stay over the help page.
+ * does not stay over the help page. `isModal`: a page cannot be pushed over a
+ * full-screen form on iPhone, so the form is replaced.
  */
-export function BlockedNotice({ block, onLeave }: { block: AccountBlock; onLeave?: () => void }) {
+export function BlockedNotice({
+  block,
+  onLeave,
+  isModal = false,
+}: {
+  block: AccountBlock;
+  onLeave?: () => void;
+  isModal?: boolean;
+}) {
   const c = useColors();
   const help = () => {
     onLeave?.();
-    router.push('/support');
+    if (isModal) router.replace('/support');
+    else router.push('/support');
   };
 
   return (
     <View style={styles.notice}>
       <View>
-        <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+        <Text style={[textStyles.pageTitle, { color: c.ink }]} accessibilityRole="header">
           Your account is blocked
         </Text>
         {block.since ? (

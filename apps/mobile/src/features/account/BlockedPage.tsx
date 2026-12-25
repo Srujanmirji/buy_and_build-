@@ -90,7 +90,7 @@ export function BlockedPage({
           ]}
         >
           <OverlapCard lift={LIFT} padding={20}>
-            <BlockedNotice block={block} />
+            <BlockedNotice block={block} isModal={leading === 'close'} />
             <View style={styles.browse}>
               <Button
                 label="Keep browsing"
