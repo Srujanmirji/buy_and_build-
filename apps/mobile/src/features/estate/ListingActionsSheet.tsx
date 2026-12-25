@@ -98,7 +98,7 @@ export function ListingActionsSheet(props: ListingActionsSheetProps) {
     >
       <View style={styles.head}>
         <View style={[styles.thumb, { backgroundColor: c.line }]}>
-          <OwnPhoto url={props.photo} />
+          <OwnPhoto url={props.photo} isThumb />
         </View>
         <View style={styles.words}>
           <Text style={[textStyles.titleSmall, { color: c.ink }]}>{props.price}</Text>

@@ -1,6 +1,7 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
+import { smallCopy } from '@/lib/images';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { QueuedPhoto } from './photoQueue';
@@ -39,7 +40,7 @@ export function StartNewDraftSheet({ isVisible, photos, token, onKeep, onStart }
           {uploaded.map((photo) => {
             const { source, headers } = sourceOf(photo, token);
             return source ? (
-              <Image key={photo.id} source={{ uri: source, headers }} style={[styles.photo, { backgroundColor: c.raised }]} />
+              <Image key={photo.id} source={{ uri: smallCopy(source), headers }} style={[styles.photo, { backgroundColor: c.raised }]} />
             ) : null;
           })}
         </View>

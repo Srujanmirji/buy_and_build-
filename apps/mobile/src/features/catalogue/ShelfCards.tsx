@@ -7,7 +7,7 @@ import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
 import { PlainBag } from '@/features/ui/PlainBag';
 import { ASSET_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
+import { imageUri, smallCopy } from '@/lib/images';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { ShelfCard } from './grouping';
@@ -68,7 +68,9 @@ export function CardPhoto({ card, bag }: { card: ShelfCard; bag: keyof typeof BA
       </View>
     );
   }
-  const source = imageUri(card.group.product.imageUrl, ASSET_BASE_URL);
+  const uri = imageUri(card.group.product.imageUrl, ASSET_BASE_URL);
+  // The lead cards are drawn too large for the small copy.
+  const source = bag === 'tile' || bag === 'tallTile' ? smallCopy(uri) : uri;
   // Under that button "No photo" would be hidden, so there it stands at the top.
   const emptyTop = isFoot ? 8 : undefined;
   return <Photo source={source} isOnPlate plateColor={c.materialsPale} emptyLabel="No photo" emptyTop={emptyTop} iconSize={28} />;
