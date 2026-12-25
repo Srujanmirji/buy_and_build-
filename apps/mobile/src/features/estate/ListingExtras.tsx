@@ -10,6 +10,7 @@ import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { AreaPrices } from './AreaPrices';
 import { EmiCard } from './calc/EmiCard';
 import { contactPoster, moreRows, ownTitle, pageKind } from './detail/detailModel';
 import { Grid, Section } from './detail/parts';
@@ -110,6 +111,7 @@ export function ListingExtras({
       ) : null}
 
       <Location listing={listing} />
+      <AreaPrices listing={listing} />
       <Similar listing={listing} isCompact={isSignedOut} onSeeAll={onSeeAll} />
     </>
   );
