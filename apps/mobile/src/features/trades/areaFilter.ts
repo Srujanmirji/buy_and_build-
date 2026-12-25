@@ -1,7 +1,8 @@
 /** The rules of the neighbourhood filter. The chosen areas live in the route, so a search can be shared. */
 
-/** The API's limit on the whole `area` list. */
-const AREAS_MAX = 2000;
+/** The API's limits on the `area` list: how many, and how long all told. */
+export const AREAS_MAX = 50;
+const AREAS_LENGTH_MAX = 2000;
 
 /**
  * The areas the route asks for. They are tied to the district they were chosen
@@ -16,7 +17,8 @@ export function pickedAreas(
   return (areas ?? '')
     .split(',')
     .map((name) => name.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, AREAS_MAX);
 }
 
 export function areaParams(picked: readonly string[], city: string | null) {
@@ -26,7 +28,8 @@ export function areaParams(picked: readonly string[], city: string | null) {
 export function toggleArea(picked: readonly string[], name: string): string[] {
   if (picked.includes(name)) return picked.filter((each) => each !== name);
   const next = [...picked, name];
-  return next.join(',').length > AREAS_MAX ? [...picked] : next;
+  const isTooMany = next.length > AREAS_MAX || next.join(',').length > AREAS_LENGTH_MAX;
+  return isTooMany ? [...picked] : next;
 }
 
 /** The sheet's two groups: what is chosen, and the rest matching the words typed. */

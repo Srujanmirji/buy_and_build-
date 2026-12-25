@@ -190,10 +190,16 @@ function Mosaic({ row, listingCode }: { row: Row; listingCode: string }) {
     <JobTile key={item.id} job={item} onPress={() => openJob(listingCode, index)} />
   );
   const [first, ...others] = row;
-  if (row.length < 3) return <View style={styles.columns}>{row.map(tile)}</View>;
+  // Each stands in a column of its own, so it can still grow with its words.
+  const column = (each: Row[number]) => (
+    <View key={each.item.id} style={styles.column}>
+      {tile(each)}
+    </View>
+  );
+  if (row.length < 3) return <View style={styles.columns}>{row.map(column)}</View>;
   return (
     <View style={styles.columns}>
-      {first ? tile(first) : null}
+      {first ? column(first) : null}
       <View style={styles.stack}>{others.map(tile)}</View>
     </View>
   );
@@ -234,11 +240,11 @@ const styles = StyleSheet.create({
   more: { marginTop: 26, marginBottom: 6 },
   row: { paddingTop: 12 },
   columns: { flexDirection: 'row', gap: 12 },
+  column: { flex: 1 },
   stack: { flex: 1, gap: 12 },
   // Grows with its words: the plate stands in the flow, the photo behind it.
   tile: {
     flexGrow: 1,
-    flexBasis: 0,
     minHeight: TILE * scale,
     justifyContent: 'flex-end',
     padding: 8,

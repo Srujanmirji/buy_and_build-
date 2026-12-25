@@ -38,6 +38,11 @@ test('ticking adds and removes, and stops at what the API takes', () => {
   assert.deepEqual(toggleArea(['A', 'B'], 'A'), ['B']);
   const full = ['x'.repeat(1999)];
   assert.deepEqual(toggleArea(full, 'B'), full);
+  const fifty = Array.from({ length: 50 }, (_, index) => `Area ${index}`);
+  assert.deepEqual(toggleArea(fifty, 'One more'), fifty);
+  assert.equal(toggleArea(fifty, 'Area 0').length, 49);
+  // A hand-written link cannot ask for more than the API takes either.
+  assert.equal(pickedAreas([...fifty, 'One more'].join(','), 'Dharwad', 'Dharwad').length, 50);
 });
 
 test('chosen areas stand first and stay in sight while the others are searched', () => {

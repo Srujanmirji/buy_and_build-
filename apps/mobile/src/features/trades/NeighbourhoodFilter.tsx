@@ -8,7 +8,7 @@ import { SearchPill } from '@/features/ui/SearchPill';
 import { Sheet } from '@/features/ui/Sheet';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { areaGroups, toggleArea } from './areaFilter';
+import { AREAS_MAX, areaGroups, toggleArea } from './areaFilter';
 import { tradeNoun } from './providerDisplay';
 import type { DirectoryArea } from './useDirectoryArea';
 import { useDistrictAreas, useProviderCount } from './useProviders';
@@ -102,6 +102,11 @@ export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
           {area.city} district{nearest ? ', nearest to your pincode first' : ''}
         </Text>
         <SearchPill value={words} onChangeText={setWords} placeholder="Search areas" />
+        {draft.length >= AREAS_MAX ? (
+          <Text style={[textStyles.note, { color: c.ink }]} accessibilityRole="alert">
+            You have chosen {AREAS_MAX}, the most at once.
+          </Text>
+        ) : null}
         {chosen.length > 0 ? (
           <View style={[styles.chosen, { backgroundColor: c.servicesPale }]}>{rows(chosen)}</View>
         ) : null}
