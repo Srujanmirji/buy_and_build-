@@ -394,6 +394,19 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-25, two fixes from the first test on a real phone (a Redmi).**
+
+- **Leads, My listings and Interests opened from Account stay in Account**
+  (`my-leads`, `my-listings`, `my-interests`, in any section), so Back returns
+  there. They used to open in the Sell and Interests tabs, and Back ended on
+  those tabs' first screens. Extends the 2026-12-23 `/inbox` decision. Opened
+  from Sell or the Interests tab they are where they were. Saved still switches
+  to its own tab: it is one.
+- **The room under a big heading is a whole number of the screen's pixels**
+  (`wholePixels`), at most one pixel more than drawn. On screens where 5 came to
+  13.75 pixels Android drew none of it and cut the tails off "g" and "y".
+  Rejected: taller lines, which would spread every two-line heading.
+
 **2026-12-25, page 2 screens: what was decided while wiring them.**
 
 - **Two more type sizes, 76 and 40.** Sell's one big count and the guest headlines

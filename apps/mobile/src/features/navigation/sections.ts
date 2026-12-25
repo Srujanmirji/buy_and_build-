@@ -63,6 +63,27 @@ export function notificationsPath(section: SectionId): '/notifications' | `/(${S
   return section === 'properties' ? '/notifications' : `/(${section})/(account)/inbox`;
 }
 
+/** The lists that live in another tab, and the name of their copy in the Account stack. */
+const ACCOUNT_COPIES = {
+  '/sell/leads': 'my-leads',
+  '/sell/listings': 'my-listings',
+  '/interests': 'my-interests',
+} as const;
+type OwnList = keyof typeof ACCOUNT_COPIES;
+
+/**
+ * Where to open one of a person's own lists from. Pushing `/sell/leads` from
+ * Account switches to the Sell tab, and Back then ends on Sell; so Account
+ * opens the copy in its own stack, and everywhere else the tab's own.
+ */
+export function ownListPath(
+  segments: readonly string[],
+  list: OwnList,
+): OwnList | `/(${SectionId})/(account)/${(typeof ACCOUNT_COPIES)[OwnList]}` {
+  const section = sectionOf(segments);
+  return section && segments[1] === '(account)' ? `/(${section})/(account)/${ACCOUNT_COPIES[list]}` : list;
+}
+
 /**
  * Whether a section tab is shown. While materials take enquiries there is no
  * Cart and no Orders. A hidden tab's routes can't be opened, so gate any link

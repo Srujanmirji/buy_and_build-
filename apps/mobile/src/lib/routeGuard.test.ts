@@ -116,6 +116,12 @@ test('a session that ends on the inbox comes back to it in the same section', ()
     assert.equal(redirectFor(state({ route: 'inbox', path })), `/auth?next=${encodeURIComponent(inbox)}`);
     assert.equal(redirectFor(state({ isSignedIn: true, isOnboarded: true, route: 'auth', next: path })), inbox);
   }
+  for (const list of ['my-leads', 'my-listings', 'my-interests']) {
+    const path = returnPath(['(services)', '(account)', list], `/${list}`);
+    const auth = `/auth?next=${encodeURIComponent(`/(services)/(account)/${list}`)}`;
+    assert.equal(redirectFor(state({ route: list, path })), auth, list);
+    assert.equal(needsAccount(list), true, list);
+  }
   // Everywhere else the address is one screen, with its real code rather than '[code]'.
   assert.equal(returnPath(['(materials)', '(orders)', 'order', '[code]'], '/order/BNB-1'), '/order/BNB-1');
   assert.equal(returnPath(['checkout'], '/checkout'), '/checkout');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { designScale, scaleType } from './designWidth.ts';
+import { designScale, scaleType, wholePixels } from './designWidth.ts';
 
 test('text is as drawn at 412 and wider, smaller on a narrow phone, never under 90%', () => {
   assert.equal(designScale(412), 1);
@@ -21,4 +21,28 @@ test('a style shrinks as a whole, and small print stops at 12', () => {
   assert.equal(title.fontFamily, 'M');
   assert.equal(caption.fontSize, 12);
   assert.deepEqual(scaleType(type, 1), type);
+});
+
+/** What Android does with a text's bottom padding: C++ floats, then floor. */
+const androidPadding = (size: number, ratio: number) =>
+  Math.floor(Math.fround(Math.fround(size) * Math.fround(ratio)));
+
+test('the room under a heading is whole pixels on any screen, or Android draws no tails on g and y', () => {
+  assert.equal(androidPadding(5, 2.75), 13, 'a Redmi: 13.75 pixels of height, 13 of padding');
+  for (const ratio of [1, 1.5, 2, 2.55, 2.625, 2.75, 2.8125, 3, 3.5, 3.75, 4]) {
+    for (const size of [3, 4, 5, 6, 8]) {
+      const pixels = Math.ceil(size * ratio - 0.001);
+      const room = wholePixels(size, ratio);
+      assert.equal(androidPadding(room, ratio), pixels, `${size} at ${ratio}`);
+      // Yoga rounds the height up unless it is within 0.0001 of a whole pixel.
+      assert.ok(Math.abs(room * ratio - pixels) < 0.0001, `${size} at ${ratio}`);
+    }
+  }
+});
+
+test('a heading takes back exactly the room it was given', () => {
+  const type = { title: { fontSize: 34, lineHeight: 38, paddingBottom: 5, marginBottom: -5 } };
+  const { title } = scaleType(type, 0.939, 2.75);
+  assert.equal(title.paddingBottom, wholePixels(5, 2.75));
+  assert.equal(title.marginBottom, -title.paddingBottom);
 });

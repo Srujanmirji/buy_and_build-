@@ -5,6 +5,7 @@ import { Button } from '@/features/ui/Button';
 import { CutOut } from '@/features/ui/CutOut';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { PhotoTop } from '@/features/ui/PhotoTop';
+import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { displayMaxScale, pageEdge, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { AccountOffers } from './InterestCards';
@@ -59,7 +60,7 @@ export function InterestsGuest() {
 }
 
 /** Signed in, and nothing asked yet. */
-export function InterestsEmpty() {
+export function InterestsEmpty({ hasBack }: { hasBack: boolean }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (
@@ -68,6 +69,11 @@ export function InterestsEmpty() {
         photo={require('../../../assets/trades/contractor-interests.jpg')}
         ratio={566 / 412}
         status="Interests"
+        top={
+          hasBack ? (
+            <RoundIconButton icon="chevronLeft" label="Back" onPress={() => router.back()} />
+          ) : null
+        }
       />
       <View
         style={[
