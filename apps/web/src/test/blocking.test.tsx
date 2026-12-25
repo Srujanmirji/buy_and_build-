@@ -417,6 +417,37 @@ describe('reported pages, for staff', () => {
   });
 });
 
+describe('reported shops, for staff', () => {
+  test('are queued, and a take-down goes to the seller path', async () => {
+    const shop = {
+      subjectType: 'seller' as const,
+      subjectId: '9b2f1c4e-0000-4000-8000-000000000099',
+      code: '9b2f1c4e-0000-4000-8000-000000000099',
+      name: 'Hubli Building Mart',
+      openReports: 1,
+      reasons: { wrong_info: 0, not_genuine: 1, abusive: 0 },
+      notes: [],
+      firstReportedAt: '2026-12-25T10:00:00.000Z',
+    };
+    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
+    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => (kind === 'seller' ? [shop] : []));
+    const resolve = vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 1 });
+    const user = userEvent.setup();
+    render(<ReportedPagesQueue />);
+
+    await user.click(await screen.findByRole('button', { name: 'Take down' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Reason, kept in the audit log'), 'Takes money and never delivers');
+    await user.click(within(dialog).getByRole('button', { name: 'Take down' }));
+
+    expect(resolve).toHaveBeenCalledWith('seller', {
+      subjectId: shop.subjectId,
+      decision: 'take_down',
+      reason: 'Takes money and never delivers',
+    });
+  });
+});
+
 describe('reported requirements, responses and leads, for staff', () => {
   const reported = (subjectType: 'requirement' | 'response' | 'lead', name: string, extra: object = {}) => ({
     subjectType,
@@ -438,7 +469,7 @@ describe('reported requirements, responses and leads, for staff', () => {
   const setUp = () => {
     vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
     vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) =>
-      kind === 'material' || kind === 'provider' ? [] : QUEUES[kind],
+      kind === 'requirement' || kind === 'response' || kind === 'lead' ? QUEUES[kind] : [],
     );
     return {
       resolve: vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 1 }),

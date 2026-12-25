@@ -23,6 +23,7 @@ import { CatalogueRepository } from '../modules/catalogue/catalogue.repository.j
 import { createBulkProductsRouter } from '../modules/catalogue/bulk-products.routes.js';
 import { CatalogueService } from '../modules/catalogue/catalogue.service.js';
 import { ProductPhotosService } from '../modules/catalogue/product-photos.service.js';
+import { SellerReportsRepository } from '../modules/seller/seller-reports.repository.js';
 import { ProductReportsRepository } from '../modules/catalogue/product-reports.repository.js';
 import { DeliveryRepository } from '../modules/delivery/delivery.repository.js';
 import { createDeliveryRouter } from '../modules/delivery/delivery.routes.js';
@@ -582,6 +583,11 @@ export async function seed(pg: PGlite, storageDir: string) {
     reporter_user_id: buyer,
     reason: 'wrong_info',
   });
+  await insert('identity.seller_reports', {
+    seller_id: sellerId,
+    reporter_user_id: buyer,
+    reason: 'wrong_info',
+  });
   await insert('orders.material_enquiries', {
     user_id: buyer,
     seller_id: sellerId,
@@ -916,6 +922,14 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     createSubjectReportsRouter(
       '/skus/:code/reports',
       new SubjectReportsService('material', new ProductReportsRepository(db), audit),
+      identity,
+    ),
+  );
+  ordersRouter.use(
+    '/catalogue/sellers',
+    createSubjectReportsRouter(
+      '/:code/reports',
+      new SubjectReportsService('seller', new SellerReportsRepository(db), audit),
       identity,
     ),
   );

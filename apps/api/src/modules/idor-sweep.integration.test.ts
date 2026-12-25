@@ -763,6 +763,7 @@ function open(ids: Ids): Public[] {
     { method: 'POST', path: `/v1/projects/builders/audit-builders/reports`, as: 'buyer2', body: { reason: 'wrong_info' }, status: 201, why: report },
     { method: 'POST', path: `/v1/providers/${SRV}/reports`, as: 'buyer2', body: { reason: 'wrong_info' }, status: 201, why: report },
     { method: 'POST', path: `/v1/catalogue/skus/SKU-7Q/reports`, as: 'buyer2', body: { reason: 'wrong_info' }, status: 201, why: report },
+    { method: 'POST', path: `/v1/catalogue/sellers/${ids.sellerId}/reports`, as: 'buyer2', body: { reason: 'wrong_info' }, status: 201, why: report },
     {
       method: 'POST',
       path: `/v1/providers/${SRV}/interest`,

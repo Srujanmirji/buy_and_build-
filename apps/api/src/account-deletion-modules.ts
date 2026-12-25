@@ -9,6 +9,7 @@ import { countOpenOrders, eraseOrdersAccount } from './modules/orders/account-er
 import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
 import { eraseReferralAccount, unpaidAgentRupees } from './modules/referral/account-erasure.js';
 import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
+import { eraseSellerAccount } from './modules/seller/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
 import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/account-erasure.js';
 import type { StorageService } from './platform/storage/storage.service.js';
@@ -45,6 +46,7 @@ export function accountDeletionModules(
       (tx, account) => eraseNotificationsAccount(tx, account.id),
       (tx, account) => eraseBlocksAccount(tx, account.id),
       (tx, account) => eraseSupportAccount(tx, account.id),
+      (tx, account) => eraseSellerAccount(tx, account.id),
       (tx, account) => eraseReferralAccount(tx, account.id),
     ],
     ...files,

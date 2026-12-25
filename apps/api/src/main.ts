@@ -24,6 +24,7 @@ import { parseHeadAdminPhones } from './modules/identity/staff-roles.js';
 import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
 import { accountDeletionModules, erasureRecorder } from './account-deletion-modules.js';
+import { SellerReportsRepository } from './modules/seller/seller-reports.repository.js';
 import { ProductReportsRepository } from './modules/catalogue/product-reports.repository.js';
 import { ProviderReportsRepository } from './modules/trades/provider-reports.repository.js';
 import { SubjectReportsService, createSubjectReportsRouter } from './modules/reports/subject-reports.js';
@@ -491,6 +492,15 @@ ordersRouter.use(
   createSubjectReportsRouter(
     '/skus/:code/reports',
     new SubjectReportsService('material', new ProductReportsRepository(database), auditRepository),
+    identityService,
+  ),
+);
+
+ordersRouter.use(
+  '/catalogue/sellers',
+  createSubjectReportsRouter(
+    '/:code/reports',
+    new SubjectReportsService('seller', new SellerReportsRepository(database), auditRepository),
     identityService,
   ),
 );

@@ -4035,11 +4035,12 @@ export const zReportedPageSummary = z.object({
         'provider',
         'requirement',
         'response',
-        'lead'
+        'lead',
+        'seller'
     ]),
     subjectId: z.uuid(),
     code: z.string().register(z.globalRegistry, {
-        description: 'For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`.'
+        description: 'For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`. For a seller (shop) also the seller id, which its public page takes.'
     }),
     name: z.string(),
     openReports: z.int(),
@@ -8884,6 +8885,31 @@ export const zResolveMaterialReportsBody = zResolveSubjectReportsRequest;
  * The reports are closed.
  */
 export const zResolveMaterialReportsResponse = zResolvePageReportsResult;
+
+export const zReportSellerBody = zReportPageRequest;
+
+export const zReportSellerPath = z.object({
+    sellerId: z.uuid()
+});
+
+/**
+ * The report, received or already on file.
+ */
+export const zReportSellerResponse = zListingReportReceipt;
+
+/**
+ * The reported shops.
+ */
+export const zListReportedSellersResponse = z.array(zReportedPageSummary).register(z.globalRegistry, {
+    description: 'The reported shops.'
+});
+
+export const zResolveSellerReportsBody = zResolveSubjectReportsRequest;
+
+/**
+ * The reports are closed.
+ */
+export const zResolveSellerReportsResponse = zResolvePageReportsResult;
 
 export const zListSellersNearbyQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {

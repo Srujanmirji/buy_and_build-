@@ -52,7 +52,7 @@ export interface SubjectReportsStore {
   }): Promise<number>;
 }
 
-type SubjectType = 'material' | 'provider' | 'requirement' | 'response' | 'lead';
+type SubjectType = 'material' | 'provider' | 'requirement' | 'response' | 'lead' | 'seller';
 
 const NOT_FOUND: Record<SubjectType, () => NotFoundError> = {
   material: () => new NotFoundError('MATERIAL_NOT_FOUND', 'No such material'),
@@ -60,6 +60,7 @@ const NOT_FOUND: Record<SubjectType, () => NotFoundError> = {
   requirement: () => new NotFoundError('REQUIREMENT_NOT_FOUND', 'No such requirement'),
   response: () => new NotFoundError('RESPONSE_NOT_FOUND', 'No such response'),
   lead: () => new NotFoundError('LEAD_NOT_FOUND', 'No such lead'),
+  seller: () => new NotFoundError('SELLER_NOT_FOUND', 'No such seller.'),
 };
 
 /** Groups report rows into one summary per subject, most-reported first. */
@@ -137,7 +138,11 @@ export class SubjectReportsService {
 
     const action = { dismiss: 'reports_dismissed', actioned: 'reports_actioned', take_down: 'taken_down' }[body.decision];
     await this.audit?.record({
-      action: `${this.subjectType}.${action}`,
+      // A shop take-down is the admin's suspension, so it is logged as one.
+      action:
+        this.subjectType === 'seller' && body.decision === 'take_down'
+          ? 'seller.suspended'
+          : `${this.subjectType}.${action}`,
       actorUserId: adminUserId,
       detail: takeDownReason === null ? { reportsClosed } : { reportsClosed, reason: takeDownReason },
       subjectType: this.subjectType,

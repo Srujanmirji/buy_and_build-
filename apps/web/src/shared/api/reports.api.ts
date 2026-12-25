@@ -12,10 +12,11 @@ import type {
  * Reports on materials, service businesses, buyer requirements, the responses to
  * them and leads. Projects and builders are in projects.api.ts.
  */
-export type ReportedKind = 'material' | 'provider' | 'requirement' | 'response' | 'lead';
+export type ReportedKind = 'material' | 'seller' | 'provider' | 'requirement' | 'response' | 'lead';
 
 const BASE: Record<ReportedKind, string> = {
   material: '/v1/catalogue',
+  seller: '/v1/catalogue/sellers',
   provider: '/v1/providers',
   requirement: '/v1/listings/requirements',
   response: '/v1/listings/requirement-responses',
@@ -24,6 +25,7 @@ const BASE: Record<ReportedKind, string> = {
 
 const LOAD_FAILED: Record<ReportedKind, string> = {
   material: 'Could not load reported materials.',
+  seller: 'Could not load reported shops.',
   provider: 'Could not load reported businesses.',
   requirement: 'Could not load reported requirements.',
   response: 'Could not load reported responses.',

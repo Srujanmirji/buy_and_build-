@@ -131,6 +131,7 @@ export class AdminRepository {
             (select count(*)::int from estate.page_reports where resolved_at is null) +
             (select count(*)::int from catalogue.product_reports where resolved_at is null) +
             (select count(*)::int from trades.provider_reports where resolved_at is null) +
+            (select count(*)::int from identity.seller_reports where resolved_at is null) +
             (select count(*)::int from estate.requirement_reports where resolved_at is null) +
             (select count(*)::int from reveals.lead_reports where resolved_at is null)
           ) as open_abuse,

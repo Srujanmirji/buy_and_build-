@@ -3302,10 +3302,10 @@ export type ReportPageRequest = {
 };
 
 export type ReportedPageSummary = {
-    subjectType: 'project' | 'builder' | 'material' | 'provider' | 'requirement' | 'response' | 'lead';
+    subjectType: 'project' | 'builder' | 'material' | 'provider' | 'requirement' | 'response' | 'lead' | 'seller';
     subjectId: string;
     /**
-     * For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`.
+     * For its public page: the project code, builder slug, product (SKU) code or business listing code. For a requirement, response or lead, which have no public page, the same id as `subjectId`. For a seller (shop) also the seller id, which its public page takes.
      */
     code: string;
     name: string;
@@ -13455,6 +13455,107 @@ export type ResolveMaterialReportsResponses = {
 };
 
 export type ResolveMaterialReportsResponse = ResolveMaterialReportsResponses[keyof ResolveMaterialReportsResponses];
+
+export type ReportSellerData = {
+    body: ReportPageRequest;
+    path: {
+        sellerId: string;
+    };
+    query?: never;
+    url: '/v1/catalogue/sellers/{sellerId}/reports';
+};
+
+export type ReportSellerErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ReportSellerError = ReportSellerErrors[keyof ReportSellerErrors];
+
+export type ReportSellerResponses = {
+    /**
+     * The report, received or already on file.
+     */
+    201: ListingReportReceipt;
+};
+
+export type ReportSellerResponse = ReportSellerResponses[keyof ReportSellerResponses];
+
+export type ListReportedSellersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/sellers/admin/reports';
+};
+
+export type ListReportedSellersErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type ListReportedSellersError = ListReportedSellersErrors[keyof ListReportedSellersErrors];
+
+export type ListReportedSellersResponses = {
+    /**
+     * The reported shops.
+     */
+    200: Array<ReportedPageSummary>;
+};
+
+export type ListReportedSellersResponse = ListReportedSellersResponses[keyof ListReportedSellersResponses];
+
+export type ResolveSellerReportsData = {
+    body: ResolveSubjectReportsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/catalogue/sellers/admin/reports/resolve';
+};
+
+export type ResolveSellerReportsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * The requested resource does not exist for this user.
+     */
+    404: Problem;
+};
+
+export type ResolveSellerReportsError = ResolveSellerReportsErrors[keyof ResolveSellerReportsErrors];
+
+export type ResolveSellerReportsResponses = {
+    /**
+     * The reports are closed.
+     */
+    200: ResolvePageReportsResult;
+};
+
+export type ResolveSellerReportsResponse = ResolveSellerReportsResponses[keyof ResolveSellerReportsResponses];
 
 export type ListSellersNearbyData = {
     body?: never;

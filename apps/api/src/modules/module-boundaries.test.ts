@@ -54,6 +54,9 @@ const ALLOWED = new Set([
   'premium/premium.repository.ts -> identity/identity.schema.js',
   'referral/agent-applications.repository.ts -> identity/identity.schema.js',
   'reveals/reveals.repository.ts -> identity/identity.schema.js',
+  // Seller tables live in identity's schema, so shop reports and their erasure do too.
+  'seller/account-erasure.ts -> identity/identity.schema.js',
+  'seller/seller-reports.repository.ts -> identity/identity.schema.js',
   'seller/seller.repository.ts -> catalogue/catalogue.schema.js',
   'seller/seller.repository.ts -> identity/identity.schema.js',
   'support/support.repository.ts -> identity/identity.schema.js',

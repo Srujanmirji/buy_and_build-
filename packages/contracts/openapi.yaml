@@ -7430,6 +7430,92 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/catalogue/sellers/{sellerId}/reports:
+    post:
+      tags: [Orders]
+      operationId: reportSeller
+      summary: Report a shop as wrong, not genuine or abusive
+      description: >-
+        Signed in. One open report per person per shop; reporting again changes
+        nothing. Only a shop that is trading can be reported, and not your own.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      parameters:
+        - { name: sellerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPageRequest'
+      responses:
+        '201':
+          description: The report, received or already on file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/catalogue/sellers/admin/reports:
+    get:
+      tags: [Orders]
+      operationId: listReportedSellers
+      summary: Shops with open reports, most-reported first (staff)
+      description: In each summary `code` is the seller id.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The reported shops.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportedPageSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/catalogue/sellers/admin/reports/resolve:
+    post:
+      tags: [Orders]
+      operationId: resolveSellerReports
+      summary: Close every open report on one shop, optionally suspending the seller (staff)
+      description: >-
+        Dismiss, mark actioned, or take down. A take-down suspends the seller and
+        is audited as a suspension.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSubjectReportsRequest'
+      responses:
+        '200':
+          description: The reports are closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolvePageReportsResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/catalogue/sellers:
     get:
       tags:
@@ -14305,14 +14391,15 @@ components:
       additionalProperties: false
       required: [subjectType, subjectId, code, name, openReports, reasons, notes, firstReportedAt]
       properties:
-        subjectType: { type: string, enum: [project, builder, material, provider, requirement, response, lead] }
+        subjectType: { type: string, enum: [project, builder, material, provider, requirement, response, lead, seller] }
         subjectId: { type: string, format: uuid }
         code:
           type: string
           description: >-
             For its public page: the project code, builder slug, product (SKU)
             code or business listing code. For a requirement, response or lead,
-            which have no public page, the same id as `subjectId`.
+            which have no public page, the same id as `subjectId`. For a seller
+            (shop) also the seller id, which its public page takes.
         name: { type: string }
         openReports: { type: integer }
         reasons:

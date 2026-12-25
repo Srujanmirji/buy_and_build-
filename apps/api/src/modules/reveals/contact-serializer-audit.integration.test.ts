@@ -154,6 +154,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     // A product's options for the pickers: catalogue data only.
     ['/v1/catalogue/skus/SKU-7Q/options', null, 'group'],
     ['/v1/catalogue/admin/reports', 'admin', 'SKU-7Q'],
+    ['/v1/catalogue/sellers/admin/reports', 'admin', 'Audit Traders'],
     // The buyer's own delivery number.
     ['/v1/orders', 'buyer', 'ORD-2026-000901', ['delivery']],
     // The buyer's own delivery number.

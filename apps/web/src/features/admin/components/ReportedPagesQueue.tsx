@@ -48,6 +48,15 @@ const KINDS: Record<Kind, { label: string; path?: string; takeDown?: TakeDown }>
       done: 'It is out of the catalogue.',
     },
   },
+  seller: {
+    label: 'Shop',
+    path: '/materials/sellers/',
+    takeDown: {
+      description: 'The seller is suspended from selling and the reports are closed. Nobody is sent the reason.',
+      reasonLabel: AUDIT_ONLY,
+      done: 'The seller is suspended.',
+    },
+  },
   provider: {
     label: 'Business',
     path: '/services/',
@@ -82,6 +91,7 @@ const keyOf = (item: ReportedPageSummary) => `${item.subjectType}:${item.subject
 const QUEUES: { label: string; fetch: () => Promise<ReportedPageSummary[]> }[] = [
   { label: 'Projects and builders', fetch: () => fetchReportedPages() },
   { label: 'Materials', fetch: () => fetchReportedSubjects('material') },
+  { label: 'Shops', fetch: () => fetchReportedSubjects('seller') },
   { label: 'Businesses', fetch: () => fetchReportedSubjects('provider') },
   { label: 'Requirements', fetch: () => fetchReportedSubjects('requirement') },
   { label: 'Responses', fetch: () => fetchReportedSubjects('response') },
@@ -125,7 +135,7 @@ async function resolveReports(item: ReportedPageSummary, decision: 'dismiss' | '
 }
 
 /**
- * What people have reported: projects, builders, materials, service businesses,
+ * What people have reported: projects, builders, materials, shops, service businesses,
  * buyer requirements, the responses to them and leads. Nothing is hidden on its
  * own: staff read it, then dismiss the reports or act. All but a builder and a
  * lead can be taken down from here; those are acted on outside this queue, then
@@ -210,7 +220,7 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
     <section className="space-y-4" data-testid="reported-pages" aria-labelledby="reported-pages-heading">
       <div>
         <h2 id="reported-pages-heading" className="font-heading font-black text-lg text-slate-900">
-          Reported projects, builders, materials, businesses, requirements, responses and leads
+          Reported projects, builders, materials, shops, businesses, requirements, responses and leads
         </h2>
         <p className="text-xs text-slate-600 font-semibold mt-0.5">
           {items.length > 0
