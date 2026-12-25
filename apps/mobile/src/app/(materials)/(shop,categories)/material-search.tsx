@@ -4,6 +4,8 @@ import { Stack, router, useLocalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { browseChips, orderCategories, searchChips } from '@/features/catalogue/categoryList';
 import { groupByProduct, mergeOptions } from '@/features/catalogue/grouping';
+import { NO_CHOICES, atPincode, choiceParams, choicesFrom, filterCount, type ShelfChoices } from '@/features/catalogue/materialFilters';
+import { ResultsBar } from '@/features/catalogue/ResultsBar';
 import { SearchHeader } from '@/features/catalogue/SearchHeader';
 import { ShelfLead, ShelfRow, ShelfTile, type ShelfCardProps } from '@/features/catalogue/ShelfCards';
 import { searchTitle, shelfLayout, type ShelfLayoutRow } from '@/features/catalogue/shelfLayout';
@@ -25,29 +27,33 @@ import { pageEdge, radius, refreshColors, scale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const rowKey = (row: ShelfLayoutRow) => `${row.kind}-${(row.kind === 'pair' ? row.cards[0] : row.card)?.group.id}`;
-const showEverything = () => router.setParams({ q: '', category: '' });
+const showEverything = () => router.setParams({ q: '', category: '', ...choiceParams(NO_CHOICES) });
 const showCategories = () => router.navigate('/categories');
 
 /**
- * Every material that matches, a page at a time. The words and the category
- * are in the route; the words go to the server when the keyboard's search key
- * is pressed, not on each letter.
+ * Every material that matches, a page at a time. The words, the category, the
+ * filters and the order are in the route; the words go to the server when the
+ * keyboard's search key is pressed, not on each letter.
  */
 export default function MaterialSearch() {
   const tabSpace = useTabBarSpace();
   const insets = useSafeAreaInsets();
   const c = useColors();
   const { pincode } = useLocation();
-  const params = useLocalSearchParams<{ q?: string; category?: string; typing?: string }>();
+  // The filters' own parameters are read by `choicesFrom`.
+  const params = useLocalSearchParams<{ q?: string; category?: string; typing?: string } & Record<string, string>>();
   const q = params.q ?? '';
   const category = params.category || null;
   const isSearch = q !== '';
-  const shelf = useShelf({ q, category });
+  const choices = choicesFrom(params);
+  const setChoices = (next: ShelfChoices) => router.setParams(choiceParams(next));
+  const isFiltered = filterCount(atPincode(choices, pincode)) > 0;
+  const shelf = useShelf({ q, category, choices });
   const categories = useCategories();
   const listed = categories.data ?? [];
   const enquiry = useEnquirySheet('/material-search');
-  // Signing in from the sheet comes back to this tab and these words.
-  const returnTo = searchReturnPath(useSegments(), { q, category });
+  // Signing in from the sheet comes back to this tab, these words and these filters.
+  const returnTo = searchReturnPath(useSegments(), { q, category, filters: choiceParams(choices) });
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   // The sizes of one product are one card, as on the website.
@@ -70,6 +76,18 @@ export default function MaterialSearch() {
       );
     }
     if (shelf.error) return <LoadProblem error={shelf.error} title="Couldn’t load materials" onRetry={() => void shelf.refetch()} />;
+    if (isFiltered) {
+      return (
+        <ScreenState
+          kind="empty"
+          tone="materials"
+          icon="filter"
+          title="Nothing matches"
+          message="No product matches these filters."
+          action={{ label: 'Clear filters', onPress: () => setChoices({ ...NO_CHOICES, sort: choices.sort }) }}
+        />
+      );
+    }
     return q || category ? (
       <View style={styles.noMatch}>
         <ScreenState
@@ -142,7 +160,8 @@ export default function MaterialSearch() {
               {...heading}
               chips={chips}
               category={category}
-              onCategory={(slug) => router.setParams({ category: slug })}
+              // A type or a brand belongs to the category it was ticked in.
+              onCategory={(slug) => router.setParams({ category: slug, subcategory: '', brand: '' })}
               isSearch={isSearch}
             />
             <View style={sides}>
@@ -153,6 +172,16 @@ export default function MaterialSearch() {
                   </InfoPanel>
                 </View>
               ) : null}
+              <View style={styles.results}>
+                <ResultsBar
+                  q={q}
+                  category={category}
+                  name={named.find((each) => each.slug === category)?.name ?? (q || 'Materials')}
+                  choices={choices}
+                  onChange={setChoices}
+                  onSetPincode={() => setPickingPincode(true)}
+                />
+              </View>
               {shelf.isRefetchError && cards.length > 0 ? (
                 <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
               ) : null}
@@ -227,6 +256,7 @@ const styles = StyleSheet.create({
   // The list's own gap makes this 20.
   header: { marginBottom: 8 },
   pincode: { marginTop: 20 },
+  results: { marginTop: 16 },
   pair: { flexDirection: 'row', gap: 12 },
   half: { flex: 1 },
   loading: { gap: 12 },
