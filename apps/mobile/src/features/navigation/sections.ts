@@ -88,11 +88,14 @@ export function ownListPath(
 
 /**
  * How to reach a tab of `section`. On one of that section's own tabs the move is
- * between tabs, and a tab navigator ignores `dismissTo`. From a page over the
- * tabs, or from another section, it has to pop back.
+ * between tabs, and a tab navigator ignores `dismissTo`. Properties is the root,
+ * so another section opens over it, or Back would close the app. From anywhere
+ * else it has to pop back.
  */
-export function tabMethod(segments: readonly string[], section: SectionId): 'navigate' | 'dismissTo' {
-  return sectionOf(segments) === section ? 'navigate' : 'dismissTo';
+export function tabMethod(segments: readonly string[], section: SectionId): 'navigate' | 'push' | 'dismissTo' {
+  const from = sectionOf(segments);
+  if (from === section) return 'navigate';
+  return from === 'properties' ? 'push' : 'dismissTo';
 }
 
 /**

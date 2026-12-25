@@ -89,7 +89,11 @@ test('a tab of your own section is reached by navigating: a tab navigator ignore
 });
 
 test('from a page over the tabs, or another section, a tab is reached by popping back', () => {
-  for (const segments of [['material', '[code]'], ['shop', '[id]'], ['(properties)', '(account)', 'page'], ['(services)', '(account)', 'page']]) {
+  for (const segments of [['material', '[code]'], ['shop', '[id]'], ['(services)', '(account)', 'page']]) {
     assert.equal(tabMethod(segments, 'materials'), 'dismissTo', segments.join('/'));
   }
+});
+
+test('from Properties, the root, another section opens over it, so Back does not close the app', () => {
+  assert.equal(tabMethod(['(properties)', '(account)', 'page'], 'materials'), 'push');
 });

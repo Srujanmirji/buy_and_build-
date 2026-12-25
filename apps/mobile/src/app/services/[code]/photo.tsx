@@ -146,7 +146,7 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
         contentContainerStyle={[
           styles.about,
           {
-            paddingBottom: insets.bottom + 32,
+            paddingBottom: work.length > 1 ? 16 : insets.bottom + 32,
             paddingLeft: pageEdge + insets.left,
             paddingRight: pageEdge + insets.right,
           },
@@ -168,25 +168,35 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
             ) : null}
           </View>
         ) : null}
-        {work.length > 1 ? (
-          <View style={styles.steps}>
-            <RoundIconButton
-              icon="chevronLeft"
-              label="Previous photo"
-              variant="viewer"
-              onPress={() => go(current - 1)}
-              isDisabled={current === 0}
-            />
-            <RoundIconButton
-              icon="chevronRight"
-              label="Next photo"
-              variant="viewer"
-              onPress={() => go(current + 1)}
-              isDisabled={current >= work.length - 1}
-            />
-          </View>
-        ) : null}
       </ScrollView>
+      {/* Outside the scroll view, so they are never under the system bar. */}
+      {work.length > 1 ? (
+        <View
+          style={[
+            styles.steps,
+            {
+              paddingBottom: insets.bottom + 12,
+              paddingLeft: pageEdge + insets.left,
+              paddingRight: pageEdge + insets.right,
+            },
+          ]}
+        >
+          <RoundIconButton
+            icon="chevronLeft"
+            label="Previous photo"
+            variant="viewer"
+            onPress={() => go(current - 1)}
+            isDisabled={current === 0}
+          />
+          <RoundIconButton
+            icon="chevronRight"
+            label="Next photo"
+            variant="viewer"
+            onPress={() => go(current + 1)}
+            isDisabled={current >= work.length - 1}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -230,5 +240,5 @@ const styles = StyleSheet.create({
   loading: { padding: pageEdge },
   about: { paddingTop: 16, gap: 16 },
   words: { gap: 8 },
-  steps: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
+  steps: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, paddingTop: 12 },
 });

@@ -46,6 +46,8 @@ export function usePhoneChange() {
   const [sent, setSent] = useState<SentCodes>({});
   const [now, setNow] = useState(() => Date.now());
   const inFlight = useRef(false);
+  /** Step 1's code was sent and never answered: it may be spent, and the number proved. */
+  const maybeProved = useRef(false);
   const latestUser = useRef(user);
   useEffect(() => {
     latestUser.current = user;
@@ -78,6 +80,7 @@ export function usePhoneChange() {
       return true;
     }
     const allowance = await (next === 'current' ? sendOtp(to) : sendPhoneChangeCode(to));
+    if (next === 'current') maybeProved.current = false;
     if (!allowance.allowed) {
       setError(lockedMessage(allowance.retryAfterSeconds));
       return false;
@@ -169,8 +172,10 @@ export function usePhoneChange() {
       await confirmCurrentPhone(code);
     } catch (cause) {
       turnDown(cause);
-      if (!isAnswerUnknown(cause)) throw cause;
-      // It may have been accepted: then the new number's code can go.
+      const isLost = isAnswerUnknown(cause);
+      if (!isLost && !maybeProved.current) throw cause;
+      maybeProved.current = isLost;
+      // It, or the try before it, may have been accepted: then the new number's code can go.
       try {
         await textCode('new');
         return;

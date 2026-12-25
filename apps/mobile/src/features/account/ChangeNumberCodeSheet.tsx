@@ -77,6 +77,8 @@ export function ChangeNumberCodeSheet({ change }: { change: PhoneChange }) {
             label="No longer have this number? Contact support"
             variant="low"
             onPress={() => {
+              // The sheet stays while an answer is on its way, and would cover the page.
+              if (isBusy) return;
               change.closeCode();
               router.push('/support');
             }}

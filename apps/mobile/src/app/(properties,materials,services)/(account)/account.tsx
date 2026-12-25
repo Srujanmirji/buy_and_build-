@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, useSegments, type Href } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountGuest } from '@/features/account/AccountGuest';
@@ -55,6 +56,11 @@ export default function Account() {
   // Said until the person leaves this tab, so a later sign-out does not say it again.
   const [isDeleted, setIsDeleted] = useState(false);
   useFocusEffect(useCallback(() => () => setIsDeleted(false), []));
+  // A number change whose answer was lost: this page is still mounted under that one, so it has to ask again.
+  const queryClient = useQueryClient();
+  useFocusEffect(
+    useCallback(() => void queryClient.refetchQueries({ queryKey: ['profile'], stale: true }), [queryClient]),
+  );
 
   const { isScrolled, scrolling } = useScrolled();
   const page = {

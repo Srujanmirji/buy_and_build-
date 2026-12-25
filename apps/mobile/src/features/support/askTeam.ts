@@ -23,23 +23,30 @@ export function defaultQuestion(productName: string, pincode: string | null): st
   return pincode === null ? asked : `${asked} My pincode is ${pincode}.`;
 }
 
-export function questionErrors({ name, email, message }: TeamQuestion): QuestionErrors {
+export function questionErrors(
+  { name, email, message }: TeamQuestion,
+  messageMax = MESSAGE_MAX,
+): QuestionErrors {
   const errors: QuestionErrors = {};
   const words = message.trim();
   if (name.trim() === '' || name.trim().length > NAME_MAX) errors.name = 'Tell us your name.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
     errors.email = 'Enter an email address we can reply to.';
   if (words.length < MESSAGE_MIN) errors.message = 'Tell us a little more about what you need.';
-  else if (words.length > MESSAGE_MAX)
-    errors.message = `Please keep it under ${MESSAGE_MAX} characters.`;
+  else if (words.length > messageMax)
+    errors.message = `Please keep it under ${messageMax} characters.`;
   return errors;
 }
 
+const aboutLine = (code: string) => `About request ${code}.\n\n`;
+
 /** A second message about one request says which, so the person need not copy the number. */
 export const withRequestNumber = (question: TeamQuestion, code: string | undefined): TeamQuestion =>
-  code
-    ? { ...question, message: `About request ${code}.\n\n${question.message.trim()}` }
-    : question;
+  code ? { ...question, message: `${aboutLine(code)}${question.message.trim()}` } : question;
+
+/** What is left for the person's own words once that line is added. */
+export const messageMaxAbout = (code: string | undefined): number =>
+  MESSAGE_MAX - (code ? aboutLine(code).length : 0);
 
 export function ticketRequest(
   { name, email, phone, message }: TeamQuestion,

@@ -37,7 +37,9 @@ export function SupportMessages() {
   const bottomInset = useBottomInset();
   const tabSpace = useTabBarSpace();
   // From Account it is in that tab's stack, under the bar; from a form or a sheet it is a page of its own.
-  const isInTab = useSegments().some((segment) => segment === '(account)');
+  // Kept from the first draw: the segments are the page on top's, not this one's.
+  const segments = useSegments();
+  const [isInTab] = useState(() => segments.some((segment) => segment === '(account)'));
   const { isScrolled, scrolling } = useScrolled();
   const tickets = useMyTickets();
   // At most 50 (the server's cap), so no paging and no virtual list.

@@ -36,7 +36,13 @@ export function CountTiles({ tiles, tone = 'properties', highlight, size = 'stan
         ];
         const words = (
           <>
-            <Text style={[isLarge ? textStyles.title : textStyles.titleSmall, { color: c.ink }]}>{value}</Text>
+            <Text
+              style={[isLarge ? textStyles.title : textStyles.titleSmall, { color: c.ink }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {value}
+            </Text>
             <Text style={[textStyles.note, { color: c.ink }]}>{label}</Text>
           </>
         );

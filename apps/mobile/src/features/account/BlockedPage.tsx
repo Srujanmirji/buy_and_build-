@@ -156,6 +156,7 @@ const styles = StyleSheet.create({
   // Side by side, and one under the other when large text leaves no room.
   columns: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   list: {
+    maxWidth: '100%',
     flexGrow: 1,
     padding: 16,
     gap: 10,

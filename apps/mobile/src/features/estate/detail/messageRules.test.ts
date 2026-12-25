@@ -29,4 +29,7 @@ test('the words name whoever posted it, and say what is shared', () => {
   // The home's name is mid-sentence here, but PG stays a PG.
   assert.match(messageWords('owner', 'Room in 3 BHK flat, Keshwapur').sentWords, /about the room in 3 BHK flat, Keshwapur\.$/);
   assert.match(messageWords('owner', 'PG for women, Keshwapur').sentWords, /about the PG for women, Keshwapur\.$/);
+  for (const kind of ['Industrial', 'Hospitality', 'Other residential', 'Other commercial']) {
+    assert.match(messageWords('owner', `${kind}, Unkal`).sentWords, /about the property, Unkal\.$/, kind);
+  }
 });

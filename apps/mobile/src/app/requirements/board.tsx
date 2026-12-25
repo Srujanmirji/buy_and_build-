@@ -20,6 +20,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 
@@ -44,6 +45,7 @@ export default function Board() {
   // Held here, not in a card: a refetch can put another buyer in the card's place mid-message.
   const [answering, setAnswering] = useState<BuyerRequirementForSeller | null>(null);
   const board = useBoard(user?.id ?? null, filters);
+  useAnnounce(notice);
 
   if (board.error instanceof ApiError && boardFailure(board.error).kind === 'ineligible') return <LockedBoard />;
 
@@ -88,7 +90,11 @@ export default function Board() {
         <TextLink label="Buyers who answered you" variant="strong" onPress={() => router.push('/requirements/answers')} />
       </ScreenHeader>
       {notice ? (
-        <Text style={[textStyles.body, styles.edges, styles.notice, { color: c.danger }]} accessibilityRole="alert">
+        <Text
+          style={[textStyles.body, styles.edges, styles.notice, { color: c.danger }]}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
           {notice}
         </Text>
       ) : null}

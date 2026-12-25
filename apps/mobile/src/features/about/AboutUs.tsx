@@ -265,6 +265,7 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   pillar: {
+    maxWidth: '100%',
     flexGrow: 1,
     overflow: 'hidden',
     borderRadius: radius.card,

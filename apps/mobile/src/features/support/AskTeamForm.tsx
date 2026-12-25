@@ -28,6 +28,8 @@ interface AskTeamFormProps {
   header: { tone: SectionTone; title: string; subtitle: string; art?: ReactNode };
   sendLabel: string;
   initial: TeamQuestion;
+  /** Less than the server's limit when the page adds a line of its own. */
+  messageMax?: number;
   isSending: boolean;
   /** The server's own words when it refused, or that it could not be reached. */
   failure: string;
@@ -39,6 +41,7 @@ export function AskTeamForm({
   header,
   sendLabel,
   initial,
+  messageMax = MESSAGE_MAX,
   isSending,
   failure,
   onSend,
@@ -64,7 +67,7 @@ export function AskTeamForm({
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
   const send = () => {
-    const found = questionErrors(question);
+    const found = questionErrors(question, messageMax);
     setErrors(found);
     if (Object.keys(found).length === 0) onSend(question);
   };
@@ -102,7 +105,7 @@ export function AskTeamForm({
               error={errors.message}
               multiline
               multilineHeight={110}
-              maxLength={MESSAGE_MAX}
+              maxLength={messageMax}
             />
           </OverlapCard>
           <Field

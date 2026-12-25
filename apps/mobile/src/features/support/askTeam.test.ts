@@ -6,6 +6,7 @@ import {
   questionErrors,
   sentWords,
   ticketRequest,
+  messageMaxAbout,
   withRequestNumber,
   type TeamQuestion,
 } from './askTeam.ts';
@@ -56,6 +57,15 @@ test('a follow-up carries the request number it is about', () => {
     'About request BNB-HELP-2026-100001.\n\nI would like a quote.',
   );
   assert.equal(withRequestNumber(filled, undefined), filled);
+});
+
+test('the longest message the form takes still fits the server with that line added', () => {
+  const max = messageMaxAbout('BNB-HELP-2026-100001');
+  const longest = { ...filled, message: 'a'.repeat(max) };
+  assert.equal(questionErrors(longest, max).message, undefined);
+  assert.equal(withRequestNumber(longest, 'BNB-HELP-2026-100001').message.length, MESSAGE_MAX);
+  assert.ok(questionErrors({ ...filled, message: 'a'.repeat(max + 1) }, max).message);
+  assert.equal(messageMaxAbout(undefined), MESSAGE_MAX);
 });
 
 test('when it was sent, on the phone’s own clock', () => {

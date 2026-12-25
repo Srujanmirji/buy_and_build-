@@ -12,7 +12,7 @@ import { pageEdge } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { AskTeamForm } from './AskTeamForm';
-import { ticketRequest, withRequestNumber, type TeamQuestion } from './askTeam';
+import { messageMaxAbout, ticketRequest, withRequestNumber, type TeamQuestion } from './askTeam';
 import { openSupportTicket } from './support.client';
 
 /**
@@ -69,6 +69,7 @@ export function NewMessage() {
         phone: '',
         message: '',
       }}
+      messageMax={messageMaxAbout(about)}
       isSending={send.isPending}
       failure={send.error?.message ?? ''}
       onSend={(question) => send.mutate(question)}

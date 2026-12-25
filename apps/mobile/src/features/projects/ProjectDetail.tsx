@@ -34,7 +34,7 @@ const HERO_RATIO = 420 / 412;
 export function ProjectDetail({ project }: { project: PublicProject }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const { isScrolled, scrolling } = useScrolled();
   const contact = useContact('project', project.projectCode);
   const enquiry = useProjectEnquiry(project.projectCode);
@@ -142,7 +142,8 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
           <View style={fontScale > stackFromScale ? null : styles.button}>
             <Button
               label={isRevealed ? 'Show number' : 'Reveal number'}
-              icon={isRevealed ? 'phone' : 'lock'}
+              // Narrower than this the words need the icon's room; the line under the buttons says it is locked.
+              icon={width / fontScale < 385 ? undefined : isRevealed ? 'phone' : 'lock'}
               isLoading={contact.state.kind === 'loading'}
               onPress={contact.open}
             />
@@ -190,6 +191,7 @@ const styles = StyleSheet.create({
   report: { marginTop: 24, flexDirection: 'row', justifyContent: 'center' },
   buttons: { flexDirection: 'row', gap: 12 },
   stacked: { gap: 8 },
-  button: { flex: 1 },
+  // From its own words, so the longer one gets the wider half.
+  button: { flexGrow: 1, flexShrink: 1 },
   locked: { marginTop: 8, textAlign: 'center' },
 });

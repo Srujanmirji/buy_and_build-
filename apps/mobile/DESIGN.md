@@ -252,7 +252,8 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
   not. They are routes in the root stack, over the tabs, so Back returns to the
   tab they were opened from. A link opened cold has Properties underneath. From
   one of these, reach a tab with `router.dismissTo`: `push` and `navigate` would
-  put a second set of tabs on top.
+  put a second set of tabs on top. Between tabs of one section it is `navigate`, and
+  from Properties to another section `push`. `tabMethod` decides.
 - Lists, Discover, notifications and the seller's own lists stay in their tab. The
   bell stays in your section (`/inbox` from Materials and Services).
 - Full-screen modals (sign in, the post forms) cover the bar and have Close top
@@ -323,6 +324,7 @@ One design, both phones. These are the differences.
 | ⋯ menu | SwiftUI menu | Sheet listing every action |
 | Alerts and pickers | System, light | System, light |
 | Map | Apple map, light | None until there is a Google Maps key; "Open in Maps" stays |
+| Take a photo | Yes | Android 10 and later; below that the sheet offers only the phone's photos. The camera is declared optional |
 | Pinch to zoom a photo | Yes | No: a tap switches between filling and fitting |
 | Pull to refresh | System | System, coloured by `refreshColors` |
 | Store named | "App Store", never "Google Play" | "Google Play" |
@@ -391,6 +393,11 @@ Decided while building the added screens (2026-12-25), for the owner to confirm:
     to": the first cannot be shown to be true, and the application is on the website.
 33. An answer to a buyer says "This answer goes to nobody else". The drawn "Nobody else
     who answered gets your number" is false when the post shared it.
+34. A new message to our team is a form in the app, not the website's, and has no
+    subject to choose.
+35. The location step of an edit says that changing the place removes the Verified badge.
+36. A blocked account keeps every button. Any that would send or change something opens
+    the notice that says why it cannot (`BlockedNotice`), in the same sheet.
 
 ## Content rules
 
