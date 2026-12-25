@@ -22,13 +22,15 @@ import { buildingStages, landAndUnits, unitRows, type Stage } from './projectPag
 
 /** The three rising blocks' heights, as drawn. */
 const BLOCKS = [84, 116, 148];
+/** Below this width the three blocks stack. */
+const NARROW = 360;
 const PLAN = { width: 240 * scale, height: 196 * scale };
 
 export function BuildingStage({ project }: { project: PublicProject }) {
   const c = useColors();
-  const { fontScale } = useWindowDimensions();
-  // Three blocks side by side cannot hold "Under construction" in large text.
-  const isStacked = fontScale > stackFromScale;
+  const { width, fontScale } = useWindowDimensions();
+  // Three blocks side by side cannot hold "Under construction" in large text or on a narrow phone.
+  const isStacked = fontScale > stackFromScale || width < NARROW;
   const looks: Record<Stage['state'], { fill: ViewStyle; ink: ColorValue }> = {
     past: { fill: { backgroundColor: c.properties }, ink: c.ink },
     current: { fill: { backgroundColor: c.ink }, ink: c.onInk },
@@ -62,7 +64,8 @@ export function BuildingStage({ project }: { project: PublicProject }) {
                 styles.stage,
                 fill,
                 !isStacked && [styles.rising, { minHeight: BLOCKS[index] }],
-                stage.state === 'current' && !isStacked && styles.wide,
+                // The middle block holds the longest word, whatever the stage.
+                index === 1 && !isStacked && styles.wide,
               ]}
             >
               <Text style={[textStyles.labelSmall, { color: ink }]}>{stage.title}</Text>
@@ -214,7 +217,8 @@ const styles = StyleSheet.create({
   },
   stackedStages: { gap: 6, paddingBottom: 6, borderBottomWidth: 3, paddingTop: 6 },
   stage: {
-    padding: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
     gap: 8,
     justifyContent: 'space-between',
     borderTopLeftRadius: radius.tile,

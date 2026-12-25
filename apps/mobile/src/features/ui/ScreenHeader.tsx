@@ -28,6 +28,8 @@ export interface ScreenHeaderProps {
   tone?: SectionTone;
   /** A picture at the right of the title, standing behind the words and cut off by the tint's foot. */
   art?: ReactNode;
+  /** The words' part of the row beside `art`, when the title needs more than 54%. */
+  artWords?: `${number}%`;
   /** More tint under the words, for an `OverlapCard` with the same `lift` to sit on. */
   overlap?: number;
   /** Space above a title with no button row over it. A tab's tinted first screen is drawn with 12. */
@@ -115,6 +117,7 @@ function TitleBlock({
   subtitle,
   titleSize = 'title',
   art,
+  artWords,
   right,
   below,
   isTinted,
@@ -129,7 +132,7 @@ function TitleBlock({
     <View style={[styles.heading, isStacked && styles.stacked, below ? styles.afterBelow : hasRow && styles.afterRow]}>
       {/* First, so the words are drawn over it. */}
       {art ? <View style={styles.art}>{art}</View> : null}
-      <View style={[!isStacked && styles.words, art ? styles.besideArt : null]}>
+      <View style={[!isStacked && styles.words, art ? [styles.besideArt, artWords !== undefined && { width: artWords }] : null]}>
         {title ? (
           <Text
             style={[

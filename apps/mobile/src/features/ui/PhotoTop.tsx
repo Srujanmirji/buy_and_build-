@@ -22,6 +22,8 @@ export interface PhotoTopProps {
   onPressPhoto?: () => void;
   /** At the photo's lower right: "All photos". */
   corner?: ReactNode;
+  /** Puts `corner` at the lower left instead: the builder's page. */
+  isCornerLeft?: boolean;
   /** Said in place of a missing photo, or one that will not load. */
   noPhotoLabel?: string;
 }
@@ -46,6 +48,7 @@ export function PhotoTop({
   photoLabel,
   onPressPhoto,
   corner,
+  isCornerLeft,
   noPhotoLabel = 'No photos added yet',
 }: PhotoTopProps) {
   const c = useColors();
@@ -80,7 +83,11 @@ export function PhotoTop({
           </Svg>
         </View>
         {top ? <View style={[styles.top, sides, { top: insets.top + 8 }]}>{top}</View> : null}
-        {corner ? <View style={[styles.corner, { right: sides.right }]}>{corner}</View> : null}
+        {corner ? (
+          <View style={[styles.corner, isCornerLeft ? { left: 20 + insets.left } : { right: sides.right }]}>
+            {corner}
+          </View>
+        ) : null}
         <View style={[styles.lip, { backgroundColor: c.page }]} />
         {status ? (
           <View style={[styles.status, { left: insets.left }]}>

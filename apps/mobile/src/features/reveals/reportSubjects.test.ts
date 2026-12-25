@@ -83,7 +83,7 @@ test('a project is reported to its own page and blocks its builder', () => {
   assert.equal(reportPath({ kind: 'project', code: 'PRJ-1' }), '/v1/projects/public/PRJ-1/reports');
   assert.deepEqual(REPORT_COPY.project.reasons, REPORT_COPY.provider.reasons);
   assert.equal(REPORT_COPY.project.whom, 'this builder');
-  assert.equal(REPORT_COPY.project.confirmText, CONTACT_CONFIRM);
+  assert.notEqual(REPORT_COPY.project.confirmText, CONTACT_CONFIRM);
 });
 
 test('a builder is reported to its own page and blocked by its slug', () => {

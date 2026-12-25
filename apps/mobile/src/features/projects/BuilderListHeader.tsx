@@ -11,9 +11,12 @@ import { ToggleRow } from '@/features/ui/ToggleRow';
 import { pageEdge, radius, scale, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { MAX_BUILDER_SEARCH, type BuilderFilters } from './builderSearch';
+import { withWords } from './projectSearch';
 
 /** The filter card sits this far up into the tint. */
 const LIFT = 40;
+/** Below this width the name and the city get a row each. */
+const NARROW = 360;
 
 interface BuilderListHeaderProps {
   filters: BuilderFilters;
@@ -25,7 +28,7 @@ interface BuilderListHeaderProps {
 export function BuilderListHeader({ filters, onChange, onPickCity }: BuilderListHeaderProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [words, setWords] = useState(filters.q);
   const [shownWords, setShownWords] = useState(filters.q);
   // Back or a new link changes the search under the field: show its words.
@@ -37,7 +40,9 @@ export function BuilderListHeader({ filters, onChange, onPickCity }: BuilderList
     const q = words.trim();
     if (q !== filters.q) onChange({ q: q || undefined });
   };
-  const isStacked = fontScale > stackFromScale;
+  const change = (next: { city?: string; verified?: string }) => onChange(withWords(words, next));
+  // Half the card cannot hold a long city name on the narrowest phones.
+  const isStacked = fontScale > stackFromScale || width < NARROW;
   const city = filters.city || 'Any city';
 
   return (
@@ -77,7 +82,10 @@ export function BuilderListHeader({ filters, onChange, onPickCity }: BuilderList
             <View style={[styles.cityField, !isStacked && styles.field]}>
               <Text style={[textStyles.labelSmall, { color: c.ink }]}>City</Text>
               <Pressable
-                onPress={onPickCity}
+                onPress={() => {
+                  search();
+                  onPickCity();
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`City, ${city}`}
                 accessibilityHint="Choose a city"
@@ -87,18 +95,26 @@ export function BuilderListHeader({ filters, onChange, onPickCity }: BuilderList
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={[textStyles.label, styles.cityName, { color: c.ink }]}>{city}</Text>
+                {/* A long name is set smaller rather than broken in the middle. */}
+                <Text
+                  style={[textStyles.label, styles.cityName, { color: c.ink }]}
+                  numberOfLines={isStacked ? undefined : 1}
+                  adjustsFontSizeToFit={!isStacked}
+                  minimumFontScale={0.7}
+                >
+                  {city}
+                </Text>
                 <Icon name="chevronDown" size={18} color={c.ink} />
               </Pressable>
             </View>
           </View>
           {filters.city ? (
-            <TextLink label="Show any city" onPress={() => onChange({ city: undefined })} />
+            <TextLink label="Show any city" onPress={() => change({ city: undefined })} />
           ) : null}
           <ToggleRow
             label="Verified builders only"
             isOn={filters.isVerifiedOnly}
-            onChange={(isOn) => onChange({ verified: isOn ? 'true' : undefined })}
+            onChange={(isOn) => change({ verified: isOn ? 'true' : undefined })}
           />
         </OverlapCard>
       </View>

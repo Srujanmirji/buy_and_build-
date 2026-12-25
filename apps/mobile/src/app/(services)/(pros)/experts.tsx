@@ -18,6 +18,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
+import { useReduceMotion } from '@/lib/motion';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -33,6 +34,7 @@ export default function Experts() {
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const params = useLocalSearchParams();
+  const reduceMotion = useReduceMotion();
   const area = useDirectoryArea();
   const filters = expertFilters(params, area.city);
   const experts = useExpertPages(filters, params.city !== undefined || area.isReady);
@@ -55,7 +57,13 @@ export default function Experts() {
   const resultsAt = useRef(0);
   const show = (change: { q?: string; type?: string; city?: string }) => {
     router.setParams(change);
-    if (change.type) list.current?.scrollToOffset({ offset: resultsAt.current, animated: true });
+    // Short of the status bar's cover, so the heading is not under it.
+    if (change.type) {
+      list.current?.scrollToOffset({
+        offset: Math.max(0, resultsAt.current - insets.top),
+        animated: !reduceMotion,
+      });
+    }
   };
 
   return (

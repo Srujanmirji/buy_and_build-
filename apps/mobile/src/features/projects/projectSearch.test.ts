@@ -4,6 +4,7 @@ import type { ProjectCard } from '@buybuild/contracts/types';
 import {
   countTitle,
   mergeProjectPages,
+  withWords,
   projectFilters,
   projectListParams,
   projectQuery,
@@ -80,4 +81,9 @@ test('the count says where, or whose', () => {
     countTitle(2, { ...base, builder: 'sd' }, 'Sample Developers'),
     '2 projects by Sample Developers',
   );
+});
+
+test('words typed but not yet searched go along with a filter', () => {
+  assert.deepEqual(withWords(' Prestige ', { stage: 'ready' }), { q: 'Prestige', stage: 'ready' });
+  assert.deepEqual(withWords('  ', { city: undefined }), { q: undefined, city: undefined });
 });

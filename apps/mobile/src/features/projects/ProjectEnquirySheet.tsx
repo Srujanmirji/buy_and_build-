@@ -79,6 +79,8 @@ export function useProjectEnquiry(projectCode: string) {
       setOpen(true);
     },
     close: () => {
+      // A failure has nowhere else to be seen, so the sheet stays until the send ends.
+      if (send.isPending) return;
       setOpen(false);
       setProblem(null);
       // Not reset here: the sheet would turn back into the form as it slides away.

@@ -243,7 +243,7 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
           </View>
         </View>
         <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
-          They see that someone is interested, never who
+          “I’m interested” tells them someone is interested, never who
         </Text>
         {error ? (
           <Text

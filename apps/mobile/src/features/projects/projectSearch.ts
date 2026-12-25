@@ -1,4 +1,5 @@
 import type { ProjectCard } from '@buybuild/contracts/types';
+import { mergePages } from '../../lib/pages.ts';
 
 /**
  * The all-projects list: its filters as route parameters (project rule: a
@@ -76,26 +77,24 @@ export function projectQuery(filters: ProjectFilters, offset: number): string {
   ].join('&');
 }
 
-/** As `mergePages` in lib/pages.ts, for projects, which have their own code. */
+/** `mergePages` for projects, which have their own code. */
 export function mergeProjectPages(
   pages: readonly { items: readonly ProjectCard[]; total: number; received?: number }[],
-): {
-  items: ProjectCard[];
-  total: number;
-  nextOffset: number | null;
-} {
-  const seen = new Set<string>();
-  const fresh = pages.map((page) =>
-    page.items.filter((item) => !seen.has(item.projectCode) && seen.add(item.projectCode)),
+) {
+  const merged = mergePages(
+    pages.map((page) => ({
+      ...page,
+      items: page.items.map((project) => ({ listingCode: project.projectCode, project })),
+    })),
   );
-  const fetched = pages.reduce((sum, page) => sum + (page.received ?? page.items.length), 0);
-  const total = pages.at(-1)?.total ?? 0;
-  return {
-    items: fresh.flat(),
-    total,
-    nextOffset: (fresh.at(-1)?.length ?? 0) > 0 && fetched < total ? fetched : null,
-  };
+  return { ...merged, items: merged.items.map((item) => item.project) };
 }
+
+/** A tapped filter takes the words in the search field with it, searched or not. */
+export const withWords = <Change>(words: string, change: Change) => ({
+  q: words.trim() || undefined,
+  ...change,
+});
 
 export function countTitle(total: number, filters: ProjectFilters, builderName?: string): string {
   const count = `${total} ${total === 1 ? 'project' : 'projects'}`;

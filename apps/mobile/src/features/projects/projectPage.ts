@@ -69,7 +69,7 @@ function unitTitle({ bedrooms, propertyType }: ProjectConfiguration): string {
 }
 
 function unitPrice({ pricePaiseFrom: from, pricePaiseTo: to }: ProjectConfiguration): string {
-  if (from == null) return 'Price on request';
+  if (from == null) return to == null ? 'Price on request' : `Up to ${formatPropertyPrice(to)}`;
   if (to == null) return `From ${formatPropertyPrice(from)}`;
   return to === from
     ? formatPropertyPrice(from)

@@ -6,6 +6,7 @@ import {
   expertPath,
   expertPlace,
   expertQuery,
+  expertSearchChange,
   expertsTitle,
   otherSpecializations,
   roleNames,
@@ -64,4 +65,12 @@ test('languages read as a sentence, and a place leaves out what is blank', () =>
   assert.equal(spoken(['Kannada']), 'Kannada');
   assert.equal(expertPlace({ locality: ' ', city: 'Hubballi' }), 'Hubballi');
   assert.equal(expertPath('SRV-1'), '/services/experts/SRV-1');
+});
+
+test('a kind typed by the name the app shows searches that kind, not the words', () => {
+  assert.deepEqual(expertSearchChange(' vastu consultant '), { type: 'vastu', q: undefined });
+  assert.deepEqual(expertSearchChange('Civil engineers'), { type: 'civil', q: undefined });
+  assert.deepEqual(expertSearchChange('Valuation Engineer'), { type: 'valuers', q: undefined });
+  assert.deepEqual(expertSearchChange(' Ravi '), { q: 'Ravi' });
+  assert.deepEqual(expertSearchChange('  '), { q: undefined });
 });

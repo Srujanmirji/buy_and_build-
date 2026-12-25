@@ -2,6 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ProjectDetail } from '@/features/projects/ProjectDetail';
 import { useProject } from '@/features/projects/useProjects';
+import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
@@ -48,14 +49,13 @@ export default function ProjectPage() {
                 onPress: () => router.dismissTo('/projects', { withAnchor: true }),
               }}
             />
-          ) : (
-            <ScreenState
-              kind="error"
+          ) : project.error ? (
+            <LoadFailed
+              error={project.error}
               title="Couldn’t load this project"
-              message={project.error?.message ?? 'Check your connection, then try again.'}
-              action={{ label: 'Try again', onPress: () => void project.refetch() }}
+              onRetry={() => void project.refetch()}
             />
-          )}
+          ) : null}
         </ScrollView>
       )}
     </View>

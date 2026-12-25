@@ -167,3 +167,7 @@ test('the builder panel says what a reveal shares and costs before the tap', () 
     'You have this number. Asking a question is free.',
   );
 });
+
+test('a unit type with only a top price says it, as the top of the page does', () => {
+  assert.equal(unitRows([unit({ pricePaiseTo: 50_00_000_00 })])[0]?.price, 'Up to ₹50 L');
+});

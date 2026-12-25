@@ -22,3 +22,17 @@ test('a block from the board or a response says exactly what the old confirmatio
     assert.doesNotMatch(words(kind).join(' '), /leads leave|leave your app/);
   }
 });
+
+test('a block from a project or a builder never says their projects leave', () => {
+  for (const kind of ['project', 'builder'] as const) {
+    assert.deepEqual(words(kind), [
+      'They won’t be able to reveal your number or send you enquiries.',
+      'Their leads leave your Leads.',
+      'Homes and businesses they list leave your app. Their projects and builder page still show.',
+      'They are not told, and nothing is deleted. You can unblock them in Account.',
+    ]);
+    assert.equal(words(kind).join(' '), REPORT_COPY[kind].confirmText);
+    assert.match(REPORT_COPY[kind].blockText, /Their projects and builder page still show\./);
+    assert.doesNotMatch(REPORT_COPY[kind].blockText, /their properties/i);
+  }
+});

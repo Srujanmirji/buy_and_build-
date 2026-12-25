@@ -14,6 +14,7 @@ import { RefreshError } from '@/features/estate/RefreshError';
 import { CityPicker } from '@/features/home/CityPicker';
 import { useCity } from '@/features/home/useCity';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { BrowseBuilders } from '@/features/projects/BrowseBuilders';
 import { ProjectCardView } from '@/features/projects/ProjectCardView';
 import { ProjectHalfCard } from '@/features/projects/ProjectHalfCard';
 import { ProjectListHeader } from '@/features/projects/ProjectListHeader';
@@ -25,7 +26,7 @@ import {
 } from '@/features/projects/projectSearch';
 import { useProjectPages } from '@/features/projects/useProjects';
 import { Button } from '@/features/ui/Button';
-import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
@@ -134,9 +135,7 @@ export default function Projects() {
               ) : null}
               {filters.builder ? (
                 <TextLink label="Show all builders" onPress={() => show({ builder: undefined })} />
-              ) : (
-                <DisclosureRow title="Browse builders" onPress={() => router.push('/builders')} />
-              )}
+              ) : null}
               {projects.isRefetchError && total > 0 ? (
                 <RefreshError
                   message={projects.error.message}
@@ -152,11 +151,10 @@ export default function Projects() {
               <LoadingSkeleton label="Loading projects" variant="full" count={2} />
             </View>
           ) : projects.data === undefined ? (
-            <ScreenState
-              kind="error"
+            <LoadFailed
+              error={projects.error}
               title="Couldn’t load projects"
-              message={projects.error?.message ?? 'Check your connection, then try again.'}
-              action={{ label: 'Try again', onPress: () => void projects.refetch() }}
+              onRetry={() => void projects.refetch()}
             />
           ) : (
             <NoProjects
@@ -169,21 +167,26 @@ export default function Projects() {
           )
         }
         ListFooterComponent={
-          projects.hasNextPage ? (
+          projects.data === undefined ? null : (
             <View style={[styles.footer, sides]}>
-              {isFetchNextPageError ? (
-                <Text style={[textStyles.caption, styles.footerError, { color: c.danger }]}>
-                  {LOAD_MORE_ERROR}
-                </Text>
+              {projects.hasNextPage ? (
+                <>
+                  {isFetchNextPageError ? (
+                    <Text style={[textStyles.caption, styles.footerError, { color: c.danger }]}>
+                      {LOAD_MORE_ERROR}
+                    </Text>
+                  ) : null}
+                  <Button
+                    label="Load more"
+                    variant="secondary"
+                    isLoading={projects.isFetchingNextPage}
+                    onPress={() => void projects.fetchNextPage()}
+                  />
+                </>
               ) : null}
-              <Button
-                label="Load more"
-                variant="secondary"
-                isLoading={projects.isFetchingNextPage}
-                onPress={() => void projects.fetchNextPage()}
-              />
+              <BrowseBuilders />
             </View>
-          ) : null
+          )
         }
       />
       <StatusBarCover isShown={isScrolled} tone="properties" />

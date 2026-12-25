@@ -1,17 +1,27 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
+import { minTouch, pageEdge, radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { BEDROOMS, MAX_PROJECT_SEARCH, STAGES, type ProjectFilters } from './projectSearch';
+import {
+  BEDROOMS,
+  MAX_PROJECT_SEARCH,
+  STAGES,
+  withWords,
+  type ProjectFilters,
+} from './projectSearch';
 
 /** The filter card sits this far up into the tint. */
 const LIFT = 28;
+/** `OverlapCard`'s own padding. */
+const CARD_INSIDE = 16;
+/** Between the bedroom chips when they share one row. */
+const ROW_GAP = 6;
 
 interface ProjectListHeaderProps {
   filters: ProjectFilters;
@@ -34,6 +44,11 @@ export function ProjectListHeader({ filters, onChange, onPickCity }: ProjectList
     // Emptied, the field must not leave the list narrowed by words nobody can see.
     if (next === '' && filters.q !== '') onChange({ q: undefined });
   };
+  const change = (next: { stage?: string; bhk?: string }) => onChange(withWords(words, next));
+  const pickCity = () => {
+    change({});
+    onPickCity();
+  };
 
   return (
     <View>
@@ -43,7 +58,7 @@ export function ProjectListHeader({ filters, onChange, onPickCity }: ProjectList
         title="New projects"
         subtitle="Unit types, prices and RERA details."
         overlap={LIFT}
-        right={<CityButton name={filters.city || 'All cities'} onPress={onPickCity} />}
+        right={<CityButton name={filters.city || 'All cities'} onPress={pickCity} />}
       >
         <SearchPill
           value={words}
@@ -59,7 +74,7 @@ export function ProjectListHeader({ filters, onChange, onPickCity }: ProjectList
             label="Stage"
             choices={STAGES}
             selected={filters.stage}
-            onChoose={(stage) => onChange({ stage: stage || undefined })}
+            onChoose={(stage) => change({ stage: stage || undefined })}
             isScrolling
           />
           <View style={styles.next}>
@@ -67,7 +82,7 @@ export function ProjectListHeader({ filters, onChange, onPickCity }: ProjectList
               label="Bedrooms"
               choices={BEDROOMS}
               selected={filters.bedrooms}
-              onChoose={(bhk) => onChange({ bhk: bhk || undefined })}
+              onChoose={(bhk) => change({ bhk: bhk || undefined })}
             />
           </View>
         </OverlapCard>
@@ -91,9 +106,14 @@ function Choices({
   isScrolling?: boolean;
 }) {
   const c = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  const oneRow = choices.length * minTouch + (choices.length - 1) * ROW_GAP;
+  const isEqual =
+    !isScrolling && fontScale <= stackFromScale && width - 2 * (pageEdge + CARD_INSIDE) >= oneRow;
   const chips = choices.map((choice) => (
     <Chip
       key={choice.value}
+      isEqual={isEqual}
       role="radio"
       label={choice.label}
       accessibilityLabel={`${label}: ${choice.label}`}
@@ -114,7 +134,7 @@ function Choices({
           {chips}
         </ScrollView>
       ) : (
-        <View style={styles.wrapped}>{chips}</View>
+        <View style={[styles.wrapped, isEqual && styles.oneRow]}>{chips}</View>
       )}
     </View>
   );
@@ -148,6 +168,7 @@ const styles = StyleSheet.create({
   scroll: { marginHorizontal: -16 },
   scrolled: { gap: 10, paddingHorizontal: 16 },
   wrapped: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  oneRow: { flexWrap: 'nowrap', gap: ROW_GAP },
   place: {
     flexShrink: 1,
     minHeight: minTouch,

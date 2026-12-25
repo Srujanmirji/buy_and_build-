@@ -35,6 +35,13 @@ export const CONTACT_CONFIRM =
 const CONTACT_BLOCK =
   'They can’t reveal your number or send you enquiries, and their properties and businesses leave your app. They are not told.';
 
+// A block from a project or a builder: the server hides their listings and
+// businesses only, so never say their projects or builder page leave.
+const BUILDER_STAYS = 'homes and businesses they list leave your app. Their projects and builder page still show.';
+const BUILDER_BLOCK = `They can’t reveal your number or send you enquiries, and ${BUILDER_STAYS} They are not told.`;
+const BUILDER_CONFIRM =
+  'They won’t be able to reveal your number or send you enquiries. Their leads leave your Leads. Homes and businesses they list leave your app. Their projects and builder page still show. They are not told, and nothing is deleted. You can unblock them in Account.';
+
 // A block from the board or from a response hides things only there: never say their leads or what they list leave.
 const NO_CONTACT =
   'They can’t newly get your number, send you enquiries or see your requirements. They are not told, and your Leads don’t change.';
@@ -94,8 +101,8 @@ export const REPORT_COPY: {
     alreadyReported: 'You have already reported this project. Our team will check it.',
     hint: 'Only our team reads this. The builder never sees who reported it.',
     blockTitle: 'Block this builder',
-    blockText: CONTACT_BLOCK,
-    confirmText: CONTACT_CONFIRM,
+    blockText: BUILDER_BLOCK,
+    confirmText: BUILDER_CONFIRM,
     whom: 'this builder',
   },
   builder: {
@@ -105,8 +112,8 @@ export const REPORT_COPY: {
     alreadyReported: 'You have already reported this builder. Our team will check it.',
     hint: 'Only our team reads this. The builder never sees who reported it.',
     blockTitle: 'Block this builder',
-    blockText: CONTACT_BLOCK,
-    confirmText: CONTACT_CONFIRM,
+    blockText: BUILDER_BLOCK,
+    confirmText: BUILDER_CONFIRM,
     whom: 'this builder',
   },
   requirement: {

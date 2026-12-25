@@ -37,6 +37,18 @@ export function expertFilters(
 /** The address for a city. "Every city" has to be said, or the district fills in. */
 export const expertCityParam = (city: string) => city || EVERY_CITY;
 
+/**
+ * What searching for these words changes. The server matches the saved terms
+ * only, so a kind typed by any of its names becomes that kind.
+ */
+export function expertSearchChange(words: string): { q?: string; type?: string } {
+  const typed = words.trim().toLowerCase();
+  const kind = EXPERT_ROLES.find(({ label, one, term }) =>
+    [label, one, term].some((name) => name.toLowerCase() === typed),
+  );
+  return kind ? { type: kind.id, q: undefined } : { q: words.trim() || undefined };
+}
+
 /** The page size is the server's own, twelve. */
 export function expertQuery(filters: ExpertFilters, offset: number): string {
   // The server splits type and city at commas and refuses an empty part.

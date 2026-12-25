@@ -71,6 +71,7 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
           ratio={HERO_RATIO}
           noPhotoLabel="No photos yet"
           corner={lead ? <PhotoLabel label={lead.name} /> : null}
+          isCornerLeft
           top={
             <>
               <RoundIconButton icon="chevronLeft" label="Back" onPress={goBack} />
@@ -141,11 +142,19 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
                 onAsk={index === 0 ? enquiry.open : undefined}
               />
             ))}
-            {first ? null : (
+            {/* None to show, or as many as one answer holds: the list has the rest. */}
+            {first && projects.length < MOST_PROJECTS ? null : (
               <Button
                 label="See all projects"
                 variant="secondary"
-                onPress={() => router.dismissTo('/projects', { withAnchor: true })}
+                onPress={() =>
+                  router.dismissTo(
+                    first
+                      ? { pathname: '/projects', params: { builder: builder.slug } }
+                      : '/projects',
+                    { withAnchor: true },
+                  )
+                }
               />
             )}
           </View>

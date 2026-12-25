@@ -12,6 +12,10 @@ interface BuilderMarkProps {
   fill: ColorValue;
 }
 
+/** About a third of the tile, in the type scale: the drawn tiles are 84, 72 and 56. */
+const lettersFor = (size: number) =>
+  size >= 80 ? textStyles.title : size >= 64 ? textStyles.titleSmall : textStyles.heading;
+
 /** A builder's logo in a tile, or the first letters of their name. Decorative: the name stands beside it. */
 export function BuilderMark({ name, logoUrl, size, fill }: BuilderMarkProps) {
   const c = useColors();
@@ -31,7 +35,7 @@ export function BuilderMark({ name, logoUrl, size, fill }: BuilderMarkProps) {
         />
       ) : (
         // The tile does not grow, so neither do its letters.
-        <Text style={[textStyles.heading, { color: c.ink }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[lettersFor(size), { color: c.ink }]} maxFontSizeMultiplier={1.3}>
           {initials(name)}
         </Text>
       )}
