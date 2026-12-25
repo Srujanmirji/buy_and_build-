@@ -4,6 +4,7 @@ import { Button } from '@/features/ui/Button';
 import { PICTURES } from '@/features/ui/pictures';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { TextLink } from '@/features/ui/TextLink';
 import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
@@ -65,6 +66,10 @@ export function LockedBoard() {
             variant="secondary"
             onPress={() => router.push('/requirements/form')}
           />
+          {/* Answers already given stay open to someone the board has closed to. */}
+          <View style={styles.answers}>
+            <TextLink label="Buyers who answered you" variant="strong" onPress={() => router.push('/requirements/answers')} />
+          </View>
         </View>
       </ScrollView>
       <StatusBarCover tone="properties" />
@@ -137,4 +142,5 @@ const styles = StyleSheet.create({
   },
   actions: { paddingHorizontal: pageEdge, paddingTop: 24, gap: 10 },
   then: { textAlign: 'center', marginBottom: 10 },
+  answers: { alignItems: 'center' },
 });
