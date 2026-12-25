@@ -60,7 +60,10 @@ export function areaModel(listing: PublicListing, place: PlaceSummary) {
   const locality = place.locality ?? listing.localityPublic.trim();
   const word = isSale ? 'price' : 'rent';
   const own = ownPaise(listing);
-  const versus = versusMedian(own, middle)?.replace('the median', `the middle ${word} here`);
+  const versus = versusMedian(own, middle)
+    ?.replace('the median', `the middle ${word} here`)
+    // As a heading, "About the middle price" reads as a topic.
+    .replace(/^about /, 'close to ');
   return {
     locality,
     headline: versus ? versus.charAt(0).toUpperCase() + versus.slice(1) : `The middle ${word} here`,

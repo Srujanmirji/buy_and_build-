@@ -76,7 +76,7 @@ test('rent is compared by the month, but not for a room or a share', () => {
   assert.equal(areaModel({ ...rented, occupancy: 'flatmates' }, rentals)?.own, null);
   assert.equal(
     areaModel({ ...rented, monthlyRentPaise: 2_010_000 }, rentals)?.headline,
-    'About the middle rent here',
+    'Close to the middle rent here',
   );
 });
 

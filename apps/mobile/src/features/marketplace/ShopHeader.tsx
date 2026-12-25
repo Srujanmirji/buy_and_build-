@@ -122,8 +122,8 @@ const styles = StyleSheet.create({
   front: { alignItems: 'center', marginTop: 12 * scale },
   // 190 of the 372 between the margins, as drawn.
   column: { width: '51%' },
-  // 10 above the tint's foot and 22 in from the side.
-  bags: { position: 'absolute', right: 4 - pageEdge, bottom: 10 - TINT_UNDER_WORDS, pointerEvents: 'none' },
+  // 10 above the tint's foot, and clear of the longest line the name's column holds.
+  bags: { position: 'absolute', right: -pageEdge, bottom: 10 - TINT_UNDER_WORDS, pointerEvents: 'none' },
   subtitle: { marginTop: 6 },
   count: { textAlign: 'right', marginBottom: 12 },
   nothing: { marginTop: 36 },

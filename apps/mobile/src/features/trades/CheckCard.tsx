@@ -165,7 +165,10 @@ function CheckForm({
         label={text.reference}
         onFocus={onFocus}
         value={reference}
-        onChangeText={setReference}
+        onChangeText={(typed) => {
+          setReference(typed);
+          setError('');
+        }}
         maxLength={40}
         editable={!isSending}
         autoCapitalize="characters"

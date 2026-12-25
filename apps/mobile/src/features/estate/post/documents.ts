@@ -32,10 +32,13 @@ export function documentProblem(file: Pick<PickedDocument, 'mimeType' | 'size'>)
   return null;
 }
 
+/** What the camera calls its photos. */
+const RANDOM_NAME = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(\.\w+)?$/i;
+
 /** The name the poster sees it under: the picker's, or a plain one made from the kind. */
 export function documentName(file: Pick<PickedDocument, 'name' | 'mimeType'>, kindLabel: string): string {
   const name = file.name.trim();
-  if (name) return name.slice(0, MAX_DOCUMENT_NAME);
+  if (name && !RANDOM_NAME.test(name)) return name.slice(0, MAX_DOCUMENT_NAME);
   const extension = file.mimeType === 'application/pdf' ? 'pdf' : (file.mimeType.split('/')[1] ?? 'jpg');
   return `${kindLabel}.${extension}`.slice(0, MAX_DOCUMENT_NAME);
 }
