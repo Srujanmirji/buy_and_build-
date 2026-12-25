@@ -21,7 +21,7 @@ test('each refusal of a new number has its own words', () => {
   for (const word of words) assert.notEqual(word, 'Server words.');
   assert.match(words[0] ?? '', /already has an account/);
   assert.match(words[1] ?? '', /only be changed by our team/);
-  assert.match(words[2] ?? '', /3 times in 30 days/);
+  assert.match(words[2] ?? '', /too many times recently/);
   assert.match(words[3] ?? '', /already your number/);
 });
 
