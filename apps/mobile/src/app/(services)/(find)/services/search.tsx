@@ -11,13 +11,13 @@ import { ProviderFeature } from '@/features/trades/ProviderFeature';
 import { ProviderRow } from '@/features/trades/ProviderRow';
 import {
   directoryHeading,
+  noneListed,
   providerPlace,
   tradeAndPlace,
-  tradeNoun,
   tradePlural,
 } from '@/features/trades/providerDisplay';
 import { SEARCH_WORDS_MAX, areaNote } from '@/features/trades/providerSearch';
-import { SEARCH_CHIPS } from '@/features/trades/tradeLayout';
+import { searchChips } from '@/features/trades/tradeLayout';
 import { findTrade } from '@/features/trades/tradeList';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
@@ -95,7 +95,6 @@ export default function ServiceSearch() {
         </View>
       );
     }
-    const what = tradeNoun(trade, 0);
     return (
       <View style={styles.none}>
         <View style={sides}>
@@ -104,7 +103,7 @@ export default function ServiceSearch() {
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
           >
-            {`No ${what}${q === '' ? '' : ` for “${q}”`} listed${area.city === null ? '' : ` in ${area.city}`} yet`}
+            {noneListed({ trade, district: area.city === null ? '' : ` in ${area.city}`, q })}
           </Text>
         </View>
         <NoMatchBody
@@ -140,7 +139,7 @@ export default function ServiceSearch() {
           contentContainerStyle={[styles.chipRow, sides]}
           accessibilityLabel="Trade"
         >
-          {SEARCH_CHIPS.map((id) => (
+          {searchChips(chosen).map((id) => (
             <Chip
               key={id}
               label={tradePlural(id)}

@@ -7,7 +7,7 @@ import {
   type ProviderContact,
   type ProviderEntry,
 } from '../../shared/lib/provider-contact';
-import { expertFilters, providerFilters } from './directory-catalogue';
+import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalogue';
 
 /**
  * Example professionals for the services directory: stand-ins that let the

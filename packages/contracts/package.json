@@ -8,6 +8,8 @@
     "./types": "./generated/types.gen.ts",
     "./schemas": "./generated/zod.gen.ts",
     "./service-taxonomy": "./service-taxonomy.ts",
+    "./trade-catalogue": "./trade-catalogue.ts",
+    "./trade-labels": "./trade-labels.ts",
     "./contact-details": "./contact-details.ts",
     "./youtube": "./youtube.ts",
     "./expert-roles": "./expert-roles.ts",

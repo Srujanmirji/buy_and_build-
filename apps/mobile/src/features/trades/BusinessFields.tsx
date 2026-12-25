@@ -1,57 +1,53 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { TRADES, findTrade } from './tradeList';
+import type { Kind } from './catalogue';
+import { ChoiceGrid, ChoiceTile } from './ChoiceTile';
+import { tradeLabel } from './providerDisplay';
+import { TradePicker } from './TradePicker';
+import { TRADES } from './tradeList';
 
-/** The drawn four; "Show all trades" opens the rest. */
-const FIRST = 4;
+/** The drawn four; "Show all trades" opens every one. */
+const FIRST: readonly Kind[] = TRADES.slice(0, 4).map((trade) => ({ slug: trade.code, label: trade.one }));
 
 interface TradeChoiceProps {
   value: string;
-  onChange: (trade: (typeof TRADES)[number]['code']) => void;
+  onChange: (slug: string) => void;
   isDisabled: boolean;
 }
 
-/** The trade, two to a row. One of them: a radio group. */
+/** The trade, two to a row, with one picked from the full list beside the drawn four. A radio group. */
 export function TradeChoice({ value, onChange, isDisabled }: TradeChoiceProps) {
-  const c = useColors();
-  const [showsAll, setShowsAll] = useState(false);
+  const [isPicking, setPicking] = useState(false);
+  const isElsewhere = value !== '' && !FIRST.some((kind) => kind.slug === value);
+  const shown = isElsewhere ? [...FIRST, { slug: value, label: tradeLabel(value) }] : FIRST;
   return (
     <View>
-      <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="Trade">
-        {(showsAll ? TRADES : TRADES.slice(0, FIRST)).map((trade) => {
-          const isOn = trade.code === value;
-          return (
-            <Pressable
-              key={trade.code}
-              onPress={() => onChange(trade.code)}
-              disabled={isDisabled}
-              accessibilityRole="radio"
-              accessibilityLabel={trade.one}
-              accessibilityState={{ checked: isOn, disabled: isDisabled }}
-              style={({ pressed }) => [
-                styles.choice,
-                {
-                  backgroundColor: isOn ? c.ink : c.page,
-                  borderColor: isOn ? c.ink : c.controlLine,
-                },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text
-                style={[textStyles.labelSmall, styles.centre, { color: isOn ? c.onInk : c.ink }]}
-              >
-                {trade.one}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Trade">
+        <ChoiceGrid>
+          {shown.map((kind) => (
+            <ChoiceTile
+              key={kind.slug}
+              label={kind.label}
+              isOn={kind.slug === value}
+              onPress={() => onChange(kind.slug)}
+              isDisabled={isDisabled}
+            />
+          ))}
+        </ChoiceGrid>
       </View>
-      {showsAll ? null : (
-        <TextLink label="Show all trades" variant="low" onPress={() => setShowsAll(true)} />
-      )}
+      <TextLink label="Show all trades" variant="low" onPress={() => setPicking(true)} isDisabled={isDisabled} />
+      <TradePicker
+        isVisible={isPicking}
+        value={value}
+        onClose={() => setPicking(false)}
+        onUse={(slug) => {
+          onChange(slug);
+          setPicking(false);
+        }}
+      />
     </View>
   );
 }
@@ -61,7 +57,7 @@ export function FixedTrade({ trade }: { trade: string }) {
   const c = useColors();
   return (
     <Text style={[textStyles.body, { color: c.ink }]}>
-      {findTrade(trade)?.one ?? trade}. The trade cannot be changed.
+      {tradeLabel(trade)}. The trade cannot be changed.
     </Text>
   );
 }
@@ -110,20 +106,6 @@ export function CountField({ label, value, onChangeText, maxLength, isDisabled, 
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: {
-    flexGrow: 1,
-    flexBasis: '47%',
-    minHeight: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderWidth: 1.5,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
-  centre: { textAlign: 'center' },
   count: { gap: 8, justifyContent: 'flex-end' },
   box: {
     minHeight: 76,
@@ -135,5 +117,4 @@ const styles = StyleSheet.create({
   },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   input: { minHeight: 72, paddingVertical: 0, paddingHorizontal: 0 },
-  pressed: { transform: [{ scale: 0.97 }] },
 });

@@ -36,6 +36,11 @@ export const SEARCH_CHIPS: readonly string[] = [
   ...TRADES.map((trade) => trade.code).filter((code) => !SEARCH_FIRST.includes(code)),
 ];
 
+/** Search's chips with `chosen`: a trade outside the twelve gets its own, first, so it can be seen and cleared. */
+export function searchChips(chosen: string | null): readonly string[] {
+  return chosen === null || SEARCH_CHIPS.includes(chosen) ? SEARCH_CHIPS : [chosen, ...SEARCH_CHIPS];
+}
+
 const PAGE_CHIPS = ['all', 'architects', 'plumbers', 'electricians', 'contractors'];
 
 /** A trade page's chips; `current` is added when it is not one of the drawn ones. */

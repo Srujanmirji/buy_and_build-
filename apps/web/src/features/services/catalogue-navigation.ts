@@ -1,61 +1,14 @@
 import type { MarketplaceIconName } from '../../shared/components/MarketplaceIcon';
-import { expertFilters, providerFilters } from './directory-catalogue';
+import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalogue';
+import { displayLabel, urlSlug } from '@buybuild/contracts/trade-labels';
 
 /**
  * The Services home → group → results flow, built from the client's
- * catalogue (directory-catalogue.ts). Labels there are the client's own
+ * catalogue (@buybuild/contracts/trade-catalogue). Labels there are the client's own
  * wording in capitals; this file only changes how they read on screen.
  * The filter ids and terms behind them are untouched, so a tile and the
  * matching filter checkbox are always the same choice.
  */
-
-/** Spelling fixes for the client sheet. On-screen text only. */
-const FIXES: readonly [RegExp, string][] = [
-  [/ELECRTICIAN/g, 'ELECTRICIAN'],
-  [/DOMESTIIC/g, 'DOMESTIC'],
-  [/BEUTY/g, 'BEAUTY'],
-  [/TECHNITIAN/g, 'TECHNICIAN'],
-  [/\bOWEN\b/g, 'OVEN'],
-  [/CARPENTARY/g, 'CARPENTRY'],
-  [/PARTIONS/g, 'PARTITIONS'],
-  [/PAVOUR/g, 'PAVER'],
-  [/EQUIPMENTS/g, 'EQUIPMENT'],
-  [/\s+MULTI OPTIONAL$/, ''],
-  [/\s{2,}/g, ' '],
-];
-
-/** Words that stay in capitals when the rest is title-cased. */
-const ACRONYMS = new Set(['AC', 'TV', 'CCTV', 'POP', '2D', '3D', 'B2B', 'HVAC']);
-const SMALL_WORDS = new Set(['and', 'or', 'with', 'for', 'of', 'in', 'the', 'a']);
-
-/** "WIRING & ELECRTICIAN" → "Wiring & Electrician". "B2B" → "For offices and shops". */
-export function displayLabel(raw: string): string {
-  let text = raw.trim();
-  for (const [pattern, replacement] of FIXES) text = text.replace(pattern, replacement);
-  if (text === 'B2B') return 'For offices and shops';
-  if (text === 'CCTV B2B') return 'CCTV for offices and shops';
-  return text
-    .split(' ')
-    .map((word, index) => {
-      if (ACRONYMS.has(word)) return word;
-      const lower = word.toLowerCase();
-      if (index > 0 && SMALL_WORDS.has(lower)) return lower;
-      return lower.replace(
-        /(^|[-/(])([a-z])/g,
-        (_, before: string, letter: string) => before + letter.toUpperCase(),
-      );
-    })
-    .join(' ');
-}
-
-/** "Security, CCTV Sales and Services" → "security-cctv-sales-and-services". */
-export function urlSlug(label: string): string {
-  return displayLabel(label)
-    .toLowerCase()
-    .replaceAll('&', ' and ')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
 const GROUP_ICONS: Record<string, MarketplaceIconName> = {
   'construction-workers': 'users',

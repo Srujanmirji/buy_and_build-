@@ -54,6 +54,8 @@ export default function Services() {
   const openTrade = (trade: string) =>
     router.push({ pathname: '/trades/[trade]', params: { trade, all: area.all ?? '' } });
 
+  const openTrades = () => router.push({ pathname: '/trades', params: { all: area.all ?? '' } });
+
   const items = (data?.items ?? []).slice(0, NEAR_YOU);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const isFailed = !data && error !== null;
@@ -69,7 +71,7 @@ export default function Services() {
         <View style={[styles.section, sides]}>
           <SectionTitle
             title="Find by trade"
-            action={{ onPress: openSearch, accessibilityLabel: 'See all trades' }}
+            action={{ onPress: openTrades, accessibilityLabel: 'See all trades' }}
           />
           <View style={styles.under}>
             <TradeTiles onOpen={openTrade} />

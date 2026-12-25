@@ -19,7 +19,7 @@ import { ProviderRow } from '@/features/trades/ProviderRow';
 import {
   providerPlace,
   tradeAndPlace,
-  tradeNoun,
+  noneListed,
   tradePlural,
 } from '@/features/trades/providerDisplay';
 import { tradeChips } from '@/features/trades/tradeLayout';
@@ -91,7 +91,7 @@ export default function TradePros() {
       <>
         {screen}
         <ScrollView {...page} {...scrolling}>
-          <NoMatchHeader trade={param} title={`No ${tradeNoun(trade, 0)} listed${district} yet`} />
+          <NoMatchHeader trade={param} title={noneListed({ trade, district })} />
           <NoMatchBody trade={param} area={area} onPick={pick} />
         </ScrollView>
         <StatusBarCover isShown={isScrolled} tone="services" />

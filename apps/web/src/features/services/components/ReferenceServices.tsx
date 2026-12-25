@@ -6,7 +6,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { LOCKED_CONTACT, type ProviderContact } from '../../../shared/lib/provider-contact';
 import { findExampleProvider, providerPhoto, providerServiceNames } from '../directory-examples';
-import { tradeLabel } from '../onboarding-options';
+import { tradeLabel } from '@buybuild/contracts/trade-labels';
 import { ExampleRevealCard } from './ExampleContact';
 import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
