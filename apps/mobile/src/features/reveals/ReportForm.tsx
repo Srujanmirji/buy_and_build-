@@ -5,6 +5,7 @@ import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
 import { TextField } from '@/features/ui/TextField';
 import { toneColors, type SectionTone } from '@/features/ui/tone';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { REPORT_COPY, type ReportBody, type ReportSubject } from './reportSubjects';
@@ -48,6 +49,7 @@ export function useReportForm(subject: ReportSubject) {
 export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> }) {
   const c = useColors();
   const { copy, receipt } = form;
+  useAnnounce(form.error?.message ?? '');
   // Enlarged text needs whole chips that wrap, not a third of the row each.
   const isRow = useWindowDimensions().fontScale <= 1.15 && copy.reasons.length === THIRDS.length;
 
@@ -99,7 +101,7 @@ export function ReportFields({ form }: { form: ReturnType<typeof useReportForm> 
         </>
       )}
       {form.error ? (
-        <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert">
+        <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {form.error.message}
         </Text>
       ) : null}

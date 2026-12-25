@@ -5,6 +5,7 @@ import { Field } from '@/features/estate/post/fields';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { LISTING_CODE_MAX, MESSAGE_MAX, isStale, respondProblem } from './requirementState';
@@ -33,6 +34,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
   const [listingCode, setListingCode] = useState('');
   const [problems, setProblems] = useState<{ message?: string; listingCode?: string }>({});
   const [failure, setFailure] = useState('');
+  useAnnounce(failure);
   const respond = useRespond();
 
   const send = () => {
@@ -103,7 +105,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
           The buyer sees your name and message. You get their number only if they chose to share it.
         </Text>
         {failure ? (
-          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
             {failure}
           </Text>
         ) : null}
