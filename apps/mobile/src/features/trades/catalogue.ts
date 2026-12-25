@@ -162,3 +162,16 @@ export function findKinds(query: string): Kind[] {
   }
   return [...found.values()];
 }
+
+/**
+ * What else a business of this trade can say it does: the rest of the groups its
+ * trade is in (the server calls them sub-services of the same niche), each once.
+ */
+export function otherKinds(main: string): { name: string; kinds: Kind[] }[] {
+  const seen = new Set([canonicalServiceType(main)]);
+  return groupsWith(main).flatMap((group) => {
+    const kinds = group.kinds.filter((kind) => !seen.has(kind.slug));
+    for (const kind of kinds) seen.add(kind.slug);
+    return kinds.length > 0 ? [{ name: group.name, kinds }] : [];
+  });
+}

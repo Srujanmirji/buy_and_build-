@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OwnProvider } from '@buybuild/contracts/types';
-import { buildBusiness, buildBusinessEdit, businessDraft, type BusinessDraft } from './businessForm.ts';
+import { buildBusiness, buildBusinessEdit, businessDraft, keptFor, toggleOther, type BusinessDraft } from './businessForm.ts';
 
 const DRAFT: BusinessDraft = {
   businessName: ' Sharma Plumbing ',
@@ -91,4 +91,38 @@ test('an edit that changes nothing, or breaks a rule of the listing form, is not
     ok: false,
     error: 'Enter a 6-digit pincode.',
   });
+});
+
+test('other services go without the main trade or repeats, ten at the most', () => {
+  const built = buildBusiness({ ...DRAFT, category: 'contractors', alsoCategories: ['roofing', 'civil_contractors', 'roofing', 'painting'] });
+  assert.ok(built.ok);
+  assert.deepEqual(built.request.alsoCategories, ['roofing', 'painting']);
+  const many = buildBusiness({ ...DRAFT, alsoCategories: Array.from({ length: 12 }, (_, i) => `trade_${i}`) });
+  assert.ok(many.ok);
+  assert.equal(many.request.alsoCategories?.length, 10);
+});
+
+test('the edit form opens with the other services already listed', () => {
+  assert.deepEqual(businessDraft({ ...OWN, alsoCategories: ['electricians'] }).alsoCategories, ['electricians']);
+});
+
+test('an edit sends the other services only when they changed, in any order, and an empty list clears them', () => {
+  const business = { ...OWN, alsoCategories: ['electricians', 'painting'] };
+  const draft = businessDraft(business);
+  assert.deepEqual(buildBusinessEdit({ ...draft, alsoCategories: ['painting', 'electricians'] }, business), { ok: false, error: 'Change a detail first.' });
+  assert.deepEqual(buildBusinessEdit({ ...draft, alsoCategories: ['painting'] }, business), { ok: true, changes: { alsoCategories: ['painting'] } });
+  assert.deepEqual(buildBusinessEdit({ ...draft, alsoCategories: [] }, business), { ok: true, changes: { alsoCategories: [] } });
+});
+
+test('ticking adds and takes away, and stops at ten', () => {
+  assert.deepEqual(toggleOther(['painting'], 'roofing'), ['painting', 'roofing']);
+  assert.deepEqual(toggleOther(['painting', 'roofing'], 'painting'), ['roofing']);
+  const full = Array.from({ length: 10 }, (_, i) => `trade_${i}`);
+  assert.deepEqual(toggleOther(full, 'roofing'), full);
+  assert.equal(toggleOther(full, 'trade_0').length, 9);
+});
+
+test('a new main trade keeps only the other services its own groups offer', () => {
+  assert.deepEqual(keptFor('electricians', ['plumbers', 'baby_care', 'electricians']), ['plumbers']);
+  assert.deepEqual(keptFor('florist', ['plumbers']), []);
 });

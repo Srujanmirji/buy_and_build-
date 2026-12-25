@@ -9,6 +9,7 @@ import {
   findKinds,
   groupTarget,
   kindLabel,
+  otherKinds,
   sentenceCase,
   tradeCategories,
 } from './catalogue.ts';
@@ -118,4 +119,22 @@ test('search finds a kind once, by its name or its group’s', () => {
   );
   assert.deepEqual(findKinds('zzzz'), []);
   assert.deepEqual(findKinds('  '), []);
+});
+
+test('other services are the rest of the main trade’s own groups, each once', () => {
+  const contractors = otherKinds('contractors');
+  assert.deepEqual(
+    contractors.map((group) => group.name),
+    ['Construction contractors'],
+  );
+  assert.equal(contractors[0]?.kinds.length, 30);
+  const electrician = otherKinds('electricians').flatMap((group) =>
+    group.kinds.map((kind) => kind.slug),
+  );
+  assert.equal(new Set(electrician).size, electrician.length);
+  assert.ok(!electrician.includes('electricians'));
+  assert.ok(electrician.includes('plumbers'));
+  // Nothing beside it in its group, or no group at all: nothing to ask.
+  for (const slug of ['florist', 'pest_control_b2b', 'architects', 'tutoring', ''])
+    assert.deepEqual(otherKinds(slug), [], slug);
 });
