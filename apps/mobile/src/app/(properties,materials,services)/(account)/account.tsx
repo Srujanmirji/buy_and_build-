@@ -185,6 +185,7 @@ function Settings({ userId }: { userId: string }) {
   );
   const legal = (
     <>
+      <Row label="About us" href="/about" />
       <LegalRows />
       <Row label="What deleting your account does" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/delete-account')} />
     </>
@@ -271,6 +272,7 @@ function Legal() {
       <RowCard>
         <Row label="Recently viewed" href="/recently-viewed" />
         <Row label="Help and support" onPress={() => openSitePage('/support')} />
+        <Row label="About us" href="/about" />
         <LegalRows />
       </RowCard>
     </View>
