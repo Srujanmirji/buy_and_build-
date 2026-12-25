@@ -15,7 +15,9 @@ import type {
 import {
   contactDetailsCode,
   hasContactDetails,
+  listingContactMessage,
   listingFieldProblem,
+  REMOVED,
   scrubContactDetails as clean,
 } from '@buybuild/contracts/contact-details';
 
@@ -76,12 +78,32 @@ export function submitProblem(
   return null;
 }
 
-/** A chat link, or a phone number inside the address: a way to the builder, not their website. */
+// Chat links, and the shorteners and link-in-bio pages that hide one.
+const CONTACT_HOSTS = [
+  'wa.me', 'whatsapp.com', 'wa.link', 't.me', 'telegram.me', 'm.me', 'ig.me',
+  'bit.ly', 'tinyurl.com', 'linktr.ee', 'cutt.ly', 'rb.gy', 'goo.gl',
+];
+
+/**
+ * A chat link, or contact details inside the address: a way to the builder, not
+ * their website. An address that cannot be read counts as one.
+ */
 function isContactLink(url: string): boolean {
-  return (
-    /^https?:\/\/([^/]+\.)?(wa\.me|whatsapp\.com|t\.me|telegram\.me)([/:?#]|$)/i.test(url) ||
-    /(?:\d[-._/]?){10}/.test(url)
-  );
+  try {
+    const { username, password, hostname, port, pathname, search, hash } = new URL(url);
+    const host = hostname.replace(/\.+$/, '');
+    // The port goes with the path, as a number can start in one and end in the other.
+    const rest = decodeURIComponent(`${port}${pathname}${search}${hash}`.replaceAll('+', ' '));
+    return (
+      username !== '' ||
+      password !== '' ||
+      CONTACT_HOSTS.some((name) => host === name || host.endsWith(`.${name}`)) ||
+      /(?:\d[-._]?){10}/.test(host) ||
+      hasContactDetails(rest)
+    );
+  } catch {
+    return true;
+  }
 }
 
 function cleanWebsite(value: string | null | undefined): string | null {
@@ -93,7 +115,10 @@ function cleanWebsite(value: string | null | undefined): string | null {
   } catch {
     // fall through to the refusal below
   }
-  throw new BadRequestError('INVALID_WEBSITE', 'The website must be a full http:// or https:// address, not a chat link or a phone number.');
+  throw new BadRequestError(
+    'INVALID_WEBSITE',
+    'The website must be a full http:// or https:// address, not a chat or short link, and without a phone number or email.',
+  );
 }
 
 /** The audit action each moderation decision is recorded as. */
@@ -162,7 +187,7 @@ function toPublic(
     ...toCard(summary),
     description: clean(project.description),
     launchDate: project.launchDate,
-    state: project.state,
+    state: clean(project.state),
     pincode: project.pincode,
     latitude: project.latitude,
     longitude: project.longitude,
@@ -171,7 +196,7 @@ function toPublic(
     totalUnits: project.totalUnits,
     amenities: project.amenities.map(clean),
     reraNumber: project.reraNumber,
-    reraState: project.reraState,
+    reraState: project.reraState && clean(project.reraState),
     configurations: configurations.map(toConfiguration),
     media: media.map((row) => ({ id: row.id, kind: row.kind as 'photo' | 'floor_plan', url: row.url, isCover: row.isCover })),
     builder: toBuilder(builder),
@@ -194,6 +219,14 @@ function assertNoContactDetails(input: ProjectInput): void {
     const problem = listingFieldProblem(field, texts[field]);
     if (problem !== null) throw new BadRequestError(contactDetailsCode(field), problem);
   }
+  if (hasContactDetails(input.reraState ?? ''))
+    throw new BadRequestError(
+      'RERA_STATE_HAS_CONTACT_DETAILS',
+      'Remove phone numbers, emails and links from the RERA state; buyers reach you through Buy N Build.',
+    );
+  // The name and locality sit side by side, so a number split across them is still one.
+  if (hasContactDetails(`${input.name}, ${input.localityPublic}`))
+    throw new BadRequestError(contactDetailsCode('localityPublic'), listingContactMessage('localityPublic'));
   // Together too: a number split across two amenities is still a number.
   if (hasContactDetails((input.amenities ?? []).join(', ')))
     throw new BadRequestError(
@@ -506,7 +539,12 @@ export class ProjectsService {
   async listBuilders(filters: BuilderDirectorySearch): Promise<BuilderDirectoryResult> {
     const { rows, total } = await this.repository.listPublicBuilders(filters);
     return {
-      items: rows.map((row) => ({ ...toBuilder(row.builder), projectCount: row.projectCount, cities: row.cities })),
+      items: rows.map((row) => ({
+        ...toBuilder(row.builder),
+        projectCount: row.projectCount,
+        // A city that was only a number has no letter left once it is removed.
+        cities: [...new Set(row.cities.map(clean))].filter((city) => /\p{L}/u.test(city.replaceAll(REMOVED, ''))),
+      })),
       total,
     };
   }
