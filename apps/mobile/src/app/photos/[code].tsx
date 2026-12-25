@@ -187,7 +187,7 @@ function Viewer({ subtitle, shareLabel, message, photos, start, isPlans }: Viewe
         keyboardShouldPersistTaps="handled"
       >
         <View style={[styles.about, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
-          <View style={styles.words} accessibilityLiveRegion={isPlans ? 'polite' : 'none'}>
+          <View collapsable={false} style={styles.words} accessibilityLiveRegion={isPlans ? 'polite' : 'none'}>
             <Text style={[textStyles.title, { color: colors.ink }]} accessibilityRole="header">
               {title}
             </Text>

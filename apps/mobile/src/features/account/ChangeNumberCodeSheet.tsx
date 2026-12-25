@@ -37,20 +37,6 @@ export function ChangeNumberCodeSheet({ change }: { change: PhoneChange }) {
             disabled={change.isSending}
             isLoading={change.isConfirming}
           />
-          <Button
-            label={
-              change.resendIn > 0 ? `Send a new code in ${change.resendIn} s` : 'Send a new code'
-            }
-            variant="quiet"
-            disabled={isBusy || change.resendIn > 0}
-            isLoading={change.isSending}
-            onPress={change.resend}
-          />
-          {change.remaining > 0 ? (
-            <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
-              {`${change.remaining} ${change.remaining === 1 ? 'code' : 'codes'} left before a pause`}
-            </Text>
-          ) : null}
         </View>
       }
     >
@@ -71,6 +57,23 @@ export function ChangeNumberCodeSheet({ change }: { change: PhoneChange }) {
         onChange={change.setCode}
         onClearRefused={change.clearRefused}
       />
+      {/* Not pinned with the button above: with the keyboard up they would leave the boxes no room. */}
+      <View style={styles.resend}>
+        <Button
+          label={
+            change.resendIn > 0 ? `Send a new code in ${change.resendIn} s` : 'Send a new code'
+          }
+          variant="quiet"
+          disabled={isBusy || change.resendIn > 0}
+          isLoading={change.isSending}
+          onPress={change.resend}
+        />
+        {change.remaining > 0 ? (
+          <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
+            {`${change.remaining} ${change.remaining === 1 ? 'code' : 'codes'} left before a pause`}
+          </Text>
+        ) : null}
+      </View>
       {step === 'current' ? (
         <View style={styles.lost}>
           <TextLink
@@ -91,6 +94,7 @@ export function ChangeNumberCodeSheet({ change }: { change: PhoneChange }) {
 
 const styles = StyleSheet.create({
   footer: { gap: 10 },
+  resend: { marginTop: 20, gap: 10 },
   explain: { marginTop: 4 },
   centre: { textAlign: 'center' },
   lost: { marginTop: 12, alignSelf: 'flex-start' },

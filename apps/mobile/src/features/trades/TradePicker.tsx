@@ -273,7 +273,7 @@ function Group({ group, isOpen, onToggle, children }: GroupProps) {
           </Text>
           <Text style={[textStyles.note, { color: isOpen ? c.ink : c.muted }]}>{count}</Text>
         </View>
-        <View style={isOpen && styles.turned}>
+        <View collapsable={false} style={isOpen && styles.turned}>
           <Icon name="chevronDown" size={22} color={c.ink} />
         </View>
       </Pressable>

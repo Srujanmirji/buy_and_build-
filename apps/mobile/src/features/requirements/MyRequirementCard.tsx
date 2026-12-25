@@ -213,7 +213,7 @@ function ResponsesToggle({
       <Text style={[textStyles.label, { color: c.ink }]}>{responseCountText(count)}</Text>
       <View style={styles.show}>
         <Text style={[textStyles.label, { color: c.ink }]}>{action}</Text>
-        <View style={isOpen && styles.up}>
+        <View collapsable={false} style={isOpen && styles.up}>
           <Icon name="chevronDown" size={20} color={c.ink} />
         </View>
       </View>

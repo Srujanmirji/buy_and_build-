@@ -121,6 +121,7 @@ export function WithSent({
   return (
     <View style={styles.screen}>
       <View
+        collapsable={false}
         style={styles.screen}
         accessibilityElementsHidden={sent !== null}
         importantForAccessibility={sent ? 'no-hide-descendants' : 'auto'}

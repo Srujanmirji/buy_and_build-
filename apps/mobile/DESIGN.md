@@ -333,6 +333,12 @@ One design, both phones. These are the differences.
 The segmented control is drawn by us on both phones: the iPhone system one cannot
 look like the board.
 
+- **Views that fade, turn or switch off** (Android). A plain `View` whose opacity, transform,
+  `pointerEvents` or screen-reader state changes while it is on screen needs `collapsable={false}`.
+  Without it Android adds and removes the native view as the style changes, and can crash moving
+  its children ("View already has a parent"). `Button` had this fault; a page that switched such
+  a view quickly crashed within a minute, and not at all with the prop (25 Dec 2026, RN 0.86.2).
+
 ## Where the drawing is not followed
 
 Agreed with the owner.

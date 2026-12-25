@@ -341,7 +341,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
           ))}
         </WizardHeader>
 
-        <View style={[sides, isSaving && styles.locked]}>
+        <View collapsable={false} style={[sides, isSaving && styles.locked]}>
           <WizardSteps
             {...fields}
             step={step}
