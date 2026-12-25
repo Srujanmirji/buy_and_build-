@@ -112,7 +112,7 @@ Notes, so you know why:
 - **IP address and app description.** The server keeps the IP address and a short description of the app or phone software with each sign-in, for security, and deletes them about a day after that sign-in ends or expires. It also uses the IP address to limit repeated requests. It does not use it to work out where the user is.
 - **Government ID, bank and payment details: not asked for in the app.** Checks that need Aadhaar, PAN or bank details happen on the website. Leave **Financial info** unticked.
 - **Support tickets** are written on the website, which opens in the browser, so they are not part of this form.
-- **Crash logs and diagnostics: not collected.** There is no crash or analytics SDK.
+- **Crash logs and Diagnostics: tick both.** Shared: No. Processed ephemerally: No. Required. Purpose: Analytics (Google's wording for it covers diagnosing and fixing crashes). When a screen breaks, or the app cannot read an item in a list, it sends our own server the error message, technical trace, screen and app version, with long numbers removed and without the account. `apps/mobile/src/lib/reportError.ts`, `errorReport.ts`. There is no crash or analytics SDK from another company.
 
 ## 7. Advertising ID
 
