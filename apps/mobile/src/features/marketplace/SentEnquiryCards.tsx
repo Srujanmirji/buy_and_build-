@@ -50,6 +50,10 @@ export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
               <Text
                 style={[textStyles.display, { color: c.ink }]}
                 maxFontSizeMultiplier={displayMaxScale}
+                // A lakh of bricks is one number: it shrinks, down to about 20, and never breaks.
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
               >
                 {count}
               </Text>
@@ -113,6 +117,7 @@ export function SentRow({ enquiry }: { enquiry: MyMaterialEnquiry }) {
             source={imageUri(enquiry.imageUrl, ASSET_BASE_URL)}
             fallbackIcon="shop"
             iconSize={32}
+            isOnPlate
             plateColor={c.materialsPale}
           />
         )}
