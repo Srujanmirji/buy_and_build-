@@ -172,7 +172,11 @@ export class RequirementReportsRepository implements SubjectReportsStore {
 /**
  * Reports on a response to a requirement, from either side of it: the buyer
  * reports the response, its writer reports the buyer's answer. Who reported
- * says which.
+ * says which. They share the response's id, so one side is queued and decided
+ * at a time, the answer first.
+ *
+ * ponytail: an answer report arriving while staff look at the response's row
+ * takes that decision. A report kind of its own if that ever happens.
  */
 export class ResponseReportsRepository implements SubjectReportsStore {
   constructor(private readonly database: NodePgDatabase) {}
@@ -209,11 +213,14 @@ export class ResponseReportsRepository implements SubjectReportsStore {
       .innerJoin(requirementResponses, eq(requirementResponses.id, requirementReports.responseId))
       .where(isNull(requirementReports.resolvedAt))
       .orderBy(asc(requirementReports.createdAt));
-    return rows.map(({ responderName, isAnswer, ...row }) => ({
-      ...row,
-      code: row.subjectId,
-      name: `${isAnswer ? 'Answer to' : 'Response from'} ${responderName ?? 'member'}`,
-    }));
+    const answers = new Set(rows.filter((row) => row.isAnswer).map((row) => row.subjectId));
+    return rows
+      .filter((row) => row.isAnswer || !answers.has(row.subjectId))
+      .map(({ responderName, isAnswer, ...row }) => ({
+        ...row,
+        code: row.subjectId,
+        name: `${isAnswer ? 'Answer to' : 'Response from'} ${responderName ?? 'member'}`,
+      }));
   }
 
   /**
@@ -223,39 +230,31 @@ export class ResponseReportsRepository implements SubjectReportsStore {
   async resolve(input: Resolve): Promise<number> {
     return this.database.transaction(async (tx) => {
       await lockResponse(tx, input.subjectId, 'update');
+      const open = and(
+        eq(requirementReports.responseId, input.subjectId),
+        isNull(requirementReports.resolvedAt),
+      );
+      const [response] = await tx
+        .select({ responderUserId: requirementResponses.responderUserId })
+        .from(requirementResponses)
+        .where(eq(requirementResponses.id, input.subjectId));
+      if (!response) return 0;
+      const fromResponder = eq(requirementReports.reporterUserId, response.responderUserId);
+      const [answerReport] = await tx
+        .select({ id: requirementReports.id })
+        .from(requirementReports)
+        .where(and(open, fromResponder))
+        .limit(1);
       const closed = await tx
         .update(requirementReports)
         .set(closing(input))
-        .where(
-          and(
-            eq(requirementReports.responseId, input.subjectId),
-            isNull(requirementReports.resolvedAt),
-          ),
-        )
-        .returning({ reporterUserId: requirementReports.reporterUserId });
+        .where(and(open, answerReport ? fromResponder : undefined))
+        .returning({ id: requirementReports.id });
       if (closed.length > 0 && input.takeDownReason !== null) {
-        const [response] = await tx
-          .select({ responderUserId: requirementResponses.responderUserId })
-          .from(requirementResponses)
+        await tx
+          .update(requirementResponses)
+          .set(answerReport ? { replyMessage: null } : { removedAt: new Date() })
           .where(eq(requirementResponses.id, input.subjectId));
-        const byResponder = (row: { reporterUserId: string }) => row.reporterUserId === response?.responderUserId;
-        if (closed.some(byResponder)) {
-          await tx
-            .update(requirementResponses)
-            .set({ replyMessage: null })
-            .where(eq(requirementResponses.id, input.subjectId));
-        }
-        if (!closed.every(byResponder)) {
-          await tx
-            .update(requirementResponses)
-            .set({ removedAt: new Date() })
-            .where(
-              and(
-                eq(requirementResponses.id, input.subjectId),
-                isNull(requirementResponses.removedAt),
-              ),
-            );
-        }
       }
       return closed.length;
     });

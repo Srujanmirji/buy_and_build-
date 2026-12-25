@@ -606,6 +606,28 @@ test('a responder blocks or reports the buyer behind an answer, closed requireme
   assert.deepEqual(rows, [{ reply_message: null, removed_at: null }]);
 });
 
+test('when both sides are reported, each is decided on its own', async () => {
+  const { pg, db, buyer, agent, owner, response, reply } = await answerable();
+  const reports = new ResponseReportsRepository(db as never);
+  await reply('Some unkind words');
+  for (const who of [buyer, agent]) {
+    await reports.report({ code: response.id, reporterUserId: who, reason: 'abusive', note: who === buyer ? 'theirs' : 'mine' });
+  }
+  const decide = (takeDownReason: string | null) =>
+    reports.resolve({ subjectId: response.id, resolution: takeDownReason ? 'actioned' : 'dismissed', takeDownReason, resolvedBy: owner });
+  const row = async () => (await pg.query(`select reply_message, removed_at from estate.requirement_responses`)).rows[0];
+
+  // The answer first, alone: the buyer's report of the response waits its turn.
+  assert.deepEqual((await reports.listOpen()).map((open) => open.note), ['mine']);
+  assert.equal(await decide('Abusive words'), 1);
+  assert.deepEqual(await row(), { reply_message: null, removed_at: null });
+
+  assert.deepEqual((await reports.listOpen()).map((open) => open.note), ['theirs']);
+  assert.equal(await decide(null), 1);
+  assert.deepEqual(await row(), { reply_message: null, removed_at: null });
+  assert.deepEqual(await reports.listOpen(), []);
+});
+
 test('erasing the buyer or the responder removes the answer', async () => {
   for (const who of ['buyer', 'agent'] as const) {
     const world = await answerable();

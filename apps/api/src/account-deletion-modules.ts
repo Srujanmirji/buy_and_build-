@@ -12,7 +12,7 @@ import { eraseReferralAccount, unpaidAgentRupees } from './modules/referral/acco
 import { eraseRevealsAccount, moveRevealedPhone } from './modules/reveals/account-erasure.js';
 import { eraseSellerAccount } from './modules/seller/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
-import { eraseTradesAccount, moveProviderEnquiry, type ErasureNotifier } from './modules/trades/account-erasure.js';
+import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/account-erasure.js';
 import type { StorageService } from './platform/storage/storage.service.js';
 
 /**
@@ -56,10 +56,11 @@ export function accountDeletionModules(
 }
 
 /**
- * The copies of an account's number that the erasers above find by number: each
- * must move when the number changes, or deleting the account would leave it.
+ * The copies the app itself took from an account's number, which move when it
+ * changes. Numbers a person typed (a second contact, an "I'm interested" form)
+ * stay as typed.
  */
-export const phoneChangeFollowers: readonly PhoneFollower[] = [moveRevealedPhone, moveProviderEnquiry];
+export const phoneChangeFollowers: readonly PhoneFollower[] = [moveRevealedPhone];
 
 /**
  * Notes an erasure outside the database. The id is logged first: a process

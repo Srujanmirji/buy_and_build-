@@ -344,22 +344,19 @@ test('copies taken from the account number follow it, so deletion still finds th
      values ($1, 'listing', 'PROP-1', 'Flat', $2, $3)`,
     [buyer.id, OLD, HEAD],
   );
-  const interest = (phone: string, name: string) =>
-    rows(`insert into trades.provider_enquiries (name, phone, email) values ($1, $2, 'a@example.test')`, [name, phone]);
-  await interest('9845000001', 'mine');
+  await rows(
+    `insert into trades.provider_enquiries (name, phone, email) values ('typed', '9845000001', 'a@example.test')`,
+  );
 
   await move(me.token, NEW);
 
   const reveals = () => rows(`select phone, secondary_phone from reveals.contact_reveals`);
   assert.deepEqual(await reveals(), [{ phone: NEW, secondary_phone: HEAD }]);
-  assert.deepEqual(await rows(`select phone from trades.provider_enquiries`), [{ phone: '9845000002' }]);
-  // A second one registered under the new number: the older goes, as one number holds one.
-  await interest('9845000001', 'older');
-  await move((await signIn(NEW)).token, OLD);
-  assert.deepEqual(await rows(`select name, phone from trades.provider_enquiries`), [{ name: 'older', phone: '9845000001' }]);
+  // Typed on a public form, so it stays as typed.
+  assert.deepEqual(await rows(`select phone from trades.provider_enquiries`), [{ phone: '9845000001' }]);
 
   await (db as never as { transaction: (run: (tx: never) => Promise<unknown>) => Promise<unknown> }).transaction(
-    (tx) => eraseRevealsAccount(tx, me.id, OLD),
+    (tx) => eraseRevealsAccount(tx, me.id, NEW),
   );
   assert.deepEqual(await reveals(), []);
 });
