@@ -10,10 +10,12 @@ export function canMessage(isAvailable: boolean, choice: StickyActionChoice['kin
 }
 
 export function messageWords(poster: string, home: string) {
+  // Mid-sentence "the plot", while "PG" and "4 BHK" keep their capitals.
+  const about = home.replace(/^[A-Z](?=[a-z])/, (first) => first.toLowerCase());
   return {
     title: `Message the ${poster}`,
     sharing: `Sending shares your name and phone number with the ${poster} so they can call you back. It does not use a free reveal.`,
     sentTitle: `The ${poster} has your message`,
-    sentWords: `It went with your name and number, so they can call you back about ${home}.`,
+    sentWords: `It went with your name and number, so they can call you back about the ${about}.`,
   };
 }
