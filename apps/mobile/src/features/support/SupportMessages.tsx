@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
+import { router, useSegments } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MySupportTicket } from '@buybuild/contracts/types';
 import { CardLine, RowCard } from '@/features/account/RowCard';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
@@ -34,6 +35,9 @@ export function SupportMessages() {
   const c = useColors();
   const { uncheckedReason } = useSession();
   const bottomInset = useBottomInset();
+  const tabSpace = useTabBarSpace();
+  // From Account it is in that tab's stack, under the bar; from a form or a sheet it is a page of its own.
+  const isInTab = useSegments().some((segment) => segment === '(account)');
   const { isScrolled, scrolling } = useScrolled();
   const tickets = useMyTickets();
   // At most 50 (the server's cap), so no paging and no virtual list.
@@ -51,7 +55,9 @@ export function SupportMessages() {
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
+        contentContainerStyle={{
+          paddingBottom: isInTab ? PAGE_END + tabSpace : 32 + bottomInset,
+        }}
         refreshControl={
           <RefreshControl refreshing={isPulled} onRefresh={refresh} {...refreshColors} />
         }

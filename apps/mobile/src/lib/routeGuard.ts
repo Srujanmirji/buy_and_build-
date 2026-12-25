@@ -82,6 +82,7 @@ const ACCOUNT_ROUTES = [
   'my-interests',
   'requirements',
   'support',
+  'my-messages',
   'change-number',
 ];
 

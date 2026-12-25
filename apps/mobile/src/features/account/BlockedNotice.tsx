@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useSegments } from 'expo-router';
+import { ownListPath } from '@/features/navigation/sections';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { radius, textStyles } from '@/lib/theme';
@@ -21,10 +22,11 @@ export function BlockedNotice({
   isModal?: boolean;
 }) {
   const c = useColors();
+  const segments = useSegments();
   const help = () => {
     onLeave?.();
     if (isModal) router.replace('/support');
-    else router.push('/support');
+    else router.push(ownListPath(segments, '/support'));
   };
 
   return (
