@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useTabTrigger } from 'expo-router/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/features/ui/Icon';
@@ -11,6 +12,12 @@ import type { SectionTab } from './tabs';
 const SIDE = 14;
 const TILE_WIDTH = Math.round(88 * scale);
 const ICON_SIZE = 22;
+/** iOS 26 and later. Every other phone keeps the white bar. */
+const IS_GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
+/** Lets the glass show through the selected item's pill: 12% of ink. */
+const GLASS_PILL_ALPHA = '1F';
+/** 25% of white in the glass: over a dark card the labels would be too faint without it. */
+const GLASS_TINT_ALPHA = '40';
 /** The bar has no more height or width to give than this. */
 const MAX_LABEL_SCALE = 1.3;
 const MIN_LABEL_FIT = 0.75;
@@ -36,7 +43,8 @@ function TabButton({ tab, badge = 0 }: { tab: SectionTab; badge?: number }) {
   // Pressing emits `tabPress`, which the tab's own stack answers by popping to its first screen.
   const { triggerProps } = useTabTrigger({ name: tab.name });
   const isSelected = triggerProps.isFocused;
-  const color = tab.isTile ? c.onInk : isSelected ? c.ink : c.muted;
+  // On glass every label is ink: `muted` is not readable over whatever scrolls behind.
+  const color = tab.isTile ? c.onInk : isSelected || IS_GLASS ? c.ink : c.muted;
 
   return (
     <Pressable
@@ -47,7 +55,8 @@ function TabButton({ tab, badge = 0 }: { tab: SectionTab; badge?: number }) {
       accessibilityLabel={badge > 0 ? `${tab.label}, ${badge} items` : tab.label}
       style={({ pressed }) => [
         tab.isTile ? [styles.tile, { backgroundColor: c.ink }] : styles.item,
-        !tab.isTile && isSelected && { backgroundColor: c.raised },
+        !tab.isTile &&
+          isSelected && { backgroundColor: IS_GLASS ? `${c.ink}${GLASS_PILL_ALPHA}` : c.raised },
         pressed && styles.pressed,
       ]}
     >
@@ -105,7 +114,14 @@ export function FloatingTabBar({ tabs, badges = {} }: FloatingTabBarProps) {
         },
       ]}
     >
-      <View style={[styles.pill, { backgroundColor: c.page, borderColor: c.line }]}>
+      <View style={[styles.pill, !IS_GLASS && { backgroundColor: c.page, borderColor: c.line }]}>
+        {IS_GLASS ? (
+          <GlassView
+            style={[StyleSheet.absoluteFill, styles.glass]}
+            colorScheme="light"
+            tintColor={`${c.page}${GLASS_TINT_ALPHA}`}
+          />
+        ) : null}
         {tabs
           .filter((tab) => !tab.isTile)
           .map((tab) => (
@@ -125,9 +141,11 @@ const styles = StyleSheet.create({
     minHeight: BAR_HEIGHT,
     padding: 4,
     borderWidth: 1,
+    borderColor: 'transparent',
     borderRadius: radius.bar,
     boxShadow: shadows.tabBar,
   },
+  glass: { borderRadius: radius.bar, pointerEvents: 'none' },
   // Centred, because iOS keeps the old box when the phone's text size changes while the app is open.
   label: { textAlign: 'center' },
   item: {
