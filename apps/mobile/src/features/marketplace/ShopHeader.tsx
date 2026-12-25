@@ -8,7 +8,7 @@ import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { breaksAWord } from './productWords';
+import { breaksAWord, shopCount } from './productWords';
 import { ShopBags, ShopFront } from './ShopArt';
 
 /** How far the card comes up over the tint. */
@@ -34,7 +34,7 @@ interface ShopHeaderProps {
 export function ShopHeader({ name, total, pincode, onEnquire }: ShopHeaderProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const count = `${total} ${total === 1 ? 'product' : 'products'} for ${pincode}`;
+  const count = shopCount(total, pincode);
   const isBare = total === 0;
 
   return (

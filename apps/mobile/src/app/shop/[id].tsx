@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import type { SellerStorePage } from '@buybuild/contracts/types';
-import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { chipCategory } from '@/features/catalogue/categoryList';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
@@ -16,13 +15,13 @@ import { ShopProductRow, type ShopProduct } from '@/features/marketplace/ShopPro
 import { shopNotice } from '@/features/marketplace/shopState';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useSellerShop, useShopState } from '@/features/marketplace/useMarketplace';
+import { ReportShop } from '@/features/reveals/ReportShop';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { TextLink } from '@/features/ui/TextLink';
 import type { SectionTone } from '@/features/ui/tone';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
@@ -200,15 +199,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         ListFooterComponent={
           <>
             {footer()}
-            <View style={styles.report}>
-              <TextLink
-                label="Report this shop"
-                variant="low"
-                role="link"
-                accessibilityHint={OPENS_IN_BROWSER}
-                onPress={() => openSitePage('/support')}
-              />
-            </View>
+            <ReportShop id={seller.id} name={seller.businessName} total={total} pincode={pincode} />
           </>
         }
         renderItem={({ item, index }) => (
@@ -276,5 +267,4 @@ const styles = StyleSheet.create({
   nextRow: { marginTop: 12 },
   more: { marginTop: 24 },
   ranges: { marginTop: 16 },
-  report: { marginTop: 16, alignSelf: 'center' },
 });

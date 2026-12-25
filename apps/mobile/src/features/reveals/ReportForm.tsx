@@ -23,7 +23,7 @@ export function useReportForm(subject: ReportSubject) {
   const [note, setNote] = useState('');
   const report = useReport(subject);
   // The section it is made from: a business's page, a product's page, or Properties for the rest.
-  const tone: SectionTone = subject.kind === 'provider' ? 'services' : subject.kind === 'material' ? 'materials' : 'properties';
+  const tone: SectionTone = subject.kind === 'provider' ? 'services' : subject.kind === 'material' || subject.kind === 'seller' ? 'materials' : 'properties';
 
   const send = () => {
     if (reason === null) return;
