@@ -9,12 +9,16 @@ import { CountTiles } from '@/features/ui/CountTiles';
 import { FactRows } from '@/features/ui/FactRows';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { useSession } from '@/lib/sessionContext';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { BusinessHero } from './BusinessHero';
 import { InterestSent } from './InterestSent';
+import { businessViewer } from './myBusinesses';
+import { OwnBusinessNote, OwnBusinessRows } from './OwnBusinessPanel';
 import { tradeAndPlace } from './providerDisplay';
+import { useMyProviders } from './useProviders';
 import { useSendInterest, type SendInterest } from './useSendInterest';
 import { WhatTheyDo } from './WhatTheyDo';
 import { WorkNeededSheet } from './WorkNeededSheet';
@@ -38,6 +42,14 @@ export function BusinessPage({
   const bottomInset = useBottomInset();
   const { isScrolled, scrolling } = useScrolled();
   const interest = useSendInterest();
+  const { user } = useSession();
+  const mine = useMyProviders(user?.id ?? null);
+  const viewer = businessViewer({
+    isSignedIn: user !== null,
+    mine: mine.data,
+    isStuck: mine.isError || mine.fetchStatus === 'paused',
+    listingCode: provider.listingCode,
+  });
 
   if (interest.sent) {
     return (
@@ -68,8 +80,9 @@ export function BusinessPage({
         />
         <View style={sides}>
           <OverlapCard lift={56}>
-            <BusinessCard provider={provider} interest={interest} />
+            <BusinessCard provider={provider} interest={interest} viewer={viewer} />
           </OverlapCard>
+          {viewer === 'owner' ? <OwnBusinessRows listingCode={provider.listingCode} /> : null}
           {also.length > 0 ? (
             <View style={styles.block}>
               <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
@@ -103,9 +116,11 @@ export function BusinessPage({
               ]}
             />
           </View>
-          <View style={styles.report}>
-            <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} onBlocked={onBack} />
-          </View>
+          {viewer === 'customer' ? (
+            <View style={styles.report}>
+              <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} onBlocked={onBack} />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} tone="services" />
@@ -114,13 +129,18 @@ export function BusinessPage({
   );
 }
 
-/** The card over the picture: who they are, their figures, and the two ways to reach them. */
+/**
+ * The card over the picture: who they are, their figures, and the two ways to
+ * reach them. Its owner is told it is theirs instead.
+ */
 function BusinessCard({
   provider,
   interest,
+  viewer,
 }: {
   provider: PublicProvider;
   interest: SendInterest;
+  viewer: ReturnType<typeof businessViewer>;
 }) {
   const c = useColors();
   const { experienceYears: years, projectsCompleted: projects } = provider;
@@ -145,29 +165,37 @@ function BusinessCard({
         {tiles.length > 0 ? (
           <CountTiles tiles={tiles} tone="services" highlight={0} size="large" />
         ) : null}
-        <Button
-          label="I’m interested"
-          onPress={() => interest.send(provider)}
-          isLoading={isSending}
-        />
-        <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
-          They see that someone is interested, never who
-        </Text>
-        {error ? (
-          <Text
-            style={[textStyles.note, styles.note, { color: c.danger }]}
-            accessibilityRole="alert"
-          >
-            {error}
-          </Text>
-        ) : null}
-        {/* Not drawn, and kept: the number, asked for through its own confirm step. */}
-        <ContactPanel
-          subjectType="provider"
-          subjectCode={provider.listingCode}
-          who="this business"
-          isQuiet
-        />
+        {viewer === 'owner' ? (
+          <OwnBusinessNote />
+        ) : (
+          <>
+            <Button
+              label="I’m interested"
+              onPress={() => interest.send(provider)}
+              isLoading={isSending || viewer === 'unknown'}
+            />
+            <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
+              They see that someone is interested, never who
+            </Text>
+            {error ? (
+              <Text
+                style={[textStyles.note, styles.note, { color: c.danger }]}
+                accessibilityRole="alert"
+              >
+                {error}
+              </Text>
+            ) : null}
+            {/* Not drawn, and kept: the number, asked for through its own confirm step. */}
+            {viewer === 'customer' ? (
+              <ContactPanel
+                subjectType="provider"
+                subjectCode={provider.listingCode}
+                who="this business"
+                isQuiet
+              />
+            ) : null}
+          </>
+        )}
       </View>
     </View>
   );

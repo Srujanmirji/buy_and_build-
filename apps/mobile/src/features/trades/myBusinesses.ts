@@ -128,3 +128,25 @@ export function chooseBusinessAction(action: BusinessAction, business: OwnProvid
     ],
   );
 }
+
+/**
+ * Who is looking at a business's page. The public answer names no owner, so it
+ * is the owner's when its code is in their own list. `unknown` while that list
+ * is on its way: the owner must not be offered their own number or interest.
+ */
+export function businessViewer({
+  isSignedIn,
+  mine,
+  isStuck,
+  listingCode,
+}: {
+  isSignedIn: boolean;
+  mine: readonly Pick<OwnProvider, 'listingCode'>[] | undefined;
+  /** The list failed or cannot be asked for: the server still refuses an owner's interest. */
+  isStuck: boolean;
+  listingCode: string;
+}): 'owner' | 'customer' | 'unknown' {
+  if (!isSignedIn) return 'customer';
+  if (mine) return mine.some((business) => business.listingCode === listingCode) ? 'owner' : 'customer';
+  return isStuck ? 'customer' : 'unknown';
+}

@@ -9,6 +9,7 @@ import {
   chooseBusinessAction,
   parseMyBusinesses,
   type AlertButton,
+  businessViewer,
 } from './myBusinesses.ts';
 
 const business = (over: Partial<OwnProvider> = {}): OwnProvider => ({
@@ -175,4 +176,18 @@ test('a change that worked is said out loud, so a screen reader hears it', async
     'Paused. It’s hidden from search until you resume it.',
     'Unlisted. Its quotes were withdrawn, unfinished bookings cancelled, and each customer told.',
   ]);
+});
+
+test('a business page is the owner’s when the code is in their own list', () => {
+  const look = { isSignedIn: true, isStuck: false, listingCode: 'SRV-1' };
+  assert.equal(businessViewer({ ...look, mine: [{ listingCode: 'SRV-1' }] }), 'owner');
+  assert.equal(businessViewer({ ...look, mine: [{ listingCode: 'SRV-2' }] }), 'customer');
+  assert.equal(businessViewer({ ...look, mine: [] }), 'customer');
+});
+
+test('until the own list arrives nobody is offered the number; a guest or a failed check is a customer', () => {
+  const look = { isSignedIn: true, isStuck: false, listingCode: 'SRV-1', mine: undefined };
+  assert.equal(businessViewer(look), 'unknown');
+  assert.equal(businessViewer({ ...look, isStuck: true }), 'customer');
+  assert.equal(businessViewer({ ...look, isSignedIn: false }), 'customer');
 });
