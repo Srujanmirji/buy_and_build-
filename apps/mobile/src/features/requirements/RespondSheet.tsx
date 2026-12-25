@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RequirementResponseResult } from '@buybuild/contracts/types';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { Field } from '@/features/estate/post/fields';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
@@ -34,6 +36,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
   const [problems, setProblems] = useState<{ message?: string; listingCode?: string }>({});
   const [failure, setFailure] = useState('');
   const respond = useRespond();
+  const block = useAccountBlock();
 
   const send = () => {
     const found = respondProblem(message, listingCode);
@@ -53,6 +56,14 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
       },
     );
   };
+
+  if (block) {
+    return (
+      <Sheet isVisible title="Respond" onClose={onClose}>
+        <BlockedNotice block={block} onLeave={onClose} />
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet

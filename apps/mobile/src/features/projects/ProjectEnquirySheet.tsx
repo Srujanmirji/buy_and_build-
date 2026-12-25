@@ -3,6 +3,8 @@ import { router, useFocusEffect, usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, Image as SvgImage, Path } from 'react-native-svg';
 import type { ProjectCard } from '@buybuild/contracts/types';
+import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { Button } from '@/features/ui/Button';
 import { housePath } from '@/features/ui/housePath';
 import { HousePanel } from '@/features/ui/HousePanel';
@@ -116,6 +118,7 @@ export function ProjectEnquirySheet({
   const builder = project.builderName;
   const cover = imageUri(project.coverImageUrl, API_BASE_URL);
   useAnnounce(isOpen ? problem : '');
+  const block = useAccountBlock();
 
   return (
     <Sheet
@@ -123,7 +126,7 @@ export function ProjectEnquirySheet({
       title={isSent ? 'Enquiry sent' : `Ask ${builder}`}
       onClose={enquiry.close}
       footer={
-        isSent ? undefined : (
+        isSent || block ? undefined : (
           <Button
             label={enquiry.isSignedIn ? 'Send enquiry' : 'Sign in to send'}
             onPress={enquiry.submit}
@@ -132,7 +135,9 @@ export function ProjectEnquirySheet({
         )
       }
     >
-      {isSent ? (
+      {block ? (
+        <BlockedNotice block={block} onLeave={enquiry.close} />
+      ) : isSent ? (
         <Sent project={project} cover={cover} onClose={enquiry.close} />
       ) : (
         <View style={styles.form}>
