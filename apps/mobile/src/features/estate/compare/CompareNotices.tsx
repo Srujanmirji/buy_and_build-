@@ -7,16 +7,16 @@ import { useColors } from '@/lib/useColors';
 export function CompareNotices({
   gone,
   onRemove,
-  isError,
+  failed,
   onRetry,
 }: {
   gone: readonly string[];
   onRemove: (codes: readonly string[]) => void;
-  isError: boolean;
+  failed: readonly string[];
   onRetry: () => void;
 }) {
   const c = useColors();
-  if (gone.length === 0 && !isError) return null;
+  if (gone.length === 0 && failed.length === 0) return null;
   return (
     <View style={styles.stack}>
       {gone.length > 0 ? (
@@ -32,12 +32,18 @@ export function CompareNotices({
           />
         </View>
       ) : null}
-      {isError ? (
+      {failed.length > 0 ? (
         <View style={[styles.notice, { backgroundColor: c.surface }]}>
           <Text style={[textStyles.bodySmall, { color: c.ink }]} accessibilityRole="alert">
             Couldn’t load everything you picked.
           </Text>
-          <TextLink label="Try again" onPress={onRetry} />
+          <View style={styles.links}>
+            <TextLink label="Try again" onPress={onRetry} />
+            <TextLink
+              label={failed.length === 1 ? 'Remove it' : 'Remove them'}
+              onPress={() => onRemove(failed)}
+            />
+          </View>
         </View>
       ) : null}
     </View>
@@ -46,6 +52,7 @@ export function CompareNotices({
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
   notice: {
     paddingHorizontal: 16,
     paddingTop: 12,

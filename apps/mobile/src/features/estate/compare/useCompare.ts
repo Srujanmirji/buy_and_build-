@@ -49,7 +49,10 @@ export function useComparedListings(codes: readonly string[]) {
     ),
     gone: codes.filter((_, index) => isGone(results[index]?.error)),
     isLoading: results.some((result) => result.isPending),
-    isError: results.some((result) => result.isError && !result.data && !isGone(result.error)),
+    failed: codes.filter((_, index) => {
+      const result = results[index];
+      return result?.isError && !result.data && !isGone(result.error);
+    }),
     retry: () => results.forEach((result) => void (result.isError && result.refetch())),
   };
 }

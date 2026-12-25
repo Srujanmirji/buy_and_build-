@@ -19,7 +19,7 @@ export default function Compare() {
   const c = useColors();
   const bottom = useBottomInset();
   const { picks, isReady, setPicks } = useComparePicks();
-  const { listings, gone, isLoading, isError, retry } = useComparedListings(picks);
+  const { listings, gone, isLoading, failed, retry } = useComparedListings(picks);
   const [isChanging, setChanging] = useState(false);
   const { isScrolled, scrolling } = useScrolled();
   const title = compareTitle(listings);
@@ -62,7 +62,7 @@ export default function Compare() {
           <CompareNotices
             gone={gone}
             onRemove={remove}
-            isError={isError && hasColumns}
+            failed={hasColumns ? failed : []}
             onRetry={retry}
           />
           {hasColumns ? (
@@ -72,7 +72,7 @@ export default function Compare() {
           ) : null}
         </View>
         {!hasColumns && isReady && !isLoading ? (
-          isError ? (
+          failed.length > 0 ? (
             <ScreenState
               kind="error"
               title="Couldn't load these"

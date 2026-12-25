@@ -135,7 +135,7 @@ function PickList({ current, onClose }: Pick<CompareSheetProps, 'current' | 'onC
       <CompareNotices
         gone={others.gone}
         onRemove={(codes) => setPicks(picks.filter((code) => !codes.includes(code)))}
-        isError={others.isError}
+        failed={others.failed}
         onRetry={others.retry}
       />
       {!isSignedIn ? (
