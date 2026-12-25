@@ -1872,7 +1872,7 @@ export type PlaceSummary = {
     saleCount: number;
     rentCount: number;
     /**
-     * Median asking price per square foot of built-up area, across sales that gave one. Null until enough do — a median of two listings is an anecdote.
+     * Median asking price per square foot, across sales that gave an area: the built-up area, else the super built-up, else the carpet area. Null until enough do — a median of two listings is an anecdote.
      */
     medianPricePerSqftPaise: number | null;
     /**

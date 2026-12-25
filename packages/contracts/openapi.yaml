@@ -1934,8 +1934,8 @@ paths:
         shows. Only published listings are returned, and only the fields safe to
         show a stranger: the locality, never the exact address, and never the
         poster's identity or phone number. Private fields (second number, unit
-        number, exact address, directions, tower, brokerage) are never
-        filterable or sortable. Unknown filter values are dropped rather than
+        number, exact address), and the tower, directions and brokerage a
+        listing's own page may show, are never filterable or sortable. Unknown filter values are dropped rather than
         refused, so a stale shared link still shows results. Filters combine
         with AND; a value list inside one filter matches any of its values.
       parameters:
@@ -12255,8 +12255,8 @@ components:
           type: integer
           nullable: true
           description: >-
-            Median asking price per square foot of built-up area, across sales
-            that gave one. Null until enough do — a median of two listings is
+            Median asking price per square foot, across sales that gave an area:
+            the built-up area, else the super built-up, else the carpet area. Null until enough do — a median of two listings is
             an anecdote.
         medianMonthlyRentPaise:
           type: integer

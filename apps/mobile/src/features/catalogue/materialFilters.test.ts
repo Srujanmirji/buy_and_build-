@@ -139,6 +139,6 @@ test('a ticked option the answer left out stays, at no products, so it can be un
 });
 
 test('a brand the server would refuse a request over is not offered', () => {
-  const brands = [{ slug: 'acc' }, { slug: 'a'.repeat(40) }, { slug: 'a'.repeat(41) }];
+  const brands = [{ slug: 'acc' }, { slug: 'a'.repeat(60) }, { slug: 'a'.repeat(61) }];
   assert.deepEqual(sendableBrands(brands), brands.slice(0, 2));
 });

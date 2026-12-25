@@ -43,6 +43,7 @@ export const SORT_SHORT: Record<MaterialSort, string> = {
 
 // The server's own shapes and limit (orders.service.ts): it refuses a whole request over one bad entry.
 const SLUG = /^[a-z0-9_]{1,40}$/;
+const BRAND_SLUG = /^[a-z0-9_]{1,60}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_LISTED = 50;
 const RUPEES = /^\d{1,9}$/;
@@ -59,7 +60,7 @@ export function choicesFrom(params: Params): ShelfChoices {
   const sort = text(params.sort);
   return {
     types: list(params.subcategory, SLUG),
-    brands: list(params.brand, SLUG),
+    brands: list(params.brand, BRAND_SLUG),
     sellers: list(params.seller, UUID),
     inStock: params.inStock === 'true',
     minPrice: rupees(params.minPrice),
@@ -124,9 +125,9 @@ export const isBackwards = ({ minPrice, maxPrice }: Pick<ShelfChoices, 'minPrice
 export const bagName = (name: string) =>
   /\(([^()]{2,8})\)\s*$/.exec(name)?.[1] ?? name.replace(/ cement$/i, '');
 
-/** The server refuses a whole request over a brand key longer than its limit, though the database allows 60. */
+/** The server refuses a whole request over one brand key it does not accept. */
 export const sendableBrands = <T extends { slug: string }>(brands: readonly T[]): T[] =>
-  brands.filter((brand) => SLUG.test(brand.slug));
+  brands.filter((brand) => BRAND_SLUG.test(brand.slug));
 
 /** A ticked one the answer left out stays, at no products, so it can be unticked. */
 export function withTicked(
