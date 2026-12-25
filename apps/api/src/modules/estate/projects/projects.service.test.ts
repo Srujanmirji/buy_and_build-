@@ -377,3 +377,39 @@ test('a moderation that changes nothing logs nothing', async () => {
   await assert.rejects(() => noReason.service.moderate('p1', { decision: 'reject' }, 'admin-1'), /what to change/);
   assert.equal(notInReview.calls.audits.length + noReason.calls.audits.length, 0);
 });
+
+const PROJECT_INPUT = { name: 'Sky Gardens', constructionStatus: 'ready' as const, localityPublic: 'Vidyanagar', city: 'Hubballi', state: 'Karnataka' };
+
+test('a project’s text cannot carry a way round the contact reveal', async () => {
+  const { service } = build();
+  const refused = [
+    { name: 'Sky Gardens 98450 12345' },
+    { description: 'Mail sales@skygardens.in for a visit' },
+    { localityPublic: 'Vidyanagar 9845012345' },
+    { amenities: ['Gym', '98450', '12345'] },
+    { reraNumber: '9845012345' },
+  ];
+  for (const change of refused)
+    await assert.rejects(() => service.update('p1', 'u1', { ...PROJECT_INPUT, ...change }), /Buy ?N ?Build/, JSON.stringify(change));
+});
+
+test('nor can a builder’s name, about text or website', async () => {
+  const { service } = build();
+  Object.assign(Reflect.get(service, 'repository') as object, { findBuilderByManager: async () => BUILDER });
+  for (const change of [
+    { name: 'Acme 98450 12345' },
+    { description: 'WhatsApp me on 98450 12345' },
+    { website: 'https://wa.me/919845012345' },
+    { website: 'https://api.whatsapp.com/send?phone=919845012345' },
+    { website: 'https://acme.in/call-9845012345' },
+  ])
+    await assert.rejects(() => service.saveMyBuilder('u1', { name: 'Acme Homes', ...change }), { statusCode: 400 }, JSON.stringify(change));
+});
+
+test('contact details saved before the check are taken out of what guests read', async () => {
+  const { service } = build();
+  const repository = Reflect.get(service, 'repository') as Record<string, unknown>;
+  repository['findBuilderByManager'] = async () => ({ ...BUILDER, description: 'Call 98450 12345', website: 'https://wa.me/919845012345' });
+  const builder = await service.myBuilder('u1');
+  assert.doesNotMatch(JSON.stringify(builder), /98450/);
+});

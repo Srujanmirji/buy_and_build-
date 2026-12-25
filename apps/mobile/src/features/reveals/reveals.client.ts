@@ -41,7 +41,7 @@ export function revealContact(subjectType: SubjectType, subjectCode: string): Pr
 /** Who asked for this account's number, with theirs: they agreed to share it. */
 export function fetchReceivedReveals(): Promise<ReceivedContactReveals> {
   return apiRequest('/v1/contact-reveals/received', parsedWith(zReceivedContactReveals), {
-    fallbackError: 'Could not load who asked for your number.',
+    fallbackError: 'Could not load who contacted you.',
   });
 }
 

@@ -25,10 +25,23 @@ export type ReplyOutcome = 'sent' | 'gone' | 'already_answered' | 'unreachable';
 const ANSWERS_LIMIT = 50;
 
 /** A block between two accounts, made by either of them from anywhere. */
-const blockedEitherWay = (first: SQL | string, second: SQL | string) => sql`exists (
+const blockedEitherWay = (first: string, second: string) => sql`exists (
   select 1 from ${userBlocks} b
   where (b.blocker_user_id = ${first} and b.blocked_user_id = ${second})
      or (b.blocker_user_id = ${second} and b.blocked_user_id = ${first})
+)`;
+
+/**
+ * A block that takes a buyer's answer off the responder's list: any block the
+ * buyer made, and any of the responder's but one kind. A `board` block is made
+ * on an anonymous post: hiding the answer to another requirement would tell the
+ * responder who wrote that post, so it hides only the answer to its own.
+ */
+const answerBlocked = (responderUserId: string) => sql`exists (
+  select 1 from ${userBlocks} b
+  where (b.blocker_user_id = estate.buyer_requirements.user_id and b.blocked_user_id = ${responderUserId})
+     or (b.blocker_user_id = ${responderUserId} and b.blocked_user_id = estate.buyer_requirements.user_id
+         and (b.place <> 'board' or b.post_id = estate.buyer_requirements.id))
 )`;
 
 /** One lister's responses and number claims take turns, so two at once cannot both slip under the cap. */
@@ -259,6 +272,35 @@ export class RequirementsRepository {
     return row ?? null;
   }
 
+  /**
+   * The buyer's answer to this responder's own response, to report or block
+   * them by. Whatever the requirement's status, and whatever is blocked: the
+   * words were sent.
+   */
+  async findAnswer(responseId: string, responderUserId: string) {
+    if (!UUID.test(responseId)) return null;
+    const [row] = await this.database
+      .select({
+        id: requirementResponses.id,
+        buyerUserId: buyerRequirements.userId,
+        buyerName: users.fullName,
+        message: requirementResponses.replyMessage,
+      })
+      .from(requirementResponses)
+      .innerJoin(buyerRequirements, eq(buyerRequirements.id, requirementResponses.requirementId))
+      .innerJoin(users, eq(users.id, buyerRequirements.userId))
+      .where(
+        and(
+          eq(requirementResponses.id, responseId),
+          eq(requirementResponses.responderUserId, responderUserId),
+          isNotNull(requirementResponses.repliedAt),
+          isNull(requirementResponses.removedAt),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
   async listMine(userId: string) {
     return this.database
       .select({
@@ -461,8 +503,8 @@ export class RequirementsRepository {
    * order `respond` uses.
    *
    * 'gone' covers everything the buyer cannot see. 'unreachable' is a block
-   * between the two, or a disabled responder: the answer would be hidden from
-   * them (see `listAnswers`), so it is refused rather than accepted and lost.
+   * between the two, made anywhere, or a disabled responder: they are not sent
+   * a number they asked not to hear from, or could not read.
    *
    * The number is not counted against SHARED_NUMBERS_PER_DAY: that cap stops
    * listers collecting numbers, and here the buyer chose the person.
@@ -524,7 +566,7 @@ export class RequirementsRepository {
    * The buyers who answered this responder, newest first, with each buyer's
    * name and number: the one read that carries them. Left out once staff take
    * the requirement or the response down, the buyer's account is disabled, or
-   * either of the two blocks the other.
+   * a block between the two says so (`answerBlocked`).
    */
   async listAnswers(responderUserId: string) {
     return this.database
@@ -549,7 +591,7 @@ export class RequirementsRepository {
           isNull(requirementResponses.removedAt),
           ne(buyerRequirements.status, 'removed'),
           isNull(users.disabledAt),
-          sql`not ${blockedEitherWay(sql`"estate"."buyer_requirements"."user_id"`, responderUserId)}`,
+          sql`not ${answerBlocked(responderUserId)}`,
         ),
       )
       .orderBy(desc(requirementResponses.repliedAt))

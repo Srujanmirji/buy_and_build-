@@ -55,6 +55,7 @@ const MOUNTS: Record<string, readonly Mount[]> = {
   'modules/referral/referral.routes.ts': [{ prefix: '/referral' }],
   'modules/reports/subject-reports.ts': [
     { prefix: '/catalogue', values: { reportPath: "'/skus/:code/reports'" } },
+    { prefix: '/catalogue/sellers', values: { reportPath: "'/:sellerId/reports'" } },
     { prefix: '/providers', values: { reportPath: "'/:code/reports'" } },
     { prefix: '/listings/requirements', values: { reportPath: "'/:code/reports'" } },
     { prefix: '/listings/requirement-responses', values: { reportPath: "'/:code/reports'" } },

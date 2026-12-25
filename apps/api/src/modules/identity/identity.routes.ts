@@ -1,5 +1,6 @@
 import {
   zChangePhoneRequest,
+  zConfirmPhoneRequest,
   zCompleteOnboardingRequest,
   zDeleteAccountRequest,
   zRequestOtpRequest,
@@ -30,7 +31,7 @@ type Service = Pick<
 export function createIdentityRouter(
   service: Service,
   deletion?: Pick<AccountDeletionService, 'check' | 'deleteAccount'>,
-  phoneChange?: Pick<PhoneChangeService, 'requestCode' | 'change'>,
+  phoneChange?: Pick<PhoneChangeService, 'confirmCurrent' | 'requestCode' | 'change'>,
 ): Router {
   const router = Router();
 
@@ -159,6 +160,16 @@ export function createIdentityRouter(
   });
 
   if (phoneChange) {
+    router.post('/me/phone/confirm', async (request, response) => {
+      const parsed = zConfirmPhoneRequest.safeParse(request.body);
+      if (!parsed.success) {
+        throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the code texted to your current number');
+      }
+
+      await phoneChange.confirmCurrent(readSessionToken(request), parsed.data.code, clientIpKey(request));
+      response.status(204).end();
+    });
+
     router.post('/me/phone/code', async (request, response) => {
       const parsed = zRequestOtpRequest.safeParse(request.body);
       if (!parsed.success) throw new BadRequestError('INVALID_REQUEST_BODY', 'Send the new phone number');

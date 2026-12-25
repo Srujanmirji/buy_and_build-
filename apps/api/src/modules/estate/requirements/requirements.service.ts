@@ -172,6 +172,12 @@ export class RequirementsService {
     return response && { userId: response.responderUserId, label: response.responderName ?? 'A Buy N Build member' };
   }
 
+  /** The buyer who answered this responder's response, for a block, named as the answer showed them. */
+  async answerer(responderUserId: string, responseId: string): Promise<{ userId: string; label: string } | null> {
+    const answer = await this.repository.findAnswer(responseId, responderUserId);
+    return answer && { userId: answer.buyerUserId, label: answer.buyerName ?? 'A buyer' };
+  }
+
   async responses(userId: string, id: string): Promise<RequirementResponse[]> {
     if (!(await this.repository.findOwned(id, userId))) {
       throw new NotFoundError('REQUIREMENT_NOT_FOUND', 'No such requirement');

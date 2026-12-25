@@ -69,7 +69,7 @@ function Leads({ isHalf }: { isHalf: boolean }) {
     <Pressable
       onPress={() => router.push(ownListPath(segments, '/sell/leads'))}
       accessibilityRole="button"
-      accessibilityLabel="Leads, People who asked for your number"
+      accessibilityLabel="Leads, People who contacted you"
       style={({ pressed }) => [
         styles.tile,
         isHalf && styles.half,
@@ -82,7 +82,7 @@ function Leads({ isHalf }: { isHalf: boolean }) {
       </View>
       <View style={styles.foot}>
         <Text style={[textStyles.title, { color: c.onInk }]}>Leads</Text>
-        <Text style={[textStyles.note, { color: c.onInk }]}>People who asked for your number</Text>
+        <Text style={[textStyles.note, { color: c.onInk }]}>People who contacted you</Text>
       </View>
     </Pressable>
   );

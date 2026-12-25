@@ -80,7 +80,7 @@ export function SellSignedOut() {
           Sign in to sell
         </Text>
         <Text style={[textStyles.body, styles.signInWords, { color: c.ink }]}>
-          Post a property, see who asked for your number and manage your listings, here and on the
+          Post a property, see who contacted you and manage your listings, here and on the
           website.
         </Text>
         <View style={styles.guestHouse}>

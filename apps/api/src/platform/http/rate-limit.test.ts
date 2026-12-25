@@ -12,6 +12,12 @@ test('one visitor is refused with 429 after 160 sign-in attempts, without lockin
   identity.post('/otp/request', (_request, response) => {
     response.status(204).end();
   });
+  identity.post('/me/phone', (_request, response) => {
+    response.status(204).end();
+  });
+  identity.post('/me/phone/code', (_request, response) => {
+    response.status(204).end();
+  });
   identity.get('/me', (_request, response) => {
     response.status(204).end();
   });
@@ -36,6 +42,11 @@ test('one visitor is refused with 429 after 160 sign-in attempts, without lockin
     assert.equal(refused.status, 429);
     assert.equal(refused.headers.get('retry-after'), '900');
     assert.equal(((await refused.json()) as { code: string }).code, 'SIGN_IN_RATE_LIMITED');
+
+    // A number change sends and checks a code too.
+    for (const path of ['/me/phone', '/me/phone/code']) {
+      assert.equal((await fetch(`${base}${path}`, from('198.51.100.1'))).status, 429, path);
+    }
 
     // A second visitor behind the same proxy is not caught by the first one's limit.
     assert.equal((await fetch(`${base}/otp/request`, from('198.51.100.2'))).status, 204);

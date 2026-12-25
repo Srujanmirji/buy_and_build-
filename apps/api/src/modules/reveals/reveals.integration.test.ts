@@ -74,6 +74,7 @@ async function setup() {
     builder: async () => null,
     requirement: async () => null,
     response: async () => null,
+    answer: async () => null,
   }, {
     listing: (userIds, limit) => estate.listLiveCodesOf(userIds, limit),
     provider: (userIds, limit) => trades.listLiveCodesOf(userIds, limit),

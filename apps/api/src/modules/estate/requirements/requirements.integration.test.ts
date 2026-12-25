@@ -16,6 +16,7 @@ import { EstateRepository } from '../listings/listings.repository.js';
 import { EstateService } from '../listings/listings.service.js';
 import { RequirementsRepository, SHARED_NUMBER_CAP_STARTED_AT } from './requirements.repository.js';
 import { RequirementsService } from './requirements.service.js';
+import { ResponseReportsRepository } from '../reports/requirement-reports.repository.js';
 import { closeAfterEach } from '../../../platform/database/test-databases.js';
 
 /**
@@ -529,7 +530,8 @@ test('a response hidden from the buyer, or on a removed requirement, cannot be a
 
 test('a block either way, or a disabled account, stops an answer and hides one already sent', async () => {
   const block = (blocker: string, blocked: string) =>
-    [`insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label, place) values ($1, $2, 'x', 'board')`, [blocker, blocked]] as const;
+    [`insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label, place, post_id)
+      values ($1, $2, 'x', 'board', (select id from estate.buyer_requirements limit 1))`, [blocker, blocked]] as const;
   const unreachable = { code: 'CONTACT_UNAVAILABLE', message: "This person can't be reached right now." };
 
   for (const [name, stop] of [
@@ -554,6 +556,76 @@ test('a block either way, or a disabled account, stops an answer and hides one a
     await pg.query(text, [...values]);
     assert.deepEqual(await requirements.answers(agent), [], name);
   }
+});
+
+test('an anonymous board block on another post does not take an answer away, so it names nobody', async () => {
+  const { pg, buyer, agent, requirements, wanted, reply } = await answerable();
+  await reply('Call me');
+  const other = await requirements.create(buyer, { ...WANT, contactPreference: 'in_app' } as never);
+  const block = (place: string, postId: string) =>
+    pg.query(
+      `insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label, place, post_id) values ($1, $2, 'x', $3, $4)`,
+      [agent, buyer, place, postId],
+    );
+
+  await block('board', other.id);
+  assert.equal((await requirements.answers(agent)).length, 1);
+
+  // A block the responder could only make knowing who this is still hides it.
+  await block('board_phone', other.id);
+  assert.deepEqual(await requirements.answers(agent), []);
+  await pg.query(`delete from blocks.user_blocks`);
+  await block('board', wanted.id);
+  assert.deepEqual(await requirements.answers(agent), []);
+});
+
+test('a responder blocks or reports the buyer behind an answer, closed requirement or not', async () => {
+  const { pg, db, buyer, agent, owner, requirements, wanted, response, reply } = await answerable();
+  const reports = new ResponseReportsRepository(db as never);
+  const report = (who: string) =>
+    reports.report({ code: response.id, reporterUserId: who, reason: 'abusive', note: null });
+  // Nothing to block or report before the buyer has said anything.
+  assert.equal(await requirements.answerer(agent, response.id), null);
+  assert.equal(await report(agent), 'not_found');
+
+  await reply('Some unkind words');
+  await requirements.update(buyer, wanted.id, { status: 'closed' } as never);
+
+  assert.deepEqual(await requirements.answerer(agent, response.id), { userId: buyer, label: 'Meera Joshi' });
+  assert.equal(await requirements.answerer(owner, response.id), null);
+  assert.equal(await report(owner), 'not_found');
+  assert.equal(await report(agent), 'received');
+  assert.equal(await report(agent), 'already_reported');
+  const [open] = await reports.listOpen();
+  assert.equal(open!.content, 'Buyer’s answer: Some unkind words');
+  assert.match(open!.name, /^Answer to /);
+
+  await reports.resolve({ subjectId: response.id, resolution: 'actioned', takeDownReason: 'Abusive words', resolvedBy: owner });
+  // The answer's words go; the responder's own response stays.
+  const { rows } = await pg.query(`select reply_message, removed_at from estate.requirement_responses`);
+  assert.deepEqual(rows, [{ reply_message: null, removed_at: null }]);
+});
+
+test('when both sides are reported, each is decided on its own', async () => {
+  const { pg, db, buyer, agent, owner, response, reply } = await answerable();
+  const reports = new ResponseReportsRepository(db as never);
+  await reply('Some unkind words');
+  for (const who of [buyer, agent]) {
+    await reports.report({ code: response.id, reporterUserId: who, reason: 'abusive', note: who === buyer ? 'theirs' : 'mine' });
+  }
+  const decide = (takeDownReason: string | null) =>
+    reports.resolve({ subjectId: response.id, resolution: takeDownReason ? 'actioned' : 'dismissed', takeDownReason, resolvedBy: owner });
+  const row = async () => (await pg.query(`select reply_message, removed_at from estate.requirement_responses`)).rows[0];
+
+  // The answer first, alone: the buyer's report of the response waits its turn.
+  assert.deepEqual((await reports.listOpen()).map((open) => open.note), ['mine']);
+  assert.equal(await decide('Abusive words'), 1);
+  assert.deepEqual(await row(), { reply_message: null, removed_at: null });
+
+  assert.deepEqual((await reports.listOpen()).map((open) => open.note), ['theirs']);
+  assert.equal(await decide(null), 1);
+  assert.deepEqual(await row(), { reply_message: null, removed_at: null });
+  assert.deepEqual(await reports.listOpen(), []);
 });
 
 test('erasing the buyer or the responder removes the answer', async () => {
