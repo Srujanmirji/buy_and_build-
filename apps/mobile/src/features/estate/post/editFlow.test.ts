@@ -10,6 +10,7 @@ import {
   editChanges,
   editBadge,
   editExplainer,
+  placeNote,
   explainerParts,
   editedNotice,
   openForEdit,
@@ -244,4 +245,10 @@ describe('Post again', () => {
     }
     assert.equal(readPostAgainNotice('PROP-2026-000009', 'a'.repeat(5000))?.reason.length, 1000);
   });
+});
+
+test('the location step of an edit says that moving the property costs the Verified badge', () => {
+  assert.match(placeNote(true, 'location'), /Verified badge/);
+  assert.equal(placeNote(true, 'pricing'), '');
+  assert.equal(placeNote(false, 'location'), '');
 });

@@ -24,7 +24,7 @@ import {
   type WizardStep,
 } from './draftFlow';
 import { publishDraft, sendVideo, type PickedVideo } from './publishFlow';
-import { editBadge, editedNotice, editExplainer, saveEdit, type EditBaseline, type PostAgainNotice } from './editFlow';
+import { editBadge, editedNotice, editExplainer, placeNote, saveEdit, type EditBaseline, type PostAgainNotice } from './editFlow';
 import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
@@ -315,7 +315,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   };
 
   // On the first step the explainer sits under the answers that are fixed; elsewhere it is in the header.
-  const notes = [step === 'basics' ? '' : explainer, step === load.openedAt ? gone : ''].filter(Boolean);
+  const notes = [step === 'basics' ? '' : explainer, placeNote(isEditing, step), step === load.openedAt ? gone : ''].filter(Boolean);
   const fields = { draft, errors, update };
 
   return (
