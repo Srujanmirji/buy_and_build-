@@ -42,7 +42,10 @@ export interface EmiEstimate {
 }
 
 /** Null when there is no estimate worth showing: no price, or not a home. */
-export function estimateEmi(pricePaise: number | null | undefined, propertyType: string): EmiEstimate | null {
+export function estimateEmi(
+  pricePaise: number | null | undefined,
+  propertyType: string,
+): EmiEstimate | null {
   if (!pricePaise || pricePaise <= 0 || !FINANCED_AS_HOMES.has(propertyType)) return null;
 
   const ratio = loanToValue(pricePaise);
