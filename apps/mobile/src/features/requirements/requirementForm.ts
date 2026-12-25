@@ -223,6 +223,14 @@ export function fromRequirement(saved: MyBuyerRequirement): RequirementDraft {
 
 const sameList = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((item) => b.includes(item));
 
+/** Whether leaving would lose something. Choices picked in another order are the same answer. */
+export function hasDraftChanges(draft: RequirementDraft, first: RequirementDraft): boolean {
+  return (Object.keys(first) as (keyof RequirementDraft)[]).some((key) => {
+    const [now, then] = [draft[key], first[key]];
+    return Array.isArray(now) && Array.isArray(then) ? !sameList(now, then) : now !== then;
+  });
+}
+
 /**
  * Only what changed. The API cannot clear a saved budget, area or possession
  * (they are not nullable): requirementErrors refuses an edit that would need

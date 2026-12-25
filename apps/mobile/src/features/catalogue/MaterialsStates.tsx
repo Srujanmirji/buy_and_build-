@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { isOffline } from '@/lib/network';
-import { pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { CutSteel } from './CutSteel';
 import { openMaterialSearch } from './openMaterialSearch';
@@ -30,7 +30,7 @@ export function MaterialsLoading() {
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading materials">
       <View style={[styles.loadingHero, sides, { backgroundColor: c.materials }]}>
-        <Text style={[textStyles.pageTitle, { color: c.ink }]}>Loading materials</Text>
+        <Text style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>Loading materials</Text>
         <View style={[styles.searchBlock, { backgroundColor: c.page }]} />
         <View style={styles.sacks}>
           {SACKS.map((sack) => (
@@ -79,7 +79,7 @@ export function MaterialsEmpty() {
   const sides = useSides();
   return (
     <View style={[styles.emptyHero, sides, { backgroundColor: c.materials }]}>
-      <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
+      <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
         Nothing here yet
       </Text>
       <Text style={[textStyles.body, styles.emptyWords, { color: c.ink }]}>{'No materials are listed yet.\nPull down to check again.'}</Text>

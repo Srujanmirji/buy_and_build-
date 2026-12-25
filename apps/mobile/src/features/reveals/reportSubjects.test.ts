@@ -16,7 +16,7 @@ test('a listing keeps its wording and adds two reasons', () => {
     alreadyReported: 'You have already reported this listing. Our team will check it.',
     hint: 'Only our team reads this. The poster never sees who reported it.',
     blockTitle: 'Block the person who posted it',
-    blockText: 'They can’t reveal your number or send you enquiries. They are not told.',
+    blockText: 'They can’t reveal your number or send you enquiries, and their properties and businesses leave your app. They are not told.',
     confirmText: CONTACT_CONFIRM,
     whom: 'the person who posted it',
   });
@@ -53,11 +53,12 @@ test('each kind is reported to its own endpoint', () => {
     reportPath({ kind: 'response', code: 's1' }),
     '/v1/listings/requirement-responses/s1/reports',
   );
+  assert.equal(reportPath({ kind: 'material', code: 'CEM-1' }), '/v1/catalogue/skus/CEM-1/reports');
   assert.equal(reportPath({ kind: 'lead', code: 'l1' }), '/v1/contact-reveals/received/l1/reports');
 });
 
-test('a post, a response and a lead offer the same three reasons as a business', () => {
-  for (const kind of ['requirement', 'response', 'lead'] as const) {
+test('a post, a response, a lead and a product offer the same three reasons as a business', () => {
+  for (const kind of ['requirement', 'response', 'lead', 'material'] as const) {
     assert.deepEqual(REPORT_COPY[kind].reasons, REPORT_COPY.provider.reasons);
     assert.match(REPORT_COPY[kind].received, /^Thanks\. Our team will check this /);
   }
@@ -68,7 +69,7 @@ test('blocking from the board or a response never says their leads or Leads chan
     const { blockText, confirmText } = REPORT_COPY[kind];
     for (const text of [blockText, confirmText]) {
       assert.match(text, /your Leads don’t change/);
-      assert.doesNotMatch(text, /leave your Leads/);
+      assert.doesNotMatch(text, /leave your Leads|leave your app/);
     }
   }
   assert.match(

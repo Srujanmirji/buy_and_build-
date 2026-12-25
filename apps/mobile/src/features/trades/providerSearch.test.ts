@@ -72,4 +72,9 @@ test('signing in comes back to the same search, not an unfiltered one', () => {
     signInReturn('/services/SRV-2026-000001', { code: 'SRV-2026-000001' }),
     '/services/SRV-2026-000001',
   );
+  // Property search has its own filters, and the heart comes back to them too.
+  assert.equal(
+    signInReturn('/properties', { purpose: 'rent', city: 'Pune', bhk: '2,3', q: '', search: undefined }),
+    '/properties?purpose=rent&city=Pune&bhk=2%2C3',
+  );
 });

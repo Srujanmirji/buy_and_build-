@@ -9,6 +9,7 @@ import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import {
@@ -219,6 +220,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
 /** The house that says who will call, or who already had it. */
 function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0]; onClose: () => void }) {
   const outcome = enquiryOutcome(result);
+  useAnnounce(`${outcome.title}. ${outcome.message}`);
   return (
     <HousePanel tone="materials" icon="check" title={outcome.title} message={outcome.message} isAlert>
       <Button label="Done" onPress={onClose} />
@@ -228,8 +230,9 @@ function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0
 
 function Problem({ words }: { words: string }) {
   const c = useColors();
+  useAnnounce(words);
   return (
-    <Text style={[textStyles.caption, styles.note, { color: c.danger }]} accessibilityRole="alert">
+    <Text style={[textStyles.caption, styles.note, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
       {words}
     </Text>
   );

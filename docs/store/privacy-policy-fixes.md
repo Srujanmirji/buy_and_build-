@@ -26,6 +26,7 @@ We collect only the data needed to run the marketplace. What we hold depends on 
 - Contacting people: which owners' or businesses' numbers you asked for, and the enquiries you send to material sellers, including your pincode, quantity and note.
 - Things you save or tell us: saved homes, saved searches, reports you send us, people you block, and notes you keep on your own leads.
 - Security: the IP address and a description of the device or browser used for each sign-in.
+- Error reports: if a screen breaks, or the app cannot read something, it sends us the error message, technical details, the screen name, the app version and a short description of the app or phone software. We do not attach your name, number or account.
 - Notifications: if we offer app notifications and you turn them on, a token that lets us send alerts to your phone.
 
 The app does not read your phone's location, contacts, camera or microphone. It has no advertising or analytics tracking.

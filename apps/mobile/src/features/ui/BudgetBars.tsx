@@ -22,6 +22,9 @@ export interface BudgetBarsProps {
   sides?: number;
 }
 
+/** The most a bar's words grow. "₹50k" then stays whole in a quarter of the page. */
+const MAX_LABEL_SCALE = 1.6;
+
 /** The section's tint deepening to its colour. Only Properties is drawn, and has steps between. */
 function fills(c: Palette, tone: SectionTone): string[] {
   const { fill, pale } = toneColors(tone);
@@ -56,8 +59,8 @@ export function BudgetBars({ bars, tone = 'properties', shortest = 92, step = 34
               pressed && styles.pressed,
             ]}
           >
-            {top ? <Text style={[textStyles.caption, { color }]}>{top}</Text> : null}
-            <Text style={[textStyles.rowTitle, styles.amount, { color }]}>{label}</Text>
+            {top ? <Text style={[textStyles.caption, { color }]} maxFontSizeMultiplier={MAX_LABEL_SCALE}>{top}</Text> : null}
+            <Text style={[textStyles.rowTitle, styles.amount, { color }]} maxFontSizeMultiplier={MAX_LABEL_SCALE}>{label}</Text>
             {isSelected ? (
               <View style={styles.tick}>
                 <Icon name="check" size={22} color={c.onInk} />

@@ -6,7 +6,8 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import type { ListingSearchResult } from '@buybuild/contracts/types';
-import { mergePages } from '@/lib/pages';
+import { useHiddenCodes, useSkipHiddenPages } from '@/features/reveals/useHiddenCodes';
+import { mergePages, visiblePages } from '@/lib/pages';
 import { listingActionOptions } from './listingActionOptions';
 import type { ListingAction } from './myListings';
 import {
@@ -33,14 +34,17 @@ const pagesKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings
 /**
  * One page of a search: the filter sheet's "Show N" count and the home
  * carousel. Starts from the search screen's first page when it has one, so
- * opening Filters on the current search shows the count at once.
+ * opening Filters on the current search shows the count at once. Like every
+ * public list here, without what people the user blocked have posted.
  */
 export function useListings(purpose: ListingPurpose, filters: SearchFilters, isEnabled = true) {
   const queryClient = useQueryClient();
+  const { listings: hidden } = useHiddenCodes();
   return useQuery({
     queryKey: singleKey(purpose, filters),
     queryFn: () => searchListings(purpose, filters),
     enabled: isEnabled,
+    select: (page) => visiblePages([page], hidden),
     initialData: () =>
       queryClient.getQueryData<InfiniteData<ListingSearchResult, number>>(pagesKey(purpose, filters))
         ?.pages[0],
@@ -57,18 +61,21 @@ export function useListings(purpose: ListingPurpose, filters: SearchFilters, isE
  */
 export function useListingPages(purpose: ListingPurpose, filters: SearchFilters) {
   const queryClient = useQueryClient();
-  return useInfiniteQuery({
+  const { listings: hidden } = useHiddenCodes();
+  const query = useInfiniteQuery({
     queryKey: pagesKey(purpose, filters),
     queryFn: ({ pageParam }) => searchListings(purpose, filters, pageParam),
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => nextSearchOffset(mergePages(pages).nextOffset) ?? undefined,
-    select: (data) => mergePages(data.pages),
+    select: (data) => visiblePages(data.pages, hidden),
     initialData: () => {
       const first = queryClient.getQueryData<ListingSearchResult>(singleKey(purpose, filters));
       return first ? { pages: [first], pageParams: [0] } : undefined;
     },
     initialDataUpdatedAt: () => queryClient.getQueryState(singleKey(purpose, filters))?.dataUpdatedAt,
   });
+  useSkipHiddenPages(query);
+  return query;
 }
 
 export function useListing(listingCode: string) {
@@ -128,9 +135,11 @@ export function useCityPlace(citySlug: string | null) {
 }
 
 export function useSimilarListings(listingCode: string) {
+  const { listings: hidden } = useHiddenCodes();
   return useQuery({
     queryKey: ['similar', listingCode],
     queryFn: () => getSimilarListings(listingCode),
+    select: (data) => ({ ...data, items: data.items.filter((item) => !hidden.has(item.listingCode)) }),
     enabled: listingCode !== '',
   });
 }

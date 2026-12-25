@@ -3232,6 +3232,14 @@ export type BlockedPerson = {
 
 export type BlockedPeople = {
     items: Array<BlockedPerson>;
+    /**
+     * Codes of the listings, live or still in someone's Saved, of people blocked from a lead, listing, business, project or builder, live ones first, at most 1,000. An older server leaves this out; read that as none.
+     */
+    hiddenListingCodes?: Array<string>;
+    /**
+     * The same for their live service businesses, at most 1,000. An older server leaves this out; read that as none.
+     */
+    hiddenProviderCodes?: Array<string>;
 };
 
 export type Notification = {

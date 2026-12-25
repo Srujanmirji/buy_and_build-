@@ -27,3 +27,24 @@ export function mergePages<T extends { listingCode: string }>(
     nextOffset: (fresh.at(-1)?.length ?? 0) > 0 && fetched < total ? fetched : null,
   };
 }
+
+/**
+ * `mergePages` without what blocked people posted, and counted without it.
+ * Only what is shown changes: `nextOffset` still counts what the server sent,
+ * so a page hidden whole never ends the list. `isLastPageHidden` says the last
+ * page brought nothing to show (see `useSkipHiddenPages`).
+ */
+export function visiblePages<T extends { listingCode: string }>(
+  pages: readonly { items: readonly T[]; total: number; received?: number }[],
+  hidden: ReadonlySet<string>,
+): { items: T[]; total: number; nextOffset: number | null; isLastPageHidden: boolean } {
+  const merged = mergePages(pages);
+  const items = merged.items.filter((item) => !hidden.has(item.listingCode));
+  const last = pages.at(-1)?.items ?? [];
+  return {
+    items,
+    total: Math.max(0, merged.total - (merged.items.length - items.length)),
+    nextOffset: merged.nextOffset,
+    isLastPageHidden: last.length > 0 && last.every((item) => hidden.has(item.listingCode)),
+  };
+}

@@ -3,8 +3,8 @@
 The Android and iOS client. One React Native codebase, built with Expo, talking
 to the same API the website uses.
 
-**Android ships first.** iOS follows once Android is in the Play Store. See
-[DECISIONS.md](../../docs/architecture/DECISIONS.md) for why.
+**The Android and iPhone apps are released together** (decided 24 December 2026).
+The store steps are in [docs/store](../../docs/store/README.md).
 
 ---
 

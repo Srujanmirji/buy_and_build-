@@ -507,6 +507,19 @@ export class TradesRepository {
     return rows.map((row) => row.code);
   }
 
+  /** The codes of these people's live businesses, newest first: one query however many people. */
+  async listLiveCodesOf(userIds: string[], limit: number): Promise<string[]> {
+    if (userIds.length === 0) return [];
+    const rows = await this.database
+      .select({ code: providers.listingCode })
+      .from(providers)
+      .where(and(inArray(providers.postedByUserId, userIds), eq(providers.status, 'published')))
+      .orderBy(desc(providers.publishedAt), asc(providers.id))
+      .limit(limit);
+
+    return rows.map((row) => row.code);
+  }
+
   /**
    * Published providers per category in one city, in a single grouped query —
    * the group page's counts, never one request per tile. The city matches the

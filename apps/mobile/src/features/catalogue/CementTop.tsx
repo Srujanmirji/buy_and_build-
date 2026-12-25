@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
 import { PlainBag } from '@/features/ui/PlainBag';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { ShelfCard } from './grouping';
 import { openMaterialSearch } from './openMaterialSearch';
@@ -26,7 +26,7 @@ export function CementTop({ cards, pincode }: { cards: readonly ShelfCard[]; pin
   return (
     <View>
       <View style={[styles.hero, sides, { backgroundColor: c.materials }]}>
-        <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
+        <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
           Compare prices from shops near you
         </Text>
         <View style={styles.search}>

@@ -6,7 +6,7 @@ import { pickPhotos, uploadProgress } from '@buybuild/utils/listing-form/post-ph
 import { radius } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
-import { exportedImage } from '../../pickedImage';
+import { PICK_FAILED, exportedImage } from '../../pickedImage';
 import { PHOTO_LOADING_HOLD, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
 import type { DraftPhotos } from '../../useDraftPhotos';
 import { FailedPhoto } from './FailedPhoto';
@@ -40,6 +40,7 @@ const SHEET_GONE_MS = 400;
 export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProps) {
   const c = useColors();
   const [note, setNote] = useState('');
+  const [isPreparing, setPreparing] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const tiles = useRef(new Map<string, View | null>());
   const [focusOn, setFocusOn] = useState<{ key: string } | null>(null);
@@ -77,24 +78,33 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
     const room = max - items.length;
     // A limit of 0 would mean "no limit" to the picker.
     if (room <= 0) return setNote(`Up to ${max} ${noun}. Remove one to add another.`);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: room,
-      // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-      quality: 0.8,
-      exif: false,
-    });
-    if (result.canceled) return;
-    const files = result.assets.map((asset) => {
-      const file = exportedImage(asset, process.env.EXPO_OS);
-      return { ...file, type: file.mimeType };
-    });
-    const { kept, problem } = pickPhotos(files, items.length, max, noun);
-    setNote(problem);
-    if (problem) AccessibilityInfo.announceForAccessibility(problem);
-    void photos.queue.add(kept, kind);
+    setPreparing(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: room,
+        // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+        // Meant to keep a detailed 48 MP photo under the 8 MB limit.
+        quality: 0.5,
+        exif: false,
+      });
+      if (result.canceled) return;
+      const files = result.assets.map((asset) => {
+        const file = exportedImage(asset, process.env.EXPO_OS);
+        return { ...file, type: file.mimeType };
+      });
+      const { kept, problem } = pickPhotos(files, items.length, max, noun);
+      setNote(problem);
+      if (problem) AccessibilityInfo.announceForAccessibility(problem);
+      void photos.queue.add(kept, kind);
+    } catch {
+      setNote(PICK_FAILED);
+      AccessibilityInfo.announceForAccessibility(PICK_FAILED);
+    } finally {
+      setPreparing(false);
+    }
   };
 
   const retry = (photo: QueuedPhoto) => {
@@ -124,7 +134,7 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   const tile = (list: readonly QueuedPhoto[], slot: number, style: StyleProp<ViewStyle>) => {
     const photo = list[slot];
     if (!photo) {
-      return <AddTile key={ADD} ref={keep(ADD)} style={style} label={items.length ? `Add more ${noun}` : `Add ${noun}`} hint={LIMITS} onPress={() => void pick()} />;
+      return <AddTile key={ADD} ref={keep(ADD)} style={style} label={items.length ? `Add more ${noun}` : `Add ${noun}`} hint={LIMITS} isPreparing={isPreparing} onPress={() => void pick()} />;
     }
     const index = items.indexOf(photo);
     return (

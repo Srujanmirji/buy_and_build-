@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mergePages } from './pages.ts';
+import { mergePages, visiblePages } from './pages.ts';
 
 const coded = (listingCode: string) => ({ listingCode });
 const many = (prefix: string, count: number) =>
@@ -87,4 +87,34 @@ test('a page that adds nothing new stops paging, so a capped offset cannot loop'
 
   assert.equal(merged.items.length, 60);
   assert.equal(merged.nextOffset, null);
+});
+
+test('what blocked people posted is left out, and the count says what is left', () => {
+  const page = visiblePages([{ items: [coded('A'), coded('B'), coded('C')], total: 5 }], new Set(['B']));
+
+  assert.deepEqual(page.items, [coded('A'), coded('C')]);
+  assert.equal(page.total, 4);
+  assert.equal(page.isLastPageHidden, false);
+});
+
+test('a page hidden whole is stepped over, from the offset the server counts', () => {
+  const hidden = visiblePages([{ items: many('P1', 60), total: 130 }], new Set(many('P1', 60).map((item) => item.listingCode)));
+
+  assert.deepEqual(hidden.items, []);
+  assert.equal(hidden.total, 70);
+  assert.equal(hidden.nextOffset, 60);
+  assert.equal(hidden.isLastPageHidden, true);
+});
+
+test('everything hidden and nothing more to load counts as none', () => {
+  const page = visiblePages([{ items: [coded('A')], total: 1 }], new Set(['A']));
+
+  assert.equal(page.total, 0);
+  assert.equal(page.nextOffset, null);
+});
+
+test('with nobody blocked, or before anything loads, nothing is hidden', () => {
+  assert.deepEqual(visiblePages([{ items: [coded('A')], total: 1 }], new Set()).items, [coded('A')]);
+  assert.equal(visiblePages([], new Set()).isLastPageHidden, false);
+  assert.equal(visiblePages([{ items: [], total: 0 }], new Set()).isLastPageHidden, false);
 });

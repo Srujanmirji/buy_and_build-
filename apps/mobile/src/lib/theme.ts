@@ -99,6 +99,12 @@ export const fonts = {
 /** The most `display` grows. "₹1,25,000" then still fits one line on a 360 wide phone. */
 export const displayMaxScale = 1.45;
 
+/** The most a word on a fixed-width picture tile grows. "Commercial" and "Materials" then stay whole. */
+export const tileLabelMaxScale = 1.3;
+
+/** Past this text size, words and the button beside them stand one above the other. */
+export const stackFromScale = 1.35;
+
 /**
  * The most `bigNumber` grows: "5 people" then stays on one line at 360 wide,
  * and "12 people" on the drawn 412.

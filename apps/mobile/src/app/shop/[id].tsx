@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import type { SellerStorePage } from '@buybuild/contracts/types';
+import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { chipCategory } from '@/features/catalogue/categoryList';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
@@ -21,6 +22,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { TextLink } from '@/features/ui/TextLink';
 import type { SectionTone } from '@/features/ui/tone';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
@@ -195,7 +197,20 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
           </>
         }
         ListEmptyComponent={empty}
-        ListFooterComponent={footer}
+        ListFooterComponent={
+          <>
+            {footer()}
+            <View style={styles.report}>
+              <TextLink
+                label="Report this shop"
+                variant="low"
+                role="link"
+                accessibilityHint={OPENS_IN_BROWSER}
+                onPress={() => openSitePage('/support')}
+              />
+            </View>
+          </>
+        }
         renderItem={({ item, index }) => (
           <View style={index > 0 ? styles.nextRow : styles.firstRow}>
             <ShopProductRow row={item} onEnquire={enquireAbout} />
@@ -261,4 +276,5 @@ const styles = StyleSheet.create({
   nextRow: { marginTop: 12 },
   more: { marginTop: 24 },
   ranges: { marginTop: 16 },
+  report: { marginTop: 16, alignSelf: 'center' },
 });

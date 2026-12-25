@@ -5,6 +5,7 @@ import {
   EMPTY_REQUIREMENT_DRAFT,
   bandsFor,
   fromRequirement,
+  hasDraftChanges,
   intentPatch,
   requirementErrors,
   toPatch,
@@ -40,6 +41,15 @@ test('a new requirement starts private, with nothing chosen', () => {
   assert.equal(EMPTY_REQUIREMENT_DRAFT.contactPreference, 'in_app');
   const errors = requirementErrors(EMPTY_REQUIREMENT_DRAFT);
   assert.deepEqual(Object.keys(errors).sort(), ['city', 'intent', 'propertyTypes']);
+});
+
+test('only a real change to the answers counts as one', () => {
+  const first = draft({ propertyTypes: ['apartment', 'villa'] });
+  assert.equal(hasDraftChanges(draft({ propertyTypes: ['apartment', 'villa'] }), first), false);
+  // Taken off and put back: the same answer, in another order.
+  assert.equal(hasDraftChanges({ ...first, propertyTypes: ['villa', 'apartment'] }, first), false);
+  assert.equal(hasDraftChanges({ ...first, propertyTypes: ['apartment'] }, first), true);
+  assert.equal(hasDraftChanges({ ...first, note: 'Near a school' }, first), true);
 });
 
 test('a valid draft has no errors and leaves empty answers out of the request', () => {

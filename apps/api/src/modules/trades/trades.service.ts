@@ -24,6 +24,7 @@ type Repository = Pick<
   | 'findContactSubject'
   | 'findPublishedByCode'
   | 'listCodesPostedBy'
+  | 'listLiveCodesOf'
   | 'listCategoriesInUse'
   | 'listForUser'
   | 'searchPublished'
@@ -326,5 +327,10 @@ export class TradesService {
   /** For contact reveals: which providers' leads belong to this user. */
   async listCodesPostedBy(userId: string): Promise<string[]> {
     return this.repository.listCodesPostedBy(userId);
+  }
+
+  /** For blocks: what is live from the people someone blocked. */
+  async listLiveCodesOf(userIds: string[], limit: number): Promise<string[]> {
+    return this.repository.listLiveCodesOf(userIds, limit);
   }
 }

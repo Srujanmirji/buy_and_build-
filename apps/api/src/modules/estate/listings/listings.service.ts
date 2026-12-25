@@ -51,6 +51,7 @@ type Repository = Pick<
   | 'findVideo'
   | 'findContactSubject'
   | 'listCodesPostedBy'
+  | 'listLiveCodesOf'
   | 'searchPublished'
   | 'create'
   | 'findAwaitingReview'
@@ -1254,6 +1255,11 @@ export class EstateService {
   /** For contact reveals: which listings' leads belong to this user. */
   async listCodesPostedBy(userId: string): Promise<string[]> {
     return this.repository.listCodesPostedBy(userId);
+  }
+
+  /** For blocks: what others can see, in lists or in Saved, from the people someone blocked. */
+  async listLiveCodesOf(userIds: string[], limit: number): Promise<string[]> {
+    return this.repository.listLiveCodesOf(userIds, limit);
   }
 
   /**

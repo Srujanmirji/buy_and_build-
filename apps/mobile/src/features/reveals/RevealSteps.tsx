@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import type { SectionTone } from '@/features/ui/tone';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import { inlineNote, revealErrorMessage } from './contactState';
@@ -15,6 +16,8 @@ import type { Contact } from './useContact';
 export function RevealSteps({ contact, who, tone }: { contact: Contact; who: string; tone?: SectionTone }) {
   const c = useColors();
   const { state, error, isRevealing, isRetrying, reveal, close, retry } = contact;
+  const problem = error ? revealErrorMessage(error) : '';
+  useAnnounce(problem);
   // Said above every button that can share them.
   const consent = (
     <Text style={[textStyles.label, { color: c.ink }]}>Revealing shares your name and number with {who}, so they can call you back.</Text>
@@ -55,9 +58,9 @@ export function RevealSteps({ contact, who, tone }: { contact: Contact; who: str
       ) : null}
 
       {/* The server's own words: "no longer available", "used all five". */}
-      {error ? (
-        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-          {revealErrorMessage(error)}
+      {problem ? (
+        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {problem}
         </Text>
       ) : null}
     </View>

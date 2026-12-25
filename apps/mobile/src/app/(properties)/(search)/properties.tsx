@@ -132,7 +132,8 @@ export default function Search() {
         }
         ListEmptyComponent={
           <View style={[styles.card, isFailed && styles.failed]}>
-            {listings.isPending ? (
+            {/* With more to come, all that has loaded is from people they blocked: the next page is on its way. */}
+            {listings.isPending || (listings.hasNextPage && !listings.isError) ? (
               <ListingCardSkeleton label={`Loading ${noun}`} height={RESULT_HEIGHTS[deal].first} />
             ) : listings.isError ? (
               <SearchError

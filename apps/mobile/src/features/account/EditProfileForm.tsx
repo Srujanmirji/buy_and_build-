@@ -10,6 +10,7 @@ import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { pageEdge, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { isCramped } from './layoutRules';
@@ -19,6 +20,8 @@ import { useProfileEditor } from './useProfileEditor';
 
 /** How far the card with the name reaches up into the header. */
 const LIFT = 84;
+const SAVED = 'Saved.';
+const SIGNED_OUT = 'You’re signed out. Sign in again to save.';
 
 export interface EditProfileFormProps {
   /** The saved values the form starts from. */
@@ -42,6 +45,7 @@ export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormPr
   // Stacked when one label would wrap before the other and the boxes stop lining up.
   const isStacked = isCramped(width, fontScale);
   const { draft, errors, problem } = editor;
+  useAnnounce(editor.isSignedOut ? SIGNED_OUT : problem || (editor.isSaved ? SAVED : ''));
   const set = (field: ProfileField) => (text: string) => editor.set(field, text);
 
   return (
@@ -140,7 +144,7 @@ export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormPr
         <View style={styles.answer}>
           {editor.isSaved ? (
             <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
-              Saved.
+              {SAVED}
             </Text>
           ) : null}
           {problem ? (
@@ -155,7 +159,7 @@ export function EditProfileForm({ profile, onDone, onSignIn }: EditProfileFormPr
           {editor.isSignedOut ? (
             <>
               <Text style={[textStyles.body, { color: c.ink }]} accessibilityLiveRegion="polite">
-                You’re signed out. Sign in again to save.
+                {SIGNED_OUT}
               </Text>
               <Button label="Sign in" onPress={onSignIn} />
             </>

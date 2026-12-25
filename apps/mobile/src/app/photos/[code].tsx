@@ -107,10 +107,7 @@ function Viewer({ listing, photos, start, isPlans }: { listing: PublicListing; p
     setCurrent(clamped);
     pages.current?.scrollToIndex({ index: clamped, animated: true });
   };
-  const share = () => {
-    // iPhone attaches the photo from `url`; Android shares only the message, so the link is in it.
-    void Share.share({ url: photos[current]?.uri, message: shareMessage(listing, ASSET_BASE_URL) });
-  };
+  const share = () => void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) });
 
   return (
     <View style={styles.screen}>
@@ -143,7 +140,7 @@ function Viewer({ listing, photos, start, isPlans }: { listing: PublicListing; p
         {isPlans ? null : <ClockFade height={insets.top + 24} />}
         <View style={[styles.top, { top: insets.top + 8, left: 16 + insets.left, right: 16 + insets.right }]}>
           <RoundIconButton icon="close" label={`Close ${noun}s`} onPress={close} />
-          <RoundIconButton icon="share" label={`Share this ${noun}`} onPress={share} />
+          <RoundIconButton icon="share" label="Share this property" onPress={share} />
         </View>
         {isPlans ? null : (
           <>
