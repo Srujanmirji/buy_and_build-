@@ -3,10 +3,18 @@ import { Animated, PanResponder } from 'react-native';
 import { standardEase, useReduceMotion } from '@/lib/motion';
 import { slideIndex, slideLeft } from './barMetrics';
 
-/** Less than this is a tap with an unsteady finger. */
-const SLIDE_START = 6;
-const SETTLE_MS = 240;
+/** Less than this is a tap with an unsteady finger; a button allows a held one the same. */
+const SLIDE_START = 10;
+const SETTLE_MS = 260;
 const CATCH_UP_MS = 140;
+/** The item under the drop is drawn this much larger, as under a lens. */
+const MAGNIFY = 0.14;
+/** How far a fast finger (points per millisecond) pulls the drop out, and the most it may. */
+const STRETCH_PER_SPEED = 0.16;
+const STRETCH_MAX = 0.28;
+/** Long enough that an uneven finger does not make the drop shake. */
+const STRETCH_OUT_MS = 90;
+const STRETCH_BACK_MS = 200;
 
 interface BarSlideOptions {
   /** How many places the bar has, and how wide each is; 0 until it is measured. */
@@ -16,6 +24,8 @@ interface BarSlideOptions {
   left: number;
   /** The open tab, or -1 when it is not one of the places. */
   selected: number;
+  /** The pill becomes a drop that rises off the bar while it moves. Off, it only moves. */
+  hasDrop: boolean;
   onPick: (index: number) => void;
 }
 
@@ -29,13 +39,18 @@ interface Slide {
  * The selected pill of the tab bar: it moves to a tab that was tapped, follows a
  * finger sliding along the bar, and opens the place where the finger lets go.
  */
-export function useBarSlide({ count, cell, left, selected, onPick }: BarSlideOptions) {
+export function useBarSlide({ count, cell, left, selected, hasDrop, onPick }: BarSlideOptions) {
   const isReduced = useReduceMotion();
+  const isLively = hasDrop && !isReduced;
   const [x] = useState(() => new Animated.Value(0));
   /** What is left of the way to the finger, when the finger went down away from the pill. */
   const [lead] = useState(() => new Animated.Value(0));
+  /** 0 is the flat pill, 1 the drop risen off the bar. */
   const [lift] = useState(() => new Animated.Value(0));
+  const [stretch] = useState(() => new Animated.Value(0));
   const [slide, setSlide] = useState<Slide | null>(null);
+  /** On its way to a tab that was tapped. */
+  const [isTravelling, setTravelling] = useState(false);
   const shown = useRef({ index: -1, cell: 0 });
   const index = slide ? slide.index : selected;
   const isDown = slide?.isDown ?? false;
@@ -45,6 +60,18 @@ export function useBarSlide({ count, cell, left, selected, onPick }: BarSlideOpt
       index: slideIndex(pageX - left, cell, count),
       isDown: true,
     });
+    const pullOut = (speed: number) => {
+      const pull = Math.min(Math.abs(speed) * STRETCH_PER_SPEED, STRETCH_MAX);
+      // A finger that stops sends no more moves, so every move also starts the way back.
+      Animated.sequence([
+        Animated.timing(stretch, {
+          toValue: pull,
+          duration: STRETCH_OUT_MS,
+          useNativeDriver: true,
+        }),
+        Animated.timing(stretch, { toValue: 0, duration: STRETCH_BACK_MS, useNativeDriver: true }),
+      ]).start();
+    };
     const letGo = (next: Slide | null) => {
       Animated.timing(lift, {
         toValue: 0,
@@ -61,6 +88,8 @@ export function useBarSlide({ count, cell, left, selected, onPick }: BarSlideOpt
       onPanResponderGrant: (_, gesture) => {
         setSlide(over(gesture.moveX));
         x.stopAnimation((from) => {
+          // The answer can come after a quick flick has let go; by then `gesture` is wiped.
+          if (gesture.numberActiveTouches === 0) return;
           const to = slideLeft(gesture.moveX - left, cell, count);
           x.setValue(to);
           lead.setValue(isReduced ? 0 : from - to);
@@ -70,16 +99,18 @@ export function useBarSlide({ count, cell, left, selected, onPick }: BarSlideOpt
             useNativeDriver: true,
           }).start();
         });
-        if (!isReduced)
+        if (isLively) {
           Animated.spring(lift, {
             toValue: 1,
             speed: 20,
             bounciness: 8,
             useNativeDriver: true,
           }).start();
+        }
       },
-      onPanResponderMove: (_, { moveX }) => {
+      onPanResponderMove: (_, { moveX, vx }) => {
         x.setValue(slideLeft(moveX - left, cell, count));
+        if (isLively) pullOut(vx);
         const next = over(moveX);
         setSlide((now) => (now?.isDown && now.index === next.index ? now : next));
       },
@@ -87,7 +118,7 @@ export function useBarSlide({ count, cell, left, selected, onPick }: BarSlideOpt
       onPanResponderTerminate: () => letGo(null),
       onPanResponderTerminationRequest: () => false,
     });
-  }, [cell, count, isReduced, lead, left, lift, x]);
+  }, [cell, count, isLively, isReduced, lead, left, lift, stretch, x]);
 
   const pick = useEffectEvent(onPick);
   useLayoutEffect(() => {
@@ -96,12 +127,22 @@ export function useBarSlide({ count, cell, left, selected, onPick }: BarSlideOpt
     if (isDown || index < 0) return;
     const isLettingGo = slide !== null;
     if (isLettingGo) pick(index);
-    const done = () => setSlide((now) => (now?.isDown ? now : null));
+    const done = () => {
+      setSlide((now) => (now?.isDown ? now : null));
+      setTravelling(false);
+    };
     // Nothing to slide from: the first drawing, a new width, or back from the tile.
     if (isReduced || last.index < 0 || last.cell !== cell) {
       x.setValue(index * cell);
-      if (isLettingGo) done();
+      done();
       return;
+    }
+    if (!isLettingGo && last.index !== index && isLively) {
+      setTravelling(true);
+      Animated.sequence([
+        Animated.timing(lift, { toValue: 1, duration: SETTLE_MS / 2, useNativeDriver: true }),
+        Animated.timing(lift, { toValue: 0, duration: SETTLE_MS / 2, useNativeDriver: true }),
+      ]).start();
     }
     Animated.timing(x, {
       toValue: index * cell,
@@ -109,10 +150,35 @@ export function useBarSlide({ count, cell, left, selected, onPick }: BarSlideOpt
       easing: standardEase,
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (finished && isLettingGo) done();
+      if (finished) done();
     });
-  }, [cell, index, isDown, isReduced, slide, x]);
+  }, [cell, index, isDown, isLively, isReduced, lift, slide, x]);
 
-  const translate = useMemo(() => Animated.add(x, lead), [x, lead]);
-  return { x: translate, lift, index, isSliding: slide !== null, handlers: responder.panHandlers };
+  const moves = useMemo(() => {
+    const at = Animated.add(x, lead);
+    // Each item grows as the drop comes over it and shrinks as it leaves, with no step between.
+    const zooms = Array.from({ length: cell > 0 ? count : 0 }, (_, place) =>
+      Animated.add(
+        1,
+        Animated.multiply(
+          lift,
+          at.interpolate({
+            inputRange: [(place - 1) * cell, place * cell, (place + 1) * cell],
+            outputRange: [0, MAGNIFY, 0],
+            extrapolate: 'clamp',
+          }),
+        ),
+      ),
+    );
+    return { x: at, zooms };
+  }, [cell, count, lead, lift, x]);
+
+  return {
+    ...moves,
+    lift,
+    stretch,
+    index,
+    isMoving: slide !== null || isTravelling,
+    handlers: responder.panHandlers,
+  };
 }

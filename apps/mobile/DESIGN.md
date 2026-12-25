@@ -227,10 +227,11 @@ glass solid white; no code of ours does it. Each person's own Liquid Glass setti
 
 **A finger can slide along the bar** (`useBarSlide`): the pill follows it, and the
 place it is over opens when it lets go. On glass the pill becomes a drop of clear
-glass that bulges over the bar, under the labels so they stay sharp. Past either end it
-stays on the end place; the tile is only for tapping. Sliding back to the open tab
-changes nothing. A tapped tab slides the pill over in 240 ms. With Reduce Motion on, the
-pill jumps instead and the drop does not grow.
+glass that stands taller than the bar, grows the icon and name it is over by 14%, and
+pulls longer and thinner the faster it goes. It is drawn under the labels so they stay
+sharp. Past either end it stays on the end place; the tile is only for tapping. Sliding
+back to the open tab changes nothing. A tapped tab slides the pill over in 260 ms, with
+the same drop. With Reduce Motion on, the pill jumps instead and the drop stays flat.
 
 | Section | In the bar, in order | The tile |
 | --- | --- | --- |
@@ -418,7 +419,10 @@ On a real iPhone 14 Pro Max (iOS 27.2) the bar looked white, and it only took ta
 - **Reverses "animates nothing".** The pill slides, as on Apple's own bar.
 - **iOS 26 goes back from a swipe anywhere on the page**, and took a slide on the
   Services bar for one. Swipe-back now starts only above the bar (`swipeBackLimit`).
+- **The drop's movement follows WhatsApp's bar**, recorded on that phone: rise, grow, stretch.
 - **Rejected: the drop over the labels**, as Apple draws it. It bent the names past reading.
+- **Rejected: swelling the whole bar** as well. iOS then drew the grown names blurred.
+- **A long press no longer opens a tab.** It did so under a finger resting before a slide.
 - Checked on the iOS 27.3 simulator, white bar included. The slide is not yet tried on a
   real iPhone or on Android.
 
