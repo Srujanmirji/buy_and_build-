@@ -8,15 +8,18 @@
  */
 import { designScale, scaleType } from './designWidth.ts';
 
-function screenWidth(): number {
-  if (process.env.EXPO_OS === undefined) return 412;
+/** The phone's narrow side, and how many pixels it has to a unit. */
+function screen(): { width: number; pixelRatio: number } {
+  if (process.env.EXPO_OS === undefined) return { width: 412, pixelRatio: 1 };
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- a static import would break the Node test
-  const { width, height } = (require('react-native') as typeof import('react-native')).Dimensions.get('window');
-  return Math.min(width, height);
+  const { width, height, scale: pixelRatio } = (require('react-native') as typeof import('react-native')).Dimensions.get('window');
+  return { width: Math.min(width, height), pixelRatio };
 }
 
+const { width: screenWidth, pixelRatio } = screen();
+
 /** For the few drawn widths that must give way with the words beside them. */
-export const scale = designScale(screenWidth());
+export const scale = designScale(screenWidth);
 
 /** The one palette: the app is light only. Contrast is checked in theme.test.ts. */
 export const colors = {
@@ -112,7 +115,8 @@ export const bigNumberMaxScale = 1.15;
  *
  * Android clips a line to its height, and the big sizes' lines are shorter than
  * their letters, which cut the tail off a last-line "g" or "y". The padding
- * makes room to draw it and the margin takes the room back.
+ * makes room to draw it and the margin takes the room back; `wholePixels` says
+ * why the room must be a whole number of pixels.
  *
  * iPhone reuses a field's box, letter spacing included, so the styles worn by
  * fields say 0: left out, a search hint wears the sign-in number's tight letters.
@@ -150,7 +154,7 @@ const drawnType = {
   tab: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 16 },
 } as const;
 
-export const textStyles = scaleType(drawnType, scale);
+export const textStyles = scaleType(drawnType, scale, pixelRatio);
 
 export const radius = {
   /** Card, photo, panel. */

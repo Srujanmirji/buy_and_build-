@@ -1,6 +1,7 @@
-import { router, type Href } from 'expo-router';
+import { router, useSegments, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { isCramped } from '@/features/account/layoutRules';
+import { ownListPath } from '@/features/navigation/sections';
 import { useRevealedList } from '@/features/reveals/useReveals';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { radius, textStyles } from '@/lib/theme';
@@ -8,6 +9,7 @@ import { useColors } from '@/lib/useColors';
 
 /** Leads, Saved, requirements, interests and revealed numbers, under My listings. */
 export function ActivityGrid({ userId, hasInterests }: { userId: string; hasInterests: boolean }) {
+  const segments = useSegments();
   const { page } = useRevealedList(userId);
   const left = page ? `${page.remaining} of ${page.quota} free ones left` : 'Owners you contacted';
 
@@ -42,7 +44,7 @@ export function ActivityGrid({ userId, hasInterests }: { userId: string; hasInte
             icon="star"
             title="Service interests"
             detail="Businesses you liked"
-            href="/interests"
+            href={ownListPath(segments, '/interests')}
             isHalf={isHalf}
           />
         ) : null}
@@ -62,9 +64,10 @@ export function ActivityGrid({ userId, hasInterests }: { userId: string; hasInte
 /** The tall navy tile: the one that means someone is waiting. */
 function Leads({ isHalf }: { isHalf: boolean }) {
   const c = useColors();
+  const segments = useSegments();
   return (
     <Pressable
-      onPress={() => router.push('/sell/leads')}
+      onPress={() => router.push(ownListPath(segments, '/sell/leads'))}
       accessibilityRole="button"
       accessibilityLabel="Leads, People who asked for your number"
       style={({ pressed }) => [

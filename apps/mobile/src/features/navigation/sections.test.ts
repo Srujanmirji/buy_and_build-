@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountPath, isTabShown, notificationsPath, sectionMove, sectionOf } from './sections.ts';
+import { accountPath, isTabShown, notificationsPath, ownListPath, sectionMove, sectionOf } from './sections.ts';
 
 test('staying in a section is not a move', () => {
   assert.equal(sectionMove('materials', 'materials'), null);
@@ -38,6 +38,16 @@ test('the bell keeps you in your section', () => {
   assert.equal(notificationsPath('properties'), '/notifications');
   assert.equal(notificationsPath('materials'), '/(materials)/(account)/inbox');
   assert.equal(notificationsPath('services'), '/(services)/(account)/inbox');
+});
+
+test('a list opened from Account stays in Account, so Back returns there', () => {
+  for (const section of ['properties', 'materials', 'services']) {
+    const segments = [`(${section})`, '(account)', 'account'];
+    assert.equal(ownListPath(segments, '/sell/leads'), `/(${section})/(account)/my-leads`);
+    assert.equal(ownListPath(segments, '/sell/listings'), `/(${section})/(account)/my-listings`);
+    assert.equal(ownListPath(segments, '/interests'), `/(${section})/(account)/my-interests`);
+  }
+  assert.equal(ownListPath(['(properties)', '(sell)', 'sell', 'leads'], '/sell/listings'), '/sell/listings');
 });
 
 test('Categories, Services Search and Interests are shown, whatever the flag', () => {

@@ -1,6 +1,7 @@
-import { router } from 'expo-router';
+import { router, useSegments } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useMyListings } from '@/features/estate/useListings';
+import { ownListPath } from '@/features/navigation/sections';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
 import { PICTURES } from '@/features/ui/pictures';
@@ -31,6 +32,7 @@ export function MyListingsCard({
   lift: number;
 }) {
   const c = useColors();
+  const segments = useSegments();
   const listings = useMyListings(userId);
   const { fontScale } = useWindowDimensions();
   const counts = listings.data
@@ -43,7 +45,7 @@ export function MyListingsCard({
 
   return (
     <Pressable
-      onPress={() => router.push('/sell/listings')}
+      onPress={() => router.push(ownListPath(segments, '/sell/listings'))}
       accessibilityRole="button"
       accessibilityLabel={[
         title,
