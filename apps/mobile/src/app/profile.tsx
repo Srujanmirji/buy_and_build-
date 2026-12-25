@@ -32,6 +32,7 @@ export default function EditProfile() {
         key={loaded.id}
         profile={loaded}
         onDone={() => (router.canGoBack() ? router.back() : router.replace(accountPath(segments)))}
+        onChangeNumber={() => router.push('/change-number')}
         onSignIn={() => router.push(`/auth?next=${encodeURIComponent('/profile')}`)}
       />
     );
