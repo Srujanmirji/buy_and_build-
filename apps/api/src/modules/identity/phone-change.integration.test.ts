@@ -10,6 +10,8 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import express, { type ErrorRequestHandler } from 'express';
 
+import { phoneChangeFollowers } from '../../account-deletion-modules.js';
+import { eraseRevealsAccount } from '../reveals/account-erasure.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { UnauthorizedError } from '../../platform/http/app-error.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
@@ -61,6 +63,7 @@ async function setup() {
     identity,
     repository,
     new NotificationsService(new NotificationsRepository()),
+    phoneChangeFollowers,
   );
 
   const signIn = async (phone: string) => {
@@ -80,7 +83,7 @@ async function setup() {
     (await rows<{ phone: string }>(`select phone from identity.users where id = $1`, [id]))[0]!
       .phone;
 
-  return { pg, identity, service, sent, signIn, move, rows, phoneOf };
+  return { pg, db, identity, service, sent, signIn, move, rows, phoneOf };
 }
 
 test('the account moves to the new number: it signs in with it, and the old one starts afresh', async () => {
@@ -330,4 +333,33 @@ test('the two routes take a number, then a number and its code', async (t) => {
   const changed = await post('/me/phone', { phone: NEW, code: CODE });
   assert.equal(changed.status, 200);
   assert.equal((changed.body as { phone: string }).phone, NEW);
+});
+
+test('copies taken from the account number follow it, so deletion still finds them', async () => {
+  const { db, signIn, move, rows } = await setup();
+  const me = await signIn(OLD);
+  const buyer = await signIn(THIRD);
+  await rows(
+    `insert into reveals.contact_reveals (user_id, subject_type, subject_code, subject_name, phone, secondary_phone)
+     values ($1, 'listing', 'PROP-1', 'Flat', $2, $3)`,
+    [buyer.id, OLD, HEAD],
+  );
+  const interest = (phone: string, name: string) =>
+    rows(`insert into trades.provider_enquiries (name, phone, email) values ($1, $2, 'a@example.test')`, [name, phone]);
+  await interest('9845000001', 'mine');
+
+  await move(me.token, NEW);
+
+  const reveals = () => rows(`select phone, secondary_phone from reveals.contact_reveals`);
+  assert.deepEqual(await reveals(), [{ phone: NEW, secondary_phone: HEAD }]);
+  assert.deepEqual(await rows(`select phone from trades.provider_enquiries`), [{ phone: '9845000002' }]);
+  // A second one registered under the new number: the older goes, as one number holds one.
+  await interest('9845000001', 'older');
+  await move((await signIn(NEW)).token, OLD);
+  assert.deepEqual(await rows(`select name, phone from trades.provider_enquiries`), [{ name: 'older', phone: '9845000001' }]);
+
+  await (db as never as { transaction: (run: (tx: never) => Promise<unknown>) => Promise<unknown> }).transaction(
+    (tx) => eraseRevealsAccount(tx, me.id, OLD),
+  );
+  assert.deepEqual(await reveals(), []);
 });

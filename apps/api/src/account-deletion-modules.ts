@@ -1,4 +1,5 @@
 import type { AccountDeletionModules } from './modules/identity/account-deletion.service.js';
+import type { PhoneFollower } from './modules/identity/phone-change.service.js';
 import { hasLiveMembership } from './modules/billing/account-erasure.js';
 import { eraseBlocksAccount } from './modules/blocks/account-erasure.js';
 import { eraseCatalogueAccount } from './modules/catalogue/account-erasure.js';
@@ -8,10 +9,10 @@ import type { Executor } from './modules/notifications/notifications.repository.
 import { countOpenOrders, eraseOrdersAccount } from './modules/orders/account-erasure.js';
 import { unpaidSellerBalancePaise } from './modules/payouts/account-erasure.js';
 import { eraseReferralAccount, unpaidAgentRupees } from './modules/referral/account-erasure.js';
-import { eraseRevealsAccount } from './modules/reveals/account-erasure.js';
+import { eraseRevealsAccount, moveRevealedPhone } from './modules/reveals/account-erasure.js';
 import { eraseSellerAccount } from './modules/seller/account-erasure.js';
 import { eraseSupportAccount } from './modules/support/account-erasure.js';
-import { eraseTradesAccount, type ErasureNotifier } from './modules/trades/account-erasure.js';
+import { eraseTradesAccount, moveProviderEnquiry, type ErasureNotifier } from './modules/trades/account-erasure.js';
 import type { StorageService } from './platform/storage/storage.service.js';
 
 /**
@@ -53,6 +54,12 @@ export function accountDeletionModules(
     afterErase: forgetListing && ((userId) => forgetErasedListings(database, userId, forgetListing)),
   };
 }
+
+/**
+ * The copies of an account's number that the erasers above find by number: each
+ * must move when the number changes, or deleting the account would leave it.
+ */
+export const phoneChangeFollowers: readonly PhoneFollower[] = [moveRevealedPhone, moveProviderEnquiry];
 
 /**
  * Notes an erasure outside the database. The id is logged first: a process

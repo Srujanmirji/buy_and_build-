@@ -200,16 +200,32 @@ async function eraseServicesData(
     .where(or(eq(jobMessages.senderId, userId), inArray(jobMessages.jobId, theirJobs)));
   await tx.delete(jobMeetings).where(inArray(jobMeetings.jobId, theirJobs));
 
-  // Enquiry phones are stored without +91 (professionals.service.ts).
-  await tx
-    .delete(providerEnquiries)
-    .where(inArray(providerEnquiries.phone, [phone, phone.replace(/^\+91/, '')]));
+  await tx.delete(providerEnquiries).where(inArray(providerEnquiries.phone, enquiryPhones(phone)));
 
   const files = await tx
     .delete(serviceAttachments)
     .where(inArray(serviceAttachments.requestId, ownRequests))
     .returning({ key: serviceAttachments.storageKey });
   return files.map((file) => file.key);
+}
+
+/** Enquiry phones are stored without +91 (professionals.service.ts). */
+const enquiryPhones = (phone: string) => [phone, phone.replace(/^\+91/, '')];
+
+/**
+ * Trades' part of changing a number. An "I'm interested" registration has
+ * nothing but its number to say whose it is, so it moves with the account. One
+ * number holds one: where the new number already has its own, the older goes.
+ */
+export async function moveProviderEnquiry(tx: Executor, from: string, to: string): Promise<void> {
+  const [newer] = await tx
+    .select({ id: providerEnquiries.id })
+    .from(providerEnquiries)
+    .where(inArray(providerEnquiries.phone, enquiryPhones(to)))
+    .limit(1);
+  const older = inArray(providerEnquiries.phone, enquiryPhones(from));
+  if (newer) await tx.delete(providerEnquiries).where(older);
+  else await tx.update(providerEnquiries).set({ phone: to.replace(/^\+91/, '') }).where(older);
 }
 
 /**
