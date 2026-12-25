@@ -1,0 +1,253 @@
+import { useEffect, useRef, useState } from 'react';
+import { router } from 'expo-router';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { OwnProvider } from '@buybuild/contracts/types';
+import type { PickedDocument } from '@/features/estate/post/documents';
+import { PICK_FAILED } from '@/features/estate/post/pickedImage';
+import { Button } from '@/features/ui/Button';
+import { Chip } from '@/features/ui/Chip';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { Photo } from '@/features/ui/Photo';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { TextField } from '@/features/ui/TextField';
+import { useFieldInView } from '@/features/ui/useFieldInView';
+import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+import { useKeyboardCover } from '@/lib/useKeyboardInset';
+import { addWork, uploadWorkPhoto } from './owner.client';
+import { pickPhoto } from './pickPhoto';
+import { useReloadWork } from './useOwnerPages';
+import { buildWork, photoProblem, sendWork, workKinds, type WorkDraft } from './jobForm';
+
+const LIFT = 70;
+
+/** One finished job: a photo and a few words about it. */
+export function WorkForm({ business }: { business: OwnProvider }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
+  const cover = useKeyboardCover();
+  const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
+  const fieldInView = useFieldInView(lifted > 0);
+  const reload = useReloadWork();
+  const kinds = workKinds(business);
+  const [draft, setDraft] = useState<WorkDraft>(() => ({
+    title: '',
+    category: kinds.length === 1 ? (kinds[0] ?? '') : '',
+    city: business.city,
+    year: String(new Date().getFullYear()),
+    description: '',
+  }));
+  const [photo, setPhoto] = useState<PickedDocument | null>(null);
+  const [error, setError] = useState('');
+  const [isSending, setSending] = useState(false);
+  // Set once the job is on the server and only its photo is left to send.
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  // Closed while sending: the answer must not close the page underneath as well.
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+  const set = (change: Partial<WorkDraft>) => setDraft((current) => ({ ...current, ...change }));
+  const isLocked = isSending || createdId !== null;
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+  const close = () =>
+    router.canGoBack() ? router.back() : router.replace(`/sell/work/${business.listingCode}`);
+
+  const fail = (message: string) => {
+    setError(message);
+    AccessibilityInfo.announceForAccessibility(message);
+  };
+
+  const choose = async () => {
+    setError('');
+    try {
+      const picked = await pickPhoto();
+      if (!picked) return;
+      const problem = photoProblem(picked);
+      if (problem) return fail(problem);
+      setPhoto(picked);
+      AccessibilityInfo.announceForAccessibility('Photo chosen.');
+    } catch {
+      fail(PICK_FAILED);
+    }
+  };
+
+  const submit = async () => {
+    const built = buildWork(draft);
+    if (!built.ok) return fail(built.error);
+    setSending(true);
+    setError('');
+    const sent = await sendWork({
+      createdId,
+      request: built.request,
+      photo,
+      add: (request) => addWork(business.id, request),
+      upload: uploadWorkPhoto,
+    });
+    // Not awaited: the job is added whether or not the list reloads.
+    void reload();
+    setSending(false);
+    if (sent.ok) {
+      AccessibilityInfo.announceForAccessibility('Job added.');
+      if (isOpen.current) close();
+      return;
+    }
+    setCreatedId(sent.createdId);
+    fail(sent.createdId ? `The job was added, but not its photo. ${sent.message}` : sent.message);
+  };
+
+  return (
+    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+      <ScrollView
+        {...fieldInView}
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.screen}
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+      >
+        <ScreenHeader
+          leading="close"
+          onLeading={close}
+          title="Add a finished job"
+          tone="services"
+          overlap={LIFT}
+        />
+        <View style={sides}>
+          <OverlapCard lift={LIFT} padding={12}>
+            <View style={styles.photoRow}>
+              <View
+                style={[styles.preview, { backgroundColor: c.raised }]}
+                accessible={photo !== null}
+                accessibilityLabel={photo ? 'The photo you chose' : undefined}
+              >
+                <Photo source={photo?.uri ?? null} emptyColor={c.servicesPale} />
+              </View>
+              <View style={styles.photoWords}>
+                <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+                  One photo
+                </Text>
+                <Text style={[textStyles.bodySmall, { color: c.muted }]}>
+                  JPEG, PNG or WebP, up to 8 MB.
+                </Text>
+                <View style={styles.choose}>
+                  <Button
+                    label={photo ? 'Change photo' : 'Choose photo'}
+                    variant="quiet"
+                    disabled={isSending}
+                    onPress={() => void choose()}
+                  />
+                </View>
+              </View>
+            </View>
+          </OverlapCard>
+        </View>
+        <View style={[styles.fields, sides]}>
+          <TextField
+            label="Name of the job"
+            onFocus={fieldInView.onLayout}
+            value={draft.title}
+            onChangeText={(title) => set({ title })}
+            maxLength={160}
+            editable={!isLocked}
+          />
+          <View style={styles.group}>
+            <SectionTitle title="Kind of work" variant="heading" />
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              {kinds.map((kind) => (
+                <Chip
+                  key={kind}
+                  label={kind}
+                  role="radio"
+                  isSelected={draft.category === kind}
+                  onPress={() => {
+                    if (!isLocked) set({ category: kind });
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+          <View style={styles.pair}>
+            <View style={styles.city}>
+              <TextField
+                label="City"
+                onFocus={fieldInView.onLayout}
+                value={draft.city}
+                onChangeText={(city) => set({ city })}
+                maxLength={100}
+                editable={!isLocked}
+              />
+            </View>
+            <View style={styles.year}>
+              <TextField
+                label="Year"
+                onFocus={fieldInView.onLayout}
+                value={draft.year}
+                onChangeText={(year) => set({ year: year.replace(/\D/g, '') })}
+                keyboardType="number-pad"
+                maxLength={4}
+                editable={!isLocked}
+              />
+            </View>
+          </View>
+          <TextField
+            label="About the job"
+            onFocus={fieldInView.onLayout}
+            value={draft.description}
+            onChangeText={(description) => set({ description })}
+            multiline
+            multilineHeight={100}
+            maxLength={4000}
+            editable={!isLocked}
+            hint="At least 10 characters. Phone numbers are taken out."
+          />
+        </View>
+      </ScrollView>
+      <StatusBarCover tone="services" />
+      <StickyAction isLifted={lifted > 0}>
+        <View style={styles.footer}>
+          {error ? (
+            <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+          <Button
+            label={createdId ? 'Send the photo again' : 'Add this job'}
+            isLoading={isSending}
+            onPress={() => void submit()}
+          />
+        </View>
+      </StickyAction>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  page: { paddingBottom: 24 },
+  photoRow: { flexDirection: 'row', gap: 14 },
+  preview: {
+    width: 140 * scale,
+    minHeight: 180 * scale,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  photoWords: { flex: 1, gap: 8 },
+  choose: { marginTop: 'auto' },
+  fields: { paddingTop: 28, gap: 26 },
+  group: { gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  city: { flex: 1.5 },
+  year: { flex: 1 },
+  footer: { gap: 10 },
+});

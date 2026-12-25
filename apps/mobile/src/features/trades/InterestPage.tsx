@@ -18,7 +18,8 @@ import { InterestSummary } from './InterestSummary';
 import { canOpenProfile } from './myBusinesses';
 import { backToBusiness } from './OwnedBusiness';
 import { hasNoInterest } from './ownerInterest';
-import { useInterestSummary } from './useOwnerPages';
+import { jobCount } from './pastWork';
+import { useInterestSummary, useMyWork } from './useOwnerPages';
 
 const LIFT = 56;
 
@@ -35,6 +36,7 @@ export function InterestPage({ business }: { business: OwnProvider }) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const isLive = canOpenProfile(business.status);
   const isEmpty = data !== undefined && hasNoInterest(data);
+  const work = useMyWork(user?.id ?? null, business.id);
   const share = () =>
     void Share.share({
       message: shareBusiness(business.businessName, business.listingCode),
@@ -99,14 +101,21 @@ export function InterestPage({ business }: { business: OwnProvider }) {
           {data && error ? (
             <RefreshError message={error.message} onRetry={() => void refetch()} />
           ) : null}
-          {isLive ? (
-            <View style={[styles.rows, { backgroundColor: c.page, borderColor: c.line }]}>
-              <DisclosureRow
-                title="See your page"
-                onPress={() => router.push(`/services/${business.listingCode}`)}
-              />
-            </View>
-          ) : null}
+          <View style={[styles.rows, { backgroundColor: c.page, borderColor: c.line }]}>
+            <DisclosureRow
+              title="Photos of your work"
+              value={work.data ? jobCount(work.data.length) : undefined}
+              onPress={() => router.push(`/sell/work/${business.listingCode}`)}
+            />
+            {isLive ? (
+              <View style={[styles.divided, { borderColor: c.line }]}>
+                <DisclosureRow
+                  title="See your page"
+                  onPress={() => router.push(`/services/${business.listingCode}`)}
+                />
+              </View>
+            ) : null}
+          </View>
         </View>
       </ScrollView>
       <StatusBarCover tone="services" />
@@ -119,6 +128,7 @@ const styles = StyleSheet.create({
   lifted: { marginTop: -LIFT },
   loading: { paddingTop: 24 },
   after: { marginTop: 14, gap: 14 },
+  divided: { borderTopWidth: 1 },
   rows: {
     paddingHorizontal: 16,
     borderWidth: 1,

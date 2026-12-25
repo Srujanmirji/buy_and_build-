@@ -46,15 +46,13 @@ export function OwnBusinessRows({ listingCode, jobs }: { listingCode: string; jo
           onPress={() => router.push({ pathname: '/sell/service', params: { code: listingCode } })}
         />
       </View>
-      {jobs > 0 ? (
-        <View style={[styles.divided, { borderColor: c.line }]}>
-          <DisclosureRow
-            title="Photos of your work"
-            value={jobCount(jobs)}
-            onPress={() => router.push(`/services/${listingCode}/work`)}
-          />
-        </View>
-      ) : null}
+      <View style={[styles.divided, { borderColor: c.line }]}>
+        <DisclosureRow
+          title="Photos of your work"
+          value={jobs > 0 ? jobCount(jobs) : 'Add'}
+          onPress={() => router.push(`/sell/work/${listingCode}`)}
+        />
+      </View>
     </View>
   );
 }
