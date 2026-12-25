@@ -2,7 +2,7 @@ import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import type { OpenSupportTicketData } from '@buybuild/contracts/types';
 import { dayWords } from '../../lib/dayWords.ts';
 
-/** The rules of the question to our team, apart from the screen. The limits are the API's (support.service.ts). */
+/** The rules of a message to our team, apart from the screens. The limits are the API's (support.service.ts). */
 export const NAME_MAX = 120;
 export const MESSAGE_MAX = 4000;
 const MESSAGE_MIN = 10;
@@ -35,18 +35,22 @@ export function questionErrors({ name, email, message }: TeamQuestion): Question
   return errors;
 }
 
-export function ticketRequest({
-  name,
-  email,
-  phone,
-  message,
-}: TeamQuestion): OpenSupportTicketData['body'] {
+/** A second message about one request says which, so the person need not copy the number. */
+export const withRequestNumber = (question: TeamQuestion, code: string | undefined): TeamQuestion =>
+  code
+    ? { ...question, message: `About request ${code}.\n\n${question.message.trim()}` }
+    : question;
+
+export function ticketRequest(
+  { name, email, phone, message }: TeamQuestion,
+  category: SupportTopic = TOPIC,
+): OpenSupportTicketData['body'] {
   const own = phone.trim();
   return {
     name: name.trim(),
     email: email.trim(),
     message: message.trim(),
-    category: TOPIC,
+    category,
     ...(own ? { phone: own } : {}),
   };
 }

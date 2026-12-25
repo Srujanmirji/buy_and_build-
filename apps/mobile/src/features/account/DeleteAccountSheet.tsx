@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
@@ -7,7 +8,6 @@ import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
-import { openSitePage } from './legalLinks';
 import { useAccountDeletion } from './useAccountDeletion';
 
 /** The picture beside Erased, Taken down and Kept, in that order. */
@@ -90,7 +90,14 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
     ),
     blocked: (
       <>
-        <Button label="Help and support" variant="secondary" onPress={() => openSitePage('/support')} />
+        <Button
+          label="Help and support"
+          variant="secondary"
+          onPress={() => {
+            onClose();
+            router.push('/support');
+          }}
+        />
         {keep}
       </>
     ),

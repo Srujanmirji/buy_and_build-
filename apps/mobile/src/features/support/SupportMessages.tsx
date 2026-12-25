@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MySupportTicket } from '@buybuild/contracts/types';
-import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { CardLine, RowCard } from '@/features/account/RowCard';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Badge } from '@/features/ui/Badge';
@@ -28,7 +27,7 @@ const LIFT = 76;
 const BADGE_TONES = { open: 'properties', answered: undefined, closed: 'neutral' } as const;
 
 const open = (ticket: MySupportTicket) => router.push(`/support/${ticket.ticketCode}`);
-const writeToUs = () => openSitePage('/support');
+const writeToUs = () => router.push('/support/new');
 
 /** The messages this person sent our team, and which have an answer. */
 export function SupportMessages() {
@@ -105,15 +104,7 @@ export function SupportMessages() {
             </>
           )}
           <View style={styles.write}>
-            <Button
-              label="Send a new message"
-              icon="external"
-              variant="secondary"
-              onPress={writeToUs}
-            />
-            <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
-              {OPENS_IN_BROWSER.replace('Opens', 'Opens the help form')}.
-            </Text>
+            <Button label="Send a new message" variant="secondary" onPress={writeToUs} />
           </View>
           <View style={styles.about}>
             <RowCard>
@@ -186,8 +177,7 @@ const styles = StyleSheet.create({
   loading: { paddingTop: 12 },
   others: { marginTop: 32, gap: 12 },
   alone: { marginTop: 16 },
-  write: { marginTop: 20, gap: 8 },
-  centre: { textAlign: 'center' },
+  write: { marginTop: 20 },
   about: { marginTop: 16 },
   top: {
     flexDirection: 'row',

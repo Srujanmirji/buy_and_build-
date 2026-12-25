@@ -209,6 +209,7 @@ export default function RootLayout() {
                   <Stack.Screen name="about" />
                   <Stack.Screen name="support/index" />
                   <Stack.Screen name="support/[code]" />
+                  <Stack.Screen name="support/new" />
                   <Stack.Screen name="change-number" />
                   <Stack.Screen name="premium" options={{ title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}

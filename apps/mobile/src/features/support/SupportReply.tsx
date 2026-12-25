@@ -1,7 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MySupportTicket } from '@buybuild/contracts/types';
-import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
@@ -94,17 +93,18 @@ export function SupportReply() {
                     {answer ? 'Still stuck?' : 'Anything to add?'}
                   </Text>
                   <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-                    Write to us again and quote the request number, so we can find this one.
+                    Write to us again. We add the request number, so we can find this one.
                   </Text>
                 </View>
                 <Button
                   label="Write to us again"
-                  icon="external"
-                  onPress={() => openSitePage('/support')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/support/new',
+                      params: { about: ticket.ticketCode },
+                    })
+                  }
                 />
-                <Text style={[textStyles.note, styles.centre, { color: c.ink }]}>
-                  {OPENS_IN_BROWSER.replace('Opens', 'Opens the help form')}.
-                </Text>
               </View>
             </>
           ) : tickets.error ? (
@@ -167,5 +167,4 @@ const styles = StyleSheet.create({
   },
   answer: { marginTop: 18 },
   stuck: { padding: 18, gap: 16, borderRadius: radius.card, borderCurve: 'continuous' },
-  centre: { textAlign: 'center' },
 });
