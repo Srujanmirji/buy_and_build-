@@ -10,7 +10,7 @@ import { Photo } from '@/features/ui/Photo';
 import { PlainBag } from '@/features/ui/PlainBag';
 import { TextLink } from '@/features/ui/TextLink';
 import { ASSET_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
+import { imageUri, smallCopy } from '@/lib/images';
 import { displayMaxScale, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { EnquireTarget } from './enquiry';
@@ -222,11 +222,13 @@ function Stock({ seller, k }: { seller: NearbySellerCard; k: number }) {
   }
   const pictured = seller.products.filter((product) => product.imageUrl);
   if (pictured.length === 0) return <CategoryPicture slug={seller.categories[0]?.slug ?? ''} />;
+  // Alone, a photo fills the card's width, too large for the small copy.
+  const sizeOf = (uri: string | null) => (pictured.length > 1 ? smallCopy(uri) : uri);
   return (
     <View style={styles.photos}>
       {pictured.map((product) => (
         <View key={product.skuCode} style={styles.photo}>
-          <Photo source={imageUri(product.imageUrl, ASSET_BASE_URL)} isOnPlate plateColor={c.materialsPale} />
+          <Photo source={sizeOf(imageUri(product.imageUrl, ASSET_BASE_URL))} isOnPlate plateColor={c.materialsPale} />
         </View>
       ))}
     </View>

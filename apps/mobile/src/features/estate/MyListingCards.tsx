@@ -167,7 +167,7 @@ export function CompactCard(props: CardProps) {
           <AddPhotos listing={listing} name={words.name} style={styles.thumb} />
         ) : (
           <View style={[styles.thumb, styles.quiet]}>
-            <OwnPhoto url={words.photo} />
+            <OwnPhoto url={words.photo} isThumb />
           </View>
         )}
         <Quiet style={styles.words}>
@@ -229,7 +229,7 @@ export function TakenDownCard({ listing, words, controls, actions }: CardProps) 
     <View style={[styles.takenDown, { backgroundColor: c.page }]}>
       <View style={[styles.top, styles.takenTop]} accessible>
         <View style={styles.thumb}>
-          <OwnPhoto url={words.photo} />
+          <OwnPhoto url={words.photo} isThumb />
         </View>
         <View style={[styles.words, styles.centred]}>
           {statusBadge(listing.status, words.status)}
