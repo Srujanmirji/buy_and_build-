@@ -56,8 +56,8 @@ export function ReportOrBlock({ subject, about, summary, onBlocked }: ReportOrBl
               <Text style={[textStyles.bodySmall, { color: c.ink }]}>{summary.title}</Text>
             </View>
           ) : null}
-          <ReportFields form={form} />
-          {form.receipt ? null : (
+          <ReportFields form={form} onLeave={() => setOpen(false)} />
+          {form.isClosed ? null : (
             <View style={styles.send}>
               <Button label="Send report" onPress={form.send} disabled={form.reason === null} isLoading={form.isSending} />
             </View>

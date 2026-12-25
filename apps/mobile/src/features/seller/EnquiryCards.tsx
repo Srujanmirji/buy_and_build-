@@ -1,6 +1,7 @@
 import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { SellerEnquiry } from '@buybuild/contracts/types';
 import { formatPhone } from '@buybuild/utils/formatters';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { Badge, type BadgeProps } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { radius, shadows, stackFromScale, textStyles } from '@/lib/theme';
@@ -55,6 +56,7 @@ function Message({ text }: { text: string }) {
 /** The buttons that move an enquiry on, each busy on its own, with the server's words when it refuses. */
 function useActions(enquiry: SellerEnquiry, isFeature: boolean) {
   const mark = useSetEnquiryStatus();
+  const gate = useBlockedGate();
   const words = wordsFor(enquiry);
   const buttons = enquiryActions(enquiry.status, isFeature).map((action) => (
     <Button
@@ -67,11 +69,11 @@ function useActions(enquiry: SellerEnquiry, isFeature: boolean) {
       isLoading={mark.isPending && mark.variables.status === action.status}
       disabled={mark.isPending && mark.variables.status !== action.status}
       onPress={() => {
-        if (!mark.isPending) mark.mutate({ enquiryId: enquiry.id, status: action.status });
+        if (!mark.isPending && !gate.stop()) mark.mutate({ enquiryId: enquiry.id, status: action.status });
       }}
     />
   ));
-  return { buttons, error: mark.error?.message };
+  return { buttons, error: mark.error?.message, blockedSheet: gate.sheet };
 }
 
 function Problem({ message }: { message: string | undefined }) {
@@ -92,7 +94,7 @@ function Problem({ message }: { message: string | undefined }) {
 export function EnquiryFeature({ enquiry }: { enquiry: SellerEnquiry }) {
   const c = useColors();
   const words = wordsFor(enquiry);
-  const { buttons, error } = useActions(enquiry, true);
+  const { buttons, error, blockedSheet } = useActions(enquiry, true);
   return (
     <View style={[styles.feature, { backgroundColor: c.page }]}>
       <View style={styles.top}>
@@ -132,6 +134,7 @@ export function EnquiryFeature({ enquiry }: { enquiry: SellerEnquiry }) {
         ))}
       </View>
       <Problem message={error} />
+      {blockedSheet}
     </View>
   );
 }
@@ -151,7 +154,7 @@ export function EnquiryRow({
 }) {
   const c = useColors();
   const words = wordsFor(enquiry);
-  const { buttons, error } = useActions(enquiry, false);
+  const { buttons, error, blockedSheet } = useActions(enquiry, false);
   // With large text the buttons would squeeze the words to a sliver, so they go under them.
   const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
@@ -191,6 +194,7 @@ export function EnquiryRow({
         </View>
         {enquiry.message ? <Message text={enquiry.message} /> : null}
         <Problem message={error} />
+        {blockedSheet}
       </View>
     </View>
   );

@@ -5,6 +5,7 @@ import { ProjectRevealSheet } from '@/features/projects/ProjectRevealSheet';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { useContact } from '@/features/reveals/useContact';
 import { InterestSent } from '@/features/trades/InterestSent';
+import { WorkNeededSheet } from '@/features/trades/WorkNeededSheet';
 import { useSendInterest } from '@/features/trades/useSendInterest';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
@@ -223,6 +224,7 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} tone="services" />
+      <WorkNeededSheet interest={interest} />
 
       <StickyAction>
         <View style={isStacked ? styles.stacked : styles.buttons}>

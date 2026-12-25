@@ -21,6 +21,7 @@ import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/them
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { businessStatus } from './myBusinesses';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { backToBusiness } from './OwnedBusiness';
 import { providerPlace } from './providerDisplay';
 import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
@@ -35,6 +36,7 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
   const insets = useSafeAreaInsets();
   const bottom = useBottomInset();
   const change = useBusinessAction();
+  const gate = useBlockedGate();
   const [error, setError] = useState('');
   const isPaused = business.status === 'paused';
   const isWaiting = business.status === 'pending_review';
@@ -49,6 +51,7 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
   const { fits, probe } = useTitleFits(title, column, textStyles.pageTitle, displayMaxScale);
 
   const send = () => {
+    if (gate.stop()) return;
     setError('');
     change.mutate(
       { listingCode: business.listingCode, action: 'request_review' },
@@ -137,6 +140,7 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
           {isPaused || isWaiting ? <WhatHappensNext /> : null}
         </View>
       </ScrollView>
+      {gate.sheet}
       <StatusBarCover tone="services" />
     </View>
   );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AccessibilityInfo, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 import { LEAD_NOTE_MAX, LEAD_STATUSES, shortTitle } from '@/features/estate/myListings';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { Button } from '@/features/ui/Button';
 import { Sheet, ShowInSheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
@@ -41,6 +42,7 @@ const focusOnMount = (node: View | null) => {
 export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const c = useColors();
   const save = useSetLeadStatus();
+  const gate = useBlockedGate();
   const report = useReportForm({ kind: 'lead', code: lead.id });
   // While typing, only the main button stays under the field: the links would leave it no room.
   const isTyping = useKeyboardCover(false) > 0;
@@ -53,7 +55,9 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const dial = () => void Linking.openURL(`tel:${lead.buyerPhone}`);
 
   const request = { revealId: lead.id, request: { status, note: note.trim() } };
-  const submit = () => save.mutate(request, { onSuccess: onClose });
+  const submit = () => {
+    if (!gate.stop()) save.mutate(request, { onSuccess: onClose });
+  };
   // Without closing: the sheet stays for the report's thanks.
   const sendReport = () => {
     if (isLeadEdited(lead, status, note)) save.mutate(request);
@@ -108,7 +112,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
       isVisible
       title={lead.buyerName ?? 'Name not given'}
       onClose={onClose}
-      footer={isReporting && !report.receipt ? sendFooter : saveFooter}
+      footer={isReporting && !report.isClosed ? sendFooter : saveFooter}
     >
       <View style={[styles.lead, isReporting && styles.reportingLead]}>
         <View style={styles.number}>
@@ -182,10 +186,11 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
               accessibilityLabel="Report form"
               style={styles.formStart}
             />
-            <ReportFields form={report} />
+            <ReportFields form={report} onLeave={onClose} />
           </View>
         </ShowInSheet>
       ) : null}
+      {gate.sheet}
       <BlockSheet
         isVisible={isBlocking}
         kind="lead"
