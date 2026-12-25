@@ -83,7 +83,12 @@ export default function Search() {
   const otherDeal = deal === 'buy' ? 'rent' : 'buy';
   const other = dealSearch(otherDeal, filters.city);
   const isOtherAsked = isEmpty && narrowedBy.length === 0 && (deal === 'buy' || deal === 'rent');
-  const otherTotal = useListings(other.purpose, other.filters, isOtherAsked).data?.total ?? 0;
+  const others = useListings(other.purpose, other.filters, isOtherAsked);
+  const otherTotal = others.data?.total ?? 0;
+  const refresh = () => {
+    void listings.refetch();
+    if (isOtherAsked) void others.refetch();
+  };
   useEffect(() => {
     if (isEmpty) AccessibilityInfo.announceForAccessibility(emptyTitle);
   }, [isEmpty, emptyTitle, searchUrl]);
@@ -114,7 +119,7 @@ export default function Search() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={
-          <RefreshControl {...refreshColors} refreshing={listings.isRefetching} onRefresh={() => void listings.refetch()} />
+          <RefreshControl {...refreshColors} refreshing={listings.isRefetching} onRefresh={refresh} />
         }
         ListHeaderComponent={
           <>
@@ -139,7 +144,7 @@ export default function Search() {
         ListEmptyComponent={
           <View style={[styles.card, isFailed && styles.failed]}>
             {/* With more to come, all that has loaded is from people they blocked: the next page is on its way. */}
-            {listings.isPending || (listings.hasNextPage && !listings.isError) ? (
+            {listings.isPending || (listings.hasNextPage && !listings.isError) || others.isLoading ? (
               <ListingCardSkeleton label={`Loading ${noun}`} height={RESULT_HEIGHTS[deal].first} />
             ) : listings.isError ? (
               <SearchError
