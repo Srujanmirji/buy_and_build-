@@ -56,7 +56,7 @@ export function MyListingBrief(props: MyListingRowProps) {
         <AddPhotos listing={listing} name={words.name} style={styles.briefSide} />
       ) : (
         <View style={[styles.briefSide, styles.through]}>
-          <OwnPhoto url={words.photo} />
+          <OwnPhoto url={words.photo} isThumb />
         </View>
       )}
       <View

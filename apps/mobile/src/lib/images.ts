@@ -1,3 +1,6 @@
+/** A listing or product photo served by the API, as `photo-size.ts` on the website has it: only these have smaller copies. */
+const SIZED_PHOTO = /^\/v1\/(listings|catalogue)\/photos\/[0-9a-f-]{36}$/;
+
 /**
  * Turns a catalogue image path into something a phone can load.
  *
@@ -13,6 +16,9 @@
  *
  * The real fix is absolute URLs in the database, once there is a decision
  * about where images are hosted and which domain is real.
+ *
+ * A photo comes as its 1600-wide copy, never the original, which can be many
+ * times the size. The API sends the original where there is no such copy.
  */
 export function imageUri(path: string | null | undefined, assetBaseUrl: string): string | null {
   if (!path) return null;
@@ -22,7 +28,14 @@ export function imageUri(path: string | null | undefined, assetBaseUrl: string):
 
   if (assetBaseUrl === '') return null;
 
-  return `${assetBaseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+  const size = SIZED_PHOTO.test(path) ? '?w=1600' : '';
+  return `${assetBaseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}${size}`;
+}
+
+/** The 480-wide copy of a photo `imageUri` gave, for a thumbnail. Any other address comes back unchanged. */
+export function smallCopy<T extends string | null>(uri: T): T {
+  // T is string when an address came in, and an address is what goes back out.
+  return (uri?.replace(/\?w=1600$/, '?w=480') ?? uri) as T;
 }
 
 export interface PrivateImage {

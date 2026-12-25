@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlanImage } from '@/features/estate/PlanImage';
 import type { LabelledPhoto } from '@/features/estate/listingDisplay';
 import { Photo } from '@/features/ui/Photo';
+import { smallCopy } from '@/lib/images';
 import { colors, fonts, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 
 /** The strips under the full-screen viewer (boards PhotoViewer and FloorPlanView): a thumb for each photo or plan. */
@@ -68,7 +69,7 @@ export function PhotoThumbs({
             style={({ pressed }) => [styles.thumbColumn, { minWidth: thumbWidth }, pressed && styles.pressed]}
           >
             <View style={[styles.photoThumb, { width: thumbWidth, height: size.height }, isChosen && styles.ring]}>
-              <Photo source={photo.uri} />
+              <Photo source={smallCopy(photo.uri)} />
             </View>
             {photo.label ? (
               <Text style={[textStyles.caption, styles.thumbLabel, isChosen && styles.thumbChosen, { color: colors.ink }]}>
@@ -117,7 +118,7 @@ export function PlanThumbs({ plans, current, onPick }: ThumbsProps & { plans: La
             pressed && styles.pressed,
           ]}
         >
-          <PlanImage uri={plan.uri} style={styles.thumbDrawing} />
+          <PlanImage uri={smallCopy(plan.uri)} style={styles.thumbDrawing} />
         </Pressable>
       ))}
     </ScrollView>
