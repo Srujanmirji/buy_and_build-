@@ -68,7 +68,7 @@ export function ListingPicker({
         accessibilityState={{ checked: selected === null }}
         style={({ pressed }) => [
           styles.none,
-          { borderColor: selected === null ? c.ink : c.line },
+          { borderColor: selected === null ? c.ink : c.controlLine },
           pressed && styles.pressed,
         ]}
       >
@@ -106,7 +106,7 @@ function Choice({
         styles.card,
         !isSelected && styles.row,
         {
-          borderColor: isSelected ? c.ink : c.line,
+          borderColor: isSelected ? c.ink : c.controlLine,
           backgroundColor: isSelected ? c.propertiesPale : c.page,
         },
         pressed && styles.pressed,
@@ -120,19 +120,21 @@ function Choice({
         <Text style={[textStyles.bodySmall, { color: c.ink }]}>{name}</Text>
       </View>
       <View style={isSelected && styles.over}>
-        <Mark isOn={isSelected} />
+        <Mark isOn={isSelected} isOverPhoto={isSelected} />
       </View>
     </Pressable>
   );
 }
 
-function Mark({ isOn }: { isOn: boolean }) {
+/** On the chosen photo it wears a white ring, so it shows on a dark one. */
+function Mark({ isOn, isOverPhoto = false }: { isOn: boolean; isOverPhoto?: boolean }) {
   const c = useColors();
   return (
     <View
       style={[
         styles.mark,
         { borderColor: isOn ? c.ink : c.muted, backgroundColor: isOn ? c.ink : c.page },
+        isOverPhoto && [styles.ringed, { borderColor: c.page }],
       ]}
     >
       {isOn ? <Icon name="check" size={18} color={c.onInk} /> : null}
@@ -170,5 +172,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  ringed: { width: 34, height: 34, borderWidth: 2 },
   pressed: { opacity: 0.75 },
 });
