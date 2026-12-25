@@ -4537,6 +4537,28 @@ export const zEnquirySeller = z.object({
     businessName: z.string()
 });
 
+export const zMyMaterialEnquiry = z.object({
+    id: z.uuid(),
+    createdAt: z.iso.datetime(),
+    skuCode: z.string().nullable(),
+    productName: z.string().nullable(),
+    imageUrl: z.string().nullable(),
+    unit: z.string().nullable(),
+    quantity: z.int().nullable(),
+    pincode: z.string(),
+    message: z.string().nullable(),
+    sellers: z.array(zEnquirySeller)
+});
+
+export const zMyMaterialEnquiryPage = z.object({
+    items: z.array(zMyMaterialEnquiry),
+    total: z.int().register(z.globalRegistry, {
+        description: 'How many enquiries in all'
+    }),
+    page: z.int(),
+    limit: z.int()
+});
+
 export const zMaterialEnquiryResult = z.object({
     sentTo: z.array(zEnquirySeller),
     alreadySent: z.array(zEnquirySeller).register(z.globalRegistry, {
@@ -8913,6 +8935,16 @@ export const zListProductOptionsPath = z.object({
  * The options; `group` is null when this product has none.
  */
 export const zListProductOptionsResponse = zProductOptions;
+
+export const zListMyMaterialEnquiriesQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    limit: z.int().gte(1).lte(50).optional().default(20)
+});
+
+/**
+ * One page. Empty when nothing was sent.
+ */
+export const zListMyMaterialEnquiriesResponse = zMyMaterialEnquiryPage;
 
 export const zSendMaterialEnquiryBody = zMaterialEnquiryRequest;
 

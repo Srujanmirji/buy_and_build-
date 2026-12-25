@@ -3800,6 +3800,32 @@ export type MaterialEnquiryRequest = {
     message?: string;
 };
 
+export type MyMaterialEnquiryPage = {
+    items: Array<MyMaterialEnquiry>;
+    /**
+     * How many enquiries in all
+     */
+    total: number;
+    page: number;
+    limit: number;
+};
+
+export type MyMaterialEnquiry = {
+    id: string;
+    createdAt: string;
+    skuCode: string | null;
+    productName: string | null;
+    /**
+     * Null once the product is withdrawn.
+     */
+    imageUrl: string | null;
+    unit: string | null;
+    quantity: number | null;
+    pincode: string;
+    message: string | null;
+    sellers: Array<EnquirySeller>;
+};
+
 export type MaterialEnquiryResult = {
     sentTo: Array<EnquirySeller>;
     /**
@@ -13545,6 +13571,34 @@ export type ListProductOptionsResponses = {
 };
 
 export type ListProductOptionsResponse = ListProductOptionsResponses[keyof ListProductOptionsResponses];
+
+export type ListMyMaterialEnquiriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        limit?: number;
+    };
+    url: '/v1/materials/enquiries';
+};
+
+export type ListMyMaterialEnquiriesErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type ListMyMaterialEnquiriesError = ListMyMaterialEnquiriesErrors[keyof ListMyMaterialEnquiriesErrors];
+
+export type ListMyMaterialEnquiriesResponses = {
+    /**
+     * One page. Empty when nothing was sent.
+     */
+    200: MyMaterialEnquiryPage;
+};
+
+export type ListMyMaterialEnquiriesResponse = ListMyMaterialEnquiriesResponses[keyof ListMyMaterialEnquiriesResponses];
 
 export type SendMaterialEnquiryData = {
     body: MaterialEnquiryRequest;
