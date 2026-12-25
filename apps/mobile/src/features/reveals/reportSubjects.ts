@@ -1,13 +1,13 @@
 import type { ReportListingRequest, ReportPageRequest } from '@buybuild/contracts/types';
 
-/** What a report is about. Except for a lead, the kind is also the block's `from`. */
+/** What a report is about. Except for a lead and a product, the kind is also the block's `from`. */
 export type ReportSubject = {
-  kind: 'listing' | 'provider' | 'requirement' | 'response' | 'lead';
+  kind: 'listing' | 'provider' | 'requirement' | 'response' | 'lead' | 'material';
   code: string;
 };
 
-/** What "Report or block" is about. A lead has its own block button on its sheet. */
-export type BlockableSubject = { kind: Exclude<ReportSubject['kind'], 'lead'>; code: string };
+/** What "Report or block" is about. A lead has its own block button on its sheet; a product has nobody behind it to block. */
+export type BlockableSubject = { kind: Exclude<ReportSubject['kind'], 'lead' | 'material'>; code: string };
 
 export type ReportBody = ReportListingRequest | ReportPageRequest;
 
@@ -30,11 +30,12 @@ type BlockCopy = {
 
 /** The confirmation for a block made from a lead, a listing or a business. */
 export const CONTACT_CONFIRM =
-  'They won’t be able to reveal your number or send you enquiries, and their leads leave your Leads. They are not told, and nothing is deleted. You can unblock them in Account.';
+  'They won’t be able to reveal your number or send you enquiries. Their leads leave your Leads, and their properties and businesses leave your app. They are not told, and nothing is deleted. You can unblock them in Account.';
 
-const CONTACT_BLOCK = 'They can’t reveal your number or send you enquiries. They are not told.';
+const CONTACT_BLOCK =
+  'They can’t reveal your number or send you enquiries, and their properties and businesses leave your app. They are not told.';
 
-// A block from the board or from a response hides things only there: never say their leads leave.
+// A block from the board or from a response hides things only there: never say their leads or what they list leave.
 const NO_CONTACT =
   'They can’t newly get your number, send you enquiries or see your requirements. They are not told, and your Leads don’t change.';
 const BOARD_BLOCK = `Posts like this one from them leave your board. ${NO_CONTACT}`;
@@ -54,6 +55,7 @@ export const REPORT_COPY: {
   requirement: Copy<ReportPageRequest['reason']> & BlockCopy;
   response: Copy<ReportPageRequest['reason']> & BlockCopy;
   lead: Copy<ReportPageRequest['reason']>;
+  material: Copy<ReportPageRequest['reason']>;
 } = {
   listing: {
     reasons: [
@@ -112,6 +114,13 @@ export const REPORT_COPY: {
     alreadyReported: 'You have already reported this lead. Our team will check it.',
     hint: 'Only our team reads this. The buyer never sees who reported it.',
   },
+  material: {
+    reasons: REASONS,
+    question: 'What is wrong with this product?',
+    received: 'Thanks. Our team will check this product.',
+    alreadyReported: 'You have already reported this product. Our team will check it.',
+    hint: 'Only our team reads this. Sellers never see who reported it.',
+  },
 };
 
 const BASE: Record<ReportSubject['kind'], string> = {
@@ -120,6 +129,7 @@ const BASE: Record<ReportSubject['kind'], string> = {
   requirement: '/v1/listings/requirements',
   response: '/v1/listings/requirement-responses',
   lead: '/v1/contact-reveals/received',
+  material: '/v1/catalogue/skus',
 };
 
 export function reportPath({ kind, code }: ReportSubject): string {

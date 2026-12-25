@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
@@ -74,25 +74,29 @@ interface AddTileProps {
   /** "Add photos": the tile itself says only "Add". */
   label: string;
   hint: string;
+  /** The phone is still handing over what was picked. */
+  isPreparing: boolean;
   onPress: () => void;
   style: StyleProp<ViewStyle>;
   ref: Ref<View>;
 }
 
 /** The last tile: opens the phone's photos. */
-export function AddTile({ label, hint, onPress, style, ref }: AddTileProps) {
+export function AddTile({ label, hint, isPreparing, onPress, style, ref }: AddTileProps) {
   const c = useColors();
   return (
     <Pressable
       ref={ref}
       onPress={onPress}
+      disabled={isPreparing}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
+      accessibilityLabel={isPreparing ? 'Preparing' : label}
+      accessibilityHint={isPreparing ? undefined : hint}
+      accessibilityState={{ disabled: isPreparing, busy: isPreparing }}
       style={({ pressed }) => [styles.tile, styles.add, style, { backgroundColor: c.properties }, pressed && styles.pressed]}
     >
-      <Icon name="plus" size={30} color={c.ink} />
-      <Text style={[textStyles.rowTitle, { color: c.ink }]}>Add</Text>
+      {isPreparing ? <ActivityIndicator color={c.ink} /> : <Icon name="plus" size={30} color={c.ink} />}
+      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{isPreparing ? 'Preparing…' : 'Add'}</Text>
     </Pressable>
   );
 }

@@ -1,13 +1,20 @@
-import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { videoProblem } from '@buybuild/utils/listing-form/post-video';
 import { Button } from '@/features/ui/Button';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import { FieldError, Note } from '../../fields';
+import { PICK_FAILED } from '../../pickedImage';
 import type { PickedVideo } from '../../publishFlow';
+import type { DraftPhotos } from '../../useDraftPhotos';
+
+interface VideoPickerProps {
+  photos: DraftPhotos;
+  video: PickedVideo | null;
+  onVideo: (video: PickedVideo | null) => void;
+}
 
 /** The phone may not say a file's type; its name usually does. */
 function typeOf(asset: ImagePicker.ImagePickerAsset): string {
@@ -21,27 +28,40 @@ function typeOf(asset: ImagePicker.ImagePickerAsset): string {
 /**
  * One walk-through video, as the website asks on its photos step. It goes up
  * after the listing is posted, as on the website, so it is only kept here
- * until then. A voice-over is added on the website.
+ * until then. A voice-over is added on the website. The phone converts it first,
+ * which holds the step (mediaHold), so a listing is not posted without it.
  */
-export function VideoPicker({ video, onVideo }: { video: PickedVideo | null; onVideo: (video: PickedVideo | null) => void }) {
+export function VideoPicker({ photos, video, onVideo }: VideoPickerProps) {
   const c = useColors();
-  const [problem, setProblem] = useState('');
+  const { isVideoPreparing, startVideoPick, endVideoPick, videoProblem: problem, setVideoProblem: setProblem } = photos;
+  const say = (message: string) => {
+    setProblem(message);
+    AccessibilityInfo.announceForAccessibility(message);
+  };
 
   const pick = async () => {
     setProblem('');
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['videos'],
-      allowsMultipleSelection: false,
-      // iOS hands over .mov unless asked to export; any preset but Passthrough writes an H.264 .mp4 (Android ignores it).
-      videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
-    });
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (!asset) return;
-    // An unknown size is measured when it is sent; the server checks it there too.
-    const picked = { uri: asset.uri, type: typeOf(asset), size: asset.fileSize ?? 0 };
-    const refused = videoProblem(picked);
-    if (refused) setProblem(refused);
-    else onVideo(picked);
+    const isWanted = startVideoPick();
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['videos'],
+        allowsMultipleSelection: false,
+        // iOS hands over .mov unless asked to export; any preset but Passthrough writes an H.264 .mp4 (Android ignores it).
+        videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
+      });
+      if (!isWanted()) return;
+      const asset = result.canceled ? undefined : result.assets[0];
+      if (!asset) return;
+      // An unknown size is measured when it is sent; the server checks it there too.
+      const picked = { uri: asset.uri, type: typeOf(asset), size: asset.fileSize ?? 0 };
+      const refused = videoProblem(picked);
+      if (refused) say(refused);
+      else onVideo(picked);
+    } catch {
+      if (isWanted()) say(PICK_FAILED);
+    } finally {
+      if (isWanted()) endVideoPick();
+    }
   };
 
   return (
@@ -55,7 +75,13 @@ export function VideoPicker({ video, onVideo }: { video: PickedVideo | null; onV
           <TextLink label="Remove" accessibilityLabel="Remove the video" onPress={() => onVideo(null)} />
         </View>
       ) : null}
-      <Button label={video ? 'Choose another video' : 'Add a video'} variant="secondary" onPress={() => void pick()} />
+      <Button
+        label={isVideoPreparing ? 'Preparing…' : video ? 'Choose another video' : 'Add a video'}
+        variant="secondary"
+        onPress={() => void pick()}
+        isLoading={isVideoPreparing}
+      />
+      {isVideoPreparing ? <TextLink label="Carry on without this video" onPress={endVideoPick} /> : null}
       <FieldError message={problem} isLive />
       <Note>A voice-over can be added to your listing on the website.</Note>
     </View>

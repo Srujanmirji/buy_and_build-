@@ -24,6 +24,7 @@ import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { packOf } from '@/features/marketplace/productWords';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useProductOptions, useProductSellers } from '@/features/marketplace/useMarketplace';
+import { ReportProduct } from '@/features/reveals/ReportProduct';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -129,6 +130,7 @@ function Product({ group }: { group: GroupedProduct }) {
         <About product={product} />
         {MATERIALS_ORDERING ? <CartOffers offers={offers.filter(isBuyable)} sellerCount={offerCount} /> : null}
         <ProductDetails product={product} hasSpecification={packOf(product.unit, product.specification) === null} />
+        <ReportProduct code={product.skuCode} />
       </Sides>
 
       <EnquireSheet {...enquiry.sheet} />

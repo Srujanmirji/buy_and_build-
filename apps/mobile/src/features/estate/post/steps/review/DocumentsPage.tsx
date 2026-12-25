@@ -82,7 +82,7 @@ type DocumentProps = (typeof DOCUMENT_KINDS)[number] & { proof: Documents; isFir
 /** One kind of document: what it is, the file on record, and Add or Replace. */
 function Document({ proof, kind, label, hint, isFirst = false }: DocumentProps) {
   const c = useColors();
-  const { documents, busy, problems, failed, pick, send } = proof;
+  const { documents, busy, isPreparing, problems, failed, pick, send } = proof;
   const existing = documents.data?.find((row) => row.kind === kind);
   const retry = failed[kind];
 
@@ -97,7 +97,7 @@ function Document({ proof, kind, label, hint, isFirst = false }: DocumentProps) 
       {existing ? <OnFile name={existing.fileName} date={new Date(existing.uploadedAt).toLocaleDateString('en-IN')} /> : null}
       {busy === kind ? (
         <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
-          Uploading…
+          {isPreparing ? 'Preparing…' : 'Uploading…'}
         </Text>
       ) : null}
       <FieldError message={problems[kind]} isLive />

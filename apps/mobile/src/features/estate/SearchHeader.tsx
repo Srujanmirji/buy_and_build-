@@ -4,6 +4,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { Segmented } from '@/features/ui/Segmented';
 import { fonts, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { BarButton } from './BarButton';
 import { LISTING_DEALS, dealOf, dealSearch, type ListingDeal } from './deals';
@@ -110,6 +111,8 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
   // Kept with its search, so it goes when the search changes.
   const url = webSearchUrl(purpose, filters);
   const [note, setNote] = useState({ url: '', text: '' });
+  const shownNote = note.url === url ? note.text : '';
+  useAnnounce(shownNote);
 
   return (
     <View style={styles.summary}>
@@ -134,9 +137,9 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
           <SaveSearchButton purpose={purpose} filters={filters} onNote={(text) => setNote({ url, text })} />
         </View>
       </View>
-      {note.text && note.url === url ? (
+      {shownNote ? (
         <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
-          {note.text}
+          {shownNote}
         </Text>
       ) : null}
     </View>

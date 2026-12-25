@@ -41,7 +41,7 @@ import { HeadlineTiles } from './detail/HeadlineTiles';
 import { Chips, IconTiles, NotedFacts, Section } from './detail/parts';
 import { PgRooms, RentIncludes } from './detail/PgSections';
 import { LandSection, SpaceSection } from './detail/SpaceAndLand';
-import { DetailHero } from './DetailHero';
+import { DetailHero, goBack } from './DetailHero';
 import { priceParts, listingPhotos, type LabelledPhoto } from './listingDisplay';
 import { ListingExtras } from './ListingExtras';
 import { listingStanding, stickyAction } from './stickyAction';
@@ -146,7 +146,7 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
           <ListingExtras listing={listing} now={now} hasOwnerCard={hasOwnerCard} isSignedOut={isSignedOut} onSeeAll={searchSimilar} />
           {isOwn ? null : (
             <View style={styles.report}>
-              <ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} />
+              <ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} onBlocked={goBack} />
             </View>
           )}
         </View>
@@ -169,7 +169,8 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
           title={`Contact ${ownerName}`}
           onClose={close}
         >
-          <RevealSteps contact={contact} who={`the ${poster}`} />
+          {/* A refusal is said by the page, as this sheet leaves. */}
+          <RevealSteps contact={refusal ? { ...contact, error: null } : contact} who={`the ${poster}`} />
         </Sheet>
       )}
     </View>

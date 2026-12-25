@@ -81,10 +81,9 @@ export function signInReturn(
   params: Readonly<Record<string, string | string[] | undefined>>,
 ): string {
   const query = new URLSearchParams();
-  for (const key of ['trade', 'q', 'all']) {
-    const value = params[key];
-    // `/trades/plumbers` already names its trade.
-    if (key === 'trade' && pathname.startsWith('/trades/')) continue;
+  for (const [key, value] of Object.entries(params)) {
+    // `/trades/plumbers` and `/properties/PROP-1` already name these.
+    if (key === 'code' || (key === 'trade' && pathname.startsWith('/trades/'))) continue;
     if (typeof value === 'string' && value !== '') query.set(key, value);
   }
   const text = query.toString();

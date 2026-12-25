@@ -8,7 +8,7 @@ import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { useReduceMotion } from '@/lib/motion';
 import { documentName, sendDocument, type PickedDocument } from '../../documents';
 import { RowItem } from '../../parts';
-import { exportedImage } from '../../pickedImage';
+import { PICK_FAILED, exportedImage } from '../../pickedImage';
 import { RowError } from '../../SheetRow';
 import { DocumentsPage } from './DocumentsPage';
 
@@ -20,6 +20,8 @@ function useDocuments(listingId: string) {
   const key = ['listing-documents', listingId];
   const documents = useQuery({ queryKey: key, queryFn: () => listMyListingDocuments(listingId) });
   const [busy, setBusy] = useState<Kind | null>(null);
+  /** The busy one is still being handed over by the phone, not going up yet. */
+  const [isPreparing, setPreparing] = useState(false);
   const [problems, setProblems] = useState<Partial<Record<Kind, string>>>({});
   // The last file for each kind that did not go up, so Try again does not ask for it twice.
   const [failed, setFailed] = useState<Partial<Record<Kind, PickedDocument>>>({});
@@ -43,19 +45,32 @@ function useDocuments(listingId: string) {
   };
 
   const pick = async (kind: Kind, label: string) => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-      quality: 0.9,
-      exif: false,
-    });
-    const asset = result.canceled ? null : result.assets[0];
-    if (!asset) return;
-    await send(kind, label, { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' });
+    let file: PickedDocument | null = null;
+    setBusy(kind);
+    setPreparing(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        // iPhone photos are HEIC, which the API does not take: ask iOS for a JPEG instead.
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+        quality: 0.9,
+        exif: false,
+      });
+      const asset = result.canceled ? undefined : result.assets[0];
+      if (asset) file = { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' };
+    } catch {
+      setProblems((now) => ({ ...now, [kind]: PICK_FAILED }));
+      // "Try that file again" would send the one before, not the one that could not be read.
+      setFailed((now) => ({ ...now, [kind]: undefined }));
+      AccessibilityInfo.announceForAccessibility(PICK_FAILED);
+    } finally {
+      setPreparing(false);
+      setBusy(null);
+    }
+    if (file) await send(kind, label, file);
   };
 
-  return { documents, busy, problems, failed, pick, send };
+  return { documents, busy, isPreparing, problems, failed, pick, send };
 }
 
 export type Documents = ReturnType<typeof useDocuments>;
@@ -71,9 +86,9 @@ export function ProofRow({ listingId, steps, onLeave }: { listingId: string; ste
   const [isOpen, setOpen] = useState(false);
   const isReduced = useReduceMotion();
   const proof = useDocuments(listingId);
-  const { documents, busy, problems } = proof;
+  const { documents, busy, isPreparing, problems } = proof;
   // "Add" only once it is known that nothing is there.
-  const value = busy ? 'Uploading…' : documents.isSuccess ? (documents.data.length > 0 ? 'Added' : 'Add') : undefined;
+  const value = busy ? (isPreparing ? 'Preparing…' : 'Uploading…') : documents.isSuccess ? (documents.data.length > 0 ? 'Added' : 'Add') : undefined;
   const close = () => setOpen(false);
   // iPhone drops an alert raised while a page is closing, so leaving the form waits until this one has gone.
   const isLeaving = useRef(false);

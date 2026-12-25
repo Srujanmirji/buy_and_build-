@@ -11,7 +11,7 @@ import { PlainBag } from '@/features/ui/PlainBag';
 import { TextLink } from '@/features/ui/TextLink';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { EnquireTarget } from './enquiry';
 import { MATERIALS_ORDERING } from './materialsOrdering';
@@ -65,7 +65,7 @@ export function SellersNearYou({ pincode, onEnquire, children }: SellersNearYouP
       {/* Behind the top half of the cards; behind the whole of a short error. */}
       <View style={[styles.flood, state.kind === 'error' ? styles.floodAll : styles.floodTop, { backgroundColor: c.materials }]} />
       <View style={[styles.head, sides]}>
-        <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
+        <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
           Sellers near you
         </Text>
         <Text style={[textStyles.body, styles.lead, { color: c.ink }]}>

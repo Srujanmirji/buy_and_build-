@@ -3,6 +3,7 @@ import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
@@ -39,11 +40,12 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
   const c = useColors();
   const flow = useAccountDeletion(phone, onDeleted);
   const { stage, error, isBusy } = flow;
+  useAnnounce(stage === 'check_failed' ? (flow.checkError ?? '') : error);
 
   // By the buttons, not under the long explanation, where it could be off the screen.
   const problem =
     error !== '' ? (
-      <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+      <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
         {error}
       </Text>
     ) : null;
@@ -122,7 +124,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
       {stage === 'check_failed' ? (
         <View style={styles.block}>
-          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
             {flow.checkError}
           </Text>
           <Button label="Try again" variant="secondary" onPress={flow.retryCheck} />

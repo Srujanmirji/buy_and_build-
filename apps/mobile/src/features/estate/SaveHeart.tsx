@@ -1,7 +1,8 @@
-import { router, usePathname } from 'expo-router';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
+import { signInReturn } from '@/features/trades/providerSearch';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { popEase, standardEase } from '@/lib/motion';
 import { cardTitle } from './listingCard';
@@ -14,7 +15,7 @@ const SETTLE_MS = 170;
 /**
  * Save to shortlist (screen 4). Over a photo it sits on a white square so it
  * reads on any picture; saved, the heart is filled and pops once. Saving needs an account and browsing doesn't, so
- * signed out it opens sign-in and comes back here (App Review 5.1.1(v)).
+ * signed out it opens sign-in and comes back here, to the same filters (App Review 5.1.1(v)).
  */
 export function SaveHeart({
   listing,
@@ -27,6 +28,7 @@ export function SaveHeart({
   onUnsave?: () => void;
 }) {
   const path = usePathname();
+  const params = useLocalSearchParams();
   const { isSignedIn, isSaved, toggle } = useShortlist();
   const isOn = isSignedIn && isSaved(listing.listingCode);
 
@@ -43,7 +45,7 @@ export function SaveHeart({
   };
 
   const press = () => {
-    if (!isSignedIn) return router.push(`/auth?next=${encodeURIComponent(path)}`);
+    if (!isSignedIn) return router.push(`/auth?next=${encodeURIComponent(signInReturn(path, params))}`);
     if (isOn && onUnsave) return onUnsave();
     if (!isOn) void pop();
     toggle(listing);

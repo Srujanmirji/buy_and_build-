@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CutOut } from '@/features/ui/CutOut';
 import { Icon } from '@/features/ui/Icon';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { tradePlural } from './providerDisplay';
 import { HOME_LINKS } from './tradeLayout';
@@ -29,7 +29,7 @@ export function ServicesHero({ onSearch, onTrade }: ServicesHeroProps) {
     <View>
       <View style={[styles.green, { backgroundColor: c.services }]}>
         <View style={sides}>
-          <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
+          <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
             Find the right person for the job
           </Text>
           <View style={styles.search}>

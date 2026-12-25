@@ -11,6 +11,7 @@ import type { ReportBody, ReportSubject } from './reportSubjects';
 /**
  * A block or an unblock changes the leads shown, their counts, the Blocked people
  * list, and the requirements: the board, the buyer's own and their responses.
+ * Homes and businesses follow the Blocked people list (see `useHiddenCodes`).
  */
 export function useRefreshAfterBlock() {
   const queryClient = useQueryClient();
@@ -43,8 +44,14 @@ export function useUnblock() {
   });
 }
 
+export const blockedPeopleQuery = (userId: string | null) => ({
+  queryKey: ['blocked-people', userId],
+  queryFn: fetchBlockedPeople,
+  enabled: userId !== null,
+});
+
 export function useBlockedPeople(userId: string | null) {
-  return useQuery({ queryKey: ['blocked-people', userId], queryFn: fetchBlockedPeople, enabled: userId !== null });
+  return useQuery(blockedPeopleQuery(userId));
 }
 
 /**

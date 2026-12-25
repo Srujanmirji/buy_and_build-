@@ -86,7 +86,8 @@ export default function ServiceSearch() {
           onRetry={refresh}
         />
       );
-    if (!data) {
+    // With more to come, all that has loaded is from people they blocked: the next page is on its way.
+    if (!data || list.hasNextPage) {
       return (
         <View style={[styles.loading, sides]}>
           <LoadingSkeleton label="Loading businesses" variant="full" count={1} />

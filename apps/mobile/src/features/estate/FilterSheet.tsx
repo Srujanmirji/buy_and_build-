@@ -8,6 +8,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
 import { ToggleRow } from '@/features/ui/ToggleRow';
+import { useReduceMotion } from '@/lib/motion';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { ChoiceBoxes } from './ChoiceBoxes';
@@ -80,6 +81,7 @@ export interface FilterSheetProps {
  */
 export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: FilterSheetProps) {
   const c = useColors();
+  const isReduced = useReduceMotion();
   const [draft, setDraft] = useState(filters);
   const [wasVisible, setWasVisible] = useState(isVisible);
   // Each opening starts from the search, not from a draft that was closed.
@@ -103,7 +105,7 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
   return (
     <Modal
       visible={isVisible}
-      animationType="slide"
+      animationType={isReduced ? 'fade' : 'slide'}
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onClose}

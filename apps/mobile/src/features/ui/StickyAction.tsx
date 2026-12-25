@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { standardEase, useReduceMotion } from '@/lib/motion';
-import { pageEdge, shadows, textStyles } from '@/lib/theme';
+import { pageEdge, shadows, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
@@ -49,11 +49,16 @@ function Footer({ children, price, note, secondary, isLifted, onHeight, minBotto
   const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
+  const { fontScale } = useWindowDimensions();
+  // Large text would leave the button beside a price only a sliver.
+  const isStacked = Boolean(price || note) && fontScale > stackFromScale;
+  const action = isStacked ? null : styles.action;
   return (
     <View
       onLayout={onHeight ? (event) => onHeight(event.nativeEvent.layout.height) : undefined}
       style={[
         styles.bar,
+        isStacked && styles.stacked,
         {
           backgroundColor: c.page,
           boxShadow: shadows.stickyAction,
@@ -70,8 +75,8 @@ function Footer({ children, price, note, secondary, isLifted, onHeight, minBotto
           {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
         </View>
       ) : null}
-      {secondary ? <View style={styles.action}>{secondary}</View> : null}
-      <View style={styles.action}>{children}</View>
+      {secondary ? <View style={action}>{secondary}</View> : null}
+      <View style={action}>{children}</View>
     </View>
   );
 }
@@ -110,6 +115,7 @@ function SlidingBar({ isShown, ...footer }: FooterProps & { isShown: boolean }) 
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 16 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
   price: { flexShrink: 1 },
   action: { flex: 1 },
   over: { position: 'absolute', left: 0, right: 0, bottom: 0 },

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { fonts, radius, textStyles } from '@/lib/theme';
+import { fonts, radius, textStyles, tileLabelMaxScale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface PhotoLabelProps {
@@ -13,7 +13,7 @@ export function PhotoLabel({ label, lead }: PhotoLabelProps) {
   const c = useColors();
   return (
     <View style={[styles.plate, { backgroundColor: c.overPhoto }]}>
-      <Text style={[lead ? textStyles.bodySmall : textStyles.labelSmall, { color: c.ink }]}>
+      <Text style={[lead ? textStyles.bodySmall : textStyles.labelSmall, { color: c.ink }]} maxFontSizeMultiplier={tileLabelMaxScale}>
         {lead ? <Text style={styles.lead}>{lead}</Text> : null}
         {label}
       </Text>
