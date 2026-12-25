@@ -40,8 +40,8 @@ function sectionsOf(interests: readonly MyInterest[], now: Date, perRow: number)
 
 /**
  * The businesses this person tapped "I'm interested" on. The list is on the
- * account and browsing is not, so signed out it asks rather than redirecting.
- * `leading` is for the copy in the Account stack; the tab has nothing to go back to.
+ * account and browsing is not, so signed out the tab asks rather than redirecting.
+ * `leading` is for the copy in the Account stack, which does send a guest to sign in.
  */
 export function InterestsPage({ leading }: { leading?: 'back' }) {
   const tabSpace = useTabBarSpace();
