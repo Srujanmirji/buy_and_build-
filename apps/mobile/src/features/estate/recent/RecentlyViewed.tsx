@@ -1,10 +1,11 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
 import { AccessibilityInfo, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useComparedListings } from '@/features/estate/compare/useCompare';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { ResultRow } from '@/features/estate/ResultCard';
 import { isCramped } from '@/features/estate/savedCards';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { homeMethod } from '@/features/notifications/inbox';
 import { useHiddenCodes } from '@/features/reveals/useHiddenCodes';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -26,6 +27,7 @@ const LIFT = 112;
  */
 export function RecentlyViewed() {
   const c = useColors();
+  const segments = useSegments();
   const tabSpace = useTabBarSpace();
   const { width, fontScale } = useWindowDimensions();
   const { isScrolled, scrolling } = useScrolled();
@@ -65,7 +67,11 @@ export function RecentlyViewed() {
           ? 'The listings you viewed have since been rented, sold or taken down.'
           : 'Listings you open appear here, so you can get back to them.'
       }
-      action={{ label: 'Browse properties', onPress: () => router.dismissTo('/properties') }}
+      // A sibling tab ignores `dismissTo`; see `homeMethod`.
+      action={{
+        label: 'Browse properties',
+        onPress: () => router[homeMethod(segments)]('/properties'),
+      }}
     />
   );
 
