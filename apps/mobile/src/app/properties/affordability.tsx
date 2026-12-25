@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { router } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import {
+  AFFORDABLE_SHARE_OF_INCOME,
+  EMI_ASSUMED_ANNUAL_RATE_PERCENT,
+  EMI_ASSUMED_YEARS,
+} from '@buybuild/utils/loan';
+import { CalcPage, RateAndTenure } from '@/features/estate/calc/CalcPage';
+import {
+  MAX_AMOUNT_DIGITS,
+  affordabilityWords,
+  rateWords,
+  typedPaise,
+  typedRate,
+  typedYears,
+} from '@/features/estate/calc/calcModel';
+import { Button } from '@/features/ui/Button';
+import { CutOut } from '@/features/ui/CutOut';
+import { NumberField } from '@/features/ui/NumberField';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { cleanNumber, groupIndian } from '@/features/ui/numberText';
+import { TextField } from '@/features/ui/TextField';
+import { displayMaxScale, radius, scale, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+
+const LIFT = 48;
+
+/** The website's other two sums: what an income can carry, and a price per square foot. Its starting figures too. */
+export default function AffordabilityCalculator() {
+  const c = useColors();
+  const [income, setIncome] = useState('100000');
+  const [existing, setExisting] = useState('0');
+  const [rate, setRate] = useState(String(EMI_ASSUMED_ANNUAL_RATE_PERCENT));
+  const [years, setYears] = useState(String(EMI_ASSUMED_YEARS));
+  const answer = affordabilityWords(
+    typedPaise(income),
+    typedPaise(existing),
+    typedRate(rate),
+    typedYears(years),
+  );
+
+  return (
+    <CalcPage
+      title="How much home can I afford?"
+      art={<CutOut name="houseCut" height={130 * scale} />}
+      overlap={LIFT}
+      footnote="Estimates to plan with, not offers. A lender’s own rate, fees and rules decide the real figures."
+    >
+      <OverlapCard lift={LIFT} padding={18}>
+        <View accessible accessibilityLiveRegion="polite">
+          {answer.amount ? (
+            <>
+              <Text style={[textStyles.labelSmall, { color: c.ink }]}>Homes up to about</Text>
+              <Text
+                style={[textStyles.display, { color: c.ink }]}
+                maxFontSizeMultiplier={displayMaxScale}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {answer.amount}
+              </Text>
+            </>
+          ) : null}
+          <Text style={[textStyles.body, { color: c.ink }]}>{answer.line}</Text>
+        </View>
+      </OverlapCard>
+      <NumberField
+        label="Monthly take-home pay"
+        value={income}
+        onChangeText={setIncome}
+        maxLength={MAX_AMOUNT_DIGITS}
+      />
+      <TextField
+        label="EMIs you already pay (a month)"
+        prefix="₹"
+        value={groupIndian(existing)}
+        onChangeText={(text) => setExisting(cleanNumber(text, false).slice(0, MAX_AMOUNT_DIGITS))}
+        keyboardType="number-pad"
+      />
+      <RateAndTenure rate={rate} onRate={setRate} years={years} onYears={setYears} />
+      <Text style={[textStyles.note, { color: c.muted }]}>
+        {`Assumes all your EMIs stay within ${AFFORDABLE_SHARE_OF_INCOME * 100}% of take-home pay, and the RBI’s limits on how much of the price a bank may lend.`}
+      </Text>
+      <Button label="See homes for sale" onPress={() => router.dismissTo('/properties')} />
+      <PricePerSqft />
+    </CalcPage>
+  );
+}
+
+function PricePerSqft() {
+  const c = useColors();
+  const [price, setPrice] = useState('7500000');
+  const [area, setArea] = useState('1200');
+  const rate = rateWords(typedPaise(price), area);
+  return (
+    <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>
+      <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+        Price per square foot
+      </Text>
+      <View style={styles.pair}>
+        <View style={styles.half}>
+          <TextField
+            label="Price"
+            prefix="₹"
+            value={groupIndian(price)}
+            onChangeText={(text) => setPrice(cleanNumber(text, false).slice(0, MAX_AMOUNT_DIGITS))}
+            keyboardType="number-pad"
+          />
+        </View>
+        <View style={styles.half}>
+          <TextField
+            label="Area"
+            suffix="sq ft"
+            value={groupIndian(area)}
+            onChangeText={(text) => setArea(cleanNumber(text, false).slice(0, 7))}
+            keyboardType="number-pad"
+          />
+        </View>
+      </View>
+      <View accessible accessibilityLiveRegion="polite">
+        {rate ? (
+          <Text style={[textStyles.title, { color: c.ink }]}>
+            {rate}
+            <Text style={[textStyles.body, styles.per]}> per sq ft</Text>
+          </Text>
+        ) : (
+          <Text style={[textStyles.body, { color: c.ink }]}>Enter a price and an area.</Text>
+        )}
+      </View>
+      <Text style={[textStyles.note, { color: c.ink }]}>
+        Compare like with like: built-up and carpet area give different rates.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    marginTop: 16,
+    padding: 18,
+    gap: 14,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  half: { flexGrow: 1, flexBasis: 130 },
+  per: { letterSpacing: 0 },
+});

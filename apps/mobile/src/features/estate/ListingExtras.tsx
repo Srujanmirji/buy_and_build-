@@ -10,6 +10,7 @@ import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { EmiCard } from './calc/EmiCard';
 import { contactPoster, moreRows, ownTitle, pageKind } from './detail/detailModel';
 import { Grid, Section } from './detail/parts';
 import { homeName } from './listingCard';
@@ -72,6 +73,7 @@ export function ListingExtras({
           <FactRows facts={price.facts} />
         </Section>
       ) : null}
+      <EmiCard listing={listing} isUnderFacts={Boolean(price)} />
 
       {plans.length > 0 ? (
         <Section
