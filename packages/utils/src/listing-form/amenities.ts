@@ -214,6 +214,18 @@ const KIND_AMENITIES: Record<PropertyKind, readonly string[]> = {
   pg: ['wifi', 'cctv', 'ro_water', 'tv', 'fridge', 'gym', 'corner_property'],
 };
 
+/**
+ * The amenities a search can narrow by, on the website and in the app: ticks
+ * the post form offers for that kind of property, plus the full power-backup
+ * level, which the form stores as its own key.
+ */
+export const SEARCH_AMENITY_KEYS: Record<'home' | 'pg' | 'commercial' | 'land', readonly string[]> = {
+  home: ['lift', 'security', 'cctv', 'gym', 'swimming_pool', 'park', 'children_play_area', 'club_house', 'gas_pipeline', 'visitor_parking', 'rain_water_harvesting', 'power_backup_full'],
+  pg: ['wifi', 'cctv', 'ro_water', 'tv', 'fridge', 'gym', 'power_backup_full'],
+  commercial: ['central_ac', 'conference_room', 'reception', 'fire_safety', 'wifi', 'dg_backup', 'power_backup_full', 'truck_access', 'loading_dock', 'three_phase_power', 'high_ceiling'],
+  land: ['corner_plot', 'boundary_wall', 'gated_layout', 'approved_layout', 'wide_road', 'internal_roads', 'borewell', 'fencing', 'irrigation', 'road_access'],
+};
+
 const HOME_FEATURES = [
   'recently_renovated',
   'vaastu_compliant',

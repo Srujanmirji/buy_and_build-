@@ -1,5 +1,5 @@
 import { SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
-import { AMENITIES } from '@buybuild/utils/listing-form/amenities';
+import { AMENITIES, SEARCH_AMENITY_KEYS } from '@buybuild/utils/listing-form/amenities';
 import { FACING_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 import { budgetsFor, findBand } from './budget-bands';
 import type { ListingFilters } from '../../shared/api/listings-search.api';
@@ -102,19 +102,18 @@ export const AGE_OPTIONS = [
 export const FACING_FILTERS = FACING_OPTIONS;
 
 /**
- * The amenities worth filtering on, per tab: ticks the post form really offers
- * for that tab's property types (a test holds this to `amenityOptions`), plus
- * the full power-backup level, which the form stores as its own key. Anything
+ * The amenities worth filtering on, per tab (`SEARCH_AMENITY_KEYS`, shared with
+ * the app): ticks the post form really offers for that tab's property types (a
+ * test holds this to `amenityOptions`). Anything
  * the form asks as a separate question (lifts and pantry of an office, a PG's
  * laundry) is not stored in `amenities`, so it is not offered here.
  */
-const HOME_AMENITIES = ['lift', 'security', 'cctv', 'gym', 'swimming_pool', 'park', 'children_play_area', 'club_house', 'gas_pipeline', 'visitor_parking', 'rain_water_harvesting', 'power_backup_full'] as const;
 const AMENITY_KEYS: Record<PropertyTab, readonly string[]> = {
-  buy: HOME_AMENITIES,
-  rent: HOME_AMENITIES,
-  pg: ['wifi', 'cctv', 'ro_water', 'tv', 'fridge', 'gym', 'power_backup_full'],
-  commercial: ['central_ac', 'conference_room', 'reception', 'fire_safety', 'wifi', 'dg_backup', 'power_backup_full', 'truck_access', 'loading_dock', 'three_phase_power', 'high_ceiling'],
-  plots: ['corner_plot', 'boundary_wall', 'gated_layout', 'approved_layout', 'wide_road', 'internal_roads', 'borewell', 'fencing', 'irrigation', 'road_access'],
+  buy: SEARCH_AMENITY_KEYS.home,
+  rent: SEARCH_AMENITY_KEYS.home,
+  pg: SEARCH_AMENITY_KEYS.pg,
+  commercial: SEARCH_AMENITY_KEYS.commercial,
+  plots: SEARCH_AMENITY_KEYS.land,
 };
 
 export function amenityChoices(tab: PropertyTab): Array<{ value: string; label: string }> {

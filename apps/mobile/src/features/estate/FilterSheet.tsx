@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BudgetBars } from '@/features/ui/BudgetBars';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Icon } from '@/features/ui/Icon';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StickyAction } from '@/features/ui/StickyAction';
@@ -14,8 +15,20 @@ import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { ChoiceBoxes } from './ChoiceBoxes';
 import { dealOf, dealSearch, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
+import { filterLabels } from './filterLabels';
 import { propertyTypeLabel } from './listingDisplay';
-import { BUDGETS, COMMERCIAL_TYPES, PLOT_TYPES, toggled, type PgFor, type SearchFilters } from './searchFilters';
+import { MoreFilters, Section, type SetFilter } from './MoreFilters';
+import { NO_MORE, moreLabels } from './filterChoices';
+import {
+  BUDGETS,
+  COMMERCIAL_TYPES,
+  PLOT_TYPES,
+  fitting,
+  offeredFilters,
+  toggled,
+  type PgFor,
+  type SearchFilters,
+} from './searchFilters';
 import { BUDGET_WORDS, countWords } from './searchResults';
 import { useListings } from './useListings';
 
@@ -66,6 +79,15 @@ const BUDGET_TITLE: Record<ListingDeal, string> = {
   commercial: 'Budget',
 };
 
+/** Under "More filters": what is behind it for this kind of search. */
+const MORE_WORDS = {
+  home: 'Area, bathrooms, floor, facing, amenities',
+  land: 'Area, facing, amenities',
+  commercial: 'Area, parking, facing, amenities',
+  pg: 'Amenities',
+};
+const RENT_WORDS = 'Tenants, pets, area, floor, amenities';
+
 export interface FilterSheetProps {
   isVisible: boolean;
   purpose: ListingPurpose;
@@ -77,30 +99,45 @@ export interface FilterSheetProps {
 /**
  * The filters, a full page over Search. Edits are a draft until "Show N for sale",
  * so Close really cancels; the count is the API's own for the draft. Only
- * filters the API supports are offered; sort lives on the results row.
+ * filters the API supports and that fit the kind of property are offered; sort
+ * lives on the results row. "More filters" is a second page of the same draft,
+ * and Android Back leaves it before it closes the sheet.
  */
 export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: FilterSheetProps) {
   const c = useColors();
   const isReduced = useReduceMotion();
   const [draft, setDraft] = useState(filters);
   const [wasVisible, setWasVisible] = useState(isVisible);
+  const [isMore, setMore] = useState(false);
   // Each opening starts from the search, not from a draft that was closed.
   if (isVisible !== wasVisible) {
     setWasVisible(isVisible);
-    if (isVisible) setDraft(filters);
+    if (isVisible) {
+      setDraft(filters);
+      setMore(false);
+    }
   }
   const deal = dealOf(purpose, filters);
-  const preview = useListings(purpose, draft, isVisible);
+  // What the draft will really ask: a choice hidden by a later one does not narrow it.
+  const asked = fitting(purpose, draft);
+  const offered = offeredFilters(purpose, draft);
+  const moreCount = moreLabels(asked).length;
+  const preview = useListings(purpose, asked, isVisible);
   const set = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
   // Reset keeps what this search is (deal, place, words, order), clears the rest.
   const reset = () =>
-    setDraft({ ...dealSearch(deal, filters.city, filters.q).filters, sort: filters.sort });
+    setDraft(
+      isMore
+        ? { ...draft, ...NO_MORE }
+        : { ...dealSearch(deal, filters.city, filters.q).filters, sort: filters.sort },
+    );
 
   const total = preview.data?.total;
   const isPg = deal === 'pg';
   const isCommercial = deal === 'commercial';
+  const moreWords = purpose === 'rent' && offered.kind === 'home' ? RENT_WORDS : MORE_WORDS[offered.kind];
 
   return (
     <Modal
@@ -108,88 +145,108 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
       animationType={isReduced ? 'fade' : 'slide'}
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={() => (isMore ? setMore(false) : onClose())}
     >
       <View style={[styles.page, { backgroundColor: c.page }]}>
         {/* Close and Reset stay in reach however far the filters are scrolled. */}
         <ScreenHeader
           isPinned
           tone="properties"
-          leading="close"
-          onLeading={onClose}
-          title="Filters"
+          leading={isMore ? 'back' : 'close'}
+          onLeading={isMore ? () => setMore(false) : onClose}
+          title={isMore ? 'More filters' : 'Filters'}
           right={<TextLink label="Reset" onPress={reset} isAtEnd />}
         />
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Section title={BUDGET_TITLE[deal]}>
-            <BudgetBars
-              sides={10}
-              shortest={isPg ? 100 : 92}
-              step={isPg ? 26 : 28}
-              bars={BUDGETS[purpose].map((band) => ({
-                ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
-                isSelected: draft.budget === band.id,
-                onPress: () => set('budget', draft.budget === band.id ? '' : band.id),
-              }))}
-            />
-          </Section>
+        {/* Keyed, so each page starts at its top. */}
+        <ScrollView key={isMore ? 'more' : 'first'} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+          {isMore ? (
+            <>
+              <Chosen labels={filterLabels(purpose, { ...asked, ...NO_MORE })} />
+              <MoreFilters purpose={purpose} draft={draft} set={set} />
+            </>
+          ) : (
+            <>
+              <Section title={BUDGET_TITLE[deal]}>
+                <BudgetBars
+                  sides={10}
+                  shortest={isPg ? 100 : 92}
+                  step={isPg ? 26 : 28}
+                  bars={BUDGETS[purpose].map((band) => ({
+                    ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
+                    isSelected: draft.budget === band.id,
+                    onPress: () => set('budget', draft.budget === band.id ? '' : band.id),
+                  }))}
+                />
+              </Section>
 
-          {isPg ? <PgSections draft={draft} set={set} /> : null}
+              {isPg ? <PgSections draft={draft} set={set} /> : null}
 
-          {isPg || isCommercial ? null : (
-            <Section title="Bedrooms">
-              <ChoiceBoxes
-                question="Bedrooms"
-                role="checkbox"
-                height={60}
-                textStyle={textStyles.heading}
-                options={BEDROOMS}
-                isOn={(id) => draft.bedrooms.includes(id)}
-                onPress={(id) => set('bedrooms', toggled(draft.bedrooms, id))}
-              />
-            </Section>
-          )}
-
-          {DEAL_TYPES[deal].length > 0 ? (
-            <Section title="Property type">
-              <View style={styles.chips}>
-                {DEAL_TYPES[deal].map((id) => (
-                  <Chip
-                    key={id}
+              {!offered.isHome ? null : (
+                <Section title="Bedrooms">
+                  <ChoiceBoxes
+                    question="Bedrooms"
                     role="checkbox"
-                    label={propertyTypeLabel(id)}
-                    isSelected={draft.propertyTypes.includes(id)}
-                    onPress={() => {
-                      const next = toggled(draft.propertyTypes, id);
-                      // Commercial with none ticked still means commercial, not every type.
-                      set('propertyTypes', isCommercial && next.length === 0 ? COMMERCIAL_TYPES : next);
-                    }}
+                    height={60}
+                    textStyle={textStyles.heading}
+                    options={BEDROOMS}
+                    isOn={(id) => draft.bedrooms.includes(id)}
+                    onPress={(id) => set('bedrooms', toggled(draft.bedrooms, id))}
                   />
-                ))}
+                </Section>
+              )}
+
+              {DEAL_TYPES[deal].length > 0 ? (
+                <Section title="Property type">
+                  <View style={styles.chips}>
+                    {DEAL_TYPES[deal].map((id) => (
+                      <Chip
+                        key={id}
+                        role="checkbox"
+                        label={propertyTypeLabel(id)}
+                        isSelected={draft.propertyTypes.includes(id)}
+                        onPress={() => {
+                          const next = toggled(draft.propertyTypes, id);
+                          // Commercial with none ticked still means commercial, not every type.
+                          set('propertyTypes', isCommercial && next.length === 0 ? COMMERCIAL_TYPES : next);
+                        }}
+                      />
+                    ))}
+                  </View>
+                </Section>
+              ) : null}
+
+              {!offered.hasFurnishing ? null : (
+                <Section title="Furnishing">
+                  <ChoiceBoxes
+                    question="Furnishing"
+                    role="checkbox"
+                    height={52}
+                    textStyle={textStyles.labelSmall}
+                    options={FURNISHING}
+                    isOn={(id) => draft.furnishing.includes(id)}
+                    onPress={(id) => set('furnishing', toggled(draft.furnishing, id))}
+                  />
+                </Section>
+              )}
+
+              <View>
+                <View style={[styles.card, styles.more, { borderColor: c.line }]}>
+                  <DisclosureRow
+                    title="More filters"
+                    subtitle={moreWords}
+                    value={moreCount > 0 ? `${moreCount} set` : undefined}
+                    onPress={() => setMore(true)}
+                  />
+                </View>
+                <Switches draft={draft} set={set} />
               </View>
-            </Section>
-          ) : null}
-
-          {isCommercial ? null : (
-            <Section title="Furnishing">
-              <ChoiceBoxes
-                question="Furnishing"
-                role="checkbox"
-                height={52}
-                textStyle={textStyles.labelSmall}
-                options={FURNISHING}
-                isOn={(id) => draft.furnishing.includes(id)}
-                onPress={(id) => set('furnishing', toggled(draft.furnishing, id))}
-              />
-            </Section>
+            </>
           )}
-
-          <Switches draft={draft} set={set} />
         </ScrollView>
         <StickyAction>
           <Button
             label={total === undefined ? 'Show results' : `Show ${countWords(deal, total)}`}
-            onPress={() => onApply(draft)}
+            onPress={() => onApply(asked)}
             isLoading={preview.isFetching && total === undefined}
           />
         </StickyAction>
@@ -198,7 +255,23 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
   );
 }
 
-type SetFilter = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => void;
+/**
+ * On the second page, what the first one is already set to, on more of the
+ * header's tint. It scrolls, so that large text does not pin half the screen.
+ */
+function Chosen({ labels }: { labels: string[] }) {
+  const c = useColors();
+  if (labels.length === 0) return null;
+  return (
+    <View style={[styles.chips, styles.band, { backgroundColor: c.propertiesPale }]}>
+      {labels.map((label) => (
+        <View key={label} style={[styles.chosen, { backgroundColor: c.page }]}>
+          <Text style={[textStyles.noteStrong, { color: c.ink }]}>{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** Who a PG is for, and whether it feeds them. */
 function PgSections({ draft, set }: { draft: SearchFilters; set: SetFilter }) {
@@ -240,22 +313,12 @@ function Switches({ draft, set }: { draft: SearchFilters; set: SetFilter }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const c = useColors();
-  return (
-    <View>
-      <Text style={[textStyles.heading, styles.sectionTitle, { color: c.ink }]} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: { paddingTop: 24, paddingHorizontal: pageEdge, paddingBottom: 32, gap: 32 },
-  sectionTitle: { marginBottom: 12 },
+  band: { marginTop: -24, marginHorizontal: -pageEdge, paddingHorizontal: pageEdge, paddingBottom: 20 },
+  chosen: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.control, borderCurve: 'continuous' },
+  more: { marginBottom: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
   meals: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },

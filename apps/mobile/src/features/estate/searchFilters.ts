@@ -1,16 +1,18 @@
 import type { PublicListing } from '@buybuild/contracts/types';
+import { SEARCH_AMENITY_KEYS } from '@buybuild/utils/listing-form/amenities';
+import { MAX_AMENITIES, NO_MORE, moreLabels, type MoreFilters } from './filterChoices.ts';
 
 type Purpose = PublicListing['purpose'];
 type PropertyType = PublicListing['propertyType'];
 type Furnishing = NonNullable<PublicListing['furnishing']>;
-export type SortOrder = 'recent' | 'price_low_high' | 'price_high_low';
+export type SortOrder = 'recent' | 'price_low_high' | 'price_high_low' | 'area_low_high' | 'area_high_low';
 
 /**
  * What a buyer narrowed the list to. The names match the website's filters,
  * and `searchQuery` turns them into the same parameters, so a phone and a
  * browser asking the same question get the same homes.
  */
-export interface SearchFilters {
+export interface SearchFilters extends MoreFilters {
   city: string;
   /** Free text, matched by the API against the title, locality and description. */
   q: string;
@@ -56,7 +58,64 @@ export const EMPTY_FILTERS: SearchFilters = {
   hasMeals: false,
   hasPhotosOnly: false,
   sort: 'recent',
+  ...NO_MORE,
 };
+
+/** What a search is mostly looking at, which decides the filters that fit it. */
+export function filterKind({ propertyTypes }: Pick<SearchFilters, 'propertyTypes'>): keyof typeof SEARCH_AMENITY_KEYS {
+  const isAll = (types: readonly PropertyType[]) =>
+    propertyTypes.length > 0 && propertyTypes.every((type) => types.includes(type));
+  if (isAll(['pg'])) return 'pg';
+  if (isAll(COMMERCIAL_TYPES)) return 'commercial';
+  return isAll(PLOT_TYPES) ? 'land' : 'home';
+}
+
+/** Which filters make sense here: a plot has no bathrooms, a sale no tenants. */
+export function offeredFilters(purpose: Purpose, filters: Pick<SearchFilters, 'propertyTypes'>) {
+  const kind = filterKind(filters);
+  const isSale = purpose === 'sale';
+  return {
+    kind,
+    /** Bedrooms, bathrooms, floor and age. */
+    isHome: kind === 'home',
+    hasFurnishing: kind === 'home' || kind === 'pg',
+    /** Area, facing and sorting by size. A PG lets a bed. */
+    isMeasured: kind !== 'pg',
+    hasParking: kind === 'home' || kind === 'commercial',
+    hasPossession: isSale && (kind === 'home' || kind === 'commercial'),
+    hasResale: isSale && kind === 'home',
+    hasTenantRules: !isSale && kind === 'home',
+  };
+}
+
+/**
+ * The filters with everything that does not fit this kind of search taken out.
+ * A hidden filter must not narrow the list, count in the badge or be saved.
+ */
+export function fitting(purpose: Purpose, filters: SearchFilters): SearchFilters {
+  const offered = offeredFilters(purpose, filters);
+  const keys = SEARCH_AMENITY_KEYS[offered.kind];
+  const isSizeSort = filters.sort === 'area_low_high' || filters.sort === 'area_high_low';
+  return {
+    ...filters,
+    ...(offered.isHome ? {} : { bedrooms: [], bathrooms: '', minFloor: '', maxFloor: '', age: '' }),
+    ...(offered.hasFurnishing ? {} : { furnishing: [] }),
+    ...(offered.isMeasured ? {} : { minArea: '', maxArea: '', facing: [], sort: isSizeSort ? 'recent' : filters.sort }),
+    ...(offered.hasParking ? {} : { parking: '' }),
+    ...(offered.hasPossession ? {} : { possession: '' }),
+    ...(offered.hasResale ? {} : { transaction: '' }),
+    ...(offered.hasTenantRules ? {} : { tenant: '', hasPets: false, isNonVegOk: false, available: '' }),
+    ...(offered.kind === 'pg' ? {} : { pgFor: '', hasMeals: false }),
+    amenities: filters.amenities.filter((key) => keys.includes(key)).slice(0, MAX_AMENITIES),
+  };
+}
+
+/** The calendar date on this phone, `days` from today. */
+function dateAfter(today: Date, days: number): string {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
 
 /** The API's ceilings on free text, city and paging; past them it ignores the value or the page. */
 export const MAX_SEARCH_TEXT = 120;
@@ -108,9 +167,11 @@ const VERIFIED_POSTERS = ['owner_verified', 'bnb_verified_agent'];
  * What these filters ask /v1/listings/search, as its parameters. Without paging
  * or order, this is also what a saved search stores and its alert runs.
  */
-export function searchParams(purpose: Purpose, filters: SearchFilters): Record<string, string> {
+export function searchParams(purpose: Purpose, asked: SearchFilters, today = new Date()): Record<string, string> {
+  const filters = fitting(purpose, asked);
   const budget = BUDGETS[purpose].find((option) => option.id === filters.budget);
   const city = clampText(filters.city);
+  const days = filters.available === 'now' ? 0 : Number(filters.available);
   const params: [string, string | number | undefined][] = [
     ['purpose', purpose],
     ['city', city || undefined],
@@ -125,6 +186,21 @@ export function searchParams(purpose: Purpose, filters: SearchFilters): Record<s
     ['pgFor', filters.pgFor || undefined],
     ['food', filters.hasMeals ? 'true' : undefined],
     ['hasPhotos', filters.hasPhotosOnly ? 'true' : undefined],
+    ['minBathrooms', filters.bathrooms || undefined],
+    ['minAreaSqft', filters.minArea || undefined],
+    ['maxAreaSqft', filters.maxArea || undefined],
+    ['minFloor', filters.minFloor || undefined],
+    ['maxFloor', filters.maxFloor || undefined],
+    ['maxAgeYears', filters.age || undefined],
+    ['facing', filters.facing.join(',') || undefined],
+    ['parking', filters.parking || undefined],
+    ['possession', filters.possession || undefined],
+    ['transactionType', filters.transaction || undefined],
+    ['amenities', filters.amenities.join(',') || undefined],
+    ['tenant', filters.tenant || undefined],
+    ['pets', filters.hasPets ? 'true' : undefined],
+    ['nonVeg', filters.isNonVegOk ? 'true' : undefined],
+    ['availableBy', filters.available ? dateAfter(today, days) : undefined],
   ];
 
   return Object.fromEntries(
@@ -134,18 +210,28 @@ export function searchParams(purpose: Purpose, filters: SearchFilters): Record<s
   );
 }
 
+/**
+ * What a saved search's alert runs. "Available within 15 days" is left out: as
+ * a date it would be fixed on the day of saving, and hide homes posted later.
+ */
+export function savedQuery(purpose: Purpose, filters: SearchFilters): Record<string, string> {
+  const { availableBy: _availableBy, ...query } = searchParams(purpose, filters);
+  return query;
+}
+
 /** Listings per page of search: the API's ceiling. */
 export const LISTING_PAGE_SIZE = 60;
 
 /** The search's query string. `offset` is how many are already loaded; the first page sends none. */
 export function searchQuery(purpose: Purpose, filters: SearchFilters, offset = 0): string {
   const { purpose: _purpose, ...rest } = searchParams(purpose, filters);
+  const { sort } = fitting(purpose, filters);
   const ordered = {
     purpose,
     limit: String(LISTING_PAGE_SIZE),
     ...(offset > 0 ? { offset: String(offset) } : {}),
     ...rest,
-    ...(filters.sort === 'recent' ? {} : { sort: filters.sort }),
+    ...(sort === 'recent' ? {} : { sort }),
   };
   return Object.entries(ordered)
     .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
@@ -166,7 +252,7 @@ export function activeFilterCount(filters: SearchFilters): number {
     filters.pgFor !== '',
     filters.hasMeals,
     filters.hasPhotosOnly,
-  ].filter(Boolean).length;
+  ].filter(Boolean).length + moreLabels(filters).length;
 }
 
 /** The list with `value` added, or removed if it was there. */

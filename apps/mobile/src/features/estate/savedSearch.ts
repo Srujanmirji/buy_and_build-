@@ -6,10 +6,13 @@ import {
   COMMERCIAL_TYPES,
   EMPTY_FILTERS,
   PLOT_TYPES,
+  filterKind,
+  fitting,
   type PgFor,
   type SearchFilters,
   type SortOrder,
 } from './searchFilters.ts';
+import { moreLabels, readMore, writeMore } from './filterChoices.ts';
 
 type Purpose = PublicListing['purpose'];
 type PropertyType = PublicListing['propertyType'];
@@ -24,7 +27,7 @@ type Furnishing = SearchFilters['furnishing'][number];
  * The two filter sets are not identical. What the app has and the website
  * lacks (several types, several furnishings) still alerts exactly, but opens
  * on the website a little wider. What the website has and the app lacks
- * (possession, parking, house rules) is left out when opened here.
+ * (ownership, RERA, PG room sharing, "any amenity") is left out when opened here.
  */
 const SEARCH_PATH = '/properties/search';
 const BEDROOMS = ['0', '1', '2', '3', '4'];
@@ -39,33 +42,40 @@ const TAB_TYPES: Record<string, PropertyType[]> = {
 const RENT_TABS = ['rent', 'pg'];
 const PG_FOR: readonly PgFor[] = ['men', 'women'];
 
-/** The website tab a search belongs on. Commercial for rent has no tab there, so it opens as Rent. */
+/** The website's tabs that sell unless the URL says `for=rent`. */
+const EITHER_TABS = ['commercial', 'plots'];
+
+/** The website tab a search belongs on. */
 function webTab(purpose: Purpose, filters: SearchFilters): string {
   const deal = dealOf(purpose, filters);
-  if (deal === 'pg') return 'pg';
-  if (deal === 'commercial' && purpose === 'sale') return 'commercial';
+  if (deal === 'pg' || deal === 'commercial') return deal;
+  if (filterKind(filters) === 'land') return 'plots';
   return purpose === 'rent' ? 'rent' : 'buy';
 }
 const WEB_SORT: Record<SortOrder, string | undefined> = {
   recent: undefined,
   price_low_high: 'PriceLowHigh',
   price_high_low: 'PriceHighLow',
+  area_low_high: 'AreaLowHigh',
+  area_high_low: 'AreaHighLow',
 };
 
 /** The website's search page for these filters. */
 export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
   const [onlyType] = filters.propertyTypes;
-  const isHomeType =
-    filters.propertyTypes.length === 1 && (onlyType === 'apartment' || onlyType === 'villa');
+  const tab = webTab(purpose, filters);
+  const isUrlType =
+    filters.propertyTypes.length === 1 && (onlyType === 'apartment' || onlyType === 'villa' || tab === 'plots');
   const params: [string, string | undefined][] = [
-    ['tab', webTab(purpose, filters)],
+    ['tab', tab],
+    ['for', purpose === 'rent' && EITHER_TABS.includes(tab) ? 'rent' : undefined],
     ['city', filters.city.trim() || undefined],
     ['q', filters.q.trim() || undefined],
     [
       'budget',
       BUDGETS[purpose].some((band) => band.id === filters.budget) ? filters.budget : undefined,
     ],
-    ['type', isHomeType ? onlyType : undefined],
+    ['type', isUrlType ? onlyType : undefined],
     ['bhk', [...filters.bedrooms].sort().join(',') || undefined],
     ['furnishing', filters.furnishing.length === 1 ? filters.furnishing[0] : undefined],
     ['owner', filters.isOwnerOnly ? '1' : undefined],
@@ -74,6 +84,7 @@ export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
     ['food', filters.hasMeals ? '1' : undefined],
     ['photos', filters.hasPhotosOnly ? '1' : undefined],
     ['sort', WEB_SORT[filters.sort]],
+    ...Object.entries(writeMore(filters)),
   ];
 
   const query = params
@@ -91,20 +102,23 @@ export function searchFromWebUrl(url: string): { purpose: Purpose; filters: Sear
   const list = (key: string) => (params[key] ?? '').split(',').filter(Boolean);
 
   const tab = params.tab;
-  const purpose: Purpose = RENT_TABS.includes(tab ?? '') ? 'rent' : 'sale';
+  const isRent = RENT_TABS.includes(tab ?? '') || (EITHER_TABS.includes(tab ?? '') && params.for === 'rent');
+  const purpose: Purpose = isRent ? 'rent' : 'sale';
   const type = params.type;
+  const plotType = tab === 'plots' ? PLOT_TYPES.find((each) => each === type) : undefined;
   const sort = (Object.keys(WEB_SORT) as SortOrder[]).find(
     (order) => WEB_SORT[order] === params.sort,
   );
 
   return {
     purpose,
-    filters: {
+    filters: fitting(purpose, {
       ...EMPTY_FILTERS,
       city: params.city?.trim() ?? '',
       q: params.q?.trim() ?? '',
-      propertyTypes:
-        TAB_TYPES[tab ?? ''] ?? (type === 'apartment' || type === 'villa' ? [type] : []),
+      propertyTypes: plotType
+        ? [plotType]
+        : (TAB_TYPES[tab ?? ''] ?? (type === 'apartment' || type === 'villa' ? [type] : [])),
       bedrooms: [...new Set(list('bhk').filter((count) => BEDROOMS.includes(count)))],
       budget: BUDGETS[purpose].some((band) => band.id === params.budget)
         ? (params.budget ?? '')
@@ -116,7 +130,8 @@ export function searchFromWebUrl(url: string): { purpose: Purpose; filters: Sear
       hasMeals: params.food === '1',
       hasPhotosOnly: params.photos === '1',
       sort: sort ?? 'recent',
-    },
+      ...readMore((key) => params[key] ?? ''),
+    }),
   };
 }
 
@@ -177,6 +192,7 @@ function filterWords(purpose: Purpose, filters: SearchFilters): string[] {
     filters.isVerifiedOnly ? 'Verified sellers' : undefined,
     filters.hasMeals ? MEALS_WORDS : undefined,
     filters.hasPhotosOnly ? PHOTOS_WORDS : undefined,
+    ...moreLabels(filters),
   ].filter((part): part is string => Boolean(part));
 }
 
@@ -184,6 +200,18 @@ function filterWords(purpose: Purpose, filters: SearchFilters): string[] {
 export function savedSearchLabel(purpose: Purpose, filters: SearchFilters): string {
   const city = filters.city.trim();
   return [`${dealWords(purpose)}${city ? ` in ${city}` : ''}`, ...filterWords(purpose, filters)].join(' · ');
+}
+
+const MAX_LABEL = 120;
+
+/** The server cuts a label at MAX_LABEL, mid-word, so the last words are counted instead. */
+export function shortLabel(label: string): string {
+  const words = label.split(' · ');
+  let short = label;
+  for (let kept = words.length - 1; kept > 0 && short.length > MAX_LABEL; kept -= 1) {
+    short = [...words.slice(0, kept), `${words.length - kept} more`].join(' · ');
+  }
+  return short;
 }
 
 /** The bands as the Saved card words them, where that differs from the filter chips. */

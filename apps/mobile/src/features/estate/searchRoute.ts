@@ -2,10 +2,12 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import {
   BUDGETS,
   EMPTY_FILTERS,
+  fitting,
   type PgFor,
   type SearchFilters,
   type SortOrder,
 } from './searchFilters.ts';
+import { readMore, writeMore } from './filterChoices.ts';
 
 type Purpose = PublicListing['purpose'];
 type PropertyType = PublicListing['propertyType'];
@@ -20,7 +22,7 @@ const ALL_TYPES: readonly PropertyType[] = [
 const BEDROOMS = ['0', '1', '2', '3', '4'];
 const FURNISHINGS: readonly Furnishing[] = ['unfurnished', 'semi_furnished', 'fully_furnished'];
 const PG_FOR: readonly PgFor[] = ['men', 'women'];
-const SORTS: readonly SortOrder[] = ['recent', 'price_low_high', 'price_high_low'];
+const SORTS: readonly SortOrder[] = ['recent', 'price_low_high', 'price_high_low', 'area_low_high', 'area_high_low'];
 
 /**
  * The Search screen's filters as its route parameters: filter state lives in
@@ -48,6 +50,7 @@ export function toRouteParams(purpose: Purpose, filters: SearchFilters): Record<
     food: filters.hasMeals ? '1' : undefined,
     photos: filters.hasPhotosOnly ? '1' : undefined,
     sort: filters.sort === 'recent' ? undefined : filters.sort,
+    ...writeMore(filters),
   };
 }
 
@@ -65,7 +68,7 @@ export function fromRouteParams(params: RouteParams): { purpose: Purpose; filter
 
   return {
     purpose,
-    filters: {
+    filters: fitting(purpose, {
       ...EMPTY_FILTERS,
       city: one('city').trim(),
       q: one('q').trim(),
@@ -79,6 +82,7 @@ export function fromRouteParams(params: RouteParams): { purpose: Purpose; filter
       hasMeals: one('food') === '1',
       hasPhotosOnly: one('photos') === '1',
       sort: SORTS.find((order) => order === one('sort')) ?? 'recent',
-    },
+      ...readMore(one),
+    }),
   };
 }
