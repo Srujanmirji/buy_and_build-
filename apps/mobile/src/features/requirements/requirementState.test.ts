@@ -109,7 +109,10 @@ test('an answered response says when', () => {
   assert.equal(youAnswered(now.toISOString(), now), 'You answered today');
 });
 
-test('the responses note says how to reach a responder', () => {
-  assert.equal(responsesNote('in_app'), 'Your number is private, and if you answer someone, only they get your name and number.');
-  assert.match(responsesNote('share_phone'), /Answer them to send a message\.$/);
+test('the responses note says only what holds after the choice has been changed', () => {
+  assert.equal(responsesNote('in_app'), 'Your number is private now. Anyone you answer gets your name and number.');
+  assert.equal(
+    responsesNote('share_phone'),
+    'People who respond while your number is shared get it. Answer someone to be sure they have your number.',
+  );
 });

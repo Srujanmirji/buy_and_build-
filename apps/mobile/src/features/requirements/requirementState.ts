@@ -97,8 +97,8 @@ export function contactLine(preference: MyBuyerRequirement['contactPreference'])
 /** What the responses list tells the buyer about reaching responders. Responders' numbers are never returned. */
 export function responsesNote(preference: MyBuyerRequirement['contactPreference']): string {
   return preference === 'share_phone'
-    ? 'Each person who responded was given your number and can call you. Answer them to send a message.'
-    : 'Your number is private, and if you answer someone, only they get your name and number.';
+    ? 'People who respond while your number is shared get it. Answer someone to be sure they have your number.'
+    : 'Your number is private now. Anyone you answer gets your name and number.';
 }
 
 /** Said before the send button: who gets what. `responderName` is null for someone who gave none. */
