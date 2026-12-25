@@ -201,6 +201,8 @@ export const sessions = identitySchema.table(
     ipAddress: inet('ip_address'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    /** When this session last proved the account's current number, to change it. Cleared by the change. */
+    phoneConfirmedAt: timestamp('phone_confirmed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

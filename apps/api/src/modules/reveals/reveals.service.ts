@@ -323,7 +323,8 @@ export class RevealsService {
       throw new BadRequestError('OWN_SUBJECT', `This is your own ${isListing ? 'listing' : 'project'}.`);
     }
     const refuseNew = await this.refuseIfBlocked(subject.ownerUserId, input.userId);
-    if (isListing) await this.refuseUnwantedAgent(subject.shareWithAgents, input.userId);
+    // Someone blocked is answered as for a reveal: already sent, or gone.
+    if (isListing && !refuseNew) await this.refuseUnwantedAgent(subject.shareWithAgents, input.userId);
 
     const now = input.now ?? new Date();
     const notifications = this.notifications;

@@ -317,7 +317,7 @@ export function newLeadsFirst<T extends Pick<ReceivedContactReveal, 'status'>>(l
   return [...leads.filter((lead) => lead.status === 'new'), ...leads.filter((lead) => lead.status !== 'new')];
 }
 
-/** "5 people", "1 person" or "No one", before "asked for your number this month". `count` is from `askedThisMonth`. */
+/** "5 people", "1 person" or "No one", before "contacted you this month". `count` is from `askedThisMonth`. */
 export function peopleCount(count: string): string {
   if (count === '0') return 'No one';
   return count === '1' ? '1 person' : `${count} people`;

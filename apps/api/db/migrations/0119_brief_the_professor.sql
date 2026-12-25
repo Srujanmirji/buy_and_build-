@@ -1,0 +1,1 @@
+ALTER TABLE "identity"."sessions" ADD COLUMN "phone_confirmed_at" timestamp with time zone;

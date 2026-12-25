@@ -4,6 +4,7 @@ import test from 'node:test';
 import { needsPostgresServer, scratchPostgres } from '../../platform/database/scratch-postgres.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { phoneChangeFollowers } from '../../account-deletion-modules.js';
 import { IdentityRepository } from './identity.repository.js';
 import { IdentityService } from './identity.service.js';
 import { PhoneChangeService } from './phone-change.service.js';
@@ -25,6 +26,7 @@ test(
       identity,
       repository,
       new NotificationsService(new NotificationsRepository()),
+      phoneChangeFollowers,
     );
     const tokens = await Promise.all(
       ['+919845000001', '+919845000003'].map(
@@ -33,6 +35,10 @@ test(
             .sessionToken,
       ),
     );
+    for (const [index, phone] of ['+919845000001', '+919845000003'].entries()) {
+      await identity.sendOtp(phone, 'here');
+      await service.confirmCurrent(tokens[index], '123456', 'here');
+    }
     await identity.sendOtp(WANTED, 'here');
 
     const results = await Promise.allSettled(

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { pino } from 'pino';
 
-import { accountDeletionModules } from '../account-deletion-modules.js';
+import { accountDeletionModules, phoneChangeFollowers } from '../account-deletion-modules.js';
 import { createApp } from '../app.js';
 import { responseCache } from '../platform/cache/response-cache.js';
 import { createObservabilityRouter } from '../platform/observability/observability.routes.js';
@@ -956,6 +956,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     builder: (ref) => projects.builderOwner(ref),
     requirement: (ref, blockerUserId) => requirements.postAuthor(blockerUserId, ref),
     response: (ref, blockerUserId) => requirements.responder(blockerUserId, ref),
+    answer: (ref, blockerUserId) => requirements.answerer(blockerUserId, ref),
   }, {
     listing: (userIds, limit) => estate.listLiveCodesOf(userIds, limit),
     provider: (userIds, limit) => trades.listLiveCodesOf(userIds, limit),
@@ -987,7 +988,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
     createIdentityRouter(
       identity,
       accountDeletion,
-      new PhoneChangeService(identity, identityRepository, notifications),
+      new PhoneChangeService(identity, identityRepository, notifications, phoneChangeFollowers),
     ),
     createReferralRouter(referral, identity),
     estateRouter,

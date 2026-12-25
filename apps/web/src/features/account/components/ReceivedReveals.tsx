@@ -124,7 +124,7 @@ export function ReceivedReveals() {
       .catch((cause: unknown) => {
         if (!isCurrent) return;
         setError(
-          cause instanceof Error ? cause.message : 'Could not load who asked for your number.',
+          cause instanceof Error ? cause.message : 'Could not load who contacted you.',
         );
       })
       .finally(() => {
