@@ -16,7 +16,12 @@ interface ThumbsProps {
   onPick: (index: number) => void;
 }
 
-export function PhotoThumbs({ photos, current, onPick }: ThumbsProps & { photos: LabelledPhoto[] }) {
+export function PhotoThumbs({
+  photos,
+  current,
+  onPick,
+  size = PHOTO_THUMB,
+}: ThumbsProps & { photos: LabelledPhoto[]; size?: { width: number; chosen: number; height: number } }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const strip = useRef<ScrollView>(null);
@@ -48,7 +53,7 @@ export function PhotoThumbs({ photos, current, onPick }: ThumbsProps & { photos:
     >
       {photos.map((photo, i) => {
         const isChosen = i === current;
-        const thumbWidth = isChosen ? PHOTO_THUMB.chosen : PHOTO_THUMB.width;
+        const thumbWidth = isChosen ? size.chosen : size.width;
         return (
           <Pressable
             key={photo.uri}
@@ -62,7 +67,7 @@ export function PhotoThumbs({ photos, current, onPick }: ThumbsProps & { photos:
             accessibilityState={{ selected: isChosen }}
             style={({ pressed }) => [styles.thumbColumn, { minWidth: thumbWidth }, pressed && styles.pressed]}
           >
-            <View style={[styles.photoThumb, { width: thumbWidth }, isChosen && styles.ring]}>
+            <View style={[styles.photoThumb, { width: thumbWidth, height: size.height }, isChosen && styles.ring]}>
               <Photo source={photo.uri} />
             </View>
             {photo.label ? (

@@ -18,6 +18,7 @@ import { ProductDetails } from '@/features/marketplace/ProductDetails';
 import { ProductFacts } from '@/features/marketplace/ProductFacts';
 import { ProductGone } from '@/features/marketplace/ProductGone';
 import { ProductGround, ProductLead, ProductLoading } from '@/features/marketplace/ProductHero';
+import { ProductPhotoRow } from '@/features/marketplace/ProductPhotoRow';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
@@ -118,6 +119,7 @@ function Product({ group }: { group: GroupedProduct }) {
       )}
 
       <Sides>
+        <ProductPhotoRow product={product} />
         {isLead ? (
           <>
             {/* A price that is known still shows; an unknown one is not called "on request". */}
