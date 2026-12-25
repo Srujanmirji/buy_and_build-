@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation } from '@/features/location/locationStore';
+import { PlaceSearch } from '@/features/location/PlaceSearch';
+import type { PlaceRow } from '@/features/location/places';
 import { Button } from '@/features/ui/Button';
 import { NumberField } from '@/features/ui/NumberField';
 import { Sheet } from '@/features/ui/Sheet';
@@ -30,10 +32,46 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
   const [draft, setDraft] = useState(pincode ?? '');
   const isReady = /^[1-9][0-9]{5}$/.test(draft);
 
+  const [isFinding, setFinding] = useState(false);
+  const [found, setFound] = useState<PlaceRow | null>(null);
+  // The city picked in the search, whose own pincode is still to be typed.
+  const [city, setCity] = useState<PlaceRow | null>(null);
+
   const choose = (next: string | null) => {
     setPincode(next);
     onChosen();
   };
+  const find = () => {
+    setFound(null);
+    setFinding(true);
+  };
+  const typeDigits = (inCity: PlaceRow | null) => {
+    if (inCity) setDraft('');
+    setCity(inCity);
+    setFinding(false);
+  };
+
+  if (isFinding) {
+    return (
+      <Sheet
+        isVisible
+        title="Find your pincode"
+        onClose={onClose}
+        footer={
+          <Button
+            label={found ? `Show sellers for ${found.pincode}` : 'Show sellers'}
+            onPress={() => found && choose(found.pincode)}
+            disabled={!found}
+          />
+        }
+      >
+        <PlaceSearch selected={found} onSelect={setFound} onWholeCity={typeDigits} />
+        <View style={styles.link}>
+          <TextLink label="I know the six digits" onPress={() => typeDigits(null)} />
+        </View>
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet
@@ -57,13 +95,19 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
           onSubmitEditing={() => isReady && choose(draft)}
         />
         <Text style={[textStyles.note, { color: c.muted }]}>
-          {isFromAccount
+          {city
+            ? `${city.name} has many pincodes. Type yours.`
+            : isFromAccount
             ? 'From your account. Change it here for a site somewhere else.'
             : 'Enter your site’s pincode to see the sellers who serve it.'}
         </Text>
       </View>
+      <View style={styles.link}>
+        <TextLink label="Find it by area name" onPress={find} />
+        {city ? <TextLink label={`Skip and use ${city.pincode}`} onPress={() => choose(city.pincode)} /> : null}
+      </View>
       {pincode !== null && !isFromAccount ? (
-        <View style={styles.clear}>
+        <View style={styles.link}>
           <TextLink label="Clear pincode" onPress={() => choose(null)} />
         </View>
       ) : null}
@@ -73,5 +117,5 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  clear: { alignItems: 'flex-start' },
+  link: { alignItems: 'flex-start' },
 });
