@@ -219,10 +219,18 @@ right for the section's one special place. 14 from the sides, 16 from the bottom
 pill, navy icon and navy label; the others are `muted`. Labels always show.
 
 **On iOS 26 and later the bar is Liquid Glass** (`expo-glass-effect`), tinted with
-25% `page`. Every label is `ink`, because `muted` is too faint over a photo, and
-the selected pill is 12% `ink`. The tile stays solid navy. Older iPhones and
+14% `page`. Every label is `ink`, because `muted` is too faint over a photo, and
+the selected pill is 8% `ink`. The tile stays solid navy. Older iPhones and
 Android keep the white bar. With Reduce Transparency on, iOS itself turns the
-glass solid white; no code of ours does it.
+glass solid white; no code of ours does it. Each person's own Liquid Glass setting
+(Settings, Appearance) also changes how clear it looks: check at 0%, 50% and 100%.
+
+**A finger can slide along the bar** (`useBarSlide`): the pill follows it, and the
+place it is over opens when it lets go. On glass the pill becomes a drop of clear
+glass that bulges over the bar, under the labels so they stay sharp. Past either end it
+stays on the end place; the tile is only for tapping. Sliding back to the open tab
+changes nothing. A tapped tab slides the pill over in 240 ms. With Reduce Motion on, the
+pill jumps instead and the drop does not grow.
 
 | Section | In the bar, in order | The tile |
 | --- | --- | --- |
@@ -400,6 +408,19 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-25, clearer glass and a bar to slide on, asked for by the owner after using it.**
+On a real iPhone 14 Pro Max (iOS 27.2) the bar looked white, and it only took taps.
+
+- **Reverses the 25% white below.** Now 14%, with a lighter pill (8% `ink`): the least
+  that keeps 4.5:1 for a label over solid navy at the clearest iPhone setting (4.6:1
+  measured there, the selected label being the lowest).
+- **Reverses "animates nothing".** The pill slides, as on Apple's own bar.
+- **iOS 26 goes back from a swipe anywhere on the page**, and took a slide on the
+  Services bar for one. Swipe-back now starts only above the bar (`swipeBackLimit`).
+- **Rejected: the drop over the labels**, as Apple draws it. It bent the names past reading.
+- Checked on the iOS 27.3 simulator, white bar included. The slide is not yet tried on a
+  real iPhone or on Android.
 
 **2026-12-25, glass tab bar on iPhone, chosen by the owner from three pictures.**
 Our white bar, Apple's own tab bar, and our bar on Apple's glass were shown side by

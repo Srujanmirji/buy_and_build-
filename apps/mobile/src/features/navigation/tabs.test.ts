@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { tabBarBottom, tabBarSpace } from './barMetrics.ts';
+import { slideIndex, slideLeft, swipeBackLimit, tabBarBottom, tabBarSpace } from './barMetrics.ts';
 import { visibleTabs } from './tabs.ts';
 
 const APP = fileURLToPath(new URL('../../app', import.meta.url));
@@ -46,4 +46,27 @@ test('scroll content clears the bar; iPhone scroll views already add the home in
   assert.equal(tabBarSpace(48, 'android'), 56 + 66 + 16);
   assert.equal(tabBarSpace(34, 'ios'), 66 + 16);
   assert.equal(tabBarSpace(0, 'ios'), 16 + 66 + 16);
+});
+
+test('a finger sliding along the bar picks the place under it, and the end place past the end', () => {
+  const [cell, count] = [60, 4];
+  assert.deepEqual(
+    [10, 59, 61, 150, 239].map((x) => slideIndex(x, cell, count)),
+    [0, 0, 1, 2, 3],
+  );
+  assert.deepEqual(
+    [-80, 400].map((x) => slideIndex(x, cell, count)),
+    [0, 3],
+  );
+});
+
+test('the pill stays centred under the finger and inside the bar', () => {
+  assert.equal(slideLeft(100, 60, 4), 70);
+  assert.equal(slideLeft(5, 60, 4), 0);
+  assert.equal(slideLeft(400, 60, 4), 180);
+});
+
+test('a swipe that starts on the bar never goes back', () => {
+  const [height, inset] = [874, 34];
+  assert.ok(swipeBackLimit(height, inset) < height - tabBarBottom(inset, 'ios') - 66);
 });

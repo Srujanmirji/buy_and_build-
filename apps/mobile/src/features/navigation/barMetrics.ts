@@ -15,3 +15,18 @@ export function tabBarSpace(bottomInset: number, os: string | undefined): number
   // iPhone's tab screens all scroll with `contentInsetAdjustmentBehavior="automatic"`, which adds the inset itself.
   return os === 'ios' ? space - bottomInset : space;
 }
+
+/** How far down an iPhone screen a swipe may start and still go back: to just above the bar. */
+export function swipeBackLimit(windowHeight: number, bottomInset: number): number {
+  return windowHeight - tabBarBottom(bottomInset, 'ios') - BAR_HEIGHT - MARGIN;
+}
+
+/** Where the sliding pill's left edge goes to sit under a finger, never past the first or the last place. */
+export function slideLeft(finger: number, cell: number, count: number): number {
+  return Math.min(Math.max(finger - cell / 2, 0), cell * (count - 1));
+}
+
+/** The place a finger is over: the nearest end when it has slid off the bar. */
+export function slideIndex(finger: number, cell: number, count: number): number {
+  return Math.round(slideLeft(finger, cell, count) / cell);
+}
