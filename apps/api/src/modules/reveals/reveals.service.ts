@@ -69,7 +69,7 @@ export interface RevealAllowance {
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
 
-/** Enquiries one buyer may send in 24 hours. Each one puts their number in front of a builder. */
+/** Enquiries one buyer may send in 24 hours, projects and properties together. Each one puts their number in front of someone. */
 export const ENQUIRY_DAILY_CAP = 10;
 export const ENQUIRY_MESSAGE_MIN = 10;
 export const ENQUIRY_MESSAGE_MAX = 1000;
@@ -117,6 +117,16 @@ export class RevealsService {
       throw new NotFoundError('CONTACT_UNAVAILABLE', "This contact isn't available right now.");
     }
     return block !== false;
+  }
+
+  /** A property owner who said no agents: a registered professional gets neither their number nor a message to them. */
+  private async refuseUnwantedAgent(shareWithAgents: boolean | undefined, userId: string): Promise<void> {
+    if (shareWithAgents === false && (await this.professionals.isRegisteredProfessional(userId))) {
+      throw new ForbiddenError(
+        'OWNER_PREFERS_NO_AGENTS',
+        'The owner of this property has asked not to be contacted by agents or builders.',
+      );
+    }
   }
 
   /** The owner of a published listing, business or project, and its name, for a block. */
@@ -266,10 +276,11 @@ export class RevealsService {
   }
 
   /**
-   * Sends a buyer's written enquiry about a project to the builder's team.
+   * Sends a buyer's written message about a project to the builder's team, or
+   * about a property to its owner.
    *
-   * Free, because nothing of the builder's is disclosed: the buyer's name and
-   * number go to the builder instead, as the form says before it is sent.
+   * Free, because nothing of theirs is disclosed: the buyer's name and number
+   * go to them instead, as the form says before it is sent.
    */
   async enquire(input: {
     userId: string;
@@ -277,13 +288,17 @@ export class RevealsService {
     subjectCode: string;
     message: string;
     now?: Date;
-  }): Promise<{ subjectType: 'project'; subjectCode: string; name: string }> {
-    // Projects only, for now: listings and providers have their own contact flows.
-    if (input.subjectType !== 'project') {
-      throw new BadRequestError('INVALID_SUBJECT', 'Enquiries can be sent about a project.');
+  }): Promise<{ subjectType: 'project' | 'listing'; subjectCode: string; name: string }> {
+    // Providers have their own contact flow.
+    const { subjectType } = input;
+    if (subjectType !== 'project' && subjectType !== 'listing') {
+      throw new BadRequestError('INVALID_SUBJECT', 'Enquiries can be sent about a project or a property.');
     }
+    const isListing = subjectType === 'listing';
     const subjectCode = input.subjectCode.trim();
-    if (subjectCode === '') throw new BadRequestError('INVALID_SUBJECT', 'Say which project.');
+    if (subjectCode === '') {
+      throw new BadRequestError('INVALID_SUBJECT', isListing ? 'Say which property.' : 'Say which project.');
+    }
 
     const message = input.message.trim();
     if (message.length < ENQUIRY_MESSAGE_MIN || message.length > ENQUIRY_MESSAGE_MAX) {
@@ -295,21 +310,26 @@ export class RevealsService {
 
     assertCleanText({ message });
 
-    const subject = await this.subjects.project.findContactSubject(subjectCode);
+    const gone = isListing ? listingGone : projectGone;
+    // A property is looked up as for a reveal, so a disabled owner's takes nothing new either.
+    const subject = isListing
+      ? await this.findSubject('listing', subjectCode)
+      : await this.subjects.project.findContactSubject(subjectCode);
     // As with a reveal: not published and not found are one answer.
     if (subject === null) {
-      throw projectGone();
+      throw gone();
     }
     if (subject.ownerUserId === input.userId) {
-      throw new BadRequestError('OWN_SUBJECT', 'This is your own project.');
+      throw new BadRequestError('OWN_SUBJECT', `This is your own ${isListing ? 'listing' : 'project'}.`);
     }
     const refuseNew = await this.refuseIfBlocked(subject.ownerUserId, input.userId);
+    if (isListing) await this.refuseUnwantedAgent(subject.shareWithAgents, input.userId);
 
     const now = input.now ?? new Date();
     const notifications = this.notifications;
     const outcome = await this.repository.sendEnquiry({
       userId: input.userId,
-      subjectType: 'project',
+      subjectType,
       subjectCode,
       subjectName: subject.name,
       message,
@@ -323,7 +343,7 @@ export class RevealsService {
               enquiryReceived({
                 ownerUserId: subject.ownerUserId,
                 buyerUserId: input.userId,
-                subjectType: 'project',
+                subjectType,
                 subjectCode,
                 subjectName: subject.name,
               }),
@@ -332,11 +352,13 @@ export class RevealsService {
     });
 
     if (!outcome.ok) {
-      if (outcome.reason === 'refused') throw projectGone();
+      if (outcome.reason === 'refused') throw gone();
       throw outcome.reason === 'already_sent'
         ? new ConflictError(
             'ENQUIRY_ALREADY_SENT',
-            'You have already sent an enquiry about this project. The builder has your number and will call you.',
+            isListing
+              ? 'You have already messaged the owner about this property. They have your number and can call you.'
+              : 'You have already sent an enquiry about this project. The builder has your number and will call you.',
           )
         : new ConflictError(
             'ENQUIRY_DAILY_LIMIT',
@@ -344,7 +366,7 @@ export class RevealsService {
           );
     }
 
-    return { subjectType: 'project', subjectCode, name: subject.name };
+    return { subjectType, subjectCode, name: subject.name };
   }
 
   /**
@@ -405,16 +427,7 @@ export class RevealsService {
     if (refuseNew) throw listingGone();
 
     // After "already revealed", so an earlier reveal is never hidden; before spend, so a refusal costs nothing.
-    if (
-      subjectType === 'listing' &&
-      subject.shareWithAgents === false &&
-      (await this.professionals.isRegisteredProfessional(input.userId))
-    ) {
-      throw new ForbiddenError(
-        'OWNER_PREFERS_NO_AGENTS',
-        'The owner of this property has asked not to be contacted by agents or builders.',
-      );
-    }
+    if (subjectType === 'listing') await this.refuseUnwantedAgent(subject.shareWithAgents, input.userId);
 
     const now = input.now ?? new Date();
     // Read before the spend; the spend counts under the user-row lock, so

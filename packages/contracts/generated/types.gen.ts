@@ -3171,16 +3171,16 @@ export type ReceivedContactReveals = {
 };
 
 export type EnquiryRequest = {
-    subjectType: 'project';
+    subjectType: 'project' | 'listing';
     subjectCode: string;
     message: string;
 };
 
 export type EnquirySent = {
-    subjectType: 'project';
+    subjectType: 'project' | 'listing';
     subjectCode: string;
     /**
-     * The project the enquiry went to.
+     * The project or property the enquiry was about.
      */
     name: string;
 };
@@ -9072,11 +9072,15 @@ export type SendEnquiryErrors = {
      */
     401: Problem;
     /**
+     * OWNER_PREFERS_NO_AGENTS: the property's owner asked not to be contacted by agents or builders, and this account is registered as one.
+     */
+    403: Problem;
+    /**
      * The requested resource does not exist for this user.
      */
     404: Problem;
     /**
-     * Already sent about this project (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
+     * Already sent about this project or property (ENQUIRY_ALREADY_SENT), or the daily limit is reached (ENQUIRY_DAILY_LIMIT).
      */
     409: unknown;
 };

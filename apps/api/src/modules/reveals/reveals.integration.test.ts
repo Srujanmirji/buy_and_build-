@@ -18,6 +18,7 @@ import { TradesService } from '../trades/trades.service.js';
 import { AgentApplicationsRepository } from '../referral/agent-applications.repository.js';
 import { RevealsRepository } from './reveals.repository.js';
 import { RevealsService } from './reveals.service.js';
+import { leadReportsStore } from './lead-reports.js';
 import { PremiumRepository } from '../premium/premium.repository.js';
 import { PremiumService } from '../premium/premium.service.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
@@ -741,4 +742,92 @@ test('a second tap that used the last reveal still gets the number', async () =>
 
   assert.equal(second.phone, first.phone);
   assert.deepEqual([first.revealsRemaining, second.revealsRemaining], [0, 0]);
+});
+
+// --- messaging a property owner --------------------------------------------
+
+const ASK = 'Is this flat still available from next month?';
+const enquiry = (userId: string, subjectCode: string) => ({
+  userId,
+  subjectType: 'listing',
+  subjectCode,
+  message: ASK,
+});
+
+test('a buyer messages a property owner: a lead with their message, and nothing of the owner’s comes back', async () => {
+  const { pg, user, owner, post, reveals, blocks, inbox } = await setup();
+  const listing = await post('Flat');
+  const buyer = await user('Asha');
+
+  const sent = await reveals.enquire(enquiry(buyer, listing.listingCode));
+
+  assert.deepEqual(sent, { subjectType: 'listing', subjectCode: listing.listingCode, name: 'Flat' });
+  assert.deepEqual(
+    (await inbox()).map((row) => [row.user_id, row.kind]),
+    [[owner, 'enquiry_received']],
+  );
+  const [lead] = await reveals.received(owner);
+  assert.equal(lead?.kind, 'enquiry');
+  assert.equal(lead.message, ASK);
+  assert.equal(lead.buyerName, 'Asha');
+  assert.deepEqual(await reveals.receivedCounts(owner), [
+    { subjectType: 'listing', subjectCode: listing.listingCode, count: 1 },
+  ]);
+  // Asking for the number too is still one person.
+  await reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+  assert.deepEqual((await reveals.receivedCounts(owner)).map((row) => row.count), [1]);
+  await assert.rejects(reveals.enquire(enquiry(buyer, listing.listingCode)), {
+    code: 'ENQUIRY_ALREADY_SENT',
+    message: 'You have already messaged the owner about this property. They have your number and can call you.',
+  });
+
+  await reveals.setLeadStatus(owner, lead.id, { status: 'called' });
+  const reports = leadReportsStore(new RevealsRepository(drizzle(pg) as never), reveals);
+  assert.equal(
+    await reports.report({ code: lead.id, reporterUserId: owner, reason: 'abusive', note: null }),
+    'received',
+  );
+  await blocks.block(owner, { from: 'lead', ref: lead.id });
+  assert.deepEqual(await reveals.received(owner), []);
+  assert.deepEqual(await reveals.receivedCounts(owner), []);
+  const other = await post('Another flat');
+  await assert.rejects(reveals.enquire(enquiry(buyer, other.listingCode)), { code: 'CONTACT_UNAVAILABLE' });
+});
+
+test('a property message is refused as a reveal would be', async () => {
+  const { pg, user, owner, post, reveals, professional, inbox } = await setup();
+  const listing = await post('Flat', { shareWithAgents: false });
+  const gone = { code: 'SUBJECT_NOT_FOUND', message: 'That listing is no longer available.' };
+
+  await assert.rejects(reveals.enquire(enquiry(owner, listing.listingCode)), {
+    code: 'OWN_SUBJECT',
+    message: 'This is your own listing.',
+  });
+  await assert.rejects(reveals.enquire(enquiry(await professional(), listing.listingCode)), {
+    code: 'OWNER_PREFERS_NO_AGENTS',
+  });
+  await assert.rejects(reveals.enquire(enquiry(await user(), 'PROP-2026-999999')), gone);
+
+  await pg.query('update identity.users set disabled_at = now() where id = $1', [owner]);
+  await assert.rejects(reveals.enquire(enquiry(await user(), listing.listingCode)), gone);
+  await pg.query('update identity.users set disabled_at = null where id = $1', [owner]);
+
+  for (const status of ['paused', 'unavailable', 'pending_review']) {
+    await pg.query('update estate.listings set status = $1', [status]);
+    await assert.rejects(reveals.enquire(enquiry(await user(), listing.listingCode)), gone, status);
+  }
+  assert.deepEqual(await inbox(), []);
+});
+
+test('property and project messages share one daily limit', async () => {
+  const { pg, user, post, reveals } = await setup();
+  const listing = await post('Flat');
+  const buyer = await user();
+  await pg.query(
+    `insert into reveals.enquiries (user_id, subject_type, subject_code, subject_name, message)
+     select $1, 'project', 'PRJ-' || n, 'Project', 'Is it still free?' from generate_series(1, 10) n`,
+    [buyer],
+  );
+
+  await assert.rejects(reveals.enquire(enquiry(buyer, listing.listingCode)), { code: 'ENQUIRY_DAILY_LIMIT' });
 });

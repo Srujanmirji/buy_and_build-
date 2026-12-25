@@ -182,22 +182,25 @@ export class RevealsRepository {
    * changes hands shows its new owner the leads from then on.
    */
   /**
-   * How many other people asked for the number on each of an owner's
-   * subjects. Every reveal counts, shared or not: a number names nobody.
+   * How many other people asked on each of an owner's subjects, for the number
+   * or with a message; one who did both counts once. Every reveal counts,
+   * shared or not: a count names nobody.
    */
   async countReceived(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[]) {
-    const ownsSubject = aboutOwned(owned);
-    if (ownsSubject === undefined) return [];
+    if (aboutOwned(owned) === undefined) return [];
+
+    const from = (table: typeof contactReveals | typeof enquiries) =>
+      this.database
+        .select({ subjectType: table.subjectType, subjectCode: table.subjectCode, userId: table.userId })
+        .from(table)
+        .where(and(ne(table.userId, ownerUserId), aboutOwned(owned, table), notFrom(table, hiddenBuyers)));
+    // `union` drops repeats, which is what makes one person one.
+    const asked = from(contactReveals).union(from(enquiries)).as('asked');
 
     return this.database
-      .select({
-        subjectType: contactReveals.subjectType,
-        subjectCode: contactReveals.subjectCode,
-        count: count(),
-      })
-      .from(contactReveals)
-      .where(and(ne(contactReveals.userId, ownerUserId), ownsSubject, notFrom(contactReveals, hiddenBuyers)))
-      .groupBy(contactReveals.subjectType, contactReveals.subjectCode);
+      .select({ subjectType: asked.subjectType, subjectCode: asked.subjectCode, count: count() })
+      .from(asked)
+      .groupBy(asked.subjectType, asked.subjectCode);
   }
 
   async listReceived(ownerUserId: string, owned: OwnedCodes, hiddenBuyers: string[], limit = RECEIVED_LIMIT) {

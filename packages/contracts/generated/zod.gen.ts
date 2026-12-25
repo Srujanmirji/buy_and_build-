@@ -3928,16 +3928,16 @@ export const zReceivedRevealCounts = z.object({
 });
 
 export const zEnquiryRequest = z.object({
-    subjectType: z.enum(['project']),
+    subjectType: z.enum(['project', 'listing']),
     subjectCode: z.string().min(1),
     message: z.string().min(10).max(1000)
 });
 
 export const zEnquirySent = z.object({
-    subjectType: z.enum(['project']),
+    subjectType: z.enum(['project', 'listing']),
     subjectCode: z.string(),
     name: z.string().register(z.globalRegistry, {
-        description: 'The project the enquiry went to.'
+        description: 'The project or property the enquiry was about.'
     })
 });
 
