@@ -18,10 +18,11 @@ import { Grid, Section } from './detail/parts';
 import { homeName } from './listingCard';
 import { listingPlace, mapsUrl, priceParts } from './listingDisplay';
 import { ListingMap } from './ListingMap';
-import { floorPlanUrls, homeStats } from './listingPage';
+import { floorPlanUrls, homeStats, youtubeLink } from './listingPage';
 import { ListingVideo } from './ListingVideo';
 import { SaveHeart } from './SaveHeart';
 import { useSimilarListings } from './useListings';
+import { VideoLink } from './VideoLink';
 
 /** As drawn: one row. "See all" opens the rest. */
 const SIMILAR_SHOWN = 2;
@@ -52,6 +53,7 @@ export function ListingExtras({
   const price = listingGroups(listing).find((group) => group.id === 'price-details');
   const plans = floorPlanUrls(listing, API_BASE_URL);
   const videoUri = listing.video ? imageUri(listing.video.url, API_BASE_URL) : null;
+  const youtube = youtubeLink(listing);
 
   return (
     <>
@@ -108,9 +110,14 @@ export function ListingExtras({
         </Section>
       ) : null}
 
-      {videoUri ? (
+      {videoUri || youtube ? (
         <Section title="Video">
-          <ListingVideo uri={videoUri} title={listing.title} />
+          <View style={styles.stack}>
+            {videoUri ? <ListingVideo uri={videoUri} title={listing.title} /> : null}
+            {youtube ? (
+              <VideoLink url={youtube} photo={imageUri(listing.coverImageUrl, API_BASE_URL)} poster={contactPoster(listing)} />
+            ) : null}
+          </View>
         </Section>
       ) : null}
 

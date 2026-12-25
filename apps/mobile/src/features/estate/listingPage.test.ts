@@ -21,6 +21,7 @@ import {
   shareMessage,
   shouldRecordView,
   unavailableCopy,
+  youtubeLink,
 } from './listingPage.ts';
 
 const stub = { listingCode: 'BNB-1', title: '2 BHK in Indiranagar', city: 'Bengaluru', localityPublic: 'Indiranagar', propertyType: 'apartment' } as const;
@@ -218,4 +219,14 @@ test('photos and plans keep what each shows as its label', () => {
   ]);
   assert.deepEqual(mediaPhotos(listing, 'https://api.test', true), [{ uri: 'https://api.test/f1', label: null }]);
   assert.deepEqual(mediaPhotos({ coverImageUrl: '/c' }, 'https://api.test', false), [{ uri: 'https://api.test/c', label: null }]);
+});
+
+test('a video link is offered only when it is a YouTube one, in its one safe form', () => {
+  const watch = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  assert.equal(youtubeLink({ videoUrl: 'https://youtu.be/dQw4w9WgXcQ?si=x' }), watch);
+  assert.equal(youtubeLink({ videoUrl: watch }), watch);
+  assert.equal(youtubeLink({ videoUrl: 'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ' }), null);
+  assert.equal(youtubeLink({ videoUrl: 'intent://watch#Intent;end' }), null);
+  assert.equal(youtubeLink({ videoUrl: null }), null);
+  assert.equal(youtubeLink({}), null);
 });

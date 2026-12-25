@@ -1,4 +1,5 @@
 import type { PublicListing, Shortlist, UnavailableListing } from '@buybuild/contracts/types';
+import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
 import { formatArea, formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
 import { floorLabel, humanise, ratePerSqft } from '@buybuild/utils/listing-facts';
@@ -95,6 +96,11 @@ export function listingPapers(
     ['RERA approved layout', listing.reraApproved == null ? null : `${listing.reraApproved ? 'Yes' : 'No'} ${stated}`],
   ];
   return rows.filter((row): row is [string, string] => row[1] !== null).map(([label, value]) => ({ label, value }));
+}
+
+/** The owner's YouTube link in its one safe form; null for anything else, so only YouTube is ever opened. */
+export function youtubeLink(listing: Pick<PublicListing, 'videoUrl'>): string | null {
+  return listing.videoUrl ? normaliseYouTubeUrl(listing.videoUrl) : null;
 }
 
 /** Every live floor plan a phone can load, in upload order. */
