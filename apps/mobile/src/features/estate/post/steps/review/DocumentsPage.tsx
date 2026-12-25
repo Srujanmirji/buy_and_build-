@@ -124,7 +124,7 @@ function Document({ proof, kind, label, hint, isFirst = false, onAdd }: Document
         onPress={onAdd}
         isLoading={busy === kind}
         disabled={busy !== null}
-        accessibilityHint="Take a photo, or choose one from your phone"
+        accessibilityHint="Adds a photo of this paper"
       />
       {retry ? <Button label="Try that file again" variant="secondary" onPress={() => void send(kind, label, retry)} disabled={busy !== null} /> : null}
     </View>
