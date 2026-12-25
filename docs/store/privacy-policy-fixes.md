@@ -23,7 +23,8 @@ We collect only the data needed to run the marketplace. What we hold depends on 
 - Listings you post: the details, description, locality and price of a property or business, any second contact number you give, and the photos, floor plans and video you attach. We remove embedded photo data such as GPS location from photos when you upload them.
 - Property papers: if you choose to send them, a photo or scan of a document that shows you own the property or may list it, such as a sale deed, khata certificate, tax receipt or authorisation letter, and its file name. Only you and our review team can open these.
 - What you are looking for: if you post a requirement, the kind of property, city, areas, budget, size and note you enter. Approved agents and builders, owners with a live listing our team has checked, and our own team can see it. Agents, builders and owners see your phone number only after they answer, and only if you chose to share it. If you answer someone's requirement, that person sees your message and your business name, or your first name and last initial.
-- Contacting people: which owners' or businesses' numbers you asked for, and the enquiries you send to material sellers, including your pincode, quantity and note.
+- Contacting people: which owners' or businesses' numbers you asked for, the messages you send to owners and builders, and the enquiries you send to material sellers, including your pincode, quantity and note.
+- Contacting us: the name, email address, message and any phone number you give when you write to our team.
 - Things you save or tell us: saved homes, saved searches, reports you send us, people you block, and notes you keep on your own leads.
 - Security: the IP address and a description of the device or browser used for each sign-in.
 - Error reports: if a screen breaks, or the app cannot read something, it sends us the error message, technical details, the screen name, the app version and a short description of the app or phone software. We do not attach your name, number or account.
@@ -34,18 +35,18 @@ The app does not read your phone's location, contacts or microphone. It uses the
 If you place an order for materials on our website when ordering is available, we also keep the order, delivery address, invoice and payment confirmation.
 ```
 
-Keep the "Identity and verification data" point that is on the live page now. It covers people who apply on the website to be verified.
+Keep the "Identity and verification data" point that is on the live page now. It covers people who apply on the website to be verified, and service businesses that ask to be verified in the app.
 
 Developer to confirm before publishing: that photo data is also removed from videos. If it isn't, keep the sentence to photos, as written.
 
 ### 2. Section 2, "How We Handle Aadhaar, PAN, and KYC Documents"
 
 **Now:** reads as if everyone's identity documents are collected.
-**Problem:** the app never asks for Aadhaar or PAN. Some website flows for sellers, agents and service businesses do. A reviewer reading this page will expect to see it in your privacy form.
+**Problem:** the app never asks for Aadhaar, and from version code 4 it asks for a PAN only when a service business chooses to be verified. Some website flows for sellers, agents and service businesses ask for more. A reviewer reading this page will expect to see it in your privacy form.
 **Proposed:** keep the section, and add this as its first paragraph.
 
 ```text
-This section applies only if you apply on our website to be verified as a seller, an agent or a service business, or if you are a property owner who chooses to be verified there. The Buy N Build mobile app does not ask for your Aadhaar number, PAN or identity documents, and you do not need them to browse, contact people or post from the app.
+This section applies only if you ask to be verified: on our website as a seller, an agent, a service business or a property owner, or in the Buy N Build mobile app as a service business. In the app, a service business sends its PAN number and a picture of the PAN card, and its GSTIN or trade licence. The app never asks for your Aadhaar number, and you do not need any of these to browse, contact people or post.
 ```
 
 ### 3. Sections 3 and 4: enquiries, and "verify before listings go live"
@@ -56,7 +57,7 @@ This section applies only if you apply on our website to be verified as a seller
 Add to the end of section 3:
 
 ```text
-When you send an enquiry about building materials, each seller you choose receives your name, your mobile number, your pincode, the product, and any quantity and note you entered, so that they can call you back. If you post a requirement and choose to share your number, the agents, builders and owners who answer it can see your number. If you answer someone's requirement, they see your name and message.
+When you write to a property's owner or a project's builder, they receive your name, your mobile number and your message. When you send an enquiry about building materials, each seller you choose receives your name, your mobile number, your pincode, the product, and any quantity and note you entered, so that they can call you back. If you post a requirement and choose to share your number, the agents, builders and owners who answer it can see your number. If you answer someone's requirement, they see your name and message.
 ```
 
 Section 4 already has corrected wording about verification. Keep that line, and replace the rest of the list:
