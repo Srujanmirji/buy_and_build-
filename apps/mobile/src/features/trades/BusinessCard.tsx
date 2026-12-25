@@ -5,6 +5,7 @@ import type { OwnProvider } from '@buybuild/contracts/types';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { CutOut } from '@/features/ui/CutOut';
+import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Photo } from '@/features/ui/Photo';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, scale, shadows, textStyles } from '@/lib/theme';
@@ -38,6 +39,8 @@ export function BusinessCard({ business, isFirst }: { business: OwnProvider; isF
       ? BADGE[business.status]
       : 'neutral';
   const badge = <Badge label={status.label} tone={tone} />;
+  // Sending it back is a button above; the rest are rows.
+  const pages = menu.pages.filter((page) => page !== 'review');
   const summary = `${business.businessName}, ${tradeLabel(business.category)}, ${status.label}`;
 
   return (
@@ -94,6 +97,19 @@ export function BusinessCard({ business, isFirst }: { business: OwnProvider; isF
                   variant={action === 'unlist' ? 'quiet' : 'secondary'}
                   disabled={menu.isBusy}
                   onPress={() => menu.run(action)}
+                />
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {pages.length > 0 ? (
+          <View>
+            {pages.map((page) => (
+              <View key={page} style={[styles.page, { borderColor: c.line }]}>
+                <DisclosureRow
+                  title={BUSINESS_PAGE_LABEL[page]}
+                  accessibilityLabel={`${BUSINESS_PAGE_LABEL[page]}, ${business.businessName}`}
+                  onPress={() => menu.open(page)}
                 />
               </View>
             ))}
@@ -174,6 +190,7 @@ const styles = StyleSheet.create({
   firstFoot: { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 14 },
   otherFoot: { marginTop: 14, gap: 14 },
   buttons: { flexDirection: 'row', gap: 8 },
+  page: { borderTopWidth: 1 },
   button: { flex: 1 },
   pressed: { opacity: 0.75 },
 });

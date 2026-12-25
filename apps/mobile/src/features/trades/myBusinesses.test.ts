@@ -64,7 +64,8 @@ test('a team-paused owner is told to fix it and send it for review, not to wait'
 });
 
 test('only a business our team paused can be sent for review, and never an unlisted one', () => {
-  assert.deepEqual(businessPages('paused'), ['review']);
+  assert.equal(businessPages('paused')[0], 'review');
+  assert.deepEqual(businessPages('archived'), []);
   for (const status of ['published', 'unavailable', 'pending_review', 'archived', 'draft'] as const)
     assert.equal(businessPages(status).includes('review'), false, status);
 });

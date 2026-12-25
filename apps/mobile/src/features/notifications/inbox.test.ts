@@ -20,6 +20,7 @@ test('with ordering off the Orders tab is hidden, so an order link opens the web
 test('website paths are translated to where the app keeps the same thing', () => {
   assert.deepEqual(destinationFor('/sell/listed'), { app: '/sell/listings' });
   assert.deepEqual(destinationFor('/account/leads'), { app: '/sell/leads' });
+  assert.deepEqual(destinationFor('/account/business'), { app: '/sell/business' });
   assert.deepEqual(destinationFor('/account/searches'), { app: '/saved?show=searches' });
   assert.deepEqual(destinationFor('/properties/requirements/mine'), { app: '/requirements' });
 });

@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Icon } from '@/features/ui/Icon';
+import { useSession } from '@/lib/sessionContext';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { jobCount } from './pastWork';
+import { useInterestSummary } from './useOwnerPages';
 
 /** In the card at the top of your own business page, in place of the ways to reach it. */
 export function OwnBusinessNote() {
@@ -29,12 +31,21 @@ export function OwnBusinessNote() {
 /** What the owner can do from their own page. */
 export function OwnBusinessRows({ listingCode, jobs }: { listingCode: string; jobs: number }) {
   const c = useColors();
+  const { user } = useSession();
+  const interest = useInterestSummary(user?.id ?? null, listingCode);
   return (
     <View style={[styles.rows, { backgroundColor: c.page, borderColor: c.line }]}>
       <DisclosureRow
-        title="Edit details"
-        onPress={() => router.push({ pathname: '/sell/service', params: { code: listingCode } })}
+        title="Interest this month"
+        value={interest.data ? String(interest.data.thisMonth) : undefined}
+        onPress={() => router.push(`/sell/interest/${listingCode}`)}
       />
+      <View style={[styles.divided, { borderColor: c.line }]}>
+        <DisclosureRow
+          title="Edit details"
+          onPress={() => router.push({ pathname: '/sell/service', params: { code: listingCode } })}
+        />
+      </View>
       {jobs > 0 ? (
         <View style={[styles.divided, { borderColor: c.line }]}>
           <DisclosureRow
