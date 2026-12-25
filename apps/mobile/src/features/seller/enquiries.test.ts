@@ -40,7 +40,7 @@ test('a quantity reads with its unit, and none is said when none was given', () 
 test('each state offers the next one, and a closed enquiry can be reopened', () => {
   const to = (status: SellerEnquiry['status'], isFeature = false) =>
     enquiryActions(status, isFeature).map((action) => `${action.label}>${action.status}`);
-  assert.deepEqual(to('new'), ['Mark called>called']);
+  assert.deepEqual(to('new'), ['Mark called>called', 'Close>closed']);
   assert.deepEqual(to('new', true), ['Mark called>called', 'Close enquiry>closed']);
   assert.deepEqual(to('called'), ['Close>closed']);
   assert.deepEqual(to('closed'), ['Reopen>new']);

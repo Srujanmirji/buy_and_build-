@@ -46,7 +46,7 @@ function Message({ text }: { text: string }) {
   const c = useColors();
   return (
     <View style={[styles.message, { backgroundColor: c.materialsPale }]}>
-      <Text style={[textStyles.body, { color: c.ink }]}>“{text}”</Text>
+      <Text style={[textStyles.bodySmall, { color: c.ink }]}>“{text}”</Text>
     </View>
   );
 }
@@ -99,14 +99,14 @@ export function EnquiryFeature({ enquiry }: { enquiry: SellerEnquiry }) {
           <Text style={[textStyles.bodySmall, { color: c.ink }]}>for {enquiry.pincode}</Text>
         </View>
       ) : null}
-      <Text style={[textStyles.rowTitle, !words.quantity && styles.gap, { color: c.ink }]}>
+      <Text style={[textStyles.label, !words.quantity && styles.gap, { color: c.ink }]}>
         {words.product}
       </Text>
       {words.quantity ? null : (
         <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
       )}
       {enquiry.message ? <Message text={enquiry.message} /> : null}
-      <Text style={[textStyles.heading, styles.name, { color: c.ink }]}>{words.name}</Text>
+      <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{words.name}</Text>
       <Text style={[textStyles.body, { color: c.ink }]} selectable>
         {formatPhone(enquiry.buyerPhone)}
       </Text>
@@ -158,7 +158,7 @@ export function EnquiryRow({
       <View style={[styles.inner, !isFirst && [styles.rule, { borderColor: c.line }]]}>
         <View style={styles.row}>
           <View style={styles.words}>
-            <Text style={[textStyles.heading, { color: c.ink }]}>{words.name}</Text>
+            <Text style={[textStyles.rowTitle, { color: c.ink }]}>{words.name}</Text>
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.product}</Text>
             <Text style={[textStyles.bodySmall, { color: c.muted }]}>{words.line}</Text>
             <View style={styles.status}>

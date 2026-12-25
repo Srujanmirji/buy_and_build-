@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { BarButton } from '@/features/estate/BarButton';
 import { useLocation } from '@/features/location/locationStore';
 import { Button } from '@/features/ui/Button';
-import { Icon, type IconName } from '@/features/ui/Icon';
 import { RadioRow } from '@/features/ui/RadioRow';
 import { Sheet } from '@/features/ui/Sheet';
 import { radius, textStyles } from '@/lib/theme';
@@ -60,16 +60,20 @@ export function ResultsBar({
         {count !== undefined && Number.isFinite(count) ? productCount(count) : ''}
       </Text>
       <BarButton
+        size="bar"
         icon="filter"
         label={filters > 0 ? `Filters (${filters})` : 'Filters'}
-        spoken={filters > 0 ? `Filters, ${filters} on` : 'Filters'}
+        accessibilityLabel={filters > 0 ? `Filters, ${filters} on` : 'Filters'}
         onPress={() => setOpen('filters')}
+        style={[styles.boxed, { borderColor: c.controlLine }]}
       />
       <BarButton
-        iconAfter="chevronDown"
+        size="bar"
+        trailingIcon="chevronDown"
         label={SORT_SHORT[applied.sort]}
-        spoken={`Sort by, ${SORT_LABELS[applied.sort]}`}
+        accessibilityLabel={`Sort by, ${SORT_LABELS[applied.sort]}`}
         onPress={() => setOpen('sort')}
+        style={[styles.boxed, { borderColor: c.controlLine }]}
       />
       <Sheet isVisible={open === 'sort'} title="Sort by" onClose={close}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Sort by" style={styles.options}>
@@ -116,49 +120,17 @@ export function ResultsBar({
   );
 }
 
-interface BarButtonProps {
-  label: string;
-  spoken: string;
-  icon?: IconName;
-  iconAfter?: IconName;
-  onPress: () => void;
-}
-
-function BarButton({ label, spoken, icon, iconAfter, onPress }: BarButtonProps) {
-  const c = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      style={({ pressed }) => [
-        styles.button,
-        { borderColor: c.controlLine, backgroundColor: c.page },
-        pressed && styles.pressed,
-      ]}
-    >
-      {icon ? <Icon name={icon} size={20} color={c.ink} /> : null}
-      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
-      {iconAfter ? <Icon name={iconAfter} size={20} color={c.ink} /> : null}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   count: { flexGrow: 1 },
-  button: {
-    minHeight: 48,
+  // Search's own bar button, in a box of its own width as drawn.
+  boxed: {
+    flex: 0,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     borderWidth: 1.5,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   options: { marginTop: -4, marginBottom: 18 },
   noPincode: { gap: 12, marginBottom: 18 },
-  pressed: { transform: [{ scale: 0.97 }] },
 });

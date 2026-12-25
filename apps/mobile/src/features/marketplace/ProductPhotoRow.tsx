@@ -22,6 +22,7 @@ export function OpensPhotos({ product, children }: { product: Sku; children: Rea
       onPress={() => open(product.skuCode, 0)}
       accessibilityRole="imagebutton"
       accessibilityLabel={`Open photos of ${product.name}`}
+      style={({ pressed }) => pressed && styles.pressed}
     >
       {children}
     </Pressable>

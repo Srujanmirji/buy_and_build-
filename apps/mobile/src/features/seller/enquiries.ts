@@ -2,6 +2,7 @@ import type { SellerEnquiry, SellerEnquiryPage } from '@buybuild/contracts/types
 import { dayMonth, daysAgo } from '../../lib/dayWords.ts';
 import { manyOf } from '../marketplace/productWords.ts';
 import { whenLabel } from '../notifications/inbox.ts';
+import { groupIndian } from '../ui/numberText.ts';
 
 export type EnquiryStatus = SellerEnquiry['status'];
 
@@ -26,7 +27,7 @@ export function enquiryWhen(iso: string, now: Date): string {
 /** "50 bags", or null when the buyer named no quantity. */
 export function quantityWords(quantity: number | null, unit: string | null): string | null {
   if (quantity === null) return null;
-  const count = quantity.toLocaleString('en-IN');
+  const count = groupIndian(String(quantity));
   if (unit === null) return count;
   return `${count} ${quantity === 1 ? unit : manyOf(unit)}`;
 }
@@ -42,7 +43,7 @@ export function enquiryActions(status: EnquiryStatus, isFeature: boolean): Enqui
   const close: EnquiryAction = { status: 'closed', label: isFeature ? 'Close enquiry' : 'Close' };
   if (status === 'called') return [close];
   const called: EnquiryAction = { status: 'called', label: 'Mark called' };
-  return isFeature ? [called, close] : [called];
+  return [called, close];
 }
 
 /** Loaded pages as one list. One sent between two requests pushes the rest down, so a repeat is dropped. */

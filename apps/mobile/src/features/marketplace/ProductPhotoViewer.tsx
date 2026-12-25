@@ -165,7 +165,7 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
               {product.name}
             </Text>
             {price ? (
-              <Text style={[textStyles.bodySmall, { color: colors.muted }]}>
+              <Text style={[textStyles.note, { color: colors.muted }]}>
                 {[price.price, price.caption].filter(Boolean).join(' ')}
               </Text>
             ) : null}

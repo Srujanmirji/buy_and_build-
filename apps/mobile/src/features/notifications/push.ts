@@ -82,7 +82,7 @@ export function createPushPrefs(backend: SecureBackend) {
 /** Root screens that lie over the tabs, by first segment. In a tab that segment is a group: '(services)'. */
 const OVER_THE_TABS: ReadonlySet<string> = new Set(['properties', 'material', 'shop', 'services', 'premium', 'photos']);
 /** The push destinations inside the Properties tabs. The others are screens of the root stack. */
-const IN_PROPERTIES_TABS = /^\/(notifications|saved(\?show=searches)?|sell(\/(listings|leads))?|\(properties\)\/.+)$/;
+const IN_PROPERTIES_TABS = /^\/(notifications|saved(\?show=searches)?|sell(\/(listings|leads|enquiries))?|\(properties\)\/.+)$/;
 
 /**
  * How a tapped push opens its screen. From a page over the tabs, `push` to a

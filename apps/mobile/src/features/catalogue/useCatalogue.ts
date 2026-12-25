@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocation } from '@/features/location/locationStore';
 import { getFacets, getProduct, getShelfPage, listBasketSkus, listCategories } from './catalogue.client';
-import { nextOffset, offersToAsk, shelfRows, type ShelfFilters } from './paging';
+import { nextOffset, offersToAsk, shelfQuery, shelfRows, type ShelfFilters } from './paging';
 
 /**
  * The products in a basket, for wherever the buyer is. An empty basket makes
@@ -33,7 +33,8 @@ type ShelfSearch = Omit<ShelfFilters, 'pincode'>;
 /** One cache for the rows and for their count, so the count costs no request of its own. */
 const shelfOptions = (filters: ShelfFilters) =>
   infiniteQueryOptions({
-    queryKey: ['shelf', filters.pincode, filters.q, filters.category, filters.choices ?? null],
+    // The request itself, so a shelf with no choices and one with none ticked are one entry.
+    queryKey: ['shelf', filters.pincode, shelfQuery(filters, 0)],
     queryFn: ({ pageParam }) => getShelfPage(filters, pageParam),
     initialPageParam: 0,
     getNextPageParam: (last, _pages, offset) => nextOffset(last, offset),
@@ -65,7 +66,7 @@ export function useFacets(search: ShelfSearch, isWanted: boolean) {
   const { pincode } = useLocation();
 
   return useQuery({
-    queryKey: ['catalogue-facets', pincode, search.q, search.category, search.choices ?? null],
+    queryKey: ['catalogue-facets', pincode, shelfQuery({ pincode, ...search }, 0)],
     queryFn: () => getFacets({ pincode, ...search }),
     placeholderData: keepPreviousData,
     enabled: isWanted,
