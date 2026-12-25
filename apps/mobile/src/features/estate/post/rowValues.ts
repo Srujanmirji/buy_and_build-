@@ -11,6 +11,7 @@ import {
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
 import type { DraftStep } from './draftFlow.ts';
+import { locationLines } from './moreLocation.ts';
 
 /** The short answers the posting steps show in a row, a stepper or the review. Pure, so they are tested without a phone. */
 
@@ -101,7 +102,7 @@ export function reviewLine(step: DraftStep, draft: OwnerListingDraft): string {
   if (step === 'amenities') return asPhrase(amenityLabels(draft));
   if (step === 'details') return asPhrase(summaryParts(step, draft));
   // A title is the owner's own words; a place keeps its capitals.
-  return step === 'location' ? summaryParts(step, draft).join(', ') : stepSummary(step, draft);
+  return step === 'location' ? locationLines(draft).join('\n') : stepSummary(step, draft);
 }
 
 function basicsParts(draft: OwnerListingDraft): string[] {
