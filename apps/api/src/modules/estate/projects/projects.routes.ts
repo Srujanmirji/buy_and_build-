@@ -6,10 +6,11 @@ import {
   zSetVerifiedRequest,
   zVerifyProjectReraRequest,
 } from '@buybuild/contracts/schemas';
-import express, { type RequestHandler, Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 import type { z } from 'zod';
 
 import { noCache } from '../../../platform/cache/response-cache.js';
+import { uploadBody } from '../../../platform/http/upload-body.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
@@ -35,14 +36,20 @@ function parsed<T>(schema: z.ZodType<T>, body: unknown, message: string): T {
   return result.data;
 }
 
+/**
+ * A whole number from the query string, or the fallback. Blank is asked first:
+ * `Number('')` is 0, which would turn an omitted limit into a page of one.
+ */
+function whole(value: unknown, fallback: number, max: number) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  const number = Number(text);
+  return text !== '' && Number.isInteger(number) && number >= 0 ? Math.min(number, max) : fallback;
+}
+
 /** Search filters from the query string. Unknown values are dropped: a stale shared link still shows results. */
 function searchFilters(query: Record<string, unknown>) {
   const text = (key: string) => (typeof query[key] === 'string' ? (query[key] as string).trim() : '');
   const list = (key: string) => text(key).split(',').map((part) => part.trim()).filter(Boolean);
-  const whole = (key: string, fallback: number, max: number) => {
-    const value = Number(text(key));
-    return Number.isInteger(value) && value >= 0 ? Math.min(value, max) : fallback;
-  };
 
   return {
     city: text('city') || undefined,
@@ -52,25 +59,21 @@ function searchFilters(query: Record<string, unknown>) {
     >,
     bedrooms: [...new Set(list('bedrooms').map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 4))],
     builderSlug: text('builder') || undefined,
-    limit: Math.max(1, whole('limit', 24, 60)),
-    offset: whole('offset', 0, 10_000),
+    limit: Math.max(1, whole(query.limit, 24, 60)),
+    offset: whole(query.offset, 0, 10_000),
   };
 }
 
 /** Directory filters. As above, an unknown value is dropped rather than refused. */
 function builderFilters(query: Record<string, unknown>) {
   const text = (key: string) => (typeof query[key] === 'string' ? (query[key] as string).trim() : '');
-  const whole = (key: string, fallback: number, max: number) => {
-    const value = Number(text(key));
-    return Number.isInteger(value) && value >= 0 ? Math.min(value, max) : fallback;
-  };
 
   return {
     q: text('q').slice(0, 100) || undefined,
     city: text('city').slice(0, 100) || undefined,
     verifiedOnly: text('verified') === 'true',
-    limit: Math.max(1, whole('limit', 24, 60)),
-    offset: whole('offset', 0, 10_000),
+    limit: Math.max(1, whole(query.limit, 24, 60)),
+    offset: whole(query.offset, 0, 10_000),
   };
 }
 
@@ -212,7 +215,10 @@ export function createProjectsRouter(
   /** One image as the raw request body, as for listing photos: no multipart dependency. */
   router.post(
     '/:projectId/media',
-    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    uploadBody(
+      (request) => identity.requireUser(readSessionToken(request)),
+      { type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' },
+    ),
     async (request, response) => {
       const user = await identity.requireUser(readSessionToken(request));
       const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);

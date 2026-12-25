@@ -34,7 +34,7 @@ You need:
    - Set `DATABASE_URL` as a reference to `${{Postgres.DATABASE_URL}}`, and `REDIS_URL` to `${{Redis.REDIS_URL}}`. Don't paste the URLs.
    - Set the website's `VITE_*` values before its first build. They are compiled into it.
 
-4. **Restore the data.** Follow [restore.md](restore.md) to load the newest dump into the new Postgres through its public proxy URL.
+4. **Restore the data.** Follow [restore.md](restore.md) to load the newest dump into the new Postgres through its public proxy URL, and do its last steps too: they point the backups at the new database.
 
 5. **Deploy.** Deploy the API first. Its pre-deploy step applies any migrations newer than the dump. Then deploy the website.
 

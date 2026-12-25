@@ -14,8 +14,16 @@ import type { Blobs } from './blobs.js';
 
 /** The one method of an S3 client used here, so a test can stand in for the network. */
 export interface S3Like {
-  send(command: unknown): Promise<unknown>;
+  send(command: unknown, options?: { requestTimeout: number }): Promise<unknown>;
 }
+
+/**
+ * The limit on a whole-file write, in place of the client's: it counts the time
+ * the file takes to send, and a joined video is up to 50MB.
+ */
+const PUT_TIMEOUT_MS = 60_000;
+/** Up to this size sending takes no time, so the client's own limit stands. */
+const SMALL_PUT_BYTES = 64 * 1024;
 
 /**
  * The four R2 settings, or null if none are set. Some but not all is a
@@ -60,6 +68,22 @@ function isMissing(error: unknown): boolean {
   );
 }
 
+/** How the S3 client reaches R2; exported so a test can point the same options at its own server. */
+export function r2ClientOptions(config: Config) {
+  return {
+    region: 'auto',
+    endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
+    // An R2 that stops answering must fail the call, not queue every later one
+    // behind it. Two attempts finish inside the web proxy's 30 seconds.
+    maxAttempts: 2,
+    // The limit is on the wait for R2's answer (throwOnRequestTimeout, or it
+    // only logs a warning), so a slow download already under way is not cut.
+    // Not socketTimeout: it also cuts a video whose player has paused reading.
+    requestHandler: { connectionTimeout: 3_000, requestTimeout: 12_000, throwOnRequestTimeout: true },
+  };
+}
+
 /**
  * A Cloudflare R2 bucket, spoken to over its S3 API.
  *
@@ -74,16 +98,7 @@ export class R2Blobs implements Blobs {
 
   constructor(config: Config, client?: S3Like) {
     this.bucket = config.bucket;
-    this.client =
-      client ??
-      new S3Client({
-        region: 'auto',
-        endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
-        credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
-        // A stalled R2 must fail a file read, not queue every later read
-        // behind it. The SDK still retries up to its default three attempts.
-        requestHandler: { connectionTimeout: 3_000, requestTimeout: 15_000 },
-      });
+    this.client = client ?? new S3Client(r2ClientOptions(config));
   }
 
   async put(key: string, bytes: Buffer, contentType: string): Promise<void> {
@@ -94,6 +109,7 @@ export class R2Blobs implements Blobs {
         Body: bytes,
         ContentType: contentType,
       }),
+      bytes.length > SMALL_PUT_BYTES ? { requestTimeout: PUT_TIMEOUT_MS } : undefined,
     );
   }
 
@@ -215,7 +231,12 @@ export class R2Blobs implements Blobs {
     return placed.filter((part) => part.start < start + length && part.start + part.size > start);
   }
 
-  async finishPieces(key: string, next: string, contentType: string): Promise<void> {
+  async finishPieces(
+    key: string,
+    next: string,
+    contentType: string,
+    keepPieces: boolean,
+  ): Promise<void> {
     const parts = await this.listParts(key);
     const chunks: Buffer[] = [];
     for (const part of parts) {
@@ -227,7 +248,7 @@ export class R2Blobs implements Blobs {
       for await (const chunk of out.Body ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
     }
     await this.put(next, Buffer.concat(chunks), contentType);
-    await this.remove(key);
+    if (!keepPieces) await this.remove(key);
   }
 
   /** The pieces of an upload, in order. One page is enough: 50MB is seventeen pieces. */

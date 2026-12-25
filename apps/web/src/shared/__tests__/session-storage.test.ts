@@ -63,7 +63,9 @@ describe('What the browser keeps about a person', () => {
     addToCart({ offerId: 'o1', minOrderQty: 1 } as BuyableSKU);
     localStorage.setItem('buybuild_saved_properties_v1', '["p1"]');
     localStorage.setItem('buybuild_owner_listing_draft_v1', '{}');
+    localStorage.setItem('buybuild_owner_listing_unsent_v1', '1');
     localStorage.setItem('buybuild_agent_drafts_v1', '[]');
+    localStorage.setItem('buybuild_session_refused_v1', 'u1');
     localStorage.setItem('bnb.properties.recent', '["PROP-2026-000001"]');
     localStorage.setItem('bnb.properties.compare', '["PROP-2026-000001"]');
     localStorage.setItem('bnb.properties.saved-searches', '[{"url":"/properties/search?city=Pune","label":"Pune"}]');
@@ -78,18 +80,21 @@ describe('What the browser keeps about a person', () => {
     ).toEqual(['buybuild_location_v2']);
   });
 
-  it('an expired session keeps the seller application in progress, and only that', async () => {
+  it('an expired session keeps the forms in progress, each with its owner, and only those', async () => {
     setSession({ id: 'u1', name: 'Asha', phone: '+91', isOnboarded: true }, 'buyer');
     localStorage.setItem('buybuild_seller_application_draft_v1', '{"userId":"u1"}');
     localStorage.setItem('buybuild_owner_listing_draft_v1', '{}');
+    localStorage.setItem('buybuild_saved_properties_v1', '["p1"]');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
 
     await verifyStoredSession();
 
     expect(getSession()).toBeNull();
     expect(localStorage.getItem('buybuild_seller_application_draft_v1')).toBe('{"userId":"u1"}');
-    // Stored without its owner's id, so the next person here could be shown it.
-    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toBeNull();
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toBe('{}');
+    // Neither names its owner inside, so who they are is kept beside them.
+    expect(localStorage.getItem('buybuild_session_refused_v1')).toBe('u1');
+    expect(localStorage.getItem('buybuild_saved_properties_v1')).toBeNull();
     vi.unstubAllGlobals();
   });
 

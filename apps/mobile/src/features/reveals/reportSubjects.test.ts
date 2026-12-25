@@ -12,7 +12,7 @@ test('a listing keeps its wording and adds two reasons', () => {
       { id: 'abusive', label: 'Abusive or spam' },
     ],
     question: 'What is wrong with this listing?',
-    received: 'Thanks — our team will check this listing.',
+    received: 'Thanks. Our team will check this listing.',
     alreadyReported: 'You have already reported this listing. Our team will check it.',
     hint: 'Only our team reads this. The poster never sees who reported it.',
     blockTitle: 'Block the person who posted it',
@@ -59,7 +59,7 @@ test('each kind is reported to its own endpoint', () => {
 test('a post, a response and a lead offer the same three reasons as a business', () => {
   for (const kind of ['requirement', 'response', 'lead'] as const) {
     assert.deepEqual(REPORT_COPY[kind].reasons, REPORT_COPY.provider.reasons);
-    assert.match(REPORT_COPY[kind].received, /^Thanks — our team will check this /);
+    assert.match(REPORT_COPY[kind].received, /^Thanks\. Our team will check this /);
   }
 });
 

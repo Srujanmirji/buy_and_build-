@@ -1,0 +1,58 @@
+name: Backup freshness
+
+# db-backup.yml opens an issue when a run fails, but says nothing when a run
+# never starts. This looks at the bucket itself, on a schedule of its own, and
+# opens an issue when the newest backup is 12 hours old or more.
+
+on:
+  schedule:
+    - cron: '47 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: backup-freshness
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: The newest backup is recent
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the age of the newest backup
+        env:
+          BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+          # A read-only key once one is set (runbooks/before-launch.md).
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_READ_ACCESS_KEY_ID || secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_READ_SECRET_ACCESS_KEY || secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: https://${{ secrets.BACKUP_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          set -euo pipefail
+          aws s3 ls "s3://$BUCKET/postgres/railway-" --endpoint-url "$R2_ENDPOINT" | node scripts/backup-freshness.mjs 12
+
+      # Also when the bucket cannot be read: not knowing is not the same as fine.
+      - name: Open an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Database backup is stale
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          BODY="No Postgres backup from the last 12 hours could be found: $RUN_URL. Run the Database backup workflow by hand and see why the scheduled ones are missing."
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
+          if [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi

@@ -79,7 +79,7 @@ export function expiryNote(listing: Expiry, now = new Date()): string | null {
   if (!isDueToLeave(listing, now)) return null;
   const leavesAt = new Date(listing.expiresAt ?? '');
   return leavesAt.getTime() > now.getTime()
-    ? `Leaves search on ${formatShortDate(listing.expiresAt)} unless you keep it live.`
+    ? `Leaves search on ${formatShortDate(listing.expiresAt)}`
     : 'Leaving search now unless you keep it live.';
 }
 
@@ -264,20 +264,14 @@ export function emptyFilterCopy(filterName: string, hasMore: boolean): { title: 
 }
 
 /**
- * The small print under a row on My listings, one thought to a line: how
- * complete it is and what to add, that a paused one is hidden, and when it
- * leaves search. Null when there is nothing left to do.
+ * The nudge under a card on My listings, one thought to a line: how complete the
+ * listing is and what to add next. Null when there is nothing left to add.
  */
-export function listingCaption(listing: Listing, now = new Date()): string | null {
+export function listingCaption(listing: Listing): string | null {
   const strength = listingStrength(listing);
-  // The row has room for what to add, not for why.
-  const tip = strength?.tip?.replace(/ — .*$/, '.') ?? null;
-  const percent = strength && tip ? `${strength.percent}% complete` : null;
-  const lines =
-    listing.status === 'paused'
-      ? [['Hidden from buyers', percent].filter(Boolean).join(' · '), tip]
-      : [percent && `${percent} · ${tip}`, expiryNote(listing, now)];
-  return lines.filter(Boolean).join('\n') || null;
+  if (!strength?.tip) return null;
+  // The card has room for what to add, not for why.
+  return `${strength.percent}% complete\n${strength.tip.replace(/ — .*$/, '.')}`;
 }
 
 /**
@@ -303,7 +297,10 @@ export function ownListingPrice(listing: Listing): string {
 /** The Sell tab's few: live ones first, so a new draft does not push out a home buyers can see. */
 export function hubListings(listings: readonly Listing[], count: number): Listing[] {
   const isLive = (listing: Listing) => listing.status === 'published';
-  return [...listings.filter(isLive), ...listings.filter((listing) => !isLive(listing))].slice(0, count);
+  const ordered = [...listings.filter(isLive), ...listings.filter((listing) => !isLive(listing))];
+  // The first is drawn large, so it should not be an empty photo while another has one.
+  const large = ordered.find((listing) => isLive(listing) && listing.coverImageUrl);
+  return (large ? [large, ...ordered.filter((listing) => listing !== large)] : ordered).slice(0, count);
 }
 
 /** Leads nobody has called yet come first, larger; each part keeps the server's order, newest first. */

@@ -127,7 +127,7 @@ export class ListingDocumentsService {
     }
     const { document, replacedKey } = result;
 
-    if (replacedKey) await this.storage.remove(replacedKey).catch(() => undefined);
+    if (replacedKey) await this.storage.remove(replacedKey);
 
     return this.toContract([document])[0]!;
   }

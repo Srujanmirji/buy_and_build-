@@ -2,9 +2,9 @@
  * The app's three sections, each with its own tab bar (DESIGN.md,
  * Navigation): Properties, Materials and Services.
  *
- * Each section is a separate native tab navigator in the root stack, so
+ * Each section is a separate tab navigator in the root stack, so
  * switching section swaps the whole tab bar rather than hiding tabs inside
- * one bar (react-native-screens remounts a tab bar whose tabs change, and
+ * one bar (a system tab bar is remounted when its tabs change, and
  * Apple and Google both advise against tabs that come and go).
  */
 export type SectionId = 'properties' | 'materials' | 'services';

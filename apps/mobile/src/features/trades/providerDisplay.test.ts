@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { directoryHeading, providerFacts, providerPlace, tradeAndPlace, tradeLabel, tradePlural } from './providerDisplay.ts';
+import { directoryHeading, interestService, providerFacts, providerPlace, tradeAndPlace, tradeLabel, tradeNoun, tradePlural } from './providerDisplay.ts';
 
 const provider = (over: Partial<PublicProvider> = {}): PublicProvider => ({
   id: 'p1',
@@ -49,8 +49,19 @@ test('every trade the API can send has a label', () => {
 });
 
 test('a trade this version does not know reads as words, not as a code', () => {
-  assert.equal(tradeLabel('painting'), 'Painting');
-  assert.equal(tradeLabel('interior_designers'), 'Interior designers');
+  assert.equal(tradeLabel('solar'), 'Solar');
+  assert.equal(tradeLabel('pest_control'), 'Pest control');
+});
+
+test('a trade page 2 draws reads as the person who does it, never as its code', () => {
+  assert.equal(tradeLabel('painting'), 'Painter');
+  assert.equal(tradeLabel('hvac'), 'AC technician');
+  assert.equal(tradePlural('masonry'), 'Masons');
+  assert.equal(tradePlural('hvac'), 'AC repair');
+  assert.equal(tradeNoun('hvac', 4), 'AC technicians');
+  assert.equal(tradeNoun('flooring', 1), 'tile layer');
+  assert.equal(tradeNoun('solar', 2), 'solar');
+  assert.equal(tradeNoun(null, 2), 'businesses');
 });
 
 test('the heading counts what is listed, by trade, words and place', () => {
@@ -65,4 +76,12 @@ test('a row names the trade and the locality, or the city when there is none', (
   assert.equal(tradeAndPlace(provider()), 'Plumber, Gokul Road');
   assert.equal(tradeAndPlace(provider({ locality: ' ' })), 'Plumber, Hubballi');
   assert.equal(tradePlural('interior_designers'), 'Interior designers');
+});
+
+test('interest names the trade as the website does, so the owner’s counts add up', () => {
+  assert.equal(interestService('plumbers'), 'Plumbers');
+  assert.equal(interestService('painting'), 'Painting');
+  assert.equal(interestService('all_packers_and_movers'), 'All packers and movers');
+  // Two words for one trade would be two lines in the owner's counts. Screens show tradePlural instead.
+  assert.equal(interestService('hvac'), 'Hvac');
 });

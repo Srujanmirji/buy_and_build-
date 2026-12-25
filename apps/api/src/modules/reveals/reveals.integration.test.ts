@@ -665,3 +665,33 @@ test('an owner can reach every lead, not only the newest 50', async () => {
   assert.equal(leads.filter((lead) => lead.kind === 'reveal').length, 60);
   assert.equal(leads.filter((lead) => lead.kind === 'enquiry').length, 60);
 });
+
+test('two taps at once on the same number are one reveal, not an error', async () => {
+  const { user, owner, post, reveals, inbox, revealRows } = await setup();
+  const listing = await post('Flat', { secondaryPhone: '9845012345' });
+  const buyer = await user();
+  const press = () => reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  const [first, second] = await Promise.all([press(), press()]);
+
+  assert.deepEqual([first.wasAlreadyRevealed, second.wasAlreadyRevealed].sort(), [false, true]);
+  assert.equal(second.phone, first.phone);
+  assert.equal(second.secondaryPhone, '+919845012345');
+  assert.equal(second.revealsRemaining, FREE_MONTHLY_REVEALS - 1);
+  assert.equal((await revealRows(listing.listingCode)).length, 1);
+  assert.equal((await inbox()).length, 1, 'the owner is told once');
+  assert.equal((await reveals.received(owner)).length, 1);
+});
+
+test('a second tap that used the last reveal still gets the number', async () => {
+  const { pg, user, post, reveals } = await setup();
+  await pg.query('update premium.settings set free_monthly_reveals = 1');
+  const listing = await post('Flat');
+  const buyer = await user();
+  const press = () => reveals.reveal({ userId: buyer, subjectType: 'listing', subjectCode: listing.listingCode });
+
+  const [first, second] = await Promise.all([press(), press()]);
+
+  assert.equal(second.phone, first.phone);
+  assert.deepEqual([first.revealsRemaining, second.revealsRemaining], [0, 0]);
+});

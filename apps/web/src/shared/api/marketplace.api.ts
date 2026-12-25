@@ -14,7 +14,7 @@ import type {
   SellerStorePage,
   StockingSellerList,
 } from '@buybuild/contracts/types';
-import { apiUrl } from './api-origin';
+import { apiFetch } from './api-origin';
 import { problemFrom } from './problem';
 
 /**
@@ -31,7 +31,7 @@ async function read<T>(
   fallback: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(apiUrl(path), { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   if (!response.ok) throw await problemFrom(response, fallback);
 
   const parsed = schema.safeParse(await response.json().catch(() => null));

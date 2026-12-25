@@ -1,26 +1,36 @@
 import { StyleSheet, View } from 'react-native';
-import { radius } from '@/lib/theme';
+import { radius, scale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-/** Still grey blocks where two listing cards will be, as the design's Loading screen draws them. */
-export function ListingCardSkeleton({ label, photoHeight = 300 }: { label: string; photoHeight?: number }) {
+export interface ListingCardSkeletonProps {
+  label: string;
+  /** Page 2 draws one card height, so this no longer changes anything. */
+  photoHeight?: number;
+  /** The first result's own height, as drawn. */
+  height?: number;
+}
+
+/** Still grey blocks where two listing cards will be, each with its white words plate. */
+export function ListingCardSkeleton({ label, height = 336 }: ListingCardSkeletonProps) {
   const c = useColors();
-  const block = { backgroundColor: c.surface };
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label}>
-      <View style={[styles.photo, block, { aspectRatio: 372 / photoHeight }]} />
-      <View style={[styles.price, block]} />
-      <View style={[styles.title, block]} />
-      <View style={[styles.line, block]} />
-      <View style={[styles.next, block]} />
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.cards}>
+      {[0, 1].map((index) => (
+        <View key={index} style={[styles.card, { height: height * scale, backgroundColor: c.raised }]}>
+          <View style={[styles.plate, { backgroundColor: c.page }]}>
+            <View style={[styles.price, { backgroundColor: c.raised }]} />
+            <View style={[styles.title, { backgroundColor: c.raised }]} />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  photo: { borderRadius: radius.card },
-  price: { width: 104, height: 24, marginTop: 21, borderRadius: radius.pill },
-  title: { width: 204, height: 18, marginTop: 13, borderRadius: radius.pill },
-  line: { width: 208, height: 14, marginTop: 11, borderRadius: radius.pill },
-  next: { height: 264, marginTop: 45, borderRadius: radius.card },
+  cards: { gap: 12 },
+  card: { justifyContent: 'flex-end', padding: 10, borderRadius: radius.card, borderCurve: 'continuous' },
+  plate: { padding: 16, gap: 12, borderRadius: radius.control, borderCurve: 'continuous' },
+  price: { width: 120, height: 22, borderRadius: radius.checkbox },
+  title: { width: 180, height: 14, borderRadius: radius.checkbox },
 });

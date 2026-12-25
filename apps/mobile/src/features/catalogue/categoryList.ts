@@ -41,8 +41,10 @@ const DRAWN: readonly DrawnCategory[] = [
 
 /** The only categories the design draws as chips on Material search. */
 const DRAWN_CHIPS = ['cement', 'steel', 'tiles'];
-/** "Everything else" on the Materials home, in its order. */
-const HOME_ROWS = ['walling', 'tiles', 'plumbing', 'electrical', 'paints'];
+/** The picture tiles on the Materials home, in their order. */
+const HOME_TILES = ['walling', 'aggregates', 'concrete', 'tiles', 'plumbing', 'electrical', 'paints', 'plywood'];
+/** The chips while browsing a category, under their full names. */
+const BROWSE_CHIPS = ['cement', 'steel', 'tiles', 'paints'];
 
 export interface ShownCategory {
   slug: string;
@@ -62,10 +64,17 @@ export function orderCategories(listed: readonly ShownCategory[]): ShownCategory
   ];
 }
 
+const withChosen = (drawnSlugs: readonly string[], chosen: string | null) =>
+  chosen === null || drawnSlugs.includes(chosen) ? drawnSlugs : [...drawnSlugs, chosen];
+
+/** The chips while browsing: the drawn four, then the chosen category when it is another one. */
+export function browseChips(listed: readonly ShownCategory[], chosen: string | null): ShownCategory[] {
+  return pick(orderCategories(listed), withChosen(BROWSE_CHIPS, chosen));
+}
+
 /** The filter chips on Material search: the drawn three, then the chosen category when it is another one. */
 export function searchChips(listed: readonly ShownCategory[], chosen: string | null): ShownCategory[] {
-  const slugs = chosen === null || DRAWN_CHIPS.includes(chosen) ? DRAWN_CHIPS : [...DRAWN_CHIPS, chosen];
-  return pick(orderCategories(listed), slugs).map(chipCategory);
+  return pick(orderCategories(listed), withChosen(DRAWN_CHIPS, chosen)).map(chipCategory);
 }
 
 /** A category under its chip name: "Steel". */
@@ -74,8 +83,8 @@ export function chipCategory({ slug, name }: ShownCategory): ShownCategory {
   return { slug, name: known?.chip ?? known?.name ?? name };
 }
 
-export function homeRows(listed: readonly ShownCategory[]): ShownCategory[] {
-  return pick(orderCategories(listed), HOME_ROWS);
+export function homeTiles(listed: readonly ShownCategory[]): ShownCategory[] {
+  return pick(orderCategories(listed), HOME_TILES);
 }
 
 /** "About this cement", or "About this product" where the category is not one thing. */

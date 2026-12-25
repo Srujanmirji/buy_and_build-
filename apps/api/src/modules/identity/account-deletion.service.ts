@@ -1,6 +1,6 @@
 import type { AccountDeletionBlocker, AccountDeletionCheck } from '@buybuild/contracts/types';
 
-import { BadRequestError, ConflictError, ForbiddenError } from '../../platform/http/app-error.js';
+import { BadRequestError, ConflictError } from '../../platform/http/app-error.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import type { IdentityRepository } from './identity.repository.js';
 import type { IdentityService } from './identity.service.js';
@@ -33,12 +33,23 @@ export interface AccountDeletionModules {
   removeFile: (storageKey: string) => Promise<void>;
   /** Told about a file that could not be removed; the account is still deleted. */
   onFileRemovalFailed: (storageKey: string, error: unknown) => void;
+  /**
+   * Notes the erasure outside the database once it has committed, for a restore.
+   * Handles its own failures: the account is deleted whatever happens to the note.
+   */
+  recordErased?: (userId: string) => Promise<void>;
   /** Runs once the erasure has committed, e.g. to drop cached copies of what was taken down. */
   afterErase?: (userId: string) => Promise<void>;
 }
 
 /** A builder can have hundreds of photos; one at a time would outlast the request. */
 const FILES_AT_ONCE = 10;
+/**
+ * No new batch starts after this long: the website's proxy gives up at 30
+ * seconds, and the person would be told that a finished deletion had failed. The
+ * files left were queued with the erasure, and the hourly sweep deletes them.
+ */
+const FILES_TIME_MS = 5_000;
 
 type Identity = Pick<IdentityService, 'requireUser' | 'verifyFreshOtp'>;
 type Repository = Pick<IdentityRepository, 'eraseAccount' | 'findSellerId'>;
@@ -86,7 +97,12 @@ export class AccountDeletionService {
     return { canDelete: blockers.length === 0, blockers };
   }
 
-  async deleteAccount(sessionToken: string | undefined, input: DeleteAccountInput): Promise<void> {
+  async deleteAccount(
+    sessionToken: string | undefined,
+    input: DeleteAccountInput,
+    /** Whose wrong codes these are: their network address. */
+    visitor?: string,
+  ): Promise<void> {
     const user = await this.identity.requireUser(sessionToken);
 
     const hasCode = Boolean(input.phone && input.code);
@@ -102,10 +118,11 @@ export class AccountDeletionService {
 
     // The code must prove this account's own number. A session alone is not
     // enough: a borrowed, unlocked phone must not be able to delete an account.
-    const verified = await this.identity.verifyFreshOtp(input, { allowReviewerCode: true });
-    if (verified !== user.phone) {
-      throw new ForbiddenError('OTP_WRONG_NUMBER', 'That code was for a different number from this account’s.');
-    }
+    await this.identity.verifyFreshOtp(input, {
+      ownPhone: user.phone,
+      visitor,
+      allowReviewerCode: true,
+    });
 
     await this.erase(user.id, true);
   }
@@ -141,11 +158,24 @@ export class AccountDeletionService {
       return keys;
     });
 
+    if (erased === null) return false;
+
     // After the commit: a file cannot be un-deleted if the transaction rolls
-    // back. A file left behind is logged for someone to remove, never a reason
-    // to tell the person their account was not deleted when it was.
-    const keys = erased?.storageKeys ?? [];
+    // back. The note starts first, because a restart would lose it; the files go
+    // meanwhile, so that a storage service that hangs is waited for once.
+    await Promise.all([this.modules.recordErased?.(userId), this.removeFiles(erased.storageKeys)]);
+    await this.modules.afterErase?.(userId);
+    return true;
+  }
+
+  /**
+   * A file left behind is logged for someone to remove, never a reason to tell
+   * the person their account was not deleted when it was.
+   */
+  private async removeFiles(keys: string[]): Promise<void> {
+    const startedAt = Date.now();
     for (let start = 0; start < keys.length; start += FILES_AT_ONCE) {
+      if (Date.now() - startedAt > FILES_TIME_MS) return;
       await Promise.all(
         keys.slice(start, start + FILES_AT_ONCE).map(async (key) => {
           try {
@@ -156,8 +186,6 @@ export class AccountDeletionService {
         }),
       );
     }
-    if (erased !== null) await this.modules.afterErase?.(userId);
-    return erased !== null;
   }
 
   private async blockers(userId: string): Promise<AccountDeletionBlocker[]> {

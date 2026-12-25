@@ -1,10 +1,13 @@
 import { problemError } from './problem';
+import { cancelPendingSignOut } from '../stores/session.store';
 import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { SessionResponse, VerifyMsg91AccessTokenRequest } from '@buybuild/contracts/types';
 
 const MSG91_SCRIPT_URL = 'https://verify.msg91.com/otp-provider.js';
 const MSG91_CAPTCHA_ID = 'msg91-captcha';
 const MSG91_READY_TIMEOUT_MS = 10_000;
+/** Long enough to solve the picture check MSG91 can show before it sends a code. */
+const MSG91_ANSWER_TIMEOUT_MS = 60_000;
 
 type Msg91Callback = (value: unknown) => void;
 
@@ -133,10 +136,16 @@ function initializeMsg91(): Promise<void> {
   return readyPromise;
 }
 
-function invokeMsg91(register: (success: Msg91Callback, failure: Msg91Callback) => void) {
+/** The widget can call neither callback, so each call is given a limit of its own. */
+function invokeMsg91(
+  register: (success: Msg91Callback, failure: Msg91Callback) => void,
+  timeoutMessage = 'This is taking too long. Check your connection and try again.',
+) {
+  let timer: number | undefined;
   return new Promise<unknown>((resolve, reject) => {
+    timer = window.setTimeout(() => reject(new Error(timeoutMessage)), MSG91_ANSWER_TIMEOUT_MS);
     register(resolve, (error) => reject(toError(error)));
-  });
+  }).finally(() => window.clearTimeout(timer));
 }
 
 function readAccessToken(value: unknown): string | null {
@@ -153,6 +162,8 @@ async function exchangeAccessToken(
   rememberMe: boolean,
 ): Promise<SessionResponse> {
   const body: VerifyMsg91AccessTokenRequest = { accessToken, rememberMe };
+  // Its answer, arriving late, would clear the cookie this is about to set.
+  cancelPendingSignOut();
   const response = await fetch('/v1/auth/msg91/verify', {
     body: JSON.stringify(body),
     credentials: 'include',
@@ -196,7 +207,10 @@ export async function verifyPhoneOtpToken(otp: string): Promise<string> {
   const verifyOtp = window.verifyOtp;
   if (!verifyOtp) throw new Error('OTP service is unavailable. Please refresh and try again.');
 
-  const result = await invokeMsg91((success, failure) => verifyOtp(otp, success, failure));
+  const result = await invokeMsg91(
+    (success, failure) => verifyOtp(otp, success, failure),
+    'This is taking too long. Check your connection and ask for a new code.',
+  );
   const accessToken = readAccessToken(result);
   if (!accessToken) throw new Error('OTP verification did not return a valid access token.');
   return accessToken;

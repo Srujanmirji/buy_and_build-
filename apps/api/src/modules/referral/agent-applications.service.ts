@@ -16,6 +16,7 @@ import {
 } from './agent-applications.repository.js';
 import { panContext, sealPan } from '../identity/identity-numbers.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 type Repository = Pick<
   AgentApplicationsRepository,
@@ -279,6 +280,12 @@ export class AgentApplicationsService {
     if (primaryCity === null) {
       throw new BadRequestError('CITY_REQUIRED', 'Enter the city you work in.');
     }
+    assertCleanText({
+      fullName,
+      displayName: text(details.displayName, 80),
+      agencyName: text(details.agencyName, 120),
+      city: primaryCity,
+    });
     if (declarations.informationAccurate !== true || declarations.termsAgreed !== true) {
       throw new BadRequestError(
         'DECLARATIONS_REQUIRED',

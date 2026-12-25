@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aboutTitle, chipCategory, homeRows, orderCategories, searchChips } from './categoryList.ts';
+import { aboutTitle, browseChips, chipCategory, homeTiles, orderCategories, searchChips } from './categoryList.ts';
 
 const listed = [
   { slug: 'tools', name: 'Accessories & Equipment' },
@@ -18,7 +18,7 @@ test('categories read as designed, and one staff added follows under its own nam
 
 test('a category the API does not list is never shown', () => {
   assert.deepEqual(orderCategories([]), []);
-  assert.deepEqual(names(homeRows(listed)), ['Tiles', 'Paint']);
+  assert.deepEqual(names(homeTiles(listed)), ['Tiles', 'Paint']);
 });
 
 test('the chips are cement, steel and tiles, then the chosen category when it is another one', () => {
@@ -27,6 +27,11 @@ test('the chips are cement, steel and tiles, then the chosen category when it is
   assert.deepEqual(names(searchChips(listed, 'paints')), ['Cement', 'Steel', 'Tiles', 'Paint']);
   assert.deepEqual(names(searchChips(listed, 'not_listed')), ['Cement', 'Steel', 'Tiles']);
   assert.equal(chipCategory({ slug: 'new_one', name: 'New one' }).name, 'New one');
+});
+
+test('browsing shows four chips under their full names, then the chosen one', () => {
+  assert.deepEqual(names(browseChips(listed, 'steel')), ['Cement', 'Steel and metal', 'Tiles', 'Paint']);
+  assert.deepEqual(names(browseChips(listed, 'tools')), ['Cement', 'Steel and metal', 'Tiles', 'Paint', 'Tools']);
 });
 
 test('the facts title names the material only where that reads as words', () => {

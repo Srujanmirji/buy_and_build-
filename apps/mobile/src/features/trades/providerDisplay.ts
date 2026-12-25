@@ -1,28 +1,36 @@
 import type { PublicProvider } from '@buybuild/contracts/types';
+import { findTrade } from './tradeList.ts';
 
 type Trade = PublicProvider['category'];
 
-/**
- * The four trades, as the form that lists one and the screens that browse
- * them both call them. Moved out of `sell/service.tsx` when browsing needed
- * the same words — singular for a card ("Plumber"), plural for a filter.
- */
-export const TRADES: readonly { id: Trade; label: string; plural: string }[] = [
-  { id: 'architects', label: 'Architect', plural: 'Architects' },
-  { id: 'plumbers', label: 'Plumber', plural: 'Plumbers' },
-  { id: 'electricians', label: 'Electrician', plural: 'Electricians' },
-  { id: 'contractors', label: 'Contractor', plural: 'Contractors' },
-];
-
-/** Staff can add a trade before the app has a name for it: 'interior_designers' reads "Interior designers". */
+/** A trade the app does not name reads as words: 'pest_control' is "Pest control". */
 export function tradeLabel(id: Trade): string {
   const words = id.replace(/[_-]+/g, ' ').trim();
-  return TRADES.find((trade) => trade.id === id)?.label ?? words.charAt(0).toUpperCase() + words.slice(1);
+  return findTrade(id)?.one ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** "Contractors": the filter, a tile, and the service named in an interest, as the website words it. */
 export function tradePlural(id: Trade): string {
-  return TRADES.find((trade) => trade.id === id)?.plural ?? tradeLabel(id);
+  return findTrade(id)?.label ?? tradeLabel(id);
+}
+
+/**
+ * The service named in "I'm interested": the trade code in words, which is what
+ * the website sends, so the owner's counts add up. Not for the screen: it says
+ * "Hvac" where `tradePlural` says "AC repair".
+ */
+export function interestService(id: Trade): string {
+  const words = id.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The trade inside a sentence: "4 contractors", "1 AC technician", "No businesses". */
+export function tradeNoun(trade: Trade | null, count: number): string {
+  if (trade === null) return count === 1 ? 'business' : 'businesses';
+  const label = tradeLabel(trade);
+  const noun = /^[A-Z]{2}/.test(label) ? label : label.toLowerCase();
+  // Every named trade takes an s; a slug we have no word for is left as it is.
+  return count === 1 || !findTrade(trade) ? noun : `${noun}s`;
 }
 
 /** What the directory is showing: "4 contractors in Hubballi", "12 businesses for “tiles”". */
@@ -37,9 +45,7 @@ export function directoryHeading({
   city: string | null;
   q: string;
 }): string {
-  const one = trade === null ? 'business' : tradeLabel(trade).toLowerCase();
-  const many = trade === null ? 'businesses' : tradePlural(trade).toLowerCase();
-  return `${total} ${total === 1 ? one : many}${q === '' ? '' : ` for “${q}”`}${city === null ? '' : ` in ${city}`}`;
+  return `${total} ${tradeNoun(trade, total)}${q === '' ? '' : ` for “${q}”`}${city === null ? '' : ` in ${city}`}`;
 }
 
 /** "Contractor, Navanagar": the trade and the nearest place it named. */

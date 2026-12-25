@@ -7,8 +7,8 @@ export interface TextLinkProps {
   label: string;
   onPress: () => void;
   /**
-   * `section`: grey "See all" beside a title. `quiet`: underlined, "Edit profile".
-   * `low`: underlined and greyer, "Report this listing". `strong`: underlined in ink.
+   * `section`: "See all" beside a title. `quiet`: underlined, "Edit profile".
+   * `low`: underlined and greyer, "Report or block". `strong`: underlined in ink.
    * `danger`: underlined, "Delete account". `toolbar`: no underline, "Filters", "Buy".
    */
   variant?: 'section' | 'quiet' | 'low' | 'strong' | 'danger' | 'toolbar';
@@ -42,7 +42,7 @@ export function TextLink({
   const c = useColors();
   const color = isDisabled
     ? c.muted
-    : { section: c.muted, quiet: c.inkSoft, low: c.muted, strong: c.ink, danger: c.danger, toolbar: c.ink }[variant];
+    : { section: c.ink, quiet: c.ink, low: c.muted, strong: c.ink, danger: c.danger, toolbar: c.ink }[variant];
   const isUnderlined = variant !== 'section' && variant !== 'toolbar';
 
   return (
@@ -53,12 +53,13 @@ export function TextLink({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled }}
-      style={({ pressed }) => [styles.link, isAtEnd && styles.end, pressed && styles.pressed]}
+      // "See all" and its arrow are drawn close together.
+      style={({ pressed }) => [styles.link, variant === 'section' && styles.tight, isAtEnd && styles.end, pressed && styles.pressed]}
     >
       {icon ? <Icon name={icon} size={22} color={color} /> : null}
       <Text
         style={[
-          variant === 'section' ? textStyles.body : textStyles.label,
+          textStyles.labelSmall,
           styles.label,
           { color },
           isUnderlined && styles.underlined,
@@ -73,6 +74,7 @@ export function TextLink({
 
 const styles = StyleSheet.create({
   link: { minHeight: minTouch, minWidth: minTouch, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tight: { gap: 2 },
   end: { justifyContent: 'flex-end' },
   label: { flexShrink: 1 },
   underlined: { textDecorationLine: 'underline' },

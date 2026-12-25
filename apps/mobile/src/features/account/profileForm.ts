@@ -9,7 +9,8 @@ export interface ProfileDraft {
   gstin: string;
 }
 
-type Field = keyof ProfileDraft;
+export type ProfileField = keyof ProfileDraft;
+type Field = ProfileField;
 
 export function draftFrom(profile: UserProfile): ProfileDraft {
   return {
@@ -56,6 +57,64 @@ export function validateProfile(draft: ProfileDraft, original: ProfileDraft): Pa
   }
 
   return errors;
+}
+
+const FIELDS = ['fullName', 'email', 'city', 'pincode', 'gstin'] as const;
+
+/** A field as it would be saved. */
+const normalised = (field: Field, text: string) => (field === 'gstin' ? text.trim().toUpperCase() : text.trim());
+
+/**
+ * Whether leaving would lose something. Not the patch and not the errors: an
+ * emptied field sends nothing yet is a change, and an account with no name has
+ * an error before anyone has typed.
+ */
+export function hasUnsavedProfile(draft: ProfileDraft, original: ProfileDraft): boolean {
+  return FIELDS.some((field) => normalised(field, draft[field]) !== normalised(field, original[field]));
+}
+
+/** A draft belongs to the account it was opened for, and the session can change under an open form. */
+export function canSaveProfile(sessionUserId: string | undefined, profileId: string): boolean {
+  return sessionUserId === profileId;
+}
+
+/** Back or Done: go, ask "discard your changes?", or stay until the save answers. */
+export function leaveDecision({ isDirty, isSaving }: { isDirty: boolean; isSaving: boolean }): 'leave' | 'ask' | 'wait' {
+  if (isSaving) return 'wait';
+  return isDirty ? 'ask' : 'leave';
+}
+
+/**
+ * The form after a save: the server's answer is what is saved now, and it
+ * replaces what was sent. Anything typed since stays.
+ */
+export function afterSave(
+  draft: ProfileDraft,
+  sent: ProfileDraft,
+  saved: ProfileDraft,
+): { draft: ProfileDraft; original: ProfileDraft } {
+  const next = { ...saved };
+  for (const field of FIELDS) {
+    if (draft[field] !== sent[field]) next[field] = draft[field];
+  }
+  return { draft: next, original: saved };
+}
+
+/** The API's longest (UpdateProfileRequest). It refuses more without saying which field. */
+const MAX_LENGTH = { fullName: 120, email: 200, city: 80 } as const;
+
+/** What a field takes as it is typed. */
+export function cleanProfileField(field: Field, text: string): string {
+  if (field === 'pincode') return text.replace(/\D/g, '').slice(0, 6);
+  if (field === 'gstin') return text.toUpperCase().slice(0, 15);
+  return text.slice(0, MAX_LENGTH[field]);
+}
+
+/** A failed save, and the field it is about. Read by shape: node tests cannot load ApiError. */
+export function profileSaveProblem(error: Error | null): { field: Field | null; message: string } | null {
+  if (error === null) return null;
+  const isEmailTaken = (error as { code?: unknown }).code === 'EMAIL_TAKEN';
+  return { field: isEmailTaken ? 'email' : null, message: error.message };
 }
 
 /**

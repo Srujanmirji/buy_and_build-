@@ -20,6 +20,9 @@ export interface CacheStore {
   set(key: string, value: string, mode: 'EX', seconds: number): Promise<unknown>;
 }
 
+/** A reply on the private network takes a millisecond or two. */
+const COMMAND_TIMEOUT_MS = 250;
+
 /**
  * A Redis client that gives up fast. A cache that queues commands while Redis
  * is away would make every request wait for it; failing at once lets the
@@ -30,6 +33,9 @@ export function connectRedis(url: string, logger: Logger): Redis {
     // Railway's private network is IPv6; family 0 resolves either.
     family: 0,
     connectTimeout: 2_000,
+    // A Redis that stays connected but silent would hold every cached read for
+    // ever; after this the read fails and the request goes to Postgres.
+    commandTimeout: COMMAND_TIMEOUT_MS,
     maxRetriesPerRequest: 1,
     enableOfflineQueue: false,
   });

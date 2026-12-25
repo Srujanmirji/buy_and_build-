@@ -88,7 +88,8 @@ export function createRequirementsRouter(requirements: Requirements, identity: I
 function browseFilters(query: Record<string, unknown>): Partial<BrowseFilters> {
   const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : undefined);
   const whole = (value: unknown, max: number) => {
-    const number = Number(value);
+    // Through text, so blank is "not given": Number('') is 0.
+    const number = Number(text(value));
     return Number.isInteger(number) && number >= 0 ? Math.min(number, max) : undefined;
   };
   const intent = text(query.intent);

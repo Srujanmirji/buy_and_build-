@@ -1,4 +1,5 @@
 import { BadRequestError } from '../../platform/http/app-error.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 /**
  * A product with options as the admin sends it, checked before anything is
@@ -27,6 +28,7 @@ export function parseOptionNames(raw: unknown): string[] {
   if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) {
     throw new BadRequestError('INVALID_OPTION_NAMES', 'Each option name can appear only once.');
   }
+  assertCleanText({ optionNames: names.join(', ') });
   return names;
 }
 
@@ -73,6 +75,7 @@ export function parseOptions(raw: unknown, optionNames: string[]) {
       );
     }
     seenCombinations.add(combination);
+    assertCleanText({ optionValues: Object.values(values).join(', ') });
     return { skuId, values };
   });
 }

@@ -10,6 +10,7 @@ import { IdentityStep } from '../components/steps/IdentityStep';
 import { ReviewStep } from '../components/steps/ReviewStep';
 import { emptyOnboardingForm, type OnboardingForm, resumeForm } from '../onboarding-form';
 import { useSession } from '../../../shared/stores/session.store';
+import { KeepOnRefusal } from '../../../shared/components/KeepOnRefusal';
 
 /** Past these, there is nothing left to fill in — the status page says what happens next. */
 const FINISHED = new Set(['submitted', 'identity_review', 'professional_review', 'approved']);
@@ -26,9 +27,19 @@ const stepIndex = (id: string) => ONBOARDING_STEPS.findIndex((step) => step.id =
  * and an admin decides — approval is what makes somebody an agent who is paid.
  */
 export function AgentOnboardingPage() {
+  const location = useLocation();
+  const login = <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+
+  return (
+    <KeepOnRefusal signedOut={login} isOneForm>
+      <OnboardingSteps />
+    </KeepOnRefusal>
+  );
+}
+
+function OnboardingSteps() {
   const params = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
   const session = useSession();
 
   const [application, setApplication] = useState<AgentApplicationStatus | null>(null);
@@ -74,9 +85,7 @@ export function AgentOnboardingPage() {
     };
   }, [session]);
 
-  if (!session) {
-    return <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
-  }
+  if (!session) return null;
 
   if (isLoading) {
     return (

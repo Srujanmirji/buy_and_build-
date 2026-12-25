@@ -64,7 +64,7 @@ export const REPORT_COPY: {
       { id: 'abusive', label: 'Abusive or spam' },
     ],
     question: 'What is wrong with this listing?',
-    received: 'Thanks — our team will check this listing.',
+    received: 'Thanks. Our team will check this listing.',
     alreadyReported: 'You have already reported this listing. Our team will check it.',
     hint: 'Only our team reads this. The poster never sees who reported it.',
     blockTitle: 'Block the person who posted it',
@@ -75,7 +75,7 @@ export const REPORT_COPY: {
   provider: {
     reasons: REASONS,
     question: 'What is wrong with this business?',
-    received: 'Thanks — our team will check this business.',
+    received: 'Thanks. Our team will check this business.',
     alreadyReported: 'You have already reported this business. Our team will check it.',
     hint: 'Only our team reads this. The business never sees who reported it.',
     blockTitle: 'Block this business',
@@ -86,7 +86,7 @@ export const REPORT_COPY: {
   requirement: {
     reasons: REASONS,
     question: 'What is wrong with this post?',
-    received: 'Thanks — our team will check this post.',
+    received: 'Thanks. Our team will check this post.',
     alreadyReported: 'You have already reported this post. Our team will check it.',
     hint: 'Only our team reads this. The person who posted it never sees who reported it.',
     blockTitle: 'Block the person who posted it',
@@ -97,7 +97,7 @@ export const REPORT_COPY: {
   response: {
     reasons: REASONS,
     question: 'What is wrong with this response?',
-    received: 'Thanks — our team will check this response.',
+    received: 'Thanks. Our team will check this response.',
     alreadyReported: 'You have already reported this response. Our team will check it.',
     hint: 'Only our team reads this. The person who sent it never sees who reported it.',
     blockTitle: 'Block the person who sent it',
@@ -108,7 +108,7 @@ export const REPORT_COPY: {
   lead: {
     reasons: REASONS,
     question: 'What is wrong with this lead?',
-    received: 'Thanks — our team will check this lead.',
+    received: 'Thanks. Our team will check this lead.',
     alreadyReported: 'You have already reported this lead. Our team will check it.',
     hint: 'Only our team reads this. The buyer never sees who reported it.',
   },

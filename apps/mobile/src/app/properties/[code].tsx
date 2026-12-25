@@ -60,9 +60,16 @@ export default function PropertyDetail() {
             <ListingLoading />
           ) : missing === 'stub' && stub.data ? (
             // Paused or expired: the link was good once, so say what happened and where to go.
-            <ListingGone {...unavailableCopy(stub.data)} onSearch={search} />
+            <ListingGone
+              {...unavailableCopy(stub.data)}
+              // The drawn headline; the sentence under it still says which home and why.
+              {...(stub.data.reason === 'paused' ? { title: 'This property is no longer available' } : null)}
+              kind={stub.data.reason === 'paused' ? 'paused' : 'gone'}
+              onSearch={search}
+            />
           ) : missing === 'gone' ? (
             <ListingGone
+              kind="gone"
               title="This home is no longer listed"
               message="The owner took it down. Search has more like it."
               onSearch={search}

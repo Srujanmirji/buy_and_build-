@@ -78,7 +78,8 @@ test('a response needs a message of at most 1000 characters and a listing code o
 test('an answered requirement mentions a number only if the API returned one', () => {
   assert.match(answeredLine('+919845012345'), /shared their number/);
   assert.ok(!answeredLine('+919845012345').includes('9845'));
-  assert.equal(answeredLine(null), 'You responded. The buyer sees it in the app.');
+  assert.equal(answeredLine(null), 'They see it in the app.');
+  assert.equal(answeredLine(null, true), 'There is no number to show you: the buyer sees your response in the app.');
   assert.equal(responseCountText(1), '1 response');
   assert.equal(responseCountText(0), '0 responses');
 });

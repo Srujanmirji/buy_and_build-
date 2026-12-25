@@ -54,3 +54,28 @@ test('GET /health returns 503 when the database does not answer', async () => {
     await once(server, 'close');
   }
 });
+
+test('GET /live answers 200 without asking the database', async () => {
+  let asked = 0;
+  const args: Parameters<typeof createApp> = [pino({ level: 'silent' })];
+  args[20] = async () => {
+    asked += 1;
+    throw new Error('connect ECONNREFUSED');
+  };
+  const server = createApp(...args).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+
+    const response = await fetch(`http://127.0.0.1:${address.port}/live`);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: 'ok' });
+    assert.equal(asked, 0);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});

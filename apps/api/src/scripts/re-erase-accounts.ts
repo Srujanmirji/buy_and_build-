@@ -7,10 +7,9 @@
  * Run with the restored database as DATABASE_URL, before the API takes traffic,
  * and after migrating it: erasure needs today's schema (migration 0077 at least).
  * It erases exactly what account deletion erases (account-deletion-modules.ts).
- * Files are not removed here: the original deletion already removed identity
- * documents and service request attachments, and since late December 2026 photos,
- * video and property papers too. Their keys are printed for checking instead;
- * delete by hand any that an earlier deletion left behind.
+ * Files are not removed here. Their keys are printed, and queued in the same
+ * transaction (files.file_deletions): the API's hourly sweep deletes them once it
+ * runs on this database, so check any you want to look at before that.
  */
 import { readFileSync } from 'node:fs';
 
@@ -41,7 +40,7 @@ async function main(path: string | undefined): Promise<void> {
     accountDeletionModules(
       database,
       {
-        removeFile: () => Promise.reject(new Error('left for checking')),
+        removeFile: () => Promise.reject(new Error('left for the sweep')),
         onFileRemovalFailed: (key) => process.stdout.write(`check file: ${key}\n`),
       },
       // The other side was told when the account was first deleted.

@@ -20,7 +20,7 @@ export function detailsSummary(draft: RequirementDraft): string | null {
   const area = min && max ? `${min} to ${max} sq ft` : min ? `${min} sq ft and above` : max ? `Up to ${max} sq ft` : '';
   const furnishing = FURNISHING_OPTIONS.filter((option) => draft.furnishing.includes(option.value)).map((option) => option.label);
   const possession = POSSESSION_OPTIONS.find((option) => option.value === draft.possession)?.label;
-  return [area, ...furnishing, possession].filter(Boolean).join(' · ') || null;
+  return [area, ...furnishing, possession].filter(Boolean).join(', ') || null;
 }
 
 /** The optional half of the requirement form. */

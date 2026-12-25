@@ -1,76 +1,142 @@
-import { useEffect } from 'react';
-import { router } from 'expo-router';
-import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { MyInterest } from '@buybuild/contracts/types';
+import { useCallback, useEffect, type ReactNode } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import {
+  AccessibilityInfo,
+  BackHandler,
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
-import { PhotoHero } from '@/features/ui/PhotoHero';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
-import { StickyAction } from '@/features/ui/StickyAction';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { pageEdge, textStyles } from '@/lib/theme';
+import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
-import { tradePhoto } from './tradePhotos';
+import { DoneHouse } from './DoneHouse';
+import { tradePlural } from './providerDisplay';
+import { tradeCut } from './tradePhotos';
+import type { SendInterest, SentInterest } from './useSendInterest';
 
-interface InterestSentProps extends Pick<MyInterest, 'businessName' | 'category' | 'service'> {
-  /** The district that was sent, or null when none was. */
-  area: string | null;
+interface InterestSentProps extends SentInterest {
   onClose: () => void;
+  /** Sent from a card on a tab's screen, which has the floating bar under it. */
+  isInTab?: boolean;
 }
 
 /**
  * After "I'm interested", once the server has taken it: exactly what the
- * business was told. Part of the business's page, so no link can open it
- * without anything having been sent.
+ * business was told. It stands in for the screen it was sent from, so no link
+ * can open it without anything having been sent.
  */
-export function InterestSent({ businessName, category, service, area, onClose }: InterestSentProps) {
+export function InterestSent({ provider, area, onClose, isInTab = false }: InterestSentProps) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
+  const bottomInset = useBottomInset();
+  const tabSpace = useTabBarSpace();
 
   useEffect(() => {
+    Keyboard.dismiss();
     AccessibilityInfo.announceForAccessibility('Interest sent');
-    // Android's Back closes this, as the cross does, rather than leaving the business too.
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    return () => back.remove();
-  }, [onClose]);
+  }, []);
+  // Android's Back closes this, as the cross does. Only while its screen is the one in front.
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        onClose();
+        return true;
+      });
+      return () => back.remove();
+    }, [onClose]),
+  );
+
+  const seeAll = () => {
+    onClose();
+    // From a tab's screen this only changes tab; from a business's page it also leaves the page.
+    if (isInTab) router.navigate('/interests');
+    else router.dismissTo('/interests');
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-        <PhotoHero
-          photo={tradePhoto(category, 'sent')}
-          noPhotoLabel="No photo yet"
-          ratio={560 / 412}
-          textRise={148}
-          title="Interest sent"
-          actionsGap={8}
-          top={<RoundIconButton icon="close" label="Close" onPress={onClose} variant="onPhoto" />}
-        >
-          <Text style={[textStyles.heading, { color: c.ink }]}>{`${businessName} does not see\nyour name or number`}</Text>
-        </PhotoHero>
-        <View style={styles.seen}>
-          <Text style={[textStyles.groupLabel, { color: c.muted }]} accessibilityRole="header">
-            All they see
-          </Text>
-          <FactRows
-            facts={[
-              ...(area === null ? [] : [{ label: 'Someone in', value: area }]),
-              { label: 'Needs', value: service },
-              { label: 'Sent', value: 'Today' },
-            ]}
-          />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{
+          paddingTop: (process.env.EXPO_OS === 'ios' ? 0 : insets.top) + 8,
+          paddingHorizontal: pageEdge,
+          paddingBottom: isInTab ? PAGE_END + tabSpace : 24 + bottomInset,
+        }}
+      >
+        <RoundIconButton icon="close" label="Close" onPress={onClose} variant="onPage" />
+        <View style={styles.house}>
+          <DoneHouse
+            title="Interest sent"
+            message={`${provider.businessName} does not see your name or number.`}
+            cut={tradeCut(provider.category) ?? 'contractorCut'}
+            cutHeight={310}
+            overlap={-122}
+          >
+            <Button label="See my interests" onPress={seeAll} />
+          </DoneHouse>
         </View>
+        <Text
+          style={[textStyles.heading, styles.heading, { color: c.ink }]}
+          accessibilityRole="header"
+        >
+          All they see
+        </Text>
+        <FactRows
+          facts={[
+            // The design says "City"; what is sent is the district of the buyer's pincode.
+            ...(area === null ? [] : [{ label: 'District', value: area }]),
+            { label: 'Sent', value: 'Today' },
+            { label: 'Work needed', value: tradePlural(provider.category) },
+          ]}
+        />
       </ScrollView>
-      <StickyAction>
-        <Button label="See my interests" variant="secondary" onPress={() => router.dismissTo('/interests')} />
-      </StickyAction>
+      <StatusBarCover />
+    </View>
+  );
+}
+
+/**
+ * A tab screen with "Interest sent" over it. The screen stays mounted, so
+ * closing returns to the business that was tapped, not to the top of the list.
+ */
+export function WithSent({
+  interest,
+  children,
+}: {
+  interest: Pick<SendInterest, 'sent' | 'close'>;
+  children: ReactNode;
+}) {
+  const { sent, close } = interest;
+  return (
+    <View style={styles.screen}>
+      <View
+        style={styles.screen}
+        accessibilityElementsHidden={sent !== null}
+        importantForAccessibility={sent ? 'no-hide-descendants' : 'auto'}
+      >
+        {children}
+      </View>
+      {sent ? (
+        <View style={StyleSheet.absoluteFill}>
+          <InterestSent {...sent} onClose={close} isInTab />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  page: { paddingBottom: 24 },
-  seen: { paddingHorizontal: pageEdge, paddingTop: 36, gap: 12 },
+  house: { marginTop: 6 },
+  heading: { marginTop: 28, marginBottom: 10 },
 });

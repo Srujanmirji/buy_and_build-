@@ -4,6 +4,7 @@ import { router, usePathname } from 'expo-router';
 import { useLocation } from '@/features/location/locationStore';
 import { Button } from '@/features/ui/Button';
 import { CheckboxRow } from '@/features/ui/CheckboxRow';
+import { HousePanel } from '@/features/ui/HousePanel';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
@@ -13,22 +14,31 @@ import { textStyles } from '@/lib/theme';
 import {
   MAX_MESSAGE,
   MAX_SELLERS,
-  buildEnquiry,
   enquiryOutcome,
+  enquiryStep,
   initialPick,
+  keepPicked,
+  signInPath,
   togglePick,
+  type EnquireTarget,
+  type EnquiryForm,
 } from './enquiry';
+import { holdEnquiry } from './enquiryHold';
 import { manyOf } from './productWords';
 import { PincodeSheet } from './PincodeSheet';
 import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 
-export interface EnquireTarget {
-  /** A product: the buyer picks among the sellers near them who sell it. */
-  product?: { skuCode: string; name: string; unit: string };
-  /** With a product: one seller the buyer chose on its page, ticked alone to start with. */
-  preselect?: string;
-  /** A seller: a general enquiry to that one shop, or about one of its products. */
-  seller?: { id: string; businessName: string };
+export type { EnquireTarget };
+
+interface EnquireSheetProps {
+  /** The page it is on, as `useEnquirySheet` was told. */
+  place: string;
+  target: EnquireTarget | null;
+  /** Where sign-in comes back to, for a page whose pathname alone would lose its tab or its words. */
+  returnTo?: string;
+  /** What a guest had filled in before signing in. */
+  restored?: EnquiryForm;
+  onClose: () => void;
 }
 
 /**
@@ -38,23 +48,18 @@ export interface EnquireTarget {
  *
  * Signed out, the sheet still shows who would be asked, and its button signs
  * in first and comes back here, so nothing is sent from a phone nobody owns.
+ * What was filled in is held meanwhile, and only another tap sends it.
  */
-export function EnquireSheet({
-  target,
-  onClose,
-}: {
-  target: EnquireTarget | null;
-  onClose: () => void;
-}) {
+export function EnquireSheet({ target, onClose, ...rest }: EnquireSheetProps) {
   const { pincode } = useLocation();
   // Without a pincode there are no sellers to pick, so that is asked first; the enquiry follows once it is set.
   if (target && !pincode) return <PincodeSheet isVisible onClose={onClose} onChosen={() => {}} />;
-  return target ? <EnquireForm target={target} onClose={onClose} /> : null;
+  return target ? <EnquireForm target={target} onClose={onClose} {...rest} /> : null;
 }
 
-function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () => void }) {
+function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireSheetProps & { target: EnquireTarget }) {
   const c = useColors();
-  const { user } = useSession();
+  const { user, signOutCount } = useSession();
   const { pincode } = useLocation();
   const path = usePathname();
   const send = useSendEnquiry();
@@ -71,53 +76,37 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
 
   // Null until the buyer changes the ticks: until then, the in-stock sellers
   // are ticked, worked out from whatever has arrived.
-  const [chosen, setChosen] = useState<string[] | null>(null);
-  const picked = chosen ?? initialPick(sellers, target.preselect);
-  const [quantityText, setQuantityText] = useState('');
-  const [message, setMessage] = useState('');
+  const [chosen, setChosen] = useState<string[] | null>(restored?.chosen ?? null);
+  const picked = chosen ? keepPicked(chosen, sellers) : initialPick(sellers, target.preselect);
+  const [quantityText, setQuantityText] = useState(restored?.quantityText ?? '');
+  const [message, setMessage] = useState(restored?.message ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
   const title = target.product
     ? `Enquire about ${target.product.name}`
     : `Enquire with ${target.seller?.businessName ?? ''}`;
 
-  if (send.data) {
-    const outcome = enquiryOutcome(send.data);
-    return (
-      <Sheet
-        isVisible
-        title={send.data.sentTo.length > 0 ? 'Enquiry sent' : 'Enquiry'}
-        onClose={onClose}
-        footer={<Button label="Done" variant="secondary" onPress={onClose} />}
-      >
-        <View style={styles.sent} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
-          <Text style={[textStyles.title, { color: c.ink }]}>{outcome.title}</Text>
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>{outcome.message}</Text>
-        </View>
-      </Sheet>
-    );
-  }
-
   const submit = () => {
-    if (!user) {
-      onClose();
-      router.push(`/auth?next=${encodeURIComponent(path)}`);
-      return;
-    }
-
-    const built = buildEnquiry({
+    const step = enquiryStep(Boolean(user), {
       pincode,
       sellerIds: picked,
       skuCode: target.product?.skuCode,
       quantityText,
       message,
     });
-    if (!built.ok) {
-      setProblem(built.error);
+    if (step.kind === 'sign-in') {
+      // The pincode is not held: the location keeps what was chosen through sign-in.
+      holdEnquiry({ place, target, chosen, quantityText, message, signOutCount });
+      onClose();
+      router.push(signInPath(returnTo ?? path));
+      return;
+    }
+    if (step.kind === 'fix') {
+      setProblem(step.error);
       return;
     }
     setProblem(null);
-    send.mutate(built.request);
+    send.mutate(step.request);
   };
 
   const count = picked.length;
@@ -133,13 +122,15 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
     ? 'Sign in to send'
     : `Send to ${count} ${count === 1 ? 'seller' : 'sellers'}`;
 
+  // One sheet from start to end: only what is in it changes once the enquiry has gone.
+  const sent = send.data;
   return (
     <Sheet
       isVisible
-      title={title}
+      title={sent ? (sent.sentTo.length > 0 ? 'Enquiry sent' : 'Enquiry') : title}
       onClose={onClose}
       footer={
-        isNobodyToAsk ? undefined : (
+        sent || isNobodyToAsk ? undefined : (
           <Button
             label={label}
             onPress={submit}
@@ -149,29 +140,36 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
         )
       }
     >
-      {/* One child, so the gaps inside are the design's and not the sheet's own. */}
-      <View style={styles.form}>
-        {!target.seller ? (
-          <>
-            <Text style={[textStyles.body, { color: c.muted }]}>
-              {isNobodySelling
-                ? `No seller near ${pincode} sells this yet.`
-                : `Pick up to ${MAX_SELLERS} sellers near ${pincode}`}
-            </Text>
-            {stocking.isPending ? (
-              <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
-            ) : null}
-            {stocking.error ? (
-              <>
-                <Problem words={stocking.error.message} />
-                <TextLink label="Try again" variant="strong" onPress={() => void stocking.refetch()} />
-              </>
-            ) : null}
-            {sellers.length > 0 ? (
+      {sent ? (
+        <Sent result={sent} onClose={onClose} />
+      ) : (
+        // One child, so the gaps inside are the design's and not the sheet's own.
+        <View style={styles.form}>
+          {/* Asking one shop about one product: the title names the product, so this names who gets the number. */}
+          {target.seller && target.product ? (
+            <Text style={[textStyles.bodySmall, { color: c.muted }]}>Goes to {target.seller.businessName}</Text>
+          ) : null}
+          {!target.seller ? (
+            <>
+              <Text style={[textStyles.bodySmall, { color: c.muted }]}>
+                {isNobodySelling
+                  ? `No seller near ${pincode} sells this yet.`
+                  : `Pick up to ${MAX_SELLERS} sellers near ${pincode}`}
+              </Text>
+              {stocking.isPending ? (
+                <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
+              ) : null}
+              {stocking.error ? (
+                <>
+                  <Problem words={stocking.error.message} />
+                  <TextLink label="Try again" variant="strong" onPress={() => void stocking.refetch()} />
+                </>
+              ) : null}
               <View style={styles.sellers}>
                 {sellers.map((seller) => (
                   <CheckboxRow
                     key={seller.id}
+                    tone="materials"
                     label={seller.businessName}
                     detail={seller.inStock ? undefined : 'Out of stock now'}
                     isChecked={picked.includes(seller.id)}
@@ -179,43 +177,52 @@ function EnquireForm({ target, onClose }: { target: EnquireTarget; onClose: () =
                   />
                 ))}
               </View>
-            ) : null}
-          </>
-        ) : null}
+            </>
+          ) : null}
 
-        {isNobodyToAsk ? null : (
-          <>
-            {target.product ? (
-              <View style={styles.field}>
+          {isNobodyToAsk ? null : (
+            <>
+              <View style={styles.fields}>
+                {target.product ? (
+                  <TextField
+                    label={`Quantity, in ${manyOf(target.product.unit)} (optional)`}
+                    value={quantityText}
+                    onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
+                    keyboardType="number-pad"
+                    maxLength={7}
+                  />
+                ) : null}
                 <TextField
-                  label={`Quantity, in ${manyOf(target.product.unit)} (optional)`}
-                  value={quantityText}
-                  onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
-                  keyboardType="number-pad"
-                  maxLength={7}
+                  label="Anything else? (optional)"
+                  value={message}
+                  onChangeText={setMessage}
+                  // A shop's enquiry has no product, so the words carry what is wanted.
+                  placeholder={target.product ? undefined : 'When you need it, grade or size, site location'}
+                  multiline
+                  multilineHeight={target.product ? 88 : 125}
+                  maxLength={MAX_MESSAGE}
                 />
               </View>
-            ) : null}
-            <View style={styles.field}>
-              <TextField
-                label="Anything else? (optional)"
-                value={message}
-                onChangeText={setMessage}
-                multiline
-                multilineHeight={88}
-                maxLength={MAX_MESSAGE}
-              />
-            </View>
-            <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
-              Sending shares your name and phone number with the {target.seller ? 'seller' : 'sellers you picked'}, so
-              they can call you with a price.
-            </Text>
-          </>
-        )}
-        {problem ? <Problem words={problem} /> : null}
-        {send.error ? <Problem words={send.error.message} /> : null}
-      </View>
+              <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
+                Sending shares your name and phone number with the sellers you picked, so they can call you with a price.
+              </Text>
+            </>
+          )}
+          {problem ? <Problem words={problem} /> : null}
+          {send.error ? <Problem words={send.error.message} /> : null}
+        </View>
+      )}
     </Sheet>
+  );
+}
+
+/** The house that says who will call, or who already had it. */
+function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0]; onClose: () => void }) {
+  const outcome = enquiryOutcome(result);
+  return (
+    <HousePanel tone="materials" icon="check" title={outcome.title} message={outcome.message} isAlert>
+      <Button label="Done" onPress={onClose} />
+    </HousePanel>
   );
 }
 
@@ -233,7 +240,6 @@ const styles = StyleSheet.create({
   form: { marginTop: -8 },
   sellers: { marginTop: 8 },
   wait: { marginTop: 20 },
-  field: { marginTop: 20 },
-  note: { marginTop: 16 },
-  sent: { marginTop: 12, gap: 8 },
+  fields: { marginTop: 14, gap: 16 },
+  note: { marginTop: 12 },
 });

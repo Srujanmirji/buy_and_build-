@@ -31,7 +31,7 @@ export function ListingMap({
       {process.env.EXPO_OS === 'android' ? null : (
         <MapView
           style={styles.map}
-          userInterfaceStyle="dark"
+          userInterfaceStyle="light"
           initialRegion={{ latitude, longitude, latitudeDelta: SPAN_DEGREES, longitudeDelta: SPAN_DEGREES }}
           scrollEnabled={false}
           zoomEnabled={false}
@@ -51,5 +51,5 @@ export function ListingMap({
 }
 
 const styles = StyleSheet.create({
-  map: { width: '100%', height: 180, borderRadius: radius.control },
+  map: { width: '100%', height: 180, borderRadius: radius.card },
 });

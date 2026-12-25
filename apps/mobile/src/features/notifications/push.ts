@@ -27,8 +27,8 @@ export interface PushPrefs {
  * phone has refused, and not when push is already allowed (Android 12 and
  * earlier allow it without asking).
  */
-export function shouldOffer(prefs: PushPrefs, permission: Permission): boolean {
-  return !prefs.hasAsked && !prefs.isOff && !permission.granted && permission.canAskAgain;
+export function shouldOffer(prefs: PushPrefs, permission: Permission, isAvailable = true): boolean {
+  return isAvailable && !prefs.hasAsked && !prefs.isOff && !permission.granted && permission.canAskAgain;
 }
 
 export function shouldRegister(state: {
@@ -82,7 +82,7 @@ export function createPushPrefs(backend: SecureBackend) {
 /** Root screens that lie over the tabs, by first segment. In a tab that segment is a group: '(services)'. */
 const OVER_THE_TABS: ReadonlySet<string> = new Set(['properties', 'material', 'shop', 'services', 'premium', 'photos']);
 /** The push destinations inside the Properties tabs. The others are screens of the root stack. */
-const IN_PROPERTIES_TABS = /^\/(notifications|saved|sell(\/(listings|leads))?|\(properties\)\/.+)$/;
+const IN_PROPERTIES_TABS = /^\/(notifications|saved(\?show=searches)?|sell(\/(listings|leads))?|\(properties\)\/.+)$/;
 
 /**
  * How a tapped push opens its screen. From a page over the tabs, `push` to a

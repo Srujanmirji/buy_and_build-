@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { colors } from './theme.ts';
 
 const { expo } = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8')) as {
-  expo: { version: string; android: { package: string; blockedPermissions: string[] }; plugins: unknown[] };
+  expo: { version: string; userInterfaceStyle: string; backgroundColor: string; android: { package: string; blockedPermissions: string[] }; plugins: unknown[] };
 };
 
 test('the store build asks for no permission it does not use', () => {
   for (const permission of [
     'android.permission.SYSTEM_ALERT_WINDOW',
     'com.android.vending.BILLING',
+    'android.permission.USE_BIOMETRIC',
+    'android.permission.USE_FINGERPRINT',
     'android.permission.READ_EXTERNAL_STORAGE',
     'android.permission.WRITE_EXTERNAL_STORAGE',
   ]) {
@@ -28,4 +31,16 @@ test('the router’s own sitemap page is not in the app', () => {
 test('the update page opens this app’s own Play Store page', () => {
   const page = readFileSync(new URL('../features/update/UpdateRequired.tsx', import.meta.url), 'utf8');
   assert.ok(page.includes(`https://play.google.com/store/apps/details?id=${expo.android.package}'`));
+});
+
+test('the app is light: the phone settings and the splash use the page colour', () => {
+  assert.equal(expo.userInterfaceStyle, 'light');
+  assert.equal(expo.backgroundColor, colors.page);
+  const splash = expo.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen') as
+    | [string, { backgroundColor: string; image: string }]
+    | undefined;
+  assert.equal(splash?.[1].backgroundColor, colors.page);
+  // The adaptive icon's white mark would be invisible on a white splash.
+  assert.equal(splash?.[1].image, './assets/icon/splash-mark.png');
+  assert.ok(existsSync(new URL('../../assets/icon/splash-mark.png', import.meta.url)));
 });

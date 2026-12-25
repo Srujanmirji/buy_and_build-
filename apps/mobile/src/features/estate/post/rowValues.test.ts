@@ -11,7 +11,6 @@ import {
   inOrder,
   labelsOf,
   parkingValue,
-  photoTileRows,
   reviewLine,
   reviewStats,
   yearsValue,
@@ -32,10 +31,13 @@ const villa: OwnerListingDraft = {
 };
 
 test('the review reads as the design draws it', () => {
-  assert.equal(reviewLine('basics', villa), 'Villa · For sale · Resale');
-  assert.equal(reviewLine('pricing', villa), '₹1,85,00,000 · Fixed');
-  assert.equal(reviewLine('pricing', { ...villa, priceDisplay: 'negotiable' }), '₹1,85,00,000 · Negotiable');
-  assert.equal(reviewLine('amenities', villa), 'Garden · Private terrace · Car parking');
+  assert.equal(reviewLine('basics', villa), 'Villa, for sale, resale');
+  assert.equal(reviewLine('pricing', villa), '₹1,85,00,000, fixed');
+  assert.equal(reviewLine('pricing', { ...villa, priceDisplay: 'negotiable' }), '₹1,85,00,000, negotiable');
+  assert.equal(reviewLine('amenities', villa), 'Garden, private terrace, car parking');
+  // The size keeps its short forms in capitals, and a place keeps its own.
+  assert.equal(reviewLine('details', { ...villa, furnishing: 'semi_furnished' }), '4 BHK, 2,850 sq ft, semi-furnished');
+  assert.equal(reviewLine('location', { ...villa, locality: 'Keshwapur', city: 'Hubballi' }), 'Keshwapur, Hubballi');
   assert.deepEqual(reviewStats(villa), [
     { value: '4', label: 'Bedrooms' },
     { value: '4', label: 'Bathrooms' },
@@ -45,7 +47,7 @@ test('the review reads as the design draws it', () => {
 
 test('the review says rent for a rental and never makes up a number', () => {
   const rental: OwnerListingDraft = { ...villa, purpose: 'rent', bathrooms: '', area: '' };
-  assert.equal(reviewLine('basics', rental), 'Villa · For rent');
+  assert.equal(reviewLine('basics', rental), 'Villa, for rent');
   assert.deepEqual(reviewStats(rental), [{ value: '4', label: 'Bedrooms' }]);
   assert.deepEqual(reviewStats({ ...EMPTY_DRAFT, category: 'pg', propertyType: 'pg' }), []);
 });
@@ -83,11 +85,4 @@ test('rows show the answer in a few words', () => {
 test('options follow the design, and none is lost', () => {
   const options = ['x', 'y', 'z'].map((value) => ({ value, label: value }));
   assert.deepEqual(inOrder(options, ['z', 'gone', 'x']).map((option) => option.value), ['z', 'x', 'y']);
-});
-
-test('photos sit one, two, then three to a row', () => {
-  assert.deepEqual(photoTileRows(1), [[0]]);
-  assert.deepEqual(photoTileRows(2), [[0], [1]]);
-  assert.deepEqual(photoTileRows(6), [[0], [1, 2], [3, 4, 5]]);
-  assert.deepEqual(photoTileRows(7), [[0], [1, 2], [3, 4, 5], [6]]);
 });

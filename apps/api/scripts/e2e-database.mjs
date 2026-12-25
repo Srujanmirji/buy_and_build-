@@ -155,7 +155,16 @@ await server.end();
 const migrate = spawnSync(
   process.execPath,
   ['../../node_modules/drizzle-kit/bin.cjs', 'migrate', '--config=db/drizzle.config.ts'],
-  { stdio: 'inherit', env: { ...process.env, DATABASE_URL: target.toString() } },
+  {
+    stdio: 'inherit',
+    // Both: the migrate config takes DATABASE_PUBLIC_URL first, and a shell that
+    // has it set would otherwise send these migrations to that database.
+    env: {
+      ...process.env,
+      DATABASE_URL: target.toString(),
+      DATABASE_PUBLIC_URL: target.toString(),
+    },
+  },
 );
 if (migrate.status !== 0) throw new Error('e2e-database: migrations failed');
 

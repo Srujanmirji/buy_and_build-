@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
+import { queueFileDeletion } from '../../files/file-deletions.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { professionalProfiles } from '../professionals/professionals.schema.js';
 import { providerVerificationChecks as checks, providers } from '../trades.schema.js';
@@ -62,6 +63,7 @@ export class VerificationRepository {
         },
       })
       .returning();
+    await queueFileDeletion(this.db, [before?.storageKey ?? null]);
     return { check: check!, replacedKey: before?.storageKey ?? null };
   }
 

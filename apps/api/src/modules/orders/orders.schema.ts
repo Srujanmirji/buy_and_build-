@@ -192,6 +192,11 @@ export const orders = ordersSchema.table(
     uniqueIndex('orders_one_order_per_attempt_idx')
       .on(table.userId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} is not null`),
+    // Payment confirmation finds the order by this. Unique: each id is the order code plus a
+    // random suffix (orders.service.ts).
+    uniqueIndex('orders_by_gateway_order_idx')
+      .on(table.gatewayOrderId)
+      .where(sql`${table.gatewayOrderId} is not null`),
     // One gateway payment settles one order. Without this a replayed callback
     // could mark a second order paid with the same payment.
     uniqueIndex('orders_one_order_per_payment_idx')

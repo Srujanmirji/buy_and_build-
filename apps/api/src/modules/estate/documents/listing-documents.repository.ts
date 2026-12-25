@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { queueFileDeletion } from '../../files/file-deletions.js';
 import { lockApplicant } from '../../identity/lock-applicant.js';
 import type { Executor } from '../../notifications/notifications.repository.js';
 import { listingDocuments, listings } from '../estate.schema.js';
@@ -121,6 +122,7 @@ export class ListingDocumentsRepository {
           .where(eq(listingDocuments.id, existing.id))
           .returning(SELECT_DOCUMENT);
 
+        await queueFileDeletion(tx, [existing.storageKey]);
         return { document: updated!, replacedKey: existing.storageKey };
       }
 

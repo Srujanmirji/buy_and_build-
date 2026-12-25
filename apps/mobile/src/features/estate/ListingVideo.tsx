@@ -25,7 +25,7 @@ export function ListingVideo({ uri, title }: { uri: string; title: string }) {
   if (isFailed) {
     return (
       <View>
-        <Text style={[textStyles.body, { color: c.inkSoft }]} accessibilityRole="alert">
+        <Text style={[textStyles.body, { color: c.ink }]} accessibilityRole="alert">
           This video can&apos;t be played right now.
         </Text>
         <TextLink

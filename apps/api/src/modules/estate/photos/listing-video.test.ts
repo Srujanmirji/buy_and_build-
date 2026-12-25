@@ -29,6 +29,9 @@ function build(
 ) {
   const calls: Record<string, unknown[]> = { appendPiece: [], startVideo: [], finishVideo: [], remove: [] };
   const repository = {
+    async findVideo() {
+      return null;
+    },
     async findListingOwner() {
       return { postedByUserId: options.owner ?? 'owner-1', status: options.status ?? 'published' };
     },
@@ -164,6 +167,7 @@ for (const { contentType, bytes, isReal } of CONTENT_CASES) {
       const finished: unknown[] = [];
       const discarded: string[] = [];
       const repository = {
+        findVideo: async () => null,
         findListingOwner: async () => ({ postedByUserId: 'owner-1', status: 'published' }),
         findVideoUpload: async () => ({ listingId: 'lst-1', storageKey, contentType, sizeBytes: bytes.length }),
         finishVideo: async (...args: unknown[]) => {
@@ -208,6 +212,7 @@ test('a finished video on disk is served without the place it was filmed', async
     await storage.appendPiece(storageKey, 0, video);
     let servedKey = '';
     const repository = {
+      findVideo: async () => null,
       findListingOwner: async () => ({ postedByUserId: 'owner-1', status: 'published' }),
       findVideoUpload: async () => ({ listingId: 'lst-1', storageKey, contentType: 'video/mp4', sizeBytes: video.length }),
       finishVideo: async (_id: string, _listing: string, key: string) => {

@@ -1,5 +1,6 @@
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { isProductPhotoUrl } from './product-photos.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 /**
  * A product's specifications, description, key features and HSN code, as the admin types
@@ -59,6 +60,8 @@ export function parseSpecs(raw: unknown): ProductSpec[] {
   if (labels.size !== specs.length) {
     throw new BadRequestError('DUPLICATE_SPEC', 'Each specification label can appear only once.');
   }
+  const written = specs.map((spec) => `${spec.label}: ${spec.value}`);
+  assertCleanText({ specifications: written.join(', ') });
   return specs;
 }
 
@@ -74,6 +77,7 @@ export function parseDescription(raw: unknown): string {
       `Keep the description under ${MAX_DESCRIPTION} characters.`,
     );
   }
+  assertCleanText({ description });
   return description;
 }
 
@@ -116,6 +120,7 @@ export function parseFeatures(raw: unknown): string[] {
   if (new Set(features.map((feature) => feature.toLowerCase())).size !== features.length) {
     throw new BadRequestError('DUPLICATE_FEATURE', 'Each key feature can appear only once.');
   }
+  assertCleanText({ keyFeatures: features.join(', ') });
   return features;
 }
 

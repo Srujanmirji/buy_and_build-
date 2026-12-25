@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -13,6 +13,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import {
   ORDER_STATUS,
   paymentLine,
@@ -39,7 +41,8 @@ const DELIVERY_CODE_ADVICE =
  * The lines are a snapshot taken when the order was placed, so repricing the
  * catalogue never alters an order somebody already has.
  */
-export default function OrderDetail() {
+function OrderDetail() {
+  const tabSpace = useTabBarSpace();
   const { code } = useLocalSearchParams<{ code: string }>();
   // Reload in the background only while somebody is looking: not from a
   // screen left behind in the stack, and not from an app in the background.
@@ -127,7 +130,8 @@ export default function OrderDetail() {
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.page}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
       refreshControl={<RefreshControl {...refreshColors} refreshing={isPulling} onRefresh={pull} />}
     >
       <Stack.Screen options={{ headerShown: true, title: order.orderCode }} />
@@ -239,6 +243,14 @@ export default function OrderDetail() {
   );
 }
 
+/**
+ * While materials take enquiries instead of orders (MATERIALS_ORDERING), a
+ * link to this screen goes to Materials, as the cart and checkout do.
+ */
+export default function OrderScreen() {
+  return MATERIALS_ORDERING ? <OrderDetail /> : <Redirect href="/materials" />;
+}
+
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <View style={styles.summaryRow}>
@@ -249,13 +261,13 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
+  page: { padding: 20, gap: 6, backgroundColor: colors.page },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   title: { fontSize: 26, fontFamily: fonts.heading, color: colors.ink },
   muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -263,7 +275,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   codeCard: {
-    backgroundColor: colors.actionPale,
+    backgroundColor: colors.raised,
     borderColor: colors.muted,
     borderWidth: 1,
     borderRadius: radius.card,
@@ -273,7 +285,7 @@ const styles = StyleSheet.create({
   },
   code: { fontSize: 36, fontFamily: fonts.heading, color: colors.ink, letterSpacing: 6 },
   cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
-  cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.body, lineHeight: 20 },
+  cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink, lineHeight: 20 },
   item: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   itemBody: { flex: 1, gap: 2 },
   itemName: { fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
@@ -283,5 +295,5 @@ const styles = StyleSheet.create({
   summaryValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
   strong: { fontSize: 16, fontFamily: fonts.bold, color: colors.ink },
   link: { color: colors.muted, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center', paddingVertical: 16 },
-  errorText: { color: colors.error, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
+  errorText: { color: colors.danger, fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
 });

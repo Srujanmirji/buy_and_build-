@@ -4,16 +4,25 @@ import type { UserProfile } from '@buybuild/contracts/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HeaderHouse } from '@/features/auth/HeaderHouse';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { Button } from '@/features/ui/Button';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { safeNext } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
+import { useBottomInset } from '@/lib/useBottomInset';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+
+/** How far the card reaches up into the header, over the foot of the house. */
+const LIFT = 56;
+const PAGE_END = 32;
 
 /**
  * Shown once, straight after the first sign-in, and skippable.
@@ -28,8 +37,9 @@ export default function OnboardingScreen() {
   const { user, setUser } = useSession();
   const queryClient = useQueryClient();
   const keyboard = useKeyboardInset();
-  // No header here, so nothing else keeps the text from scrolling behind the clock.
-  const { top } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const bottomInset = useBottomInset();
+  const { isScrolled, scrolling } = useScrolled();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [email, setEmail] = useState('');
@@ -73,85 +83,102 @@ export default function OnboardingScreen() {
     }
   };
 
+  // Skipping leaves the account unfinished; nothing else is blocked.
+  const skip = () => {
+    if (!isBusy) router.dismissTo((safeNext(next) ?? '/') as never, { withAnchor: true });
+  };
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+
   return (
-    <ScrollView style={{ marginTop: top, marginBottom: keyboard }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-        A few details
-      </Text>
-      <Text style={[textStyles.body, styles.subtitle, { color: c.muted }]}>
-        {MATERIALS_ORDERING
-          ? 'So orders reach you and owners know who is calling.'
-          : 'So sellers and owners know who is calling.'}{' '}
-        You can change these on your account screen any time.
-      </Text>
+    <View style={[styles.fill, { backgroundColor: c.page }]}>
+      <ScrollView
+        style={{ marginBottom: keyboard }}
+        contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
+        contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        {...scrolling}
+      >
+        <ScreenHeader
+          tone="properties"
+          leading="close"
+          onLeading={skip}
+          title="A few details"
+          subtitle={
+            MATERIALS_ORDERING
+              ? 'So orders reach you. Sellers and owners see your name when you contact them. You can change these in Account any time.'
+              : 'Sellers and owners see your name when you contact them. You can change these in Account any time.'
+          }
+          overlap={LIFT}
+        >
+          <HeaderHouse space={90} width={268} />
+        </ScreenHeader>
 
-      <View style={styles.fields}>
-        <TextField
-          label="Your name"
-          value={fullName}
-          onChangeText={setFullName}
-          placeholder="Full name"
-          autoComplete="name"
-          editable={!isBusy}
-        />
-        <TextField
-          label="Email (optional)"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="name@example.com"
-          autoComplete="email"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          editable={!isBusy}
-        />
-        <TextField label="City or district" value={city} onChangeText={setCity} placeholder="Hubballi" editable={!isBusy} />
-        <TextField
-          label="Pincode"
-          value={pincode}
-          onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-          placeholder="580020"
-          keyboardType="number-pad"
-          maxLength={6}
-          editable={!isBusy}
-        />
-        <TextField
-          label="House, street and area (optional)"
-          value={addressLine}
-          onChangeText={setAddressLine}
-          placeholder="12, 3rd Cross, Vidyanagar"
-          autoComplete="street-address"
-          maxLength={200}
-          editable={!isBusy}
-        />
-      </View>
+        <View style={sides}>
+          <OverlapCard lift={LIFT}>
+            <View style={styles.fields}>
+              <TextField
+                label="Your name"
+                value={fullName}
+                onChangeText={setFullName}
+                placeholder="Full name"
+                autoComplete="name"
+                editable={!isBusy}
+              />
+              <TextField
+                label="Email (optional)"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="name@example.com"
+                autoComplete="email"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                editable={!isBusy}
+              />
+              <TextField label="City or district" value={city} onChangeText={setCity} placeholder="Hubballi" editable={!isBusy} />
+              <TextField
+                label="Pincode"
+                value={pincode}
+                onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+                placeholder="580020"
+                keyboardType="number-pad"
+                maxLength={6}
+                editable={!isBusy}
+              />
+              <TextField
+                label="House, street and area (optional)"
+                value={addressLine}
+                onChangeText={setAddressLine}
+                placeholder="12, 3rd Cross, Vidyanagar"
+                autoComplete="street-address"
+                maxLength={200}
+                editable={!isBusy}
+              />
+            </View>
+          </OverlapCard>
 
-      {error !== '' ? (
-        <Text style={[textStyles.caption, styles.error, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+          <View style={styles.action}>
+            {error !== '' ? (
+              <Text style={[textStyles.noteStrong, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+            ) : null}
+            <Button label="Continue" onPress={() => void submit()} isLoading={isBusy} />
+          </View>
 
-      <View style={styles.action}>
-        <Button label="Continue" onPress={() => void submit()} isLoading={isBusy} />
-      </View>
-
-      {/* Skipping leaves the account unfinished; nothing else is blocked. */}
-      <View style={styles.skip}>
-        <TextLink
-          label="Skip for now"
-          onPress={() => router.dismissTo((safeNext(next) ?? '/') as never, { withAnchor: true })}
-          isDisabled={isBusy}
-        />
-      </View>
-    </ScrollView>
+          <View style={styles.skip}>
+            <TextLink label="Skip for now" variant="low" onPress={skip} isDisabled={isBusy} />
+          </View>
+        </View>
+      </ScrollView>
+      <StatusBarCover isShown={isScrolled} tone="properties" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 16, paddingHorizontal: pageEdge, paddingBottom: 40 },
-  subtitle: { marginTop: 4 },
-  fields: { marginTop: 40, gap: 20 },
-  error: { marginTop: 8 },
-  action: { marginTop: 24 },
-  skip: { marginTop: 8, alignItems: 'center' },
+  fill: { flex: 1 },
+  fields: { gap: 16 },
+  action: { paddingTop: 20, gap: 8 },
+  skip: { marginTop: 6, alignItems: 'center' },
 });

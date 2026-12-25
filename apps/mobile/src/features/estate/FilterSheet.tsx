@@ -1,17 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BudgetBars } from '@/features/ui/BudgetBars';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
+import { Icon } from '@/features/ui/Icon';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
 import { ToggleRow } from '@/features/ui/ToggleRow';
 import { useColors } from '@/lib/useColors';
-import { pageEdge, textStyles } from '@/lib/theme';
-import { dealOf, dealSearch, resultCount, type ListingDeal } from './deals';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { ChoiceBoxes } from './ChoiceBoxes';
+import { dealOf, dealSearch, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { propertyTypeLabel } from './listingDisplay';
 import { BUDGETS, COMMERCIAL_TYPES, PLOT_TYPES, toggled, type PgFor, type SearchFilters } from './searchFilters';
+import { BUDGET_WORDS, countWords } from './searchResults';
 import { useListings } from './useListings';
 
 type PropertyType = SearchFilters['propertyTypes'][number];
@@ -24,10 +28,11 @@ const BEDROOMS = [
   { id: '4', label: '4+' },
 ];
 
+// Weighted so the longest word fits on one line, as drawn.
 const FURNISHING = [
-  { id: 'fully_furnished', label: 'Furnished' },
-  { id: 'semi_furnished', label: 'Semi-furnished' },
-  { id: 'unfurnished', label: 'Unfurnished' },
+  { id: 'fully_furnished', label: 'Furnished', weight: 1 },
+  { id: 'semi_furnished', label: 'Semi-furnished', weight: 1.3 },
+  { id: 'unfurnished', label: 'Unfurnished', weight: 1.12 },
 ] as const;
 
 const PG_FOR: readonly { id: PgFor; label: string }[] = [
@@ -69,7 +74,7 @@ export interface FilterSheetProps {
 }
 
 /**
- * The filters, a full page over Search. Edits are a draft until "Show N homes",
+ * The filters, a full page over Search. Edits are a draft until "Show N for sale",
  * so Close really cancels; the count is the API's own for the draft. Only
  * filters the API supports are offered; sort lives on the results row.
  */
@@ -107,99 +112,81 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
         {/* Close and Reset stay in reach however far the filters are scrolled. */}
         <ScreenHeader
           isPinned
+          tone="properties"
           leading="close"
           onLeading={onClose}
+          title="Filters"
           right={<TextLink label="Reset" onPress={reset} isAtEnd />}
         />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text style={[textStyles.title, styles.title, { color: c.ink }]} accessibilityRole="header">
-            Filters
-          </Text>
-
-          <Section title={BUDGET_TITLE[deal]} isFirst>
-            {BUDGETS[purpose].map((band) => (
-              <Chip
-                key={band.id}
-                label={band.label}
-                isSelected={draft.budget === band.id}
-                onPress={() => set('budget', draft.budget === band.id ? '' : band.id)}
-              />
-            ))}
+          <Section title={BUDGET_TITLE[deal]}>
+            <BudgetBars
+              sides={10}
+              shortest={isPg ? 100 : 92}
+              step={isPg ? 26 : 28}
+              bars={BUDGETS[purpose].map((band) => ({
+                ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
+                isSelected: draft.budget === band.id,
+                onPress: () => set('budget', draft.budget === band.id ? '' : band.id),
+              }))}
+            />
           </Section>
+
+          {isPg ? <PgSections draft={draft} set={set} /> : null}
 
           {isPg || isCommercial ? null : (
             <Section title="Bedrooms">
-              {BEDROOMS.map((option) => (
-                <Chip
-                  key={option.id}
-                  label={option.label}
-                  isSelected={draft.bedrooms.includes(option.id)}
-                  onPress={() => set('bedrooms', toggled(draft.bedrooms, option.id))}
-                />
-              ))}
+              <ChoiceBoxes
+                question="Bedrooms"
+                role="checkbox"
+                height={60}
+                textStyle={textStyles.heading}
+                options={BEDROOMS}
+                isOn={(id) => draft.bedrooms.includes(id)}
+                onPress={(id) => set('bedrooms', toggled(draft.bedrooms, id))}
+              />
             </Section>
           )}
 
           {DEAL_TYPES[deal].length > 0 ? (
             <Section title="Property type">
-              {DEAL_TYPES[deal].map((id) => (
-                <Chip
-                  key={id}
-                  label={propertyTypeLabel(id)}
-                  isSelected={draft.propertyTypes.includes(id)}
-                  onPress={() => {
-                    const next = toggled(draft.propertyTypes, id);
-                    // Commercial with none ticked still means commercial, not every type.
-                    set('propertyTypes', isCommercial && next.length === 0 ? COMMERCIAL_TYPES : next);
-                  }}
-                />
-              ))}
+              <View style={styles.chips}>
+                {DEAL_TYPES[deal].map((id) => (
+                  <Chip
+                    key={id}
+                    role="checkbox"
+                    label={propertyTypeLabel(id)}
+                    isSelected={draft.propertyTypes.includes(id)}
+                    onPress={() => {
+                      const next = toggled(draft.propertyTypes, id);
+                      // Commercial with none ticked still means commercial, not every type.
+                      set('propertyTypes', isCommercial && next.length === 0 ? COMMERCIAL_TYPES : next);
+                    }}
+                  />
+                ))}
+              </View>
             </Section>
           ) : null}
 
           {isCommercial ? null : (
             <Section title="Furnishing">
-              {FURNISHING.map((option) => (
-                <Chip
-                  key={option.id}
-                  label={option.label}
-                  isSelected={draft.furnishing.includes(option.id)}
-                  onPress={() => set('furnishing', toggled(draft.furnishing, option.id))}
-                />
-              ))}
+              <ChoiceBoxes
+                question="Furnishing"
+                role="checkbox"
+                height={52}
+                textStyle={textStyles.labelSmall}
+                options={FURNISHING}
+                isOn={(id) => draft.furnishing.includes(id)}
+                onPress={(id) => set('furnishing', toggled(draft.furnishing, id))}
+              />
             </Section>
           )}
 
-          <View style={styles.toggles}>
-            <ToggleRow label="Posted by owners" isOn={draft.isOwnerOnly} onChange={(isOn) => set('isOwnerOnly', isOn)} />
-            <ToggleRow label="With photos only" isOn={draft.hasPhotosOnly} onChange={(isOn) => set('hasPhotosOnly', isOn)} />
-            {/* Not drawn, but they work today: below everything the design shows. */}
-            <ToggleRow
-              label="Verified sellers only"
-              isOn={draft.isVerifiedOnly}
-              onChange={(isOn) => set('isVerifiedOnly', isOn)}
-            />
-            {isPg ? (
-              <ToggleRow label="Meals included" isOn={draft.hasMeals} onChange={(isOn) => set('hasMeals', isOn)} />
-            ) : null}
-          </View>
-
-          {isPg ? (
-            <Section title="Who it's for">
-              {PG_FOR.map((option) => (
-                <Chip
-                  key={option.id || 'anyone'}
-                  label={option.label}
-                  isSelected={draft.pgFor === option.id}
-                  onPress={() => set('pgFor', option.id)}
-                />
-              ))}
-            </Section>
-          ) : null}
+          <Switches draft={draft} set={set} />
         </ScrollView>
         <StickyAction>
           <Button
-            label={total === undefined ? 'Show results' : `Show ${resultCount(deal, total)}`}
+            label={total === undefined ? 'Show results' : `Show ${countWords(deal, total)}`}
             onPress={() => onApply(draft)}
             isLoading={preview.isFetching && total === undefined}
           />
@@ -209,24 +196,67 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
   );
 }
 
-function Section({ title, isFirst = false, children }: { title: string; isFirst?: boolean; children: ReactNode }) {
+type SetFilter = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => void;
+
+/** Who a PG is for, and whether it feeds them. */
+function PgSections({ draft, set }: { draft: SearchFilters; set: SetFilter }) {
   const c = useColors();
   return (
-    <View style={isFirst ? styles.firstSection : styles.section}>
-      <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+    <Section title="Who it’s for">
+      <ChoiceBoxes
+        question="Who it’s for"
+        role="radio"
+        height={64}
+        textStyle={textStyles.label}
+        options={PG_FOR}
+        isOn={(id) => draft.pgFor === id}
+        onPress={(id) => set('pgFor', id)}
+      />
+      <View style={[styles.card, styles.meals, { backgroundColor: c.propertiesPale, borderColor: c.line }]}>
+        <Icon name="meals" size={24} color={c.ink} />
+        <View style={styles.mealsRow}>
+          <ToggleRow label="Meals included" isOn={draft.hasMeals} onChange={(isOn) => set('hasMeals', isOn)} />
+        </View>
+      </View>
+    </Section>
+  );
+}
+
+function Switches({ draft, set }: { draft: SearchFilters; set: SetFilter }) {
+  const c = useColors();
+  const divided = [styles.divided, { borderColor: c.line }];
+  return (
+    <View style={[styles.card, { borderColor: c.line }]}>
+      <ToggleRow label="Verified sellers only" isOn={draft.isVerifiedOnly} onChange={(isOn) => set('isVerifiedOnly', isOn)} />
+      <View style={divided}>
+        <ToggleRow label="Posted by owners" isOn={draft.isOwnerOnly} onChange={(isOn) => set('isOwnerOnly', isOn)} />
+      </View>
+      <View style={divided}>
+        <ToggleRow label="With photos only" isOn={draft.hasPhotosOnly} onChange={(isOn) => set('hasPhotosOnly', isOn)} />
+      </View>
+    </View>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View>
+      <Text style={[textStyles.heading, styles.sectionTitle, { color: c.ink }]} accessibilityRole="header">
         {title}
       </Text>
-      <View style={styles.chips}>{children}</View>
+      {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  content: { paddingHorizontal: pageEdge, paddingBottom: 32 },
-  title: { marginTop: 12 },
-  firstSection: { marginTop: 32 },
-  section: { marginTop: 44 },
-  chips: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  toggles: { marginTop: 36 },
+  content: { paddingTop: 24, paddingHorizontal: pageEdge, paddingBottom: 32, gap: 32 },
+  sectionTitle: { marginBottom: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  card: { paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
+  meals: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  mealsRow: { flex: 1 },
+  divided: { borderTopWidth: 1 },
 });

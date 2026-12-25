@@ -1,4 +1,5 @@
 import { ChoiceRow } from '@/features/ui/ChoiceRow';
+import type { SectionTone } from '@/features/ui/tone';
 
 export interface RadioRowProps {
   label: string;
@@ -8,6 +9,8 @@ export interface RadioRowProps {
   onSelect: () => void;
   isDisabled?: boolean;
   accessibilityLabel?: string;
+  /** The tint of a chosen row: its section's. Properties by default. */
+  tone?: SectionTone;
 }
 
 /**

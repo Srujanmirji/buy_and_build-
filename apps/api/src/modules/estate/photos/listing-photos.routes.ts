@@ -1,6 +1,7 @@
 import { zListingPhotoTag, zUpdateListingPhotoRequest } from '@buybuild/contracts/schemas';
-import express, { type Request, Router } from 'express';
+import { type Request, Router } from 'express';
 
+import { uploadBody } from '../../../platform/http/upload-body.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { sendStream } from '../../../platform/http/send-stream.js';
 import { isPhotoWidth, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
@@ -69,7 +70,10 @@ export function createListingPhotosRouter(photos: Photos, identity: Identity): R
    */
   router.post(
     '/:listingId/photos',
-    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    uploadBody(
+      (request) => identity.requireUser(readSessionToken(request)),
+      { type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' },
+    ),
     async (request, response) => {
       const user = await identity.requireUser(readSessionToken(request));
 

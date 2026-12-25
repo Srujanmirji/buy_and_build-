@@ -1,0 +1,70 @@
+name: Sign-in page check
+
+# Phone sign-in is the only way into an account, and no other check looks at the
+# live page. This opens it in a real browser and loads MSG91's widget script
+# there (scripts/check-sign-in.mjs, which says what it cannot see). It looks up
+# to three times before it fails, since a deploy takes the site away for a moment.
+# It never sends a text and uses no secret. SMOKE_WEB_URL is the variable
+# smoke.yml uses.
+
+on:
+  schedule:
+    - cron: '37 */6 * * *'
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: The live sign-in page can start the widget
+    if: github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One at a time: one merge deploys two services, and two checks failing at
+    # once would each find no open issue and open one. On the job and not the
+    # workflow, so that an event the `if` turns away never replaces a waiting run.
+    concurrency:
+      group: sign-in-check
+    env:
+      WEB_URL: ${{ vars.SMOKE_WEB_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Open the sign-in page
+        run: |
+          set -euo pipefail
+          if [ -z "$WEB_URL" ]; then
+            echo "::error::Set the SMOKE_WEB_URL repository variable."
+            exit 1
+          fi
+          node scripts/check-sign-in.mjs "$WEB_URL"
+
+      - name: Open an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Sign-in page check failed
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          BODY="The check of the live sign-in page did not pass: $RUN_URL. Open the site's sign-in page and try to get a code. Phone sign-in is the only way into an account."
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
+          if [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi

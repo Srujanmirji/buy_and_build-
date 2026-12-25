@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Membership } from '@buybuild/contracts/types';
 import {
+  onSaleHere,
   planForProduct,
   plansOnSale,
   settlePurchase,
@@ -199,4 +200,17 @@ test('only plans that are on sale are offered', () => {
     'owner',
   ]);
   assert.deepEqual(plansOnSale({ isPurchasable: false, isOwnerPurchasable: false }), []);
+});
+
+test('a build with no store products has nothing on sale, whatever the server says', () => {
+  const server = { isPurchasable: true, isOwnerPurchasable: true };
+  assert.deepEqual(onSaleHere(server, { viewer: '', owner: '' }), { isPurchasable: false, isOwnerPurchasable: false });
+  assert.deepEqual(onSaleHere(server, { viewer: 'v', owner: '' }), { isPurchasable: true, isOwnerPurchasable: false });
+  assert.deepEqual(onSaleHere(undefined, IDS), { isPurchasable: false, isOwnerPurchasable: false });
+});
+
+test('at launch settings Premium is shown to nobody who does not already pay', () => {
+  const launch = onSaleHere({ isPurchasable: true, isOwnerPurchasable: false }, { viewer: '', owner: '' });
+  assert.equal(showsPremium({ isSignedIn: true, ...launch, holdsMembership: false }), false);
+  assert.equal(showsPremium({ isSignedIn: true, ...launch, holdsMembership: true }), true);
 });

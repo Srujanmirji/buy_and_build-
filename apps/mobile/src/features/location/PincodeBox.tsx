@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { colors, fonts, minTouch, radius } from '@/lib/theme';
+import { minTouch, radius, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 import { useLocation } from './locationStore';
 
 /** Six digits and their spacing at normal text size. */
@@ -10,21 +11,26 @@ const INPUT_WIDTH = 110;
 export function PincodeBox({ label, inputLabel, note }: { label: string; inputLabel: string; note: string }) {
   const { pincode, setPincode } = useLocation();
   const { fontScale } = useWindowDimensions();
+  const c = useColors();
   const [draft, setDraft] = useState(pincode ?? '');
 
   const isReady = /^[1-9][0-9]{5}$/.test(draft);
 
   return (
-    <View style={styles.box}>
+    <View style={[styles.box, { backgroundColor: c.page, borderColor: c.line }]}>
       {/* With large text the input moves to its own line rather than hiding half the pincode. */}
       <View style={styles.row}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
         <TextInput
-          style={[styles.input, { minWidth: INPUT_WIDTH * fontScale }]}
+          style={[
+            textStyles.body,
+            styles.input,
+            { minWidth: INPUT_WIDTH * fontScale, color: c.ink, backgroundColor: c.surface, borderColor: c.controlLine },
+          ]}
           value={draft}
           onChangeText={(text) => setDraft(text.replace(/\D/g, '').slice(0, 6))}
           onBlur={() => isReady && setPincode(draft)}
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={c.muted}
           placeholder="580020"
           keyboardType="number-pad"
           maxLength={6}
@@ -34,40 +40,35 @@ export function PincodeBox({ label, inputLabel, note }: { label: string; inputLa
           onPress={() => setPincode(isReady ? draft : null)}
           disabled={!isReady && pincode === null}
           accessibilityRole="button"
-          style={styles.action}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
         >
-          <Text style={styles.actionText}>{isReady ? 'Show' : 'Clear'}</Text>
+          <Text style={[textStyles.labelSmall, { color: c.ink }]}>{isReady ? 'Show' : 'Clear'}</Text>
         </Pressable>
       </View>
-      <Text style={styles.note}>{note}</Text>
+      <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: radius.card,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 6,
+    borderCurve: 'continuous',
+    padding: 16,
+    gap: 8,
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  label: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   input: {
     flex: 1,
-    borderColor: colors.control,
-    borderWidth: 1,
+    minHeight: minTouch,
+    borderWidth: 1.5,
     borderRadius: radius.control,
-    paddingHorizontal: 10,
+    borderCurve: 'continuous',
+    paddingHorizontal: 16,
     paddingVertical: 8,
-    fontSize: 15, fontFamily: fonts.regular,
     letterSpacing: 2,
-    color: colors.ink,
   },
-  action: { minHeight: minTouch, justifyContent: 'center' },
-  actionText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
-  note: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
+  action: { minHeight: minTouch, minWidth: minTouch, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.75 },
 });

@@ -1,8 +1,4 @@
 import { createContext } from 'react';
 
-/**
- * True inside a `Sheet`. A sheet is `surface`, so a control whose own fill is
- * `surface` would vanish on it; fields and chips read this and use the design's
- * sheet fill instead.
- */
+/** True inside a `Sheet`: iPhone lets a sheet opened from inside another up at once, where any other waits its turn. */
 export const InsideSheet = createContext(false);

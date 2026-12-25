@@ -7,3 +7,8 @@
 export function keyboardOverlap(reportedHeight: number, navigationBar: number, below = 0): number {
   return reportedHeight > 0 ? Math.max(0, reportedHeight + navigationBar - below) : 0;
 }
+
+/** The same on iPhone, which says where on the screen the keyboard's top edge is. */
+export function iosKeyboardOverlap(windowHeight: number, keyboardTop: number): number {
+  return keyboardTop > 0 ? Math.max(0, windowHeight - keyboardTop) : 0;
+}

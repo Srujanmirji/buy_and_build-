@@ -1,6 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useColors } from '@/lib/useColors';
-import { radius, textStyles } from '@/lib/theme';
+import { Badge, type BadgeProps } from '@/features/ui/Badge';
 
 export type StatusTone = 'neutral' | 'progress' | 'success' | 'warning' | 'error';
 
@@ -10,25 +8,16 @@ export interface StatusPillProps {
   tone: StatusTone;
 }
 
-/**
- * An order, listing or lead status. Not tappable, so no touch target; it
- * wraps instead of truncating, because a status cut short says nothing.
- * The word carries the status: only an error is coloured, as danger text.
- */
-export function StatusPill({ label, tone }: StatusPillProps) {
-  const c = useColors();
-  return (
-    <View style={[styles.pill, { backgroundColor: c.raised }]}>
-      <Text style={[textStyles.caption, { color: tone === 'error' ? c.danger : c.ink }]}>{label}</Text>
-    </View>
-  );
-}
+/** "Live" on the owner's own listings is the pale badge; the navy one is for `Badge` on a business. */
+const BADGE_TONES: Record<StatusTone, BadgeProps['tone']> = {
+  neutral: 'neutral',
+  progress: 'properties',
+  success: 'properties',
+  warning: 'materials',
+  error: 'danger',
+};
 
-const styles = StyleSheet.create({
-  pill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-  },
-});
+/** An order, listing or lead status, drawn as a `Badge`. */
+export function StatusPill({ label, tone }: StatusPillProps) {
+  return <Badge label={label} tone={BADGE_TONES[tone]} />;
+}

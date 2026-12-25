@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@/lib/useColors';
-import { minTouch, textStyles } from '@/lib/theme';
+import { minTouch, radius, textStyles } from '@/lib/theme';
 
 /**
  * A reload that failed while older rows are still on screen. The list keeps
@@ -10,19 +10,33 @@ import { minTouch, textStyles } from '@/lib/theme';
 export function RefreshError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const c = useColors();
   return (
-    <View style={styles.row} accessibilityRole="alert">
-      <Text style={[textStyles.footnote, styles.words, { color: c.error }]}>
+    <View style={[styles.row, { backgroundColor: c.dangerPale }]} accessibilityRole="alert">
+      <Text style={[textStyles.note, styles.words, { color: c.danger }]}>
         Couldn’t refresh: {message} This list may be out of date.
       </Text>
-      <Pressable onPress={onRetry} accessibilityRole="button" style={styles.retry}>
-        <Text style={[textStyles.headline, { color: c.actionText }]}>Try again</Text>
+      <Pressable
+        onPress={onRetry}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+      >
+        <Text style={[textStyles.label, { color: c.ink }]}>Try again</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
   words: { flex: 1 },
   retry: { minHeight: minTouch, justifyContent: 'center' },
+  pressed: { opacity: 0.75 },
 });

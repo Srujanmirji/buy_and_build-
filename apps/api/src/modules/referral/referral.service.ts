@@ -20,7 +20,6 @@ import type {
 import {
   BadRequestError,
   ConflictError,
-  ForbiddenError,
   NotFoundError,
   ServiceUnavailableError,
   UnauthorizedError,
@@ -230,6 +229,8 @@ export class ReferralService {
   async setPayoutAccount(
     user: { id: string; phone: string },
     body: Record<string, unknown>,
+    /** Whose wrong codes these are: their network address. */
+    visitor?: string,
   ): Promise<PayoutAccount> {
     const account = parsePayoutAccount(body);
 
@@ -246,10 +247,7 @@ export class ReferralService {
     if (!agent) throw new NotFoundError('NOT_A_REFERRAL_AGENT', 'This account is not a referral agent');
     const key = this.requireKey();
 
-    const verified = await this.requirePayouts().identity.verifyFreshOtp(otp);
-    if (verified !== user.phone) {
-      throw new ForbiddenError('OTP_WRONG_NUMBER', 'That code was for a different number from this account’s.');
-    }
+    await this.requirePayouts().identity.verifyFreshOtp(otp, { ownPhone: user.phone, visitor });
 
     const accountLast4 = account.accountNumber.slice(-4);
     const { lockActiveAccount, notifications } = this.requirePayouts();

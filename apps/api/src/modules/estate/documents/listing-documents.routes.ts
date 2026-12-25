@@ -2,8 +2,9 @@ import {
   zReviewListingDocumentsRequest,
   zSetListingVerificationRequest,
 } from '@buybuild/contracts/schemas';
-import express, { Router } from 'express';
+import { Router } from 'express';
 
+import { uploadBody } from '../../../platform/http/upload-body.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { sendStream } from '../../../platform/http/send-stream.js';
 import type { IdentityService } from '../../identity/identity.service.js';
@@ -124,10 +125,10 @@ export function createListingDocumentsRouter(documents: Documents, identity: Ide
    */
   router.put(
     '/:listingId/documents/:kind',
-    express.raw({
-      type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
-      limit: '8mb',
-    }),
+    uploadBody(
+      (request) => identity.requireUser(readSessionToken(request)),
+      { type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '8mb' },
+    ),
     async (request, response) => {
       const user = await identity.requireUser(readSessionToken(request));
 

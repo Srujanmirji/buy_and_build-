@@ -1,11 +1,21 @@
-import { createHash } from 'node:crypto';
-
 import type { StaffRole } from '@buybuild/contracts/types';
 import { and, desc, eq, gt, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { Executor } from '../notifications/notifications.repository.js';
+import { queueFileDeletion } from '../files/file-deletions.js';
 import { erasedPhone } from './erased-phone.js';
+import {
+  DAY_MS,
+  HOUR_MS,
+  type OtpPaidTextLimits,
+  type OtpRequestLimits,
+  type OtpTextTotals,
+  type OtpWrongCodeLimits,
+  ROW,
+  roomAt,
+  visitorHash,
+} from './otp-rows.js';
 import {
   agentApplicationDocuments,
   agentApplications,
@@ -100,8 +110,6 @@ const SELECT_PROFILE = {
   staffRoles: STAFF_ROLES_SQL,
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
  * What `failed_code_count` holds while wrong codes have a number locked.
  *
@@ -109,13 +117,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * codes. Only the second may refuse a code, so this marks which one it is.
  */
 const LOCKED_BY_WRONG_CODES = -1;
-
-/** How many requests in one window, and in one day. */
-export interface OtpRequestLimits {
-  perWindow: number;
-  windowMinutes: number;
-  perDay: number;
-}
 
 export class IdentityRepository {
   constructor(private readonly database: NodePgDatabase) {}
@@ -215,8 +216,9 @@ export class IdentityRepository {
    * Counted per number and visitor together, so somebody asking for codes to a
    * number that is not theirs uses up their own allowance and not its owner's.
    * A request that will cost a text is also counted against the number as a
-   * whole, whoever asks. A refused request is not recorded: asking again must
-   * not extend the wait.
+   * whole, whoever asks, and against the address that asked, whatever the
+   * number. A refused request is not recorded: asking again must not extend
+   * the wait.
    *
    * One request at a time per number. Two taps on "resend" a few milliseconds
    * apart would otherwise both read a count of 2, and both send.
@@ -227,15 +229,30 @@ export class IdentityRepository {
     perVisitor: OtpRequestLimits,
     /** Set when this server will send a text. */
     perNumber?: OtpRequestLimits,
-  ): Promise<{ lockedUntil: Date | null; requestCount: number }> {
+    /** Set when that text is paid for. */
+    paid?: OtpPaidTextLimits,
+  ): Promise<{
+    lockedUntil: Date | null;
+    requestCount: number;
+    /** How many paid texts this one makes, this hour and today. */
+    texts?: OtpTextTotals;
+  }> {
     return this.database.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`otp-request:${phone}`}, 0))`);
 
+      // A code sent now could not be used, so it is not sent. The website's gate
+      // skips this: its sign-in is a token, which this lock does not refuse.
+      if (perNumber) {
+        const [lock] = await tx
+          .select({ until: otpChallenges.expiresAt })
+          .from(otpChallenges)
+          .where(this.liveRows(phone, ROW.lock, visitor))
+          .limit(1);
+        if (lock) return { lockedUntil: lock.until, requestCount: 0 };
+      }
+
       const now = new Date();
-      // MSG91 makes and checks the codes, so `otp_challenges` holds none: a row
-      // is one request, and `code_hash` says which visitor made it. The daily
-      // purge and account deletion already clear the table.
-      const codeHash = createHash('sha256').update(`${phone}|${visitor}`).digest();
+      const codeHash = visitorHash(phone, visitor);
       const requests = await tx
         .select({ at: otpChallenges.createdAt })
         .from(otpChallenges)
@@ -243,29 +260,96 @@ export class IdentityRepository {
           and(
             eq(otpChallenges.phone, phone),
             eq(otpChallenges.codeHash, codeHash),
+            inArray(otpChallenges.attempts, [ROW.ask, ROW.text]),
             gt(otpChallenges.createdAt, new Date(now.getTime() - DAY_MS)),
           ),
         )
         .orderBy(desc(otpChallenges.createdAt))
         .limit(perVisitor.perDay);
 
-      // The Nth newest request leaving the window is what makes room for one more.
       const hourMs = perVisitor.windowMinutes * 60_000;
-      const freeAt = Math.max(
-        (requests[perVisitor.perWindow - 1]?.at.getTime() ?? 0) + hourMs,
-        (requests[perVisitor.perDay - 1]?.at.getTime() ?? 0) + DAY_MS,
+      const freeAt = roomAt(
+        requests,
+        { perHour: perVisitor.perWindow, perDay: perVisitor.perDay },
+        hourMs,
       );
       const requestCount = requests.filter(({ at }) => at.getTime() > now.getTime() - hourMs).length;
       if (freeAt > now.getTime()) return { lockedUntil: new Date(freeAt), requestCount };
+
+      // Asked before the number is counted, so a refusal spends none of its texts.
+      let texts: OtpTextTotals | undefined;
+      const address = { phone: '', codeHash: visitorHash('', visitor) };
+      if (paid) {
+        // One send at a time, so a burst to many numbers is counted like any other.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('otp-texts', 0))`);
+        const mine = await this.countTexts(tx, now, paid.perAddress, address.codeHash);
+        const sent = await this.countTexts(tx, now, paid.total);
+        const room = Math.max(mine.freeAt, sent.freeAt);
+        if (room > now.getTime()) return { lockedUntil: new Date(room), requestCount };
+        texts = { perHour: sent.perHour + 1, perDay: sent.perDay + 1 };
+      }
 
       if (perNumber) {
         const lockedUntil = await this.countText(tx, phone, perNumber);
         if (lockedUntil && lockedUntil > now) return { lockedUntil, requestCount };
       }
 
-      await tx.insert(otpChallenges).values({ phone, codeHash, createdAt: now, expiresAt: now });
-      return { lockedUntil: null, requestCount: requestCount + 1 };
+      const row = { createdAt: now, expiresAt: now };
+      await tx
+        .insert(otpChallenges)
+        .values([
+          { ...row, phone, codeHash, attempts: paid ? ROW.text : ROW.ask },
+          ...(paid ? [{ ...row, ...address, attempts: ROW.addressText }] : []),
+        ]);
+      return { lockedUntil: null, requestCount: requestCount + 1, texts };
     });
+  }
+
+  /**
+   * The paid texts to every number in the last hour and day, or only those one
+   * address asked for, and when there is room for one more.
+   * ponytail: scans the table, which the daily purge keeps to about two days.
+   */
+  private async countTexts(db: Executor, now: Date, limits: OtpTextTotals, address?: Buffer) {
+    const rows = await db
+      .select({ at: otpChallenges.createdAt })
+      .from(otpChallenges)
+      .where(
+        and(
+          address === undefined
+            ? eq(otpChallenges.attempts, ROW.text)
+            : and(
+                eq(otpChallenges.attempts, ROW.addressText),
+                eq(otpChallenges.phone, ''),
+                eq(otpChallenges.codeHash, address),
+              ),
+          gt(otpChallenges.createdAt, new Date(now.getTime() - DAY_MS)),
+        ),
+      )
+      .orderBy(desc(otpChallenges.createdAt))
+      .limit(limits.perDay);
+
+    return {
+      perHour: rows.filter(({ at }) => at.getTime() > now.getTime() - HOUR_MS).length,
+      perDay: rows.length,
+      freeAt: roomAt(rows, limits),
+    };
+  }
+
+  /** Whether this server has texted the number lately, so there is a code to check. */
+  async hasRecentText(phone: string, minutes: number): Promise<boolean> {
+    const [row] = await this.database
+      .select({ id: otpChallenges.id })
+      .from(otpChallenges)
+      .where(
+        and(
+          eq(otpChallenges.phone, phone),
+          eq(otpChallenges.attempts, ROW.text),
+          gt(otpChallenges.createdAt, new Date(Date.now() - minutes * 60_000)),
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
   }
 
   /**
@@ -335,50 +419,76 @@ export class IdentityRepository {
   }
 
   /**
-   * The lock that wrong codes put on a number, without recording anything.
-   * A number that is only out of texts is not locked here: whoever holds the
-   * right code may still use it.
+   * The lock that wrong codes put on this visitor or on the whole number,
+   * without recording anything. A number that is only out of texts is not
+   * locked here: whoever holds the right code may still use it.
    */
-  async findOtpLock(phone: string) {
-    const [row] = await this.database
-      .select({ lockedUntil: otpAttempts.lockedUntil })
-      .from(otpAttempts)
-      .where(and(eq(otpAttempts.phone, phone), lt(otpAttempts.failedCodeCount, 0)))
-      .limit(1);
+  async findOtpLock(phone: string, visitor: string) {
+    const [[forVisitor], [forNumber]] = await Promise.all([
+      this.database
+        .select({ lockedUntil: otpChallenges.expiresAt })
+        .from(otpChallenges)
+        .where(this.liveRows(phone, ROW.lock, visitor))
+        .limit(1),
+      this.database
+        .select({ lockedUntil: otpAttempts.lockedUntil })
+        .from(otpAttempts)
+        .where(and(eq(otpAttempts.phone, phone), lt(otpAttempts.failedCodeCount, 0)))
+        .limit(1),
+    ]);
+    const forNumberUntil = forNumber?.lockedUntil;
+    if (forNumberUntil && forNumberUntil.getTime() > Date.now()) return forNumberUntil;
+    return forVisitor?.lockedUntil ?? null;
+  }
 
-    return row?.lockedUntil ?? null;
+  /** This visitor's unexpired rows of one kind for a number, or everyone's. */
+  private liveRows(phone: string, kind: number, visitor?: string) {
+    return and(
+      eq(otpChallenges.phone, phone),
+      visitor === undefined ? undefined : eq(otpChallenges.codeHash, visitorHash(phone, visitor)),
+      eq(otpChallenges.attempts, kind),
+      gt(otpChallenges.expiresAt, new Date()),
+    );
   }
 
   /**
-   * Counts a wrong code, and locks the number once there have been `maxWrong`.
+   * Counts a wrong code against this visitor and against the number, and locks
+   * whichever has run out of guesses. The visitor's limit is the lower one, so
+   * a stranger's guesses lock the stranger and not the owner.
    *
-   * The count restarts after each lock, so the next lock needs as many fresh
-   * guesses. Returns the lock, or null while guesses remain.
+   * A wrong code counts for `lockMinutes`, so one visitor coming back after
+   * each lock never adds up to the limit on the number.
+   *
+   * Returns the lock, or null while guesses remain.
    */
-  async recordWrongCode(phone: string, maxWrong: number, lockMinutes: number) {
-    const isLocked = sql`identity.otp_attempts.failed_code_count < 0 and identity.otp_attempts.locked_until > now()`;
-    const wrongCodes = sql`greatest(identity.otp_attempts.failed_code_count, 0) + 1`;
-    const result = await this.database.execute(sql`
-      insert into identity.otp_attempts (phone, failed_code_count)
-      values (${phone}, 1)
-      on conflict (phone) do update set
-        failed_code_count = case
-          when ${isLocked} then identity.otp_attempts.failed_code_count
-          when ${wrongCodes} >= ${maxWrong} then ${LOCKED_BY_WRONG_CODES}
-          else ${wrongCodes}
-        end,
-        -- This may end a longer wait for texts early. The counts behind that
-        -- wait are kept, so the next request for a text starts it again.
-        locked_until = case
-          when ${isLocked} then identity.otp_attempts.locked_until
-          when ${wrongCodes} >= ${maxWrong}
-            then now() + ${sql.raw(`interval '${lockMinutes} minutes'`)}
-          else identity.otp_attempts.locked_until
-        end
-      returning case when failed_code_count < 0 then locked_until end as locked_until
-    `);
-    const record = result.rows[0] as unknown as { locked_until: string | Date | null };
-    return record.locked_until === null ? null : new Date(record.locked_until);
+  async recordWrongCode(phone: string, visitor: string, limits: OtpWrongCodeLimits) {
+    return this.database.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`otp-request:${phone}`}, 0))`);
+      const until = new Date(Date.now() + limits.lockMinutes * 60_000);
+      const row = { phone, codeHash: visitorHash(phone, visitor), expiresAt: until };
+      await tx.insert(otpChallenges).values({ ...row, attempts: ROW.wrongCode });
+      const live = (who?: string) =>
+        tx.$count(otpChallenges, this.liveRows(phone, ROW.wrongCode, who));
+
+      const isVisitorOut = (await live(visitor)) >= limits.perVisitor;
+      if (isVisitorOut) await tx.insert(otpChallenges).values({ ...row, attempts: ROW.lock });
+
+      if ((await live()) >= limits.perNumber) {
+        await this.lockNumber(tx, phone, until);
+        return until;
+      }
+      return isVisitorOut ? until : null;
+    });
+  }
+
+  private async lockNumber(db: Executor, phone: string, until: Date): Promise<void> {
+    // This may end a longer wait for texts early. The counts behind that wait
+    // are kept, so the next request for a text starts it again.
+    const lock = { failedCodeCount: LOCKED_BY_WRONG_CODES, lockedUntil: until };
+    await db
+      .insert(otpAttempts)
+      .values({ phone, ...lock })
+      .onConflictDoUpdate({ target: otpAttempts.phone, set: lock });
   }
 
   /**
@@ -386,9 +496,22 @@ export class IdentityRepository {
    *
    * A live lock for wrong codes stays. It is no obstacle to the owner on the
    * website, and lifting it would hand whoever is guessing five more tries.
+   * A text stays counted against the total, with nothing left that says whose
+   * it was.
    */
   async clearOtpAttempts(phone: string) {
-    await this.database.delete(otpChallenges).where(eq(otpChallenges.phone, phone));
+    await this.database
+      .update(otpChallenges)
+      .set({ phone: '', codeHash: Buffer.alloc(0) })
+      .where(and(eq(otpChallenges.phone, phone), eq(otpChallenges.attempts, ROW.text)));
+    await this.database
+      .delete(otpChallenges)
+      .where(
+        and(
+          eq(otpChallenges.phone, phone),
+          inArray(otpChallenges.attempts, [ROW.ask, ROW.wrongCode]),
+        ),
+      );
     await this.database
       .delete(otpAttempts)
       .where(
@@ -660,9 +783,10 @@ export class IdentityRepository {
         })
         .where(eq(users.id, userId));
 
-      return {
-        storageKeys: [...[...sellerDocs, ...agentDocs].map((doc) => doc.key), ...moduleKeys],
-      };
+      const storageKeys = [...[...sellerDocs, ...agentDocs].map((doc) => doc.key), ...moduleKeys];
+      // With the rows, so a file storage fails to delete afterwards is still known.
+      await queueFileDeletion(tx, storageKeys);
+      return { storageKeys };
     });
   }
 }

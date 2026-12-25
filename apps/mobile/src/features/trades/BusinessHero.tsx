@@ -1,0 +1,72 @@
+import { Share, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CutOut } from '@/features/ui/CutOut';
+import { Icon } from '@/features/ui/Icon';
+import { Photo } from '@/features/ui/Photo';
+import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { ASSET_BASE_URL } from '@/lib/config';
+import { pageEdge, scale } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
+
+interface BusinessHeroProps {
+  trade: string;
+  name: string;
+  code: string;
+  onBack: () => void;
+}
+
+/** The website's page for this business, when the website's address is known. */
+function shareMessage(name: string, code: string): string {
+  return ASSET_BASE_URL
+    ? `${name}\n${ASSET_BASE_URL}/services/${code}`
+    : `${name}, listing ${code} on Buy N Build`;
+}
+
+/** The top of a business's page: a person of its trade on the pale green, with Back and Share. */
+export function BusinessHero({ trade, name, code, onBack }: BusinessHeroProps) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const cut = tradeCut(trade);
+  const picture = cut ? null : tradePicture(trade);
+  const share = () =>
+    void Share.share({ message: shareMessage(name, code) }).catch(() => undefined);
+
+  return (
+    <View
+      style={[styles.hero, { height: insets.top + 364 * scale, backgroundColor: c.servicesPale }]}
+    >
+      {cut ? (
+        <View style={styles.cut}>
+          <CutOut name={cut} height={358 * scale} />
+        </View>
+      ) : picture === null ? (
+        <View style={styles.icon}>
+          <Icon name={tradeIcon(trade)} size={96} color={c.ink} />
+        </View>
+      ) : (
+        <Photo source={picture} crop={tradeCrop(picture)} />
+      )}
+      <View
+        style={[
+          styles.buttons,
+          {
+            top: insets.top + 8,
+            left: pageEdge - 4 + insets.left,
+            right: pageEdge - 4 + insets.right,
+          },
+        ]}
+      >
+        <RoundIconButton icon="chevronLeft" label="Back" onPress={onBack} />
+        <RoundIconButton icon="share" label={`Share ${name}`} onPress={share} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { overflow: 'hidden' },
+  cut: { position: 'absolute', bottom: -6 * scale, alignSelf: 'center' },
+  icon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  buttons: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
+});

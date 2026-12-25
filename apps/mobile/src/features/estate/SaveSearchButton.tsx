@@ -4,7 +4,7 @@ import { savedSearchLabel, searchParam, webSearchUrl } from './savedSearch';
 import { searchParams, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 import { usePush } from '@/features/notifications/PushProvider';
-import { TextLink } from '@/features/ui/TextLink';
+import { BarButton } from './BarButton';
 import { useSession } from '@/lib/sessionContext';
 
 /**
@@ -18,7 +18,7 @@ export function SaveSearchButton({
 }: {
   purpose: ListingPurpose;
   filters: SearchFilters;
-  /** What happened, said under the toolbar. */
+  /** What happened, said under the count. */
   onNote: (note: string) => void;
 }) {
   const { user } = useSession();
@@ -49,7 +49,7 @@ export function SaveSearchButton({
       { label: savedSearchLabel(purpose, filters), url, query: searchParams(purpose, filters) },
       {
         onSuccess: () => {
-          onNote('Saved. We will tell you when new homes match, at most once a day.');
+          onNote('Saved. We will tell you when new listings match, at most once a day.');
           // A first saved search is the moment to ask about push (N4).
           offerPush();
         },
@@ -59,12 +59,12 @@ export function SaveSearchButton({
   };
 
   return (
-    <TextLink
-      variant="toolbar"
+    <BarButton
+      size="line"
+      icon="bell"
       label={match ? 'Saved' : 'Save search'}
       onPress={press}
       isDisabled={isBusy}
-      isAtEnd
       accessibilityLabel={match ? 'Saved search. Remove it' : 'Save this search'}
     />
   );

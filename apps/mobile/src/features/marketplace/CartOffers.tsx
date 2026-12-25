@@ -29,7 +29,7 @@ export function CartOffers({ offers, sellerCount }: { offers: readonly Sku[]; se
           is the difference between a shelf price and a surprise at checkout. */}
       {first ? <Text style={styles.unit}>{`Prices plus ${first.gstRateBp / 100}% GST, added at checkout.`}</Text> : null}
       <Text style={styles.sectionTitle}>
-        {sellerCount === 1 ? 'Sold by' : `${sellerCount} sellers deliver here · cheapest first`}
+        {sellerCount === 1 ? 'Sold by' : `${sellerCount} sellers deliver here, cheapest first`}
       </Text>
       {offers.map((offer, index) => (
         <SellerOffer key={offer.offerId} offer={offer} isCheapest={index === 0 && sellerCount > 1} />
@@ -125,10 +125,10 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   price: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink },
   unit: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
-  mrp: { fontSize: 12, fontFamily: fonts.regular, color: colors.placeholder, textDecorationLine: 'line-through' },
+  mrp: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted, textDecorationLine: 'line-through' },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.line,
     borderWidth: 1,
     borderRadius: radius.card,
     padding: 14,
@@ -141,8 +141,8 @@ const styles = StyleSheet.create({
   cheapest: {
     fontSize: 11,
     fontFamily: fonts.bold,
-    color: colors.success,
-    backgroundColor: colors.successPale,
+    color: colors.ink,
+    backgroundColor: colors.servicesPale,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.control,
@@ -160,6 +160,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   buttonDisabled: { backgroundColor: colors.raised },
-  buttonTextDisabled: { color: colors.muted },
+  buttonTextDisabled: { color: colors.ink },
   buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
 });

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { PublicListingDetail } from '../components/PublicListingDetail';
+import { PropertyDetailPage } from '../routes/PropertyDetailPage';
 
 // A Maps key is set; the script itself never loads in a test.
 vi.mock('../../../shared/api/google-maps.api', () => ({
@@ -330,4 +331,27 @@ describe('the voice-over', () => {
     const { container } = renderPage({ ...FLAT, voiceOver: null });
     expect(container.querySelector('audio')).toBeNull();
   });
+});
+
+it('opening another listing on the same route starts its page fresh', () => {
+  const voiced = (code: string): PublicListing => ({
+    ...FLAT,
+    listingCode: code,
+    voiceOver: { id: code, url: `/voice/${code}.mp3`, contentType: 'audio/mpeg' },
+  });
+  const page = (code: string) => (
+    <MemoryRouter>
+      <PropertyDetailPage
+        loaderData={{ listing: voiced(code), unavailable: null, similar: [], place: null, canonicalUrl: '' }}
+      />
+    </MemoryRouter>
+  );
+  const { container, rerender } = render(page('PROP-2026-000001'));
+  const first = container.querySelector('audio');
+
+  rerender(page('PROP-2026-000002'));
+
+  // A kept <audio> element would go on playing the last listing's file.
+  expect(first).not.toBeNull();
+  expect(container.querySelector('audio')).not.toBe(first);
 });

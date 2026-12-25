@@ -263,13 +263,22 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 <h2>
                   {expert ? 'No experts match these filters.' : 'No providers match these filters.'}
                 </h2>
-                <p>Try another location or clear a filter to see more professionals.</p>
-                <button
-                  className="service-button service-button-outline"
-                  onClick={() => setParams({})}
-                >
-                  Clear filters
-                </button>
+                <p>
+                  {expert
+                    ? 'Architects, engineers and consultants can list here. Listing is free.'
+                    : 'Electricians, plumbers, contractors and other local businesses can list here. Listing is free.'}
+                </p>
+                <div className="service-result-actions">
+                  <button
+                    className="service-button service-button-outline"
+                    onClick={() => setParams({})}
+                  >
+                    Clear filters
+                  </button>
+                  <Link className="service-button service-button-outline" to="/services/list-your-business">
+                    List your business
+                  </Link>
+                </div>
               </div>
             ) : count === 0 ? (
               <div className="service-result-state">

@@ -5,6 +5,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { withFreshCode } from '../../../platform/database/unique-code.js';
 import { ConflictError } from '../../../platform/http/app-error.js';
+import { queueFileDeletion } from '../../files/file-deletions.js';
 import { citySpellings, inCity } from '../../geo/city-names.js';
 import { lockActiveAccount, lockActiveAccounts } from '../../identity/account-lock.js';
 import { hasRoomForMedia, lockMediaQuota } from './media-quota.js';
@@ -1532,7 +1533,9 @@ export class EstateRepository {
 
   /**
    * Marks the upload finished and drops the listing's earlier video; returns
-   * its files to delete. The finished video is new to buyers, so a reviewed
+   * the files to delete: that video's, and the pieces the upload arrived in.
+   * They are queued with the rows, so none is left if the delete never
+   * happens. The finished video is new to buyers, so a reviewed
    * listing goes back in the moderation queue, as it does for a new photo.
    *
    * Null, with nothing changed, when the pending upload is gone (swept as
@@ -1548,17 +1551,17 @@ export class EstateRepository {
   ): Promise<string[] | null> {
     return this.database.transaction(async (tx) => {
       await lockListing(tx, listingId);
+      const pending = and(
+        eq(listingMedia.id, uploadId),
+        eq(listingMedia.listingId, listingId),
+        eq(listingMedia.kind, kind),
+        eq(listingMedia.url, ''),
+      );
+      const pieces = await tx.select({ storageKey: listingMedia.storageKey }).from(listingMedia).where(pending);
       const finished = await tx
         .update(listingMedia)
         .set({ storageKey, url })
-        .where(
-          and(
-            eq(listingMedia.id, uploadId),
-            eq(listingMedia.listingId, listingId),
-            eq(listingMedia.kind, kind),
-            eq(listingMedia.url, ''),
-          ),
-        )
+        .where(pending)
         .returning({ id: listingMedia.id });
       if (finished.length === 0) return null;
       const old = await tx
@@ -1573,7 +1576,11 @@ export class EstateRepository {
         )
         .returning({ storageKey: listingMedia.storageKey });
       await tx.update(listings).set({ reviewedAt: null, status: backToReviewIf(sql`true`) }).where(eq(listings.id, listingId));
-      return old.map((item) => item.storageKey).filter((key): key is string => key !== null);
+      const keys = [...pieces, ...old]
+        .map((item) => item.storageKey)
+        .filter((key): key is string => key !== null && key !== storageKey);
+      await queueFileDeletion(tx, keys);
+      return keys;
     });
   }
 
@@ -1731,6 +1738,7 @@ export class EstateRepository {
       ]);
       await tx.delete(listings).where(eq(listings.id, listingId));
       const keys = [...media, ...documents].map((row) => row.key).filter((key): key is string => Boolean(key));
+      await queueFileDeletion(tx, keys);
       return { listingCode: listing.listingCode, storageKeys: keys };
     });
   }
@@ -2059,6 +2067,16 @@ export class EstateRepository {
       )
       .returning(SELECT_LISTING);
 
+    return row ?? null;
+  }
+
+  /** The poster's own listing as their list shows it. Null when it is not theirs. */
+  async findOwnedListing(listingId: string, userId: string) {
+    const [row] = await this.database
+      .select(SELECT_LISTING)
+      .from(listings)
+      .where(and(eq(listings.id, listingId), eq(listings.postedByUserId, userId)))
+      .limit(1);
     return row ?? null;
   }
 

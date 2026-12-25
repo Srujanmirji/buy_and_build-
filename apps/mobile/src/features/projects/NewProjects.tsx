@@ -1,78 +1,97 @@
-import { StyleSheet, Text, View } from 'react-native';
-import type { ProjectCard } from '@buybuild/contracts/types';
-import { formatPropertyPrice } from '@buybuild/utils/formatters';
-import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { MediaRow } from '@/features/ui/MediaRow';
-import { SectionTitle } from '@/features/ui/SectionTitle';
-import { TextLink } from '@/features/ui/TextLink';
-import { API_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
-import { textStyles } from '@/lib/theme';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RefreshError } from '@/features/estate/RefreshError';
+import { Button } from '@/features/ui/Button';
+import { ScreenState } from '@/features/ui/ScreenState';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { openProjectOnSite } from './projectLink';
+import { PROJECT_CARD_HEIGHT, PROJECT_CARD_WIDTH, ProjectCardView } from './ProjectCardView';
 import { useProjects } from './useProjects';
 
-/** The newest building projects in a city ('' for all). The app has no project search yet, so Home's Projects link opens this. */
-export function NewProjects({ cityName }: { cityName: string }) {
+/** Page 2 runs Home's blue this far down behind the projects, then the page's own ground. */
+const BLUE_DEPTH = 280;
+
+/**
+ * The newest building projects in a city ('' for all), in place of the featured
+ * home while Home's Projects chip is on. The app has no project search yet.
+ */
+export function NewProjects({ cityName, onPickCity }: { cityName: string; onPickCity: () => void }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const projects = useProjects(cityName, true);
   const where = cityName || 'your area';
   const items = projects.data?.items ?? [];
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+  const isEmpty = !projects.isPending && projects.data !== undefined && items.length === 0;
+  const hasFailed = projects.isError && projects.data === undefined;
+
+  const content = () => {
+    if (projects.isPending) {
+      return (
+        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading projects" style={[styles.row, sides]}>
+          {[0, 1].map((index) => (
+            <View key={index} style={[styles.skeleton, { backgroundColor: c.raised }]} />
+          ))}
+        </View>
+      );
+    }
+    if (projects.data === undefined) {
+      return (
+        <View style={sides}>
+          <View accessibilityRole="alert" style={[styles.message, { backgroundColor: c.page }]}>
+            <Text style={[textStyles.body, { color: c.ink }]}>Couldn’t load new projects.</Text>
+            <Button label="Try again" variant="secondary" onPress={() => void projects.refetch()} />
+          </View>
+        </View>
+      );
+    }
+    if (isEmpty) {
+      return (
+        <ScreenState
+          kind="empty"
+          isOnColour
+          title="No new projects yet"
+          message={`New projects in ${where} show here as soon as they are listed.`}
+          action={{ label: 'Choose another city', onPress: onPickCity }}
+        />
+      );
+    }
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, sides]}>
+        {items.map((project) => (
+          <ProjectCardView key={project.projectCode} project={project} />
+        ))}
+      </ScrollView>
+    );
+  };
 
   return (
-    <View style={styles.section}>
-      <SectionTitle title={`New projects in ${where}`} />
-      {projects.isPending ? (
-        <LoadingSkeleton label="Loading projects" variant="row" count={2} />
-      ) : projects.data === undefined ? (
-        <View accessibilityRole="alert">
-          <Text style={[textStyles.body, { color: c.inkSoft }]}>Couldn’t load new projects.</Text>
-          <TextLink label="Try again" variant="strong" onPress={() => void projects.refetch()} />
+    <View style={[styles.section, hasFailed && styles.afterCard]}>
+      {/* The empty house is taller than the drawn blue, so the blue goes to its foot. */}
+      <View style={[styles.blue, isEmpty && styles.whole, { backgroundColor: c.properties }]} />
+      <Text accessibilityRole="header" style={[textStyles.titleSmall, styles.title, sides, { color: c.ink }]}>
+        {`New projects in ${where}`}
+      </Text>
+      {projects.isError && projects.data !== undefined ? (
+        <View style={[styles.stale, sides]}>
+          <RefreshError message={projects.error.message} onRetry={() => void projects.refetch()} />
         </View>
-      ) : items.length === 0 ? (
-        <Text style={[textStyles.body, { color: c.inkSoft }]}>{`No new projects in ${where} yet.`}</Text>
-      ) : (
-        items.map((project) => <ProjectRow key={project.projectCode} project={project} />)
-      )}
+      ) : null}
+      {content()}
     </View>
   );
 }
 
-const CONSTRUCTION: Record<string, string> = {
-  ready: 'Ready to move',
-  under_construction: 'Under construction',
-};
-
-/** "₹45 L – 1.2 Cr", one end if that is all the builder gave, else a plain word. */
-function priceRange(from?: number | null, to?: number | null): string {
-  if (from != null && to != null && to !== from) return `${formatPropertyPrice(from)} – ${formatPropertyPrice(to)}`;
-  const one = from ?? to;
-  return one != null ? formatPropertyPrice(one) : 'Price on request';
-}
-
-/** Opens the project's page on the website: the app has no project screen (DESIGN.md). */
-function ProjectRow({ project }: { project: ProjectCard }) {
-  const bhk = project.bedrooms.length > 0 ? `${project.bedrooms.join(', ')} BHK` : null;
-  const place = [project.localityPublic, project.city].filter((part) => part.trim() !== '').join(', ');
-  const price = priceRange(project.pricePaiseFrom, project.pricePaiseTo);
-  const facts = [bhk, CONSTRUCTION[project.constructionStatus], place].filter(Boolean).join(' · ');
-  const rera = project.isReraVerified ? 'RERA registered' : undefined;
-
-  return (
-    <MediaRow
-      photo={imageUri(project.coverImageUrl, API_BASE_URL)}
-      title={project.name}
-      line={price}
-      detail={facts}
-      caption={rera}
-      onPress={() => openProjectOnSite(project.projectCode, openSitePage)}
-      accessibilityLabel={`Open ${project.name} on the website, ${[price, facts, rera].filter(Boolean).join(', ')}`}
-      accessibilityHint={OPENS_IN_BROWSER}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
-  section: { gap: 24 },
+  // A hair up, or a seam shows under the blue block above.
+  section: { marginTop: -1, overflow: 'hidden' },
+  blue: { position: 'absolute', top: 0, left: 0, right: 0, height: BLUE_DEPTH },
+  whole: { height: undefined, bottom: 0 },
+  // Blue under the white card, so its foot does not sit on the blue's edge.
+  afterCard: { paddingBottom: 28 },
+  stale: { paddingBottom: 14 },
+  title: { paddingTop: 26, paddingBottom: 14, marginBottom: 0 },
+  row: { flexDirection: 'row', gap: 12 },
+  skeleton: { width: PROJECT_CARD_WIDTH, height: PROJECT_CARD_HEIGHT, borderRadius: radius.card, borderCurve: 'continuous' },
+  message: { padding: 16, gap: 12, borderRadius: radius.card, borderCurve: 'continuous' },
 });

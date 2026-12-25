@@ -30,6 +30,6 @@ export function ProductFacts({ product, title }: { product: Sku; title: string }
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 52 },
-  under: { marginTop: 20 },
+  section: { marginTop: 36 },
+  under: { marginTop: 14 },
 });

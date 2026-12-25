@@ -1,4 +1,4 @@
-import type { ContactRevealSummary, ReceivedContactReveal } from '@buybuild/contracts/types';
+import type { ContactRevealSummary, LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/types';
 
 export type SubjectType = 'listing' | 'provider';
 
@@ -13,7 +13,8 @@ export type SubjectType = 'listing' | 'provider';
 export type ContactState =
   | { kind: 'signed_out' }
   | { kind: 'loading' }
-  | { kind: 'unavailable' }
+  /** `isSignIn`: it was the saved sign-in that could not be checked, not the allowance. */
+  | { kind: 'unavailable'; isSignIn?: boolean }
   | { kind: 'can_reveal'; remaining: number; quota: number; isFree: boolean }
   | { kind: 'quota_reached'; quota: number; resetsAt?: string };
 
@@ -28,11 +29,17 @@ export type ContactState =
  */
 export function contactState(input: {
   isSignedIn: boolean;
+  /** The saved sign-in is still being read: nobody has been signed out. */
+  isRestoring?: boolean;
+  /** It could not be checked: Try again, never Sign in. */
+  isUnchecked?: boolean;
   summary: ContactRevealSummary | undefined;
   hasError: boolean;
   subjectType: SubjectType;
   subjectCode: string;
 }): ContactState {
+  if (input.isRestoring) return { kind: 'loading' };
+  if (input.isUnchecked) return { kind: 'unavailable', isSignIn: true };
   if (!input.isSignedIn) return { kind: 'signed_out' };
   if (input.hasError) return { kind: 'unavailable' };
   if (input.summary === undefined) return { kind: 'loading' };
@@ -85,6 +92,15 @@ export function leadSubjectLine(lead: Pick<ReceivedContactReveal, 'kind' | 'subj
   return lead.kind === 'enquiry' ? `Sent an enquiry about ${subject}` : `Asked about ${subject}`;
 }
 
+/** Whether the status or private note on screen differs from what was last saved. */
+export function isLeadEdited(
+  saved: { status: LeadStatus; note?: string | null },
+  status: LeadStatus,
+  note: string,
+): boolean {
+  return status !== saved.status || note.trim() !== (saved.note ?? '').trim();
+}
+
 /** The line under the button: what tapping costs, before it is tapped. */
 export function inlineNote(state: ContactState, who: string, isRevealed: boolean): string {
   if (isRevealed) return 'You have this number. Tap to see it again.';
@@ -100,7 +116,7 @@ export function inlineNote(state: ContactState, who: string, isRevealed: boolean
     case 'quota_reached':
       return `No free reveals left this month. They come back on ${allowanceResetsOn(state.resetsAt, new Date())}.`;
     case 'unavailable':
-      return 'Couldn’t check your free reveals.';
+      return state.isSignIn ? 'Couldn’t check your sign-in.' : 'Couldn’t check your free reveals.';
     case 'loading':
       return '';
   }
@@ -109,18 +125,4 @@ export function inlineNote(state: ContactState, who: string, isRevealed: boolean
 /** The number as the property page shows it large, "98450 12345": +91 would push it on to a second line. */
 export function formatPhoneShort(e164: string): string {
   return formatPhone(e164).replace(/^\+91 /, '');
-}
-
-/** Under "Reveal number" on a property: what is left this month, in the design's words. */
-export function revealNote(state: ContactState, who: string): string {
-  if (state.kind !== 'can_reveal' || state.isFree) return inlineNote(state, who, false);
-  const reveals = state.remaining === 1 ? 'reveal' : 'reveals';
-  return `You have ${state.remaining} free ${reveals} ${state.remaining < state.quota ? 'left ' : ''}this month`;
-}
-
-/** Under "Call Ravi M.", once the number is shown. */
-export function revealedNote(revealed: { wasAlreadyRevealed: boolean; revealsRemaining: number }, who: string): string {
-  if (revealed.wasAlreadyRevealed) return 'You had this number already, so no reveal was used.\nFind it again in Account.';
-  const reveals = revealed.revealsRemaining === 1 ? 'reveal' : 'reveals';
-  return `${who.charAt(0).toUpperCase()}${who.slice(1)} can see your name and number.\n${revealed.revealsRemaining} free ${reveals} left this month. Find it again in Account.`;
 }

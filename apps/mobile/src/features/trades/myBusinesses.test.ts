@@ -4,6 +4,7 @@ import type { OwnProvider } from '@buybuild/contracts/types';
 import {
   businessActions,
   businessStatus,
+  canEditBusiness,
   canOpenProfile,
   chooseBusinessAction,
   parseMyBusinesses,
@@ -80,6 +81,13 @@ test('only a live business opens its public page', () => {
   assert.equal(canOpenProfile('published'), true);
   for (const status of ['unavailable', 'paused', 'pending_review', 'archived'] as const)
     assert.equal(canOpenProfile(status), false, status);
+});
+
+test('an edit is offered only where the API accepts one', () => {
+  for (const status of ['published', 'unavailable', 'paused', 'pending_review'] as const)
+    assert.equal(canEditBusiness(status), true, status);
+  for (const status of ['draft', 'archived', 'rejected', 'expired'] as const)
+    assert.equal(canEditBusiness(status), false, status);
 });
 
 test('the menu offers only what the API accepts from each status', () => {

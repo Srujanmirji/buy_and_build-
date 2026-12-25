@@ -4,8 +4,9 @@ import type {
   OwnProvider,
   ProviderSearchResult,
   PublicProvider,
+  UpdateProviderRequest,
 } from '@buybuild/contracts/types';
-import { apiRequest, parsedWith } from '@/lib/api';
+import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 import { providerSearchPath, type ProviderFilter } from './providerSearch';
 import { parseMyBusinesses, type BusinessAction } from './myBusinesses';
 
@@ -36,7 +37,7 @@ export type Trade = PublicProvider['category'];
 
  */
 export function searchProviders(filter: ProviderFilter, offset = 0): Promise<ProviderSearchResult> {
-  return apiRequest(providerSearchPath(filter, offset), parsedWith(zProviderSearchResult), {
+  return apiRequest(providerSearchPath(filter, offset), parsedList(zProviderSearchResult), {
     anonymous: true,
     fallbackError: 'Could not load services.',
   });
@@ -54,6 +55,15 @@ export function getPublicProvider(listingCode: string): Promise<PublicProvider> 
 export function listMyProviders(): Promise<OwnProvider[]> {
   return apiRequest('/v1/providers/mine', parseMyBusinesses, {
     fallbackError: 'Could not load your businesses.',
+  });
+}
+
+/** Changes one of this account's businesses. Its trade and status stay as they are. */
+export function updateBusiness(listingCode: string, changes: UpdateProviderRequest): Promise<OwnProvider> {
+  return apiRequest(`/v1/providers/mine/${encodeURIComponent(listingCode)}`, parsedWith(zOwnProvider), {
+    method: 'PATCH',
+    body: changes,
+    fallbackError: 'Could not save your business.',
   });
 }
 

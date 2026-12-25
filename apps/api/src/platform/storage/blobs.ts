@@ -40,6 +40,6 @@ export interface Blobs {
   /** Writes over a finished file that is already there. */
   replace(key: string, bytes: Buffer, contentType: string): Promise<void>;
 
-  /** Turns the pieces under `key` into one file at `next`, and forgets `key`. */
-  finishPieces(key: string, next: string, contentType: string): Promise<void>;
+  /** Turns the pieces under `key` into one file at `next`, and forgets `key` unless told to keep it. */
+  finishPieces(key: string, next: string, contentType: string, keepPieces: boolean): Promise<void>;
 }

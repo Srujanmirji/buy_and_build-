@@ -77,6 +77,8 @@ export type StorageFolder = (typeof FOLDERS)[number];
 /** A phone photo is 2-4MB. Beyond this is a mistake or an attempt to fill the disk. */
 const MAX_BYTES = 8 * 1024 * 1024;
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 /**
  * The one shape a key may have: `folder/uuid.ext`.
  *
@@ -118,8 +120,14 @@ export interface StoredFile {
 export class StorageService {
   private readonly blobs: Blobs;
 
-  /** A path is a directory on disk; anything else is the backend to use. */
-  constructor(backend: string | Blobs) {
+  /**
+   * A path is a directory on disk; anything else is the backend to use.
+   * `onRemovalFailed` keeps a key whose file would not delete, to try again.
+   */
+  constructor(
+    backend: string | Blobs,
+    private readonly onRemovalFailed?: (key: string, error: unknown) => Promise<void>,
+  ) {
     this.blobs = typeof backend === 'string' ? new DiskBlobs(backend) : backend;
   }
 
@@ -197,11 +205,14 @@ export class StorageService {
     await this.blobs.replace(key, bytes, TYPE_FOR.get(extension) as string);
   }
 
-  /** Moves a finished upload into `folder`, under a fresh name. */
-  async promote(key: string, folder: StorageFolder): Promise<string> {
+  /**
+   * Moves a finished upload into `folder`, under a fresh name. With
+   * `keepPieces` it is copied, for a caller that removes the upload itself.
+   */
+  async promote(key: string, folder: StorageFolder, keepPieces = false): Promise<string> {
     const extension = checked(key).slice(key.lastIndexOf('.') + 1);
     const next = checked(`${folder}/${randomUUID()}.${extension}`);
-    await this.blobs.finishPieces(key, next, TYPE_FOR.get(extension) as string);
+    await this.blobs.finishPieces(key, next, TYPE_FOR.get(extension) as string, keepPieces);
     return next;
   }
 
@@ -222,11 +233,39 @@ export class StorageService {
 
   /**
    * Deleting something already gone is not an error — the caller wanted it gone.
-   * A photo's smaller copies go with it: nothing else points at them.
+   * A delete that fails is kept for later (`onRemovalFailed`) rather than
+   * thrown: by then the row is gone, so the person could not ask again.
    */
   async remove(key: string): Promise<void> {
+    checked(key);
+    try {
+      await this.removeNow(key);
+    } catch (error) {
+      if (!this.onRemovalFailed) throw error;
+      await this.onRemovalFailed(key, error);
+    }
+  }
+
+  /**
+   * As remove, but a failure is thrown: for the retry, which must know.
+   * A photo's smaller copies go with it: nothing else points at them.
+   */
+  async removeNow(key: string): Promise<void> {
     await this.blobs.remove(checked(key));
     if (contentTypeOf(key)?.startsWith('image/')) await this.removeSized(key);
+  }
+
+  /**
+   * Notes that an account was erased, outside the database, so that a restore
+   * can erase it again (docs/engineering/runbooks/restore.md). One object per
+   * account, `erased-accounts/<user id>`: not a file key, so nothing serves it.
+   */
+  async recordErasedAccount(userId: string): Promise<void> {
+    if (!UUID_PATTERN.test(userId)) {
+      throw new BadRequestError('FILE_KEY_INVALID', 'That is not a file reference.');
+    }
+    const at = Buffer.from(new Date().toISOString());
+    await this.blobs.put(`erased-accounts/${userId}`, at, 'text/plain');
   }
 
   /** Stores a smaller WebP copy of the photo under `key`. */

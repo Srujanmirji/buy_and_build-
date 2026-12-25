@@ -10,12 +10,13 @@ import {
   TooManyRequestsError,
   UnauthorizedError,
 } from '../../platform/http/app-error.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 import type {
   IdentityRepository,
   OnboardingInput,
-  OtpRequestLimits,
   ProfilePatch,
 } from './identity.repository.js';
+import type { OtpPaidTextLimits, OtpRequestLimits, OtpTextTotals } from './otp-rows.js';
 import type { ReviewerLogin } from './reviewer-login.js';
 import { effectiveStaffRoles, hasAnyStaffRole } from './staff-roles.js';
 
@@ -32,6 +33,7 @@ type Repository = Pick<
   | 'findOtpLock'
   | 'findProfile'
   | 'findRolesByPhone'
+  | 'hasRecentText'
   | 'recordOtpRequest'
   | 'recordWrongCode'
   | 'revokeSession'
@@ -46,6 +48,8 @@ interface VerifySessionInput {
   phone?: string;
   code?: string;
   ipAddress?: string;
+  /** Whose wrong codes these are: their network address. */
+  visitor?: string;
   rememberMe: boolean;
   userAgent?: string;
 }
@@ -111,8 +115,44 @@ export const OTP_LOCK_MINUTES = 60;
 /** Texts to one number in an hour, and in a day, whoever asks. Each is paid for. */
 export const OTP_MAX_TEXTS = 6;
 export const OTP_MAX_TEXTS_PER_DAY = 10;
-/** Wrong codes per number before a lock. A six-digit code cannot be guessed in five. */
+/** Wrong codes from one visitor before they are locked out of the number. */
 export const OTP_MAX_WRONG_CODES = 5;
+/** Wrong codes from everyone before the number locks: many addresses cannot guess a code. */
+export const OTP_MAX_WRONG_CODES_PER_NUMBER = 20;
+/**
+ * How long after a text a code is worth checking. MSG91 is told to expire it in
+ * five minutes, so with no text in this time there is nothing to guess.
+ */
+export const OTP_CODE_CHECK_MINUTES = 10;
+/**
+ * Texts to every number together, in an hour and in a day: the most a stranger
+ * can make us pay for. Raise with OTP_TEXTS_PER_HOUR and OTP_TEXTS_PER_DAY.
+ */
+export const OTP_TOTAL_TEXTS_PER_HOUR = 200;
+export const OTP_TOTAL_TEXTS_PER_DAY = 1000;
+/**
+ * Texts one network address may cause, to any numbers together. Well below the
+ * total, so one address cannot use it up and leave nobody a code; high enough
+ * for the many people behind one mobile carrier's address.
+ */
+export const OTP_ADDRESS_TEXTS_PER_HOUR = 30;
+export const OTP_ADDRESS_TEXTS_PER_DAY = 100;
+
+export function otpTextCapFromEnv(env: NodeJS.ProcessEnv): OtpTextTotals {
+  const read = (name: string, fallback: number) => {
+    const raw = env[name]?.trim();
+    if (!raw) return fallback;
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < 1) {
+      throw new Error(`${name} must be a whole number above 0`);
+    }
+    return value;
+  };
+  return {
+    perHour: read('OTP_TEXTS_PER_HOUR', OTP_TOTAL_TEXTS_PER_HOUR),
+    perDay: read('OTP_TEXTS_PER_DAY', OTP_TOTAL_TEXTS_PER_DAY),
+  };
+}
 
 const INDIAN_MOBILE = /^\+91[6-9][0-9]{9}$/;
 
@@ -161,6 +201,9 @@ export class IdentityService {
      * listed. Never written to `staff_roles`, so unlisting a number revokes it.
      */
     readonly headAdminPhones: readonly string[] = [],
+    private readonly texts: Partial<OtpTextTotals> & {
+      logger?: { error: (context: object, message: string) => void };
+    } = {},
   ) {}
 
   isProtectedHeadAdminPhone(phone: string): boolean {
@@ -207,12 +250,13 @@ export class IdentityService {
   /**
    * Texts a code, if this number is allowed one.
    *
-   * The same gate the widget path asks first, plus a limit on the number as a
-   * whole. Both are checked before the send, so a locked number costs nothing
-   * in SMS.
+   * The same gate the widget path asks first, plus limits on the number as a
+   * whole, on the address that asks and on all texts together. All are checked
+   * before the send, so a refusal costs nothing in SMS.
    */
   async sendOtp(phone: string, visitor?: string): Promise<OtpRequestResult> {
-    const sender = (await this.reviewerSenderFor(phone)) ?? this.otpSender;
+    const reviewerSender = await this.reviewerSenderFor(phone);
+    const sender = reviewerSender ?? this.otpSender;
     if (!sender) {
       throw new UpstreamServiceError(
         'OTP_SENDER_UNCONFIGURED',
@@ -220,11 +264,22 @@ export class IdentityService {
       );
     }
 
-    const allowance = await this.recordOtpRequest(phone, visitor, {
-      perWindow: OTP_MAX_TEXTS,
-      windowMinutes: OTP_WINDOW_MINUTES,
-      perDay: OTP_MAX_TEXTS_PER_DAY,
-    });
+    // The reviewers' number texts nothing, so nothing is paid for.
+    const paid = reviewerSender
+      ? undefined
+      : {
+          total: {
+            perHour: this.texts.perHour ?? OTP_TOTAL_TEXTS_PER_HOUR,
+            perDay: this.texts.perDay ?? OTP_TOTAL_TEXTS_PER_DAY,
+          },
+          perAddress: { perHour: OTP_ADDRESS_TEXTS_PER_HOUR, perDay: OTP_ADDRESS_TEXTS_PER_DAY },
+        };
+    const allowance = await this.recordOtpRequest(
+      phone,
+      visitor,
+      { perWindow: OTP_MAX_TEXTS, windowMinutes: OTP_WINDOW_MINUTES, perDay: OTP_MAX_TEXTS_PER_DAY },
+      paid,
+    );
     if (!allowance.allowed) return allowance;
 
     await sender.send(indianMobileOrRefuse(phone));
@@ -246,7 +301,7 @@ export class IdentityService {
      */
     const phone =
       input.code !== undefined && input.phone !== undefined
-        ? await this.verifyCodeOrRefuse(input.phone, input.code, true)
+        ? await this.verifyCodeOrRefuse(input.phone, input.code, true, input.visitor)
         : await this.verifyAccessToken(input.accessToken ?? '');
 
     const user = await this.repository.findOrCreateVerifiedUser(phone);
@@ -341,6 +396,8 @@ export class IdentityService {
     input: OnboardingInput,
   ): Promise<SessionResponse> {
     const current = await this.requireUser(sessionToken);
+    // Its first word is shown on what they post, and all of it to owners they contact.
+    assertCleanText({ fullName: input.fullName });
     const user = await this.repository.completeOnboarding(current.id, input);
 
     return {
@@ -414,6 +471,7 @@ export class IdentityService {
   async updateProfile(sessionToken: string | undefined, patch: ProfilePatch) {
     const user = await this.requireUser(sessionToken);
     const safe = pickProfileFields(patch);
+    assertCleanText({ fullName: safe.fullName });
 
     try {
       const profile = await this.repository.updateProfile(user.id, safe);
@@ -443,28 +501,53 @@ export class IdentityService {
   }
 
   /**
-   * Checks a fresh OTP and returns the number it proves, normalised.
+   * Checks a fresh OTP for the signed-in account's own number, and returns it.
    *
    * For confirming something serious while already signed in, such as deleting
    * the account. The same two paths as signing in, and the same lock on codes.
+   *
+   * Another number is refused before its code is checked: a wrong guess counts
+   * against the number named, which must not be somebody else's.
    *
    * The reviewers' fixed code is refused unless the caller asks for it. Only
    * account deletion does.
    */
   async verifyFreshOtp(
     input: { accessToken?: string; phone?: string; code?: string },
-    { allowReviewerCode = false }: { allowReviewerCode?: boolean } = {},
+    {
+      ownPhone,
+      visitor,
+      allowReviewerCode = false,
+    }: {
+      /** The signed-in account's number, from its session. */
+      ownPhone: string;
+      /** Whose wrong codes these are: their network address. */
+      visitor?: string;
+      allowReviewerCode?: boolean;
+    },
   ): Promise<string> {
+    const ownOrRefuse = (phone: string) => {
+      if (normalisePhone(phone) === ownPhone) return ownPhone;
+      throw new ForbiddenError(
+        'OTP_WRONG_NUMBER',
+        'That code was for a different number from this account’s.',
+      );
+    };
     const phone =
       input.code !== undefined && input.phone !== undefined
-        ? await this.verifyCodeOrRefuse(input.phone, input.code, allowReviewerCode)
+        ? await this.verifyCodeOrRefuse(
+            ownOrRefuse(input.phone),
+            input.code,
+            allowReviewerCode,
+            visitor,
+          )
         : await this.verifyAccessToken(input.accessToken ?? '');
-    return normalisePhone(phone);
+    return ownOrRefuse(phone);
   }
 
-  /** Refuses a number that wrong codes have locked. */
-  private async refuseIfLocked(phone: string): Promise<void> {
-    const lockedUntil = await this.repository.findOtpLock(phone);
+  /** Refuses a visitor, or a number, that wrong codes have locked. */
+  private async refuseIfLocked(phone: string, visitor: string): Promise<void> {
+    const lockedUntil = await this.repository.findOtpLock(phone, visitor);
     if (lockedUntil && lockedUntil.getTime() > Date.now()) throw lockedError(lockedUntil);
   }
 
@@ -472,8 +555,10 @@ export class IdentityService {
     phone: string,
     code: string,
     allowReviewerCode: boolean,
+    visitor = 'unknown',
   ): Promise<string> {
-    const sender = (allowReviewerCode ? await this.reviewerSenderFor(phone) : null) ?? this.otpSender;
+    const reviewerSender = allowReviewerCode ? await this.reviewerSenderFor(phone) : null;
+    const sender = reviewerSender ?? this.otpSender;
     if (!sender) {
       throw new UpstreamServiceError(
         'OTP_SENDER_UNCONFIGURED',
@@ -484,22 +569,32 @@ export class IdentityService {
     const normalised = indianMobileOrRefuse(phone);
 
     // Checked before MSG91 is asked, so a locked number cannot keep guessing.
-    await this.refuseIfLocked(normalised);
+    await this.refuseIfLocked(normalised, visitor);
+
+    // With no text sent lately there is no code to guess, so MSG91 is not asked
+    // and nothing counts towards a lock. The reviewers' fixed code is never
+    // texted and is always counted.
+    if (
+      !reviewerSender &&
+      !(await this.repository.hasRecentText(normalised, OTP_CODE_CHECK_MINUTES))
+    ) {
+      throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong or has expired.');
+    }
 
     try {
       const verified = await sender.verify(normalised, code);
       // Again, because a burst of guesses sent together all pass the first
       // check before any of them has been counted.
-      await this.refuseIfLocked(normalised);
+      await this.refuseIfLocked(normalised, visitor);
       return verified;
     } catch (error) {
       // Only a wrong code is a guess. MSG91 being down is not the caller's fault.
       if (error instanceof UnauthorizedError) {
-        const lock = await this.repository.recordWrongCode(
-          normalised,
-          OTP_MAX_WRONG_CODES,
-          OTP_LOCK_MINUTES,
-        );
+        const lock = await this.repository.recordWrongCode(normalised, visitor, {
+          perVisitor: OTP_MAX_WRONG_CODES,
+          perNumber: OTP_MAX_WRONG_CODES_PER_NUMBER,
+          lockMinutes: OTP_LOCK_MINUTES,
+        });
         if (lock) throw lockedError(lock);
       }
       throw error;
@@ -525,8 +620,9 @@ export class IdentityService {
     phone: string,
     visitor = 'unknown',
     perNumber?: OtpRequestLimits,
+    paid?: OtpPaidTextLimits,
   ): Promise<OtpRequestResult> {
-    const { lockedUntil, requestCount } = await this.repository.recordOtpRequest(
+    const { lockedUntil, requestCount, texts } = await this.repository.recordOtpRequest(
       indianMobileOrRefuse(phone),
       visitor,
       {
@@ -535,7 +631,9 @@ export class IdentityService {
         perDay: OTP_MAX_REQUESTS_PER_DAY,
       },
       perNumber,
+      paid,
     );
+    if (paid && texts) this.warnAtHalf(texts, paid.total);
 
     if (lockedUntil && lockedUntil.getTime() > Date.now()) {
       return {
@@ -550,6 +648,17 @@ export class IdentityService {
       remaining: Math.max(0, OTP_MAX_REQUESTS - requestCount),
       retryAfterSeconds: 0,
     };
+  }
+
+  /** An error in the log when the texts sent reach half of a total: time to look. */
+  private warnAtHalf(sent: OtpTextTotals, total: OtpTextTotals): void {
+    for (const period of ['perHour', 'perDay'] as const) {
+      if (sent[period] !== Math.ceil(total[period] / 2)) continue;
+      this.texts.logger?.error(
+        { sent: sent[period], limit: total[period], period },
+        'half of the limit on sign-in texts is used',
+      );
+    }
   }
 
   /**

@@ -483,7 +483,7 @@ test('a customer can send ten service requests a day, counting ones since closed
         address: 'House 12, Vidyanagar',
       });
     for (let sent = 0; sent < 10; sent += 1) await send(x.customer);
-    await x.pg.query(`update trades.service_requests set status = 'cancelled'`);
+    await x.pg.query(`update trades.service_requests set status = 'withdrawn'`);
 
     await assert.rejects(send(x.customer), {
       message: 'You can send 10 service requests a day. Try again tomorrow.',
@@ -498,6 +498,48 @@ test('a customer can send ten service requests a day, counting ones since closed
       [x.customer],
     );
     await send(x.customer);
+  } finally {
+    await x.pg.close();
+  }
+});
+
+test('a request sent again with the same key is the first one, told to each business once', async () => {
+  const x = await setup();
+  try {
+    const input = {
+      serviceId: 'plumbers',
+      providerCodes: ['SRV-TEST'],
+      brief: 'Fix a leaking kitchen tap',
+      pincode: '580021',
+      address: 'House 12, Vidyanagar',
+      preferredDate: '2030-01-15',
+    };
+    const idempotencyKey = crypto.randomUUID();
+    const [first, again] = await Promise.all([
+      x.service.request(x.customer, { ...input, idempotencyKey }),
+      x.service.request(x.customer, { ...input, idempotencyKey }),
+    ]);
+    assert.equal(again.id, first.id);
+    const count = async (table: string) => (await x.pg.query(`select 1 from ${table}`)).rows.length;
+    assert.equal(await count('trades.service_requests'), 1);
+    assert.equal(await count('notifications.notifications'), 1);
+
+    // Changed since it was saved: neither a second request nor a silent "sent".
+    await assert.rejects(
+      x.service.request(x.customer, { ...input, idempotencyKey, brief: 'Replace the whole sink' }),
+      { code: 'SERVICE_ACTION_REFUSED' },
+    );
+
+    // The key is the sender's own: another customer's matching one is theirs.
+    const theirs = await x.service.request(x.stranger, { ...input, idempotencyKey });
+    assert.notEqual(theirs.id, first.id);
+
+    // A retry of the tenth request of the day is not an eleventh.
+    for (let sent = 1; sent < 10; sent += 1) await x.service.request(x.customer, input);
+    assert.equal((await x.service.request(x.customer, { ...input, idempotencyKey })).id, first.id);
+
+    // An app that sends no key keeps working, each send its own request.
+    assert.equal(await count('trades.service_requests'), 11);
   } finally {
     await x.pg.close();
   }

@@ -99,7 +99,7 @@ test('the row says when a listing leaves search, and that an expired one is out 
   assert.equal(expiryNote({ status: 'expired', expiresAt: inDays(-2) }, NOW), 'Out of search. Renew to bring it back.');
   assert.equal(
     expiryNote({ status: 'published', expiresAt: '2026-12-18T10:00:00Z' }, NOW),
-    `Leaves search on ${new Date('2026-12-18T10:00:00Z').getDate()} Dec 2026 unless you keep it live.`,
+    `Leaves search on ${new Date('2026-12-18T10:00:00Z').getDate()} Dec 2026`,
   );
   assert.equal(expiryNote({ status: 'published', expiresAt: inDays(-0.1) }, NOW), 'Leaving search now unless you keep it live.');
   assert.equal(expiryNote({ status: 'published', expiresAt: inDays(30) }, NOW), null);
@@ -188,8 +188,7 @@ test('an empty filter with more pages to load does not claim there are none', ()
   assert.match(emptyFilterCopy('paused', true).message, /Show more/);
 });
 
-test('a row says how complete a listing is and when it leaves search, one to a line', () => {
-  const now = new Date('2026-12-24T10:00:00');
+test('a card says how complete a listing is and what to add, one to a line', () => {
   const completeness = {
     photoCount: 0,
     hasArea: true,
@@ -201,10 +200,10 @@ test('a row says how complete a listing is and when it leaves search, one to a l
   };
   const live = listing({ status: 'published', completeness, expiresAt: '2026-12-30T10:00:00' });
 
-  assert.match(listingCaption(live, now) ?? '', /^\d+% complete · Add a photo\.\nLeaves search on 30 Dec 2026 unless you keep it live\.$/);
-  assert.match(listingCaption({ ...live, status: 'paused' }, now) ?? '', /^Hidden from buyers · \d+% complete\nAdd a photo\.$/);
-  assert.equal(listingCaption(listing({ status: 'paused', completeness: undefined }), now), 'Hidden from buyers');
-  assert.equal(listingCaption(listing({ status: 'draft' }), now), null);
+  assert.match(listingCaption(live) ?? '', /^\d+% complete\nAdd a photo\.$/);
+  assert.match(listingCaption({ ...live, status: 'paused' }) ?? '', /^\d+% complete\nAdd a photo\.$/);
+  assert.equal(listingCaption(listing({ status: 'paused', completeness: undefined })), null);
+  assert.equal(listingCaption(listing({ status: 'draft' })), null);
 });
 
 test('a listing is named and priced as on a card', () => {
@@ -219,6 +218,15 @@ test('the Sell tab shows live listings before the rest', () => {
   const rows = [listing({ id: 'draft', status: 'draft' }), listing({ id: 'a', status: 'published' }), listing({ id: 'b', status: 'published' })];
   assert.deepEqual(hubListings(rows, 2).map((row) => row.id), ['a', 'b']);
   assert.deepEqual(hubListings(rows.slice(0, 1), 2).map((row) => row.id), ['draft']);
+});
+
+test('the large card goes to a live listing that has a photo', () => {
+  const rows = [
+    listing({ id: 'bare', status: 'published' }),
+    listing({ id: 'draft', status: 'draft', coverImageUrl: '/d.jpg' }),
+    listing({ id: 'seen', status: 'published', coverImageUrl: '/s.jpg' }),
+  ];
+  assert.deepEqual(hubListings(rows, 2).map((row) => row.id), ['seen', 'bare']);
 });
 
 test('new leads come first and each part keeps its order', () => {

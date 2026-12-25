@@ -7,6 +7,7 @@ import { connectRedis, forgetCached, responseCache } from './platform/cache/resp
 import { R2Blobs, r2Settings } from './platform/storage/r2-blobs.js';
 import { assertLocalData } from './platform/runtime/local-data-guard.js';
 import { StorageService } from './platform/storage/storage.service.js';
+import { queueFileDeletion, sweepFileDeletions } from './modules/files/file-deletions.js';
 import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { InboxRepository } from './modules/notifications/inbox.repository.js';
@@ -18,11 +19,11 @@ import { createInboxRouter } from './modules/notifications/inbox.routes.js';
 
 import { IdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
-import { IdentityService } from './modules/identity/identity.service.js';
+import { IdentityService, otpTextCapFromEnv } from './modules/identity/identity.service.js';
 import { parseHeadAdminPhones } from './modules/identity/staff-roles.js';
 import { reviewerLoginFromEnv } from './modules/identity/reviewer-login.js';
 import { AccountDeletionService } from './modules/identity/account-deletion.service.js';
-import { accountDeletionModules } from './account-deletion-modules.js';
+import { accountDeletionModules, erasureRecorder } from './account-deletion-modules.js';
 import { ProductReportsRepository } from './modules/catalogue/product-reports.repository.js';
 import { ProviderReportsRepository } from './modules/trades/provider-reports.repository.js';
 import { SubjectReportsService, createSubjectReportsRouter } from './modules/reports/subject-reports.js';
@@ -126,7 +127,8 @@ import { readPayoutAccountKey } from './modules/referral/payout-account.js';
 import { readSealKey } from './platform/crypto/seal.js';
 import { ReferralService } from './modules/referral/referral.service.js';
 import { createApp } from './app.js';
-import { database, databasePool, pingDatabase } from './platform/database/database.js';
+import { database, databasePool, pingDatabase, waitForDatabase } from './platform/database/database.js';
+import { startScheduledJobs } from './scheduled-jobs.js';
 import { logLostConnections } from './platform/database/lost-connections.js';
 import { serializeError } from './platform/observability/error-serializer.js';
 import { startRuntimeStats } from './platform/observability/runtime-stats.js';
@@ -189,7 +191,13 @@ if (!r2 && !storageRoot && process.env.NODE_ENV === 'production') {
 const storagePath = storageRoot || '.storage';
 if (!r2) await mkdir(storagePath, { recursive: true });
 
-const storage = new StorageService(r2 ? new R2Blobs(r2) : storagePath);
+const storage = new StorageService(r2 ? new R2Blobs(r2) : storagePath, async (key, error) => {
+  logger.warn({ err: error, storageKey: key }, 'file not deleted; queued to try again');
+  // Logged, not thrown: it would replace the answer, or the error, the person should get.
+  await queueFileDeletion(database, [key]).catch((failed: unknown) =>
+    logger.error({ err: failed, storageKey: key }, 'file not deleted and not queued'),
+  );
+});
 
 logger.info(r2 ? { bucket: r2.bucket } : { storagePath }, r2 ? 'file storage ready: R2' : 'file storage ready: disk');
 
@@ -230,6 +238,7 @@ const identityService = new IdentityService(
     : undefined,
   reviewerLogin ?? undefined,
   headAdminPhones,
+  { ...otpTextCapFromEnv(process.env), logger },
 );
 
 if (!msg91AuthKey && !useDevAuthBypass) {
@@ -284,6 +293,7 @@ const accountDeletion = new AccountDeletionService(
       removeFile: (key) => storage.remove(key),
       onFileRemovalFailed: (key, error) =>
         logger.error({ err: error, storageKey: key }, 'account deletion: file left in storage'),
+      recordErased: erasureRecorder(storage, logger),
     },
     notificationsService,
     forgetListing,
@@ -555,6 +565,10 @@ projectsRouter.use(
   ),
 );
 
+// Not listening until Postgres answers: Railway's health check asks nothing of
+// it, so this is what keeps a deploy that cannot reach it from taking traffic.
+await waitForDatabase((error) => logger.warn({ err: error }, 'waiting for the database'));
+
 const server = createApp(
   logger,
   identityRouter,
@@ -638,157 +652,21 @@ process.once('SIGTERM', () => {
   });
 });
 
-/**
- * Payments nobody reported, every ten minutes: an order left pending after its
- * buyer paid — browser gone, webhook lost — is looked up at Cashfree and
- * recorded. Production only, like the alerts below. Safe on every instance at
- * once: recording a payment is idempotent.
- */
-if (process.env.NODE_ENV === 'production') {
-  const reconcile = () =>
-    ordersService
-      .reconcilePendingPayments()
-      .then(({ failures, ...result }) => {
-        if (result.recorded > 0) logger.warn(result, 'payments recorded by reconciliation');
-        for (const { error, id } of failures) {
-          logger.error({ err: error, gatewayOrderId: id }, 'payment reconciliation failed for one order');
-        }
-      })
-      .catch((error: unknown) => logger.error({ err: error }, 'payment reconciliation failed'));
-  // Refunds Cashfree settled without its webhook reaching us. Settling is
-  // idempotent too, so every instance may run it.
-  const reconcileRefunds = () =>
-    refundsService
-      .reconcilePendingRefunds()
-      .then(({ failures, ...result }) => {
-        if (result.settled > 0) logger.warn(result, 'refunds settled by reconciliation');
-        for (const { error, id } of failures) {
-          logger.error({ err: error, refundId: id }, 'refund reconciliation failed for one refund');
-        }
-      })
-      .catch((error: unknown) => logger.error({ err: error }, 'refund reconciliation failed'));
-  // The same for refunds of payments no order could take.
-  const reconcileUnappliedRefunds = () =>
-    unappliedPaymentsService
-      .reconcileRefunds()
-      .then(({ failures, ...result }) => {
-        if (result.settled > 0) logger.warn(result, 'unapplied-payment refunds settled by reconciliation');
-        for (const { error, id } of failures) {
-          logger.error({ err: error, refundId: id }, 'unapplied-payment refund reconciliation failed for one refund');
-        }
-      })
-      .catch((error: unknown) => logger.error({ err: error }, 'unapplied-payment refund reconciliation failed'));
-  // Memberships whose webhook never reached us.
-  const reconcileMemberships = () =>
-    billingService
-      .reconcile()
-      .then(({ failures }) => {
-        for (const { error, id } of failures) {
-          logger.error({ err: error, gatewaySubscriptionId: id }, 'membership reconciliation failed for one subscription');
-        }
-      })
-      .catch((error: unknown) => logger.error({ err: error }, 'membership reconciliation failed'));
-  setInterval(() => {
-    void reconcileMemberships();
-    void reconcile();
-    void reconcileRefunds();
-    void reconcileUnappliedRefunds();
-  }, 10 * 60 * 1000).unref();
-}
-
-/**
- * Unpaid orders, daily: one left unpaid for days is cancelled, after Cashfree
- * is asked whether it was paid after all. Production only, like the jobs
- * around it. Safe on every instance at once: each cancel is compare-and-set.
- */
-if (process.env.NODE_ENV === 'production') {
-  const expireUnpaid = () =>
-    ordersService
-      .expireUnpaidOrders()
-      .then(({ failures, ...result }) => {
-        logger.info(result, 'unpaid orders expired');
-        for (const { error, id } of failures) {
-          logger.error({ err: error, orderCode: id }, 'unpaid order expiry failed for one order');
-        }
-      })
-      .catch((error: unknown) => logger.error({ err: error }, 'unpaid order expiry failed'));
-  setTimeout(expireUnpaid, 5 * 60 * 1000).unref();
-  setInterval(expireUnpaid, 24 * 60 * 60 * 1000).unref();
-}
-
-/**
- * Listing expiry, daily: a live listing nobody confirms is reminded on day 53
- * and leaves search on day 60. Production only, so a laptop never messages
- * real owners. Safe on every instance at once: each step is claimed with a
- * conditional update before its notice is recorded.
- */
-if (process.env.NODE_ENV === 'production') {
-  const expireListings = () =>
-    estateService
-      .expireStaleListings()
-      .then(({ failures, ...result }) => {
-        logger.info(result, 'stale listings reminded and expired');
-        for (const { error, id } of failures) {
-          logger.error({ err: error, listingCode: id }, 'listing expiry failed for one listing');
-        }
-      })
-      .catch((error: unknown) => logger.error({ err: error }, 'listing expiry failed'));
-  setTimeout(expireListings, 10 * 60 * 1000).unref();
-  setInterval(expireListings, 24 * 60 * 60 * 1000).unref();
-}
-
-/**
- * Saved-search alerts, hourly. Production only: a local API must never
- * message real buyers from a laptop, whatever database it was pointed at.
- * Several API instances may run it at once; each search is claimed in the
- * database before its alert goes out, so nobody is told twice.
- */
-if (process.env.NODE_ENV === 'production') {
-  const HOUR_MS = 60 * 60 * 1000;
-  const runAlerts = () =>
-    savedSearches
-      .runAlerts()
-      .then((result) => logger.info(result, 'saved-search alerts run'))
-      .catch((error: unknown) => logger.error({ err: error }, 'saved-search alerts failed'));
-  setTimeout(runAlerts, 2 * 60 * 1000).unref();
-  setInterval(runAlerts, HOUR_MS).unref();
-}
-
-/**
- * Expired sessions, sign-in codes and stale attempt counters, daily. They hold
- * IP addresses and phone numbers that are no use once expired. Production only,
- * like the jobs above; deleting is idempotent, so every instance may run it.
- */
-if (process.env.NODE_ENV === 'production') {
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const purge = () =>
-    identityRepository
-      .purgeExpiredSignIns()
-      .then((result) => logger.info(result, 'expired sign-in data purged'))
-      .catch((error: unknown) => logger.error({ err: error }, 'sign-in purge failed'));
-  setTimeout(purge, 5 * 60 * 1000).unref();
-  setInterval(purge, DAY_MS).unref();
-}
-
-/**
- * Abandoned video and voice-over uploads, hourly: a pending upload untouched
- * for a day is deleted with its pieces, so half-sent files never pile up in
- * storage. Production only, like the jobs above; deleting is idempotent, so
- * every instance may run it.
- */
-if (process.env.NODE_ENV === 'production') {
-  const sweepUploads = () =>
-    sweepAbandonedUploads(estateRepository, storage)
-      .then(({ failures, ...result }) => {
-        logger.info(result, 'abandoned uploads swept');
-        for (const { error, id } of failures) {
-          logger.error({ err: error, uploadId: id }, 'abandoned upload sweep failed for one upload');
-        }
-      })
-      .catch((error: unknown) => logger.error({ err: error }, 'abandoned upload sweep failed'));
-  setTimeout(sweepUploads, 15 * 60 * 1000).unref();
-  setInterval(sweepUploads, 60 * 60 * 1000).unref();
-}
+startScheduledJobs({
+  isProduction: process.env.NODE_ENV === 'production',
+  logger,
+  services: {
+    billing: billingService,
+    orders: ordersService,
+    refunds: refundsService,
+    unappliedPayments: unappliedPaymentsService,
+    estate: estateService,
+    savedSearches,
+    identity: identityRepository,
+    sweepUploads: () => sweepAbandonedUploads(estateRepository, storage),
+    sweepDeletions: () => sweepFileDeletions(database, storage),
+  },
+});
 
 /**
  * Pushes, every fifteen seconds: what the inbox holds goes to the account's

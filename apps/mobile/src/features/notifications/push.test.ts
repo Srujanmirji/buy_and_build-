@@ -271,7 +271,7 @@ test('sign-out with no registered phone skips the removal', async () => {
 
 test('a push tapped over the tabs goes back to them instead of stacking a second set', () => {
   const property = ['properties', '[code]'];
-  for (const path of ['/notifications', '/saved', '/sell', '/sell/listings', '/sell/leads', '/(properties)/(account)/account']) {
+  for (const path of ['/notifications', '/saved', '/saved?show=searches', '/sell', '/sell/listings', '/sell/leads', '/(properties)/(account)/account']) {
     assert.equal(tapMethod(property, path), 'dismissTo', path);
   }
   // Root screens open over the page, which stays behind them.
@@ -281,4 +281,10 @@ test('a push tapped over the tabs goes back to them instead of stacking a second
   for (const from of [[], ['(properties)', '(home)'], ['(services)', '(find)', 'services', 'search'], ['checkout'], ['sell', 'property']]) {
     assert.equal(tapMethod(from, '/sell'), 'push', from.join('/'));
   }
+});
+
+test('a build without push never shows the card', () => {
+  const fresh = { hasAsked: false, isOff: false };
+  const unanswered = { granted: false, canAskAgain: true };
+  assert.equal(shouldOffer(fresh, unanswered, false), false);
 });

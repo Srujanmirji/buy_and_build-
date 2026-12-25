@@ -1,12 +1,19 @@
 import { router, usePathname } from 'expo-router';
+import { useState } from 'react';
+import { AccessibilityInfo, Animated } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { popEase, standardEase } from '@/lib/motion';
 import { cardTitle } from './listingCard';
 import { useShortlist } from './useShortlist';
 
+const POP = 1.2;
+const UP_MS = 110;
+const SETTLE_MS = 170;
+
 /**
- * Save to shortlist (screen 4). Over a photo it sits on a dark disc so it
- * reads on any picture; saved, the heart is filled. Saving needs an account and browsing doesn't, so
+ * Save to shortlist (screen 4). Over a photo it sits on a white square so it
+ * reads on any picture; saved, the heart is filled and pops once. Saving needs an account and browsing doesn't, so
  * signed out it opens sign-in and comes back here (App Review 5.1.1(v)).
  */
 export function SaveHeart({
@@ -24,10 +31,21 @@ export function SaveHeart({
   const isOn = isSignedIn && isSaved(listing.listingCode);
 
   const name = cardTitle(listing);
+  const [heartScale] = useState(() => new Animated.Value(1));
+
+  // Started by the tap, not by the saved state, or every saved card would pop as the list loads.
+  // Asked at the tap, so a list of cards holds no listener each.
+  const pop = async () => {
+    if (await AccessibilityInfo.isReduceMotionEnabled()) return;
+    const step = (toValue: number, duration: number, easing: typeof popEase) =>
+      Animated.timing(heartScale, { toValue, duration, easing, useNativeDriver: true });
+    Animated.sequence([step(POP, UP_MS, standardEase), step(1, SETTLE_MS, popEase)]).start();
+  };
 
   const press = () => {
     if (!isSignedIn) return router.push(`/auth?next=${encodeURIComponent(path)}`);
     if (isOn && onUnsave) return onUnsave();
+    if (!isOn) void pop();
     toggle(listing);
   };
 
@@ -38,6 +56,7 @@ export function SaveHeart({
       onPress={press}
       variant={isOnPhoto ? 'onPhoto' : 'plain'}
       isSelected={isOn}
+      iconScale={heartScale}
     />
   );
 }

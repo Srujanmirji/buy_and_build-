@@ -329,9 +329,9 @@ test('an undelivered order blocks deletion, before any code is spent', async () 
   const { signIn, deletion, identity } = await setup({ countOpenOrders: async () => 1 });
   const buyer = await signIn(BUYER);
   const spy = identity.verifyFreshOtp.bind(identity);
-  identity.verifyFreshOtp = async (input) => {
+  identity.verifyFreshOtp = async (...args) => {
     codesChecked += 1;
-    return spy(input);
+    return spy(...args);
   };
 
   const check = await deletion.check(buyer.token);

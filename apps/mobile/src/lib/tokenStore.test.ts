@@ -102,3 +102,27 @@ test('a request refused for having no token tells the app, but keeps a sign-in t
   assert.equal(cleared, 1);
   assert.equal(backend.items.get('session'), 'tok_123');
 });
+
+test('a token the phone will not delete still reads as nobody, and the app is told', async () => {
+  const backend = memoryBackend();
+  const store = createTokenStore({ ...backend, deleteItemAsync: () => Promise.reject(new Error('Keychain busy')) }, 'session');
+  let cleared = 0;
+  store.onCleared(() => (cleared += 1));
+  await store.save('tok_123');
+
+  await store.clear();
+
+  assert.equal(await store.read(), null);
+  assert.equal(cleared, 1);
+});
+
+test('a phone whose secure storage refuses everything still signs out on screen', async () => {
+  const refuse = () => Promise.reject(new Error('Keychain unavailable'));
+  const store = createTokenStore({ getItemAsync: refuse, setItemAsync: refuse, deleteItemAsync: refuse }, 'session');
+  let cleared = 0;
+  store.onCleared(() => (cleared += 1));
+
+  await store.clear();
+
+  assert.equal(cleared, 1);
+});

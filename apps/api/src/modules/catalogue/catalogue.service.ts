@@ -7,6 +7,7 @@ import { parseDescription, parseDetailRows, parseFeatures, parseHsnCode, parseIm
 import { parseNewProducts } from './product-import.js';
 import { isProductPhotoUrl } from './product-photos.js';
 import { parseOptionNames, parseOptions } from './product-groups.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 type Repository = Pick<
   CatalogueRepository,
@@ -410,6 +411,12 @@ export class CatalogueService {
 
     const name = text(body.name);
     if (name.length < 3) throw new BadRequestError('INVALID_NAME', 'Give the product a name.');
+    assertCleanText({
+      name,
+      specification: text(body.specification),
+      badge: text(body.badge),
+      deliveryTime: text(body.deliveryTime),
+    });
 
     /**
      * The brand's slug, checked against the list.
@@ -646,6 +653,7 @@ export class CatalogueService {
     if (name.length < 3 || name.length > 200) {
       throw new BadRequestError('INVALID_NAME', 'Give the product a name, 3 to 200 characters.');
     }
+    assertCleanText({ name });
 
     const brand = text(body.brand).toLowerCase();
     if ((await this.repository.findBrand(brand)) === null) {

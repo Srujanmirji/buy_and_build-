@@ -252,9 +252,8 @@ function guarded(ids: Ids, uploads: Record<'video' | 'voice-over', string>): Gua
   return [
     // Listings: owner against another owner who has a live listing of their own.
     listingRow('GET', `${listing}/edit`),
-    listingRow('POST', `${listing}/publish`, {
-      proof: { as: 'owner', status: 409, why: 'found, and already published' },
-    }),
+    // Already published: its owner gets the same answer again.
+    listingRow('POST', `${listing}/publish`),
     listingRow('PATCH', listing, { body: { title: 'Taken over' } }),
     listingRow('PATCH', `${listing}/availability`, { body: { isAvailable: false } }),
     listingRow('PATCH', `${listing}/pause`, {

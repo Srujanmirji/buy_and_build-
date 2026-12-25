@@ -1,6 +1,6 @@
 name: Restore drill
 
-# Proves the newest nightly backup can be restored: loads it into a throwaway
+# Proves the newest backup can be restored: loads it into a throwaway
 # database on the runner and checks it. Run it by hand before launch and then
 # every quarter (docs/engineering/runbooks/restore.md).
 #
@@ -24,32 +24,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # A nightly backup older than this means the backups have stopped.
-      MAX_AGE_HOURS: 48
+      # A backup older than this means the 6-hourly backups have stopped.
+      MAX_AGE_HOURS: 12
     steps:
       - uses: actions/checkout@v7
 
       - name: Download the newest backup
         env:
           BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          # A read-only key once one is set (runbooks/before-launch.md).
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_READ_ACCESS_KEY_ID || secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_READ_SECRET_ACCESS_KEY || secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
           R2_ENDPOINT: https://${{ secrets.BACKUP_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           set -euo pipefail
-          # Names carry the UTC time, so the last one in order is the newest.
-          # An empty listing is an error to aws; let the next line explain it.
-          FILE=$(aws s3 ls "s3://$BUCKET/postgres/railway-" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | sort | tail -n 1 || true)
-          test -n "$FILE" || { echo "::error::No backup was found in the bucket."; exit 1; }
-          TAKEN=$(date -u -d "$(echo "$FILE" | sed -E 's/^railway-(.{10})T(.{2})(.{2})Z.*/\1 \2:\3/')" +%s)
-          AGE=$((($(date +%s) - TAKEN) / 3600))
-          echo "Newest backup: $FILE, $AGE hours old"
-          test "$AGE" -le "$MAX_AGE_HOURS" || { echo "::error::The newest backup is $AGE hours old."; exit 1; }
+          # The script says why when there is no backup or it is too old. An
+          # empty listing is an error to aws too.
+          FILE=$(aws s3 ls "s3://$BUCKET/postgres/railway-" --endpoint-url "$R2_ENDPOINT" | node scripts/backup-freshness.mjs "$MAX_AGE_HOURS")
           aws s3 cp "s3://$BUCKET/postgres/$FILE" "$RUNNER_TEMP/$FILE" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           echo "FILE=$RUNNER_TEMP/$FILE" >> "$GITHUB_ENV"
+
+      - name: Decrypt, when the backup is encrypted
+        if: endsWith(env.FILE, '.gpg')
+        env:
+          PRIVATE_KEY: ${{ secrets.BACKUP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$PRIVATE_KEY" | gpg --batch --quiet --import
+          gpg --batch --quiet --output "${FILE%.gpg}" --decrypt "$FILE"
+          echo "FILE=${FILE%.gpg}" >> "$GITHUB_ENV"
 
       - name: Start a throwaway PostgreSQL 18 with no network
         run: |
@@ -71,4 +79,4 @@ jobs:
 
       - name: Throw it all away
         if: always()
-        run: docker rm -f drill; rm -f "$RUNNER_TEMP"/railway-*.sql.gz
+        run: docker rm -f drill; rm -f "$RUNNER_TEMP"/railway-*.sql.gz*

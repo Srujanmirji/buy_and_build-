@@ -5891,7 +5891,10 @@ export const zCreateServiceRequest = z.object({
     brief: z.string().min(10).max(4000),
     pincode: z.string().regex(/^[1-9][0-9]{5}$/),
     address: z.string().min(5).max(500),
-    preferredDate: z.iso.date().optional()
+    preferredDate: z.iso.date().optional(),
+    idempotencyKey: z.uuid().register(z.globalRegistry, {
+        description: 'Sent again with the same key, the saved request is returned and no business is told twice. Refused if the details differ.'
+    }).optional()
 });
 
 export const zCreateServiceQuote = z.object({
@@ -6118,6 +6121,11 @@ export const zServiceProviderReviewItem = z.object({
 export const zServiceOfferingActive = z.object({
     isActive: z.boolean()
 });
+
+/**
+ * The process is serving. It reached the database before it began to.
+ */
+export const zGetLivenessResponse = zHealthResponse;
 
 /**
  * The API process is healthy and the database answers.

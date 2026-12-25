@@ -1,108 +1,82 @@
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { Icon } from '@/features/ui/Icon';
+import { Photo } from '@/features/ui/Photo';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
+import { minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { minTouch, radius, textStyles } from '@/lib/theme';
-import { cardHeadline, listingPlace, photoBadge, priceParts, unavailableLabel } from './listingDisplay';
 import { SaveHeart } from './SaveHeart';
+import { mealsWords, resultWords } from './searchResults';
 
-const PHOTO_SIZE = 96;
-const UNAVAILABLE_OPACITY = 0.55;
-
-export interface ListingRowCardProps {
-  listing: PublicListing;
-  /**
-   * Saved (screen 12) removes through this, so it can offer Undo: Remove on a
-   * home that left the market (it can't be opened), the heart on the rest.
-   */
-  onRemove?: () => void;
-}
+const PHOTO_WIDTH = 150 * scale;
+const CARD_HEIGHT = 188 * scale;
+/** Room a five figure rent needs on one line, at normal text size. */
+const PRICE_ROOM = 96 * scale;
+/** What the sides, the border, the photo, the words' padding and the heart leave no room in. */
+const BESIDE_PRICE = pageEdge * 2 + 2 + PHOTO_WIDTH + 30 + (minTouch - 8);
 
 /**
- * The row card (screen 4), for Saved and Similar homes. A saved home that was
- * sold or rented stays, greyed and labelled "Sold" or "Rented out", because
- * the API keeps it so the buyer sees what happened; the label carries the
- * meaning, not the grey.
+ * A PG among the results: its photo at the left, the words beside it, Save at the top.
+ * Where the price would break beside the photo, the photo goes above the words.
  */
-export function ListingRowCard({ listing, onRemove }: ListingRowCardProps) {
+export function ListingRowCard({ listing, now }: { listing: PublicListing; now: Date }) {
   const c = useColors();
-  const uri = imageUri(listing.coverImageUrl, API_BASE_URL);
-  const { amount, per } = priceParts(listing);
-  const headline = cardHeadline(listing);
-  const place = listing.localityPublic.trim() || listingPlace(listing);
-  const badge = photoBadge(listing);
-  const isGone = !listing.isAvailable;
-
-  const photo = uri ? (
-    <Image source={{ uri }} style={[styles.photo, isGone && styles.gone]} resizeMode="cover" />
-  ) : (
-    <View style={[styles.photo, styles.noPhoto, { backgroundColor: c.surfaceDim }]}>
-      <Icon name="home" size={24} color={c.muted} />
-    </View>
-  );
-
-  const words = (
-    <View style={styles.words}>
-      <Text style={[textStyles.section, { color: isGone ? c.muted : c.ink }]}>
-        {amount}
-        {per ? <Text style={[textStyles.footnote, { color: c.muted }]}>{per}</Text> : null}
-      </Text>
-      {isGone ? (
-        <Text style={[textStyles.footnote, { color: c.muted }]}>No longer available · {headline}, {place}</Text>
-      ) : (
-        <>
-          <Text style={[textStyles.subheadline, { color: c.ink }]}>{headline}</Text>
-          <Text style={[textStyles.footnote, { color: c.muted }]}>{[place, badge].filter(Boolean).join(' · ')}</Text>
-        </>
-      )}
-    </View>
-  );
-
-  if (isGone) {
-    return (
-      <View style={styles.row} accessible={false}>
-        <View>
-          {photo}
-          <View style={[styles.goneLabel, { backgroundColor: c.ink }]}>
-            <Text style={[textStyles.caption, { color: c.page }]}>{unavailableLabel(listing)}</Text>
-          </View>
-        </View>
-        {words}
-        {onRemove ? (
-          <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Remove ${headline}, ${place}`} style={styles.remove}>
-            <Text style={[textStyles.headline, { color: c.actionText }]}>Remove</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    );
-  }
+  const { width, fontScale } = useWindowDimensions();
+  const isStacked = width - BESIDE_PRICE < PRICE_ROOM * fontScale;
+  const photo = imageUri(listing.coverImageUrl, API_BASE_URL);
+  const { price, priceUnit, title, place, posted } = resultWords(listing, 'small', now);
+  // The "Meals included" filter also finds PGs that charge for food, so those say so honestly.
+  const meals = mealsWords(listing);
+  const spoken = [priceUnit ? `${price} ${priceUnit}` : price, title, place, meals, posted, photo ? null : 'No photo yet'];
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.card, { backgroundColor: c.page, borderColor: c.line }]}>
       <Pressable
         onPress={() => router.push(`/properties/${listing.listingCode}`)}
         accessibilityRole="button"
-        accessibilityLabel={[`${amount}${per ?? ''}`, headline, place, badge].filter(Boolean).join(', ')}
-        style={styles.open}
+        accessibilityLabel={spoken.filter(Boolean).join(', ')}
+        style={({ pressed }) => [!isStacked && styles.press, pressed && styles.pressed]}
       >
-        {photo}
-        {words}
+        <View style={[styles.photo, isStacked ? styles.above : styles.beside]}>
+          <Photo source={photo} emptyLabel="No photo yet" emptyColor={c.propertiesPale} iconSize={28} />
+        </View>
+        <View style={[styles.words, !isStacked && styles.fill]}>
+          <Text style={[textStyles.titleSmall, !isStacked && styles.price, { color: c.ink }]}>{price}</Text>
+          {priceUnit ? <Text style={[textStyles.note, { color: c.muted }]}>{priceUnit}</Text> : null}
+          <Text style={[textStyles.label, styles.below, { color: c.ink }]}>{title}</Text>
+          <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text>
+          {meals ? (
+            <View style={[styles.meals, styles.below]}>
+              <Icon name="meals" size={18} color={c.ink} />
+              <Text style={[textStyles.noteStrong, styles.shrink, { color: c.ink }]}>{meals}</Text>
+            </View>
+          ) : null}
+          <Text style={[textStyles.caption, styles.posted, { color: c.muted }]}>{posted}</Text>
+        </View>
       </Pressable>
-      <SaveHeart listing={listing} isOnPhoto={false} onUnsave={onRemove} />
+      <View style={styles.heart}>
+        <SaveHeart listing={listing} isOnPhoto={isStacked} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: PHOTO_SIZE },
-  open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  photo: { width: PHOTO_SIZE, height: PHOTO_SIZE, borderRadius: radius.control, borderCurve: 'continuous' },
-  gone: { opacity: UNAVAILABLE_OPACITY },
-  noPhoto: { alignItems: 'center', justifyContent: 'center' },
-  goneLabel: { position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
-  words: { flex: 1, gap: 3 },
-  remove: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: 4 },
+  card: { borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  press: { flexDirection: 'row', minHeight: CARD_HEIGHT },
+  photo: { overflow: 'hidden' },
+  beside: { width: PHOTO_WIDTH },
+  above: { height: CARD_HEIGHT },
+  words: { paddingVertical: 16, paddingLeft: 16, paddingRight: 14 },
+  fill: { flex: 1 },
+  // Clear of the heart.
+  price: { paddingRight: minTouch - 8 },
+  below: { marginTop: 8 },
+  meals: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shrink: { flexShrink: 1 },
+  posted: { marginTop: 'auto', paddingTop: 8 },
+  heart: { position: 'absolute', top: 8, right: 8 },
+  pressed: { opacity: 0.75 },
 });

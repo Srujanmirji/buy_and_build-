@@ -35,14 +35,14 @@ export function boardQuery(filters: BoardFilters, offset: number): string {
  * null means all is loaded or the server returned an empty page. A page of
  * only repeats still advances the offset by what was handed out, so paging goes on.
  */
-export function mergeBoardPages(pages: readonly { items: readonly BuyerRequirementForSeller[]; total: number }[]): {
+export function mergeBoardPages(pages: readonly { items: readonly BuyerRequirementForSeller[]; total: number; received?: number }[]): {
   items: BuyerRequirementForSeller[];
   total: number;
   nextOffset: number | null;
 } {
   const seen = new Set<string>();
   const fresh = pages.map((page) => page.items.filter((item) => !seen.has(item.id) && seen.add(item.id)));
-  const fetched = pages.reduce((sum, page) => sum + page.items.length, 0);
+  const fetched = pages.reduce((sum, page) => sum + (page.received ?? page.items.length), 0);
   const total = pages.at(-1)?.total ?? 0;
   const hasMore = (pages.at(-1)?.items.length ?? 0) > 0 && fetched < total && fetched <= MAX_OFFSET;
   return { items: fresh.flat(), total, nextOffset: hasMore ? fetched : null };

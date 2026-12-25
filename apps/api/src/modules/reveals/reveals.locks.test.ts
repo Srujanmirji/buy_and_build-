@@ -53,3 +53,38 @@ test(
     assert.equal(results.filter((result) => result.ok).length, quota);
   },
 );
+
+test(
+  'the same number asked for at once is recorded once, and every ask is answered',
+  { skip: needsPostgresServer },
+  async (t) => {
+    const { db, pool } = await scratchPostgres(t);
+    const {
+      rows: [user],
+    } = await pool.query<{ id: string }>(
+      `insert into identity.users (phone) values ('+919800000502') returning id`,
+    );
+    const reveals = new RevealsRepository(db);
+
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        reveals.spend({
+          userId: user!.id,
+          subjectType: 'listing',
+          subjectCode: 'prp-same',
+          subjectName: 'Listing',
+          phone: '+919800000600',
+          monthlyQuota: 1,
+          now: new Date(),
+        }),
+      ),
+    );
+
+    const { rows } = await pool.query<{ count: number }>(
+      `select count(*)::int as count from reveals.contact_reveals where user_id = $1`,
+      [user!.id],
+    );
+    assert.equal(rows[0]!.count, 1);
+    assert.ok(results.every((result) => result.ok));
+  },
+);

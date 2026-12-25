@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet } from 'react-native';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { minTouch, radius } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -9,8 +9,9 @@ export interface RoundIconButtonProps {
   label: string;
   onPress: () => void;
   /**
-   * `onPhoto`: dark disc over a photo. `plain`: no disc, for headers and sheets.
-   * `onPage`: grey disc on the page. `viewer`: 56 dp, for previous and next photo.
+   * `onPhoto`: white square over a photo or a tinted header. `plain`: no fill,
+   * for headers and sheets. `onPage`: grey square on the page. `viewer`: 56 dp,
+   * for previous and next photo.
    */
   variant?: 'onPhoto' | 'plain' | 'onPage' | 'viewer';
   iconSize?: number;
@@ -20,9 +21,11 @@ export interface RoundIconButtonProps {
   /** For a button that stays on, such as Save. Leave out otherwise. */
   isSelected?: boolean;
   accessibilityHint?: string;
+  /** Scales the icon alone, the square staying still: the save heart's pop. */
+  iconScale?: Animated.Value;
 }
 
-/** A round button that is only an icon (SPEC 4.3). On a card, make it the card's sibling, never its child. */
+/** A square button with rounded corners that is only an icon. On a card, make it the card's sibling, never its child. */
 export function RoundIconButton({
   icon,
   label,
@@ -33,14 +36,11 @@ export function RoundIconButton({
   isDisabled = false,
   isSelected,
   accessibilityHint,
+  iconScale,
 }: RoundIconButtonProps) {
   const c = useColors();
-  const fill = {
-    onPhoto: c.overPhoto,
-    plain: undefined,
-    onPage: c.surface,
-    viewer: isDisabled ? c.surface : c.raised,
-  }[variant];
+  const fill = { onPhoto: c.overPhoto, plain: undefined, onPage: c.raised, viewer: c.raised }[variant];
+  const drawing = <Icon name={icon} size={iconSize} color={isDisabled || isQuiet ? c.muted : c.ink} />;
 
   return (
     <Pressable
@@ -57,13 +57,20 @@ export function RoundIconButton({
         pressed && styles.pressed,
       ]}
     >
-      <Icon name={icon} size={iconSize} color={isDisabled || isQuiet ? c.muted : c.ink} />
+      {iconScale ? <Animated.View style={{ transform: [{ scale: iconScale }] }}>{drawing}</Animated.View> : drawing}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: minTouch, height: minTouch, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  viewer: { width: 56, height: 56 },
-  pressed: { opacity: 0.75 },
+  button: {
+    width: minTouch,
+    height: minTouch,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewer: { width: 56, height: 56, borderRadius: radius.tile },
+  pressed: { transform: [{ scale: 0.97 }] },
 });

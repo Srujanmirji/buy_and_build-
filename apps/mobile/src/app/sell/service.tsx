@@ -1,208 +1,123 @@
 import { useState } from 'react';
-import { Stack, router } from 'expo-router';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { ListProviderRequest } from '@buybuild/contracts/types';
-import { BusinessNameField } from '@/features/trades/BusinessNameField';
-import { buildBusiness } from '@/features/trades/businessForm';
-import { TRADES } from '@/features/trades/providerDisplay';
-import { PROVIDER_ALREADY_LISTED, listProvider } from '@/features/trades/trades.client';
-import { Button } from '@/features/ui/Button';
-import { Chip } from '@/features/ui/Chip';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
+import { BusinessListed } from '@/features/trades/BusinessListed';
+import {
+  buildBusiness,
+  buildBusinessEdit,
+  businessDraft,
+  type BusinessDraft,
+} from '@/features/trades/businessForm';
+import { canEditBusiness } from '@/features/trades/myBusinesses';
+import { PROVIDER_ALREADY_LISTED } from '@/features/trades/trades.client';
+import { useEditBusiness, useListBusiness, useMyProviders } from '@/features/trades/useProviders';
+import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { LoadFailed } from '@/features/ui/LoadFailed';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { SectionTitle } from '@/features/ui/SectionTitle';
-import { StickyAction } from '@/features/ui/StickyAction';
-import { TextField } from '@/features/ui/TextField';
-import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { ScreenState } from '@/features/ui/ScreenState';
 import { ApiError } from '@/lib/api';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { useSession } from '@/lib/sessionContext';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-type Trade = ListProviderRequest['category'];
+const messageOf = (cause: unknown, fallback: string) =>
+  cause instanceof Error ? cause.message : fallback;
+
+/** `/sell/service` lists a business; `/sell/service?code=…` changes one of yours. */
+export default function ListService() {
+  const { code } = useLocalSearchParams<{ code?: string }>();
+  return (
+    <>
+      <Stack.Screen
+        options={{ title: code ? 'Edit your business' : 'List your business', headerShown: false }}
+      />
+      {code ? <EditBusiness code={code} /> : <NewBusiness />}
+    </>
+  );
+}
 
 /**
- * Lists a business in the trade directory.
- *
- * A plumber had no way onto a plumbing marketplace until the website grew this
- * form; the app had no way at all. One business per person per trade — a
- * second in the same category comes back naming the one that already exists.
+ * Lists a business in the trade directory. One business per person per trade: a
+ * second in the same trade comes back naming the one that already exists.
  */
-export default function ListService() {
-  const c = useColors();
-  const [businessName, setBusinessName] = useState('');
-  const [category, setCategory] = useState<Trade | ''>('');
-  const [about, setAbout] = useState('');
-  const [locality, setLocality] = useState('');
-  const [city, setCity] = useState('');
-  const [pincode, setPincode] = useState('');
-  const [experienceYears, setExperienceYears] = useState('');
-  const [projectsCompleted, setProjectsCompleted] = useState('');
-  const [error, setError] = useState('');
-  const [isPosting, setIsPosting] = useState(false);
+function NewBusiness() {
+  const [listed, setListed] = useState<{ code: string; category: string } | null>(null);
+  const list = useListBusiness();
+  if (listed) return <BusinessListed {...listed} />;
 
-  /** Shown above the button, and spoken: a screen reader does not read text that merely appears. */
-  const fail = (message: string) => {
-    setError(message);
-    AccessibilityInfo.announceForAccessibility(message);
-  };
-
-  const submit = async () => {
-    const built = buildBusiness({
-      businessName,
-      category,
-      about,
-      locality,
-      city,
-      pincode,
-      experienceYears,
-      projectsCompleted,
-    });
-    if (!built.ok) return fail(built.error);
-
-    setIsPosting(true);
-    setError('');
-
+  const submit = async (draft: BusinessDraft) => {
+    const built = buildBusiness(draft);
+    if (!built.ok) return built.error;
     try {
-      const provider = await listProvider(built.request);
-
-      router.replace(`/sell/posted?code=${provider.listingCode}`);
+      const provider = await list.mutateAsync(built.request);
+      setListed({ code: provider.listingCode, category: built.request.category });
+      return null;
     } catch (cause) {
-      // Already listing this trade is an answer, not a fault — and the server
-      // names the listing that already exists, so pass its words through.
-      fail(
-        cause instanceof ApiError && cause.code === PROVIDER_ALREADY_LISTED
-          ? cause.message
-          : cause instanceof Error
-            ? cause.message
-            : 'Could not list your business.',
-      );
-    } finally {
-      setIsPosting(false);
+      // Already listing this trade is an answer, not a fault: the server's words name the listing.
+      return cause instanceof ApiError && cause.code === PROVIDER_ALREADY_LISTED
+        ? cause.message
+        : messageOf(cause, 'Could not list your business.');
     }
   };
 
+  return <ListingForm initial={EMPTY_DRAFT} isEdit={false} onSubmit={submit} />;
+}
+
+function EditBusiness({ code }: { code: string }) {
+  const c = useColors();
+  const { user, uncheckedReason } = useSession();
+  const { data, error, refetch } = useMyProviders(user?.id ?? null);
+  const edit = useEditBusiness();
+  const business = data?.find((each) => each.listingCode === code);
+
+  if (business && canEditBusiness(business.status)) {
+    const submit = async (draft: BusinessDraft) => {
+      const built = buildBusinessEdit(draft, business);
+      if (!built.ok) return built.error;
+      try {
+        await edit.mutateAsync({ listingCode: code, changes: built.changes });
+      } catch (cause) {
+        return messageOf(cause, 'Could not save your changes.');
+      }
+      AccessibilityInfo.announceForAccessibility('Saved');
+      router.back();
+      return null;
+    };
+    return <ListingForm key={code} initial={businessDraft(business)} isEdit onSubmit={submit} />;
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: c.page }]}>
-      <Stack.Screen options={{ title: 'List your business', headerShown: false }} />
-      {/* The footer rides up on Android's keyboard, so what is left here is what can be seen. */}
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={styles.scroll}
-        contentContainerStyle={styles.page}
-        keyboardShouldPersistTaps="handled"
-      >
-        <ScreenHeader leading="back" title="List your business" subtitle="It will show in the Services section." />
-        <View style={styles.main}>
-          <BusinessNameField value={businessName} onChangeText={setBusinessName} isDisabled={isPosting} />
-
-          <View style={styles.group}>
-            <SectionTitle title="Trade" variant="heading" />
-            <View style={styles.chips}>
-              {TRADES.map((trade) => (
-                <Chip
-                  key={trade.id}
-                  label={trade.label}
-                  isSelected={trade.id === category}
-                  onPress={() => {
-                    if (!isPosting) setCategory(trade.id);
-                  }}
-                />
-              ))}
-            </View>
-          </View>
-
-          <TextField
-            label="About the business (optional)"
-            value={about}
-            onChangeText={setAbout}
-            multiline
-            multilineHeight={112}
-            editable={!isPosting}
-          />
-
-          <View style={styles.group}>
-            <SectionTitle title="Where you work from" variant="heading" />
-            <View style={styles.fields}>
-              <TextField label="Locality" value={locality} onChangeText={setLocality} editable={!isPosting} />
-              <View style={styles.pair}>
-                <View style={styles.half}>
-                  <TextField label="City" value={city} onChangeText={setCity} editable={!isPosting} />
-                </View>
-                <View style={styles.half}>
-                  {/* Not optional, though the design says so: it is what places a business in an area. */}
-                  <TextField
-                    label="Pincode"
-                    value={pincode}
-                    onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    editable={!isPosting}
-                  />
-                </View>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.group}>
-            <SectionTitle title="Your experience" variant="heading" note="Optional" />
-            <View style={styles.pair}>
-              <View style={styles.half}>
-                <TextField
-                  label="Years"
-                  accessibilityLabel="Years of experience, optional"
-                  value={experienceYears}
-                  onChangeText={(text) => setExperienceYears(text.replace(/\D/g, '').slice(0, 2))}
-                  keyboardType="number-pad"
-                  editable={!isPosting}
-                />
-              </View>
-              <View style={styles.half}>
-                <TextField
-                  label="Projects completed"
-                  accessibilityLabel="Projects completed, optional"
-                  value={projectsCompleted}
-                  onChangeText={(text) => setProjectsCompleted(text.replace(/\D/g, '').slice(0, 6))}
-                  keyboardType="number-pad"
-                  editable={!isPosting}
-                />
-              </View>
-            </View>
-          </View>
-
-          {/*
-            The rating, the verified badge and the listing code are the server's.
-            Saying so here stops the form implying that filling it in earns one.
-          */}
-          <Text style={[textStyles.caption, { color: c.muted }]}>
-            Your business appears in the directory straight away. Being listed is not being verified: the verified badge is
-            added after a check, and nothing on this form grants it.
-          </Text>
+      <ScreenHeader leading="back" isPinned />
+      {/* The sign-in could not be checked, so there is nobody to ask for. */}
+      {uncheckedReason !== null ? (
+        <SessionUnchecked />
+      ) : error && !data ? (
+        <LoadFailed
+          error={error}
+          title="Couldn’t load your business"
+          tone="services"
+          onRetry={() => void refetch()}
+        />
+      ) : !data ? (
+        <View style={styles.loading}>
+          <LoadingSkeleton label="Loading your business" variant="row" />
         </View>
-      </ScrollView>
-      <StatusBarCover />
-      <StickyAction>
-        <View style={styles.footer}>
-          {error ? (
-            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-              {error}
-            </Text>
-          ) : null}
-          <Button label="List my business" onPress={() => void submit()} isLoading={isPosting} />
-        </View>
-      </StickyAction>
+      ) : (
+        <ScreenState
+          kind="empty"
+          tone="services"
+          title="This cannot be changed"
+          message="This business is not one you can edit now."
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { flex: 1 },
-  page: { paddingBottom: 24 },
-  main: { paddingTop: 32, paddingHorizontal: pageEdge, gap: 44 },
-  group: { gap: 14 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fields: { gap: 20 },
-  // By the bottom, so the boxes stay level when one label takes two lines.
-  pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  half: { flex: 1 },
-  footer: { gap: 12 },
+  loading: { padding: pageEdge },
 });

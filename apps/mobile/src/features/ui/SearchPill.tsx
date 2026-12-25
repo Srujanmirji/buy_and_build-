@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 interface SearchButtonProps {
@@ -37,9 +37,9 @@ function SearchButton({ onPress, placeholder, value }: SearchButtonProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={value ? `Search, ${value}` : placeholder}
-      style={({ pressed }) => [styles.pill, { backgroundColor: c.surface }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, { backgroundColor: c.page, borderColor: c.controlLine }, pressed && styles.pressed]}
     >
-      <Icon name="search" size={22} color={c.muted} />
+      <Icon name="search" size={22} color={c.ink} />
       <Text style={[textStyles.body, styles.words, { color: value ? c.ink : c.muted }]}>{value || placeholder}</Text>
     </Pressable>
   );
@@ -52,12 +52,12 @@ function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBl
     <View
       style={[
         styles.pill,
-        { backgroundColor: c.surface },
+        { backgroundColor: c.page, borderColor: c.controlLine },
         value !== '' && styles.withClear,
         isFocused && [styles.focused, { outlineColor: c.ink }],
       ]}
     >
-      <Icon name="search" size={22} color={c.muted} />
+      <Icon name="search" size={22} color={c.ink} />
       <TextInput
         {...input}
         value={value}
@@ -71,6 +71,8 @@ function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBl
           setFocused(false);
           onBlur?.(event);
         }}
+        // Android wraps a long hint inside the one-line box and cuts it in half. Typed words grow freely.
+        maxFontSizeMultiplier={value === '' ? 1.4 : undefined}
         placeholder={placeholder}
         placeholderTextColor={c.muted}
         returnKeyType="search"
@@ -91,13 +93,17 @@ const styles = StyleSheet.create({
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-    borderRadius: radius.pill,
+    gap: 10,
+    paddingHorizontal: 16,
+    // The shadow is not drawn below Android 9, so the edge is a line as well.
+    borderWidth: 1,
+    borderRadius: radius.tile,
+    borderCurve: 'continuous',
+    boxShadow: shadows.search,
   },
   withClear: { paddingRight: 4 },
   words: { flex: 1, paddingVertical: 12 },
-  input: { flex: 1, minHeight: 56, paddingVertical: 0, paddingHorizontal: 0 },
+  input: { flex: 1, minHeight: 54, paddingVertical: 0, paddingHorizontal: 0 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
-  pressed: { opacity: 0.75 },
+  pressed: { transform: [{ scale: 0.97 }] },
 });

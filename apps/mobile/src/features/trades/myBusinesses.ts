@@ -53,6 +53,10 @@ export function businessStatus(business: Pick<OwnProvider, 'status' | 'reviewerF
   }
 }
 
+/** The API edits these only; on any other it answers "no such provider". */
+export const canEditBusiness = (status: Status) =>
+  status === 'published' || status === 'unavailable' || status === 'paused' || status === 'pending_review';
+
 /** Only a live business has a public page; any other would 404. */
 export const canOpenProfile = (status: Status) => status === 'published';
 

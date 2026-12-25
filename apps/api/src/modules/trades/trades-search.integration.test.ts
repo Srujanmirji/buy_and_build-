@@ -69,6 +69,17 @@ test('an offset past the end is an empty page, not an error', async () => {
   assert.equal(page.total, 2);
 });
 
+test('no limit a caller can send returns the whole directory', async () => {
+  const trades = await setup(62);
+  const pageOf = async (limit?: number) => (await trades.search({ limit })).items.length;
+
+  for (const unusable of [undefined, -1, 0, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.equal(await pageOf(unusable), 24, `limit ${unusable}`);
+  }
+  assert.equal(await pageOf(1), 1);
+  assert.equal(await pageOf(1000), 60);
+});
+
 test('legacy trade filters match canonical provider categories', async () => {
   const trades = await setup(2);
   assert.equal((await trades.search({ category: 'plumbing_contractors' })).total, 2);

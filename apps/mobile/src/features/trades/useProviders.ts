@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UpdateProviderRequest } from '@buybuild/contracts/types';
 import { lookupPincode } from '@/features/estate/estate.client';
 import { mergePages } from '@/lib/pages';
 import type { BusinessAction } from './myBusinesses';
@@ -7,7 +8,9 @@ import {
   changeBusinessStatus,
   getPublicProvider,
   listMyProviders,
+  listProvider,
   searchProviders,
+  updateBusiness,
 } from './trades.client';
 
 /** The district the directory is for, from the buyer's pincode; see `searchArea`. */
@@ -56,17 +59,39 @@ export function useMyProviders(userId: string | null) {
   });
 }
 
-/** Pause, resume or unlist; then the owner's list and the public directory load again. */
-export function useBusinessAction() {
+/** After a change, the owner's list and the public directory load again. */
+function useReloadBusinesses() {
   const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['my-providers'] }),
+      queryClient.invalidateQueries({ queryKey: ['providers'] }),
+      queryClient.invalidateQueries({ queryKey: ['provider'] }),
+    ]);
+}
+
+/** Lists a new business, so Your business and Sell show it at once. */
+export function useListBusiness() {
+  const reload = useReloadBusinesses();
+  return useMutation({ mutationFn: listProvider, onSuccess: reload });
+}
+
+/** Pause, resume or unlist. */
+export function useBusinessAction() {
+  const reload = useReloadBusinesses();
   return useMutation({
     mutationFn: ({ listingCode, action }: { listingCode: string; action: BusinessAction }) =>
       changeBusinessStatus(listingCode, action),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['my-providers'] }),
-        queryClient.invalidateQueries({ queryKey: ['providers'] }),
-        queryClient.invalidateQueries({ queryKey: ['provider'] }),
-      ]),
+    onSettled: reload,
+  });
+}
+
+/** Saves an edit; build `changes` with `buildBusinessEdit`, which refuses an empty one. */
+export function useEditBusiness() {
+  const reload = useReloadBusinesses();
+  return useMutation({
+    mutationFn: ({ listingCode, changes }: { listingCode: string; changes: UpdateProviderRequest }) =>
+      updateBusiness(listingCode, changes),
+    onSettled: reload,
   });
 }

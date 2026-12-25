@@ -1,6 +1,6 @@
 import { zPlaceSummary, zPlaceSummaryLink } from '@buybuild/contracts/schemas';
 import type { PlaceSummary, PlaceSummaryLink } from '@buybuild/contracts/types';
-import { apiUrl } from '../../shared/api/api-origin';
+import { apiFetch } from '../../shared/api/api-origin';
 import { problemError } from '../../shared/api/problem';
 
 /**
@@ -10,7 +10,7 @@ import { problemError } from '../../shared/api/problem';
  * render, for strangers arriving from a search engine.
  */
 export async function fetchPlaceCities(headers?: HeadersInit): Promise<PlaceSummaryLink[]> {
-  const response = await fetch(apiUrl('/v1/listings/places'), { headers });
+  const response = await apiFetch('/v1/listings/places', { headers });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) throw problemError(response, json, 'Could not load the cities.');
@@ -41,7 +41,7 @@ export async function fetchPlace(
     : // Most cities have no page yet, and a browser logs every 404 as an error.
       `/v1/listings/places/${encodeURIComponent(citySlug)}?ifMissing=empty`;
 
-  const response = await fetch(apiUrl(path), { headers });
+  const response = await apiFetch(path, { headers });
   if (response.status === 404) return null;
 
   const json: unknown = await response.json().catch(() => null);

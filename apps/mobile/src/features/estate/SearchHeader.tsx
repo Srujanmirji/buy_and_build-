@@ -1,32 +1,33 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Chip } from '@/features/ui/Chip';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { TextLink } from '@/features/ui/TextLink';
+import { Segmented } from '@/features/ui/Segmented';
+import { fonts, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { BarButton } from './BarButton';
 import { LISTING_DEALS, dealOf, dealSearch, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { filterLabels } from './filterLabels';
 import { SaveSearchButton } from './SaveSearchButton';
 import { webSearchUrl } from './savedSearch';
 import { MAX_SEARCH_TEXT, type SearchFilters } from './searchFilters';
-import { SORT_LABELS } from './SortSheet';
+import { SORT_LABELS, SORT_SHORT } from './SortSheet';
+
+/** The filter card sits this far up into the tint. */
+const LIFT = 28;
+/** Tint under the switch, so the card starts 22 below it, as drawn. */
+const UNDER = 26;
 
 export interface SearchHeaderProps {
   purpose: ListingPurpose;
   filters: SearchFilters;
-  /** "4 homes for sale" or "Loading homes for sale"; empty when the message below says it. */
-  status: string;
   onChange: (purpose: ListingPurpose, filters: SearchFilters) => void;
   onOpenFilters: () => void;
-  onOpenSort: () => void;
 }
 
-/** The top of Search: words, deal, then Filters, order and Save search, and how many were found. */
-export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters, onOpenSort }: SearchHeaderProps) {
-  const c = useColors();
+/** The top of Search: the words and the deal on the tint, and the filter card over its foot. */
+export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: SearchHeaderProps) {
   const deal = dealOf(purpose, filters);
   const [words, setWords] = useState(filters.q);
   const [shownWords, setShownWords] = useState(filters.q);
@@ -35,11 +36,6 @@ export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters
     setShownWords(filters.q);
     setWords(filters.q);
   }
-  // Kept with its search, so it goes when the search changes.
-  const url = webSearchUrl(purpose, filters);
-  const [note, setNote] = useState({ url: '', text: '' });
-  const count = filterLabels(purpose, filters).length;
-  const order = SORT_LABELS[filters.sort];
 
   const type = (next: string) => {
     setWords(next);
@@ -54,9 +50,8 @@ export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters
   };
 
   return (
-    <View>
-      <ScreenHeader title="Search" />
-      <View style={styles.body}>
+    <View style={styles.above}>
+      <ScreenHeader tone="properties" title="Search" top={12} overlap={UNDER}>
         <SearchPill
           value={words}
           onChangeText={type}
@@ -64,61 +59,108 @@ export function SearchHeader({ purpose, filters, status, onChange, onOpenFilters
           placeholder="Locality, project or landmark"
           maxLength={MAX_SEARCH_TEXT}
         />
+        <Segmented options={LISTING_DEALS} selected={deal} onSelect={chooseDeal} accessibilityLabel="Deal type" />
+      </ScreenHeader>
+      <FilterBar
+        count={filterLabels(purpose, filters).length}
+        hasBedrooms={deal === 'buy' || deal === 'rent'}
+        onOpen={onOpenFilters}
+      />
+    </View>
+  );
+}
 
-        <View style={styles.deals} accessibilityRole="tablist" accessibilityLabel="Deal type">
-          {LISTING_DEALS.map((option) => (
-            <Chip
-              key={option.id}
-              label={option.label}
-              isSelected={option.id === deal}
-              onPress={() => chooseDeal(option.id)}
-            />
-          ))}
-        </View>
+/** Filters, and the two most used of them by name; all three open the Filters page. */
+function FilterBar({ count, hasBedrooms, onOpen }: { count: number; hasBedrooms: boolean; onOpen: () => void }) {
+  const c = useColors();
+  const divider = [styles.divider, { borderColor: c.line }];
+  return (
+    <View style={[styles.bar, { backgroundColor: c.page }]}>
+      <BarButton
+        size="bar"
+        icon="filter"
+        label={count > 0 ? `Filters (${count})` : 'Filters'}
+        accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
+        onPress={onOpen}
+      />
+      <BarButton size="bar" label="Budget" trailingIcon="chevronDown" accessibilityHint="Opens all filters" onPress={onOpen} style={divider} />
+      {hasBedrooms ? (
+        <BarButton size="bar" label="Bedrooms" trailingIcon="chevronDown" accessibilityHint="Opens all filters" onPress={onOpen} style={divider} />
+      ) : null}
+    </View>
+  );
+}
 
-        <View style={styles.toolbar}>
-          <TextLink
-            variant="toolbar"
-            icon="filter"
-            label={count > 0 ? `Filters · ${count}` : 'Filters'}
-            accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
-            onPress={onOpenFilters}
-          />
-          <TextLink
-            variant="toolbar"
+export interface SearchSummaryProps {
+  purpose: ListingPurpose;
+  filters: SearchFilters;
+  /** "16 for sale", or "Loading…". */
+  status: string;
+  onOpenSort: () => void;
+}
+
+/** How many were found, the order, and Save search. */
+export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSummaryProps) {
+  const c = useColors();
+  // Commercial's count is drawn smaller, so that its longer words stay on the line.
+  const isCommercial = dealOf(purpose, filters) === 'commercial';
+  const countStyle = isCommercial ? [textStyles.rowTitle, styles.longCount] : textStyles.price;
+  // Below the drawn width, the gaps close up too: "16 commercial spaces" is a few points short at 360.
+  const isTight = isCommercial && scale < 1;
+  // Kept with its search, so it goes when the search changes.
+  const url = webSearchUrl(purpose, filters);
+  const [note, setNote] = useState({ url: '', text: '' });
+
+  return (
+    <View style={styles.summary}>
+      {/* The two buttons take a second line only when the words do not fit beside them. */}
+      <View style={[styles.line, isTight && styles.tightLine]}>
+        <Text
+          style={[countStyle, styles.status, { color: c.ink }]}
+          accessibilityRole="header"
+          accessibilityLiveRegion="polite"
+        >
+          {status}
+        </Text>
+        <View style={[styles.links, isTight && styles.tightLinks]}>
+          <BarButton
+            size="line"
+            label={SORT_SHORT[filters.sort]}
             trailingIcon="chevronDown"
-            label={order}
-            accessibilityLabel={`Sort: ${order.toLowerCase()}`}
+            accessibilityLabel={`Sort: ${SORT_LABELS[filters.sort].toLowerCase()}`}
             accessibilityHint="Change the order"
             onPress={onOpenSort}
           />
           <SaveSearchButton purpose={purpose} filters={filters} onNote={(text) => setNote({ url, text })} />
         </View>
-        {note.text && note.url === url ? (
-          <Text style={[textStyles.captionRow, { color: c.muted }]} accessibilityLiveRegion="polite">
-            {note.text}
-          </Text>
-        ) : null}
-
-        {status ? (
-          <Text
-            style={[textStyles.groupLabel, styles.status, { color: c.muted }]}
-            accessibilityRole="header"
-            accessibilityLiveRegion="polite"
-          >
-            {status}
-          </Text>
-        ) : null}
       </View>
+      {note.text && note.url === url ? (
+        <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
+          {note.text}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // The design centres the title in a 48 high row: 7 under it, then the 16 drawn.
-  body: { paddingTop: 16, paddingHorizontal: pageEdge },
-  deals: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  // Wraps on a narrow phone or at large text rather than cutting a word off.
-  toolbar: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 4 },
-  status: { marginTop: 24, marginBottom: 16 },
+  // Over the results, so the card's shadow falls on them.
+  above: { zIndex: 1 },
+  bar: {
+    marginTop: -LIFT,
+    marginHorizontal: pageEdge,
+    padding: 2,
+    flexDirection: 'row',
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    boxShadow: shadows.card,
+  },
+  divider: { borderLeftWidth: 1 },
+  summary: { paddingTop: 16, paddingHorizontal: pageEdge, paddingBottom: 6 },
+  line: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  status: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
+  longCount: { fontFamily: fonts.headingBlack, letterSpacing: -0.48 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, maxWidth: '100%' },
+  tightLine: { columnGap: 4 },
+  tightLinks: { columnGap: 6 },
 });

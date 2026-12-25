@@ -114,6 +114,35 @@ describe('service customer journeys', () => {
       'Repair the leaking kitchen tap',
     );
   });
+  it('sends a second try with the first try’s key, so a saved request is not repeated', async () => {
+    vi.mocked(mutateService).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('checkbox'));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Describe the work' }),
+      'Repair the leaking kitchen tap',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Service address' }),
+      'House 12, test street',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Request sent');
+
+    const sent = vi
+      .mocked(mutateService)
+      .mock.calls.map(([, body]) => (body as { idempotencyKey?: string }).idempotencyKey);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sent[1]).toBe(sent[0]);
+  });
   it('says the request was saved when the connection drops during its attachment', async () => {
     const upload = vi
       .spyOn(globalThis, 'fetch')

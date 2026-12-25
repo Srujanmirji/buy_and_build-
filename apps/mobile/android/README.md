@@ -1,6 +1,6 @@
 # Android
 
-The platform we ship first.
+Ships together with the iPhone app.
 
 **No app code lives here.** Screens are written once in `../src/`. This folder
 is native build output that Expo generates from `../app.json` — see
@@ -96,20 +96,100 @@ key. If the upload key is lost it can be reset. Without Play App Signing, a
 lost signing key means you can never update the app again — you would have to
 publish a new listing and lose every install and review.
 
-EAS manages the upload key. Do not commit a keystore to this repository.
+Keep the upload key in the team's password manager. Do not commit a keystore
+to this repository.
 
 ---
 
 ## Building
 
+There is **no `eas.json` and no EAS project** in this repository (`app.json` has
+no `extra.eas.projectId`), so builds are made on a Mac with Expo prebuild and
+Gradle. The iPhone steps are in [ios/README.md](../ios/README.md).
+
+### The addresses every release build needs
+
+They are compiled into the app, and a build without the first two refuses to
+start (`src/lib/config.ts`). None of them is a secret.
+
 ```bash
-pnpm --filter @buybuild/app android              # local, on device or emulator
-eas build --platform android --profile preview   # shareable build
-eas build --platform android --profile production
+export EXPO_PUBLIC_API_BASE_URL=https://api-production-6c29.up.railway.app
+export EXPO_PUBLIC_ASSET_BASE_URL=https://www.buynbuild.in
+# EXPO_PUBLIC_MATERIALS_ORDERING stays unset: materials take enquiries only.
 ```
+
+### Steps, from a clean copy
+
+Needs Node (`.nvmrc`), pnpm, JDK 17 (`JAVA_HOME`) and the Android SDK
+(`ANDROID_HOME`). Run the exports above first.
+
+```bash
+git clone https://github.com/Srujanmirji/buy_and_build-.git release && cd release
+pnpm install --frozen-lockfile
+cd apps/mobile
+npx expo prebuild -p android --clean --no-install
+cd android
+./gradlew assembleRelease   # an APK for testing on a phone
+./gradlew bundleRelease     # the AAB that Play takes
+```
+
+`expo prebuild` rewrites `apps/mobile/package.json` and deletes this README.
+Never commit that: `git restore` both.
+
+As prebuild generates it, a release build is **signed with the debug key**,
+which Play refuses. For an upload, give Gradle the upload key from outside the
+repository, in `~/.gradle/gradle.properties` on the build machine:
+
+```properties
+android.injected.signing.store.file=/absolute/path/upload.keystore
+android.injected.signing.store.password=...
+android.injected.signing.key.alias=upload
+android.injected.signing.key.password=...
+```
+
+This signing step **has not been tried yet**: no upload key is recorded. Before
+the first upload, make the key, save it and its passwords in the team's password
+manager, and confirm the bundle's signer with
+`keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab`.
 
 `versionCode` must increase on every upload. `version` is the human-readable
 string. Both live in `../app.json`.
+
+### Releasing
+
+- After 1.0, release in stages (Play: a percentage rollout), and watch before
+  widening it. Play does not offer stages for the first release.
+- A bad release cannot be taken back from phones. Ship a fixed build, or raise
+  `MIN_APP_VERSION` on the API to make the bad one ask to be updated.
+- At least two people need release rights in Play Console and App Store Connect,
+  and access to the upload key. Have the second one build from these notes.
+
+### If the team moves to EAS
+
+Create `apps/mobile/eas.json` with this, run `eas init`, and replace the steps
+above. It has not been run.
+
+```json
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://api-production-6c29.up.railway.app",
+        "EXPO_PUBLIC_ASSET_BASE_URL": "https://www.buynbuild.in"
+      }
+    },
+    "production": {
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://api-production-6c29.up.railway.app",
+        "EXPO_PUBLIC_ASSET_BASE_URL": "https://www.buynbuild.in"
+      }
+    }
+  }
+}
+```
 
 ---
 

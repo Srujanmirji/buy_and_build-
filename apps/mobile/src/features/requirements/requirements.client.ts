@@ -13,7 +13,7 @@ import type {
   RespondToRequirementRequest,
   UpdateBuyerRequirementRequest,
 } from '@buybuild/contracts/types';
-import { apiRequest, parsedWith } from '@/lib/api';
+import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 import { boardQuery, type BoardFilters } from './board';
 
 /**
@@ -60,7 +60,7 @@ export function fetchRequirementResponses(id: string): Promise<RequirementRespon
 }
 
 export function fetchBoard(filters: BoardFilters, offset: number): Promise<BuyerRequirementPage> {
-  return apiRequest(`${BASE}${boardQuery(filters, offset)}`, parsedWith(zBuyerRequirementPage), {
+  return apiRequest(`${BASE}${boardQuery(filters, offset)}`, parsedList(zBuyerRequirementPage), {
     fallbackError: 'Could not load requirements.',
   });
 }

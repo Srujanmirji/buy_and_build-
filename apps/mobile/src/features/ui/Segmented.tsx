@@ -12,23 +12,23 @@ export interface SegmentedProps<T extends string> {
   onSelect: (id: T) => void;
   /** What the group chooses, read before the options: "Deal type". */
   accessibilityLabel: string;
-  /** Over a photo: a dark see-through track. iPhone's system control ignores it. */
+  /** Kept for callers that draw it over a photo: the track is white wherever it is. */
   isOnPhoto?: boolean;
 }
 
 /**
  * A segmented control: one of a few, all visible (Discover's deal switch, the
- * section switch). Drawn in React Native until Expo UI brings the system
- * control (IOS.md 3.0). The chosen one is raised, heavier and announced.
+ * section switch). Drawn here for both phones, so they look the same. The
+ * chosen one is filled navy and announced.
  */
-export function Segmented<T extends string>({ options, selected, onSelect, accessibilityLabel, isOnPhoto = false }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ options, selected, onSelect, accessibilityLabel }: SegmentedProps<T>) {
   const c = useColors();
 
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.track, { backgroundColor: isOnPhoto ? c.overPhoto : c.surface }]}
+      style={[styles.track, { backgroundColor: c.page, borderColor: c.controlLine }]}
     >
       {options.map((option) => {
         const isSelected = option.id === selected;
@@ -40,17 +40,17 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
             accessibilityState={{ selected: isSelected }}
             style={({ pressed }) => [
               styles.segment,
-              isSelected && { backgroundColor: c.raised },
-              pressed && styles.pressed,
+              options.length === 2 && styles.half,
+              isSelected ? { backgroundColor: c.ink } : pressed && { backgroundColor: c.raised },
             ]}
           >
-            {/* One line, shrinking to fit, as the system control does: a one-word label can't wrap. */}
+            {/* One line, shrinking to fit: a one-word label can't wrap. */}
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={MIN_LABEL_SCALE}
               maxFontSizeMultiplier={MAX_LABEL_SCALE}
-              style={[isSelected ? textStyles.labelStrong : textStyles.label, styles.label, { color: c.ink }]}
+              style={[textStyles.labelSmall, styles.label, { color: isSelected ? c.onInk : c.ink }]}
             >
               {option.label}
             </Text>
@@ -62,15 +62,19 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', padding: 4, borderRadius: radius.pill },
+  // Each as wide as its word, then sharing what is left: equal quarters cut "Commercial" off on a 320 wide phone.
+  // Large text takes a second line. Two are drawn as equal halves.
+  track: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderWidth: 1, borderRadius: radius.tile, borderCurve: 'continuous' },
   segment: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     minHeight: minTouch,
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
+    borderRadius: radius.segment,
+    borderCurve: 'continuous',
   },
+  half: { flexBasis: 0 },
   label: { textAlign: 'center' },
-  pressed: { opacity: 0.75 },
 });

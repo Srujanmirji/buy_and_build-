@@ -1,0 +1,133 @@
+# Before launch: steps only the owner can do
+
+These need an account, a password or a payment that the code does not have. Do
+them in this order, and write the date beside each one when it is done.
+
+## 1. Save the two sealing keys (today)
+
+`IDENTITY_NUMBER_KEY` and `PAYOUT_ACCOUNT_KEY` are what make stored PANs and
+bank account numbers readable. A backup holds only the sealed values, so if the
+Railway project is lost and the keys were only there, those numbers are gone.
+
+1. Open the API service's variables in Railway and copy both values into the
+   team's password manager.
+2. Ask a second person to confirm that they can open the entry and that it
+   matches.
+3. If either one is not set on Railway, create it with `openssl rand -base64 32`,
+   save it in the password manager first, then set it. Never replace a key that
+   is already set.
+
+Done:
+
+## 2. Protect the backups
+
+Today one storage key can write and delete every backup.
+
+1. Cloudflare → R2 → the backup bucket → **Settings** → **Bucket lock rules**:
+   add a rule for the prefix `postgres/` that keeps objects for 30 days. A
+   locked file cannot be deleted or overwritten by the backup key.
+2. Check that the backup key is an **Object Read & Write** token for this one
+   bucket only. A key with admin rights could remove the lock. R2 has no
+   write-only key.
+3. Create a second token, **Object Read only**, for this bucket. Add it to the
+   GitHub secrets `BACKUP_R2_READ_ACCESS_KEY_ID` and
+   `BACKUP_R2_READ_SECRET_ACCESS_KEY`. The restore drill and the freshness check
+   use it as soon as both exist. Run both once to see that they pass.
+
+4. Cloudflare → the same bucket → **Settings** → **Object lifecycle rules**:
+   delete objects under `postgres/` after 31 days, one day past the lock. Then
+   set the GitHub repository variable `BACKUP_EXPIRY_BY_R2` to `true`, and the
+   workflow stops deleting old backups itself.
+5. Encrypt the dumps, so a stolen storage key reads nothing. On a trusted
+   computer:
+   ```bash
+   gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'BnB backups' future-default default never
+   gpg --armor --export 'BnB backups' > backup-public.asc
+   gpg --armor --export-secret-keys 'BnB backups' > backup-private.asc
+   ```
+   Save `backup-private.asc` in the team's password manager **first**: without
+   it no encrypted backup can ever be restored. Put its text in the GitHub
+   secret `BACKUP_PRIVATE_KEY` (for the restore drill), and the text of
+   `backup-public.asc` in the repository **variable** `BACKUP_PUBLIC_KEY`. Then
+   delete both files and the key from that computer. Run the **Database backup**
+   workflow and then the **Restore drill**. Backups made before this stay
+   unencrypted until they expire.
+
+Done:
+
+## 3. Turn on point-in-time recovery
+
+Without it, a mistake at 14:00 can only be undone back to the last dump.
+
+1. Railway → the Postgres service → **Backups**. See whether point-in-time
+   recovery is offered on the current plan, turn it on, and write down how far
+   back it can go.
+2. If it is not offered, decide between a plan that has it and a database host
+   that does. Do this before ordering or Premium opens.
+3. Until then, run the **Database backup** workflow by hand before any risky
+   change.
+
+Done:
+
+## 4. Keep a second copy of uploaded files
+
+Listing photos and identity documents exist only in the uploads bucket, and R2
+has no object versioning.
+
+1. Create a second private bucket, with its own token that the API never gets.
+2. Run a nightly `rclone sync` from the uploads bucket to `current/` in the new
+   one, with `--backup-dir` set to a dated folder under `removed/`, so that a
+   deleted or overwritten file is moved aside instead of lost.
+3. Add a lifecycle rule that deletes `removed/` objects after 30 days, so that
+   erased accounts' files leave the copy too.
+
+Do not put a bucket lock on the uploads bucket: account deletion has to be able
+to remove files.
+
+Done:
+
+## 5. Close the public door to Postgres
+
+Postgres is reachable from the internet, because the backup runs on GitHub.
+
+1. Create an account that can only read, and use it for the backup:
+   ```sql
+   CREATE ROLE backup_reader LOGIN PASSWORD '<a long random password>';
+   GRANT pg_read_all_data TO backup_reader;
+   ```
+2. Set the GitHub secret `BACKUP_DATABASE_URL` to that account on the public
+   proxy address, ending in `?sslmode=require`, so the connection is always
+   encrypted. Run the backup and then the restore drill.
+3. In a quiet hour, change the main password: `ALTER USER postgres PASSWORD`,
+   then set the same value in the Postgres service's password variable, and
+   redeploy the API. Update the password manager and any laptop that uses it.
+
+`sslmode=require` encrypts but does not check the server's certificate. Checking
+it needs the certificate to be given to `db-backup.yml`. The lasting fix is to
+run the backup as a Railway cron service on the private network and then remove
+`tcpProxies` from `.railway/railway.ts`. Neither has been done.
+
+Done:
+
+## 6. Make sure someone hears the alarm
+
+1. GitHub → **Watch** → **Custom** → **Issues**, for at least two people.
+2. One time each day, sign in on the live website and in the app with a phone
+   the team owns, and note the result. The **Sign-in page check** workflow only
+   sees that the page and MSG91's script load: not a wrong widget id, an expired
+   SMS template or an empty balance.
+3. The freshness check runs on GitHub's scheduler too. GitHub starts scheduled
+   runs late, and switches them off in a public repository that has had no
+   activity for 60 days. An uptime or cron monitor outside GitHub that checks
+   the bucket would not share either weakness.
+
+Done:
+
+## 7. Time one full restore
+
+The load of a dump has been timed (3 seconds on 23 December 2026). The whole
+recovery has not. On a scratch Railway project, follow [restore.md](restore.md)
+from step 1 to step 10 and write the total minutes in its drill table. Do the
+same once for [rebuild-railway.md](rebuild-railway.md).
+
+Done:

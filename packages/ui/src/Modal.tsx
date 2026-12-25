@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -7,42 +7,58 @@ export interface ModalProps {
   children: ReactNode;
 }
 
-export function Modal({ isOpen, onClose, title, children }: ModalProps) {
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOpen) {
-        onClose();
-      }
+export function Modal({ isOpen, ...props }: ModalProps) {
+  // Mounted only while open, so opening and closing are the mount and unmount.
+  return isOpen ? <OpenModal {...props} /> : null;
+}
+
+/**
+ * A native <dialog>, so the browser holds the focus inside it and sends Escape
+ * to whichever dialog is on top. The element is the dimmed page; the card is in it.
+ */
+function OpenModal({ onClose, title, children }: Omit<ModalProps, 'isOpen'>) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  // Layout effect: its cleanup runs while the dialog is still on the page, and
+  // the page behind takes focus again only once the dialog has been closed.
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const opener = document.activeElement;
+    if (!element.open) element.showModal();
+    return () => {
+      element.close();
+      if (opener instanceof HTMLElement) opener.focus();
     };
+  }, []);
 
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
-
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, []);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm"
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 p-4 text-inherit bg-on-surface/40 backdrop-blur-sm backdrop:bg-transparent"
       onClick={onClose}
-      role="presentation"
+      onCancel={(event) => {
+        // A dialog opened from inside this one reports its own Escape up to here.
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onClose();
+      }}
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
         className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 shadow-[0_28px_80px_rgba(9,38,52,0.2)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4 border-b border-outline-variant pb-3">
-          <h2 id="modal-title" className="text-xl font-bold text-on-surface">
+          <h2 id={titleId} className="text-xl font-bold text-on-surface">
             {title}
           </h2>
           <button
@@ -56,6 +72,6 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
         </div>
         <div className="text-on-surface-variant text-sm">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 }

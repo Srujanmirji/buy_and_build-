@@ -1,22 +1,29 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenGuard } from '@/features/errors/ScreenGuard';
 import { SessionGate } from '@/features/session/SessionGate';
+import { FreshOnTextSize } from '@/features/ui/FreshOnTextSize';
 import { needsAccount } from '@/lib/routeGuard';
 import { useColors } from '@/lib/useColors';
 
 /** Screens whose photo runs edge to edge; they inset their own words and buttons. */
 const FULL_BLEED = new Set(['index', 'properties/[code]']);
-/** Route groups hold screens of their own, and the photo viewer draws its own chrome. */
-const isUntouched = (name: string) => name.startsWith('(') || name === 'photos/[code]';
+/** These hold a stack of screens of their own. */
+const isStack = (name: string) => name.startsWith('(') || name === 'requirements';
+/** The photo viewer draws its own chrome. */
+const isUntouched = (name: string) => name === 'photos/[code]';
 
 function SideSafeArea({ children }: { children: ReactNode }) {
   const c = useColors();
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
+  // The sides are padded here, so a header or footer inside must not pad for them again.
+  // The same object until a number changes: a screen that reads the insets and sets its own
+  // header options would otherwise draw this again, get new insets, and never stop.
+  const inner = useMemo(() => ({ top, bottom, left: 0, right: 0 }), [top, bottom]);
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: c.page }]}>
-      {/* The sides are padded here, so a header or footer inside must not pad for them again. */}
-      <SafeAreaInsetsContext.Provider value={{ ...insets, left: 0, right: 0 }}>{children}</SafeAreaInsetsContext.Provider>
+      <SafeAreaInsetsContext.Provider value={inner}>{children}</SafeAreaInsetsContext.Provider>
     </SafeAreaView>
   );
 }
@@ -25,13 +32,23 @@ function SideSafeArea({ children }: { children: ReactNode }) {
  * `screenLayout` for every native stack. On the iPhone Duo iOS stands the tab
  * bar and the status bar down one side of the screen, so content has to keep
  * clear of the left and right safe area. Both are zero on an upright iPhone.
- * A screen that needs an account also waits here for an unchecked sign-in.
+ * A screen that needs an account also waits here for an unchecked sign-in, and
+ * one that breaks is caught here.
  */
 export function sideSafeScreenLayout({ children: screen, route }: { children: ReactElement; route: { name: string } }) {
-  const children = needsAccount(route.name) ? <SessionGate>{screen}</SessionGate> : screen;
-  if (process.env.EXPO_OS !== 'ios' || isUntouched(route.name)) return children;
-  // The nested provider measures this screen, so the tab bar is in its insets.
-  if (FULL_BLEED.has(route.name)) return <SafeAreaProvider>{children}</SafeAreaProvider>;
+  const children = (
+    <ScreenGuard path={route.name}>{needsAccount(route.name) ? <SessionGate isTab={route.name === 'sell/index'}>{screen}</SessionGate> : screen}</ScreenGuard>
+  );
+  if (process.env.EXPO_OS !== 'ios') return children;
+  // Never fresh around a stack: that would throw away the screens open inside it.
+  if (isStack(route.name)) return withSides(route.name, children);
+  return <FreshOnTextSize>{withSides(route.name, children)}</FreshOnTextSize>;
+}
+
+function withSides(name: string, children: ReactElement): ReactElement {
+  if (name.startsWith('(') || isUntouched(name)) return children;
+  // The nested provider measures this screen itself. The drawn tab bar floats over it: see useTabBarSpace.
+  if (FULL_BLEED.has(name)) return <SafeAreaProvider>{children}</SafeAreaProvider>;
   return <SideSafeArea>{children}</SideSafeArea>;
 }
 

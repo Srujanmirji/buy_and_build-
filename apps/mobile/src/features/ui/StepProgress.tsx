@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { radius } from '@/lib/theme';
+import { HouseShape } from '@/features/ui/HouseShape';
 import { useColors } from '@/lib/useColors';
 
 export interface StepProgressProps {
@@ -8,25 +9,40 @@ export interface StepProgressProps {
   total: number;
 }
 
-/** The bar over a form in steps (SPEC 4.23). Goes in `ScreenHeader`'s `below`; "3 of 7" goes in its `right`. */
+const GAP = 4;
+const HEIGHT = 32.5;
+
+/** A row of houses over a form in steps. Goes in `ScreenHeader`'s `below`; "3 of 7" goes in its `right`. */
 export function StepProgress({ step, total }: StepProgressProps) {
   const c = useColors();
+  const [width, setWidth] = useState(0);
+  const each = (width - GAP * (total - 1)) / total;
   return (
     <View
-      style={styles.bar}
+      style={styles.row}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Progress"
       accessibilityValue={{ min: 0, max: total, now: step, text: `Step ${step} of ${total}` }}
     >
-      {Array.from({ length: total }, (_, index) => (
-        <View key={index} style={[styles.part, { backgroundColor: index < step ? c.ink : c.raised }]} />
-      ))}
+      {width > 0
+        ? Array.from({ length: total }, (_, index) => (
+            <HouseShape
+              key={index}
+              width={each}
+              height={HEIGHT}
+              roof={11}
+              radius={0}
+              fill={index < step ? c.ink : c.page}
+              stroke={c.ink}
+            />
+          ))
+        : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', gap: 4 },
-  part: { flex: 1, height: 4, borderRadius: radius.pill },
+  row: { alignSelf: 'stretch', flexDirection: 'row', gap: GAP, minHeight: HEIGHT },
 });

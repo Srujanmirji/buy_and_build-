@@ -222,6 +222,7 @@ interface FeaturedProductsProps {
   error: string;
   /** Where "View all products" goes: the full, filterable listing. */
   allProductsHref: string;
+  onRetry: () => void;
 }
 
 /** Four states, as every list here has: loading, error, empty, populated. */
@@ -229,6 +230,7 @@ export function FeaturedProducts({
   items,
   isLoading,
   error,
+  onRetry,
   allProductsHref,
 }: FeaturedProductsProps) {
   return (
@@ -253,9 +255,12 @@ export function FeaturedProducts({
             <Skeleton key={position} className="h-64 rounded-2xl" />
           ))
         ) : error ? (
-          <p role="alert" className="col-span-full text-sm font-bold text-red-700">
-            {error}
-          </p>
+          <div role="alert" className="col-span-full text-sm font-bold text-red-700">
+            <p>{error}</p>
+            <button type="button" onClick={onRetry} className="min-h-11 text-emerald-800 underline cursor-pointer">
+              Try again
+            </button>
+          </div>
         ) : items.length === 0 ? (
           <p className="col-span-full text-sm text-slate-500">
             No products to show for this pincode yet. Try another place from the header.

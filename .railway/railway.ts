@@ -28,7 +28,14 @@ export default defineRailway(() => {
     // Node itself must be the main process: pnpm exits at once on SIGTERM,
     // which would stop the container before requests in flight finish.
     start: "sh -c 'cd apps/api && exec node dist/src/server.js'",
-    healthcheck: "/health",
+    // /live, not /health: Railway keeps calling this path after the deploy is
+    // live and restarts a copy that keeps failing it, using up restart retries.
+    // /health asks Postgres, so a database fault or a busy pool would restart
+    // healthy copies. A deploy is still gated on a working database: the process
+    // does not listen until Postgres has answered (apps/api/src/main.ts).
+    // Order: the code that answers a new path goes live first, and `railway
+    // config apply` comes second (docs/engineering/runbooks/rollback.md).
+    healthcheck: "/live",
     healthcheckTimeout: 60,
     replicas: { "asia-southeast1-eqsg3a": 2 },
     // Carried over from railway.json; the migrate command drops it.

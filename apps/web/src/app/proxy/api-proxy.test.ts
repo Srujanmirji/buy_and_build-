@@ -64,4 +64,18 @@ describe('api proxy', () => {
 
     expect(response.status).toBe(502);
   });
+
+  it.each([
+    ['finishing a video upload', 'POST', '/v1/listings/abc/video/uploads/def/complete', 240_000],
+    ['starting a video upload', 'POST', '/v1/listings/abc/video/uploads', 30_000],
+    ['any other call', 'POST', '/v1/listings/abc/publish', 30_000],
+  ])('gives %s its time limit', async (_name, method, path, milliseconds) => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    fetchMock.mockResolvedValue(new Response('{}'));
+
+    await call(action, new Request(`https://app.example${path}`, { method }));
+
+    expect(timeout).toHaveBeenCalledWith(milliseconds);
+    timeout.mockRestore();
+  });
 });

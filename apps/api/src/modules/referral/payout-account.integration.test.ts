@@ -14,6 +14,8 @@ import pino from 'pino';
 import { createApp } from '../../app.js';
 import { ForbiddenError, UnauthorizedError } from '../../platform/http/app-error.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
+import { IdentityRepository } from '../identity/identity.repository.js';
+import { IdentityService, OTP_MAX_WRONG_CODES_PER_NUMBER } from '../identity/identity.service.js';
 import { SESSION_COOKIE } from '../identity/session-cookie.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -41,6 +43,7 @@ type Json = { readonly [key: string]: Json | undefined };
 
 const NUMBER = '001234567890';
 const OTHER_NUMBER = '998877665544';
+const CODE = '482913';
 const DETAILS = { accountName: 'Asha Rao', accountNumber: NUMBER, ifsc: 'HDFC0001234' };
 
 async function serve({
@@ -74,7 +77,30 @@ async function serve({
     [agentUser],
   );
 
-  // The session cookie is the user id. A fresh code is "otp:<phone>".
+  // The code check is identity's own; only MSG91's answers are made up: a token
+  // "otp:<phone>" proves that number, and the texted code is always CODE.
+  const codesChecked: string[] = [];
+  const codes = new IdentityService(
+    new IdentityRepository(db as never),
+    async (accessToken) => {
+      // The agent deletes their account while the code is being checked.
+      if (deletedDuringCode) {
+        await pg.query(`update identity.users set disabled_at = now() where id = $1`, [agentUser]);
+        await eraseReferralAccount(db as never, agentUser);
+      }
+      if (!accessToken.startsWith('otp:')) throw new UnauthorizedError('OTP_INVALID', 'Wrong code');
+      return accessToken.slice(4);
+    },
+    {
+      send: async () => {},
+      verify: async (phone, code) => {
+        codesChecked.push(phone);
+        if (code === CODE) return phone;
+        throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong.');
+      },
+    },
+  );
+  // The session cookie is the user id.
   const identity = {
     requireUser: async (token: string | undefined) => {
       if (!token || !phones.has(token)) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in');
@@ -85,16 +111,7 @@ async function serve({
       if (token !== admin) throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
       return { id: token, phone: phones.get(token)! };
     },
-    verifyFreshOtp: async (input: { accessToken?: string }) => {
-      // The agent deletes their account while the code is being checked.
-      if (deletedDuringCode) {
-        await pg.query(`update identity.users set disabled_at = now() where id = $1`, [agentUser]);
-        await eraseReferralAccount(db as never, agentUser);
-      }
-      if (!input.accessToken?.startsWith('otp:'))
-        throw new UnauthorizedError('OTP_INVALID', 'Wrong code');
-      return input.accessToken.slice(4);
-    },
+    verifyFreshOtp: codes.verifyFreshOtp.bind(codes),
   };
   const audits: { action: string; detail?: unknown; actorUserId: string | null }[] = [];
   const audit = {
@@ -123,11 +140,12 @@ async function serve({
   const address = server.address();
   assert(address && typeof address === 'object');
 
-  const call = async (method: string, path: string, as: string, body?: unknown) => {
+  const call = async (method: string, path: string, as: string, body?: unknown, ip?: string) => {
     const response = await fetch(`http://127.0.0.1:${address.port}/v1/referral${path}`, {
       method,
       headers: {
         cookie: `${SESSION_COOKIE}=${as}`,
+        ...(ip ? { 'x-real-ip': ip } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -171,9 +189,12 @@ async function serve({
     admin,
     agentUser,
     call,
+    codes,
+    codesChecked,
     db,
     earn,
     pg,
+    phones,
     setAccount,
     stranger,
     agentRow,
@@ -214,6 +235,36 @@ test('setting an account needs a fresh code for this account’s own number', as
   assert.equal(strangersCode.body?.code, 'OTP_WRONG_NUMBER');
 
   assert.equal((await app.agentRow()).payout_account_enc, null);
+});
+
+test('an agent guessing codes for another number is refused before any is checked', async () => {
+  const app = await serve();
+  const victim = app.phones.get(app.stranger)!;
+  const [agentIp, victimIp] = ['203.0.113.9', '198.51.100.1'];
+  await app.codes.sendOtp(victim, agentIp);
+  const save = (phone: string, code: string, ip: string) =>
+    app.call('PUT', '/me/payout-account', app.agentUser, { ...DETAILS, phone, code }, ip);
+
+  for (let guess = 0; guess <= OTP_MAX_WRONG_CODES_PER_NUMBER; guess += 1) {
+    const refused = await save(victim, '000000', agentIp);
+    assert.equal(refused.status, 403);
+    assert.equal(refused.body?.code, 'OTP_WRONG_NUMBER');
+  }
+  assert.deepEqual(app.codesChecked, []);
+  assert.equal(
+    await app.codes.verifyFreshOtp(
+      { phone: victim, code: CODE },
+      { ownPhone: victim, visitor: victimIp },
+    ),
+    victim,
+  );
+
+  // Somebody else's guesses at the agent's own number do not lock the agent out.
+  const own = app.phones.get(app.agentUser)!;
+  await app.codes.sendOtp(own, agentIp);
+  for (let guess = 0; guess < 5; guess += 1) await save(own, '000000', victimIp);
+  assert.equal((await save(own, CODE, victimIp)).status, 429);
+  assert.equal((await save(own, CODE, agentIp)).status, 200);
 });
 
 test('a saved account is stored encrypted and shown only as its last four digits', async () => {

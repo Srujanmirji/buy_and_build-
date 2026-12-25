@@ -1,10 +1,9 @@
 # iOS
 
-**Not started, on purpose.** Android ships first — see
-[DECISIONS.md](../../../docs/architecture/DECISIONS.md).
-
-This folder exists so the iOS-specific facts are written down before they are
-needed, not discovered during a submission.
+The iPhone app is released together with the Android app (decided 24 December
+2026). The same code in `../src/` runs on both. The bundle id is
+`in.buynbuild.app`. What to type into App Store Connect is in
+[docs/store](../../../docs/store/README.md).
 
 **No app code lives here.** Every screen is written once in `../src/` and runs
 on both platforms. This folder is native build output Expo generates from
@@ -15,14 +14,14 @@ on both platforms. This folder is native build output Expo generates from
 
 ## Whose account
 
-**The client's**, for the same reasons as Android — see
+**The client's company**, for the same reasons as Android — see
 [android/README.md](../android/README.md#whose-account). It matters more here,
-not less: Apple's In-App Purchase rules mean any membership sold inside the iOS
-app is collected by Apple and paid to the account holder. That must be the
-business.
+not less: Apple's In-App Purchase money is paid to the account holder. That must
+be the business.
 
-The client enrols; the developer is added in App Store Connect as Admin or App
-Manager.
+The developer is added to it in App Store Connect.
+
+---
 
 ## What it costs to start
 
@@ -38,38 +37,42 @@ reason as Android: the app belongs to the business, not to whoever signed up.
 
 ---
 
-## The rule that will surprise you
+## Sign in with Apple is not required
 
-**Apple requires Sign in with Apple** in any app that offers third-party or
-phone-number sign-in. Buy & Build signs in with a phone number and an OTP, so
-this applies.
+The app signs people in only with its own phone number and SMS code. App Review
+Guideline 4.8 says another login service is not required when an app
+exclusively uses the company's own account setup and sign-in systems. If Google
+or another social login is ever added, check 4.8 again first.
 
-The Play Store has no equivalent rule. That is why shipping Android first
-keeps this parked — but it is not optional for iOS, and an app submitted
-without it is rejected. Budget for it before the first submission rather than
-after the first rejection.
+## Other differences worth knowing
 
-## Other differences worth knowing early
-
-- **Review takes days**, and a rejection restarts the clock. Google's review is
-  usually hours.
-- **Push notifications** need an APNs key and an explicit permission prompt.
-  Android grants far more by default.
-- **Privacy nutrition labels** must accurately declare what is collected — the
-  app handles phone numbers, addresses and order history.
-- **Payments**: Razorpay for physical goods is fine. Apple's 30% applies to
-  digital content and in-app subscriptions. If premium membership is ever sold
-  inside the iOS app, that is In-App Purchase territory and needs checking
-  before it is built, not after.
+- **Push notifications** are off in 1.0. Turning them on needs an APNs key, the
+  permission prompt and new privacy answers.
+- **Privacy labels** must match the build: see
+  [apple-app-privacy.md](../../../docs/store/apple-app-privacy.md).
+- **Maps:** the iPhone app shows Apple Maps on a property page.
+- **Payments:** the app sells nothing at launch. Premium, if it is ever sold in
+  the iPhone app, must use Apple In-App Purchase.
 
 ---
 
-## When Android is live
+## Building for the store
 
-1. Enrol in the Apple Developer Program as the organisation
-2. Implement Sign in with Apple
-3. `eas build --platform ios --profile preview`, distribute through TestFlight
-4. Complete the App Store listing and privacy labels
-5. Submit
+From a clean copy on a Mac with Xcode, after the same install and the same
+`EXPO_PUBLIC_*` exports as [Android](../android/README.md#building):
 
-Steps 3 to 5 need no new screens. The app is already written.
+```bash
+cd apps/mobile
+npx expo prebuild -p ios --clean
+open ios/BuyNBuild.xcworkspace
+```
+
+In Xcode, choose the company's team under **Signing & Capabilities**, the device
+**Any iOS Device**, then **Product → Archive → Distribute App → App Store
+Connect**. Xcode makes and keeps the certificate and profile for that team.
+Raise `ios.buildNumber` in `../app.json` for every upload. Restore
+`apps/mobile/package.json` and any deleted README afterwards. Membership
+purchases also need `EXPO_PUBLIC_IAP_PRODUCT_VIEWER` and
+`EXPO_PUBLIC_IAP_PRODUCT_OWNER`, the product ids from App Store Connect.
+
+This store upload **has not been done yet** from these notes.

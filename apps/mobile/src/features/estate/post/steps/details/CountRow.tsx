@@ -1,45 +1,29 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Stepper } from '@/features/ui/Stepper';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { FieldError } from '../../fields';
-import { NOT_COUNTED, countOf, countText } from '../../rowValues';
+import { RowItem } from '../../parts';
+import { CountButton, CountValue, type CountProps } from './CountTile';
 
-interface CountRowProps {
-  label: string;
-  /** As the draft holds it: digits, or empty when not answered. */
-  value: string;
-  onChange: (value: string) => void;
-  max: number;
-  /** Where the number alone would not say it: bedrooms' "1 RK" and "9+". */
-  shown?: string;
-  /** An answer once given cannot be taken away. */
-  isRequired?: boolean;
-  error?: string;
-}
-
-/** "Bathrooms", minus, 4, plus. No answer yet is a dash, never a nought. */
-export function CountRow({ label, value, onChange, max, shown = value, isRequired = false, error }: CountRowProps) {
+/** A line of a `RowCard`: "Passenger lifts", minus, 2, plus. */
+export function CountRow(count: CountProps) {
   const c = useColors();
   return (
-    <View>
+    <RowItem>
       <View style={styles.row}>
-        <Text style={[textStyles.body, styles.label, { color: c.ink }]}>{label}</Text>
-        <Stepper
-          label={label}
-          value={countOf(value)}
-          min={isRequired ? 0 : NOT_COUNTED}
-          max={max}
-          onChange={(next) => onChange(countText(value, next))}
-          valueText={value === '' ? { shown: '–', spoken: 'Not answered' } : { shown, spoken: shown }}
-        />
+        <Text style={[textStyles.body, styles.label, { color: c.ink }]}>{count.label}</Text>
+        <CountButton {...count} by={-1} fill={c.propertiesPale} />
+        <CountValue {...count} style={[textStyles.heading, styles.value, { color: c.ink }]} />
+        <CountButton {...count} by={1} fill={c.propertiesPale} />
       </View>
-      <FieldError message={error} />
-    </View>
+      <FieldError message={count.error} />
+    </RowItem>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  label: { flexShrink: 1 },
+  // The drawing's 10 at the right, against the card's own 16.
+  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: -6 },
+  label: { flex: 1 },
+  value: { width: 44, textAlign: 'center' },
 });

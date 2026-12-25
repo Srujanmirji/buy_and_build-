@@ -4,6 +4,7 @@ import type { AgentStanding } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchAgentStanding } from '../../agent.api';
 import { useSession } from '../../../../shared/stores/session.store';
+import { KeepOnRefusal } from '../../../../shared/components/KeepOnRefusal';
 
 /**
  * Who may open the agent workspace.
@@ -19,6 +20,17 @@ import { useSession } from '../../../../shared/stores/session.store';
  */
 export const AgentWorkspaceGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
+  // Not signed in: the agent login, so an agent never lands on the customer one.
+  const login = <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+
+  return (
+    <KeepOnRefusal signedOut={login}>
+      <AgentAccess>{children}</AgentAccess>
+    </KeepOnRefusal>
+  );
+};
+
+const AgentAccess: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const session = useSession();
   const [standing, setStanding] = useState<AgentStanding | null>(null);
   const [error, setError] = useState('');
@@ -42,13 +54,6 @@ export const AgentWorkspaceGuard: React.FC<{ children: React.ReactNode }> = ({ c
       isCurrent = false;
     };
   }, [session]);
-
-  // Not signed in: the agent login, so an agent never lands on the customer one.
-  if (!session) {
-    return (
-      <Navigate to={`/agent/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
-    );
-  }
 
   if (error) {
     return (

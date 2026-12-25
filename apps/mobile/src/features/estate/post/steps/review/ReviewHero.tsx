@@ -1,16 +1,12 @@
-import type { RefObject } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { previewListing } from '@buybuild/utils/listing-form/post-preview';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
-import { PhotoHero } from '@/features/ui/PhotoHero';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
-import { StepProgress } from '@/features/ui/StepProgress';
+import { Photo } from '@/features/ui/Photo';
+import { StatTrio } from '@/features/ui/StatTrio';
+import { displayMaxScale, radius, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
-import { shortType } from '../../../listingCard';
-import { cardHeadline, priceParts } from '../../../listingDisplay';
+import { draftCard } from '../../draftCard';
 import type { QueuedPhoto } from '../../photoQueue';
-import { bedroomsShown, listedByLine } from '../../rowValues';
+import { listedByLine, reviewStats } from '../../rowValues';
 import { sourceOf } from '../photos/photoSource';
 
 interface ReviewHeroProps {
@@ -18,60 +14,48 @@ interface ReviewHeroProps {
   /** Photos on the draft, cover first. */
   photos: readonly QueuedPhoto[];
   token: string | null;
-  step: number;
-  total: number;
-  /** Where a screen reader lands on this step. */
-  headingRef: RefObject<Text | null>;
-  onBack: () => void;
-  onClose: () => void;
 }
 
-/** "4 BHK villa", "Office", or who a PG is for. */
-function whatItIs(draft: OwnerListingDraft): string {
-  const listing = previewListing(draft, null);
-  if (listing.propertyType === 'pg') return cardHeadline(listing);
-  const type = shortType(listing.propertyType);
-  if (draft.category !== 'residential' || draft.bedrooms === '') return type.charAt(0).toUpperCase() + type.slice(1);
-  return `${bedroomsShown(draft.bedrooms)}${draft.bedrooms === '0' ? '' : ' BHK'} ${type}`;
-}
-
-/** The top of the last step: the listing's own page as buyers will open it. */
-export function ReviewHero({ draft, photos, token, step, total, headingRef, onBack, onClose }: ReviewHeroProps) {
+/** The listing as buyers will see it: its cover, price, name and three numbers. */
+export function ReviewHero({ draft, photos, token }: ReviewHeroProps) {
   const c = useColors();
-  const listing = previewListing(draft, null);
-  const { amount, per } = priceParts(listing);
+  const { price, unit, name, city } = draftCard(draft);
+  const stats = reviewStats(draft);
   const cover = photos.find((photo) => photo.status === 'uploaded');
   const { source, headers } = cover ? sourceOf(cover, token) : { source: null, headers: undefined };
+  const listedBy = listedByLine(draft.role);
 
   return (
-    <PhotoHero
-      photo={source}
-      photoHeaders={headers}
-      hasTopFade
-      ratio={640 / 412}
-      textRise={120}
-      title={amount}
-      titleUnit={per ? 'a month' : undefined}
-      line={`${whatItIs(draft)}, ${listing.localityPublic}`}
-      detail={`${listing.city} · ${listedByLine(draft.role)}`}
-      top={
-        <View style={styles.top}>
-          <View style={styles.row}>
-            <RoundIconButton icon="chevronLeft" label="Back" onPress={onBack} />
-            <Text ref={headingRef} style={[textStyles.labelStrong, styles.title, { color: c.ink }]} accessibilityRole="header">
-              How buyers will see it
-            </Text>
-            <RoundIconButton icon="close" label="Close" onPress={onClose} />
-          </View>
-          <StepProgress step={step} total={total} />
+    <View style={[styles.card, { backgroundColor: c.page }]}>
+      {/* Clipped here, not on the card, which would cut off its own shadow on Android. */}
+      <View style={styles.photo}>
+        <Photo source={source} headers={headers} iconSize={40} emptyLabel="No photos added yet" />
+      </View>
+      <View style={styles.words}>
+        <View style={styles.price} accessible>
+          <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
+            {price}
+          </Text>
+          {unit ? <Text style={[textStyles.body, { color: c.ink }]}>{unit}</Text> : null}
         </View>
-      }
-    />
+        <Text style={[textStyles.heading, { color: c.ink }]}>{name}</Text>
+        <Text style={[textStyles.bodySmall, { color: c.muted }]}>
+          {city ? `${city}, ${listedBy.charAt(0).toLowerCase()}${listedBy.slice(1)}` : listedBy}
+        </Text>
+        {stats.length > 0 ? (
+          <View style={styles.stats}>
+            <StatTrio stats={stats} />
+          </View>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  title: { flex: 1, textAlign: 'center' },
+  card: { borderRadius: radius.card, borderCurve: 'continuous', boxShadow: shadows.card },
+  photo: { height: 250, overflow: 'hidden', borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  words: { padding: 16, gap: 2 },
+  price: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+  stats: { marginTop: 14 },
 });

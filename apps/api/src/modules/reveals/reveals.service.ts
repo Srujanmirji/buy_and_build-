@@ -4,6 +4,7 @@ import type { NotificationsService } from '../notifications/notifications.servic
 import { startOfNextMonth } from '../../platform/time/month.js';
 import type { BlocksService } from '../blocks/blocks.service.js';
 import type { LeadStatus, OwnedCodes, RevealsRepository, SubjectType } from './reveals.repository.js';
+import { assertCleanText } from '../../platform/content/word-filter.js';
 
 type Repository = Pick<
   RevealsRepository,
@@ -292,6 +293,8 @@ export class RevealsService {
       );
     }
 
+    assertCleanText({ message });
+
     const subject = await this.subjects.project.findContactSubject(subjectCode);
     // As with a reveal: not published and not found are one answer.
     if (subject === null) {
@@ -387,18 +390,18 @@ export class RevealsService {
     // Before the "already revealed" answer too: a contact block also stops a number being handed out again.
     const refuseNew = await this.refuseIfBlocked(subject.ownerUserId, input.userId);
 
+    const revealedBefore = async (row: { phone: string; secondaryPhone: string | null }): Promise<RevealedContact> => ({
+      subjectType,
+      subjectCode,
+      name: subject.name,
+      phone: row.phone,
+      ...(row.secondaryPhone ? { secondaryPhone: row.secondaryPhone } : {}),
+      ...(await this.allowance(input.userId, input.now)),
+      wasAlreadyRevealed: true,
+    });
+
     const already = await this.repository.findExisting(input.userId, subjectType, subjectCode);
-    if (already !== null) {
-      return {
-        subjectType,
-        subjectCode,
-        name: subject.name,
-        phone: already.phone,
-        ...(already.secondaryPhone ? { secondaryPhone: already.secondaryPhone } : {}),
-        ...(await this.allowance(input.userId, input.now)),
-        wasAlreadyRevealed: true,
-      };
-    }
+    if (already !== null) return revealedBefore(already);
     if (refuseNew) throw listingGone();
 
     // After "already revealed", so an earlier reveal is never hidden; before spend, so a refusal costs nothing.
@@ -452,6 +455,8 @@ export class RevealsService {
         `You have used all ${quota} contact reveals this month. They come back on ${RESET_DATE.format(startOfNextMonth(now))}.`,
       );
     }
+
+    if (spent.earlier) return revealedBefore(spent.earlier);
 
     return {
       subjectType,

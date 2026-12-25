@@ -26,7 +26,7 @@ the other person checks it on their platform before it's marked done.
 **Every task is done only when:**
 
 - `pnpm --filter @buybuild/app typecheck`, `lint` and `test` pass, and `pnpm lint` passes at the root.
-- It works in light and dark on an iPhone, and the teammate has checked it on Android.
+- It works on an iPhone (the app is light only since 25 December 2026), and the teammate has checked it on Android.
 - VoiceOver reads it, and nothing clips at the largest text size.
 
 ## Design is the source of truth
@@ -45,7 +45,7 @@ match it: layout, tokens, copy, states and section tabs.
   fix the code, then update the canvas and DESIGN.md the same day, so the two
   never drift.
 - **Every screen PR** includes a screenshot of the build next to the canvas
-  board, in light and dark.
+  board.
 
 ## Skills — which one to use when
 
@@ -145,7 +145,7 @@ because Apple changes them.
 | **2.3 / 2.3.2 Metadata**            | Screenshots show real behaviour and mark Premium as paid. No real brand names or unlicensed photos.                                               | Task 4.3                   |
 | **4.1 Copycats**                    | Original design only (see DESIGN-AUDIT.md, originality).                                                                                          | —                          |
 | **4.8 Login services**              | Not required: the app uses its own phone login. If Google or another social login is ever added, Sign in with Apple must be offered too.          | —                          |
-| **HIG**                             | 44×44 pt touch targets, Dynamic Type, VoiceOver, dark mode, and Liquid Glass only on navigation and controls.                                     | DESIGN-AUDIT.md            |
+| **HIG**                             | 44×44 pt touch targets, Dynamic Type, VoiceOver, and Liquid Glass only on navigation and controls.                                                | DESIGN-AUDIT.md            |
 
 **Before each submission:**
 
@@ -257,7 +257,7 @@ SwiftUI from React", placed inside a `Host` view.
 - [ ] **4.3 Screenshots and metadata.**
   - No real brand names (UltraTech and others) and only licensed photos.
   - Mark Premium as paid.
-- [ ] **4.4 Device testing.** VoiceOver, largest text size, Reduce Motion and dark mode on a real iPhone, using the test plan in DESIGN-AUDIT.md.
+- [ ] **4.4 Device testing.** VoiceOver, largest text size and Reduce Motion on a real iPhone, using the test plan in DESIGN-AUDIT.md.
 - [ ] **4.5 TestFlight,** then App Review. Approval is never guaranteed.
 
 ## Working together

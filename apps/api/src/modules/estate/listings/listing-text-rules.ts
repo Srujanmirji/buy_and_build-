@@ -8,6 +8,7 @@ import {
 } from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
+import { assertCleanText } from '../../../platform/content/word-filter.js';
 import { BadRequestError } from '../../../platform/http/app-error.js';
 
 /** The stored form of a sent videoUrl; anything that is not a YouTube link is a 400. */
@@ -19,6 +20,19 @@ export function youTubeUrlOrThrow(input: string): string {
 
 /** Each public text field as the poster may send it: a string, a list of them, or nothing. */
 export type ListingText = Partial<Record<ListingTextField, string | readonly string[] | null>>;
+
+/** Every check on the text a poster types, for each place it is saved or published. */
+export function assertListingText(text: ListingText): void {
+  assertNoContactDetails(text);
+  assertCleanText(
+    Object.fromEntries(
+      (Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]).map((field) => {
+        const value = text[field];
+        return [field, value == null || typeof value === 'string' ? value : value.join(', ')];
+      }),
+    ),
+  );
+}
 
 /**
  * Buyers reach a poster through Buy N Build, so a phone number or email in

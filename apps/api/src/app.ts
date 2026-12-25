@@ -112,6 +112,17 @@ export function createApp(
 
   app.disable('x-powered-by');
 
+  // Railway's health check (.railway/railway.ts). Registered before everything
+  // that can fail, and it asks nothing of Postgres: Railway keeps calling it
+  // after a deploy is live and restarts a copy that keeps failing, and a restart
+  // cures neither a database fault nor a busy pool. A deploy is still gated on
+  // the database, because main.ts does not listen until Postgres has answered.
+  app.get('/live', (_request, response) => {
+    const body: HealthResponse = { status: 'ok' };
+
+    response.status(200).json(body);
+  });
+
   app.use((request, response, next) => {
     const suppliedRequestId = request.get('x-request-id')?.trim();
     const requestId =
@@ -145,8 +156,8 @@ export function createApp(
     next();
   });
 
-  // Railway routes traffic only to a deploy whose /health answers 200, so a
-  // process that cannot reach Postgres must not claim to be healthy.
+  // For the smoke test and the uptime check: is the site able to serve, database
+  // included. Railway restarts on /live above, never on this.
   app.get('/health', async (_request, response) => {
     if (checkDatabase) {
       try {

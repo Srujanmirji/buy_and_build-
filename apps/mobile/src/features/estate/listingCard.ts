@@ -38,13 +38,20 @@ export function cardTitle(listing: PublicListing): string {
   return [homeName(listing), place].filter(Boolean).join(', ');
 }
 
-/** "4 BHK villa", "Plot or land", "PG for women": the home without its place. */
+/** What a rent offers when it is not the whole home; without it a room's rent reads as the flat's. */
+const PART_OF_HOME: Partial<Record<NonNullable<PublicListing['occupancy']>, string>> = {
+  flatmates: 'Room in',
+  sharing: 'Shared',
+};
+
+/** "4 BHK villa", "Room in 3 BHK flat", "Plot or land", "PG for women": the home without its place. */
 export function homeName(listing: PublicListing): string {
   // A PG's headline is already its short name, and holds no area.
   if (listing.propertyType === 'pg') return cardHeadline(listing);
-  const type = shortType(listing.propertyType);
-  if (listing.bedrooms != null && listing.bedrooms > 0) return `${listing.bedrooms} BHK ${type}`;
-  return type.charAt(0).toUpperCase() + type.slice(1);
+  const part = listing.purpose === 'rent' && listing.occupancy ? PART_OF_HOME[listing.occupancy] : undefined;
+  const size = listing.bedrooms != null && listing.bedrooms > 0 ? `${listing.bedrooms} BHK` : null;
+  const name = [part, size, shortType(listing.propertyType)].filter(Boolean).join(' ');
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** "2,850 sq ft · Owner, today" or "1,640 sq ft · Ready to move". Only what was filled in. */

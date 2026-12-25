@@ -14,6 +14,9 @@ const UPSTREAM_TIMEOUT_MS = 30_000;
  */
 const UPLOAD_TIMEOUT_MS = 4 * 60_000;
 
+/** Finishing a video reads every stored piece back, which slow storage can stretch past the usual limit. */
+const VIDEO_FINISH = /^\/v1\/listings\/[^/]+\/video\/uploads\/[^/]+\/complete$/;
+
 /** A file sent as itself: photos, papers, and video whole or in pieces. */
 const FILE_BODY = /^(?:(?:image|audio|video)\/|application\/(?:pdf|octet-stream)\b)/i;
 
@@ -40,7 +43,8 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   const isUpload = hasBody && FILE_BODY.test(request.headers.get('content-type') ?? '');
-  const timeoutMs = isUpload ? UPLOAD_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
+  const isSlow = isUpload || (request.method === 'POST' && VIDEO_FINISH.test(pathname));
+  const timeoutMs = isSlow ? UPLOAD_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
 
   let upstream: Response;
   try {

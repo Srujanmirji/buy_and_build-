@@ -1,7 +1,8 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
+import { uploadBody } from '../../platform/http/upload-body.js';
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { newSellerReference, type SellerService } from './seller.service.js';
 
@@ -71,10 +72,10 @@ export function createSellerRouter(service: SellerService, identity: Identity): 
    */
   router.put(
     '/applications/documents/:kind',
-    express.raw({
-      type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
-      limit: '8mb',
-    }),
+    uploadBody(
+      (request) => identity.requireUser(readSessionToken(request)),
+      { type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '8mb' },
+    ),
     async (request, response) => {
       const user = await identity.requireUser(readSessionToken(request));
 

@@ -7,6 +7,7 @@ import {
   users,
 } from '../identity/identity.schema.js';
 import { requireActiveAccount } from '../identity/account-lock.js';
+import { queueFileDeletion } from '../files/file-deletions.js';
 import { lockApplicant } from '../identity/lock-applicant.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import { agents } from './referral.schema.js';
@@ -297,6 +298,7 @@ export class AgentApplicationsRepository {
           },
         })
         .returning(DOCUMENT_COLUMNS);
+      await queueFileDeletion(tx, [previous?.storageKey ?? null]);
 
       return { document: row, replacedKey: previous?.storageKey ?? null };
     });
@@ -320,12 +322,15 @@ export class AgentApplicationsRepository {
   }
 
   async removeDocument(id: string) {
-    const [row] = await this.database
-      .delete(agentApplicationDocuments)
-      .where(eq(agentApplicationDocuments.id, id))
-      .returning({ storageKey: agentApplicationDocuments.storageKey });
+    return this.database.transaction(async (tx) => {
+      const [row] = await tx
+        .delete(agentApplicationDocuments)
+        .where(eq(agentApplicationDocuments.id, id))
+        .returning({ storageKey: agentApplicationDocuments.storageKey });
+      await queueFileDeletion(tx, [row?.storageKey ?? null]);
 
-    return row?.storageKey ?? null;
+      return row?.storageKey ?? null;
+    });
   }
 
   /** Approved agents, newest approval first, with the Buy N Build designation. */

@@ -18,7 +18,12 @@ interface TabStackProps {
  */
 export function TabStack({ anchor, children }: TabStackProps) {
   return (
-    <Stack initialRouteName={anchor} screenOptions={useStackScreenOptions()} screenLayout={sideSafeScreenLayout}>
+    <Stack
+      initialRouteName={anchor}
+      // Each screen draws its own header; one shown first and then hidden makes the page jump.
+      screenOptions={{ ...useStackScreenOptions(), headerShown: false }}
+      screenLayout={sideSafeScreenLayout}
+    >
       {children}
     </Stack>
   );

@@ -1,6 +1,8 @@
 import { zProblem } from '@buybuild/contracts/schemas';
 import { API_BASE_URL, APP_VERSION } from './config';
 import { UPLOAD_LIMIT_MS, reachServer } from './network';
+import { readableList } from './readableList';
+import { reportError } from './reportError';
 import { clearRefusedToken, readSessionToken } from './session';
 import { endsSession } from './sessionCheck';
 import { noteFailure } from './updateRequired';
@@ -120,6 +122,21 @@ export function parsedWith<T>(schema: { safeParse: (value: unknown) => { success
       throw new ApiError('The server returned an unexpected response.', 0);
     }
     return result.data;
+  };
+}
+
+/**
+ * As `parsedWith`, for a public list: an entry this app is too old to read is
+ * left out and reported, and the rest still show. `received` counts what the
+ * server sent, which is where the next page starts. Never for a person's own
+ * things, where a missing entry could be saved over.
+ */
+export function parsedList<T>(schema: Parameters<typeof readableList<T>>[0]) {
+  return (json: unknown): T & { received: number } => {
+    const list = readableList(schema, json);
+    if (!list) throw new ApiError('The server returned an unexpected response.', 0);
+    if (list.dropped > 0) reportError(new Error(`Could not read ${list.dropped} of ${list.received} in a list`));
+    return { ...list.data, received: list.received };
   };
 }
 

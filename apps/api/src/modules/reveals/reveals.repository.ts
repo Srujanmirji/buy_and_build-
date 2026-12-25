@@ -79,8 +79,8 @@ export class RevealsRepository {
     return row?.used ?? 0;
   }
 
-  async findExisting(userId: string, subjectType: SubjectType, subjectCode: string) {
-    const [row] = await this.database
+  async findExisting(userId: string, subjectType: SubjectType, subjectCode: string, database: Executor = this.database) {
+    const [row] = await database
       .select({
         phone: contactReveals.phone,
         secondaryPhone: contactReveals.secondaryPhone,
@@ -108,6 +108,9 @@ export class RevealsRepository {
    *
    * The user row is locked first so those two requests queue behind each other
    * rather than racing. It serialises one person's reveals, not everyone's.
+   *
+   * The one queued behind may find the same number already given out (two taps
+   * at once): that reveal comes back as `earlier`, and nothing is spent.
    */
   async spend(input: {
     userId: string;
@@ -123,7 +126,10 @@ export class RevealsRepository {
     now: Date;
     /** Runs in this transaction once the reveal is recorded: the owner's notification. */
     onSpent?: (tx: Executor) => Promise<unknown>;
-  }): Promise<{ ok: true; used: number } | { ok: false; used: number }> {
+  }): Promise<
+    | { ok: true; used: number; earlier?: { phone: string; secondaryPhone: string | null } }
+    | { ok: false; used: number }
+  > {
     return this.database.transaction(async (tx) => {
       await tx
         .select({ id: users.id })
@@ -131,6 +137,11 @@ export class RevealsRepository {
         .where(eq(users.id, input.userId))
         .for('update')
         .limit(1);
+
+      // Read again under the lock, and before the count: the caller's own look
+      // came before a request queued ahead of this one had saved.
+      const earlier = await this.findExisting(input.userId, input.subjectType, input.subjectCode, tx);
+      if (earlier !== null) return { ok: true as const, used: 0, earlier };
 
       const [counted] = await tx
         .select({ used: sql<number>`count(*)::int` })

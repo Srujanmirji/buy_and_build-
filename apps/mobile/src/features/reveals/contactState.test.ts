@@ -7,10 +7,9 @@ import {
   formatPhone,
   formatPhoneShort,
   inlineNote,
+  isLeadEdited,
   leadSubjectLine,
   revealErrorMessage,
-  revealNote,
-  revealedNote,
 } from './contactState.ts';
 
 const summary = (over: Partial<ContactRevealSummary> = {}): ContactRevealSummary => ({
@@ -31,6 +30,16 @@ test('signed out is asked to sign in, whatever else is known', () => {
   assert.deepEqual(contactState({ ...base, isSignedIn: false, summary: summary() }), {
     kind: 'signed_out',
   });
+});
+
+test('a saved sign-in still being read, or that could not be checked, is never asked to sign in', () => {
+  const nobody = { ...base, isSignedIn: false, summary: undefined };
+  assert.deepEqual(contactState({ ...nobody, isRestoring: true }), { kind: 'loading' });
+  const unchecked = contactState({ ...nobody, isUnchecked: true });
+  assert.deepEqual(unchecked, { kind: 'unavailable', isSignIn: true });
+  // It was the sign-in that failed: no allowance was ever asked for.
+  assert.equal(inlineNote(unchecked, 'the owner', false), 'Couldn’t check your sign-in.');
+  assert.equal(inlineNote({ kind: 'unavailable' }, 'the owner', false), 'Couldn’t check your free reveals.');
 });
 
 test('an allowance that has not loaded is loading, not zero', () => {
@@ -176,18 +185,11 @@ test('the property page shows the number without the country code, and leaves ot
   assert.equal(formatPhoneShort('+14155550123'), '+14155550123');
 });
 
-test('the line under Reveal number says what is left, and never a made-up allowance', () => {
-  const left = (remaining: number, isFree = false) => revealNote({ kind: 'can_reveal', remaining, quota: 5, isFree }, 'the owner');
-  assert.equal(left(5), 'You have 5 free reveals this month');
-  assert.equal(left(1), 'You have 1 free reveal left this month');
-  assert.equal(left(0, true), 'You revealed this before, so it is free.');
-  assert.doesNotMatch(revealNote({ kind: 'signed_out' }, 'the owner'), /\d/);
-});
-
-test('the line under Call says who sees the caller, and that a repeat was free', () => {
-  assert.equal(
-    revealedNote({ wasAlreadyRevealed: false, revealsRemaining: 4 }, 'the owner'),
-    'The owner can see your name and number.\n4 free reveals left this month. Find it again in Account.',
-  );
-  assert.match(revealedNote({ wasAlreadyRevealed: true, revealsRemaining: 4 }, 'the owner'), /no reveal was used/);
+test('a lead is edited once its status or note differs from what was saved', () => {
+  const saved = { status: 'new', note: null } as const;
+  assert.equal(isLeadEdited(saved, 'new', ''), false);
+  assert.equal(isLeadEdited(saved, 'new', '  '), false);
+  assert.equal(isLeadEdited(saved, 'called', ''), true);
+  assert.equal(isLeadEdited(saved, 'new', 'Call on Monday'), true);
+  assert.equal(isLeadEdited({ status: 'new', note: 'Call on Monday' }, 'new', 'Call on Monday '), false);
 });

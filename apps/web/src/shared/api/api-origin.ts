@@ -19,6 +19,66 @@ export function apiUrl(path: string): string {
   return new URL(path, origin).toString();
 }
 
+/** Longer than any page's read should take, so only a slow or hung API reaches it. */
+const SERVER_TIMEOUT_MS = 8_000;
+
+/** The abort signal of the visit each set of `visitorHeaders` was made for. */
+const visitorSignals = new WeakMap<object, AbortSignal>();
+
+/**
+ * `fetch` for the API: every call that a page render can make goes through here.
+ *
+ * In the browser it is plain `fetch`, and the web server's proxy sets the
+ * limit. On the server the call ends when the visitor leaves (the caller's
+ * signal, or the one behind `visitorHeaders`) or after eight seconds, which
+ * answers 503 so the page shows the error screen rather than loading for ever.
+ */
+export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
+  if (!import.meta.env.SSR) return fetch(path, init);
+
+  const timeout = AbortSignal.timeout(SERVER_TIMEOUT_MS);
+  const caller = init?.signal ?? (init?.headers ? visitorSignals.get(init.headers) : undefined);
+  try {
+    return await fetch(apiUrl(path), {
+      ...init,
+      signal: caller ? AbortSignal.any([caller, timeout]) : timeout,
+    });
+  } catch (error) {
+    if (caller?.aborted || !(error instanceof DOMException && error.name === 'TimeoutError')) {
+      throw error;
+    }
+    logError('API call timed out', { path: path.split('?')[0], statusCode: 503 });
+    return Response.json(
+      { type: 'about:blank', title: 'Service Unavailable', status: 503 },
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' } },
+    );
+  }
+}
+
+/** A server log line, shaped like `logServerError`'s, for where there is no request to name. */
+function logError(msg: string, details: Record<string, unknown>): void {
+  process.stderr.write(`${JSON.stringify({ level: 50, time: Date.now(), msg, ...details })}\n`);
+}
+
+/**
+ * Run once as the server starts. It only logs: a wrong guess about the address
+ * must not take the site down. Over the API's public address Railway's edge
+ * replaces X-Real-IP, and every visitor shares one rate limit.
+ */
+export function checkApiOrigin(): void {
+  const origin = process.env.API_ORIGIN;
+  if (!origin) {
+    logError('API_ORIGIN is not set, so pages cannot be rendered from the API', {});
+    return;
+  }
+  const host = URL.canParse(origin) ? new URL(origin).hostname : '';
+  if (host.endsWith('.railway.internal') || host === 'localhost' || host === '127.0.0.1') return;
+  logError(
+    'API_ORIGIN is not a private address, so all visitors may share one rate limit. See docs/engineering/ENVIRONMENT.md',
+    { host },
+  );
+}
+
 /**
  * The visitor's address, for a loader to send with its own API calls.
  *
@@ -33,5 +93,7 @@ export function apiUrl(path: string): string {
  */
 export function visitorHeaders(request: Request): Record<string, string> {
   const address = request.headers.get('x-real-ip');
-  return address ? { 'x-real-ip': address } : {};
+  const headers: Record<string, string> = address ? { 'x-real-ip': address } : {};
+  visitorSignals.set(headers, request.signal);
+  return headers;
 }

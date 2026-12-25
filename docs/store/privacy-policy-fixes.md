@@ -2,9 +2,9 @@
 
 > **This is a draft. Your client or a lawyer must read it before any of it goes live.**
 > It was written by comparing the two pages with what the app's code does. It is not legal advice.
-> **Updated 23 December 2026.** The website now has the company name, registered address, grievance officer and DigiLocker wording. Item 7 is finished, and items 3, 4 and 8 are partly done. The rest is still to do.
+> **Updated 25 December 2026**, against the pages as they are in the code; the live pages were not re-read. The website now has the company name, registered address, grievance officer and DigiLocker wording. Item 7 is finished, and items 3, 4 and 8 are partly done. The rest is still to do.
 
-Google, and later Apple, compare your privacy policy with the app and with your privacy form answers. Today they don't match. The text on the site lives in `apps/web/src/features/legal/legal-content.ts`; a developer makes the change once the words are approved.
+Google and Apple compare your privacy policy with the app and with your privacy form answers. Today they don't match. The text on the site lives in `apps/web/src/features/legal/legal-content.ts`; a developer makes the change once the words are approved.
 
 Do them in this order. 1 to 7 are the Privacy page, 8 to 10 are the Terms page.
 
@@ -82,7 +82,7 @@ Section 4 already has corrected wording about verification. Keep that line, and 
 - With everyone who uses Buy N Build, for what you choose to publish: your listing or business page, including its photos, video and locality. Your phone number is not part of the public page unless you choose to publish it.
 ```
 
-Add Expo, Apple and Google when app notifications are turned on. Client or lawyer to confirm that the list is complete and that your terms with these companies support the wording. Before an Apple launch, Apple also wants a sentence saying they protect the data to the same or an equal standard.
+Add Expo, Apple and Google when app notifications are turned on. Client or lawyer to confirm that the list is complete and that your terms with these companies support the wording. Apple also wants a sentence saying they protect the data to the same or an equal standard.
 
 ### 5. Section 6, "Your Rights"
 
@@ -143,20 +143,20 @@ Contracts for a property, materials or a service are formed directly between you
 At launch, Buy N Build does not take orders or payments for building materials. Material prices shown are estimates. You send an enquiry, and the price, supply and any delivery are agreed directly between you and the seller.
 ```
 
-### 10. Section 4, "Prohibited Conduct": abusive content, reporting and blocking
+### 10. Section 4, "Prohibited Conduct": children, reporting and blocking
 
-**Now:** no general ban on objectionable content, and nothing about reporting or blocking.
-**Problem:** Google Play's User Generated Content policy requires terms that define and forbid objectionable content and behaviour. Its Child Endangerment policy removes any app that does not forbid content that exploits or abuses children. Apple asks for similar terms later.
+**Now:** section 4 bans content that is abusive, threatening, hateful, sexually explicit, fraudulent or spam. It says nothing about children, or about reporting and blocking.
+**Problem:** Google Play's Child Endangerment policy removes any app that does not forbid content that exploits or abuses children. Its User Generated Content policy and Apple's guideline 1.2 expect users to be told what is not allowed and what happens to it.
 **Proposed:** add to the list in section 4, then add the paragraph after it.
 
 ```text
-- Post, upload or send anything that is illegal, obscene, sexually explicit, hateful, violent, threatening or harassing.
+- Post, upload or send anything that is illegal, obscene or violent.
 - Post, upload, share or ask for any content that sexually exploits, abuses or endangers a child. We remove it, close the account and report it to the authorities.
 - Harass, threaten or abuse any person you find or contact through Buy N Build.
 ```
 
 ```text
-We do not allow objectionable content or abusive users. In the app you can report a property listing or a business page, and block the person behind it. You can report anything else to support@buynbuild.in. We review reports, remove content that breaks these terms, and suspend or close the accounts responsible.
+We do not allow objectionable content or abusive users. In the app you can report a property listing, a business page, a buyer requirement, an answer to one or a lead, and block the person behind it. You can report anything else to support@buynbuild.in. We review reports, remove content that breaks these terms, and suspend or close the accounts responsible.
 ```
 
 Client or lawyer to confirm the promises to report to the authorities and to act on reports, and how fast.
