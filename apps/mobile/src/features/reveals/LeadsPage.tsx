@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Stack, router, useLocalSearchParams, useSegments } from 'expo-router';
+import { Stack, router, useLocalSearchParams, usePathname, useSegments } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import {
   asLeadStatus,
@@ -21,6 +21,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { returnPath } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -45,6 +46,7 @@ export function LeadsPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const items = leads.data?.items ?? [];
   const code = params.listing || undefined;
+  const signInBack = returnPath(useSegments(), usePathname(), code);
   const home = useListingLeads(user?.id ?? null, code);
   const about = leadsForListing(items, code);
   const shown = newLeadsFirst(status ? about.filter((lead) => lead.status === status) : about);
@@ -68,7 +70,7 @@ export function LeadsPage() {
           kind="empty"
           title="Sign in to see your leads"
           message="They live on your account, so they are the same here and on the website."
-          action={{ label: 'Sign in', onPress: () => router.push('/auth?next=%2Fsell%2Fleads') }}
+          action={{ label: 'Sign in', onPress: () => router.push(`/auth?next=${encodeURIComponent(signInBack)}`) }}
         />
       );
     }

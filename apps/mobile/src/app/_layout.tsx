@@ -88,8 +88,8 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   const segments = useSegments();
   // The first real segment: a group like "(tabs)" names no screen.
   const route = segments.find((segment) => !segment.startsWith('(')) ?? '';
-  const path = returnPath(segments, usePathname());
-  const params = useGlobalSearchParams<{ next?: string | string[] }>();
+  const params = useGlobalSearchParams<{ next?: string | string[]; listing?: string }>();
+  const path = returnPath(segments, usePathname(), params.listing);
   const next = typeof params.next === 'string' ? params.next : undefined;
 
   useEffect(() => {

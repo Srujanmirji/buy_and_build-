@@ -179,3 +179,14 @@ test('with ordering off, the rest of Materials stays open', () => {
     assert.equal(redirectFor(state({ route, isOrdering: false })), null, route);
   }
 });
+
+test('sign-in comes back to the leads of the listing that was asked for', () => {
+  const code = 'PROP-2026-580608';
+  assert.equal(returnPath(['(properties)', '(sell)', 'sell', 'leads'], '/sell/leads', code), `/sell/leads?listing=${code}`);
+  assert.equal(returnPath(['(services)', '(account)', 'my-leads'], '/my-leads', code), `/(services)/(account)/my-leads?listing=${code}`);
+  // Only the leads pages carry it, and only a listing code: anybody can type a link.
+  assert.equal(returnPath(['sell', 'listings'], '/sell/listings', code), '/sell/listings');
+  for (const typed of ['x&next=/evil', '', ['a'], undefined]) {
+    assert.equal(returnPath(['sell', 'leads'], '/sell/leads', typed), '/sell/leads');
+  }
+});
