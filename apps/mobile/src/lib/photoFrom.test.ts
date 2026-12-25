@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { cameraOptions, canTakePhoto, pickFailedWords } from './photoFrom.ts';
 
@@ -38,4 +39,17 @@ test('the camera is not offered below Android 10, where the picker also wants a 
   for (const version of [24, 28]) assert.equal(canTakePhoto('android', version), false);
   assert.equal(canTakePhoto('android', 29), true);
   assert.equal(canTakePhoto('ios', '17.0'), true);
+});
+
+test('the Android build says a camera is optional, so Play does not hide the app from devices without one', () => {
+  const { expo } = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8'));
+  assert.ok(expo.plugins.includes('./plugins/camera-optional.js'));
+  const { cameraOptional } = createRequire(import.meta.url)('../../plugins/camera-optional.js');
+  const kept = { $: { 'android:name': 'android.hardware.touchscreen' } };
+  const made = cameraOptional(cameraOptional({ 'uses-feature': [kept] }));
+  assert.deepEqual(made['uses-feature'], [
+    kept,
+    { $: { 'android:name': 'android.hardware.camera', 'android:required': 'false' } },
+    { $: { 'android:name': 'android.hardware.camera.autofocus', 'android:required': 'false' } },
+  ]);
 });

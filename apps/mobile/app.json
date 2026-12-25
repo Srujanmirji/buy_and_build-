@@ -48,6 +48,7 @@
       "expo-iap",
       "expo-font",
       "./plugins/push-entitlement.js",
+      "./plugins/camera-optional.js",
       ["expo-notifications", { "defaultChannel": "default" }],
       [
         "expo-image-picker",
