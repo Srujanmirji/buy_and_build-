@@ -1,5 +1,5 @@
-import { zEnquirySent, zPublicProject, zSearchProjectsResponse } from '@buybuild/contracts/schemas';
-import type { EnquirySent, ProjectSearchResult, PublicProject } from '@buybuild/contracts/types';
+import { zPublicProject, zSearchProjectsResponse } from '@buybuild/contracts/schemas';
+import type { ProjectSearchResult, PublicProject } from '@buybuild/contracts/types';
 import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 import { projectQuery, type ProjectFilters } from './projectSearch';
 
@@ -43,13 +43,4 @@ export function getPublicProject(projectCode: string): Promise<PublicProject> {
       fallbackError: 'Could not load this project.',
     },
   );
-}
-
-/** A written question: the builder gets the buyer's name and number, and the buyer gets nothing of theirs. */
-export function sendProjectEnquiry(projectCode: string, message: string): Promise<EnquirySent> {
-  return apiRequest('/v1/contact-reveals/enquiries', parsedWith(zEnquirySent), {
-    method: 'POST',
-    body: { subjectType: 'project', subjectCode: projectCode, message },
-    fallbackError: 'Could not send your enquiry.',
-  });
 }

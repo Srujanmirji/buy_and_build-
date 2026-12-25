@@ -1,9 +1,8 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   getPublicProject,
   searchProjectPage,
   searchProjects,
-  sendProjectEnquiry,
 } from './projects.client';
 import { mergeProjectPages, type ProjectFilters } from './projectSearch';
 
@@ -32,12 +31,5 @@ export function useProject(projectCode: string) {
     queryKey: ['project', projectCode],
     queryFn: () => getPublicProject(projectCode),
     enabled: projectCode !== '',
-  });
-}
-
-export function useSendProjectEnquiry() {
-  return useMutation({
-    mutationFn: ({ projectCode, message }: { projectCode: string; message: string }) =>
-      sendProjectEnquiry(projectCode, message),
   });
 }
