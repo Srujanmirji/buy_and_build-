@@ -46,6 +46,18 @@ export function startRequest(draft: OwnerListingDraft): StartListingDraftRequest
   };
 }
 
+/** Free-text fields the server clears when sent empty. */
+const CLEARED_BY_EMPTY_TEXT = new Set<
+  'subLocality' | 'landmark' | 'towerName' | 'projectName' | 'directions' | 'unitNoPrivate' | 'exactAddressPrivate'
+>([
+  'subLocality',
+  'landmark',
+  'towerName',
+  'projectName',
+  'directions',
+  'unitNoPrivate',
+  'exactAddressPrivate',
+]);
 /**
  * Everything said so far, as an edit the server accepts mid-way: no purpose,
  * relationship or referral code (fixed when the draft started), and nothing
@@ -56,6 +68,8 @@ export function toDraftPatch(draft: OwnerListingDraft): UpdateListingRequest {
     Object.entries(toListingRequest(toFields(draft))).filter(([key]) => !FIXED_ON_DRAFT.has(key)),
   ) as UpdateListingRequest;
   if ((patch.title ?? '').length < 3) delete patch.title;
+  // Left or rubbed empty is sent as empty: a field left out keeps what the draft had.
+  for (const key of CLEARED_BY_EMPTY_TEXT) patch[key] ??= '';
   // Sent only while the sale is under construction and the field has a number.
   // Otherwise clear it: a number typed before switching to "Ready to move", or
   // since rubbed out, must not stay on the server draft and be published.
@@ -114,16 +128,6 @@ export function withoutRefusedText(patch: UpdateListingRequest): UpdateListingRe
   return kept;
 }
 
-/** Free-text fields the server clears when sent empty. */
-const CLEARED_BY_EMPTY_TEXT = new Set([
-  'subLocality',
-  'landmark',
-  'towerName',
-  'projectName',
-  'directions',
-  'unitNoPrivate',
-  'exactAddressPrivate',
-]);
 /** Fields the contract lets be sent as null to clear them. */
 const CLEARED_BY_NULL = new Set([
   'videoUrl',
@@ -156,7 +160,7 @@ export function changedFields(before: UpdateListingRequest, after: UpdateListing
     if (key in now && now[key] !== undefined) continue;
     if (old === undefined || old === null || key === 'pgRoomOptions') continue;
     if (CLEARED_BY_NULL.has(key)) changed[key] = null;
-    else if (CLEARED_BY_EMPTY_TEXT.has(key) && old !== '') changed[key] = '';
+    else if ((CLEARED_BY_EMPTY_TEXT as Set<string>).has(key) && old !== '') changed[key] = '';
     else if (Array.isArray(old) && old.length > 0) changed[key] = [];
   }
   return changed as UpdateListingRequest;
