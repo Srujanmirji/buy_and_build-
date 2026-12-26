@@ -3,14 +3,21 @@ import { test } from 'node:test';
 import { cleanNumber, fitNumberSize, groupIndian } from './numberText.ts';
 
 test('amounts are grouped the Indian way', () => {
-  const pairs = [['', ''], ['999', '999'], ['1000', '1,000'], ['100000', '1,00,000'], ['18500000', '1,85,00,000']] as const;
+  const pairs = [
+    ['', ''],
+    ['999', '999'],
+    ['1000', '1,000'],
+    ['100000', '1,00,000'],
+    ['18500000', '1,85,00,000'],
+  ] as const;
   for (const [raw, shown] of pairs) assert.equal(groupIndian(raw), shown);
   assert.equal(groupIndian('12500.75'), '12,500.75');
   assert.equal(groupIndian('12500.'), '12,500.');
 });
 
 test('grouping then cleaning gives the same number back', () => {
-  for (const raw of ['0', '45', '1850000', '123456789012']) assert.equal(cleanNumber(groupIndian(raw), false), raw);
+  for (const raw of ['0', '45', '1850000', '123456789012'])
+    assert.equal(cleanNumber(groupIndian(raw), false), raw);
 });
 
 test('only digits are kept, and one point where parts are allowed', () => {

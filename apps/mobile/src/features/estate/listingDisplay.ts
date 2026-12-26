@@ -1,7 +1,11 @@
 import type { ListingPhotoTag, PublicListing } from '@buybuild/contracts/types';
-import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '@buybuild/utils/listing-form/furnishing-items';
+import {
+  FURNISHING_ITEMS,
+  FURNISHING_ITEM_MAX,
+} from '@buybuild/utils/listing-form/furnishing-items';
 import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
-import { formatArea, formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { formatShortDate, postedAgo } from '../../lib/dates.ts';
 import { imageUri } from '../../lib/images.ts';
 
@@ -63,7 +67,7 @@ export function listingPrice(
  * The short facts line under a card: type, bedrooms, area.
  *
  * Only what was filled in. None of the eight listings live today have
- * bedrooms or area, and "0 BHK · 0 sq.ft" would be inventing a property that
+ * bedrooms or area, and "0 BHK · 0 sq ft" would be inventing a property that
  * nobody described.
  */
 export function listingFacts(listing: PublicListing): string[] {
@@ -112,12 +116,17 @@ export function isListingPublic(status: string): boolean {
 /**
  * Who posted it, and only what was actually checked: an owner's DigiLocker
  * pass or the staff-granted designation. Application approval is not shown.
- * The same words as the website, so a listing does not read differently on a phone.
+ * Only an owner is called verified: an agent our team has checked is "checked" (the
+ * website still says "Verified Agent").
  */
-export type SellerBadgeKind = 'owner' | 'owner_verified' | 'bnb_verified_agent' | 'agent' | 'builder';
+export type SellerBadgeKind =
+  'owner' | 'owner_verified' | 'bnb_verified_agent' | 'agent' | 'builder';
 
 export function sellerBadge(
-  listing: Pick<PublicListing, 'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'>,
+  listing: Pick<
+    PublicListing,
+    'listedBy' | 'postedByApprovedAgent' | 'postedByVerifiedOwner' | 'postedByBnbVerifiedAgent'
+  >,
 ): { label: string; kind: SellerBadgeKind; isVerified: boolean } | null {
   switch (listing.listedBy) {
     case 'owner':
@@ -127,7 +136,11 @@ export function sellerBadge(
     case 'agent':
     case 'builder': {
       if (listing.postedByBnbVerifiedAgent === true) {
-        return { label: 'Buy N Build Verified Agent', kind: 'bnb_verified_agent', isVerified: true };
+        return {
+          label: 'Checked by Buy N Build',
+          kind: 'bnb_verified_agent',
+          isVerified: true,
+        };
       }
       const who = listing.listedBy === 'agent' ? 'Agent' : 'Builder';
       return { label: `Posted by ${who}`, kind: listing.listedBy, isVerified: false };
@@ -156,8 +169,15 @@ export { FURNISHING_ITEMS, FURNISHING_ITEM_MAX };
  * The items with one count changed, as a new object: capped at the API's
  * limit, and an item at zero left out entirely rather than sent as 0.
  */
-export function withItemCount(items: FurnishingItems, key: keyof FurnishingItems, count: number): FurnishingItems {
-  const next: FurnishingItems = { ...items, [key]: Math.min(Math.max(count, 0), FURNISHING_ITEM_MAX) };
+export function withItemCount(
+  items: FurnishingItems,
+  key: keyof FurnishingItems,
+  count: number,
+): FurnishingItems {
+  const next: FurnishingItems = {
+    ...items,
+    [key]: Math.min(Math.max(count, 0), FURNISHING_ITEM_MAX),
+  };
   return Object.fromEntries(Object.entries(next).filter(([, n]) => (n ?? 0) > 0));
 }
 
@@ -204,7 +224,9 @@ export type SpecIcon = 'bed' | 'area' | 'home' | 'arrow' | 'building' | 'key';
  * The website card's six facts, always in the same places so rows compare
  * down the list. A fact the poster left out is null, drawn as a dash.
  */
-export function listingSpecs(listing: PublicListing): { icon: SpecIcon; label: string; value: string | null }[] {
+export function listingSpecs(
+  listing: PublicListing,
+): { icon: SpecIcon; label: string; value: string | null }[] {
   const bhk = listing.bedrooms != null ? `${listing.bedrooms} BHK` : null;
   const baths = listing.bathrooms ? `${listing.bathrooms} Bath` : null;
   const floor =
@@ -220,32 +242,43 @@ export function listingSpecs(listing: PublicListing): { icon: SpecIcon; label: s
     { icon: 'bed', label: 'Config', value: [bhk, baths].filter(Boolean).join(' + ') || null },
     { icon: 'area', label: 'Area', value: area ? formatArea(area) : null },
     { icon: 'home', label: 'Furnishing', value: furnishingLabel(listing) },
-    { icon: 'arrow', label: 'Facing', value: listing.facing ? `${humanise(listing.facing)} facing` : null },
+    {
+      icon: 'arrow',
+      label: 'Facing',
+      value: listing.facing ? `${humanise(listing.facing)} facing` : null,
+    },
     { icon: 'building', label: 'Floor', value: floor },
-    { icon: 'key', label: 'Parking', value: listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null },
+    {
+      icon: 'key',
+      label: 'Parking',
+      value: listing.parking ? (PARKING[listing.parking] ?? humanise(listing.parking)) : null,
+    },
   ];
 }
 
-/** The price as the website sets it: the amount large, "/ month" small beside it. */
+/** The price as the website sets it: the amount large, "a month" small beside it. */
 export function priceParts(
   listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'monthlyRentPaise'>,
 ): { amount: string; per: string | null } {
   const paise = listing.purpose === 'rent' ? listing.monthlyRentPaise : listing.salePricePaise;
   if (paise == null) return { amount: 'Price on request', per: null };
-  return { amount: formatPropertyPrice(paise), per: listing.purpose === 'rent' ? '/ month' : null };
+  return { amount: formatPropertyPrice(paise), per: listing.purpose === 'rent' ? 'a month' : null };
 }
 
 const PAISE_PER_RUPEE = 100;
 
-/** "₹4,026 / sq.ft" for a sale with an area, in whole rupees; null when either is missing. */
+/** "₹4,026 / sq ft" for a sale with an area, in whole rupees; null when either is missing. */
 export function pricePerSqft(
-  listing: Pick<PublicListing, 'purpose' | 'salePricePaise' | 'builtUpAreaSqft' | 'superBuiltUpAreaSqft' | 'carpetAreaSqft'>,
+  listing: Pick<
+    PublicListing,
+    'purpose' | 'salePricePaise' | 'builtUpAreaSqft' | 'superBuiltUpAreaSqft' | 'carpetAreaSqft'
+  >,
 ): string | null {
   const { salePricePaise: paise } = listing;
   const area = listedAreaSqft(listing);
   if (listing.purpose !== 'sale' || paise == null || area == null) return null;
   const rupees = Math.round(paise / area / PAISE_PER_RUPEE);
-  return `${formatINR(rupees * PAISE_PER_RUPEE)} / sq.ft`;
+  return `${formatINR(rupees * PAISE_PER_RUPEE)} / sq ft`;
 }
 
 const PG_FOR: Record<NonNullable<PublicListing['pgFor']>, string> = {
@@ -258,13 +291,20 @@ const PG_FOR: Record<NonNullable<PublicListing['pgFor']>, string> = {
 export function cardHeadline(listing: PublicListing): string {
   if (listing.propertyType === 'pg') return listing.pgFor ? PG_FOR[listing.pgFor] : 'PG';
   const type = propertyTypeLabel(listing.propertyType).toLowerCase();
-  const what = listing.bedrooms != null && listing.bedrooms > 0 ? `${listing.bedrooms} BHK ${type}` : propertyTypeLabel(listing.propertyType);
+  const what =
+    listing.bedrooms != null && listing.bedrooms > 0
+      ? `${listing.bedrooms} BHK ${type}`
+      : propertyTypeLabel(listing.propertyType);
   const listed = listedAreaSqft(listing);
   const area = listed ? formatArea(listed) : null;
   return [what, area].filter(Boolean).join(' · ');
 }
 
-const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
+const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = {
+  owner: 'Owner',
+  agent: 'Agent',
+  builder: 'Builder',
+};
 const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
   ready: 'Ready to move',
   under_construction: 'Under construction',
@@ -292,8 +332,14 @@ export function unavailableLabel(listing: Pick<PublicListing, 'purpose'>): strin
 /** The fact tiles on the details screen (screen 5): only what the poster filled in. */
 export function detailFacts(listing: PublicListing): { label: string; value: string }[] {
   const facts: [string, string | null][] = [
-    ['Bedrooms', listing.bedrooms != null && listing.bedrooms > 0 ? String(listing.bedrooms) : null],
-    ['Bathrooms', listing.bathrooms != null && listing.bathrooms > 0 ? String(listing.bathrooms) : null],
+    [
+      'Bedrooms',
+      listing.bedrooms != null && listing.bedrooms > 0 ? String(listing.bedrooms) : null,
+    ],
+    [
+      'Bathrooms',
+      listing.bathrooms != null && listing.bathrooms > 0 ? String(listing.bathrooms) : null,
+    ],
     ['Area', listedAreaSqft(listing) ? formatArea(listedAreaSqft(listing) ?? 0) : null],
     ['Furnishing', furnishingLabel(listing)],
     [
@@ -308,11 +354,15 @@ export function detailFacts(listing: PublicListing): { label: string; value: str
     // Buyers check it on the state RERA site; the detail screen only, not the card's one line.
     ['RERA', listing.reraNumber || null],
   ];
-  return facts.filter((fact): fact is [string, string] => fact[1] !== null).map(([label, value]) => ({ label, value }));
+  return facts
+    .filter((fact): fact is [string, string] => fact[1] !== null)
+    .map(([label, value]) => ({ label, value }));
 }
 
 /** "Deposit ₹56,000 · Maintenance ₹2,000/month": a rental's other money, when given. */
-export function rentTerms(listing: Pick<PublicListing, 'purpose' | 'securityDepositPaise' | 'maintenancePaise'>): string | null {
+export function rentTerms(
+  listing: Pick<PublicListing, 'purpose' | 'securityDepositPaise' | 'maintenancePaise'>,
+): string | null {
   if (listing.purpose !== 'rent') return null;
   const parts = [
     listing.securityDepositPaise != null && listing.securityDepositPaise > 0
@@ -333,11 +383,21 @@ const TENANTS: Record<NonNullable<PublicListing['preferredTenants']>[number], st
 };
 
 /** "Families · Pets allowed · Non-veg allowed": house rules, only what the owner said. */
-export function houseRules(listing: Pick<PublicListing, 'preferredTenants' | 'petsAllowed' | 'nonVegAllowed'>): string | null {
+export function houseRules(
+  listing: Pick<PublicListing, 'preferredTenants' | 'petsAllowed' | 'nonVegAllowed'>,
+): string | null {
   const rules = [
     ...(listing.preferredTenants ?? []).map((tenant) => TENANTS[tenant]),
-    listing.petsAllowed === true ? 'Pets allowed' : listing.petsAllowed === false ? 'No pets' : null,
-    listing.nonVegAllowed === true ? 'Non-veg allowed' : listing.nonVegAllowed === false ? 'Vegetarian only' : null,
+    listing.petsAllowed === true
+      ? 'Pets allowed'
+      : listing.petsAllowed === false
+        ? 'No pets'
+        : null,
+    listing.nonVegAllowed === true
+      ? 'Non-veg allowed'
+      : listing.nonVegAllowed === false
+        ? 'Vegetarian only'
+        : null,
   ].filter(Boolean);
   return rules.length > 0 ? rules.join(' · ') : null;
 }
@@ -355,7 +415,10 @@ export interface LabelledPhoto {
 }
 
 /** The photos a phone can load, in the order given, each with its label. */
-export function labelledPhotos(photos: readonly { url?: string | null; tag?: ListingPhotoTag | null }[], baseUrl: string): LabelledPhoto[] {
+export function labelledPhotos(
+  photos: readonly { url?: string | null; tag?: ListingPhotoTag | null }[],
+  baseUrl: string,
+): LabelledPhoto[] {
   return photos.flatMap((photo) => {
     const uri = imageUri(photo.url, baseUrl);
     return uri === null ? [] : [{ uri, label: photo.tag ? PHOTO_TAG_LABELS[photo.tag] : null }];
@@ -363,14 +426,23 @@ export function labelledPhotos(photos: readonly { url?: string | null; tag?: Lis
 }
 
 /** Every photo a phone can load, cover first; the cover alone when the full list didn't come back. */
-export function listingPhotos(listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>, baseUrl: string): LabelledPhoto[] {
+export function listingPhotos(
+  listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>,
+  baseUrl: string,
+): LabelledPhoto[] {
   const photos = listing.photos ?? [];
-  const ordered = [...photos.filter((photo) => photo.isCover), ...photos.filter((photo) => !photo.isCover)];
+  const ordered = [
+    ...photos.filter((photo) => photo.isCover),
+    ...photos.filter((photo) => !photo.isCover),
+  ];
   return labelledPhotos(ordered.length > 0 ? ordered : [{ url: listing.coverImageUrl }], baseUrl);
 }
 
 /** The same photos, addresses only. */
-export function photoUrls(listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>, baseUrl: string): string[] {
+export function photoUrls(
+  listing: Pick<PublicListing, 'photos' | 'coverImageUrl'>,
+  baseUrl: string,
+): string[] {
   return listingPhotos(listing, baseUrl).map((photo) => photo.uri);
 }
 
@@ -381,8 +453,14 @@ const POSTED_BY: Record<NonNullable<PublicListing['listedBy']>, string> = {
 };
 
 /** "Posted by the owner · 6 days ago" under the details title. */
-export function postedLine(listing: Pick<PublicListing, 'listedBy' | 'publishedAt'>, now: Date): string {
-  return [listing.listedBy ? POSTED_BY[listing.listedBy] : null, postedAgo(listing.publishedAt, now)]
+export function postedLine(
+  listing: Pick<PublicListing, 'listedBy' | 'publishedAt'>,
+  now: Date,
+): string {
+  return [
+    listing.listedBy ? POSTED_BY[listing.listedBy] : null,
+    postedAgo(listing.publishedAt, now),
+  ]
     .filter(Boolean)
     .join(' · ');
 }

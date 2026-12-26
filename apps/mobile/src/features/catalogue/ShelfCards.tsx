@@ -20,7 +20,7 @@ export function enquireAction({ card, pincode, onEnquire }: ShelfCardProps): Pro
   return {
     label: 'Enquire',
     accessibilityLabel: `Enquire about ${card.name}`,
-    onPress: () => onEnquire({ product: { skuCode: product.skuCode, name: product.name, unit: product.unit } }),
+    onPress: () => onEnquire({ product: { skuCode: product.skuCode, name: product.name, unit: product.unit, category: product.category, imageUrl: product.imageUrl } }),
   };
 }
 

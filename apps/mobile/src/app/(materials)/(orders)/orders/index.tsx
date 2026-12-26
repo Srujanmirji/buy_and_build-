@@ -1,15 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { OrderCard } from '@/features/orders/OrderCard';
-import { ORDER_FILTERS, asOrderFilter, orderSections } from '@/features/orders/orderDisplay';
+import { ORDER_FILTERS, asOrderFilter, matchingOrders, orderSections } from '@/features/orders/orderDisplay';
 import { useMyOrders } from '@/features/orders/useMyOrders';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
@@ -30,8 +31,9 @@ function Orders() {
   const { data, error, isPending, refetch, isRefetching } = useMyOrders(user?.id ?? null);
   const params = useLocalSearchParams<{ show?: string }>();
   const filter = asOrderFilter(params.show);
+  const [words, setWords] = useState('');
   const setFilter = (id: string) => router.setParams({ show: id === 'all' ? '' : id });
-  const sections = useMemo(() => orderSections(data ?? [], filter), [data, filter]);
+  const sections = useMemo(() => orderSections(matchingOrders(data ?? [], words), filter), [data, filter, words]);
   const hasOrders = (data ?? []).length > 0;
 
   const empty = () => {
@@ -49,7 +51,7 @@ function Orders() {
           icon="receipt"
           title="No orders here"
           message="None of your orders match this."
-          action={{ label: 'Show all', onPress: () => setFilter('all') }}
+          action={{ label: 'Show all', onPress: () => { setWords(''); setFilter('all'); } }}
         />
       );
     }
@@ -80,6 +82,8 @@ function Orders() {
       <Stack.Screen options={{ title: 'Orders', headerShown: false }} />
       <ScreenHeader isPinned title="Orders">
         {hasOrders ? (
+          <>
+          <SearchPill value={words} onChangeText={setWords} placeholder="Order number or material" />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -91,6 +95,7 @@ function Orders() {
               <Chip key={id} label={label} isSelected={id === filter} onPress={() => setFilter(id)} />
             ))}
           </ScrollView>
+          </>
         ) : null}
       </ScreenHeader>
       <SectionList

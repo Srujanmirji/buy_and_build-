@@ -35,23 +35,36 @@ function Page() {
   // The panel cuts the phone off: it is drawn smaller where there is less room.
   const fit = Math.max(0, Math.min(1, (sheetTop - insets.top - LOGO_ROOM) / PHONE_SHOWN));
   return (
-    <ScrollView style={{ backgroundColor: c.tint }} contentContainerStyle={styles.page} bounces={false}>
+    <ScrollView
+      style={{ backgroundColor: c.tint }}
+      contentContainerStyle={styles.page}
+      bounces={false}
+    >
       {fit > 0 ? (
         <View style={[styles.logo, { top: insets.top + 16 }]}>
           <Logo width={88} color={c.ink} />
         </View>
       ) : null}
       {fit > 0 ? (
-        <View style={[styles.phone, { top: sheetTop - PHONE_SHOWN * fit, transform: [{ scale: fit }] }]}>
+        <View
+          style={[styles.phone, { top: sheetTop - PHONE_SHOWN * fit, transform: [{ scale: fit }] }]}
+        >
           <PhonePicture />
         </View>
       ) : null}
       <View
-        style={[styles.sheet, { backgroundColor: c.page, paddingBottom: Math.max(32, insets.bottom + 16) }]}
+        style={[
+          styles.sheet,
+          { backgroundColor: c.page, paddingBottom: Math.max(32, insets.bottom + 16) },
+        ]}
         onLayout={({ nativeEvent }) => setSheetTop(nativeEvent.layout.y)}
       >
         <View accessible accessibilityRole="alert" style={styles.words}>
-          <Text accessibilityRole="header" style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
+          <Text
+            accessibilityRole="header"
+            style={[textStyles.display, { color: c.ink }]}
+            maxFontSizeMultiplier={displayMaxScale}
+          >
             Time for the new app
           </Text>
           <Text style={[textStyles.body, { color: c.ink }]}>
@@ -67,7 +80,11 @@ function Page() {
         {link ? (
           <View style={styles.button}>
             {/* A phone with nothing to open the link with stays on this page, which already says what to do. */}
-            <Button label="Update now" accessibilityHint={link.label} onPress={() => void Linking.openURL(link.url).catch(() => undefined)} />
+            <Button
+              label="Update now"
+              accessibilityHint={link.label}
+              onPress={() => void Linking.openURL(link.url).catch(() => undefined)}
+            />
             <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
               {`Opens ${process.env.EXPO_OS === 'ios' ? 'the App Store' : 'Google Play'}. Wi-Fi is best for this.`}
             </Text>

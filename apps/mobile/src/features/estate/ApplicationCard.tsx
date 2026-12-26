@@ -12,7 +12,13 @@ import { useColors } from '@/lib/useColors';
 import { Block } from './post/parts';
 import { Loaded } from './SellLoaded';
 
-const TONES: Record<ApplicationTone, BadgeProps['tone']> = { neutral: 'neutral', progress: 'tint', success: 'good', warning: 'tint', error: 'danger' };
+const TONES: Record<ApplicationTone, BadgeProps['tone']> = {
+  neutral: 'neutral',
+  progress: 'tint',
+  success: 'good',
+  warning: 'wait',
+  error: 'danger',
+};
 
 /**
  * Where the account's agent or builder application stands, in the website's
@@ -39,7 +45,12 @@ export function ApplicationCard({
             {isTitleShown ? state.title : 'Your application'}
           </Text>
           <Text style={[textStyles.caption, { color: c.muted }]}>
-            {[application.referenceNumber, application.submittedAt ? `sent on ${formatShortDate(application.submittedAt)}` : ''].filter(Boolean).join(', ')}
+            {[
+              application.referenceNumber,
+              application.submittedAt ? `sent on ${formatShortDate(application.submittedAt)}` : '',
+            ]
+              .filter(Boolean)
+              .join(', ')}
           </Text>
         </View>
         <Badge label={state.pill} tone={TONES[state.tone]} />
@@ -55,7 +66,11 @@ export function ApplicationCard({
       ) : null}
       {action ? (
         <View style={styles.action}>
-          <Button label={action.label} onPress={() => openSitePage(action.path)} accessibilityHint={OPENS_IN_BROWSER} />
+          <Button
+            label={action.label}
+            onPress={() => openSitePage(action.path)}
+            accessibilityHint={OPENS_IN_BROWSER}
+          />
           <Text
             style={[textStyles.caption, styles.browser, { color: c.muted }]}
             // The button's hint already says it.
@@ -86,7 +101,13 @@ export function YourApplication({ query }: { query: ReturnType<typeof useMyAgent
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
   name: { flex: 1, minWidth: 160 },
-  note: { paddingHorizontal: 14, paddingVertical: 12, gap: 4, borderRadius: radius.control, borderCurve: 'continuous' },
+  note: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 4,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
   action: { gap: 8 },
   browser: { textAlign: 'center' },
   section: { marginTop: 8 },

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '@/lib/area';
 import { Grid } from '@/features/estate/detail/parts';
 import { homeName } from '@/features/estate/listingCard';
 import { priceParts, unavailableLabel } from '@/features/estate/listingDisplay';
@@ -206,7 +207,7 @@ function PickCard({
   const c = useColors();
   const { amount, per } = priceParts(listing);
   const area = listedAreaSqft(listing) ?? listing.plotAreaSqft;
-  const size = area ? formatArea(area).replace('sq.ft', 'sq ft') : null;
+  const size = area ? formatArea(area) : null;
   const place = listing.localityPublic.trim() || listing.city;
   const name = homeName(listing);
   const off = listing.isAvailable ? null : unavailableLabel(listing);

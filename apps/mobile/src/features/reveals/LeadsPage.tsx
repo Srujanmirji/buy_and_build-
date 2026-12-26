@@ -17,6 +17,7 @@ import {
   useListingLeads,
 } from '@/features/reveals/ListingLeads';
 import { LeadFeature, LeadRow } from '@/features/reveals/LeadRow';
+import { NoOneAsked } from '@/features/reveals/NoOneAsked';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
 import { useReceivedReveals } from '@/features/reveals/useReveals';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -132,18 +133,7 @@ export function LeadsPage() {
         />
       );
     }
-    return (
-      <ScreenState
-        kind="empty"
-        icon="phone"
-        title="No one has asked yet"
-        message="When a buyer asks for your number or sends an enquiry, they appear here with theirs, so you can call back."
-        action={{
-          label: 'See my listings',
-          onPress: () => router.push(ownListPath(segments, '/sell/listings')),
-        }}
-      />
-    );
+    return <NoOneAsked toListings={() => router.push(ownListPath(segments, '/sell/listings'))} />;
   };
 
   return (

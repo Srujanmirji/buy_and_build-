@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { postedAgo } from '../../lib/dates.ts';
 import { dealOf, type ListingDeal } from './deals.ts';
 import { NO_MORE } from './filterChoices.ts';
@@ -10,16 +11,16 @@ import { BUDGETS, COMMERCIAL_TYPES, type SearchFilters } from './searchFilters.t
 
 type Purpose = PublicListing['purpose'];
 
-/** Each price band in two lines, for the bars and for the chips that repeat them. */
-export const BUDGET_WORDS: Record<string, { top: string; label: string }> = {
-  'under-50l': { top: 'Under', label: '₹50 L' },
-  '50l-1cr': { top: '₹50 L to', label: '₹1 Cr' },
-  '1cr-2.5cr': { top: '₹1 Cr to', label: '₹2.5 Cr' },
-  '2.5cr-plus': { top: 'Over', label: '₹2.5 Cr' },
-  'under-10k': { top: 'Under', label: '₹10k' },
-  '10k-25k': { top: '₹10k to', label: '₹25k' },
-  '25k-50k': { top: '₹25k to', label: '₹50k' },
-  '50k-plus': { top: 'Over', label: '₹50k' },
+/** Each price band as the boxes and the chips that repeat them word it. */
+export const BUDGET_WORDS: Record<string, { label: string; note?: string }> = {
+  'under-50l': { label: 'Under ₹50 L' },
+  '50l-1cr': { label: '₹50 L to ₹1 Cr' },
+  '1cr-2.5cr': { label: '₹1 Cr to ₹2.5 Cr' },
+  '2.5cr-plus': { label: 'Over ₹2.5 Cr' },
+  'under-10k': { label: 'Under ₹10k', note: 'a month' },
+  '10k-25k': { label: '₹10k to ₹25k', note: 'a month' },
+  '25k-50k': { label: '₹25k to ₹50k', note: 'a month' },
+  '50k-plus': { label: 'Over ₹50k', note: 'a month' },
 };
 
 /** What narrows this search, as short words: the typed words first, then the Filters page. */
@@ -27,10 +28,44 @@ export function keptFilters(purpose: Purpose, filters: SearchFilters): string[] 
   const band = BUDGETS[purpose].find((option) => option.id === filters.budget);
   const words = band && BUDGET_WORDS[band.id];
   const labels = filterLabels(purpose, filters).map((label) =>
-    words && label === band.label ? `${words.top} ${words.label}` : label,
+    words && label === band.label ? words.label : label,
   );
   const typed = filters.q.trim();
   return typed ? [`“${typed}”`, ...labels] : labels;
+}
+
+/** What a change to this search would take away, in the words of `keptFilters`. */
+function goneWith(purpose: Purpose, filters: SearchFilters, patch: Partial<SearchFilters>): string {
+  const after = new Set(keptFilters(purpose, { ...filters, ...patch }));
+  return keptFilters(purpose, filters)
+    .filter((label) => !after.has(label))
+    .join(', ');
+}
+
+/** The types that stand for "any" in this deal: Commercial and PG are searches by type. */
+const anyTypes = (purpose: Purpose, filters: SearchFilters) =>
+  dealOf(purpose, filters) === 'commercial' ? COMMERCIAL_TYPES : [];
+
+/** Each filter that is on, and the change that takes it off: the pills over the results. */
+export function appliedFilters(
+  purpose: Purpose,
+  filters: SearchFilters,
+): { label: string; patch: Partial<SearchFilters> }[] {
+  const patches: Partial<SearchFilters>[] = [
+    { budget: '' },
+    { bedrooms: [] },
+    { propertyTypes: anyTypes(purpose, filters) },
+    { furnishing: [] },
+    { isOwnerOnly: false },
+    { hasPhotosOnly: false },
+    { isVerifiedOnly: false },
+    { pgFor: '' },
+    { hasMeals: false },
+    NO_MORE,
+  ];
+  return patches
+    .map((patch) => ({ label: goneWith(purpose, filters, patch), patch }))
+    .filter(({ label }) => label !== '');
 }
 
 export interface Relaxation {
@@ -43,16 +78,13 @@ export interface Relaxation {
 /** One change each that could turn no results into some, the narrowest filters first. */
 export function relaxations(purpose: Purpose, filters: SearchFilters): Relaxation[] {
   const offer = (title: string, patch: Partial<SearchFilters>): Relaxation | null => {
-    const before = keptFilters(purpose, filters);
-    const after = new Set(keptFilters(purpose, { ...filters, ...patch }));
-    const gone = before.filter((label) => !after.has(label));
-    return gone.length > 0 ? { title, note: `Now: ${gone.join(', ')}`, patch } : null;
+    const gone = goneWith(purpose, filters, patch);
+    return gone ? { title, note: `Now: ${gone}`, patch } : null;
   };
-  const isCommercial = dealOf(purpose, filters) === 'commercial';
   return [
     offer('Any price', { budget: '' }),
     offer('Any number of bedrooms', { bedrooms: [] }),
-    offer('Any type', { propertyTypes: isCommercial ? COMMERCIAL_TYPES : [] }),
+    offer('Any type', { propertyTypes: anyTypes(purpose, filters) }),
     offer('Any furnishing', { furnishing: [] }),
     offer(filters.city.trim() ? `Look in all of ${filters.city.trim()}` : 'Look everywhere', {
       q: '',
@@ -107,7 +139,7 @@ export function postedLine(listing: PublicListing, now: Date): string {
 export function resultWords(listing: PublicListing, size: 'large' | 'small', now: Date) {
   const { amount, per } = priceParts(listing);
   const sqft = listedAreaSqft(listing);
-  const area = sqft ? formatArea(sqft).replace('sq.ft', 'sq ft') : null;
+  const area = sqft ? formatArea(sqft) : null;
   const poster = listing.listedBy ? POSTER[listing.listedBy] : null;
   const isPg = listing.propertyType === 'pg';
   const fact = size === 'large' && isPg ? (mealsWords(listing) ?? area) : area;

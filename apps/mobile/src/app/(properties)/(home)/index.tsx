@@ -127,7 +127,15 @@ export default function Home() {
 
   const content = () => {
     if (isLoading) return <HomeLoading />;
-    if (error) return <HomeProblem error={error} onRetry={retry} bottom={tabSpace} />;
+    if (error) {
+      // Search asks the server itself, so it stays.
+      return (
+        <BlueHero {...hero} title={undefined} detail={undefined} selected="buy">
+          <HomeDoors onDeal={openDeal} />
+          <HomeProblem error={error} onRetry={retry} bottom={tabSpace} />
+        </BlueHero>
+      );
+    }
 
     const { featured, others, refreshError } = homes;
     const stale =
@@ -152,6 +160,7 @@ export default function Home() {
               }}
             />
           </BlueHero>
+          <HomeDoors onDeal={openDeal} />
           <SellCard />
           {elsewhere}
         </>

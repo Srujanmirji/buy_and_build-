@@ -11,15 +11,26 @@ export function useScrolled(page = '') {
     setShownPage(page);
     setScrolled(false);
   }
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setScrolled(event.nativeEvent.contentOffset.y > 8);
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setScrolled(event.nativeEvent.contentOffset.y > 8);
   return { isScrolled, scrolling: { onScroll, scrollEventThrottle: 32 } };
 }
 
 /** Once a page scrolls, its words would run under the clock and battery: this hides them there. Goes after the ScrollView. */
-export function StatusBarCover({ isShown = true }: { isShown?: boolean }) {
+export function StatusBarCover({
+  isShown = true,
+  isPale = false,
+}: {
+  isShown?: boolean;
+  isPale?: boolean;
+}) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  return isShown ? <View style={[styles.cover, { height: insets.top, backgroundColor: c.header }]} /> : null;
+  return isShown ? (
+    <View
+      style={[styles.cover, { height: insets.top, backgroundColor: isPale ? c.tint : c.header }]}
+    />
+  ) : null;
 }
 
 const styles = StyleSheet.create({

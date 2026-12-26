@@ -23,7 +23,17 @@ export interface IconRowProps {
 }
 
 /** An icon in a circle, a title and a line of small print. Rows sit in a `RowCard`, with no line between them. */
-export function IconRow({ icon, title, detail, look = 'plain', count, onPress, role = 'button', accessibilityHint, children }: IconRowProps) {
+export function IconRow({
+  icon,
+  title,
+  detail,
+  look = 'plain',
+  count,
+  onPress,
+  role = 'button',
+  accessibilityHint,
+  children,
+}: IconRowProps) {
   const c = useColors();
   const fill = { plain: c.surface, tint: c.tint, danger: c.dangerPale }[look];
   const body = (
@@ -40,7 +50,8 @@ export function IconRow({ icon, title, detail, look = 'plain', count, onPress, r
           <Text style={[textStyles.noteStrong, { color: c.ink }]}>{count}</Text>
         </View>
       ) : null}
-      {children}
+      {/* Its own box: a small button hugs the top of a row. */}
+      {children ? <View>{children}</View> : null}
     </>
   );
   if (!onPress) return <View style={styles.row}>{body}</View>;
@@ -60,8 +71,21 @@ export function IconRow({ icon, title, detail, look = 'plain', count, onPress, r
 
 const styles = StyleSheet.create({
   row: { minHeight: 62, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   words: { flex: 1, minWidth: 0, gap: 1 },
-  count: { minWidth: 28, minHeight: 24, paddingHorizontal: 9, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  count: {
+    minWidth: 28,
+    minHeight: 24,
+    paddingHorizontal: 9,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.6 },
 });

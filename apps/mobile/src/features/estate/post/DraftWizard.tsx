@@ -1,9 +1,20 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Keyboard,
+  KeyboardAvoidingView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
-import { EMPTY_DRAFT, postSteps, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import {
+  EMPTY_DRAFT,
+  postSteps,
+  type OwnerListingDraft,
+} from '@buybuild/utils/listing-form/post-property';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
@@ -24,7 +35,15 @@ import {
   type WizardStep,
 } from './draftFlow';
 import { publishDraft, sendVideo, type PickedVideo } from './publishFlow';
-import { editBadge, editedNotice, editExplainer, placeNote, saveEdit, type EditBaseline, type PostAgainNotice } from './editFlow';
+import {
+  editBadge,
+  editedNotice,
+  editExplainer,
+  placeNote,
+  saveEdit,
+  type EditBaseline,
+  type PostAgainNotice,
+} from './editFlow';
 import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
@@ -53,6 +72,8 @@ interface DraftWizardProps {
   editId?: string;
   /** The step to open at ("Add photos"); a draft never opens past a step it has not answered. */
   startStep?: DraftStep;
+  /** What a new listing is, from the tile tapped on My listings; a saved draft keeps its own. */
+  startKind?: OwnerListingDraft['category'];
   /** Set when this draft was started from a taken-down listing: shown above the form. */
   postAgain?: PostAgainNotice | null;
   /** The signed-in number: the review's second number may not be the same one. */
@@ -64,7 +85,14 @@ interface DraftWizardProps {
  * kind, saved to the account as they are left and carried on from any device,
  * then posted from the review, with a picked video sent after (as the website does).
  */
-export function DraftWizard({ draftId, editId, startStep, postAgain = null, accountPhone }: DraftWizardProps) {
+export function DraftWizard({
+  draftId,
+  editId,
+  startStep,
+  startKind,
+  postAgain = null,
+  accountPhone,
+}: DraftWizardProps) {
   const isEditing = editId !== undefined;
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -110,12 +138,29 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
       asItWas.current = beforeRestart(asItWas.current, current, changed);
       return changed;
     });
-    setServerErrors((current) =>
-      current && { ...current, errors: Object.fromEntries(Object.entries(current.errors).filter(([field]) => !(field in patch))) },
+    setServerErrors(
+      (current) =>
+        current && {
+          ...current,
+          errors: Object.fromEntries(
+            Object.entries(current.errors).filter(([field]) => !(field in patch)),
+          ),
+        },
     );
   }, []);
 
-  const { load, retry } = useDraftLoad({ draftId, editId, startStep, accountPhone, markSaved, setDraft, setStep, setEditStatus, baseline });
+  const { load, retry } = useDraftLoad({
+    draftId,
+    editId,
+    startStep,
+    startKind,
+    accountPhone,
+    markSaved,
+    setDraft,
+    setStep,
+    setEditStatus,
+    baseline,
+  });
 
   const place = usePincodeLookup(draft, step === 'location', update);
 
@@ -126,7 +171,13 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   if (load.state !== 'ready') {
-    return <WizardStates isEditing={isEditing} failure={load.state === 'failed' ? load.message : null} onRetry={retry} />;
+    return (
+      <WizardStates
+        isEditing={isEditing}
+        failure={load.state === 'failed' ? load.message : null}
+        onRetry={retry}
+      />
+    );
   }
 
   // Only the server's ids are taken from a save: answers changed while it was in flight are kept.
@@ -205,7 +256,12 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     void queryClient.invalidateQueries({ queryKey: ['listing'] });
     setVideo(null);
     const badge = editBadge(editStatus, isAwaitingCheck.current);
-    setOutcome({ kind: 'edited', notice: editedNotice(isAwaitingCheck.current), badge, failedVideo });
+    setOutcome({
+      kind: 'edited',
+      notice: editedNotice(isAwaitingCheck.current, badge === 'Live'),
+      badge,
+      failedVideo,
+    });
     setStep('done');
   };
 
@@ -219,7 +275,12 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     try {
       await quietSaves.settled();
       if (isEditing) return await finishEdit();
-      const result = await publishDraft(draft, video, API, keepStarted(savePlan(draft).kind === 'restart'));
+      const result = await publishDraft(
+        draft,
+        video,
+        API,
+        keepStarted(savePlan(draft).kind === 'restart'),
+      );
       keepIds(result.saved);
       void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
       if (result.kind === 'failed') {
@@ -252,7 +313,8 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
-    const notOwner = from === 'basics' ? ownerRoleProblem(draft.role, application.data, user?.role) : null;
+    const notOwner =
+      from === 'basics' ? ownerRoleProblem(draft.role, application.data, user?.role) : null;
     if (notOwner) {
       setSaveError(notOwner);
       AccessibilityInfo.announceForAccessibility(notOwner);
@@ -282,16 +344,30 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   };
 
   if (step === 'done' && outcome) {
-    return <WizardDone outcome={outcome} draft={draft} photos={photos.photos} token={photos.token} headingRef={heading} listingCode={load.listingCode} />;
+    return (
+      <WizardDone
+        outcome={outcome}
+        draft={draft}
+        photos={photos.photos}
+        token={photos.token}
+        headingRef={heading}
+        listingCode={load.listingCode}
+      />
+    );
   }
   // 'done' is reached only by posting; anything else is the review again.
   if (step === 'done') return null;
 
-  const errors: StepErrors = { ...refusalErrorsOn(serverErrors, step), ...(showErrors ? errorsFor(step, draft, accountPhone) : {}) };
+  const errors: StepErrors = {
+    ...refusalErrorsOn(serverErrors, step),
+    ...(showErrors ? errorsFor(step, draft, accountPhone) : {}),
+  };
   const isLooking = step === 'location' && place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
-  const failedPhotos = photos.photos.flatMap((photo, index) => (photo.status === 'failed' ? [index + 1] : []));
+  const failedPhotos = photos.photos.flatMap((photo, index) =>
+    photo.status === 'failed' ? [index + 1] : [],
+  );
   const isPhotos = step === 'photos';
   const copy = stepCopy(step, draft, {
     isRules,
@@ -304,21 +380,33 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   });
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
   const hold = isHoldShown && (isPhotos || step === 'review') ? photos.hold : '';
-  const fixes = isPhotos ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors) : '';
+  const fixes = isPhotos
+    ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors)
+    : '';
   const firstError = fixes || (Object.values(errors)[0] ?? hold);
-  const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
+  const gone = load.isMissing
+    ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.`
+    : '';
   // What an edit does, said where the owner starts and where they save.
-  const explainer = isEditing && (step === 'basics' || step === 'review' || step === load.openedAt) ? editExplainer(draft.role, editStatus) : '';
+  const explainer =
+    isEditing && (step === 'basics' || step === 'review' || step === load.openedAt)
+      ? editExplainer(draft.role, editStatus)
+      : '';
 
   // Both ways out of the form ask first when something would be lost.
   const close = () => {
-    const unsentPhotos = [...photos.photos, ...photos.floorPlans].filter((photo) => photo.status !== 'uploaded').length;
-    leave({ draft, unsentPhotos, hasVideo: video !== null || photos.isVideoPreparing, isEditing }, () => {
-      // Photos go up without a step save, so the screens behind are told on the way out.
-      void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
-      void queryClient.invalidateQueries({ queryKey: ['listing'] });
-      closeForm();
-    });
+    const unsentPhotos = [...photos.photos, ...photos.floorPlans].filter(
+      (photo) => photo.status !== 'uploaded',
+    ).length;
+    leave(
+      { draft, unsentPhotos, hasVideo: video !== null || photos.isVideoPreparing, isEditing },
+      () => {
+        // Photos go up without a step save, so the screens behind are told on the way out.
+        void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
+        void queryClient.invalidateQueries({ queryKey: ['listing'] });
+        closeForm();
+      },
+    );
   };
 
   // The Back button and Android's Back: one step, and out from the first.
@@ -349,14 +437,27 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   };
 
   // On the first step the explainer sits under the answers that are fixed; elsewhere it is in the header.
-  const notes = [step === 'basics' ? '' : explainer, placeNote(isEditing, step), step === load.openedAt ? gone : ''].filter(Boolean);
+  const notes = [
+    step === 'basics' ? '' : explainer,
+    placeNote(isEditing, step),
+    step === load.openedAt ? gone : '',
+  ].filter(Boolean);
   const fields = { draft, errors, update };
 
   return (
-    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.surface }]}>
+    <KeyboardAvoidingView
+      behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}
+      style={[styles.screen, { backgroundColor: c.surface }]}
+    >
       <OnAndroidBack onBack={pressBack} />
       <OnBackground run={saveQuietly} />
-      <WizardScroll key={`${step} ${isRules}`} isWho={isWho} refusals={refusals} onScroll={scrolling.onScroll} contentContainerStyle={styles.page}>
+      <WizardScroll
+        key={`${step} ${isRules}`}
+        isWho={isWho}
+        refusals={refusals}
+        onScroll={scrolling.onScroll}
+        contentContainerStyle={styles.page}
+      >
         <WizardHeader
           bar={isEditing ? 'Edit listing' : 'Post a property'}
           barNote={isEditing ? draftCard(draft).name : 'Saved as you go'}

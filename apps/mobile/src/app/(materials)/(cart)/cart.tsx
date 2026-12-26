@@ -59,8 +59,8 @@ function Cart() {
           <ScreenState
             kind="empty"
             icon="lorry"
-            title="Your basket is empty"
-            message="Add cement, steel or sand, and it shows here."
+            title="Your lorry is empty"
+            message="Add cement, steel or sand. What you pick from one shop comes together."
             action={{ label: 'Shop materials', onPress: () => router.navigate('/materials') }}
           />
         ) : null}

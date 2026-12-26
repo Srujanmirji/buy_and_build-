@@ -1,4 +1,9 @@
-import type { LeadStatus, Listing, ReceivedContactReveal, ReceivedRevealCounts } from '@buybuild/contracts/types';
+import type {
+  LeadStatus,
+  Listing,
+  ReceivedContactReveal,
+  ReceivedRevealCounts,
+} from '@buybuild/contracts/types';
 import { formatShortDate } from '../../lib/dates.ts';
 import { listingPrice } from './listingDisplay.ts';
 
@@ -30,10 +35,13 @@ export function asListingFilter(value: string | undefined): ListingFilter {
 }
 
 export function filterListings(listings: readonly Listing[], filter: ListingFilter): Listing[] {
-  return filter === 'all' ? [...listings] : listings.filter((listing) => listing.status === FILTER_STATUS[filter]);
+  return filter === 'all'
+    ? [...listings]
+    : listings.filter((listing) => listing.status === FILTER_STATUS[filter]);
 }
 
-export type ListingAction = 'renew' | 'keep_live' | 'pause' | 'resume' | 'mark_unavailable' | 'put_back' | 'delete';
+export type ListingAction =
+  'renew' | 'keep_live' | 'pause' | 'resume' | 'mark_unavailable' | 'put_back' | 'delete';
 
 /** A live listing gets Keep it live once it is this close to leaving search (the website's week). */
 const NOTICE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -103,7 +111,9 @@ export function actionLabel(action: ListingAction, purpose: Listing['purpose']):
 }
 
 /** Live, rented and expired have their own words for an owner; the rest use the shared labels. */
-export function ownerStatus(listing: Pick<Listing, 'status' | 'purpose'>): { label: string; tone: 'success' | 'neutral' | 'warning' } | null {
+export function ownerStatus(
+  listing: Pick<Listing, 'status' | 'purpose'>,
+): { label: string; tone: 'success' | 'neutral' | 'warning' } | null {
   switch (listing.status) {
     case 'published':
       return { label: 'Live', tone: 'success' };
@@ -125,10 +135,15 @@ export function ownerStatus(listing: Pick<Listing, 'status' | 'purpose'>): { lab
  * listing always says why, even when no reason was recorded, because the
  * poster has no other way to learn it.
  */
-export function reviewNote(listing: Pick<Listing, 'status' | 'reviewerFeedback'>): { title: string; text: string } | null {
+export function reviewNote(
+  listing: Pick<Listing, 'status' | 'reviewerFeedback'>,
+): { title: string; text: string } | null {
   const feedback = listing.reviewerFeedback?.trim() ?? '';
   if (listing.status === 'rejected') {
-    return { title: 'Why it was taken down', text: feedback || 'Our team took this listing down and did not record a reason.' };
+    return {
+      title: 'Why it was taken down',
+      text: feedback || 'Our team took this listing down and did not record a reason.',
+    };
   }
   return feedback ? { title: 'Reviewer’s note', text: feedback } : null;
 }
@@ -138,10 +153,14 @@ export function reviewNote(listing: Pick<Listing, 'status' | 'reviewerFeedback'>
  * them (no request per row). A listing nobody asked about has no row, so
  * it reads 0; null while the counts haven't arrived, so nothing is claimed.
  */
-export function askedByCode(counts: ReceivedRevealCounts | undefined): (listingCode: string) => number | null {
+export function askedByCode(
+  counts: ReceivedRevealCounts | undefined,
+): (listingCode: string) => number | null {
   if (!counts) return () => null;
   const byCode = new Map(
-    counts.items.filter((row) => row.subjectType === 'listing').map((row) => [row.subjectCode, row.count]),
+    counts.items
+      .filter((row) => row.subjectType === 'listing')
+      .map((row) => [row.subjectCode, row.count]),
   );
   return (listingCode) => byCode.get(listingCode) ?? 0;
 }
@@ -171,10 +190,9 @@ export function askedThisMonth(
 }
 
 /** The leads page opened from one listing's count (`listing` in the address); no code is all of them. */
-export function leadsForListing<T extends Pick<ReceivedContactReveal, 'subjectType' | 'subjectCode'>>(
-  items: readonly T[],
-  listingCode: string | undefined,
-): T[] {
+export function leadsForListing<
+  T extends Pick<ReceivedContactReveal, 'subjectType' | 'subjectCode'>,
+>(items: readonly T[], listingCode: string | undefined): T[] {
   if (!listingCode) return [...items];
   return items.filter((item) => item.subjectType === 'listing' && item.subjectCode === listingCode);
 }
@@ -229,8 +247,16 @@ export function listingStrength(listing: Listing): { percent: number; tip: strin
   const isPlot = LAND_TYPES.has(listing.propertyType);
   const price = isRent ? listing.monthlyRentPaise : listing.salePricePaise;
   const checks: { isDone: boolean; weight: number; tip: string }[] = [
-    { isDone: filled.photoCount >= 1, weight: 20, tip: 'Add a photo — buyers scroll past listings without one.' },
-    { isDone: filled.photoCount >= 3, weight: 10, tip: 'Add at least 3 photos so buyers can see each room.' },
+    {
+      isDone: filled.photoCount >= 1,
+      weight: 20,
+      tip: 'Add a photo — buyers scroll past listings without one.',
+    },
+    {
+      isDone: filled.photoCount >= 3,
+      weight: 10,
+      tip: 'Add at least 3 photos so buyers can see each room.',
+    },
     // The type: every posted listing has one, but it counts towards the percent.
     { isDone: true, weight: 5, tip: '' },
     {
@@ -238,12 +264,18 @@ export function listingStrength(listing: Listing): { percent: number; tip: strin
       weight: 10,
       tip: 'Add the pincode and locality.',
     },
-    { isDone: (price ?? 0) > 0, weight: 10, tip: `Add the ${isRent ? 'monthly rent' : 'asking price'}.` },
+    {
+      isDone: (price ?? 0) > 0,
+      weight: 10,
+      tip: `Add the ${isRent ? 'monthly rent' : 'asking price'}.`,
+    },
     { isDone: filled.hasArea, weight: 10, tip: `Add the ${isPlot ? 'plot' : 'built-up'} area.` },
     ...(HOME_TYPES.has(listing.propertyType)
       ? [{ isDone: filled.hasBedrooms, weight: 5, tip: 'Say how many bedrooms it has.' }]
       : []),
-    ...(isPlot ? [] : [{ isDone: Boolean(listing.furnishing), weight: 5, tip: 'Say whether it is furnished.' }]),
+    ...(isPlot
+      ? []
+      : [{ isDone: Boolean(listing.furnishing), weight: 5, tip: 'Say whether it is furnished.' }]),
     ...(isRent
       ? [
           { isDone: filled.hasDeposit, weight: 5, tip: 'Add the security deposit.' },
@@ -266,10 +298,26 @@ export function listingStrength(listing: Listing): { percent: number; tip: strin
 }
 
 /** What an empty filter says: while more pages exist, "none" is only true of the rows loaded so far. */
-export function emptyFilterCopy(filterName: string, hasMore: boolean): { title: string; message: string } {
-  return hasMore
-    ? { title: `No ${filterName} listings in the ones shown so far`, message: 'Tap Show more below to look through the rest.' }
-    : { title: `No ${filterName} listings`, message: 'Listings move here when their state changes.' };
+export function emptyFilterCopy(
+  filterName: string,
+  hasMore: boolean,
+): { title: string; message: string } {
+  if (hasMore)
+    return {
+      title: `No ${filterName} listings in the ones shown so far`,
+      message: 'Tap Show more below to look through the rest.',
+    };
+  if (filterName === 'rented') {
+    return {
+      title: 'None rented out',
+      message:
+        'When you find a tenant or a buyer, mark the listing as rented or sold. It moves here and people stop calling.',
+    };
+  }
+  return {
+    title: `No ${filterName} listings`,
+    message: 'Listings move here when their state changes.',
+  };
 }
 
 /**
@@ -309,12 +357,20 @@ export function hubListings(listings: readonly Listing[], count: number): Listin
   const ordered = [...listings.filter(isLive), ...listings.filter((listing) => !isLive(listing))];
   // The first is drawn large, so it should not be an empty photo while another has one.
   const large = ordered.find((listing) => isLive(listing) && listing.coverImageUrl);
-  return (large ? [large, ...ordered.filter((listing) => listing !== large)] : ordered).slice(0, count);
+  return (large ? [large, ...ordered.filter((listing) => listing !== large)] : ordered).slice(
+    0,
+    count,
+  );
 }
 
 /** Leads nobody has called yet come first, larger; each part keeps the server's order, newest first. */
-export function newLeadsFirst<T extends Pick<ReceivedContactReveal, 'status'>>(leads: readonly T[]): T[] {
-  return [...leads.filter((lead) => lead.status === 'new'), ...leads.filter((lead) => lead.status !== 'new')];
+export function newLeadsFirst<T extends Pick<ReceivedContactReveal, 'status'>>(
+  leads: readonly T[],
+): T[] {
+  return [
+    ...leads.filter((lead) => lead.status === 'new'),
+    ...leads.filter((lead) => lead.status !== 'new'),
+  ];
 }
 
 /** "5 people", "1 person" or "No one", before "contacted you this month". `count` is from `askedThisMonth`. */

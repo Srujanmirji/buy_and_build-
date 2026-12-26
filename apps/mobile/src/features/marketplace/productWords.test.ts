@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Sku } from '@buybuild/contracts/types';
 import { groupByProduct, mergeOptions } from '../catalogue/grouping.ts';
-import { cardPrice, heroCard, manyOf, oneOf, packOf, priceSpan, priceWords, productShareMessage, sellersNote, shopRows } from './productWords.ts';
+import { cardPrice, heroCard, manyOf, oneOf, packOf, priceSpan, priceWords, productShareMessage, sellersNote, shopCount, shopRows } from './productWords.ts';
 
 const sku = (over: Partial<Sku>): Sku =>
   ({
@@ -40,10 +40,10 @@ test('one size’s pack does not speak for every size', () => {
 });
 
 test('sellers are counted only when they are sellers', () => {
-  assert.equal(sellersNote(only(sku({})).group), '1 seller near you');
+  assert.equal(sellersNote(only(sku({})).group), '1 shop near you');
   assert.equal(sellersNote(only(sku({ inStock: false })).group), 'Out of stock near you');
   assert.equal(sellersNote(only(sku({ sellerId: null })).group), undefined);
-  assert.equal(sellersNote(only(sku({ offerId: null, pricePaise: null })).group), 'No seller near you yet');
+  assert.equal(sellersNote(only(sku({ offerId: null, pricePaise: null })).group), 'No shop near you yet');
 });
 
 test('the home opens on a photographed, priced product, other than cement when there is one', () => {
@@ -74,4 +74,9 @@ test('a range reads low to high, and equal ends are one figure', () => {
 test('a product is shared by its website address, or by name when there is none', () => {
   assert.equal(productShareMessage('ACC Gold', 'mat-101', 'https://x.in/'), 'ACC Gold\nhttps://x.in/materials/mat-101');
   assert.equal(productShareMessage('ACC Gold', 'mat-101', ''), 'ACC Gold on Buy N Build');
+});
+
+test('a shop with nothing for the pincode says so, not a zero', () => {
+  assert.equal(shopCount(0, '580023'), 'No products for 580023 yet');
+  assert.equal(shopCount(1, '580023'), '1 product for 580023');
 });

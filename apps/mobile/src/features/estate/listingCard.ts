@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { postedAgo } from '../../lib/dates.ts';
 import { cardHeadline, priceParts, propertyTypeLabel } from './listingDisplay.ts';
 
@@ -12,7 +13,11 @@ const SHORT_TYPE: Partial<Record<PropertyType, string>> = {
   independent_house: 'house',
 };
 
-export const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner', agent: 'Agent', builder: 'Builder' };
+export const POSTER: Record<NonNullable<PublicListing['listedBy']>, string> = {
+  owner: 'Owner',
+  agent: 'Agent',
+  builder: 'Builder',
+};
 export const POSSESSION: Record<NonNullable<PublicListing['possessionStatus']>, string> = {
   ready: 'Ready to move',
   under_construction: 'Under construction',
@@ -48,7 +53,8 @@ const PART_OF_HOME: Partial<Record<NonNullable<PublicListing['occupancy']>, stri
 export function homeName(listing: PublicListing): string {
   // A PG's headline is already its short name, and holds no area.
   if (listing.propertyType === 'pg') return cardHeadline(listing);
-  const part = listing.purpose === 'rent' && listing.occupancy ? PART_OF_HOME[listing.occupancy] : undefined;
+  const part =
+    listing.purpose === 'rent' && listing.occupancy ? PART_OF_HOME[listing.occupancy] : undefined;
   const size = listing.bedrooms != null && listing.bedrooms > 0 ? `${listing.bedrooms} BHK` : null;
   const name = [part, size, shortType(listing.propertyType)].filter(Boolean).join(' ');
   return name.charAt(0).toUpperCase() + name.slice(1);
@@ -62,5 +68,5 @@ export function cardDetail(listing: PublicListing, detail: CardDetail, now: Date
     detail === 'possession'
       ? listing.possessionStatus && POSSESSION[listing.possessionStatus]
       : [poster, postedAgo(listing.publishedAt, now)].filter(Boolean).join(', ');
-  return [area ? formatArea(area).replace('sq.ft', 'sq ft') : null, last].filter(Boolean).join(' · ');
+  return [area ? formatArea(area) : null, last].filter(Boolean).join(' · ');
 }

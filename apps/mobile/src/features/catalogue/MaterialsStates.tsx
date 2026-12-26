@@ -64,12 +64,15 @@ export function MaterialsEmpty({ onRetry }: { onRetry: () => void }) {
 export function MaterialsProblem({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const isUnsent = isOffline(error);
   return (
+    // A box of its own keeps it at the top, under the bricks, as "Nothing on the shelves yet" is.
+    <View>
     <ScreenState
       kind={isUnsent ? 'offline' : 'error'}
       title={isUnsent ? 'You seem to be offline' : 'We could not load materials'}
       message={isUnsent ? 'Check your internet, then try again.' : error.message}
       action={{ label: 'Try again', onPress: onRetry }}
     />
+    </View>
   );
 }
 

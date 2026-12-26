@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { radius, textStyles } from '@/lib/theme';
@@ -25,15 +25,11 @@ export function MyListingRow(props: MyListingRowProps & { isLarge?: boolean }) {
   const inSheet = actions.sheetListing;
   const sheetWords = wordsFor({ listing: inSheet, askedCount: props.askedCount });
   const sheetCard = ownListingCard(inSheet);
-  const Card =
-    controls.tap === 'none'
-      ? TakenDownCard
-      : props.isLarge
-        ? LargeCard
-        : CompactCard;
+  const Card = controls.tap === 'none' ? TakenDownCard : props.isLarge ? LargeCard : CompactCard;
   const choices: SheetChoice[] = [
     ...(sheetCard.primary ? [sheetCard.primary] : []),
     ...(cardControls(inSheet).canView ? (['view'] as const) : []),
+    ...(sheetWords.hasAsked ? (['leads'] as const) : []),
     ...sheetCard.menu,
   ];
 
@@ -59,8 +55,11 @@ export function MyListingRow(props: MyListingRowProps & { isLarge?: boolean }) {
         listing={listing}
         isVisible={actions.isDeleting}
         photo={words.photo}
-        isDeleting={actions.isBusy}
+        price={words.title}
+        isBusy={actions.isBusy}
+        busyChoice={actions.busyChoice}
         error={actions.error}
+        onPause={card.menu.includes('pause') ? () => actions.perform('pause') : undefined}
         onDelete={actions.remove}
         onClose={actions.closeDelete}
       />
@@ -81,6 +80,8 @@ export function MarkClosed({ listings }: { listings: readonly Listing[] }) {
 
 function MarkClosedRow({ listing }: { listing: Listing }) {
   const c = useColors();
+  // Room for a place's name in one piece; short of that the button goes under it.
+  const wordsRoom = 100 * useWindowDimensions().fontScale;
   const actions = useCardActions(listing);
   const words = wordsFor({ listing, askedCount: null });
   const label = cardActionLabel('mark_unavailable', listing.purpose);
@@ -90,11 +91,18 @@ function MarkClosedRow({ listing }: { listing: Listing }) {
         <View style={styles.thumb}>
           <OwnPhoto url={words.photo} isThumb />
         </View>
-        <View style={styles.words}>
+        <View style={[styles.words, { flexBasis: wordsRoom }]}>
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{words.line}</Text>
           <Text style={[textStyles.caption, { color: c.muted }]}>{words.title}</Text>
         </View>
-        <Button label={label} size="small" variant="soft" accessibilityLabel={`${label}, ${words.name}`} isLoading={actions.isBusy} onPress={() => actions.perform('mark_unavailable')} />
+        <Button
+          label={label}
+          size="small"
+          variant="soft"
+          accessibilityLabel={`${label}, ${words.name}`}
+          isLoading={actions.isBusy}
+          onPress={() => actions.perform('mark_unavailable')}
+        />
       </View>
       {actions.error ? (
         <Text style={[textStyles.caption, { color: c.danger }]} accessibilityRole="alert">
@@ -106,7 +114,13 @@ function MarkClosedRow({ listing }: { listing: Listing }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  thumb: { width: 56, height: 56, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
-  words: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  words: { flexGrow: 1, flexShrink: 1 },
 });

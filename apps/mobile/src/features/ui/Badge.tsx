@@ -7,15 +7,16 @@ export interface BadgeProps {
   label: string;
   /**
    * Left out: dark, for "New". `neutral` is grey, `tint` the section's own,
-   * `good` green for done and live, `danger` red.
+   * `good` green for done and live, `wait` amber for on hold, `danger` red.
    */
-  tone?: 'neutral' | 'tint' | 'good' | 'danger' | 'solid';
+  tone?: 'neutral' | 'tint' | 'good' | 'wait' | 'danger' | 'solid';
 }
 
 function looks(c: Palette, tone: BadgeProps['tone']) {
   if (tone === undefined) return { fill: c.ink, ink: c.onInk };
   if (tone === 'danger') return { fill: c.dangerPale, ink: c.danger };
   if (tone === 'good') return { fill: c.goodPale, ink: c.good };
+  if (tone === 'wait') return { fill: c.waitPale, ink: c.ink };
   if (tone === 'solid') return { fill: c.action, ink: c.onAction };
   return { fill: tone === 'neutral' ? c.raised : c.tint, ink: c.ink };
 }
@@ -34,6 +35,7 @@ export function Badge({ label, tone }: BadgeProps) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     minHeight: 24,
     justifyContent: 'center',
     paddingHorizontal: 10,

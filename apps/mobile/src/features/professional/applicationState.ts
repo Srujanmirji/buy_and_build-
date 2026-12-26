@@ -1,4 +1,5 @@
 import type { AgentApplicationStatus } from '@buybuild/contracts/types';
+import { formatShortDate } from '../../lib/dates.ts';
 
 export type ApplicationTone = 'neutral' | 'progress' | 'success' | 'warning' | 'error';
 
@@ -72,7 +73,41 @@ const UNKNOWN: ApplicationState = {
 };
 
 /** What an application's status means for the person, and what they can do about it. */
-export function applicationState(application: Pick<AgentApplicationStatus, 'status'>): ApplicationState {
+export interface ApplicationStep {
+  title: string;
+  note: string | null;
+  state: 'done' | 'now' | 'stuck' | 'later';
+}
+
+/**
+ * The way to an answer, from the application's status alone: the API does not say
+ * which paper is being read. Empty once it is decided, or when the status is not known here.
+ */
+export function applicationSteps({
+  status,
+  submittedAt,
+}: Pick<AgentApplicationStatus, 'status' | 'submittedAt'>): ApplicationStep[] {
+  const papers = PAPERS[status];
+  if (!papers) return [];
+  return [
+    { title: 'Application sent', note: formatShortDate(submittedAt), state: 'done' },
+    { title: 'Your papers', ...papers },
+    papers.state === 'done'
+      ? { title: 'Final check', note: 'Our team is finishing this now', state: 'now' }
+      : { title: 'Final check', note: 'After your papers are clear', state: 'later' },
+  ];
+}
+
+const PAPERS: Record<string, Pick<ApplicationStep, 'note' | 'state'>> = {
+  submitted: { note: 'Our team is checking them', state: 'now' },
+  identity_review: { note: 'Our team is checking them', state: 'now' },
+  professional_review: { note: 'Checked', state: 'done' },
+  more_info_required: { note: 'Waiting for you to send them again', state: 'stuck' },
+};
+
+export function applicationState(
+  application: Pick<AgentApplicationStatus, 'status'>,
+): ApplicationState {
   return STATES[application.status] ?? UNKNOWN;
 }
 
@@ -99,5 +134,7 @@ export function ownerRoleProblem(
   application: AgentApplicationStatus | null | undefined,
   accountRole?: string | null,
 ): string | null {
-  return role === 'owner' && isRegisteredProfessional(application, accountRole) ? OWNER_BLOCKED : null;
+  return role === 'owner' && isRegisteredProfessional(application, accountRole)
+    ? OWNER_BLOCKED
+    : null;
 }

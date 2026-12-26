@@ -11,7 +11,10 @@ type Trade = PublicProvider['category'];
 export function tradeLabel(id: Trade): string {
   const words = id.replace(/[_-]+/g, ' ').trim();
   return (
-    findTrade(id)?.one ?? kindLabel(id) ?? findGroup(id)?.name ?? words.charAt(0).toUpperCase() + words.slice(1)
+    findTrade(id)?.one ??
+    kindLabel(id) ??
+    findGroup(id)?.name ??
+    words.charAt(0).toUpperCase() + words.slice(1)
   );
 }
 
@@ -71,7 +74,9 @@ export function directoryHeading({
 
 /** "Contractor, Navanagar": the trade and the nearest place it named. */
 export function tradeAndPlace(provider: PublicProvider): string {
-  return [tradeLabel(provider.category), provider.locality.trim() || provider.city].filter(Boolean).join(', ');
+  return [tradeLabel(provider.category), provider.locality.trim() || provider.city]
+    .filter(Boolean)
+    .join(', ');
 }
 
 /**

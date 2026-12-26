@@ -60,7 +60,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
         onBack={() => setFinding(false)}
         footer={
           <Button
-            label={found ? `Show sellers for ${found.pincode}` : 'Show sellers'}
+            label={found ? `Show shops for ${found.pincode}` : 'Show shops'}
             onPress={() => found && choose(found.pincode)}
             disabled={!found}
           />
@@ -99,7 +99,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
             ? `${city.name} has many pincodes. Type yours.`
             : isFromAccount
             ? 'From your account. Change it here for a site somewhere else.'
-            : 'Enter your site’s pincode to see the sellers who serve it.'}
+            : 'Enter your site’s pincode to see the shops that serve it.'}
         </Text>
       </View>
       <View style={styles.link}>

@@ -40,7 +40,21 @@ export interface PhotoProps {
  * overflow. Only `emptyLabel` is read out: the row, tile or button around it says what it is.
  * Pass catalogue paths through `imageUri()` first.
  */
-export function Photo({ source, headers, fallbackIcon = 'camera', iconSize = 24, isOnPlate = false, plateColor, emptyLabel, emptyTop, emptyRight = 0, emptyGap = 6, emptyColor, crop, onFail }: PhotoProps) {
+export function Photo({
+  source,
+  headers,
+  fallbackIcon = 'camera',
+  iconSize = 24,
+  isOnPlate = false,
+  plateColor,
+  emptyLabel,
+  emptyTop,
+  emptyRight = 0,
+  emptyGap = 6,
+  emptyColor,
+  crop,
+  onFail,
+}: PhotoProps) {
   const c = useColors();
   // The source that failed, not a flag, so a new photo in the same place gets its own try.
   const [failed, setFailed] = useState<PhotoSource>(null);
@@ -51,8 +65,18 @@ export function Photo({ source, headers, fallbackIcon = 'camera', iconSize = 24,
       style={[
         StyleSheet.absoluteFill,
         styles.ground,
-        { backgroundColor: isOnPlate && (hasPhoto || plateColor) ? (plateColor ?? c.tint) : ((!hasPhoto && emptyColor) || c.surface) },
-        !hasPhoto && emptyTop !== undefined && { justifyContent: 'flex-start', paddingTop: emptyTop, paddingRight: emptyRight },
+        {
+          backgroundColor:
+            isOnPlate && (hasPhoto || plateColor)
+              ? (plateColor ?? c.tint)
+              : (!hasPhoto && emptyColor) || c.surface,
+        },
+        !hasPhoto &&
+          emptyTop !== undefined && {
+            justifyContent: 'flex-start',
+            paddingTop: emptyTop,
+            paddingRight: emptyRight,
+          },
       ]}
       accessibilityElementsHidden={hasPhoto || !emptyLabel}
       importantForAccessibility={hasPhoto || !emptyLabel ? 'no-hide-descendants' : 'auto'}
@@ -79,7 +103,11 @@ export function Photo({ source, headers, fallbackIcon = 'camera', iconSize = 24,
       ) : (
         <>
           <Icon name={fallbackIcon} size={iconSize} />
-          {emptyLabel ? <Text style={[textStyles.note, styles.empty, { marginTop: emptyGap, color: c.ink }]}>{emptyLabel}</Text> : null}
+          {emptyLabel ? (
+            <Text style={[textStyles.note, styles.empty, { marginTop: emptyGap, color: c.ink }]}>
+              {emptyLabel}
+            </Text>
+          ) : null}
         </>
       )}
     </View>

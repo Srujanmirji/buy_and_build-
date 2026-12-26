@@ -1,5 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { formatShortDate } from '../../lib/dates.ts';
 import { cardPrice, homeName } from '../estate/listingCard.ts';
 import { COMMERCIAL_TYPES, PLOT_TYPES } from '../estate/searchFilters.ts';
@@ -68,7 +69,7 @@ export function homeWords(listing: PublicListing, now: Date): HomeWords {
   const locality = listing.localityPublic.trim() || listing.city.trim();
   return {
     price: joined(unit ? `${amount} ${unit}` : amount),
-    home: joined(name, area ? formatArea(area).replace('sq.ft', 'sq ft') : null),
+    home: joined(name, area ? formatArea(area) : null),
     place: joined(locality, state),
     featured: joined(name, locality, state),
   };

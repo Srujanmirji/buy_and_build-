@@ -6,7 +6,9 @@ import { toRouteParams } from './searchRoute';
 /** Open the Search tab on this search, its filters in the route (Home, Discover). */
 export function openSearch(purpose: ListingPurpose, filters: SearchFilters): void {
   const params = Object.fromEntries(
-    Object.entries(toRouteParams(purpose, filters)).filter((entry): entry is [string, string] => entry[1] !== undefined),
+    Object.entries(toRouteParams(purpose, filters)).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
   );
   router.push({ pathname: '/properties', params });
 }

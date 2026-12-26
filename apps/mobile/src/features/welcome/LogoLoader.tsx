@@ -32,7 +32,11 @@ const GOLDEN_ANGLE = 2.4;
 
 const pieces = SPOTS.map(([x, y, size], index) => {
   const section: SectionId =
-    index < SPOTS.length / 3 ? 'materials' : index < (2 * SPOTS.length) / 3 ? 'properties' : 'services';
+    index < SPOTS.length / 3
+      ? 'materials'
+      : index < (2 * SPOTS.length) / 3
+        ? 'properties'
+        : 'services';
   const [startX, startY] = STARTS[section];
   const angle = index * GOLDEN_ANGLE;
   const spread = 50 + ((index * 37) % 60);
@@ -58,7 +62,11 @@ const curve = Easing.bezier(0.35, 0.1, 0.25, 1);
 const STEPS = [0.25, 0.5, 0.75, 1];
 
 /** A curve between stops, as straight steps: a native animation takes no easing of its own. */
-function eased(progress: Animated.Value, delay: number, stops: readonly (readonly [at: number, value: number])[]) {
+function eased(
+  progress: Animated.Value,
+  delay: number,
+  stops: readonly (readonly [at: number, value: number])[],
+) {
   const [first, ...rest] = stops;
   if (!first) return 0;
   const inputRange = [first[0] + delay];
@@ -87,7 +95,11 @@ export interface LogoLoaderProps {
 }
 
 /** While the app starts or checks the sign-in: pieces of the three sections fly together into the logo. */
-export function LogoLoader({ label = 'Buy N Build is opening', isOpening = false, hasWords = true }: LogoLoaderProps) {
+export function LogoLoader({
+  label = 'Buy N Build is opening',
+  isOpening = false,
+  hasWords = true,
+}: LogoLoaderProps) {
   const isReduced = useReduceMotion();
   const { height } = useWindowDimensions();
   const [progress] = useState(() => new Animated.Value(0));
@@ -113,7 +125,15 @@ export function LogoLoader({ label = 'Buy N Build is opening', isOpening = false
     ? null
     : {
         opacity: line(progress, [0.45, 0.53, 0.92, 1], [0, 1, 1, 0]),
-        transform: [{ scale: eased(progress, 0, [[0.53, 1], [0.6, 1.05], [0.66, 1]]) }],
+        transform: [
+          {
+            scale: eased(progress, 0, [
+              [0.53, 1],
+              [0.6, 1.05],
+              [0.66, 1],
+            ]),
+          },
+        ],
       };
 
   return (
@@ -127,7 +147,13 @@ export function LogoLoader({ label = 'Buy N Build is opening', isOpening = false
       {isOpening ? (
         <View style={styles.foot}>
           <CutOut name="houseCut" height={Math.min(210 * scale, height * 0.26)} />
-          <Text style={[textStyles.label, styles.centre, { color: colors.onAction, opacity: hasWords ? 1 : 0 }]}>
+          <Text
+            style={[
+              textStyles.label,
+              styles.centre,
+              { color: colors.onAction, opacity: hasWords ? 1 : 0 },
+            ]}
+          >
             Made for Hubli and Dharwad
           </Text>
         </View>
@@ -137,7 +163,11 @@ export function LogoLoader({ label = 'Buy N Build is opening', isOpening = false
         <Animated.View style={[styles.logo, logo]}>
           <Logo width={LETTERS.width} />
           {hasWords ? (
-            <Text allowFontScaling={false} numberOfLines={1} style={[textStyles.title, styles.name, { color: colors.page }]}>
+            <Text
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={[textStyles.title, styles.name, { color: colors.page }]}
+            >
               BUY N BUILD
             </Text>
           ) : null}
@@ -149,9 +179,17 @@ export function LogoLoader({ label = 'Buy N Build is opening', isOpening = false
   );
 }
 
-function Tagline({ opacity, style }: { opacity: number | Animated.AnimatedInterpolation<number>; style: object }) {
+function Tagline({
+  opacity,
+  style,
+}: {
+  opacity: number | Animated.AnimatedInterpolation<number>;
+  style: object;
+}) {
   return (
-    <Animated.Text style={[textStyles.button, styles.centre, style, { color: colors.onAction, opacity }]}>
+    <Animated.Text
+      style={[textStyles.button, styles.centre, style, { color: colors.onAction, opacity }]}
+    >
       Homes, materials and people to build
     </Animated.Text>
   );
@@ -164,10 +202,18 @@ function Pieces({ progress }: { progress: Animated.Value }) {
         <Flying key={index} piece={piece} progress={progress} />
       ))}
       {/* Once home they turn white, all in one drawing: a native animation cannot change a colour inside a drawing. */}
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: line(progress, [0.36, 0.43, 0.49, 0.55], [0, 1, 1, 0]) }]}>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { opacity: line(progress, [0.36, 0.43, 0.49, 0.55], [0, 1, 1, 0]) },
+        ]}
+      >
         <Svg width={PICTURE.width} height={PICTURE.height}>
           {pieces.map(({ x, y, size, tilt, shape }, index) => (
-            <G key={index} transform={`translate(${x - size / 2} ${y - size / 2}) rotate(${tilt} ${size / 2} ${size / 2}) scale(${size / 24})`}>
+            <G
+              key={index}
+              transform={`translate(${x - size / 2} ${y - size / 2}) rotate(${tilt} ${size / 2} ${size / 2}) scale(${size / 24})`}
+            >
               <Path d={shape} fill={colors.page} fillRule="evenodd" />
             </G>
           ))}
@@ -180,7 +226,12 @@ function Pieces({ progress }: { progress: Animated.Value }) {
 function Flying({ piece, progress }: { piece: Piece; progress: Animated.Value }) {
   const { x, y, size, section, shape, from, out, near, turn, tilt, delay } = piece;
   const path = (start: number, burst: number, close: number, home: number) =>
-    eased(progress, delay, [[0.01, start], [0.13, burst], [0.25, close], [0.38, home]]);
+    eased(progress, delay, [
+      [0.01, start],
+      [0.13, burst],
+      [0.25, close],
+      [0.38, home],
+    ]);
   const rotate = path(0, turn, tilt, tilt);
   return (
     <Animated.View
@@ -188,11 +239,23 @@ function Flying({ piece, progress }: { piece: Piece; progress: Animated.Value })
         position: 'absolute',
         left: x - size / 2,
         top: y - size / 2,
-        opacity: line(progress, [0.01 + delay, 0.04 + delay, 0.38 + delay, 0.44 + delay], [0, 1, 1, 0]),
+        opacity: line(
+          progress,
+          [0.01 + delay, 0.04 + delay, 0.38 + delay, 0.44 + delay],
+          [0, 1, 1, 0],
+        ),
         transform: [
           { translateX: path(from.x, out.x, near.x, 0) },
           { translateY: path(from.y, out.y, near.y, 0) },
-          { rotate: typeof rotate === 'number' ? '0deg' : rotate.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) },
+          {
+            rotate:
+              typeof rotate === 'number'
+                ? '0deg'
+                : rotate.interpolate({
+                    inputRange: [-360, 360],
+                    outputRange: ['-360deg', '360deg'],
+                  }),
+          },
           { scale: path(0.2, 1.25, 1.1, 1) },
         ],
       }}
@@ -216,7 +279,13 @@ const styles = StyleSheet.create({
   },
   logo: { position: 'absolute', ...LETTERS },
   // Spaced to the letters' own width; the last letter's space is taken back.
-  name: { marginTop: 14, marginRight: -10, width: LETTERS.width + 10, letterSpacing: 11.5, textAlign: 'center' },
+  name: {
+    marginTop: 14,
+    marginRight: -10,
+    width: LETTERS.width + 10,
+    letterSpacing: 11.5,
+    textAlign: 'center',
+  },
   under: { position: 'absolute', left: 0, right: 0, top: PICTURE.height - 8 },
   low: { position: 'absolute', left: 0, right: 0, bottom: 96 },
   centre: { textAlign: 'center' },

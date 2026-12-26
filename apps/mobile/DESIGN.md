@@ -143,27 +143,27 @@ given; each file says what its props do.
 
 | Part | What it is |
 | --- | --- |
-| `Button` | A pill. `primary` the section's colour; `secondary` white with an outline; `soft` the tint; `dark` ink; `destructive` red words. Busy keeps its words and adds a spinner. `size="small"` hugs its words. |
+| `Button` | A pill. `primary` the section's colour; `secondary` white with an outline; `soft` the tint; `dark` ink; `destructive` solid red with white words. Busy keeps its words and adds a spinner. `size="small"` hugs its words. |
 | `RoundIconButton`, `HeaderButton` | A white circle over a photo; an icon on the top bar. Both have a spoken label. |
 | `TextLink` | Underlined words, no arrow. `isOnHeader` on the coloured bar. |
 | `TextField`, `NumberField`, `SearchPill` | White with a `controlLine` outline and a real label. An error has a `danger` outline and its message under it. |
-| `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | Outlined; chosen is the tint with the section's outline and, in a form, a tick. |
+| `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | Outlined; chosen is the tint with the section's outline and a tick. |
 | `Segmented`, `ToggleRow`, `Stepper` | Two or three choices in one track; a switch; a number with minus and plus. |
 | `SectionTitle` | Title with an optional link or grey note at the right. |
 | `ScreenHeader` | Back, the title and one thing at the end, on the section's colour. `children` sit on the colour (search, pills) and round its foot; `below` is a white strip for `StepProgress`. |
 | `OverlapCard` | The flat white card. |
-| `FactRows`, `DisclosureRow`, `MediaRow` | Lines inside a white card. `FactRows` has no box of its own. |
+| `FactRows`, `DisclosureRow` | Lines inside a white card. `FactRows` has no box of its own. |
 | `PhotoTop` | The photo that opens a page. The first card laps `PHOTO_LAP` over its foot. |
 | `ArchPhoto`, `estate/ListingRowCard` | The arched photo; a home in any list. |
 | `Photo`, `PhotoMosaic`, `PhotoLabel`, `PeakedPhotoTab` | Photo and placeholder; the "Inside" grid; labels on a photo. |
 | `CutOut`, `pictures.ts`, `PlainBag` | Bundled pictures by name; the unbranded cement bag, drawn in SVG. |
-| `ScreenState`, `HousePanel`, `InfoPanel` | Empty, error and done: a round tinted icon, a title, one sentence, one button. |
-| `CountTiles`, `StatTrio`, `BudgetBars` | Numbers in tiles; budget choices as boxes. |
-| `Badge`, `StatusPill` | Status in words. Never colour alone. |
+| `ScreenState`, `HousePanel` | Empty, error and done: a round tinted icon, a title, one sentence, one button. |
+| `CountTiles`, `BudgetBars` | Numbers in tiles; budget choices as boxes. |
+| `Badge`, `StatusPill` | Status in words. Never colour alone. Amber (`wait`) is for something on hold. |
 | `StepProgress` | Bars, and "Step 2 of 7" in words. |
-| `Sheet`, `ConfirmSheet` | See [Sheets](#sheets). Wrap what opens below the fold in `ShowInSheet`. |
+| `Sheet`, `ConfirmSheet`, `AskDialog` | See [Sheets](#sheets). Wrap what opens below the fold in `ShowInSheet`. |
 | `UndoBar` | A message with Undo. Announced; stays until used or replaced, never on a timer. |
-| `StickyAction` | The bottom bar: price and a note, an optional second action, the one main button. |
+| `StickyAction` | The bottom bar: price and a note, an optional second action, the one main button. The two stack with large text. |
 | `PhotoSourceSheet`, `ActionMenu` | Camera or phone; the ⋯ menu (the system's on iPhone, a sheet on Android). |
 | `useFieldInView` | iPhone: keeps the field being typed in above the keyboard. |
 | `Icon` | Every icon by a plain name. No emoji. |
@@ -240,9 +240,10 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
   then a white round cross read out as "Close".
 - Back, a tap on the scrim and the cross all close it. The main button stays above
   the keyboard.
-- **Confirm sheets** (`ConfirmSheet`): a question as the title, what happens in one
-  or two sentences, a grey Cancel and the action. Destructive actions are a red
-  outline, never a red fill. A failure shows inside the sheet.
+- **Confirm sheets** (`ConfirmSheet`): a white card in the middle of the screen. A
+  question as the title, what happens in one or two sentences, then the action above
+  Cancel. A destructive action is solid red. A failure shows inside the card, and it
+  cannot be closed while it is working.
 - **Reveal number always opens a confirm sheet first**, saying that the person's
   name and number are shared and how many free reveals are left.
 
@@ -259,6 +260,8 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
   short fade on first load. A saved heart pops once; unsaving does not. A wrong
   code shakes its message. A revealed number fades in where the lock was, and
   screen-reader focus moves to it.
+- The loading logo is the one long movement: small drawings gather into the BNB logo
+  once and then hold still. With Reduce Motion on, the finished logo shows at once.
 - Never animate prices, counts or text. No shimmer, no confetti, no looping
   decoration.
 - No new motion library or haptics without asking.
@@ -369,6 +372,18 @@ Decided while building the added screens (2026-12-25), for the owner to confirm:
 36. A blocked account keeps every button. Any that would send or change something opens
     the notice that says why it cannot (`BlockedNotice`), in the same sheet.
 
+Decided while building page 4 (2026-12-27), for the owner to confirm:
+
+37. The home filter reads "Checked by Buy N Build", because the server's answer to it
+    includes agents, and only an owner's home may be called verified. An agent's home says the
+    same words under More details. The website still says "Verified Agent".
+38. Send code and Sign in stay pressable and say what is wrong; page 4 greys them out.
+39. Dates and visit times are typed, with no picker.
+40. A Yes or No question in the post form is a switch, as drawn. After a No it also says
+    "Your answer: No", because a stored No shows on the listing.
+41. An application to be an agent shows the general steps. The server sends one status,
+    not one for each paper.
+
 ## Content rules
 
 - Plain English in sentence case. No middle dots joining facts, no em dashes.
@@ -420,8 +435,33 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-27, every page 4 board compared with the app.** What was decided on the way:
+
+- **Three new pages from boards**, all on requests the server already answers: `/areas`
+  (prices by area; the first five areas are asked for one at a time), a material's shops
+  side by side, and the offline help on Home.
+- **Search has its filter pills in the coloured header**, and "Show more" with "N of
+  total". A home card is photo, price, type, place, facts, who posted it, then Visit.
+- **The photo viewer is dark.** Contact from it opens the same confirm sheet, and the
+  sheet stays open to show the number or the reason it was refused.
+- **Red buttons are solid** and confirm sheets are a centred card. Reverses "a red outline,
+  never a red fill". Cancel order and Start over use it, not the phone's alert.
+- **Sell:** a pale header while something waits for our team; "Add your papers" and
+  "Papers checked" in place of "Get verified", because papers alone do not give the mark.
+  The website still says it the old way.
+- **Services:** jobs two to a row, no "Verified" on a tradesperson or an expert.
+- **Materials:** the seller is a "shop"; orders have a search; a placed order says so in
+  green on its own page; the order page never says it is paid before the provider does.
+- **"sq ft" everywhere**, through `src/lib/area.ts`. `packages/utils`, which the website
+  shares, still writes its own form.
+- **The opening splash is orange with the white logo.** It needs a new build to show.
+- **A chosen pill has a tick everywhere.** On a coloured header its outline is lost.
+- **Sign-in, support, Premium and profile stay orange**, the colour outside the sections.
+- **Removed as unused:** `HouseShape`, `InfoPanel`, `MediaRow`, `StatTrio`, `BarButton`
+  and the trade photos.
+
 **2026-12-26, page 4 replaces page 2, asked for by Satvik.** Every screen takes its look
-from the page 4 boards. Only the look changed: no feature, rule or request to the server did.
+from the page 4 boards. No feature or rule went.
 
 - **Reverses the page 2 look:** house shapes, tinted headers with cards lifted over them,
   cut-out pictures standing on a line, navy for whatever is chosen, and the detached tile

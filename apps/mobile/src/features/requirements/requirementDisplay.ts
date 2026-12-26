@@ -1,5 +1,6 @@
 import type { BuyerRequirementForSeller, MyBuyerRequirement } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { dayMonth, daysAgo } from '../../lib/dayWords.ts';
 import { SEARCH_BEDROOM_OPTIONS, typeLabel } from './requirementForm.ts';
 
@@ -48,25 +49,37 @@ export function requirementTitle(facts: Headed & Pick<RequirementFacts, 'city'>)
 }
 
 /** The place under a card's kind on the board. The city is said only when the board is not already held to one. */
-export function boardPlaces(facts: Pick<RequirementFacts, 'city' | 'localities'>, isCityShown: boolean): string {
-  const places = isCityShown || facts.localities.length === 0 ? [...facts.localities, facts.city] : facts.localities;
+export function boardPlaces(
+  facts: Pick<RequirementFacts, 'city' | 'localities'>,
+  isCityShown: boolean,
+): string {
+  const places =
+    isCityShown || facts.localities.length === 0
+      ? [...facts.localities, facts.city]
+      : facts.localities;
   return places.join(', ');
 }
 
 /** "₹50 L to ₹1 Cr", "Up to ₹50 L", "₹2.5 Cr and above", or null when no budget was given. */
-export function budgetText(min: number | undefined, max: number | undefined, isRent: boolean): string | null {
+export function budgetText(
+  min: number | undefined,
+  max: number | undefined,
+  isRent: boolean,
+): string | null {
   if (min === undefined && max === undefined) return null;
   const suffix = isRent ? ' a month' : '';
-  if (min !== undefined && max !== undefined) return `${formatPropertyPrice(min)} to ${formatPropertyPrice(max)}${suffix}`;
+  if (min !== undefined && max !== undefined)
+    return `${formatPropertyPrice(min)} to ${formatPropertyPrice(max)}${suffix}`;
   if (max !== undefined) return `Up to ${formatPropertyPrice(max)}${suffix}`;
   return `${formatPropertyPrice(min as number)} and above${suffix}`;
 }
 
-const areaNumber = (sqft: number) => formatArea(sqft).replace(' sq.ft', '');
+const areaNumber = (sqft: number) => formatArea(sqft).replace(' sq ft', '');
 
 /** "1,200 to 2,400 sq ft", "1,500 sq ft and above". */
 function areaText(min: number | undefined, max: number | undefined): string | null {
-  if (min !== undefined && max !== undefined) return `${areaNumber(min)} to ${areaNumber(max)} sq ft`;
+  if (min !== undefined && max !== undefined)
+    return `${areaNumber(min)} to ${areaNumber(max)} sq ft`;
   if (min !== undefined) return `${areaNumber(min)} sq ft and above`;
   if (max !== undefined) return `Up to ${areaNumber(max)} sq ft`;
   return null;
@@ -85,16 +98,29 @@ export function requirementRows(facts: RequirementFacts): { label: string; value
     'Bedrooms',
     [...facts.bedrooms]
       .sort((a, b) => a - b)
-      .map((value) => SEARCH_BEDROOM_OPTIONS.find((option) => option.value === String(value))?.label ?? String(value))
+      .map(
+        (value) =>
+          SEARCH_BEDROOM_OPTIONS.find((option) => option.value === String(value))?.label ??
+          String(value),
+      )
       .join(', '),
   );
   add('Furnishing', facts.furnishing.map((value) => FURNISHING_WORDS[value] ?? value).join(', '));
-  add('Possession', facts.possession ? (facts.possession === 'ready' ? 'Ready to move' : 'Under construction') : null);
+  add(
+    'Possession',
+    facts.possession
+      ? facts.possession === 'ready'
+        ? 'Ready to move'
+        : 'Under construction'
+      : null,
+  );
   return rows;
 }
 
 /** The price over an answer to someone's requirement, and whether "a month" goes beside it. */
-export function askingPrice(facts: Pick<RequirementFacts, 'intent' | 'budgetMinPaise' | 'budgetMaxPaise'>): {
+export function askingPrice(
+  facts: Pick<RequirementFacts, 'intent' | 'budgetMinPaise' | 'budgetMaxPaise'>,
+): {
   budget: string;
   isMonthly: boolean;
 } {

@@ -7,6 +7,8 @@ export interface ChoiceRowProps {
   kind: 'radio' | 'checkbox';
   label: string;
   detail?: string;
+  /** No outline of its own: a row inside a white card. */
+  isPlain?: boolean;
   isOn: boolean;
   onPress: () => void;
   isDisabled?: boolean;
@@ -14,7 +16,16 @@ export interface ChoiceRowProps {
 }
 
 /** What `RadioRow` and `CheckboxRow` share (SPEC 4.10). Screens use those two, not this. */
-export function ChoiceRow({ kind, label, detail, isOn, onPress, isDisabled = false, accessibilityLabel }: ChoiceRowProps) {
+export function ChoiceRow({
+  kind,
+  label,
+  detail,
+  isOn,
+  onPress,
+  isDisabled = false,
+  isPlain = false,
+  accessibilityLabel,
+}: ChoiceRowProps) {
   const c = useColors();
 
   return (
@@ -26,7 +37,12 @@ export function ChoiceRow({ kind, label, detail, isOn, onPress, isDisabled = fal
       accessibilityState={{ checked: isOn, disabled: isDisabled }}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: isOn ? c.tint : c.page, borderColor: isOn ? c.accent : c.controlLine },
+        isPlain
+          ? styles.plain
+          : {
+              backgroundColor: isOn ? c.tint : c.page,
+              borderColor: isOn ? c.accent : c.controlLine,
+            },
         pressed && styles.pressed,
       ]}
     >
@@ -61,6 +77,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  plain: { marginVertical: 0, paddingHorizontal: 0, borderWidth: 0 },
   words: { flex: 1 },
   mark: {
     width: 26,

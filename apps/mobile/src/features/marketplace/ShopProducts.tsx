@@ -43,5 +43,6 @@ export function ShopProductRow({ row, isWide, onEnquire }: ShopProductRowProps) 
 
 const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 10 },
-  half: { flex: 1 },
+  // As wide as a tile, whose padding counts.
+  half: { flex: 1, padding: 8 },
 });

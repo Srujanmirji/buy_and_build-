@@ -150,7 +150,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
                 <RefreshError message={error.message} onRetry={() => void refetch()} />
               ) : null}
               <View style={[styles.private, { backgroundColor: c.tint }]}>
-                <Icon name="lock" size={22} color={c.ink} />
+                <Icon name="eye" size={22} color={c.ink} />
                 <View style={styles.half}>
                   <Text style={[textStyles.rowTitle, { color: c.ink }]}>
                     Your name stays private
@@ -179,12 +179,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
         }
         renderSectionHeader={({ section }) => (
           <Text
-            style={[
-              textStyles.titleSmall,
-              sides,
-              styles.section,
-              { color: c.ink },
-            ]}
+            style={[textStyles.titleSmall, sides, styles.section, { color: c.ink }]}
             accessibilityRole="header"
           >
             {section.title}
@@ -207,7 +202,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
               </>
             ) : (
               item.map((interest) => (
-                <View key={interest.listingCode} style={styles.half}>
+                <View key={interest.listingCode} style={styles.whole}>
                   <EarlierRow
                     interest={interest}
                     now={now}
@@ -247,5 +242,6 @@ const styles = StyleSheet.create({
   section: { paddingTop: 20, paddingBottom: 12 },
   cards: { flexDirection: 'row', gap: 12 },
   half: { flex: 1, paddingHorizontal: 8 },
+  whole: { flex: 1 },
   gap: { height: 12 },
 });

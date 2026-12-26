@@ -49,12 +49,12 @@ export function CartOffers({ offers, sellerCount }: { offers: readonly Sku[]; se
   const [first] = offers;
   return (
     <View style={styles.section}>
-      <SectionTitle title={first === undefined ? 'Who has it' : sellerCount === 1 ? 'Sold by' : `${sellerCount} sellers deliver here`} />
+      <SectionTitle title={first === undefined ? 'Who has it' : sellerCount === 1 ? 'Sold by' : `${sellerCount} shops deliver here`} />
       {first === undefined ? (
         // Nobody sells it to this pincode: no price, and no button that pretends there is something to add.
         <View style={[styles.card, { backgroundColor: c.page }]}>
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>Price on request</Text>
-          <Text style={[textStyles.note, { color: c.muted }]}>No seller lists this for your pincode yet.</Text>
+          <Text style={[textStyles.note, { color: c.muted }]}>No shop lists this for your pincode yet.</Text>
         </View>
       ) : (
         <>

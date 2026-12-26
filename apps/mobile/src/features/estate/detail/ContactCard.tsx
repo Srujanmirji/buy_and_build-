@@ -37,15 +37,27 @@ export function ContactCard({
   const c = useColors();
   const poster = contactPoster(listing);
   const owner = ownerCard(listing);
-  const isLocked = choice.kind === 'sign_in' || (choice.kind === 'reveal' && contact.state.kind !== 'quota_reached');
-  const thing = { pg: 'PG', land: 'plot', commercial: 'place', rent: 'home', sale: 'home' }[pageKind(listing)];
+  const isLocked =
+    choice.kind === 'sign_in' ||
+    (choice.kind === 'reveal' && contact.state.kind !== 'quota_reached');
+  const thing = { pg: 'PG', land: 'plot', commercial: 'place', rent: 'home', sale: 'home' }[
+    pageKind(listing)
+  ];
   return (
     <>
       <NumberState listing={listing} choice={choice} contact={contact} onCall={onCall} />
       <View style={[styles.card, { backgroundColor: c.page }]}>
         <View style={styles.person}>
-          <View style={[styles.initials, { backgroundColor: c.tint }]} accessibilityElementsHidden importantForAccessibility="no">
-            {owner ? <Text style={[textStyles.price, { color: c.ink }]}>{owner.initials}</Text> : <Icon name="user" size={22} color={c.ink} />}
+          <View
+            style={[styles.initials, { backgroundColor: c.tint }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            {owner ? (
+              <Text style={[textStyles.price, { color: c.ink }]}>{owner.initials}</Text>
+            ) : (
+              <Icon name="user" size={22} color={c.ink} />
+            )}
           </View>
           <View style={styles.words}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
@@ -57,12 +69,24 @@ export function ContactCard({
         {isLocked ? (
           <Row icon="lock">
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>The number is locked</Text>
-            <Text style={[textStyles.note, { color: c.muted }]}>{contactWords(contact.state, `the ${poster}`)}</Text>
+            <Text style={[textStyles.note, { color: c.muted }]}>
+              {contactWords(contact.state, `the ${poster}`)}
+            </Text>
           </Row>
         ) : null}
         {message ? <View style={styles.message}>{message}</View> : null}
-        <Row icon="flag" end={<ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} onBlocked={goBack} />}>
-          <Text style={[textStyles.body, { color: c.ink }]}>{`Something wrong with this ${thing}?`}</Text>
+        <Row
+          icon="flag"
+          end={
+            <ReportOrBlock
+              subject={{ kind: 'listing', code: listing.listingCode }}
+              onBlocked={goBack}
+            />
+          }
+        >
+          <Text
+            style={[textStyles.body, { color: c.ink }]}
+          >{`Something wrong with this ${thing}?`}</Text>
         </Row>
       </View>
     </>
@@ -80,19 +104,26 @@ function Row({ icon, children, end }: { icon: IconName; children: ReactNode; end
   );
 }
 
-/** The number once it is shown, or why there is none, on a card of its own. */
-function NumberState({
+/** The number once it is shown, or why there is none: on the page, and in the sheet that asked. */
+export function NumberState({
   listing,
   choice,
   contact,
   onCall,
+  onSimilar,
 }: {
   listing: PublicListing;
   choice: StickyActionChoice;
   contact: Contact;
   onCall: (phone: string) => void;
+  /** In the sheet: the way to other homes, where the foot of the page is covered. */
+  onSimilar?: () => void;
 }) {
   const { state, revealed } = contact;
+  const find = () => {
+    contact.close();
+    findInAccount();
+  };
   if (revealed) {
     const poster = contactPoster(listing);
     return (
@@ -104,7 +135,7 @@ function NumberState({
           revealed={revealed}
           quota={state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null}
           onCall={onCall}
-          onFind={findInAccount}
+          onFind={find}
         />
       </View>
     );
@@ -112,7 +143,11 @@ function NumberState({
   if (choice.kind === 'similar') {
     return (
       <View style={styles.state}>
-        <RefusedCard message={contact.error ? revealErrorMessage(contact.error) : ''} />
+        <RefusedCard
+          message={contact.error ? revealErrorMessage(contact.error) : ''}
+          onLeave={contact.close}
+          onSimilar={onSimilar}
+        />
       </View>
     );
   }
@@ -128,14 +163,18 @@ function NumberState({
 }
 
 /** The list in this section's Account: a bare `/revealed` opens Materials' copy, and `push` would stack a second set of tabs. */
-const findInAccount = () => router.dismissTo('/(properties)/(account)/revealed', { withAnchor: true });
+const findInAccount = () =>
+  router.dismissTo('/(properties)/(account)/revealed', { withAnchor: true });
 
 /** Why the last try gave no number. With the sheet up, the sheet says it. */
 function RevealProblem({ contact }: { contact: Contact }) {
   const c = useColors();
   if (!contact.error || contact.isOpen) return null;
   return (
-    <Text style={[textStyles.bodySmall, styles.problem, { color: c.danger }]} accessibilityRole="alert">
+    <Text
+      style={[textStyles.bodySmall, styles.problem, { color: c.danger }]}
+      accessibilityRole="alert"
+    >
       {revealErrorMessage(contact.error)}
     </Text>
   );
@@ -145,9 +184,21 @@ const styles = StyleSheet.create({
   state: { marginTop: 12 },
   card: { marginTop: 12, padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 14 },
-  initials: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  initials: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   words: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+  },
   message: { paddingBottom: 14 },
   problem: { marginTop: 12 },
 });

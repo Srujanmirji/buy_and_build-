@@ -14,17 +14,21 @@ import { NewNearYou } from '@/features/home/NewNearYou';
 import { useCity } from '@/features/home/useCity';
 import { useNewestHomes } from '@/features/home/useNewestHomes';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
+import { Photo } from '@/features/ui/Photo';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { UndoBar } from '@/features/ui/UndoBar';
+import { API_BASE_URL } from '@/lib/config';
+import { imageUri } from '@/lib/images';
 import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { cardTitle, homeName } from './listingCard';
 import { ListingCardSkeleton } from './ListingCardSkeleton';
-import { listingPlace, unavailableLabel } from './listingDisplay';
+import { listingPlace, priceParts, unavailableLabel } from './listingDisplay';
 import { goneBadge, goneLabel, savedRows, type SavedRow } from './listingPage';
 import { ListingRowCard } from './ListingRowCard';
 import { NoteCard } from './NoteCard';
@@ -121,7 +125,9 @@ export function SavedHomes() {
         status={status}
         name={name}
         place={place}
-        label={`${status}. ${name}, ${place}`}
+        price={priceParts(listing).amount}
+        photo={imageUri(listing.coverImageUrl, API_BASE_URL)}
+        label={`${status}. ${priceParts(listing).amount}, ${name}, ${place}`}
         onRemove={() => remove(listing)}
       />
     );
@@ -195,6 +201,9 @@ interface GoneCardProps {
   status: string;
   name: string;
   place: string;
+  /** Only a sold or rented home still comes with these. */
+  price?: string;
+  photo?: string | null;
   /** What a screen reader hears for the three lines. */
   label: string;
   /** Left out when there is no page to open. */
@@ -203,7 +212,7 @@ interface GoneCardProps {
 }
 
 /** A saved home that left the market: kept, so the buyer sees what happened rather than a silent gap. */
-function GoneCard({ status, name, place, label, onOpen, onRemove }: GoneCardProps) {
+function GoneCard({ status, name, place, price, photo, label, onOpen, onRemove }: GoneCardProps) {
   const c = useColors();
   return (
     <View style={[styles.gone, { backgroundColor: c.page }]}>
@@ -215,12 +224,19 @@ function GoneCard({ status, name, place, label, onOpen, onRemove }: GoneCardProp
         style={({ pressed }) => [styles.goneWords, pressed && styles.pressed]}
       >
         <View style={[styles.goneIcon, { backgroundColor: c.raised }]}>
-          <Icon name="home" size={26} color={c.muted} />
+          {photo ? (
+            <View style={[StyleSheet.absoluteFill, styles.grey]}>
+              <Photo source={photo} />
+            </View>
+          ) : (
+            <Icon name="home" size={26} color={c.muted} />
+          )}
         </View>
         <View style={styles.fill}>
-          <View style={[styles.status, { backgroundColor: c.raised }]}>
-            <Text style={[textStyles.noteStrong, { color: c.ink }]}>{status}</Text>
-          </View>
+          <Badge label={status} tone={status === 'Paused' ? 'wait' : 'neutral'} />
+          {price ? (
+            <Text style={[textStyles.price, styles.name, { color: c.ink }]}>{price}</Text>
+          ) : null}
           <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{name}</Text>
           <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text>
         </View>
@@ -310,21 +326,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  // iPhone has no such filter, and keeps the colour.
+  grey: { filter: [{ grayscale: 1 }] },
   goneIcon: {
-    width: 64,
-    height: 64,
+    width: 72,
+    height: 72,
+    overflow: 'hidden',
     borderRadius: radius.control,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
   fill: { flex: 1 },
-  status: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-  },
   name: { marginTop: 4 },
   foot: { marginTop: 12 },
   pressed: { opacity: 0.75 },

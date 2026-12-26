@@ -65,7 +65,11 @@ export function PhotoTop({
             onPress={onPressPhoto}
             accessibilityRole="button"
             accessibilityLabel={photoLabel}
-            style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { backgroundColor: c.sheetScrim }, styles.press]}
+            style={({ pressed }) => [
+              StyleSheet.absoluteFill,
+              pressed && { backgroundColor: c.sheetScrim },
+              styles.press,
+            ]}
           />
         ) : null}
         {/* The clock and battery are dark: over a night photo they need light behind them. */}
@@ -83,7 +87,12 @@ export function PhotoTop({
         </View>
         {top ? <View style={[styles.top, sides, { top: insets.top + 8 }]}>{top}</View> : null}
         {corner ? (
-          <View style={[styles.corner, isCornerLeft ? { left: 16 + insets.left } : { right: sides.right }]}>
+          <View
+            style={[
+              styles.corner,
+              isCornerLeft ? { left: 16 + insets.left } : { right: sides.right },
+            ]}
+          >
             {corner}
           </View>
         ) : null}
@@ -102,7 +111,19 @@ const styles = StyleSheet.create({
   // Faint, so a press shows without hiding the home.
   press: { opacity: 0.35 },
   fade: { position: 'absolute', top: 0, left: 0, right: 0, pointerEvents: 'none' },
-  top: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, pointerEvents: 'box-none' },
+  top: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    pointerEvents: 'box-none',
+  },
   corner: { position: 'absolute', bottom: PHOTO_LAP + 16 },
-  status: { position: 'absolute', right: 0, bottom: PHOTO_LAP + 16, height: 0, pointerEvents: 'none' },
+  status: {
+    position: 'absolute',
+    right: 0,
+    bottom: PHOTO_LAP + 16,
+    height: 0,
+    pointerEvents: 'none',
+  },
 });

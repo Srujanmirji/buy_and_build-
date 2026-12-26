@@ -67,15 +67,16 @@ test('facts show only what was filled in', () => {
 
   assert.deepEqual(
     listingFacts(listing({ propertyType: 'apartment', bedrooms: 3, builtUpAreaSqft: 1450 })),
-    ['Apartment', '3 BHK', '1,450 sq.ft'],
+    ['Apartment', '3 BHK', '1,450 sq ft'],
   );
 });
 
 test('a zero is not a fact', () => {
   // "0 BHK" on a plot reads as a broken listing, not as land.
-  assert.deepEqual(listingFacts(listing({ propertyType: 'plot', bedrooms: 0, builtUpAreaSqft: 0 })), [
-    'Plot or land',
-  ]);
+  assert.deepEqual(
+    listingFacts(listing({ propertyType: 'plot', bedrooms: 0, builtUpAreaSqft: 0 })),
+    ['Plot or land'],
+  );
 });
 
 test('the place is the public locality, never more', () => {
@@ -85,8 +86,14 @@ test('the place is the public locality, never more', () => {
 
 test('every property type the API can send has a label', () => {
   for (const id of [
-    'apartment', 'villa', 'plot', 'commercial_office',
-    'commercial_shop', 'warehouse', 'industrial', 'agricultural',
+    'apartment',
+    'villa',
+    'plot',
+    'commercial_office',
+    'commercial_shop',
+    'warehouse',
+    'industrial',
+    'agricultural',
   ] as const) {
     assert.notEqual(propertyTypeLabel(id), id, id);
   }
@@ -110,26 +117,40 @@ test('only a published listing has a public page to open', () => {
 });
 
 test('the seller badge says only what was checked', () => {
-  assert.deepEqual(sellerBadge(listing({ listedBy: 'owner' })), { label: 'Posted by Owner', kind: 'owner', isVerified: false });
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'owner' })), {
+    label: 'Posted by Owner',
+    kind: 'owner',
+    isVerified: false,
+  });
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'owner', postedByVerifiedOwner: true })), {
+    label: 'Verified Owner · ID checked',
+    kind: 'owner_verified',
+    isVerified: true,
+  });
   assert.deepEqual(
-    sellerBadge(listing({ listedBy: 'owner', postedByVerifiedOwner: true })),
-    { label: 'Verified Owner · ID checked', kind: 'owner_verified', isVerified: true },
-  );
-  assert.deepEqual(
-    sellerBadge(listing({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true })),
-    { label: 'Buy N Build Verified Agent', kind: 'bnb_verified_agent', isVerified: true },
+    sellerBadge(
+      listing({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true }),
+    ),
+    { label: 'Checked by Buy N Build', kind: 'bnb_verified_agent', isVerified: true },
   );
   assert.deepEqual(sellerBadge(listing({ listedBy: 'builder', postedByApprovedAgent: true })), {
     label: 'Posted by Builder',
     kind: 'builder',
     isVerified: false,
   });
-  assert.deepEqual(sellerBadge(listing({ listedBy: 'agent' })), { label: 'Posted by Agent', kind: 'agent', isVerified: false });
+  assert.deepEqual(sellerBadge(listing({ listedBy: 'agent' })), {
+    label: 'Posted by Agent',
+    kind: 'agent',
+    isVerified: false,
+  });
   assert.equal(sellerBadge(listing({ listedBy: undefined })), null);
 });
 
 test('furnishing lists only what comes with it, counted', () => {
-  const furnished = listing({ furnishing: 'semi_furnished', furnishingItems: { fan: 3, ac: 1, tv: 0 } });
+  const furnished = listing({
+    furnishing: 'semi_furnished',
+    furnishingItems: { fan: 3, ac: 1, tv: 0 },
+  });
   assert.equal(furnishingLabel(furnished), 'Semi-furnished');
   assert.deepEqual(furnishedItems(furnished), ['3 × Fan', 'AC']);
   assert.deepEqual(furnishedItems(listing()), []);
@@ -168,7 +189,7 @@ test('the card always has its six facts, a dash where one was not given', () => 
     specs.map((spec) => [spec.label, spec.value]),
     [
       ['Config', '2 BHK + 2 Bath'],
-      ['Area', '1,000 sq.ft'],
+      ['Area', '1,000 sq ft'],
       ['Furnishing', 'Fully furnished'],
       ['Facing', 'North east facing'],
       ['Floor', '2nd of 4'],
@@ -184,20 +205,32 @@ test('the card always has its six facts, a dash where one was not given', () => 
 test('rent prices carry their period apart from the amount', () => {
   assert.deepEqual(priceParts(listing({ purpose: 'rent', monthlyRentPaise: 399_900 })), {
     amount: '₹3,999',
-    per: '/ month',
+    per: 'a month',
   });
-  assert.deepEqual(priceParts(listing({ salePricePaise: null })), { amount: 'Price on request', per: null });
+  assert.deepEqual(priceParts(listing({ salePricePaise: null })), {
+    amount: 'Price on request',
+    per: null,
+  });
 });
 
 test('a card leads with what it is, and only what was filled in', () => {
-  assert.equal(cardHeadline(listing({ propertyType: 'apartment', bedrooms: 3, builtUpAreaSqft: 1540 })), '3 BHK apartment · 1,540 sq.ft');
+  assert.equal(
+    cardHeadline(listing({ propertyType: 'apartment', bedrooms: 3, builtUpAreaSqft: 1540 })),
+    '3 BHK apartment · 1,540 sq ft',
+  );
   assert.equal(cardHeadline(listing({ propertyType: 'plot' })), 'Plot or land');
   assert.equal(cardHeadline(listing({ propertyType: 'pg', pgFor: 'women' })), 'PG for women');
 });
 
 test('price per sq ft is for sales with an area, in whole rupees', () => {
-  assert.equal(pricePerSqft(listing({ salePricePaise: 620_000_000, builtUpAreaSqft: 1540 })), '₹4,026 / sq.ft');
-  assert.equal(pricePerSqft(listing({ purpose: 'rent', monthlyRentPaise: 2_200_000, builtUpAreaSqft: 900 })), null);
+  assert.equal(
+    pricePerSqft(listing({ salePricePaise: 620_000_000, builtUpAreaSqft: 1540 })),
+    '₹4,026 / sq ft',
+  );
+  assert.equal(
+    pricePerSqft(listing({ purpose: 'rent', monthlyRentPaise: 2_200_000, builtUpAreaSqft: 900 })),
+    null,
+  );
   assert.equal(pricePerSqft(listing({ builtUpAreaSqft: null })), null);
 });
 
@@ -210,15 +243,35 @@ test('the quiet line says where, readiness and who posted when', () => {
 });
 
 test('fact tiles show only what the poster filled in', () => {
-  const facts = detailFacts(listing({ purpose: 'rent', bedrooms: 2, propertyFloor: 2, totalFloors: 4, monthlyRentPaise: 2_800_000 }));
-  assert.deepEqual(facts.map((fact) => fact.label), ['Bedrooms', 'Floor']);
+  const facts = detailFacts(
+    listing({
+      purpose: 'rent',
+      bedrooms: 2,
+      propertyFloor: 2,
+      totalFloors: 4,
+      monthlyRentPaise: 2_800_000,
+    }),
+  );
+  assert.deepEqual(
+    facts.map((fact) => fact.label),
+    ['Bedrooms', 'Floor'],
+  );
   assert.equal(facts[1]?.value, '2 of 4');
 });
 
 test('the RERA number is a fact tile only when the poster gave one, and never on the card', () => {
-  const building = listing({ possessionStatus: 'under_construction', reraNumber: 'PRM/KA/RERA/1251' });
-  assert.deepEqual(detailFacts(building).find((fact) => fact.label === 'RERA'), { label: 'RERA', value: 'PRM/KA/RERA/1251' });
-  assert.equal(detailFacts(listing({ reraNumber: null })).some((fact) => fact.label === 'RERA'), false);
+  const building = listing({
+    possessionStatus: 'under_construction',
+    reraNumber: 'PRM/KA/RERA/1251',
+  });
+  assert.deepEqual(
+    detailFacts(building).find((fact) => fact.label === 'RERA'),
+    { label: 'RERA', value: 'PRM/KA/RERA/1251' },
+  );
+  assert.equal(
+    detailFacts(listing({ reraNumber: null })).some((fact) => fact.label === 'RERA'),
+    false,
+  );
   assert.equal(cardMeta(building, new Date('2026-09-03T12:00:00.000Z')).includes('PRM'), false);
 });
 
@@ -231,7 +284,10 @@ test('a rental lists its deposit and maintenance; a sale lists neither', () => {
 });
 
 test('house rules say only what the owner said', () => {
-  assert.equal(houseRules({ preferredTenants: ['family'], petsAllowed: true }), 'Families · Pets allowed');
+  assert.equal(
+    houseRules({ preferredTenants: ['family'], petsAllowed: true }),
+    'Families · Pets allowed',
+  );
   assert.equal(houseRules({}), null);
   assert.equal(dealLabel({ purpose: 'rent', propertyType: 'pg' }), 'PG');
 });
@@ -241,14 +297,28 @@ test('photos come cover first, and fall back to the cover alone', () => {
     { id: 'a', url: '/p/a.jpg', isCover: false, kind: 'photo' as const, tag: null },
     { id: 'b', url: '/p/b.jpg', isCover: true, kind: 'photo' as const, tag: null },
   ];
-  assert.deepEqual(photoUrls({ photos }, 'https://api.example'), ['https://api.example/p/b.jpg', 'https://api.example/p/a.jpg']);
-  assert.deepEqual(photoUrls({ coverImageUrl: '/p/c.jpg' }, 'https://api.example'), ['https://api.example/p/c.jpg']);
+  assert.deepEqual(photoUrls({ photos }, 'https://api.example'), [
+    'https://api.example/p/b.jpg',
+    'https://api.example/p/a.jpg',
+  ]);
+  assert.deepEqual(photoUrls({ coverImageUrl: '/p/c.jpg' }, 'https://api.example'), [
+    'https://api.example/p/c.jpg',
+  ]);
   assert.deepEqual(photoUrls({}, 'https://api.example'), []);
 });
 
 test('a listing with only a carpet or super built-up area still shows an area and a rate', () => {
-  const carpetOnly = listing({ propertyType: 'apartment', salePricePaise: 90_000_000, builtUpAreaSqft: null, carpetAreaSqft: 900 });
-  assert.ok(listingFacts(carpetOnly).includes('900 sq.ft'));
-  assert.equal(pricePerSqft(carpetOnly), '\u20b91,000 / sq.ft');
-  assert.ok(listingFacts(listing({ builtUpAreaSqft: null, superBuiltUpAreaSqft: 1200 })).includes('1,200 sq.ft'));
+  const carpetOnly = listing({
+    propertyType: 'apartment',
+    salePricePaise: 90_000_000,
+    builtUpAreaSqft: null,
+    carpetAreaSqft: 900,
+  });
+  assert.ok(listingFacts(carpetOnly).includes('900 sq ft'));
+  assert.equal(pricePerSqft(carpetOnly), '\u20b91,000 / sq ft');
+  assert.ok(
+    listingFacts(listing({ builtUpAreaSqft: null, superBuiltUpAreaSqft: 1200 })).includes(
+      '1,200 sq ft',
+    ),
+  );
 });

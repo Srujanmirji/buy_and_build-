@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PortfolioItem } from '@buybuild/contracts/types';
-import { jobCount, jobsValue, jobPlace, jobSaid, jobWords, sortWork, workRows } from './pastWork.ts';
+import {
+  jobCount,
+  jobsValue,
+  jobPlace,
+  jobSaid,
+  jobWords,
+  sortWork,
+  workRows,
+} from './pastWork.ts';
 
 const job = (over: Partial<PortfolioItem>): PortfolioItem => ({
   id: over.title ?? 'id',

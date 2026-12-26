@@ -52,7 +52,9 @@ export function Grid<T>({
   rowGap?: number;
   render: (item: T) => ReactNode;
 }) {
-  const rows = Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => items.slice(row * columns, (row + 1) * columns));
+  const rows = Array.from({ length: Math.ceil(items.length / columns) }, (_, row) =>
+    items.slice(row * columns, (row + 1) * columns),
+  );
   return (
     <View style={{ gap: rowGap }}>
       {rows.map((row, index) => (
@@ -142,18 +144,6 @@ export function MediaPills({ pills }: { pills: readonly MediaPill[] }) {
   );
 }
 
-/** The foot of a page: a short second button, and the main one with the room that is left. With large text they stack. */
-export function FootButtons({ side, children }: { side?: ReactNode; children: ReactNode }) {
-  const { fontScale } = useWindowDimensions();
-  const isStacked = fontScale > stackFromScale;
-  return (
-    <View style={isStacked ? styles.stackedFoot : styles.foot}>
-      {side ? <View style={!isStacked && styles.footSide}>{side}</View> : null}
-      <View style={!isStacked && styles.footMain}>{children}</View>
-    </View>
-  );
-}
-
 /** Facts in their card, under a line saying whose word they are. */
 export function NotedFacts({ note, rows }: { note?: string; rows: readonly Fact[] }) {
   const c = useColors();
@@ -177,11 +167,12 @@ const styles = StyleSheet.create({
   itemName: { flex: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
   pillTarget: { minHeight: minTouch, justifyContent: 'flex-end' },
-  pill: { minHeight: 26, paddingHorizontal: 11, justifyContent: 'center', borderRadius: radius.pill },
+  pill: {
+    minHeight: 26,
+    paddingHorizontal: 11,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+  },
   pressed: { opacity: 0.75 },
-  foot: { flexDirection: 'row', gap: 10 },
-  stackedFoot: { gap: 10 },
-  footSide: { flexShrink: 0 },
-  footMain: { flex: 1 },
   noted: { gap: 12 },
 });

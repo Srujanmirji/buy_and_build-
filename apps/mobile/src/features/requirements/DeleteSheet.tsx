@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
-import { AskDialog, Overlay } from '@/features/reveals/AskDialog';
+import { AskDialog, Overlay } from '@/features/ui/AskDialog';
 import { Button } from '@/features/ui/Button';
 import { deleteWarning } from './requirementState';
 import { describeFailure, useDeleteRequirement, useUpdateRequirement } from './useRequirements';

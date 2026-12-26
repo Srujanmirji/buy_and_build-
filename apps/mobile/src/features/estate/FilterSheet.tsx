@@ -367,7 +367,8 @@ function Switches({ isPg, draft, set }: { isPg: boolean; draft: SearchFilters; s
         onChange={(isOn) => set('hasPhotosOnly', isOn)}
       />
       <ToggleRow
-        label="Verified sellers only"
+        label="Checked by Buy N Build"
+        detail="Owners and agents we have checked"
         isOn={draft.isVerifiedOnly}
         onChange={(isOn) => set('isVerifiedOnly', isOn)}
       />

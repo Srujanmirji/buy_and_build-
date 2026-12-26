@@ -16,6 +16,7 @@ import { DeliveryCode, OrderProgress, OrderStatus } from '@/features/orders/Orde
 import { cancelOrder, getOrder } from '@/features/orders/orders.client';
 import { Button } from '@/features/ui/Button';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
+import { HousePanel } from '@/features/ui/HousePanel';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -40,7 +41,7 @@ import { useColors } from '@/lib/useColors';
 function OrderDetail() {
   const c = useColors();
   const tabSpace = useTabBarSpace();
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, placed } = useLocalSearchParams<{ code: string; placed?: string }>();
   // Reload in the background only while somebody is looking: not from a
   // screen left behind in the stack, and not from an app in the background.
   const isFocused = useIsFocused();
@@ -128,7 +129,14 @@ function OrderDetail() {
         {error ? (
           <Text style={[textStyles.note, styles.problem, { color: c.danger }]}>Could not refresh. Showing what was last loaded.</Text>
         ) : null}
-        <OrderStatus order={order} />
+        {/* Straight from checkout, while it is still only placed: say it went through. */}
+        {placed === '1' && order.status === 'placed' ? (
+          <View style={styles.placed}>
+            <HousePanel look="good" icon="check" title="Order placed" message={`${sellerLabel(order.sellerName)} has your order. You chose ${order.deliverySlot}.`} isAlert />
+          </View>
+        ) : (
+          <OrderStatus order={order} />
+        )}
         {deliveryCode === null ? null : <DeliveryCode code={deliveryCode} />}
         {canCancel(order) ? <NotPaid onCancel={() => setCancelling(true)} /> : null}
         <OrderProgress order={order} />
@@ -250,6 +258,7 @@ export default function OrderScreen() {
 }
 
 const styles = StyleSheet.create({
+  placed: { paddingVertical: 24 },
   screen: { flex: 1 },
   loading: { padding: pageEdge },
   page: { paddingHorizontal: pageEdge },

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Order } from '@buybuild/contracts/types';
 import {
   asOrderFilter,
+  matchingOrders,
   orderSections,
   orderSteps,
   canCancel,
@@ -117,4 +118,16 @@ test('the steps are ticked as far as the order has come, and a cancelled one has
   const steps = (status: Order['status']) => orderSteps({ status, placedAt: '2026-12-01', deliveredAt: null }).map((each) => each.isDone);
   assert.deepEqual(steps('dispatched'), [true, true, true, false]);
   assert.deepEqual(steps('cancelled'), []);
+});
+
+test('the words over the list find an order by its number, its shop or a material in it', () => {
+  const orders = [
+    { orderCode: 'BNB-1', sellerName: 'Hubli Mart', items: [{ name: 'OPC 53 cement' }] },
+    { orderCode: 'BNB-2', sellerName: null, items: [{ name: 'Steel bar' }] },
+  ] as unknown as Order[];
+  const found = (words: string) => matchingOrders(orders, words).map((order) => order.orderCode);
+  assert.deepEqual(found(' CEMENT '), ['BNB-1']);
+  assert.deepEqual(found('bnb-2'), ['BNB-2']);
+  assert.deepEqual(found('hubli'), ['BNB-1']);
+  assert.deepEqual(found(''), ['BNB-1', 'BNB-2']);
 });

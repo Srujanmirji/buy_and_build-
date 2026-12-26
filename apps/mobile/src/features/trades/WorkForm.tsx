@@ -114,11 +114,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
-        <ScreenHeader
-          leading="close"
-          onLeading={close}
-          title="Add a finished job"
-        />
+        <ScreenHeader leading="close" onLeading={close} title="Add a finished job" />
         <View style={sides}>
           <OverlapCard>
             <View style={styles.photoRow}>

@@ -12,23 +12,26 @@ export interface SegmentedProps<T extends string> {
   onSelect: (id: T) => void;
   /** What the group chooses, read before the options: "Deal type". */
   accessibilityLabel: string;
-  /** Kept for callers that draw it over a photo: the track is white wherever it is. */
-  isOnPhoto?: boolean;
 }
 
 /**
- * A segmented control: one of a few, all visible (Discover's deal switch, the
- * section switch). Drawn here for both phones, so they look the same. The
+ * A segmented control for a coloured header: one of a few, all visible (Saved's
+ * homes and searches). Drawn here for both phones, so they look the same. The
  * chosen one is filled dark and announced.
  */
-export function Segmented<T extends string>({ options, selected, onSelect, accessibilityLabel }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  options,
+  selected,
+  onSelect,
+  accessibilityLabel,
+}: SegmentedProps<T>) {
   const c = useColors();
 
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.track, { backgroundColor: c.page, borderColor: c.line }]}
+      style={[styles.track, { backgroundColor: c.headerTab }]}
     >
       {options.map((option) => {
         const isSelected = option.id === selected;
@@ -41,7 +44,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
             style={({ pressed }) => [
               styles.segment,
               options.length === 2 && styles.half,
-              isSelected ? { backgroundColor: c.ink } : pressed && { backgroundColor: c.raised },
+              isSelected ? { backgroundColor: c.ink } : pressed && styles.pressed,
             ]}
           >
             {/* One line, shrinking to fit: a one-word label can't wrap. */}
@@ -50,7 +53,11 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
               adjustsFontSizeToFit
               minimumFontScale={MIN_LABEL_SCALE}
               maxFontSizeMultiplier={MAX_LABEL_SCALE}
-              style={[textStyles.labelSmall, styles.label, { color: isSelected ? c.onInk : c.ink }]}
+              style={[
+                textStyles.labelSmall,
+                styles.label,
+                { color: isSelected ? c.onInk : c.onHeader },
+              ]}
             >
               {option.label}
             </Text>
@@ -64,7 +71,14 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
 const styles = StyleSheet.create({
   // Each as wide as its word, then sharing what is left: equal quarters cut "Commercial" off on a 320 wide phone.
   // Large text takes a second line. Two are drawn as equal halves.
-  track: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderWidth: 1, borderRadius: radius.pill, borderCurve: 'continuous' },
+  track: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    padding: 4,
+    borderRadius: radius.pill,
+    borderCurve: 'continuous',
+  },
   segment: {
     flexGrow: 1,
     flexShrink: 1,
@@ -75,6 +89,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
+  pressed: { opacity: 0.75 },
   half: { flexBasis: 0 },
   label: { textAlign: 'center' },
 });

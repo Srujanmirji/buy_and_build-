@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicProject } from '@buybuild/contracts/types';
-import { FootButtons, MediaPills } from '@/features/estate/detail/parts';
+import { MediaPills } from '@/features/estate/detail/parts';
 import { goBack } from '@/features/estate/DetailHero';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { useContact } from '@/features/reveals/useContact';
@@ -55,14 +55,22 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
     });
   const pills = [
     ...(photos.length > 0
-      ? [{ label: `Photos ${photos.length}`, accessibilityLabel: `All photos, ${photos.length}`, onPress: () => openViewer(0) }]
+      ? [
+          {
+            label: `Photos ${photos.length}`,
+            accessibilityLabel: `All photos, ${photos.length}`,
+            onPress: () => openViewer(0),
+          },
+        ]
       : []),
     ...(plans.length > 0
-      ? [{
-          label: `Floor ${plans.length === 1 ? 'plan' : 'plans'} ${plans.length}`,
-          accessibilityLabel: `All floor plans, ${plans.length}`,
-          onPress: () => openViewer(0, true),
-        }]
+      ? [
+          {
+            label: `Floor ${plans.length === 1 ? 'plan' : 'plans'} ${plans.length}`,
+            accessibilityLabel: `All floor plans, ${plans.length}`,
+            onPress: () => openViewer(0, true),
+          },
+        ]
       : []),
   ];
   const words = projectWords(project);
@@ -133,19 +141,21 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
 
-      <StickyAction>
-        <FootButtons
-          side={
-            <Button
-              label={isRevealed ? 'Show number' : 'Reveal number'}
-              variant="secondary"
-              isLoading={contact.state.kind === 'loading'}
-              onPress={contact.open}
-            />
-          }
-        >
-          <Button label="Ask builder" accessibilityLabel={`Ask builder, ${builder}`} onPress={enquiry.open} />
-        </FootButtons>
+      <StickyAction
+        secondary={
+          <Button
+            label={isRevealed ? 'Show number' : 'Reveal number'}
+            variant="secondary"
+            isLoading={contact.state.kind === 'loading'}
+            onPress={contact.open}
+          />
+        }
+      >
+        <Button
+          label="Ask builder"
+          accessibilityLabel={`Ask builder, ${builder}`}
+          onPress={enquiry.open}
+        />
       </StickyAction>
 
       <ProjectRevealSheet contact={contact} name={builder} />

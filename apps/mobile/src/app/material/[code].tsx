@@ -89,10 +89,9 @@ function Product({ group }: { group: GroupedProduct }) {
   const { kind } = sellers.state;
   // The product's own count already says nobody has it, so the page does not change shape once the sellers answer.
   const isNobody = kind === 'none' || (kind === 'loading' && sellerCount === 0);
-  const enquire = (preselect?: string) =>
+  const enquire = () =>
     enquiry.enquire({
-      product: { skuCode: product.skuCode, name: product.name, unit: product.unit },
-      ...(preselect ? { preselect } : {}),
+      product: { skuCode: product.skuCode, name: product.name, unit: product.unit, category: product.category, imageUrl: product.imageUrl },
     });
   // Not offered where no seller has it: there is nobody to ask.
   const canEnquireAll = !MATERIALS_ORDERING && pincode !== null && !isNobody && canEnquire(pincode, sellerCount);
@@ -105,7 +104,7 @@ function Product({ group }: { group: GroupedProduct }) {
     if (canEnquireAll) {
       return (
         <StickyAction price={price} note={caption}>
-          <Button label="Enquire" accessibilityLabel="Enquire with all sellers" onPress={() => enquire()} />
+          <Button label="Enquire" accessibilityLabel="Enquire with all shops" onPress={() => enquire()} />
         </StickyAction>
       );
     }
@@ -141,7 +140,7 @@ function Product({ group }: { group: GroupedProduct }) {
         {MATERIALS_ORDERING ? (
           <CartOffers offers={buyable} sellerCount={offerCount} />
         ) : (
-          <ProductSellers {...sellers} pincode={pincode} unit={product.unit} onEnquire={enquire} />
+          <ProductSellers state={sellers.state} retry={sellers.retry} onCompare={() => router.push(`/material/${product.skuCode}/shops`)} />
         )}
         {/* The steel page is drawn with "Specification". */}
         <ProductFacts product={product} title={product.category === 'steel' ? 'Specification' : aboutTitle(product.category)} />
@@ -166,7 +165,7 @@ function Missing({ product, pincode, isNobody, onChangePincode }: MissingProps) 
   if (pincode === null) {
     return (
       <View style={styles.missing}>
-        <PincodeBox title="Tell us where you are building" note="To see the sellers near you and their prices." action="Show prices" />
+        <PincodeBox title="Tell us where you are building" note="To see the shops near you and their prices." action="Show prices" />
       </View>
     );
   }

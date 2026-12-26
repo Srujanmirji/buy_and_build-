@@ -7,7 +7,8 @@ import { useColors } from '@/lib/useColors';
 import { useLocation } from './locationStore';
 
 interface PincodeBoxProps {
-  title: string;
+  /** Left out where the page's own header asks: the box is then white. */
+  title?: string;
   /** What the pincode decides here. */
   note: string;
   /** "Show prices". */
@@ -23,11 +24,13 @@ export function PincodeBox({ title, note, action }: PincodeBoxProps) {
   const save = () => isReady && setPincode(draft);
 
   return (
-    <View style={[styles.box, { backgroundColor: c.tint }]}>
+    <View style={[styles.box, { backgroundColor: title ? c.tint : c.page }]}>
       <View style={styles.words}>
-        <Text accessibilityRole="header" style={[textStyles.heading, { color: c.ink }]}>
-          {title}
-        </Text>
+        {title ? (
+          <Text accessibilityRole="header" style={[textStyles.heading, { color: c.ink }]}>
+            {title}
+          </Text>
+        ) : null}
         <Text style={[textStyles.body, { color: c.ink }]}>{note}</Text>
       </View>
       <TextField

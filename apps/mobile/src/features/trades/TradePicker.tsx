@@ -168,9 +168,7 @@ interface PickProps {
 }
 
 function Kinds({ kinds, picked, onPick }: PickProps & { kinds: readonly Kind[] }) {
-  return (
-    <KindChips kinds={kinds} role="radio" isOn={(slug) => slug === picked} onPress={onPick} />
-  );
+  return <KindChips kinds={kinds} role="radio" isOn={(slug) => slug === picked} onPress={onPick} />;
 }
 
 function Found({ words, ...pick }: PickProps & { words: string }) {
@@ -247,9 +245,7 @@ function Group({ group, isOpen, onToggle, children }: GroupProps) {
         style={({ pressed }) => [styles.groupTitle, pressed && styles.pressed]}
       >
         <View style={styles.words}>
-          <Text style={[textStyles.rowTitle, { color: c.ink }]}>
-            {group.name}
-          </Text>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{group.name}</Text>
           <Text style={[textStyles.note, { color: c.muted }]}>{count}</Text>
         </View>
         <View collapsable={false} style={isOpen && styles.turned}>

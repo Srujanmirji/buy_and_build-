@@ -14,6 +14,7 @@ import {
 import { sellFace } from '@/features/estate/sellFace';
 import { Loaded, Problem } from '@/features/estate/SellLoaded';
 import {
+  HouseBeside,
   NoLeadsYet,
   PostCard,
   SellApplying,
@@ -129,6 +130,7 @@ export default function Sell() {
         listings={listings}
         leads={leads}
         counts={counts}
+        userId={userId}
         isProfessional={Boolean(application.data)}
         shop={shop}
         extras={extras}
@@ -158,6 +160,7 @@ export default function Sell() {
 }
 
 interface HubProps {
+  userId: string | null;
   listings: ReturnType<typeof useMyListings>;
   leads: ReturnType<typeof useReceivedReveals>;
   counts: ReturnType<typeof useReceivedRevealCounts>;
@@ -168,7 +171,7 @@ interface HubProps {
   extras: ReactNode;
 }
 
-function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps) {
+function Hub({ userId, listings, leads, counts, isProfessional, shop, extras }: HubProps) {
   const c = useColors();
   const [openId, setOpenId] = useState<string | null>(null);
   const items = leads.data?.items ?? [];
@@ -182,7 +185,7 @@ function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps
 
   return (
     <>
-      <SellHeader>
+      <SellHeader picture={<HouseBeside />}>
         <Headline
           people={leads.data ? peopleCount(askedThisMonth(items, new Date())) : null}
           isLoading={leads.isPending}
@@ -200,7 +203,10 @@ function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps
         {shop}
 
         <View style={styles.section}>
-          <SectionTitle title="Recent leads" action={{ label: `See all${all}`, onPress: () => router.push('/sell/leads') }} />
+          <SectionTitle
+            title="Recent leads"
+            action={{ label: `See all${all}`, onPress: () => router.push('/sell/leads') }}
+          />
           <Loaded query={leads} what="leads" skeletons={2}>
             {shown.length === 0 ? (
               <NoLeadsYet />
@@ -221,7 +227,10 @@ function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps
         </View>
 
         <View style={styles.section}>
-          <SectionTitle title="Your listings" action={{ label: 'Manage all', onPress: () => router.push('/sell/listings') }} />
+          <SectionTitle
+            title="Your listings"
+            action={{ label: 'Manage all', onPress: () => router.push('/sell/listings') }}
+          />
           <Loaded query={listings} what="listings" skeletons={2}>
             {listings.data?.length === 0 ? (
               <Text style={[textStyles.bodySmall, { color: c.muted }]}>
@@ -229,15 +238,21 @@ function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps
               </Text>
             ) : null}
             <View style={styles.cards}>
-              {first ? <MyListingRow listing={first} askedCount={askedFor(first.listingCode)} isLarge /> : null}
+              {first ? (
+                <MyListingRow listing={first} askedCount={askedFor(first.listingCode)} isLarge />
+              ) : null}
               {others.map((listing) => (
-                <MyListingRow key={listing.id} listing={listing} askedCount={askedFor(listing.listingCode)} />
+                <MyListingRow
+                  key={listing.id}
+                  listing={listing}
+                  askedCount={askedFor(listing.listingCode)}
+                />
               ))}
             </View>
           </Loaded>
         </View>
 
-        <SellMore />
+        <SellMore userId={userId} city={listings.data?.[0]?.city} />
         {extras}
       </SellCards>
       {open ? <LeadSheet key={open.id} lead={open} onClose={() => setOpenId(null)} /> : null}
@@ -259,7 +274,9 @@ function Headline({
   return (
     <View
       accessible
-      accessibilityLabel={isLoading ? 'Loading how many people asked for your number this month' : undefined}
+      accessibilityLabel={
+        isLoading ? 'Loading how many people asked for your number this month' : undefined
+      }
       accessibilityState={{ busy: isLoading }}
       style={styles.headline}
     >

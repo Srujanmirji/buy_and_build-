@@ -46,8 +46,15 @@ export function TextLink({
   const color = isOnHeader
     ? c.onHeader
     : isDisabled
-    ? c.muted
-    : { section: c.ink, quiet: c.ink, low: c.muted, strong: c.ink, danger: c.danger, toolbar: c.ink }[variant];
+      ? c.muted
+      : {
+          section: c.ink,
+          quiet: c.ink,
+          low: c.muted,
+          strong: c.ink,
+          danger: c.danger,
+          toolbar: c.ink,
+        }[variant];
   const isUnderlined = variant !== 'toolbar';
 
   return (
@@ -59,16 +66,16 @@ export function TextLink({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled }}
       // "See all" and its arrow are drawn close together.
-      style={({ pressed }) => [styles.link, variant === 'section' && styles.tight, isAtEnd && styles.end, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.link,
+        variant === 'section' && styles.tight,
+        isAtEnd && styles.end,
+        pressed && styles.pressed,
+      ]}
     >
       {icon ? <Icon name={icon} size={22} color={color} /> : null}
       <Text
-        style={[
-          textStyles.buttonSmall,
-          styles.label,
-          { color },
-          isUnderlined && styles.underlined,
-        ]}
+        style={[textStyles.buttonSmall, styles.label, { color }, isUnderlined && styles.underlined]}
       >
         {label}
       </Text>
@@ -78,7 +85,13 @@ export function TextLink({
 }
 
 const styles = StyleSheet.create({
-  link: { minHeight: minTouch, minWidth: minTouch, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  link: {
+    minHeight: minTouch,
+    minWidth: minTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   tight: { gap: 2 },
   end: { justifyContent: 'flex-end' },
   label: { flexShrink: 1 },

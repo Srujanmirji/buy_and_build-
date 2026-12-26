@@ -39,11 +39,14 @@ export function Overlay({
 export function AskDialog({
   title,
   message,
+  about,
   problem,
   onClose,
   children,
 }: {
   title: string;
+  /** Above the message: the thing being acted on. */
+  about?: ReactNode;
   message: string;
   /** Why the last try failed. */
   problem?: string;
@@ -70,6 +73,7 @@ export function AskDialog({
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             {title}
           </Text>
+          {about}
           <Text style={[textStyles.body, { color: c.ink }]}>{message}</Text>
           {problem ? (
             <Text

@@ -1,5 +1,6 @@
 import type { ProjectConfiguration, PublicProject } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { propertyTypeLabel } from '@buybuild/utils/listing-facts';
 import { imageUri } from '../../lib/images.ts';
 import { shortType } from '../estate/listingCard.ts';
@@ -73,7 +74,7 @@ function unitPrice({ pricePaiseFrom: from, pricePaiseTo: to }: ProjectConfigurat
     : `${formatPropertyPrice(from)} to ${formatPropertyPrice(to)}`;
 }
 
-const squareFeet = (sqft: number) => formatArea(sqft).replace(' sq.ft', '');
+const squareFeet = (sqft: number) => formatArea(sqft).replace(' sq ft', '');
 
 export function unitRows(units: readonly ProjectConfiguration[]): UnitRow[] {
   return units.map((unit) => ({
@@ -81,7 +82,8 @@ export function unitRows(units: readonly ProjectConfiguration[]): UnitRow[] {
     price: unitPrice(unit),
     areas: [
       unit.carpetAreaSqft && `${squareFeet(unit.carpetAreaSqft)} sq ft carpet`,
-      unit.builtUpAreaSqft && `${squareFeet(unit.builtUpAreaSqft)} ${unit.carpetAreaSqft ? '' : 'sq ft '}built-up`,
+      unit.builtUpAreaSqft &&
+        `${squareFeet(unit.builtUpAreaSqft)} ${unit.carpetAreaSqft ? '' : 'sq ft '}built-up`,
     ]
       .filter(Boolean)
       .join(', '),
@@ -95,13 +97,27 @@ export function landAndUnits(
   const { totalUnits, towerCount, landAreaSqft } = project;
   return [
     ...(towerCount
-      ? [{ icon: 'building' as const, value: String(towerCount), label: towerCount === 1 ? 'Tower' : 'Towers' }]
+      ? [
+          {
+            icon: 'building' as const,
+            value: String(towerCount),
+            label: towerCount === 1 ? 'Tower' : 'Towers',
+          },
+        ]
       : []),
     ...(totalUnits
-      ? [{ icon: 'home' as const, value: String(totalUnits), label: totalUnits === 1 ? 'Unit' : 'Units' }]
+      ? [
+          {
+            icon: 'home' as const,
+            value: String(totalUnits),
+            label: totalUnits === 1 ? 'Unit' : 'Units',
+          },
+        ]
       : []),
     // The unit is in the word under it.
-    ...(landAreaSqft ? [{ icon: 'area' as const, value: squareFeet(landAreaSqft), label: 'Sq ft of land' }] : []),
+    ...(landAreaSqft
+      ? [{ icon: 'area' as const, value: squareFeet(landAreaSqft), label: 'Sq ft of land' }]
+      : []),
   ];
 }
 

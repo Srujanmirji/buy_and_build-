@@ -8,7 +8,7 @@ export interface ButtonProps {
   onPress: () => void;
   /**
    * Primary: the section's fill, one per screen. Soft: its tint, for the button
-   * on a card in a list. Secondary: white with a dark outline. Destructive: the same in red, for what cannot be undone. Dark:
+   * on a card in a list. Secondary: white with a dark outline. Destructive: solid red, for what cannot be undone. Dark:
    * a near-black fill, on a tinted card. Quiet: a grey fill.
    */
   variant?: 'primary' | 'soft' | 'secondary' | 'destructive' | 'dark' | 'quiet';
@@ -43,7 +43,7 @@ function looks(c: Palette, variant: NonNullable<ButtonProps['variant']>) {
     primary: { fill: c.action, ink: c.onAction, outline: c.action },
     soft: { fill: c.tint, ink: c.ink, outline: c.tint },
     secondary: { fill: c.page, ink: c.ink, outline: c.ink },
-    destructive: { fill: c.page, ink: c.danger, outline: c.danger },
+    destructive: { fill: c.danger, ink: c.page, outline: c.danger },
     dark: { fill: c.ink, ink: c.onInk, outline: c.ink },
     quiet: { fill: c.raised, ink: c.ink, outline: c.raised },
   }[variant];
@@ -94,8 +94,20 @@ export function Button({
     >
       {/* Always its own native view: Android crashes moving the icon out of it when the fade goes on or off. */}
       <View collapsable={false} style={[styles.content, isOff && styles.off]}>
-        {isLoading ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
-        <Text style={[size === 'regular' ? textStyles.button : textStyles.buttonSmall, styles.label, { color: ink }]}>{label}</Text>
+        {isLoading ? (
+          <ActivityIndicator size="small" color={ink} />
+        ) : icon ? (
+          <Icon name={icon} size={20} color={ink} />
+        ) : null}
+        <Text
+          style={[
+            size === 'regular' ? textStyles.button : textStyles.buttonSmall,
+            styles.label,
+            { color: ink },
+          ]}
+        >
+          {label}
+        </Text>
       </View>
     </Pressable>
   );
@@ -112,7 +124,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  small: { minHeight: minTouch, paddingHorizontal: 16, paddingVertical: 6, alignSelf: 'flex-start' },
+  small: {
+    minHeight: minTouch,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    alignSelf: 'flex-start',
+  },
   pill: { paddingHorizontal: 14 },
   stretched: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: 8 },

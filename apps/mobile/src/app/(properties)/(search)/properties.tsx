@@ -7,10 +7,16 @@ import { FilterSheet } from '@/features/estate/FilterSheet';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ListingsMessage } from '@/features/estate/ListingsMessage';
 import { NoResults } from '@/features/estate/NoResults';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { ListingRowCard } from '@/features/estate/ListingRowCard';
 import { SearchError } from '@/features/estate/SearchError';
-import { SearchHeader, SearchSummary } from '@/features/estate/SearchHeader';
+import {
+  AppliedFilters,
+  CommercialPicks,
+  SearchHeader,
+  SearchSummary,
+} from '@/features/estate/SearchHeader';
 import { SORT_LABELS, SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
 import { offeredFilters, type SearchFilters } from '@/features/estate/searchFilters';
@@ -115,9 +121,9 @@ export default function Search() {
         {...scrolling}
         data={listings.data?.items ?? []}
         keyExtractor={(listing) => listing.listingCode}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View style={styles.card}>
-            <ListingRowCard listing={item} now={now} />
+            <ListingRowCard listing={item} now={now} isFirst={index === 0} />
           </View>
         )}
         ItemSeparatorComponent={Gap}
@@ -139,8 +145,12 @@ export default function Search() {
               onChange={show}
               onOpenFilters={() => setFiltering(true)}
             />
-            {/* A failed search has nothing to count or order. */}
-            {isFailed ? null : (
+            <CommercialPicks purpose={purpose} filters={filters} onChange={show} />
+            <AppliedFilters purpose={purpose} filters={filters} onChange={show} />
+            {/* A failed or empty search has nothing to count or order. */}
+            {isFailed || isEmpty ? (
+              <View style={styles.gap} />
+            ) : (
               <SearchSummary
                 purpose={purpose}
                 filters={filters}
@@ -208,19 +218,31 @@ export default function Search() {
         ListFooterComponent={
           // A button, not load-on-scroll, as on Services: the count above says
           // how many there are, and the person decides whether to see more.
-          listings.hasNextPage ? (
+          total ? (
             <View style={styles.footer}>
+              {purpose === 'rent' ? (
+                <NoteCard
+                  icon="rupee"
+                  title="Visit before you pay"
+                  message="Never send a deposit for a place you have not seen."
+                />
+              ) : null}
               {isFetchNextPageError ? (
                 <Text style={[textStyles.caption, styles.footerError, { color: c.danger }]}>
                   {loadMoreError}
                 </Text>
               ) : null}
-              <Button
-                label="Load more"
-                variant="secondary"
-                isLoading={listings.isFetchingNextPage}
-                onPress={() => void listings.fetchNextPage()}
-              />
+              {listings.hasNextPage ? (
+                <Button
+                  label="Show more"
+                  variant="secondary"
+                  isLoading={listings.isFetchingNextPage}
+                  onPress={() => void listings.fetchNextPage()}
+                />
+              ) : null}
+              <Text style={[textStyles.note, styles.footerError, { color: c.muted }]}>
+                {`${listings.data?.items.length ?? 0} of ${total}`}
+              </Text>
             </View>
           ) : null
         }

@@ -1,13 +1,21 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocation } from '@/features/location/locationStore';
+import { RadioList } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
-import { RadioRow } from '@/features/ui/RadioRow';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { Sheet } from '@/features/ui/Sheet';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { MaterialFilterSheet } from './MaterialFilterSheet';
-import { SORT_LABELS, SORT_SHORT, atPincode, filterCount, type MaterialSort, type ShelfChoices } from './materialFilters';
+import {
+  SORT_LABELS,
+  SORT_SHORT,
+  atPincode,
+  filterCount,
+  type MaterialSort,
+  type ShelfChoices,
+} from './materialFilters';
 
 interface ResultsBarProps {
   q: string;
@@ -21,7 +29,14 @@ interface ResultsBarProps {
 }
 
 /** Filters and the order, over Material search's results; and what the two buttons open. */
-export function ResultsBar({ q, category, name, choices, onChange, onSetPincode }: ResultsBarProps) {
+export function ResultsBar({
+  q,
+  category,
+  name,
+  choices,
+  onChange,
+  onSetPincode,
+}: ResultsBarProps) {
   const { pincode } = useLocation();
   const [open, setOpen] = useState<'filters' | 'sort' | null>(null);
   const applied = atPincode(choices, pincode);
@@ -89,20 +104,24 @@ function SortForm({ applied, hasPincode, onShow, onSetPincode }: SortFormProps) 
   const [sort, setSort] = useState(applied);
   return (
     <View style={styles.form}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Sort by" style={styles.options}>
-        {(Object.keys(SORT_LABELS) as MaterialSort[]).map((each) => (
-          <RadioRow
-            key={each}
-            label={SORT_LABELS[each]}
-            isSelected={each === sort}
-            isDisabled={!hasPincode && each !== 'relevance'}
-            onSelect={() => setSort(each)}
-          />
-        ))}
-      </View>
+      <OverlapCard>
+        <RadioList<MaterialSort>
+          isRuled
+          question="Sort by"
+          options={(Object.keys(SORT_LABELS) as MaterialSort[]).map((id) => ({
+            id,
+            label: SORT_LABELS[id],
+            isDisabled: !hasPincode && id !== 'relevance',
+          }))}
+          selected={sort}
+          onSelect={setSort}
+        />
+      </OverlapCard>
       {hasPincode ? null : (
         <>
-          <Text style={[textStyles.body, { color: c.ink }]}>Set your pincode to sort by price.</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>
+            Set your pincode to sort by price.
+          </Text>
           <Button label="Set pincode" variant="secondary" onPress={onSetPincode} />
         </>
       )}
@@ -114,5 +133,4 @@ function SortForm({ applied, hasPincode, onShow, onSetPincode }: SortFormProps) 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   form: { gap: 14 },
-  options: { gap: 8 },
 });

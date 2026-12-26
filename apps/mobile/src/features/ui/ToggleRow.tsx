@@ -19,7 +19,14 @@ const TRAVEL = 20;
 const MOVE_MS = 200;
 
 /** A setting that is on or off at once (SPEC 4.9). The whole row is the switch. */
-export function ToggleRow({ label, detail, isOn, onChange, isDisabled = false, accessibilityHint }: ToggleRowProps) {
+export function ToggleRow({
+  label,
+  detail,
+  isOn,
+  onChange,
+  isDisabled = false,
+  accessibilityHint,
+}: ToggleRowProps) {
   const c = useColors();
   const isReduced = useReduceMotion();
   const [offset] = useState(() => new Animated.Value(isOn ? TRAVEL : 0));
@@ -49,8 +56,16 @@ export function ToggleRow({ label, detail, isOn, onChange, isDisabled = false, a
         <Text style={[textStyles.rowTitle, { color: isDisabled ? c.muted : c.ink }]}>{label}</Text>
         {detail ? <Text style={[textStyles.caption, { color: c.muted }]}>{detail}</Text> : null}
       </View>
-      <View style={[styles.track, { backgroundColor: isOn ? c.accent : c.controlLine }, isDisabled && styles.off]}>
-        <Animated.View style={[styles.thumb, { backgroundColor: c.page, transform: [{ translateX: offset }] }]} />
+      <View
+        style={[
+          styles.track,
+          { backgroundColor: isOn ? c.accent : c.controlLine },
+          isDisabled && styles.off,
+        ]}
+      >
+        <Animated.View
+          style={[styles.thumb, { backgroundColor: c.page, transform: [{ translateX: offset }] }]}
+        />
       </View>
     </Pressable>
   );

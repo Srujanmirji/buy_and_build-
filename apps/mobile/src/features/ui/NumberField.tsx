@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+  type TextInputProps,
+} from 'react-native';
 import { Icon } from '@/features/ui/Icon';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -8,8 +16,17 @@ import { cleanNumber, fitNumberSize, groupIndian } from './numberText';
 /** How much wider a digit is when they are set apart. */
 const SPACED = 1.25;
 
-export interface NumberFieldProps
-  extends Pick<TextInputProps, 'placeholder' | 'maxLength' | 'autoFocus' | 'onBlur' | 'onSubmitEditing' | 'returnKeyType' | 'autoComplete' | 'textContentType'> {
+export interface NumberFieldProps extends Pick<
+  TextInputProps,
+  | 'placeholder'
+  | 'maxLength'
+  | 'autoFocus'
+  | 'onBlur'
+  | 'onSubmitEditing'
+  | 'returnKeyType'
+  | 'autoComplete'
+  | 'textContentType'
+> {
   label: string;
   /** Digits only, "18500000": commas are drawn, never stored. */
   value: string;
@@ -63,9 +80,24 @@ export function NumberField({
 
   const shown = kind === 'code' ? value : groupIndian(value);
   const isMoney = kind === 'money';
-  const fontSize = fitNumberSize(`${isMoney ? '₹' : ''}${shown}`, isSpaced ? width / SPACED : width, fontScale);
+  const fontSize = fitNumberSize(
+    `${isMoney ? '₹' : ''}${shown}`,
+    isSpaced ? width / SPACED : width,
+    fontScale,
+  );
   // The spacing shrinks with the digits, or a long amount crowds together.
-  const number = [textStyles.pageTitle, { fontSize, letterSpacing: fontSize * (isSpaced ? 0.12 : -0.04), lineHeight: undefined, includeFontPadding: false, paddingBottom: 0, marginBottom: 0, color: c.ink }];
+  const number = [
+    textStyles.pageTitle,
+    {
+      fontSize,
+      letterSpacing: fontSize * (isSpaced ? 0.12 : -0.04),
+      lineHeight: undefined,
+      includeFontPadding: false,
+      paddingBottom: 0,
+      marginBottom: 0,
+      color: c.ink,
+    },
+  ];
   const change = (text: string) => {
     const next = cleanNumber(text, hasDecimals);
     // Checked on the digits: the input's own limit would count the commas too.
@@ -102,7 +134,9 @@ export function NumberField({
             cursorColor={c.ink}
             selectionColor={c.muted}
             placeholderTextColor={c.muted}
-            accessibilityLabel={[accessibilityLabel, isMoney ? 'in rupees' : unit?.label].filter(Boolean).join(', ')}
+            accessibilityLabel={[accessibilityLabel, isMoney ? 'in rupees' : unit?.label]
+              .filter(Boolean)
+              .join(', ')}
             accessibilityHint={[readable, readableNote].filter(Boolean).join(', ') || undefined}
             style={[number, styles.input]}
           />
@@ -125,7 +159,9 @@ export function NumberField({
       {readable ? (
         <View style={[styles.readable, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.titleSmall, { color: c.ink }]}>{readable}</Text>
-          {readableNote ? <Text style={[textStyles.bodySmall, { color: c.ink }]}>{readableNote}</Text> : null}
+          {readableNote ? (
+            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{readableNote}</Text>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -150,6 +186,17 @@ const styles = StyleSheet.create({
   // `textAlign` gives it a paragraph of its own: iPhone reuses fields, and with no line height set it keeps the last one's, which cut the placeholder in half.
   input: { flex: 1, minHeight: 72, paddingVertical: 0, paddingHorizontal: 0, textAlign: 'left' },
   unit: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  readable: { marginTop: 4, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 8, borderRadius: radius.control, borderCurve: 'continuous' },
+  readable: {
+    marginTop: 4,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: 8,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
   pressed: { opacity: 0.75 },
 });

@@ -36,9 +36,14 @@ export function useShortlist() {
     onMutate: async ({ listing, save }) => {
       await queryClient.cancelQueries({ queryKey: keyFor(userId) });
       const before = queryClient.getQueryData<Shortlist>(keyFor(userId));
-      const items = (before?.items ?? []).filter((item) => item.listingCode !== listing.listingCode);
+      const items = (before?.items ?? []).filter(
+        (item) => item.listingCode !== listing.listingCode,
+      );
       // The homes no longer listed are not this toggle's to change: keep them.
-      queryClient.setQueryData<Shortlist>(keyFor(userId), { ...before, items: save ? [listing, ...items] : items });
+      queryClient.setQueryData<Shortlist>(keyFor(userId), {
+        ...before,
+        items: save ? [listing, ...items] : items,
+      });
       return { before };
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(keyFor(userId), context?.before),
@@ -52,7 +57,9 @@ export function useShortlist() {
       await queryClient.cancelQueries({ queryKey: keyFor(userId) });
       const before = queryClient.getQueryData<Shortlist>(keyFor(userId));
       if (before) {
-        const noLongerListed = (before.noLongerListed ?? []).filter((stub) => stub.listingCode !== listingCode);
+        const noLongerListed = (before.noLongerListed ?? []).filter(
+          (stub) => stub.listingCode !== listingCode,
+        );
         queryClient.setQueryData<Shortlist>(keyFor(userId), { ...before, noLongerListed });
       }
       return { before };
@@ -66,7 +73,8 @@ export function useShortlist() {
     /** The list itself, for the Saved tab: newest saved first. */
     query,
     isSaved: (listingCode: string) => savedCodes.has(listingCode),
-    toggle: (listing: PublicListing) => toggle.mutate({ listing, save: !savedCodes.has(listing.listingCode) }),
+    toggle: (listing: PublicListing) =>
+      toggle.mutate({ listing, save: !savedCodes.has(listing.listingCode) }),
     /** Remove, or put back for Undo: saving again lands it at the top, as the server orders it. */
     setSaved: (listing: PublicListing, save: boolean) => toggle.mutate({ listing, save }),
     removeGone: (listingCode: string) => removeGone.mutate(listingCode),

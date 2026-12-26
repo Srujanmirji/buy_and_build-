@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatINR, formatPropertyPrice } from '@buybuild/utils/formatters';
 import {
@@ -8,8 +8,10 @@ import {
   estimateEmi,
 } from '@buybuild/utils/loan';
 import { pageTitle } from '@/features/estate/detail/detailModel';
-import { Icon } from '@/features/ui/Icon';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { Section } from '@/features/estate/detail/parts';
+import { FactRows } from '@/features/ui/FactRows';
+import { TextLink } from '@/features/ui/TextLink';
+import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -24,8 +26,6 @@ export function EmiCard({ listing }: { listing: PublicListing }) {
   if (!estimate || !listing.salePricePaise) return null;
 
   const price = listing.salePricePaise;
-  const emi = formatINR(estimate.emiPaise);
-  const terms = `a month for ${EMI_ASSUMED_YEARS} years at ${EMI_ASSUMED_ANNUAL_RATE_PERCENT}%, on a loan of ${Math.round(estimate.loanToValue * 100)}% of the price`;
   const open = () =>
     router.push({
       pathname: '/properties/loan',
@@ -36,35 +36,25 @@ export function EmiCard({ listing }: { listing: PublicListing }) {
     });
 
   return (
-    <Pressable
-      onPress={open}
-      accessibilityRole="button"
-      accessibilityLabel={`Estimated home loan EMI, ${emi} ${terms}`}
-      accessibilityHint="Opens the loan calculator"
-      style={({ pressed }) => [styles.card, { backgroundColor: c.tint }, pressed && styles.pressed]}
-    >
-      <Text style={[textStyles.labelSmall, { color: c.ink }]}>Estimated home loan EMI</Text>
-      <Text style={[textStyles.title, { color: c.ink }]}>{emi}</Text>
-      <View style={styles.foot}>
-        <Text style={[textStyles.note, styles.terms, { color: c.ink }]}>{terms}</Text>
-        <View style={[styles.plate, { backgroundColor: c.page }]}>
-          <Icon name="calculator" size={24} color={c.ink} />
-        </View>
-      </View>
-    </Pressable>
+    <Section title="Monthly loan cost">
+      <FactRows
+        facts={[
+          {
+            label: `Loan, ${Math.round(estimate.loanToValue * 100)}% of the price`,
+            value: formatPropertyPrice(estimate.loanPaise),
+          },
+          {
+            label: `${EMI_ASSUMED_YEARS} years at ${EMI_ASSUMED_ANNUAL_RATE_PERCENT}%`,
+            value: `${formatINR(estimate.emiPaise)} a month`,
+          },
+        ]}
+      />
+      <Text style={[textStyles.note, { color: c.muted }]}>An estimate, not an offer.</Text>
+      <TextLink
+        label="Change the numbers"
+        accessibilityHint="Opens the loan calculator"
+        onPress={open}
+      />
+    </Section>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { padding: 14, gap: 4, borderRadius: radius.card, borderCurve: 'continuous' },
-  foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  terms: { flex: 1 },
-  plate: {
-    width: minTouch,
-    height: minTouch,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { opacity: 0.75 },
-});

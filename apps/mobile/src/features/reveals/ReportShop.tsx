@@ -4,12 +4,12 @@ import { router, usePathname } from 'expo-router';
 import { shopCount } from '@/features/marketplace/productWords';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
-import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { radius } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { InfoRow } from './CardParts';
 import { ReportFields, useReportForm } from './ReportForm';
+import { ReportRow } from './ReportRow';
 
 interface Props {
   id: string;
@@ -30,8 +30,8 @@ export function ReportShop({ id, name, total, pincode }: Props) {
     user === null ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true);
 
   return (
-    <View style={styles.link}>
-      <TextLink label="Report this shop" variant="low" onPress={open} />
+    <View>
+      <ReportRow question="Something wrong with this shop?" label="Report this shop" onPress={open} />
       <Sheet
         isVisible={isOpen}
         title="Report this shop"
@@ -57,6 +57,5 @@ export function ReportShop({ id, name, total, pincode }: Props) {
 }
 
 const styles = StyleSheet.create({
-  link: { marginTop: 16, alignSelf: 'center' },
   shop: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
 });

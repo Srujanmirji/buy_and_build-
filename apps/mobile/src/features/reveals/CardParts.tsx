@@ -62,7 +62,11 @@ export function IconLine({ icon, words }: { icon: IconName; words: string }) {
 export function RedNote({ title, message }: { title: string; message?: string }) {
   const c = useColors();
   return (
-    <View style={[styles.red, { backgroundColor: c.dangerPale }]} accessible accessibilityRole="alert">
+    <View
+      style={[styles.red, { backgroundColor: c.dangerPale }]}
+      accessible
+      accessibilityRole="alert"
+    >
       <Icon name="block" size={20} color={c.danger} />
       <View style={[styles.words, styles.close]}>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
@@ -82,7 +86,7 @@ export function RadioList<T extends string>({
 }: {
   /** Said by a screen reader before the answers. */
   question: string;
-  options: readonly { id: T; label: string; detail?: string }[];
+  options: readonly { id: T; label: string; detail?: string; isDisabled?: boolean }[];
   selected: T | null;
   onSelect: (id: T) => void;
   isRuled?: boolean;
@@ -90,15 +94,16 @@ export function RadioList<T extends string>({
   const c = useColors();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={question}>
-      {options.map(({ id, label, detail }, index) => {
+      {options.map(({ id, label, detail, isDisabled = false }, index) => {
         const isOn = id === selected;
         return (
           <Pressable
             key={id}
             onPress={() => onSelect(id)}
+            disabled={isDisabled}
             accessibilityRole="radio"
             accessibilityLabel={detail ? `${label}, ${detail}` : label}
-            accessibilityState={{ checked: isOn }}
+            accessibilityState={{ checked: isOn, disabled: isDisabled }}
             style={({ pressed }) => [
               styles.option,
               isRuled && index > 0 && [styles.ruled, { borderColor: c.line }],
@@ -106,7 +111,9 @@ export function RadioList<T extends string>({
             ]}
           >
             <View style={styles.words}>
-              <Text style={[textStyles.rowTitle, { color: c.ink }]}>{label}</Text>
+              <Text style={[textStyles.rowTitle, { color: isDisabled ? c.muted : c.ink }]}>
+                {label}
+              </Text>
               {detail ? <Text style={[textStyles.note, { color: c.muted }]}>{detail}</Text> : null}
             </View>
             <RadioMark isOn={isOn} />
@@ -146,7 +153,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
-  option: { minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  option: {
+    minHeight: 56,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   ruled: { borderTopWidth: 1 },
   ring: {
     width: 22,

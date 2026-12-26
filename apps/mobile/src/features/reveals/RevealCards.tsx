@@ -12,7 +12,12 @@ import { standardEase } from '@/lib/motion';
 import { displayMaxScale, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { InfoRow, RedNote } from './CardParts';
-import { allowanceResetsOn, formatPhone, formatPhoneShort, revealErrorMessage } from './contactState';
+import {
+  allowanceResetsOn,
+  formatPhone,
+  formatPhoneShort,
+  revealErrorMessage,
+} from './contactState';
 import { ALREADY_YOURS, canSeeYou, limitTitle, meterBars, revealsLeft } from './revealWords';
 import type { Contact } from './useContact';
 
@@ -67,9 +72,7 @@ export function RevealedCard({
     <Animated.View style={[styles.stack, { opacity: shown }]}>
       <View style={card}>
         {name ? <InfoRow letter={name.charAt(0).toUpperCase()} title={name} note={line} /> : null}
-        {!name && line ? (
-          <Text style={[textStyles.note, { color: c.muted }]}>{line}</Text>
-        ) : null}
+        {!name && line ? <Text style={[textStyles.note, { color: c.muted }]}>{line}</Text> : null}
         <Text
           style={[textStyles.display, { color: c.ink }]}
           selectable
@@ -152,7 +155,16 @@ export function RevealLimitCard({
 }
 
 /** The server said no to this number (board RevealRefused): its reason, and what is left to do. */
-export function RefusedCard({ message }: { message: string }) {
+export function RefusedCard({
+  message,
+  onLeave,
+  onSimilar,
+}: {
+  message: string;
+  /** Closes the sheet this stands in, before another page opens. */
+  onLeave?: () => void;
+  onSimilar?: () => void;
+}) {
   const c = useColors();
   if (message !== NO_AGENTS) return <RedNote title={message} />;
   return (
@@ -164,8 +176,22 @@ export function RefusedCard({ message }: { message: string }) {
           icon="people"
           title="Answer a buyer"
           note="See what buyers are looking for"
-          onPress={() => router.push('/requirements/board')}
+          onPress={() => {
+            onLeave?.();
+            router.push('/requirements/board');
+          }}
         />
+        {onSimilar ? (
+          <IconRow
+            icon="search"
+            title="See other homes"
+            note="Look at more like this one"
+            onPress={() => {
+              onLeave?.();
+              onSimilar();
+            }}
+          />
+        ) : null}
       </View>
     </View>
   );
@@ -199,7 +225,10 @@ export function RevealMeter({
         return (
           <View
             key={bar}
-            style={[styles.bar, { backgroundColor: isNext ? c.tintStrong : isLeft ? c.action : c.raised }]}
+            style={[
+              styles.bar,
+              { backgroundColor: isNext ? c.tintStrong : isLeft ? c.action : c.raised },
+            ]}
           />
         );
       })}
@@ -210,7 +239,12 @@ export function RevealMeter({
 const styles = StyleSheet.create({
   stack: { gap: 12 },
   card: { padding: 14, gap: 8, borderRadius: radius.card, borderCurve: 'continuous' },
-  rows: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
+  rows: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
   actions: { marginTop: 4, gap: 10 },
   // The link at the foot brings its own space.
   linkLast: { paddingBottom: 2 },

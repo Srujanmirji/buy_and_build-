@@ -2,7 +2,8 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '@/lib/area';
 import { contactPoster, pageTitle } from '@/features/estate/detail/detailModel';
 import { MediaFoot, useCanContact } from '@/features/estate/detail/MediaFoot';
 import { PhotoGrid } from '@/features/estate/detail/PhotoGrid';
@@ -53,7 +54,13 @@ export default function Photos() {
         subtitle={listing ? pageTitle(listing) : undefined}
         isPinned
         right={
-          listing ? <HeaderButton icon="share" label="Share this property" onPress={() => shareListing(listing)} /> : null
+          listing ? (
+            <HeaderButton
+              icon="share"
+              label="Share this property"
+              onPress={() => shareListing(listing)}
+            />
+          ) : null
         }
       />
       <ScrollView
@@ -80,9 +87,15 @@ export default function Photos() {
             kind={query.isError ? 'error' : 'empty'}
             title={query.isError ? `Couldn't load ${noun}s` : `No ${noun}s yet`}
             message={
-              query.isError ? 'Check your connection, then try again.' : `The owner hasn’t added ${noun}s for this home.`
+              query.isError
+                ? 'Check your connection, then try again.'
+                : `The owner hasn’t added ${noun}s for this home.`
             }
-            action={query.isError ? { label: 'Try again', onPress: () => void query.refetch() } : undefined}
+            action={
+              query.isError
+                ? { label: 'Try again', onPress: () => void query.refetch() }
+                : undefined
+            }
           />
         )}
         {listing && !isPlans ? <PhotosNext listing={listing} /> : null}
@@ -104,7 +117,10 @@ function PhotosNext({ listing }: { listing: PublicListing }) {
             title={count === 1 ? 'Floor plan' : 'Floor plans'}
             note={count === 1 ? '1 drawing' : `${count} drawings`}
             onPress={() =>
-              router.push({ pathname: '/properties/[code]/photos', params: { code: listing.listingCode, plans: '1' } })
+              router.push({
+                pathname: '/properties/[code]/photos',
+                params: { code: listing.listingCode, plans: '1' },
+              })
             }
           />
         </OverlapCard>
@@ -130,7 +146,9 @@ function Plans({
       {area ? (
         <View style={styles.size}>
           <Icon name="area" size={20} color={c.ink} />
-          <Text style={[textStyles.rowTitle, styles.words, { color: c.ink }]}>{`${formatArea(area).replace('sq.ft', 'sq ft')} in all`}</Text>
+          <Text
+            style={[textStyles.rowTitle, styles.words, { color: c.ink }]}
+          >{`${formatArea(area)} in all`}</Text>
         </View>
       ) : null}
       {plans.map(({ uri }, index) => (
@@ -147,7 +165,12 @@ function Plans({
               onPress={() => onOpen(index)}
             />
           </View>
-          <PlanImage uri={uri} style={styles.drawing} label={`Floor plan ${index + 1} of ${plans.length}`} isLarge />
+          <PlanImage
+            uri={uri}
+            style={styles.drawing}
+            label={`Floor plan ${index + 1} of ${plans.length}`}
+            isLarge
+          />
         </OverlapCard>
       ))}
       <View style={styles.note}>

@@ -5,7 +5,8 @@ import { MAX_AMENITIES, NO_MORE, moreLabels, type MoreFilters } from './filterCh
 type Purpose = PublicListing['purpose'];
 type PropertyType = PublicListing['propertyType'];
 type Furnishing = NonNullable<PublicListing['furnishing']>;
-export type SortOrder = 'recent' | 'price_low_high' | 'price_high_low' | 'area_low_high' | 'area_high_low';
+export type SortOrder =
+  'recent' | 'price_low_high' | 'price_high_low' | 'area_low_high' | 'area_high_low';
 
 /**
  * What a buyer narrowed the list to. The names match the website's filters,
@@ -62,7 +63,9 @@ export const EMPTY_FILTERS: SearchFilters = {
 };
 
 /** What a search is mostly looking at, which decides the filters that fit it. */
-export function filterKind({ propertyTypes }: Pick<SearchFilters, 'propertyTypes'>): keyof typeof SEARCH_AMENITY_KEYS {
+export function filterKind({
+  propertyTypes,
+}: Pick<SearchFilters, 'propertyTypes'>): keyof typeof SEARCH_AMENITY_KEYS {
   const isAll = (types: readonly PropertyType[]) =>
     propertyTypes.length > 0 && propertyTypes.every((type) => types.includes(type));
   if (isAll(['pg'])) return 'pg';
@@ -100,11 +103,15 @@ export function fitting(purpose: Purpose, filters: SearchFilters): SearchFilters
     ...filters,
     ...(offered.isHome ? {} : { bedrooms: [], bathrooms: '', minFloor: '', maxFloor: '', age: '' }),
     ...(offered.hasFurnishing ? {} : { furnishing: [] }),
-    ...(offered.isMeasured ? {} : { minArea: '', maxArea: '', facing: [], sort: isSizeSort ? 'recent' : filters.sort }),
+    ...(offered.isMeasured
+      ? {}
+      : { minArea: '', maxArea: '', facing: [], sort: isSizeSort ? 'recent' : filters.sort }),
     ...(offered.hasParking ? {} : { parking: '' }),
     ...(offered.hasPossession ? {} : { possession: '' }),
     ...(offered.hasResale ? {} : { transaction: '' }),
-    ...(offered.hasTenantRules ? {} : { tenant: '', hasPets: false, isNonVegOk: false, available: '' }),
+    ...(offered.hasTenantRules
+      ? {}
+      : { tenant: '', hasPets: false, isNonVegOk: false, available: '' }),
     ...(offered.kind === 'pg' ? {} : { pgFor: '', hasMeals: false }),
     amenities: filters.amenities.filter((key) => keys.includes(key)).slice(0, MAX_AMENITIES),
   };
@@ -160,14 +167,18 @@ export const BUDGETS: Record<Purpose, readonly Budget[]> = {
   ],
 };
 
-/** Every verified kind of poster: a DigiLocker owner or a Buy N Build Verified Agent. */
+/** Every verified kind of poster: a DigiLocker owner or an agent our team has checked. */
 const VERIFIED_POSTERS = ['owner_verified', 'bnb_verified_agent'];
 
 /**
  * What these filters ask /v1/listings/search, as its parameters. Without paging
  * or order, this is also what a saved search stores and its alert runs.
  */
-export function searchParams(purpose: Purpose, asked: SearchFilters, today = new Date()): Record<string, string> {
+export function searchParams(
+  purpose: Purpose,
+  asked: SearchFilters,
+  today = new Date(),
+): Record<string, string> {
   const filters = fitting(purpose, asked);
   const budget = BUDGETS[purpose].find((option) => option.id === filters.budget);
   const city = clampText(filters.city);
@@ -240,19 +251,21 @@ export function searchQuery(purpose: Purpose, filters: SearchFilters, offset = 0
 
 /** How many filters narrow the list, for the "Filters (2)" button. Sort narrows nothing. */
 export function activeFilterCount(filters: SearchFilters): number {
-  return [
-    filters.city.trim() !== '',
-    filters.q.trim() !== '',
-    filters.propertyTypes.length > 0,
-    filters.bedrooms.length > 0,
-    filters.budget !== '',
-    filters.furnishing.length > 0,
-    filters.isOwnerOnly,
-    filters.isVerifiedOnly,
-    filters.pgFor !== '',
-    filters.hasMeals,
-    filters.hasPhotosOnly,
-  ].filter(Boolean).length + moreLabels(filters).length;
+  return (
+    [
+      filters.city.trim() !== '',
+      filters.q.trim() !== '',
+      filters.propertyTypes.length > 0,
+      filters.bedrooms.length > 0,
+      filters.budget !== '',
+      filters.furnishing.length > 0,
+      filters.isOwnerOnly,
+      filters.isVerifiedOnly,
+      filters.pgFor !== '',
+      filters.hasMeals,
+      filters.hasPhotosOnly,
+    ].filter(Boolean).length + moreLabels(filters).length
+  );
 }
 
 /** The list with `value` added, or removed if it was there. */

@@ -21,12 +21,17 @@ export function StepProgress({ step, total, name }: StepProgressProps) {
       accessibilityValue={{ min: 0, max: total, now: step, text: `Step ${step} of ${total}` }}
     >
       <View style={styles.words}>
-        <Text style={[textStyles.captionStrong, { color: c.ink }]}>{`Step ${step} of ${total}`}</Text>
+        <Text
+          style={[textStyles.captionStrong, { color: c.ink }]}
+        >{`Step ${step} of ${total}`}</Text>
         {name ? <Text style={[textStyles.caption, { color: c.muted }]}>{name}</Text> : null}
       </View>
       <View style={styles.bars}>
         {Array.from({ length: total }, (_, index) => (
-          <View key={index} style={[styles.bar, { backgroundColor: index < step ? c.action : c.raised }]} />
+          <View
+            key={index}
+            style={[styles.bar, { backgroundColor: index < step ? c.action : c.raised }]}
+          />
         ))}
       </View>
     </View>

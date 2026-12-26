@@ -52,13 +52,11 @@ export function DisclosureRow({
     >
       <View style={styles.words}>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
-        {subtitle ? (
-          <Text style={[textStyles.note, { color: c.muted }]}>
-            {subtitle}
-          </Text>
-        ) : null}
+        {subtitle ? <Text style={[textStyles.note, { color: c.muted }]}>{subtitle}</Text> : null}
       </View>
-      {value ? <Text style={[textStyles.bodySmall, styles.value, { color: c.muted }]}>{value}</Text> : null}
+      {value ? (
+        <Text style={[textStyles.bodySmall, styles.value, { color: c.muted }]}>{value}</Text>
+      ) : null}
       {photo === undefined ? (
         <View>
           <Icon name="chevronRight" size={18} color={c.muted} />
@@ -78,6 +76,12 @@ const styles = StyleSheet.create({
   withPhoto: { minHeight: 112, paddingVertical: 8 },
   words: { flex: 1 },
   value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
-  photo: { width: 132 * scale, height: 96 * scale, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  photo: {
+    width: 132 * scale,
+    height: 96 * scale,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   pressed: { opacity: 0.75 },
 });

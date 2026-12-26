@@ -61,7 +61,9 @@ function Block({ block, cells }: { block: CategoryBlock; cells: Cells }) {
     return (
       <View style={styles.columns}>
         {block.slugs.map((slug) => (
-          <IconCard key={slug} slug={slug} cells={cells} />
+          <View key={slug} style={styles.column}>
+            <IconCard slug={slug} cells={cells} />
+          </View>
         ))}
       </View>
     );
@@ -131,7 +133,7 @@ const styles = StyleSheet.create({
   column: { flex: 1, gap: 10 },
   picture: { flexGrow: 1, justifyContent: 'flex-end', alignItems: 'flex-start', padding: 8, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   plate: { maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.control, borderCurve: 'continuous' },
-  iconCard: { flexGrow: 1, flexBasis: 0, gap: 12, justifyContent: 'space-between', padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  iconCard: { flexGrow: 1, gap: 12, justifyContent: 'space-between', padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.75 },
 });

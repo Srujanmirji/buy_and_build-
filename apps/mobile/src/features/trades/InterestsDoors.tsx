@@ -5,12 +5,14 @@ import { Button } from '@/features/ui/Button';
 import { CutOut } from '@/features/ui/CutOut';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { OverlapCard } from '@/features/ui/OverlapCard';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
 import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { IconRow, RowsCard } from './IconRow';
 import { FIRST_TRADES } from './tradeLayout';
+import { NearYou } from './NearYou';
 import { TradeTiles } from './TradeTiles';
 
 const openTrade = (trade: string) =>
@@ -36,7 +38,7 @@ export function InterestsGuest() {
       >
         <Text style={[textStyles.label, { color: c.ink }]}>Interests</Text>
         <Text
-          style={[textStyles.pageTitle, styles.title, { color: c.ink }]}
+          style={[textStyles.display, styles.title, { color: c.ink }]}
           accessibilityRole="header"
           maxFontSizeMultiplier={displayMaxScale}
         >
@@ -62,20 +64,21 @@ export function InterestsGuest() {
         <View style={styles.group}>
           <SectionTitle title="With an account you can" />
           <RowsCard>
-            <IconRow icon="heart" title="Tell a business you are interested" />
-            <IconRow icon="document" title="See every business you picked" />
-          </RowsCard>
-        </View>
-        <View style={styles.group}>
-          <SectionTitle title="Just looking?" />
-          <RowsCard>
             <IconRow
-              icon="wrench"
-              title="See services"
-              subtitle="You do not need an account."
-              onPress={() => router.navigate('/services')}
+              icon="message"
+              title="Say you are interested"
+              subtitle="Without giving your number"
+            />
+            <IconRow
+              icon="heart"
+              title="Keep every business you picked"
+              subtitle="In one list, on any phone"
             />
           </RowsCard>
+        </View>
+        <View style={styles.looking}>
+          <Text style={[textStyles.body, { color: c.muted }]}>Just looking?</Text>
+          <TextLink label="See services" isAtEnd onPress={() => router.navigate('/services')} />
         </View>
       </View>
     </View>
@@ -87,15 +90,25 @@ export function InterestsEmpty({ hasBack }: { hasBack: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <View>
-      <ScreenHeader leading={hasBack ? 'back' : undefined} title="Interests" />
+      <ScreenHeader
+        leading={hasBack ? 'back' : undefined}
+        title="Interests"
+        right={
+          <HeaderButton
+            icon="search"
+            label="Search services"
+            onPress={() => router.push('/services/search')}
+          />
+        }
+      />
       <View style={styles.panel}>
-      <HousePanel
-        icon="message"
-        title="No interests yet"
-        message="Tap “I’m interested” on a business. They see that someone is interested, never who."
-      >
-        <Button label="Find a business" onPress={() => router.navigate('/services')} />
-      </HousePanel>
+        <HousePanel
+          icon="message"
+          title="No interests yet"
+          message="Tap “I’m interested” on a business. They see that someone is interested, never who."
+        >
+          <Button label="Find a business" onPress={() => router.navigate('/services')} />
+        </HousePanel>
       </View>
       <View
         style={[
@@ -108,6 +121,9 @@ export function InterestsEmpty({ hasBack }: { hasBack: boolean }) {
           action={{ onPress: () => router.push('/trades'), accessibilityLabel: 'See all trades' }}
         />
         <TradeTiles trades={FIRST_TRADES} onOpen={openTrade} />
+        <View style={styles.near}>
+          <NearYou count={1} />
+        </View>
       </View>
     </View>
   );
@@ -121,7 +137,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.card,
     borderCurve: 'continuous',
   },
-  title: { marginTop: 8, maxWidth: 300 },
+  title: { marginTop: 8 },
   line: { marginTop: 8 },
   people: { marginTop: 12, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
   page: { gap: 20 },
@@ -130,4 +146,11 @@ const styles = StyleSheet.create({
   // With the panel's own space, in line with the page's edge.
   panel: { paddingHorizontal: 8 },
   group: { gap: 12 },
+  near: { marginTop: 8 },
+  looking: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
 });

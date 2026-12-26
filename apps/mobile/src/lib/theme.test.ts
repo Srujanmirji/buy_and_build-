@@ -39,6 +39,8 @@ const TEXT_PAIRS: readonly [keyof Palette, keyof Palette][] = [
   ['danger', 'dangerPale'],
   ['good', 'page'],
   ['good', 'goodPale'],
+  ['page', 'danger'],
+  ['ink', 'waitPale'],
 ];
 
 /** What marks a control or a choice, on what it sits on: 3:1 (WCAG 1.4.11). */
@@ -69,7 +71,7 @@ for (const [name, colors] of THEMES) {
   });
 }
 
-test('each section has page 4\'s colour, and the screens outside them the orange', () => {
+test("each section has page 4's colour, and the screens outside them the orange", () => {
   const actions = THEMES.map(([name, { action }]) => [name, action]);
   assert.deepEqual(Object.fromEntries(actions), {
     neutral: '#FF5A00',
@@ -79,7 +81,10 @@ test('each section has page 4\'s colour, and the screens outside them the orange
   });
 });
 
-test('type uses page 4\'s sizes', () => {
+test("type uses page 4's sizes", () => {
   const sizes = new Set(Object.values(textStyles).map((style) => style.fontSize));
-  assert.deepEqual([...sizes].sort((a, b) => a - b), [12, 14, 15, 16, 17, 18, 19, 21, 24, 28]);
+  assert.deepEqual(
+    [...sizes].sort((a, b) => a - b),
+    [12, 14, 15, 16, 17, 18, 19, 21, 24, 28],
+  );
 });

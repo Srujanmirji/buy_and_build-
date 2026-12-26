@@ -5,8 +5,17 @@ import { isCramped, searchCardWords } from './savedCards.ts';
 import { EMPTY_FILTERS } from './searchFilters.ts';
 
 test('a search card words the kind, place, filters and budget apart', () => {
-  const filters = { ...EMPTY_FILTERS, city: 'Hubballi', bedrooms: ['3'], budget: '1cr-2.5cr', isOwnerOnly: true };
-  const words = searchCardWords({ url: webSearchUrl('sale', filters), label: savedSearchLabel('sale', filters) });
+  const filters = {
+    ...EMPTY_FILTERS,
+    city: 'Hubballi',
+    bedrooms: ['3'],
+    budget: '1cr-2.5cr',
+    isOwnerOnly: true,
+  };
+  const words = searchCardWords({
+    url: webSearchUrl('sale', filters),
+    label: savedSearchLabel('sale', filters),
+  });
   assert.equal(words.heading, 'For sale in Hubballi');
   assert.equal(words.details, '3 BHK, owners only');
   assert.equal(words.budget, '₹1 Cr to ₹2.5 Cr');

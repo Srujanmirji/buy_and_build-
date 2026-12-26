@@ -13,7 +13,7 @@ interface FooterProps {
   price?: string;
   /** Small print under the price: "per month". */
   note?: string;
-  /** A second button, before the main one. */
+  /** A second button, before the main one: only as wide as its words. */
   secondary?: ReactNode;
   /** The page has already been lifted over an iPhone's keyboard, so the home bar needs no room. */
   isLifted?: boolean;
@@ -42,16 +42,28 @@ const AWAY = 240;
  * bar: it pads for the phone's own bar. It rides up on Android's keyboard.
  */
 export function StickyAction({ isShown, ...footer }: StickyActionProps) {
-  return isShown === undefined ? <Footer {...footer} /> : <SlidingBar isShown={isShown} {...footer} />;
+  return isShown === undefined ? (
+    <Footer {...footer} />
+  ) : (
+    <SlidingBar isShown={isShown} {...footer} />
+  );
 }
 
-function Footer({ children, price, note, secondary, isLifted, onHeight, minBottom = 32 }: FooterProps & { minBottom?: number }) {
+function Footer({
+  children,
+  price,
+  note,
+  secondary,
+  isLifted,
+  onHeight,
+  minBottom = 32,
+}: FooterProps & { minBottom?: number }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const { fontScale } = useWindowDimensions();
-  // Large text would leave the button beside a price only a sliver.
-  const isStacked = Boolean(price || note) && fontScale > stackFromScale;
+  // Large text would leave the button beside a price or another button only a sliver.
+  const isStacked = Boolean(price || note || secondary) && fontScale > stackFromScale;
   const action = isStacked ? null : styles.action;
   return (
     <View
@@ -75,7 +87,7 @@ function Footer({ children, price, note, secondary, isLifted, onHeight, minBotto
           {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
         </View>
       ) : null}
-      {secondary ? <View style={action}>{secondary}</View> : null}
+      {secondary ? <View style={styles.secondary}>{secondary}</View> : null}
       <View style={action}>{children}</View>
     </View>
   );
@@ -114,9 +126,18 @@ function SlidingBar({ isShown, ...footer }: FooterProps & { isShown: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderCurve: 'continuous' },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 12,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderCurve: 'continuous',
+  },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   price: { flexShrink: 1 },
+  secondary: { flexShrink: 0 },
   action: { flex: 1 },
   over: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

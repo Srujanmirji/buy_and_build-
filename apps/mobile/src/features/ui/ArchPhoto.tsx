@@ -18,7 +18,15 @@ export interface ArchPhotoProps {
 }
 
 /** Properties' own picture shape: a home seen through an arched window. */
-export function ArchPhoto({ photo, width, height, icon = 'home', iconSize = 28, emptyLabel, children }: ArchPhotoProps) {
+export function ArchPhoto({
+  photo,
+  width,
+  height,
+  icon = 'home',
+  iconSize = 28,
+  emptyLabel,
+  children,
+}: ArchPhotoProps) {
   const c = useColors();
   const arch = Math.min(width / 2, height);
   const foot = width > 200 ? radius.card : 12;
@@ -26,10 +34,23 @@ export function ArchPhoto({ photo, width, height, icon = 'home', iconSize = 28, 
     <View
       style={[
         styles.window,
-        { width, height, borderTopLeftRadius: arch, borderTopRightRadius: arch, borderBottomLeftRadius: foot, borderBottomRightRadius: foot },
+        {
+          width,
+          height,
+          borderTopLeftRadius: arch,
+          borderTopRightRadius: arch,
+          borderBottomLeftRadius: foot,
+          borderBottomRightRadius: foot,
+        },
       ]}
     >
-      <Photo source={photo} fallbackIcon={icon} iconSize={iconSize} emptyLabel={emptyLabel} emptyColor={c.tint} />
+      <Photo
+        source={photo}
+        fallbackIcon={icon}
+        iconSize={iconSize}
+        emptyLabel={emptyLabel}
+        emptyColor={c.tint}
+      />
       {children}
     </View>
   );

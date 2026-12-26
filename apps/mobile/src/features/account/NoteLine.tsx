@@ -4,12 +4,28 @@ import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** A small icon and a sentence, straight on the page or inside a card. */
-export function NoteLine({ icon, text, isGood = false }: { icon: IconName; text: string; isGood?: boolean }) {
+export function NoteLine({
+  icon,
+  text,
+  isGood = false,
+  isLive = false,
+}: {
+  icon: IconName;
+  text: string;
+  isGood?: boolean;
+  /** Read out when it appears. */
+  isLive?: boolean;
+}) {
   const c = useColors();
   return (
     <View style={styles.line}>
       <Icon name={icon} color={isGood ? c.good : c.accent} />
-      <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{text}</Text>
+      <Text
+        accessibilityLiveRegion={isLive ? 'polite' : undefined}
+        style={[textStyles.body, styles.words, { color: c.ink }]}
+      >
+        {text}
+      </Text>
     </View>
   );
 }

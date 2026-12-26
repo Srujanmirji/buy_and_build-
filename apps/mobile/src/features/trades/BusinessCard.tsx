@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OwnProvider } from '@buybuild/contracts/types';
+import { NoteCard } from '@/features/account/NoteCard';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { CutOut } from '@/features/ui/CutOut';
@@ -47,13 +48,7 @@ export function BusinessCard({ business, isFirst }: { business: OwnProvider; isF
   const summary = `${business.businessName}, ${tradeLabel(business.category)}, ${status.label}`;
 
   return (
-    <View
-      style={[
-        styles.card,
-        isLarge ? styles.first : styles.other,
-        { backgroundColor: c.page },
-      ]}
-    >
+    <View style={[styles.card, isLarge ? styles.first : styles.other, { backgroundColor: c.page }]}>
       <Pressable
         onPress={open}
         disabled={!canOpen}
@@ -72,16 +67,18 @@ export function BusinessCard({ business, isFirst }: { business: OwnProvider; isF
           <Text style={[isLarge ? textStyles.titleSmall : textStyles.heading, { color: c.ink }]}>
             {business.businessName}
           </Text>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-            {tradeAndPlace(business)}
-          </Text>
+          <Text style={[textStyles.bodySmall, { color: c.ink }]}>{tradeAndPlace(business)}</Text>
         </View>
       </Pressable>
 
       <View style={isLarge ? styles.firstFoot : styles.otherFoot}>
-        <Text style={[textStyles.bodySmall, { color: business.status === 'paused' ? c.danger : c.muted }]} selectable>
-          {status.note}
-        </Text>
+        {business.status === 'paused' ? (
+          <NoteCard icon="warning" tone="danger" message={status.note} />
+        ) : (
+          <Text style={[textStyles.bodySmall, { color: c.muted }]} selectable>
+            {status.note}
+          </Text>
+        )}
         {business.status === 'paused' ? (
           <Button
             label={BUSINESS_PAGE_LABEL.review}
@@ -187,10 +184,18 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.card, borderCurve: 'continuous' },
   first: { overflow: 'hidden' },
   other: { padding: 14 },
-  top: { height: 190 * scale, overflow: 'hidden' },
+  // Set in from the card's edge, with its own corners.
+  top: {
+    height: 190 * scale,
+    margin: 8,
+    marginBottom: 0,
+    borderRadius: radius.tile,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   // The picture area cuts him off at the waist.
   cut: { position: 'absolute', right: 40 * scale, top: 14 * scale },
-  badge: { position: 'absolute', top: 14, left: 14 },
+  badge: { position: 'absolute', top: 10, left: 10 },
   row: { flexDirection: 'row', gap: 14 },
   side: {
     width: 104 * scale,
@@ -204,7 +209,13 @@ const styles = StyleSheet.create({
   firstFoot: { paddingHorizontal: 14, paddingBottom: 14, paddingTop: 4, gap: 14 },
   otherFoot: { marginTop: 14, gap: 14 },
   buttons: { flexDirection: 'row', gap: 8 },
-  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, marginVertical: -8 },
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 24,
+    marginVertical: -8,
+  },
   page: { borderTopWidth: 1 },
   button: { flex: 1 },
   pressed: { opacity: 0.75 },

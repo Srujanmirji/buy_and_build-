@@ -101,11 +101,7 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
     const [first, ...rest] = orderedKinds(data);
     return (
       <View style={[styles.cards, sides]}>
-        {first ? (
-          <OverlapCard key={first}>
-            {card(data, first)}
-          </OverlapCard>
-        ) : null}
+        {first ? <OverlapCard key={first}>{card(data, first)}</OverlapCard> : null}
         {rest.map((kind) => (
           <View key={kind} style={[styles.card, { backgroundColor: c.page }]}>
             {card(data, kind)}

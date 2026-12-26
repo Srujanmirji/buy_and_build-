@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BudgetBars } from '@/features/ui/BudgetBars';
 import { Chip } from '@/features/ui/Chip';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { fonts, pageEdge, scale, textStyles } from '@/lib/theme';
+import { TextLink } from '@/features/ui/TextLink';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
-import { BarButton } from './BarButton';
 import { LISTING_DEALS, dealOf, dealSearch, type ListingDeal } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { filterLabels } from './filterLabels';
 import { SaveSearchButton } from './SaveSearchButton';
 import { webSearchUrl } from './savedSearch';
-import { MAX_SEARCH_TEXT, type SearchFilters } from './searchFilters';
+import { COMMERCIAL_TYPES, MAX_SEARCH_TEXT, type SearchFilters } from './searchFilters';
+import { appliedFilters } from './searchResults';
 import { SORT_LABELS, SORT_SHORT } from './SortSheet';
 
 export interface SearchHeaderProps {
@@ -88,14 +90,79 @@ export interface SearchSummaryProps {
   onOpenSort: () => void;
 }
 
+/** What is on, each with a cross that takes it off. */
+export function AppliedFilters({
+  purpose,
+  filters,
+  onChange,
+}: Pick<SearchHeaderProps, 'purpose' | 'filters' | 'onChange'>) {
+  // Commercial's own row of kinds already shows, and changes, a single one.
+  const hasOwnKind =
+    dealOf(purpose, filters) === 'commercial' &&
+    COMMERCIAL_KINDS.some(({ types }) => types.join() === filters.propertyTypes.join());
+  const applied = appliedFilters(purpose, filters).filter(
+    ({ patch }) => !(hasOwnKind && patch.propertyTypes),
+  );
+  if (applied.length === 0) return null;
+  return (
+    <View style={styles.applied}>
+      {applied.map(({ label, patch }) => (
+        <Chip
+          key={label}
+          label={label}
+          accessibilityLabel={`Remove ${label}`}
+          trailingIcon="close"
+          isSelected
+          onPress={() => onChange(purpose, { ...filters, ...patch })}
+        />
+      ))}
+    </View>
+  );
+}
+
+const COMMERCIAL_KINDS: { label: string; types: SearchFilters['propertyTypes'] }[] = [
+  { label: 'All', types: COMMERCIAL_TYPES },
+  { label: 'Office', types: ['commercial_office'] },
+  { label: 'Shop', types: ['commercial_shop'] },
+  { label: 'Warehouse', types: ['warehouse'] },
+];
+
+/** Commercial only: to buy or to rent, and which kind of place. */
+export function CommercialPicks({
+  purpose,
+  filters,
+  onChange,
+}: Pick<SearchHeaderProps, 'purpose' | 'filters' | 'onChange'>) {
+  if (dealOf(purpose, filters) !== 'commercial') return null;
+  const chosen = filters.propertyTypes.join();
+  // The price bands of a sale do not fit a rent.
+  const choose = (next: ListingPurpose) =>
+    next !== purpose && onChange(next, { ...filters, budget: '' });
+  return (
+    <View style={styles.commercial}>
+      <BudgetBars
+        bars={[
+          { label: 'To buy', isSelected: purpose === 'sale', onPress: () => choose('sale') },
+          { label: 'For rent', isSelected: purpose === 'rent', onPress: () => choose('rent') },
+        ]}
+      />
+      <View style={styles.kinds}>
+        {COMMERCIAL_KINDS.map(({ label, types }) => (
+          <Chip
+            key={label}
+            label={label}
+            isSelected={chosen === types.join()}
+            onPress={() => onChange(purpose, { ...filters, propertyTypes: [...types] })}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** How many were found, the order, and Save search. */
 export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSummaryProps) {
   const c = useColors();
-  // Commercial's count is drawn smaller, so that its longer words stay on the line.
-  const isCommercial = dealOf(purpose, filters) === 'commercial';
-  const countStyle = isCommercial ? [textStyles.rowTitle, styles.longCount] : textStyles.titleSmall;
-  // Below the drawn width, the gaps close up too: "16 commercial spaces" is a few points short at 360.
-  const isTight = isCommercial && scale < 1;
   // Kept with its search, so it goes when the search changes.
   const url = webSearchUrl(purpose, filters);
   const [note, setNote] = useState({ url: '', text: '' });
@@ -105,19 +172,22 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
   return (
     <View style={styles.summary}>
       {/* The two buttons take a second line only when the words do not fit beside them. */}
-      <View style={[styles.line, isTight && styles.tightLine]}>
+      <View style={styles.line}>
         <Text
-          style={[countStyle, styles.status, { color: c.ink }]}
+          style={[textStyles.titleSmall, styles.status, { color: c.ink }]}
           accessibilityRole="header"
           accessibilityLiveRegion="polite"
         >
           {status}
+          {filters.city.trim() && status ? (
+            <Text
+              style={[textStyles.note, { color: c.muted }]}
+            >{`\nin ${filters.city.trim()}`}</Text>
+          ) : null}
         </Text>
-        <View style={[styles.links, isTight && styles.tightLinks]}>
-          <BarButton
-            size="line"
+        <View style={styles.links}>
+          <TextLink
             label={SORT_SHORT[filters.sort]}
-            trailingIcon="chevronDown"
             accessibilityLabel={`Sort: ${SORT_LABELS[filters.sort].toLowerCase()}`}
             accessibilityHint="Change the order"
             onPress={onOpenSort}
@@ -139,6 +209,15 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
 }
 
 const styles = StyleSheet.create({
+  applied: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingTop: 12,
+    paddingHorizontal: pageEdge,
+  },
+  commercial: { gap: 8, paddingTop: 12, paddingHorizontal: pageEdge },
+  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   bleed: { marginHorizontal: -pageEdge },
   pills: { gap: 8, paddingHorizontal: pageEdge },
   summary: { paddingTop: 16, paddingHorizontal: pageEdge, paddingBottom: 6 },
@@ -150,8 +229,5 @@ const styles = StyleSheet.create({
     columnGap: 8,
   },
   status: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
-  longCount: { fontFamily: fonts.bold, letterSpacing: -0.48 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, maxWidth: '100%' },
-  tightLine: { columnGap: 4 },
-  tightLinks: { columnGap: 6 },
 });

@@ -25,7 +25,9 @@ export function Welcome({ onBrowse, onSignIn }: { onBrowse: () => void; onSignIn
   return (
     <View style={[styles.page, { backgroundColor: c.surface }]}>
       <ScrollView contentContainerStyle={styles.content} bounces={false}>
-        <View style={[styles.top, sides, { backgroundColor: c.action, paddingTop: insets.top + 16 }]}>
+        <View
+          style={[styles.top, sides, { backgroundColor: c.action, paddingTop: insets.top + 16 }]}
+        >
           <Logo width={86} />
           <Text
             style={[textStyles.display, styles.headline, { color: c.onAction }]}
@@ -34,7 +36,9 @@ export function Welcome({ onBrowse, onSignIn }: { onBrowse: () => void; onSignIn
           >
             {'Find a home.\nOr build your own.'}
           </Text>
-          <Text style={[textStyles.body, { color: c.onAction }]}>One app, from the plot to the last switch.</Text>
+          <Text style={[textStyles.body, { color: c.onAction }]}>
+            One app, from the plot to the last switch.
+          </Text>
         </View>
         <View style={sides}>
           <View style={styles.photo}>
@@ -46,14 +50,22 @@ export function Welcome({ onBrowse, onSignIn }: { onBrowse: () => void; onSignIn
             </Section>
             <Section
               title="Materials"
-              words={MATERIALS_ORDERING ? 'Cement, steel and tiles, sent to your site' : 'Cement, steel and tiles from shops near you'}
+              words={
+                MATERIALS_ORDERING
+                  ? 'Cement, steel and tiles, sent to your site'
+                  : 'Cement, steel and tiles from shops near you'
+              }
               hasLine
             >
               <View style={[styles.bag, { backgroundColor: c.tint }]}>
                 <PlainBag width={46} />
               </View>
             </Section>
-            <Section title="Services" words="Masons, plumbers and architects who work near you" hasLine>
+            <Section
+              title="Services"
+              words="Masons, plumbers and architects who work near you"
+              hasLine
+            >
               <Photo source={PICTURES.masonry} />
             </Section>
           </View>
@@ -65,14 +77,26 @@ export function Welcome({ onBrowse, onSignIn }: { onBrowse: () => void; onSignIn
           </View>
         </View>
       </ScrollView>
-      <StickyAction secondary={<Button label="Look around" variant="secondary" onPress={onBrowse} />}>
+      <StickyAction
+        secondary={<Button label="Look around" variant="secondary" onPress={onBrowse} />}
+      >
         <Button label="Sign in" onPress={onSignIn} />
       </StickyAction>
     </View>
   );
 }
 
-function Section({ title, words, hasLine = false, children }: { title: string; words: string; hasLine?: boolean; children: ReactNode }) {
+function Section({
+  title,
+  words,
+  hasLine = false,
+  children,
+}: {
+  title: string;
+  words: string;
+  hasLine?: boolean;
+  children: ReactNode;
+}) {
   const c = useColors();
   return (
     <View style={[styles.section, hasLine && [styles.line, { borderTopColor: c.line }]]}>
@@ -95,11 +119,29 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   headline: { marginTop: 16, marginBottom: 6 },
-  photo: { height: PHOTO_HEIGHT, marginTop: -PHOTO_ON_COLOUR, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
-  card: { marginTop: 14, paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
+  photo: {
+    height: PHOTO_HEIGHT,
+    marginTop: -PHOTO_ON_COLOUR,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  card: {
+    marginTop: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
   section: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   line: { borderTopWidth: 1 },
-  square: { width: 76, height: 76, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  square: {
+    width: 76,
+    height: 76,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   bag: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, minWidth: 0, gap: 2 },
   free: { flexDirection: 'row', gap: 10, paddingTop: 16, paddingHorizontal: 2 },

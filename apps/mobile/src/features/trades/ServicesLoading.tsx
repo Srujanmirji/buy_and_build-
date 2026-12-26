@@ -37,8 +37,8 @@ export function ServicesLoading() {
           <View style={styles.words}>
             <View style={[styles.line, styles.wide, grey]} />
             <View style={[styles.line, styles.name, grey]} />
-            <View style={[styles.pill, grey]} />
           </View>
+          <View style={[styles.pill, grey]} />
         </View>
       ))}
     </View>
@@ -53,9 +53,10 @@ const styles = StyleSheet.create({
   line: { height: 12, borderRadius: radius.pill },
   name: { width: 84 },
   trade: { width: 56 },
-  wide: { width: 150 },
+  wide: { width: '90%' },
   card: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
     padding: 14,
     borderRadius: radius.card,
@@ -68,5 +69,5 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   words: { flex: 1, justifyContent: 'center', gap: 10 },
-  pill: { width: 116, height: 36, borderRadius: radius.pill },
+  pill: { width: 104, height: 48, borderRadius: radius.pill },
 });

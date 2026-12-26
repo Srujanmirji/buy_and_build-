@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
-import { Icon } from '@/features/ui/Icon';
+import { Icon, type IconName } from '@/features/ui/Icon';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -13,13 +13,23 @@ export interface ChipProps {
   accessibilityLabel?: string;
   /** Shares its row equally with its neighbours, with no padding at the sides. */
   isEqual?: boolean;
+  /** After the words: a cross on a filter that a tap takes off. */
+  trailingIcon?: IconName;
 }
 
 /**
- * A filter or choice pill: white with an outline, on the section's tint when it is on, and ticked in a form.
- * The state is announced too, so it never rests on colour alone.
+ * A filter or choice pill: white with an outline, on the section's tint and ticked when it is on.
+ * On a coloured header the outline is lost, so the tick is what shows it. The state is announced too.
  */
-export function Chip({ label, isSelected, onPress, role = 'button', accessibilityLabel = label, isEqual }: ChipProps) {
+export function Chip({
+  label,
+  isSelected,
+  onPress,
+  role = 'button',
+  accessibilityLabel = label,
+  isEqual,
+  trailingIcon,
+}: ChipProps) {
   const c = useColors();
   const { width } = useWindowDimensions();
   // The design is 412 wide. On a narrower phone the sides give way evenly, so
@@ -34,13 +44,20 @@ export function Chip({ label, isSelected, onPress, role = 'button', accessibilit
       accessibilityState={role === 'button' ? { selected: isSelected } : { checked: isSelected }}
       style={({ pressed }) => [
         styles.chip,
-        { paddingHorizontal: side, backgroundColor: isSelected ? c.tint : c.page, borderColor: isSelected ? c.accent : c.controlLine },
+        {
+          paddingHorizontal: side,
+          backgroundColor: isSelected ? c.tint : c.page,
+          borderColor: isSelected ? c.accent : c.controlLine,
+        },
         isEqual && styles.equal,
         pressed && styles.pressed,
       ]}
     >
-      {isSelected && role !== 'button' && !isEqual ? <Icon name="check" size={18} color={c.ink} /> : null}
+      {isSelected && !isEqual && !trailingIcon ? (
+        <Icon name="check" size={18} color={c.ink} />
+      ) : null}
       <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
+      {trailingIcon ? <Icon name={trailingIcon} size={16} color={c.ink} /> : null}
     </Pressable>
   );
 }

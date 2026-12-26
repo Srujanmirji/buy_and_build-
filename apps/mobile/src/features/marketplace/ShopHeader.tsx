@@ -1,11 +1,15 @@
+import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { IconRow } from '@/features/catalogue/IconRow';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
+import { displayMaxScale, radius, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 import { shopCount } from './productWords';
 import { useNearbySellers } from './useMarketplace';
 
@@ -26,9 +30,29 @@ interface ShopHeaderProps {
  */
 export function ShopHeader({ name, total, pincode, onEnquire }: ShopHeaderProps) {
   return (
-    <ScreenHeader leading="back" title={name} subtitle={shopCount(total, pincode)}>
-      {/* The section's own orange would be lost on the bar. */}
-      {total > 0 ? <Button label="Enquire with this shop" variant="dark" onPress={onEnquire} /> : null}
+    <ShopTop title={name} note={shopCount(total, pincode)}>
+      {total > 0 ? <Button label="Enquire with shop" onPress={onEnquire} /> : null}
+    </ShopTop>
+  );
+}
+
+/** The top of a shop's page on the pale tint: its tile, a title and a line under it. */
+export function ShopTop({ title, note, isPinned, children }: { title: string; note: string; isPinned?: boolean; children?: ReactNode }) {
+  const c = useColors();
+  return (
+    <ScreenHeader leading="back" isPale isPinned={isPinned}>
+      <View style={styles.who}>
+        <View style={[styles.tile, { backgroundColor: c.page }]}>
+          <Icon name="shop" size={28} color={c.ink} />
+        </View>
+        <View style={styles.words}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale} style={[textStyles.title, { color: c.ink }]}>
+            {title}
+          </Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>{note}</Text>
+        </View>
+      </View>
+      {children}
     </ScreenHeader>
   );
 }
@@ -51,7 +75,7 @@ export function NothingListed({ sellerId, pincode, onEnquire, onChangePincode }:
         icon="blocks"
         title="Nothing for your pincode"
         message={`This shop lists nothing that reaches ${pincode} yet. You can still ask them.`}
-        action={{ label: 'Enquire with this shop', onPress: onEnquire }}
+        action={{ label: 'Enquire with shop', onPress: onEnquire }}
       />
       <OverlapCard>
         <IconRow icon="pin" title={`Your pincode is ${pincode}`} detail="Try another site" onPress={onChangePincode} />
@@ -80,4 +104,9 @@ export function NothingListed({ sellerId, pincode, onEnquire, onChangePincode }:
   );
 }
 
-const styles = StyleSheet.create({ others: { marginTop: 20 } });
+const styles = StyleSheet.create({
+  who: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  tile: { width: 72, height: 72, borderRadius: radius.card, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  words: { flex: 1, gap: 2 },
+  others: { marginTop: 20 },
+});

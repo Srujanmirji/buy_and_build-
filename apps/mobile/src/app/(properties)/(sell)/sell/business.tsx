@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Stack, router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,10 +59,12 @@ export default function YourBusiness() {
     return (
       <View style={[styles.cards, sides]}>
         {data.map((business, index) => (
-          <BusinessCard key={business.listingCode} business={business} isFirst={index === 0} />
+          <Fragment key={business.listingCode}>
+            <BusinessCard business={business} isFirst={index === 0} />
+            {business === live ? <BusinessWeek business={live} /> : null}
+          </Fragment>
         ))}
         {error ? <RefreshError message={error.message} onRetry={() => void refetch()} /> : null}
-        {live ? <BusinessWeek business={live} /> : null}
         <Button label="List another business" icon="plus" onPress={listOne} />
         <Text style={[textStyles.note, { color: c.muted }]}>
           Being listed does not mean our team has checked your business.

@@ -33,7 +33,9 @@ export const SEARCH_CHIPS: readonly string[] = [
 
 /** Search's chips with `chosen`: a trade outside the twelve gets its own, first, so it can be seen and cleared. */
 export function searchChips(chosen: string | null): readonly string[] {
-  return chosen === null || SEARCH_CHIPS.includes(chosen) ? SEARCH_CHIPS : [chosen, ...SEARCH_CHIPS];
+  return chosen === null || SEARCH_CHIPS.includes(chosen)
+    ? SEARCH_CHIPS
+    : [chosen, ...SEARCH_CHIPS];
 }
 
 const PAGE_CHIPS = ['all', 'architects', 'plumbers', 'electricians', 'contractors'];

@@ -24,9 +24,22 @@ export interface HousePanelProps {
 }
 
 /** The big centred message behind an empty, error or done state: an icon in a circle, a title, one sentence, the buttons. */
-export function HousePanel({ look = 'tint', art, icon, title, titleRef, message, children, isAlert = false }: HousePanelProps) {
+export function HousePanel({
+  look = 'tint',
+  art,
+  icon,
+  title,
+  titleRef,
+  message,
+  children,
+  isAlert = false,
+}: HousePanelProps) {
   const c = useColors();
-  const [ground, ink] = { tint: [c.tint, c.ink], good: [c.goodPale, c.good], danger: [c.dangerPale, c.danger] }[look] as [string, string];
+  const [ground, ink] = {
+    tint: [c.tint, c.ink],
+    good: [c.goodPale, c.good],
+    danger: [c.dangerPale, c.danger],
+  }[look] as [string, string];
   return (
     <View style={styles.panel}>
       {icon ? (
@@ -41,11 +54,18 @@ export function HousePanel({ look = 'tint', art, icon, title, titleRef, message,
         accessibilityLiveRegion={isAlert ? 'polite' : 'none'}
         style={styles.words}
       >
-        <Text ref={titleRef} style={[textStyles.title, styles.centre, { color: c.ink }]} accessibilityRole="header">
+        <Text
+          ref={titleRef}
+          style={[textStyles.title, styles.centre, { color: c.ink }]}
+          accessibilityRole="header"
+        >
           {title}
         </Text>
         {message ? (
-          <Text style={[textStyles.body, styles.centre, styles.message, { color: c.muted }]} selectable>
+          <Text
+            style={[textStyles.body, styles.centre, styles.message, { color: c.muted }]}
+            selectable
+          >
             {message}
           </Text>
         ) : null}
@@ -58,7 +78,14 @@ export function HousePanel({ look = 'tint', art, icon, title, titleRef, message,
 
 const styles = StyleSheet.create({
   panel: { paddingVertical: 24, paddingHorizontal: 8, alignItems: 'center' },
-  icon: { width: 92, height: 92, marginBottom: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  icon: {
+    width: 92,
+    height: 92,
+    marginBottom: 18,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   words: { alignItems: 'center', gap: 8 },
   centre: { textAlign: 'center' },
   message: { maxWidth: 300 },

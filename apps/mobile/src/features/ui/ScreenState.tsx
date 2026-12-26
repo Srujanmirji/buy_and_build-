@@ -35,15 +35,34 @@ const ICONS = { empty: 'search', error: 'warning', offline: 'offline' } as const
  * Error and offline are announced as they appear: a person using a screen
  * reader would otherwise not know the content they were waiting for failed.
  */
-export function ScreenState({ kind, title, message, action, secondaryAction, art, icon }: ScreenStateProps) {
+export function ScreenState({
+  kind,
+  title,
+  message,
+  action,
+  secondaryAction,
+  art,
+  icon,
+}: ScreenStateProps) {
   return (
     <View style={styles.box}>
-      <HousePanel look={kind === 'error' ? 'danger' : 'tint'} art={art} icon={icon ?? ICONS[kind]} title={title} message={message} isAlert={kind !== 'empty'}>
+      <HousePanel
+        look={kind === 'error' ? 'danger' : 'tint'}
+        art={art}
+        icon={icon ?? ICONS[kind]}
+        title={title}
+        message={message}
+        isAlert={kind !== 'empty'}
+      >
         {action || secondaryAction ? (
           <>
             {action ? <Button label={action.label} onPress={action.onPress} /> : null}
             {secondaryAction ? (
-              <Button label={secondaryAction.label} onPress={secondaryAction.onPress} variant="secondary" />
+              <Button
+                label={secondaryAction.label}
+                onPress={secondaryAction.onPress}
+                variant="secondary"
+              />
             ) : null}
           </>
         ) : null}

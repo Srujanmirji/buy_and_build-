@@ -30,7 +30,7 @@ export function listSellersNearby(pincode: string): Promise<NearbySellerList> {
   return apiRequest(
     `/v1/catalogue/sellers?pincode=${encodeURIComponent(pincode)}`,
     parsedList(zNearbySellerList),
-    { anonymous: true, fallbackError: 'Could not load the sellers near you.' },
+    { anonymous: true, fallbackError: 'Could not load the shops near you.' },
   );
 }
 
@@ -48,7 +48,7 @@ export function getSellerShop(sellerId: string, query: SellerShopQuery): Promise
   return apiRequest(
     `/v1/catalogue/sellers/${encodeURIComponent(sellerId)}?${params.join('&')}`,
     parsedWith<SellerStorePage>(zSellerStorePage),
-    { anonymous: true, fallbackError: 'Could not load this seller.' },
+    { anonymous: true, fallbackError: 'Could not load this shop.' },
   );
 }
 
@@ -66,7 +66,7 @@ export function listSellersStocking(skuCode: string, pincode: string): Promise<S
   return apiRequest(
     `/v1/catalogue/skus/${encodeURIComponent(skuCode)}/sellers?pincode=${encodeURIComponent(pincode)}`,
     parsedList(zStockingSellerList),
-    { anonymous: true, fallbackError: 'Could not load the sellers for this product.' },
+    { anonymous: true, fallbackError: 'Could not load the shops for this product.' },
   );
 }
 

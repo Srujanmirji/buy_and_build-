@@ -10,7 +10,7 @@ import { imageUri } from '@/lib/images';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { listingStatusLabel } from './listingDisplay';
-import { askedLabel, ownerStatus, ownListingName, ownListingPrice } from './myListings';
+import { askedLabel, ownerStatus, ownListingName, ownListingPrice, shortTitle } from './myListings';
 import { ownListingHref } from './ownListingCard';
 
 /** What every drawing of the owner's own listing shares: its words, its badge, its page. */
@@ -24,20 +24,26 @@ export interface MyListingRowProps {
 const BADGES: Partial<Record<Listing['status'], BadgeProps['tone']>> = {
   published: 'good',
   rejected: 'danger',
-  draft: 'tint',
+  draft: 'wait',
+  pending_review: 'wait',
+  under_review: 'wait',
   expired: 'tint',
 };
 
-export const statusBadge = (status: Listing['status'], label: string) => <Badge label={label} tone={BADGES[status] ?? 'neutral'} />;
+export const statusBadge = (status: Listing['status'], label: string) => (
+  <Badge label={label} tone={BADGES[status] ?? 'neutral'} />
+);
 
 /** What every shape of card says about a listing. */
 export function wordsFor({ listing, askedCount }: MyListingRowProps) {
   const isDraft = listing.status === 'draft';
   const status = ownerStatus(listing)?.label ?? listingStatusLabel(listing.status);
   // A draft may not have a title or a price yet; "on request" would be a claim the poster never made.
-  const title = isDraft ? listing.title.trim() || 'Untitled draft' : ownListingPrice(listing);
-  const line = isDraft ? 'Not posted yet' : ownListingName(listing);
-  const asked = isDraft || askedCount === null ? null : askedLabel(askedCount);
+  const hasPrice =
+    (listing.purpose === 'rent' ? listing.monthlyRentPaise : listing.salePricePaise) != null;
+  const title = isDraft && !hasPrice ? 'No price yet' : ownListingPrice(listing);
+  const line = isDraft ? shortTitle(listing.title) || 'Untitled draft' : ownListingName(listing);
+  const asked = isDraft ? 'Not posted yet' : askedCount === null ? null : askedLabel(askedCount);
   return {
     title,
     line,
@@ -46,13 +52,21 @@ export function wordsFor({ listing, askedCount }: MyListingRowProps) {
     /** Someone asked, so the count is a link to them. */
     hasAsked: !isDraft && (askedCount ?? 0) > 0,
     /** What a button says it acts on. */
-    name: isDraft ? title : line,
+    name: line,
     photo: imageUri(listing.coverImageUrl, API_BASE_URL),
   };
 }
 
 /** "2 people asked": opens the leads page on that home alone. Back returns here. */
-export function AskedLink({ listing, asked, name }: { listing: Listing; asked: string; name: string }) {
+export function AskedLink({
+  listing,
+  asked,
+  name,
+}: {
+  listing: Listing;
+  asked: string;
+  name: string;
+}) {
   const segments = useSegments();
   return (
     <TextLink
@@ -76,7 +90,15 @@ export function pageOf(listing: Listing): (() => void) | null {
   return () => router.push(`/properties/${listing.listingCode}`);
 }
 
-export function AddPhotos({ listing, name, style }: { listing: Listing; name: string; style: ViewStyle }) {
+export function AddPhotos({
+  listing,
+  name,
+  style,
+}: {
+  listing: Listing;
+  name: string;
+  style: ViewStyle;
+}) {
   const c = useColors();
   return (
     <Pressable

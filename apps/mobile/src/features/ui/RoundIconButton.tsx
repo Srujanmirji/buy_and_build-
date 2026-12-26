@@ -39,8 +39,12 @@ export function RoundIconButton({
   iconScale,
 }: RoundIconButtonProps) {
   const c = useColors();
-  const fill = { onPhoto: c.overPhoto, plain: undefined, onPage: c.raised, viewer: c.raised }[variant];
-  const drawing = <Icon name={icon} size={iconSize} color={isDisabled || isQuiet ? c.muted : c.ink} />;
+  const fill = { onPhoto: c.overPhoto, plain: undefined, onPage: c.raised, viewer: c.raised }[
+    variant
+  ];
+  const drawing = (
+    <Icon name={icon} size={iconSize} color={isDisabled || isQuiet ? c.muted : c.ink} />
+  );
 
   return (
     <Pressable
@@ -57,7 +61,11 @@ export function RoundIconButton({
         pressed && styles.pressed,
       ]}
     >
-      {iconScale ? <Animated.View style={{ transform: [{ scale: iconScale }] }}>{drawing}</Animated.View> : drawing}
+      {iconScale ? (
+        <Animated.View style={{ transform: [{ scale: iconScale }] }}>{drawing}</Animated.View>
+      ) : (
+        drawing
+      )}
     </Pressable>
   );
 }

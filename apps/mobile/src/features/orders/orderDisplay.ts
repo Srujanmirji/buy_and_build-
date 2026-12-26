@@ -127,6 +127,14 @@ export function orderSections<T extends Pick<Order, 'placedAt' | 'status' | 'pay
   ].filter(({ data }) => data.length > 0);
 }
 
+/** The orders whose number, shop or materials hold the words typed over the list. */
+export function matchingOrders<T extends Pick<Order, 'orderCode' | 'sellerName' | 'items'>>(orders: readonly T[], words: string): T[] {
+  const wanted = words.trim().toLowerCase();
+  return orders.filter(({ orderCode, sellerName, items }) =>
+    [orderCode, sellerName ?? '', ...items.map((item) => item.name)].some((each) => each.toLowerCase().includes(wanted)),
+  );
+}
+
 const STAGES = ['placed', 'confirmed', 'dispatched', 'delivered'] as const;
 const STAGE_WORDS = { placed: 'You ordered', confirmed: 'The shop said yes', dispatched: 'On the way', delivered: 'Delivered' };
 

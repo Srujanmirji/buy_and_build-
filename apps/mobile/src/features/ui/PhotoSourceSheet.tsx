@@ -101,6 +101,7 @@ export function PhotoSourceSheet({
               icon="camera"
               label="Take a photo"
               fill={c.action}
+              ink={c.onAction}
               onPress={() => void choose('camera')}
             />
           ) : null}
@@ -108,6 +109,7 @@ export function PhotoSourceSheet({
             icon="image"
             label="Choose from your phone"
             fill={c.raised}
+            ink={c.ink}
             onPress={() => void choose('library')}
           />
         </View>
@@ -133,14 +135,15 @@ function Tile({
   icon,
   label,
   fill,
+  ink,
   onPress,
 }: {
   icon: IconName;
   label: string;
   fill: string;
+  ink: string;
   onPress: () => void;
 }) {
-  const c = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -148,8 +151,8 @@ function Tile({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.tile, { backgroundColor: fill }, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={40} color={c.ink} />
-      <Text style={[textStyles.rowTitle, styles.label, { color: c.ink }]}>{label}</Text>
+      <Icon name={icon} size={40} color={ink} />
+      <Text style={[textStyles.rowTitle, styles.label, { color: ink }]}>{label}</Text>
     </Pressable>
   );
 }

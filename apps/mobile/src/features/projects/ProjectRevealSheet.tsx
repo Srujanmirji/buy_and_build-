@@ -50,11 +50,7 @@ export function ProjectRevealSheet({
   };
 
   return (
-    <Sheet
-      isVisible={contact.isOpen && state.kind !== 'signed_out'}
-      title={`Contact ${name}`}
-      onClose={contact.close}
-    >
+    <Sheet isVisible={contact.isOpen} title={`Contact ${name}`} onClose={contact.close}>
       {revealed ? (
         <View style={styles.block}>
           <RevealedCard
@@ -82,7 +78,9 @@ export function ProjectRevealSheet({
 /** Who gets what, side by side. */
 function Swap({ kind }: { kind: 'builder' | 'expert' }) {
   const c = useColors();
-  const { tintStrong: fill, tint: pale } = toneColors(kind === 'expert' ? 'services' : 'properties');
+  const { tintStrong: fill, tint: pale } = toneColors(
+    kind === 'expert' ? 'services' : 'properties',
+  );
   const sides: { icon: IconName; who: string; gets: string; fill: ColorValue }[] = [
     { icon: 'phone', who: 'You see', gets: `The ${kind}’s number`, fill },
     { icon: 'user', who: 'They see', gets: 'Your name and number', fill: pale },

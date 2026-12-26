@@ -70,8 +70,14 @@ export function ChoiceGroup<T extends string>({
   const shown = more && !isAll ? firstOptions(options, more.count, value) : options;
   return (
     <View style={styles.group}>
-      {isLegendHidden ? null : <SubLegend note={isOptional ? 'Optional' : undefined}>{legend}</SubLegend>}
-      <View style={[styles.wrap, isEqual && styles.even]} accessibilityRole="radiogroup" accessibilityLabel={legend}>
+      {isLegendHidden ? null : (
+        <SubLegend note={isOptional ? 'Optional' : undefined}>{legend}</SubLegend>
+      )}
+      <View
+        style={[styles.wrap, isEqual && styles.even]}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={legend}
+      >
         {shown.map((option) => (
           <Chip
             key={option.value}
@@ -82,7 +88,9 @@ export function ChoiceGroup<T extends string>({
             onPress={() => onChange(option.value)}
           />
         ))}
-        {more && shown.length < options.length ? <MoreChip label={more.label} onPress={() => setAll(true)} /> : null}
+        {more && shown.length < options.length ? (
+          <MoreChip label={more.label} onPress={() => setAll(true)} />
+        ) : null}
       </View>
       {hint ? <Note>{hint}</Note> : null}
       <FieldError message={error} />
@@ -118,7 +126,11 @@ export function CheckGroup<T extends string>({
   const [isAll, setAll] = useState(false);
   const shown = more && !isAll ? firstOptions(drawnOptions, more.count, ...values) : drawnOptions;
   const toggle = (value: T) =>
-    onChange(options.map((option) => option.value).filter((each) => (each === value ? !values.includes(each) : values.includes(each))));
+    onChange(
+      options
+        .map((option) => option.value)
+        .filter((each) => (each === value ? !values.includes(each) : values.includes(each))),
+    );
   return (
     <View style={styles.group}>
       {isLegendHidden ? null : <SubLegend>{legend}</SubLegend>}
@@ -134,21 +146,60 @@ export function CheckGroup<T extends string>({
             onPress={() => toggle(option.value)}
           />
         ))}
-        {more && shown.length < drawnOptions.length ? <MoreChip label={more.label} onPress={() => setAll(true)} /> : null}
+        {more && shown.length < drawnOptions.length ? (
+          <MoreChip label={more.label} onPress={() => setAll(true)} />
+        ) : null}
       </View>
       {hint ? <Note>{hint}</Note> : null}
     </View>
   );
 }
 
-/** A yes-or-no answer as a switch. Off until it is answered, and only a tap answers it. */
-export function YesToggle({ label, detail, value, onChange }: { label: string; detail?: string; value: '' | 'yes' | 'no'; onChange: (value: 'yes' | 'no') => void }) {
-  return <ToggleRow label={label} detail={detail} isOn={value === 'yes'} onChange={(isOn) => onChange(isOn ? 'yes' : 'no')} />;
+/** A yes-or-no answer as a switch. Off until it is answered, so a No says so: the listing shows it. */
+export function YesToggle({
+  label,
+  detail,
+  value,
+  onChange,
+}: {
+  label: string;
+  detail?: string;
+  value: '' | 'yes' | 'no';
+  onChange: (value: 'yes' | 'no') => void;
+}) {
+  return (
+    <ToggleRow
+      label={label}
+      detail={value === 'no' ? [detail, 'Your answer: No'].filter(Boolean).join('. ') : detail}
+      isOn={value === 'yes'}
+      onChange={(isOn) => onChange(isOn ? 'yes' : 'no')}
+    />
+  );
 }
 
 /** One yes-or-no statement, as a checkbox with its words beside it. */
-export function CheckBox({ label, detail, checked, onChange }: { label: string; detail?: string; checked: boolean; onChange: (checked: boolean) => void }) {
-  return <CheckboxRow label={label} detail={detail} isChecked={checked} onChange={onChange} />;
+export function CheckBox({
+  label,
+  detail,
+  checked,
+  isPlain,
+  onChange,
+}: {
+  label: string;
+  detail?: string;
+  checked: boolean;
+  isPlain?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <CheckboxRow
+      label={label}
+      detail={detail}
+      isChecked={checked}
+      isPlain={isPlain}
+      onChange={onChange}
+    />
+  );
 }
 
 type FieldProps = TextFieldProps & { error?: string; isOptional?: boolean };
@@ -157,14 +208,23 @@ type FieldProps = TextFieldProps & { error?: string; isOptional?: boolean };
 export function Field({ error, isOptional = false, label, ...field }: FieldProps) {
   return (
     <View style={styles.field}>
-      <TextField label={isOptional ? `${label} (optional)` : label} {...field} hasError={Boolean(error)} />
+      <TextField
+        label={isOptional ? `${label} (optional)` : label}
+        {...field}
+        hasError={Boolean(error)}
+      />
       <FieldError message={error} />
     </View>
   );
 }
 
 /** Rupees, with commas drawn as they are typed and never stored. */
-export function MoneyField({ value, onChangeText, label, ...field }: Omit<FieldProps, 'prefix' | 'keyboardType'>) {
+export function MoneyField({
+  value,
+  onChangeText,
+  label,
+  ...field
+}: Omit<FieldProps, 'prefix' | 'keyboardType'>) {
   return (
     <Field
       label={label}
@@ -180,7 +240,14 @@ export function MoneyField({ value, onChangeText, label, ...field }: Omit<FieldP
 
 /** An area or a length, with commas drawn as they are typed and never stored. */
 export function NumberInput({ value, onChangeText, ...field }: Omit<FieldProps, 'keyboardType'>) {
-  return <Field {...field} keyboardType="decimal-pad" value={groupIndian(plainNumber(value))} onChangeText={(text) => onChangeText(cleanNumber(text, true))} />;
+  return (
+    <Field
+      {...field}
+      keyboardType="decimal-pad"
+      value={groupIndian(plainNumber(value))}
+      onChangeText={(text) => onChangeText(cleanNumber(text, true))}
+    />
+  );
 }
 
 /**

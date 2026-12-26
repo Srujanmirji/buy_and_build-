@@ -18,7 +18,7 @@ import { toRouteParams } from '../searchRoute';
 import { useListings } from '../useListings';
 import { useShortlist } from '../useShortlist';
 import { HomeStrip } from './HomeStrip';
-import { FootButtons, Section } from './parts';
+import { Section } from './parts';
 
 const STRIP_SHOWN = 6;
 const PAGE_END = 24;
@@ -27,7 +27,9 @@ const search = (city = '') => {
   const params = Object.entries(toRouteParams('sale', { ...EMPTY_FILTERS, city }));
   router.dismissTo({
     pathname: '/properties',
-    params: Object.fromEntries(params.filter((entry): entry is [string, string] => entry[1] !== undefined)),
+    params: Object.fromEntries(
+      params.filter((entry): entry is [string, string] => entry[1] !== undefined),
+    ),
   });
 };
 
@@ -44,15 +46,18 @@ export function UnavailablePage({ stub }: { stub?: UnavailableListing }) {
         subtitle={stub && isPaused ? `${stub.localityPublic}, ${stub.city}` : undefined}
         isPinned
       />
-      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + (isPaused ? 0 : bottomInset) }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: PAGE_END + (isPaused ? 0 : bottomInset) },
+        ]}
+      >
         {stub && isPaused ? <Paused stub={stub} /> : <Gone stub={stub} />}
         <OtherHomes city={stub?.city ?? ''} />
       </ScrollView>
       {stub && isPaused ? (
-        <StickyAction>
-          <FootButtons side={<RemoveSaved code={stub.listingCode} />}>
-            <Button label="See other homes" onPress={() => search(stub.city)} />
-          </FootButtons>
+        <StickyAction secondary={<RemoveSaved code={stub.listingCode} />}>
+          <Button label="See other homes" onPress={() => search(stub.city)} />
         </StickyAction>
       ) : null}
     </View>
@@ -68,10 +73,12 @@ function Paused({ stub }: { stub: UnavailableListing }) {
         <View style={[styles.picture, { backgroundColor: c.tint }]}>
           <Icon name="home" size={44} color={c.ink} />
           <View style={styles.badge}>
-            <Badge label="Paused" tone="neutral" />
+            <Badge label="Paused" tone="wait" />
           </View>
         </View>
-        <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{`${stub.title} in ${stub.localityPublic}`}</Text>
+        <Text
+          style={[textStyles.rowTitle, styles.name, { color: c.ink }]}
+        >{`${stub.title} in ${stub.localityPublic}`}</Text>
       </View>
       <Section title="The poster is taking a break" gap={4}>
         <Text style={[textStyles.body, { color: c.muted }]}>
@@ -79,7 +86,10 @@ function Paused({ stub }: { stub: UnavailableListing }) {
         </Text>
         <View style={[styles.lines, { borderColor: c.line }]}>
           <Line icon="heart" words="If you saved it, keep it. It opens again here if it returns." />
-          <Line icon="phone" words="If you opened the number before, it is still in your account." />
+          <Line
+            icon="phone"
+            words="If you opened the number before, it is still in your account."
+          />
         </View>
       </Section>
     </>
@@ -99,14 +109,20 @@ function Line({ icon, words }: { icon: IconName; words: string }) {
 function Gone({ stub }: { stub?: UnavailableListing }) {
   const copy = stub
     ? unavailableCopy(stub)
-    : { title: 'This home is no longer listed', message: 'The owner took it down. Search has more like it.' };
+    : {
+        title: 'This home is no longer listed',
+        message: 'It is not on Buy N Build now. Search has more like it.',
+      };
   return (
     <>
       <HousePanel icon="home" title={copy.title} message={copy.message}>
         <Button label="Search homes" onPress={() => search(stub?.city)} />
       </HousePanel>
       <View style={styles.search}>
-        <SearchPill placeholder="Area, project or landmark" onPress={() => router.dismissTo('/discover')} />
+        <SearchPill
+          placeholder="Area, project or landmark"
+          onPress={() => router.dismissTo('/discover')}
+        />
       </View>
     </>
   );
@@ -129,16 +145,30 @@ function OtherHomes({ city }: { city: string }) {
 /** Only for a home that is among their saved ones: a paused home can be taken off that list, not put on it. */
 function RemoveSaved({ code }: { code: string }) {
   const { isSignedIn, query, removeGone } = useShortlist();
-  const isSaved = isSignedIn && query.data?.noLongerListed?.some((stub) => stub.listingCode === code);
+  const isSaved =
+    isSignedIn && query.data?.noLongerListed?.some((stub) => stub.listingCode === code);
   if (!isSaved) return null;
-  return <Button label="Saved" variant="secondary" accessibilityLabel="Remove from saved" onPress={() => removeGone(code)} />;
+  return (
+    <Button
+      label="Saved"
+      variant="secondary"
+      accessibilityLabel="Remove from saved"
+      onPress={() => removeGone(code)}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1, paddingHorizontal: pageEdge, paddingTop: 14 },
   card: { padding: 10, borderRadius: radius.card, borderCurve: 'continuous' },
-  picture: { height: 150, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderCurve: 'continuous' },
+  picture: {
+    height: 150,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
   badge: { position: 'absolute', top: 10, left: 10 },
   name: { marginTop: 10, paddingHorizontal: 4 },
   lines: { marginTop: 14, paddingTop: 14, gap: 14, borderTopWidth: 1 },

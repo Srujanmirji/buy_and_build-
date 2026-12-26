@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { AgentApplicationStatus } from '@buybuild/contracts/types';
 import { notificationsPath } from '@/features/navigation/sections';
-import { applicationState } from '@/features/professional/applicationState';
+import { applicationState, applicationSteps } from '@/features/professional/applicationState';
+import { NO_BOARD_FILTERS } from '@/features/requirements/board';
+import { budgetText, requirementKind } from '@/features/requirements/requirementDisplay';
+import { useBoard } from '@/features/requirements/useRequirements';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -11,11 +14,11 @@ import { PICTURES } from '@/features/ui/pictures';
 import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { useSession } from '@/lib/sessionContext';
-import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { ApplicationCard } from './ApplicationCard';
 import { Block, Section, TipCard } from './post/parts';
-import { BusinessOffer, FactRow, LinkRows, SellCounts } from './SellParts';
+import { BusinessOffer, FactRow, LinkRows, SellCounts, StepRow } from './SellParts';
 
 /**
  * The Sell tab's header and its faces other than the hub: signed out, nothing
@@ -32,20 +35,43 @@ const yourBusiness = () => router.push('/sell/business');
 const inbox = () => router.push(notificationsPath('properties'), { withAnchor: true });
 
 /** The Sell tab's header: its name, the way to the notifications, and what this face says first. */
-export function SellHeader({ title, message, children }: { title?: string; message?: string; children?: ReactNode }) {
+export function SellHeader({
+  title,
+  message,
+  picture,
+  children,
+}: {
+  title?: string;
+  message?: string;
+  /** Beside the words; large text needs its room. */ picture?: ReactNode;
+  children?: ReactNode;
+}) {
   const c = useColors();
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   const { user } = useSession();
   return (
-    <ScreenHeader title="Sell" right={user ? <HeaderButton icon="bell" label="Notifications" onPress={inbox} /> : undefined}>
+    <ScreenHeader
+      title="Sell"
+      right={user ? <HeaderButton icon="bell" label="Notifications" onPress={inbox} /> : undefined}
+    >
       {title || children ? (
-        <View style={styles.head}>
-          {title ? (
-            <Text style={[textStyles.display, { color: c.onHeader }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
-              {title}
-            </Text>
-          ) : null}
-          {message ? <Text style={[textStyles.bodySmall, { color: c.onHeader }]}>{message}</Text> : null}
-          {children}
+        <View style={styles.headRow}>
+          <View style={styles.head}>
+            {title ? (
+              <Text
+                style={[textStyles.display, { color: c.onHeader }]}
+                accessibilityRole="header"
+                maxFontSizeMultiplier={displayMaxScale}
+              >
+                {title}
+              </Text>
+            ) : null}
+            {message ? (
+              <Text style={[textStyles.bodySmall, { color: c.onHeader }]}>{message}</Text>
+            ) : null}
+            {children}
+          </View>
+          {isStacked ? null : picture}
         </View>
       ) : undefined}
     </ScreenHeader>
@@ -80,12 +106,21 @@ export function SellSignedOut() {
   const c = useColors();
   return (
     <>
-      <SellHeader title="Your home, in front of buyers" message="Sign in with your phone number to start." />
+      <SellHeader
+        title="Your home, in front of buyers"
+        message="Sign in with your phone number to start."
+      />
       <SellCards>
         <Block>
-          <Image source={PICTURES.villaBanner ?? undefined} style={styles.photo} accessibilityIgnoresInvertColors />
+          <Image
+            source={PICTURES.villaBanner ?? undefined}
+            style={styles.photo}
+            accessibilityIgnoresInvertColors
+          />
           <Button label="Sign in" onPress={() => router.push('/auth?next=%2Fsell')} />
-          <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>New here? The same button makes your account.</Text>
+          <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>
+            New here? The same button makes your account.
+          </Text>
         </Block>
         <Section title="With an account you can">
           <Block>
@@ -124,7 +159,9 @@ export function NoLeadsYet() {
         <View style={[styles.circle, { backgroundColor: c.surface }]}>
           <Icon name="phone" size={21} color={c.ink} />
         </View>
-        <Text style={[textStyles.bodySmall, styles.flex, { color: c.ink }]}>No leads yet. When a buyer asks for your number, you will see theirs here too.</Text>
+        <Text style={[textStyles.bodySmall, styles.flex, { color: c.ink }]}>
+          No leads yet. When a buyer asks for your number, you will see theirs here too.
+        </Text>
       </View>
     </Block>
   );
@@ -133,8 +170,14 @@ export function NoLeadsYet() {
 const HOW: { title: string; note: string }[] = [
   { title: 'Tell us about it', note: 'What it is, where, the size and the price' },
   { title: 'Add photos', note: 'Three or more help buyers see each room' },
-  { title: 'Go live', note: 'Owners go live straight away. We check posts by agents and builders first.' },
-  { title: 'Buyers ask for your number', note: 'You see their name and number, so you can call back' },
+  {
+    title: 'Go live',
+    note: 'Owners go live straight away. We check posts by agents and builders first.',
+  },
+  {
+    title: 'Buyers ask for your number',
+    note: 'You see their name and number, so you can call back',
+  },
 ];
 
 const READY: { icon: IconName; title: string; note: string }[] = [
@@ -149,7 +192,17 @@ export function SellNothingYet({ extras }: { extras: ReactNode }) {
   const c = useColors();
   return (
     <>
-      <SellHeader title="Sell or rent out your place" message="You can stop and come back. Your answers are saved as you go." />
+      <SellHeader
+        title="Sell or rent out your place"
+        message="You can stop and come back. Your answers are saved as you go."
+      >
+        <Image
+          source={PICTURES.houseCut ?? undefined}
+          style={styles.wideHouse}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
+      </SellHeader>
       <SellCards>
         <PostCard note="Free for owners, agents and builders." />
         <Section title="How it works">
@@ -179,27 +232,84 @@ export function SellNothingYet({ extras }: { extras: ReactNode }) {
         <Section title="More for you">
           <LinkRows
             rows={[
-              { icon: 'people', title: 'Buyer requests', value: 'Opens once your listing is live and checked', onPress: board },
-              { icon: 'home', title: 'My listings', value: 'Everything you post shows here', onPress: listings },
-              { icon: 'wrench', title: 'List your business', value: 'For masons, plumbers, architects and more', onPress: listBusiness },
+              {
+                icon: 'people',
+                title: 'Buyer requests',
+                value: 'Opens once your listing is live and checked',
+                onPress: board,
+              },
+              {
+                icon: 'home',
+                title: 'My listings',
+                value: 'Everything you post shows here',
+                onPress: listings,
+              },
+              {
+                icon: 'wrench',
+                title: 'List your business',
+                value: 'For masons, plumbers, architects and more',
+                onPress: listBusiness,
+              },
             ]}
           />
         </Section>
-        <Text style={[textStyles.caption, { color: c.muted }]}>Listed does not mean checked. Our team checks papers separately.</Text>
+        <Text style={[textStyles.caption, { color: c.muted }]}>
+          Listed does not mean checked. Our team checks papers separately.
+        </Text>
         {extras}
       </SellCards>
     </>
   );
 }
 
-/** What buyers want, and the way to a business page: under a seller's own listings. */
-export function SellMore() {
+/** The house beside the hub's headline. */
+export function HouseBeside() {
+  return (
+    <Image
+      source={PICTURES.houseCut ?? undefined}
+      style={styles.sideHouse}
+      resizeMode="contain"
+      accessibilityIgnoresInvertColors
+    />
+  );
+}
+
+/** The hub shows a few requests; See requests opens the rest. */
+const ASKS_SHOWN = 3;
+
+/** What buyers want where the owner's listings are, and the way to a business page: under a seller's own listings. */
+export function SellMore({ userId, city }: { userId: string | null; city: string | undefined }) {
   const c = useColors();
+  // Refused until a listing is checked: then, or while it loads, only the words show.
+  const wanted = useBoard(city ? userId : null, { ...NO_BOARD_FILTERS, city: city ?? '' }).data;
   return (
     <>
       <Section title="What buyers want">
         <Block>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>Buyers and tenants say what they are looking for. It opens once our team has checked a live listing, or approved you as an agent or builder.</Text>
+          {wanted && wanted.total > 0 ? (
+            <>
+              <Text style={[textStyles.bodySmall, { color: c.ink }]}>
+                {`${wanted.total} ${wanted.total === 1 ? 'person has' : 'people have'} said what they need in ${city}. If yours fits, write to them.`}
+              </Text>
+              <View style={[styles.asks, { borderColor: c.line }]}>
+                {wanted.items.slice(0, ASKS_SHOWN).map((ask) => (
+                  <View key={ask.id} style={styles.ask} accessible>
+                    <Text style={[textStyles.bodySmall, { color: c.ink }]}>
+                      {[requirementKind(ask), ask.localities[0]].filter(Boolean).join(', ')}
+                    </Text>
+                    <Text style={[textStyles.rowTitle, { color: c.ink }]}>
+                      {budgetText(ask.budgetMinPaise, ask.budgetMaxPaise, ask.intent === 'rent')}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : (
+            <Text style={[textStyles.bodySmall, { color: c.ink }]}>
+              Buyers and tenants say what they are looking for. It opens once our team has checked a
+              live listing, or approved you as an agent or builder.
+            </Text>
+          )}
           <Button label="See requests" size="small" isStretched variant="soft" onPress={board} />
         </Block>
       </Section>
@@ -221,20 +331,58 @@ export interface SellApplyingProps {
 
 /** An application that still needs something, first; the rest of the tab as rows. */
 export function SellApplying({ application, counts, countsProblem, extras }: SellApplyingProps) {
+  const c = useColors();
+  const steps = applicationSteps(application);
   return (
     <>
-      <SellHeader title={applicationState(application).title} />
+      <SellHeader
+        title={applicationState(application).title}
+        picture={
+          <Image
+            source={PICTURES.commercial_office ?? undefined}
+            style={styles.sideOffice}
+            accessibilityIgnoresInvertColors
+          />
+        }
+      />
       <SellCards>
         <ApplicationCard application={application} />
+        {steps.length > 0 ? (
+          <Section title="Where it stands">
+            <Block>
+              {steps.map((step) => (
+                <StepRow key={step.title} {...step} />
+              ))}
+            </Block>
+          </Section>
+        ) : null}
         <Section title="Your posts">
           {counts ? <SellCounts asked={counts.asked} live={counts.live} /> : countsProblem}
-          <PostCard note="We check posts by agents and builders before buyers see them." />
+          <Button label="Post a property" variant="dark" onPress={post} />
+          <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>
+            We check posts by agents and builders before buyers see them.
+          </Text>
           <LinkRows
             rows={[
               { icon: 'people', title: 'Leads', value: 'See everyone who asked', onPress: leads },
-              { icon: 'home', title: 'My listings', value: 'Edit, pause or mark sold', onPress: listings },
-              { icon: 'pencil', title: 'Buyer requests', value: 'What buyers and tenants need', onPress: board },
-              { icon: 'wrench', title: 'Your business', value: 'Change your business page', onPress: yourBusiness },
+              {
+                icon: 'home',
+                title: 'My listings',
+                value: 'Edit, pause or mark sold',
+                onPress: listings,
+              },
+              {
+                icon: 'pencil',
+                title: 'Buyer requests',
+                value: 'What buyers and tenants need',
+                onPress: board,
+              },
+              {
+                icon: 'wrench',
+                title: 'Your business',
+                value: 'Change your business page',
+                onPress: yourBusiness,
+              },
             ]}
           />
         </Section>
@@ -245,7 +393,13 @@ export function SellApplying({ application, counts, countsProblem, extras }: Sel
 }
 
 const styles = StyleSheet.create({
-  head: { gap: 6 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  head: { flex: 1, gap: 6 },
+  sideHouse: { width: 160, height: 100, marginRight: -8 },
+  wideHouse: { width: '100%', height: 180, marginTop: 6 },
+  sideOffice: { width: 104, height: 104, borderRadius: radius.control },
+  asks: { gap: 12, paddingTop: 12, borderTopWidth: 1 },
+  ask: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
   flex: { flex: 1 },
   centre: { textAlign: 'center' },
   cards: { paddingHorizontal: pageEdge, paddingTop: 12, gap: 12 },
@@ -253,8 +407,21 @@ const styles = StyleSheet.create({
   offer: { marginTop: 8 },
   photo: { width: '100%', height: 180, borderRadius: radius.control },
   noLeads: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ready: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  readyTile: { flexGrow: 1, flexBasis: '40%', padding: 14, gap: 6, borderRadius: radius.card, borderCurve: 'continuous' },
+  readyTile: {
+    flexGrow: 1,
+    flexBasis: '40%',
+    padding: 14,
+    gap: 6,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
   readyHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

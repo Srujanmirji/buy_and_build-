@@ -104,11 +104,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
   );
 
   const empty = error ? (
-    <LoadFailed
-      error={error}
-      title="Couldn’t load your work"
-      onRetry={() => void refetch()}
-    />
+    <LoadFailed error={error} title="Couldn’t load your work" onRetry={() => void refetch()} />
   ) : !data ? (
     <View style={[styles.loading, sides]}>
       <LoadingSkeleton label="Loading your work" variant="row" />
@@ -192,7 +188,7 @@ function Job({
     <Button
       label="Remove"
       accessibilityLabel={`Remove ${jobSaid(job)}`}
-      variant="destructive"
+      variant="secondary"
       size="small"
       isStretched
       onPress={onRemove}

@@ -103,3 +103,8 @@ export function shelfNote(card: ShelfCard, pincode: string | null, withOptions: 
   const sellers = pincode === null || isUnpriced ? undefined : sellersNote(group);
   return [options, sellers].filter(Boolean).join(', ') || undefined;
 }
+
+/** The words of a search that found nothing, to try one at a time. Numbers and short words would match nearly anything. */
+export function singleWords(q: string): string[] {
+  return [...new Set(q.toLowerCase().split(/\s+/))].filter((word) => /^[\p{L}\p{M}]{3,}$/u.test(word)).slice(0, 4);
+}

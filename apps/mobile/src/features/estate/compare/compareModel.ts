@@ -1,10 +1,6 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import {
-  formatArea,
-  formatINR,
-  formatPropertyPrice,
-  listedAreaSqft,
-} from '@buybuild/utils/formatters';
+import { formatINR, formatPropertyPrice, listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '../../../lib/area.ts';
 import { humanise, ratePerSqft } from '@buybuild/utils/listing-facts';
 import {
   EMI_ASSUMED_ANNUAL_RATE_PERCENT,
@@ -113,7 +109,7 @@ const isSale: Cannot = ({ purpose }) => purpose === 'sale';
 const estimate = ({ purpose, salePricePaise, propertyType }: PublicListing) =>
   purpose === 'sale' ? estimateEmi(salePricePaise, propertyType) : null;
 const areaOf = (listing: PublicListing) => listedAreaSqft(listing) ?? listing.plotAreaSqft ?? null;
-const areaWords = (sqft: number) => formatArea(sqft).replace('sq.ft', 'sq ft');
+const areaWords = (sqft: number) => formatArea(sqft);
 
 /** What is set side by side, in groups. A row shows only when some listing states it; a group, when it has a row. */
 export function compareGroups(

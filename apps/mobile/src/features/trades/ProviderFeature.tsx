@@ -39,7 +39,13 @@ export function ProviderFeature({ provider, place, interest }: ProviderFeaturePr
         accessibilityLabel={providerSpoken(provider)}
         style={({ pressed }) => pressed && styles.pressed}
       >
-        <View style={[styles.picture, !cut && picture === null && styles.iconOnly, { backgroundColor: c.tint }]}>
+        <View
+          style={[
+            styles.picture,
+            !cut && picture === null && styles.iconOnly,
+            { backgroundColor: c.tint },
+          ]}
+        >
           {cut ? (
             <CutOut name={cut} height={212 * scale} />
           ) : (
@@ -105,7 +111,15 @@ const styles = StyleSheet.create({
   words: { gap: 4, paddingHorizontal: 6, paddingTop: 10 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
-  buttons: { flexDirection: 'row', gap: 8, marginTop: 14, paddingHorizontal: 6, paddingBottom: 6 },
+  // Wraps where large words would push the second past the card.
+  buttons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+    paddingHorizontal: 6,
+    paddingBottom: 6,
+  },
   stacked: { flexDirection: 'column' },
   see: { flexGrow: 1 },
   ask: { flexGrow: 1.4 },

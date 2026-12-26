@@ -1,6 +1,7 @@
 import {
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type InfiniteData,
@@ -13,6 +14,7 @@ import type { ListingAction } from './myListings';
 import {
   deleteListing,
   getCityPlace,
+  getLocalityPlace,
   getPublicListing,
   getSimilarListings,
   getUnavailableListing,
@@ -28,8 +30,17 @@ import {
 import { nextSearchOffset, type SearchFilters } from './searchFilters';
 import { mergePages as mergeMyPages, nextOffset } from './myListingsPaging';
 
-const singleKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', purpose, filters];
-const pagesKey = (purpose: ListingPurpose, filters: SearchFilters) => ['listings', 'pages', purpose, filters];
+const singleKey = (purpose: ListingPurpose, filters: SearchFilters) => [
+  'listings',
+  purpose,
+  filters,
+];
+const pagesKey = (purpose: ListingPurpose, filters: SearchFilters) => [
+  'listings',
+  'pages',
+  purpose,
+  filters,
+];
 
 /**
  * One page of a search: the filter sheet's "Show N" count and the home
@@ -46,9 +57,11 @@ export function useListings(purpose: ListingPurpose, filters: SearchFilters, isE
     enabled: isEnabled,
     select: (page) => visiblePages([page], hidden),
     initialData: () =>
-      queryClient.getQueryData<InfiniteData<ListingSearchResult, number>>(pagesKey(purpose, filters))
-        ?.pages[0],
-    initialDataUpdatedAt: () => queryClient.getQueryState(pagesKey(purpose, filters))?.dataUpdatedAt,
+      queryClient.getQueryData<InfiniteData<ListingSearchResult, number>>(
+        pagesKey(purpose, filters),
+      )?.pages[0],
+    initialDataUpdatedAt: () =>
+      queryClient.getQueryState(pagesKey(purpose, filters))?.dataUpdatedAt,
   });
 }
 
@@ -72,7 +85,8 @@ export function useListingPages(purpose: ListingPurpose, filters: SearchFilters)
       const first = queryClient.getQueryData<ListingSearchResult>(singleKey(purpose, filters));
       return first ? { pages: [first], pageParams: [0] } : undefined;
     },
-    initialDataUpdatedAt: () => queryClient.getQueryState(singleKey(purpose, filters))?.dataUpdatedAt,
+    initialDataUpdatedAt: () =>
+      queryClient.getQueryState(singleKey(purpose, filters))?.dataUpdatedAt,
   });
   useSkipHiddenPages(query);
   return query;
@@ -134,12 +148,28 @@ export function useCityPlace(citySlug: string | null) {
   });
 }
 
+/** Each area's own summary, in the order asked; undefined until it comes. Shares its answers with `AreaPrices`. */
+export function useLocalityPlaces(citySlug: string | null, localitySlugs: readonly string[]) {
+  return useQueries({
+    queries: localitySlugs.map((slug) => ({
+      queryKey: ['place', citySlug, slug],
+      queryFn: () => getLocalityPlace(citySlug ?? '', slug),
+      enabled: citySlug !== null,
+      staleTime: PLACES_STALE_MS,
+    })),
+    combine: (results) => results.map(({ data }) => data),
+  });
+}
+
 export function useSimilarListings(listingCode: string) {
   const { listings: hidden } = useHiddenCodes();
   return useQuery({
     queryKey: ['similar', listingCode],
     queryFn: () => getSimilarListings(listingCode),
-    select: (data) => ({ ...data, items: data.items.filter((item) => !hidden.has(item.listingCode)) }),
+    select: (data) => ({
+      ...data,
+      items: data.items.filter((item) => !hidden.has(item.listingCode)),
+    }),
     enabled: listingCode !== '',
   });
 }
@@ -166,7 +196,8 @@ function runAction(listingId: string, action: ListingAction): Promise<unknown> {
 export function useListingAction(onDone: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ listingId, action }: { listingId: string; action: ListingAction }) => runAction(listingId, action),
+    mutationFn: ({ listingId, action }: { listingId: string; action: ListingAction }) =>
+      runAction(listingId, action),
     ...listingActionOptions(queryClient, onDone),
   });
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ShelfCard } from './grouping.ts';
-import { pricedFirst, searchTitle, shelfLayout, shelfNote, shelfPrice, yardCards } from './shelfLayout.ts';
+import { pricedFirst, searchTitle, shelfLayout, shelfNote, shelfPrice, singleWords, yardCards } from './shelfLayout.ts';
 
 interface Options {
   category?: string;
@@ -75,14 +75,20 @@ test('a price is shown only for a pincode, and "on request" only where someone h
 });
 
 test('options are counted on the lead only, and no seller is claimed without a pincode', () => {
-  assert.equal(shelfNote(card('a', { more: 11, sellers: 2 }), '580020', true), '12 options, 2 sellers near you');
-  assert.equal(shelfNote(card('a', { more: 11, sellers: 2 }), '580020', false), '2 sellers near you');
+  assert.equal(shelfNote(card('a', { more: 11, sellers: 2 }), '580020', true), '12 options, 2 shops near you');
+  assert.equal(shelfNote(card('a', { more: 11, sellers: 2 }), '580020', false), '2 shops near you');
   assert.equal(shelfNote(card('a', { sellers: 2 }), null, false), undefined);
   assert.equal(shelfNote(card('a', { price: false, sellers: 0, unpriced: ['s1'] }), '580020', false), undefined);
-  assert.equal(shelfNote(card('a', { price: false, sellers: 0 }), '580020', false), 'No seller near you yet');
+  assert.equal(shelfNote(card('a', { price: false, sellers: 0 }), '580020', false), 'No shop near you yet');
 });
 
 test('the pair under the shops is the first two, priced ones first', () => {
   const names = pricedFirst([card('a', { price: false }), card('b'), card('c'), card('d')], 2).map((c) => c.name);
   assert.deepEqual(names, ['b', 'c']);
+});
+
+test('a search that found nothing offers its words one at a time, never a number', () => {
+  assert.deepEqual(singleWords('Marble dust 40 kg marble'), ['marble', 'dust']);
+  assert.deepEqual(singleWords('टाइल्स cement'), ['टाइल्स', 'cement']);
+  assert.deepEqual(singleWords(''), []);
 });

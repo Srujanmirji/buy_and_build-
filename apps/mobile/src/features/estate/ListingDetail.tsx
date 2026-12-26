@@ -22,7 +22,7 @@ import { ApiError } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/config';
 import { displayMaxScale, fonts, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { ContactCard } from './detail/ContactCard';
+import { ContactCard, NumberState } from './detail/ContactCard';
 import {
   aboutRows,
   aboutTitle,
@@ -49,7 +49,7 @@ import {
 import { canMessage } from './detail/messageRules';
 import { MessageOwnerSheet } from './detail/MessageOwner';
 import { OwnControls, OwnFigures, OwnStrip } from './detail/OwnListingCards';
-import { FootButtons, IconFacts, IconList, NotedFacts, Section } from './detail/parts';
+import { IconFacts, IconList, NotedFacts, Section } from './detail/parts';
 import { PgRooms, RuleMarks } from './detail/PgSections';
 import { PlotSides } from './detail/PlotSides';
 import { SaveButton } from './detail/SaveButton';
@@ -87,7 +87,13 @@ export interface ListingDetailProps {
  * The number is never in the listing: `useContact` asks for it, and only when
  * the buyer does (project rule). Give this a `key` of the listing's code.
  */
-export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: ListingDetailProps) {
+export function ListingDetail({
+  listing,
+  own,
+  now,
+  isAsking = false,
+  onAsked,
+}: ListingDetailProps) {
   const deviceInsets = useSafeAreaInsets();
   const c = useColors();
   const isOwn = own !== undefined;
@@ -118,24 +124,26 @@ export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: 
     errorCode: contact.error instanceof ApiError ? contact.error.code : undefined,
   });
 
-  // The answer lands in the card, but the tap may have come from far up the page.
+  // The sheet gives the answer; the page under it moves to the card that keeps it.
   const refusal =
     choice.kind === 'similar' && contact.error ? revealErrorMessage(contact.error) : undefined;
   const answer = shownPhone ? `${ownerName}, phone number ${formatPhone(shownPhone)}` : refusal;
   useEffect(() => {
     if (!answer) return;
-    close();
     if (content.current) {
       card.current?.measureLayout(content.current, (_left, top) =>
         scroll.current?.scrollTo({ y: Math.max(0, top - insets.top), animated: false }),
       );
     }
     AccessibilityInfo.announceForAccessibility(answer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer; `close` is new each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer; a change of inset is no new one
   }, [answer]);
 
   // Asked for from the photos, once it is known whether this viewer may ask.
-  const canAsk = choice.kind === 'sign_in' || choice.kind === 'try' || (choice.kind === 'reveal' && !choice.isBusy);
+  const canAsk =
+    choice.kind === 'sign_in' ||
+    choice.kind === 'try' ||
+    (choice.kind === 'reveal' && !choice.isBusy);
   useEffect(() => {
     if (!isAsking || !canAsk) return;
     const timer = setTimeout(() => {
@@ -166,7 +174,13 @@ export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: 
         contact={contact}
         message={
           canMessage(listing.isAvailable, choice.kind) ? (
-            <Button label="Send a message" variant="soft" size="small" isStretched onPress={enquiry.open} />
+            <Button
+              label="Send a message"
+              variant="soft"
+              size="small"
+              isStretched
+              onPress={enquiry.open}
+            />
           ) : null
         }
         onCall={call}
@@ -178,7 +192,13 @@ export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: 
     none: null,
     search: <Button label="See similar homes" onPress={searchSimilar} />,
     similar: <Button label="See similar homes" onPress={searchSimilar} />,
-    call: <Button label={`Call ${ownerName}`} icon="phone" onPress={() => revealed && call(revealed.phone)} />,
+    call: (
+      <Button
+        label={`Call ${ownerName}`}
+        icon="phone"
+        onPress={() => revealed && call(revealed.phone)}
+      />
+    ),
     try: <Button label="Try this number" icon="lock" onPress={contact.open} />,
     sign_in: <Button label={`Contact ${poster}`} onPress={contact.open} />,
     reveal: (
@@ -193,7 +213,9 @@ export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: 
   return (
     <SafeAreaInsetsContext.Provider value={insets}>
       <View style={[styles.screen, { backgroundColor: c.surface }]}>
-        {own && hasStrip ? <OwnStrip own={own} topInset={deviceInsets.top} onClose={() => setStripOpen(false)} /> : null}
+        {own && hasStrip ? (
+          <OwnStrip own={own} topInset={deviceInsets.top} onClose={() => setStripOpen(false)} />
+        ) : null}
         <ScrollView
           ref={scroll}
           // React Native's own type for this leaves out the null every ref starts with.
@@ -203,7 +225,12 @@ export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: 
           contentContainerStyle={styles.page}
           {...scrolling}
         >
-          <DetailHero listing={listing} photos={photos.map((photo) => photo.uri)} planCount={plans.length} isOwn={isOwn} />
+          <DetailHero
+            listing={listing}
+            photos={photos.map((photo) => photo.uri)}
+            planCount={plans.length}
+            isOwn={isOwn}
+          />
           <View style={[styles.intro, padded]}>
             {listing.isAvailable || isOwn ? (
               <Intro listing={listing} own={own} now={now} />
@@ -237,26 +264,52 @@ export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: 
           />
         )}
 
-        <StickyAction>
-          {own ? (
-            <FootButtons side={<Button label="Share" variant="secondary" onPress={() => shareListing(listing)} />}>
-              <Button label="Edit listing" onPress={() => router.push(ownListingHref(own.id, own.status))} />
-            </FootButtons>
-          ) : (
-            <FootButtons side={listing.isAvailable ? <SaveButton listing={listing} /> : null}>{action}</FootButtons>
-          )}
-        </StickyAction>
+        {own ? (
+          <StickyAction
+            secondary={
+              <Button label="Share" variant="secondary" onPress={() => shareListing(listing)} />
+            }
+          >
+            <Button
+              label="Edit listing"
+              onPress={() => router.push(ownListingHref(own.id, own.status))}
+            />
+          </StickyAction>
+        ) : (
+          <StickyAction secondary={listing.isAvailable ? <SaveButton listing={listing} /> : null}>
+            {action}
+          </StickyAction>
+        )}
         {isOwn ? null : (
           <Sheet
-            isVisible={contact.isOpen && (choice.kind === 'reveal' || choice.kind === 'try' || choice.kind === 'sign_in')}
-            title={`Contact ${ownerName}`}
+            isVisible={contact.isOpen && choice.kind !== 'none' && choice.kind !== 'search'}
+            title={
+              refusal
+                ? 'No agents, please'
+                : choice.kind === 'try'
+                  ? 'No free numbers left'
+                  : `${revealed ? 'Call' : 'Contact'} ${ownerName}`
+            }
             onClose={close}
           >
-            {/* A refusal is said by the page, as this sheet leaves. */}
-            <RevealSteps
-              contact={refusal ? { ...contact, error: null } : contact}
-              who={`the ${poster}`}
-            />
+            {revealed || refusal ? (
+              <View style={styles.answer}>
+                <NumberState
+                  listing={listing}
+                  choice={choice}
+                  contact={contact}
+                  onCall={call}
+                  onSimilar={searchSimilar}
+                />
+                {revealed ? (
+                  <Button label="Call now" icon="phone" onPress={() => call(revealed.phone)} />
+                ) : (
+                  <Button label="Close" variant="secondary" onPress={close} />
+                )}
+              </View>
+            ) : (
+              <RevealSteps contact={contact} who={`the ${poster}`} />
+            )}
           </Sheet>
         )}
       </View>
@@ -284,21 +337,18 @@ function Intro({ listing, own, now }: { listing: PublicListing; own?: Listing; n
       </View>
       {listing.propertyType === 'pg' ? (
         <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-          {pgRoomCards(listing).length > 0
-            ? 'Rent per bed, in the cheapest room'
-            : 'Rent per bed'}
+          {pgRoomCards(listing).length > 0 ? 'Rent per bed, in the cheapest room' : 'Rent per bed'}
         </Text>
       ) : null}
-      <Text
-        style={[textStyles.heading, styles.name, { color: c.ink }]}
-        accessibilityRole="header"
-      >
+      <Text style={[textStyles.heading, styles.name, { color: c.ink }]} accessibilityRole="header">
         {pageTitle(listing)}
       </Text>
       <Text style={[textStyles.bodySmall, { color: c.muted }]}>{placeLine(listing, now)}</Text>
       <View style={styles.tags}>
         {listing.listedBy ? <Badge label={postedBy(listing)} tone="tint" /> : null}
-        {status ? <Badge label={status.label} tone={status.tone === 'success' ? 'good' : 'neutral'} /> : null}
+        {status ? (
+          <Badge label={status.label} tone={status.tone === 'success' ? 'good' : 'neutral'} />
+        ) : null}
         {isOwnerVerified(listing) ? (
           <View style={styles.checked}>
             <Icon name="shield" size={18} color={c.good} />
@@ -368,7 +418,9 @@ function Body({
       {stays ? (
         <Section title={kind === 'rent' || isSale ? 'What stays in the home' : 'What stays here'}>
           <View style={styles.about}>
-            {stays.title ? <Text style={[textStyles.rowTitle, { color: c.ink }]}>{stays.title}</Text> : null}
+            {stays.title ? (
+              <Text style={[textStyles.rowTitle, { color: c.ink }]}>{stays.title}</Text>
+            ) : null}
             {stays.items.length > 0 ? <IconList names={stays.items} /> : null}
           </View>
         </Section>
@@ -463,7 +515,10 @@ function About({ listing, own }: { listing: PublicListing; own?: Listing }) {
         ) : null}
         <FactRows facts={rows} />
         {own ? (
-          <TextLink label="Edit words" onPress={() => router.push(ownListingHref(own.id, own.status, 'basics'))} />
+          <TextLink
+            label="Edit words"
+            onPress={() => router.push(ownListingHref(own.id, own.status, 'basics'))}
+          />
         ) : null}
       </View>
     </Section>
@@ -476,7 +531,9 @@ function Rules({ listing }: { listing: PublicListing }) {
   const rows = ruleRows(listing);
   if (tenants.length === 0 && marks.length === 0 && rows.length === 0) return null;
   return (
-    <Section title={tenants.length > 0 && listing.propertyType !== 'pg' ? 'Who can rent' : 'House rules'}>
+    <Section
+      title={tenants.length > 0 && listing.propertyType !== 'pg' ? 'Who can rent' : 'House rules'}
+    >
       <View style={styles.rules}>
         {tenants.length > 0 ? (
           <View style={styles.tags}>
@@ -495,17 +552,38 @@ function Rules({ listing }: { listing: PublicListing }) {
 const card = { borderRadius: radius.card, borderCurve: 'continuous' } as const;
 
 const styles = StyleSheet.create({
+  answer: { gap: 12, marginTop: -12 },
   screen: { flex: 1 },
   page: { paddingBottom: 20 },
   // Over the foot of the photo.
   intro: { marginTop: -PHOTO_LAP },
   price: { ...card, padding: 14 },
-  amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
+  amount: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: 12,
+  },
   name: { marginTop: 4, fontFamily: fonts.bold },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6, marginTop: 8 },
+  tags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
+    rowGap: 6,
+    marginTop: 8,
+  },
   checked: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   facts: { ...card, marginTop: 12, padding: 14 },
-  total: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6, paddingTop: 12, borderTopWidth: 1 },
+  total: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 6,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
   words: { flex: 1 },
   tip: { marginTop: 12 },
   about: { gap: 14 },

@@ -31,7 +31,9 @@ export function CountRow(count: CountRowProps) {
       <View style={styles.row}>
         <View style={styles.words}>
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{count.label}</Text>
-          {count.detail ? <Text style={[textStyles.caption, { color: c.muted }]}>{count.detail}</Text> : null}
+          {count.detail ? (
+            <Text style={[textStyles.caption, { color: c.muted }]}>{count.detail}</Text>
+          ) : null}
         </View>
         <View style={[styles.pill, { backgroundColor: c.tint }]}>
           <CountButton {...count} by={-1} />
@@ -44,7 +46,14 @@ export function CountRow(count: CountRowProps) {
   );
 }
 
-function CountValue({ label, value, onChange, max, isTyped = false, shown = value }: CountRowProps) {
+function CountValue({
+  label,
+  value,
+  onChange,
+  max,
+  isTyped = false,
+  shown = value,
+}: CountRowProps) {
   const c = useColors();
   if (isTyped) {
     return (
@@ -62,14 +71,26 @@ function CountValue({ label, value, onChange, max, isTyped = false, shown = valu
     );
   }
   return (
-    <Text style={[textStyles.rowTitle, styles.value, { color: c.ink }]} numberOfLines={1} maxFontSizeMultiplier={displayMaxScale} accessibilityLabel={`${label}, ${value === '' ? 'Not answered' : shown}`}>
+    <Text
+      style={[textStyles.rowTitle, styles.value, { color: c.ink }]}
+      numberOfLines={1}
+      maxFontSizeMultiplier={displayMaxScale}
+      accessibilityLabel={`${label}, ${value === '' ? 'Not answered' : shown}`}
+    >
       {value === '' ? '–' : shown}
     </Text>
   );
 }
 
 /** Minus or plus. The new number is said, as the button's own words do not change. */
-function CountButton({ by, label, value, max, isRequired = false, onChange }: CountRowProps & { by: 1 | -1 }) {
+function CountButton({
+  by,
+  label,
+  value,
+  max,
+  isRequired = false,
+  onChange,
+}: CountRowProps & { by: 1 | -1 }) {
   const c = useColors();
   const next = countOf(value) + by;
   // A typed number may be over the most: fewer still works, so it can be brought down.
@@ -101,9 +122,14 @@ const styles = StyleSheet.create({
   counts: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1 },
-  pill: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill, borderCurve: 'continuous' },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.pill,
+    borderCurve: 'continuous',
+  },
   value: { minWidth: 36, textAlign: 'center' },
-  typed: { minHeight: minTouch, width: 44, padding: 0 },
+  typed: { minHeight: minTouch, width: minTouch, padding: 0 },
   button: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

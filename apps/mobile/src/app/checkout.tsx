@@ -21,10 +21,10 @@ import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { manyOf } from '@/features/marketplace/productWords';
 import { Bill } from '@/features/orders/Bill';
 import { TintCard } from '@/features/catalogue/TintCard';
+import { RadioList } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
 import { OverlapCard } from '@/features/ui/OverlapCard';
-import { RadioRow } from '@/features/ui/RadioRow';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -299,7 +299,7 @@ function Checkout() {
       clear();
       const [only] = placed;
       // One order opens it, with Pay; several open Orders, where each is paid.
-      router.dismissTo(placed.length === 1 && only ? `/order/${only.orderCode}` : '/orders');
+      router.dismissTo(placed.length === 1 && only ? `/order/${only.orderCode}?placed=1` : '/orders');
       // A first order is the moment to ask about push (N4); not again after.
       offerPush();
     } catch (cause) {
@@ -431,11 +431,15 @@ function Checkout() {
 
         <View style={styles.section}>
           <SectionTitle title="When should it come?" />
-          <View style={styles.slots} accessibilityRole="radiogroup" accessibilityLabel="Delivery slot">
-            {DELIVERY_SLOTS.map((option) => (
-              <RadioRow key={option} label={option} isSelected={option === slot} onSelect={() => setSlot(option)} isDisabled={isFormOff} />
-            ))}
-          </View>
+          <OverlapCard>
+            <RadioList
+              isRuled
+              question="Delivery slot"
+              options={DELIVERY_SLOTS.map((option) => ({ id: option, label: option, isDisabled: isFormOff }))}
+              selected={slot}
+              onSelect={setSlot}
+            />
+          </OverlapCard>
         </View>
 
         {groups.length > 1 ? (
@@ -529,7 +533,6 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: pageEdge, paddingBottom: 24 },
   gap: { marginTop: 12 },
   section: { marginTop: 20, gap: 12 },
-  slots: { gap: 8 },
   delivery: { marginTop: 8 },
 });
 

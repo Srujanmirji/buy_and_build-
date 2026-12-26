@@ -11,12 +11,7 @@ interface LoadFailedProps {
 }
 
 /** Nothing could be loaded: the Offline design when the phone never reached the server, otherwise the server's reason. */
-export function LoadFailed({
-  error,
-  title,
-  message = error.message,
-  onRetry,
-}: LoadFailedProps) {
+export function LoadFailed({ error, title, message = error.message, onRetry }: LoadFailedProps) {
   const isUnsent = isOffline(error);
   return (
     <ScreenState

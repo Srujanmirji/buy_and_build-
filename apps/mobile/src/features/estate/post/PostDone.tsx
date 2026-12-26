@@ -1,6 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { Stack, router } from 'expo-router';
-import { AccessibilityInfo, ScrollView, Share, StyleSheet, Text, View, findNodeHandle } from 'react-native';
+import {
+  AccessibilityInfo,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+  findNodeHandle,
+} from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 import { nextActions } from '@buybuild/utils/listing-form/post-health';
@@ -16,12 +24,12 @@ import { ASSET_BASE_URL } from '@/lib/config';
 import type { PrivateImage } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
 import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
-import { FootButtons } from '../detail/parts';
 import { shareMessage } from '../listingPage';
 import { ownListingName, ownListingPrice } from '../myListings';
 import { ownListingHref } from '../ownListingCard';
 import { Block, Section } from './parts';
 import { StrengthCard, TipRow, type StrengthTipRow } from './steps/review/StrengthCard';
+import { StepRow } from '../SellParts';
 import { VideoFailed, type VideoFailedProps } from './VideoFailed';
 
 interface PostDoneProps extends VideoFailedProps {
@@ -38,11 +46,22 @@ const toListings = () => router.dismissTo('/sell/listings');
 
 function copyOf(isWaiting: boolean, isVideoFailed: boolean): { title: string; message: string } {
   if (isWaiting) {
-    return { title: 'We are checking it', message: 'Our team looks at some listings before buyers see them. We will tell you when yours is live.' };
+    return {
+      title: 'We are checking it',
+      message:
+        'Our team looks at some listings before buyers see them. We will tell you when yours is live.',
+    };
   }
   return isVideoFailed
-    ? { title: 'Live, but without the video', message: 'Buyers can find your listing now. Only the video did not go through.' }
-    : { title: 'Your listing is live', message: 'Buyers can find it now. If something needs a change, you will see a note in your account.' };
+    ? {
+        title: 'Live, but without the video',
+        message: 'Buyers can find your listing now. Only the video did not go through.',
+      }
+    : {
+        title: 'Your listing is live',
+        message:
+          'Buyers can find it now. If something needs a change, you will see a note in your account.',
+      };
 }
 
 /**
@@ -67,21 +86,48 @@ export function PostDone({ listing, cover, health, isVideoFailed, ...video }: Po
   return (
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView {...scrolling} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-        <ScreenHeader leading="close" onLeading={() => router.dismissTo('/sell')}>
+      <ScrollView
+        {...scrolling}
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.page}
+      >
+        <ScreenHeader
+          isPale={isWaiting}
+          leading="close"
+          onLeading={() => router.dismissTo('/sell')}
+        >
           <View style={styles.result}>
             <View style={[styles.circle, { backgroundColor: c.page }]}>
               <Icon name={isWaiting ? 'clock' : 'check'} size={36} color={c.ink} />
             </View>
-            <Text ref={result} style={[textStyles.display, styles.centre, { color: c.onHeader }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
+            <Text
+              ref={result}
+              style={[textStyles.display, styles.centre, { color: isWaiting ? c.ink : c.onHeader }]}
+              accessibilityRole="header"
+              maxFontSizeMultiplier={displayMaxScale}
+            >
               {title}
             </Text>
-            <Text style={[textStyles.bodySmall, styles.centre, { color: c.onHeader }]}>{message}</Text>
+            <Text
+              style={[
+                textStyles.bodySmall,
+                styles.centre,
+                { color: isWaiting ? c.ink : c.onHeader },
+              ]}
+            >
+              {message}
+            </Text>
           </View>
         </ScreenHeader>
         <View style={styles.cards}>
           {isVideoFailed ? <VideoFailed {...video} /> : null}
-          <Summary listing={listing} cover={cover} isWaiting={isWaiting} isSmall={isWaiting || isVideoFailed} />
+          <Summary
+            listing={listing}
+            cover={cover}
+            isWaiting={isWaiting}
+            isSmall={isWaiting || isVideoFailed}
+          />
           {isVideoFailed ? <IfItFails /> : null}
           {isWaiting ? <WhatHappens /> : null}
           <NextSteps listing={listing} health={health} isWaiting={isWaiting} />
@@ -90,14 +136,19 @@ export function PostDone({ listing, cover, health, isVideoFailed, ...video }: Po
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} />
-      <StickyAction>
+      <StatusBarCover isShown={isScrolled} isPale={isWaiting} />
+      <StickyAction
+        secondary={
+          isWaiting ? null : <Button label="My listings" variant="secondary" onPress={toListings} />
+        }
+      >
         {isWaiting ? (
           <Button label="See my listings" onPress={toListings} />
         ) : (
-          <FootButtons side={<Button label="My listings" variant="secondary" onPress={toListings} />}>
-            <Button label="See your listing" onPress={() => router.dismissTo(`/properties/${listing.listingCode}`)} />
-          </FootButtons>
+          <Button
+            label="See your listing"
+            onPress={() => router.dismissTo(`/properties/${listing.listingCode}`)}
+          />
         )}
       </StickyAction>
     </View>
@@ -105,9 +156,20 @@ export function PostDone({ listing, cover, health, isVideoFailed, ...video }: Po
 }
 
 /** What was posted: its photo, price and name, and whether buyers can see it. */
-function Summary({ listing, cover, isWaiting, isSmall }: { listing: Listing; cover: PrivateImage | null; isWaiting: boolean; isSmall: boolean }) {
+function Summary({
+  listing,
+  cover,
+  isWaiting,
+  isSmall,
+}: {
+  listing: Listing;
+  cover: PrivateImage | null;
+  isWaiting: boolean;
+  isSmall: boolean;
+}) {
   const c = useColors();
-  const share = () => void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) }).catch(() => undefined);
+  const share = () =>
+    void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) }).catch(() => undefined);
   return (
     <Block>
       <View style={isSmall ? styles.small : styles.large}>
@@ -116,16 +178,20 @@ function Summary({ listing, cover, isWaiting, isSmall }: { listing: Listing; cov
             <Photo source={cover.source} headers={cover.headers} />
           </View>
         ) : null}
-        <View style={styles.what}>
-          <View style={styles.name}>
+        <View style={isWaiting ? styles.whatDown : styles.what}>
+          <View style={isWaiting ? null : styles.name}>
             <Text style={[textStyles.price, { color: c.ink }]}>{ownListingPrice(listing)}</Text>
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>{ownListingName(listing)}</Text>
           </View>
-          <Badge tone={isWaiting ? 'neutral' : 'good'} label={isWaiting ? 'Waiting' : 'Live'} />
-          {isWaiting ? null : <Button label="Share it" size="small" variant="soft" onPress={share} />}
+          <Badge tone={isWaiting ? 'wait' : 'good'} label={isWaiting ? 'Waiting' : 'Live'} />
+          {isWaiting ? null : (
+            <Button label="Share it" size="small" variant="soft" onPress={share} />
+          )}
         </View>
       </View>
-      {isWaiting ? <Text style={[textStyles.caption, { color: c.muted }]}>Buyers cannot see it yet.</Text> : null}
+      {isWaiting ? (
+        <Text style={[textStyles.caption, { color: c.muted }]}>Buyers cannot see it yet.</Text>
+      ) : null}
     </Block>
   );
 }
@@ -134,9 +200,14 @@ function WhatHappens() {
   return (
     <Section title="What happens now">
       <Block>
-        <TipRow icon="check" title="You posted it" />
-        <TipRow icon="eye" title="We check it" detail="Our team looks at it first" />
-        <TipRow icon="bell" title="We tell you" detail="When it is live, or what to fix" />
+        <StepRow title="You posted it" note="Today" state="done" />
+        <StepRow icon="eye" title="We check it" note="Our team looks at it first" state="now" />
+        <StepRow
+          icon="bell"
+          title="We tell you"
+          note="When it is live, or what to fix"
+          state="later"
+        />
       </Block>
     </Section>
   );
@@ -148,29 +219,54 @@ function IfItFails() {
       <Block>
         <TipRow icon="wifi" title="Move to Wi-Fi" detail="Videos are heavy on mobile data" />
         <TipRow icon="video" title="Send a shorter one" detail="Up to 50MB" />
-        <TipRow icon="clock" title="Leave it for later" detail="Add it from Edit listing any time" />
+        <TipRow
+          icon="clock"
+          title="Leave it for later"
+          detail="Add it from Edit listing any time"
+        />
       </Block>
     </Section>
   );
 }
 
-function NextSteps({ listing, health, isWaiting }: { listing: Listing; health: ListingHealth; isWaiting: boolean }) {
+function NextSteps({
+  listing,
+  health,
+  isWaiting,
+}: {
+  listing: Listing;
+  health: ListingHealth;
+  isWaiting: boolean;
+}) {
   const tips = nextActions(health, listing).map(({ label, text, step }): StrengthTipRow => ({
     icon: label === 'Add photos' ? 'camera' : label === 'Get verified' ? 'shield' : 'pencil',
-    title: label,
+    // Papers alone do not earn the mark, so the row does not promise it.
+    title: label === 'Get verified' ? 'Add your papers' : label,
     detail: text,
     // The review step holds the proof of ownership.
-    link: { label: 'Add', onPress: () => router.push(ownListingHref(listing.id, listing.status, step ?? 'review')) },
+    link: {
+      label: 'Add',
+      onPress: () => router.push(ownListingHref(listing.id, listing.status, step ?? 'review')),
+    },
   }));
   return (
     <Section title={isWaiting ? 'While you wait' : 'What to do next'}>
       <StrengthCard percent={health.percent} tips={tips} />
-      <Block>
-        {isWaiting ? null : (
-          <TipRow icon="phone" title="Watch for calls" detail="Each person who asks shows in Leads" link={{ label: 'Leads', onPress: () => router.dismissTo('/sell/leads') }} />
-        )}
-        <TipRow icon="check" title={`Mark it ${listing.purpose === 'rent' ? 'rented' : 'sold'} when it is`} detail="So nobody calls about it after that" />
-      </Block>
+      {isWaiting ? null : (
+        <Block>
+          <TipRow
+            icon="phone"
+            title="Watch for calls"
+            detail="Each buyer who asks shows in Leads, with their number"
+            link={{ label: 'Leads', onPress: () => router.dismissTo('/sell/leads') }}
+          />
+          <TipRow
+            icon="check"
+            title={`Mark it ${listing.purpose === 'rent' ? 'rented' : 'sold'} when it is`}
+            detail="So nobody calls about it after that"
+          />
+        </Block>
+      )}
     </Section>
   );
 }
@@ -179,14 +275,40 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 24 },
   result: { alignItems: 'center', gap: 8, paddingBottom: 8 },
-  circle: { width: 76, height: 76, marginBottom: 6, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: 76,
+    height: 76,
+    marginBottom: 6,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   centre: { textAlign: 'center' },
   cards: { paddingHorizontal: pageEdge, paddingTop: 12, gap: 12 },
   large: { gap: 12 },
   small: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  photo: { height: 180, overflow: 'hidden', borderRadius: radius.control, borderCurve: 'continuous' },
-  thumb: { width: 84, height: 76, overflow: 'hidden', borderRadius: radius.control, borderCurve: 'continuous' },
-  what: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  photo: {
+    height: 180,
+    overflow: 'hidden',
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  thumb: {
+    width: 84,
+    height: 76,
+    overflow: 'hidden',
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  what: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  whatDown: { flexShrink: 1, gap: 6 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   another: { alignItems: 'center' },
 });

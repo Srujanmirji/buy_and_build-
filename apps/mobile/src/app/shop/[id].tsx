@@ -18,7 +18,7 @@ import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { shopRows } from '@/features/marketplace/productWords';
-import { NothingListed, ShopHeader } from '@/features/marketplace/ShopHeader';
+import { NothingListed, ShopHeader, ShopTop } from '@/features/marketplace/ShopHeader';
 import { ShopProductRow, type ShopProduct } from '@/features/marketplace/ShopProducts';
 import { ShopError, ShopPincode } from '@/features/marketplace/ShopStates';
 import { shopNotice } from '@/features/marketplace/shopState';
@@ -55,7 +55,7 @@ export default function SellerShop() {
 
   if (pincode === null) {
     return (
-      <StatePage>
+      <StatePage header={<ShopTop isPinned title="Which pincode is this for?" note="This shop delivers only to some areas." />}>
         <ShopPincode />
       </StatePage>
     );
@@ -65,7 +65,7 @@ export default function SellerShop() {
     return (
       <StatePage>
         <View style={styles.loading}>
-          <LoadingSkeleton label="Loading this seller" variant="row" count={3} />
+          <LoadingSkeleton label="Loading this shop" variant="row" count={3} />
         </View>
       </StatePage>
     );
@@ -86,12 +86,15 @@ export default function SellerShop() {
         : { label: 'See all materials', onPress: () => router.dismissTo('/materials') };
     return (
       <StatePage>
+        {/* A box of its own keeps it under the bar, not in the middle of the page. */}
+        <View>
         <ScreenState
           kind="empty"
           icon="shop"
           {...shopNotice(state.kind, pincode)}
           action={action}
         />
+        </View>
         {pincodeSheet}
       </StatePage>
     );
@@ -127,8 +130,8 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
   const counted = shelf.data?.pages[0]?.total;
   const rows = shopRows(items);
   const who = { id: seller.id, businessName: seller.businessName };
-  const enquireAbout = ({ skuCode, name, unit }: ShopProduct) =>
-    enquiry.enquire({ seller: who, product: { skuCode, name, unit } });
+  const enquireAbout = ({ skuCode, name, unit, category: group, imageUrl }: ShopProduct) =>
+    enquiry.enquire({ seller: who, product: { skuCode, name, unit, category: group, imageUrl } });
 
   const enquireShop = () => enquiry.enquire({ seller: who });
 
@@ -162,7 +165,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         ) : null}
         {rows.length > 0 ? (
           <Text style={[textStyles.note, styles.ranges, { color: c.muted }]}>
-            Prices show the range from sellers near you.
+            Prices show the range from shops near you.
           </Text>
         ) : null}
       </>
@@ -198,7 +201,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
           <ScreenState
             kind="empty"
             title="Nothing here yet"
-            message="This seller has nothing in this category for your pincode."
+            message="This shop has nothing in this category for your pincode."
             action={{ label: 'Show everything', onPress: () => setCategory(null) }}
           />
         )}
@@ -301,12 +304,12 @@ function CategoryChips({ categories, selected, onSelect }: CategoryChipsProps) {
 }
 
 /** A shop that is not shown, or not yet: under a plain bar, since its name is not known. */
-function StatePage({ children }: { children: ReactNode }) {
+function StatePage({ children, header }: { children: ReactNode; header?: ReactNode }) {
   const bottomInset = useBottomInset();
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader leading="back" isPinned title="Shop" />
+      {header ?? <ScreenHeader leading="back" isPinned title="Shop" />}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.fill, { paddingBottom: PAGE_END + bottomInset }]}

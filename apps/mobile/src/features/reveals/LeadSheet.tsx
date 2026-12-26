@@ -158,7 +158,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
             maxLength={LEAD_NOTE_MAX}
             hint={
               note.length < NOTE_NEARLY_FULL
-                ? 'Only you see this'
+                ? `Only you see this. Up to ${LEAD_NOTE_MAX} letters.`
                 : `Only you see this. ${note.length} of ${LEAD_NOTE_MAX}.`
             }
           />

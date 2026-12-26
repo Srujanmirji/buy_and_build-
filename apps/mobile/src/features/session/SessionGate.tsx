@@ -17,8 +17,12 @@ export function SessionGate({ isTab = false, children }: SessionGateProps) {
   if (isRestoring) return <LogoLoader label="Checking your sign-in" />;
   if (uncheckedReason === null) return children;
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-      <ScreenHeader leading={isTab ? undefined : 'back'} />
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.page}
+    >
+      <ScreenHeader title="Sign-in" leading={isTab ? undefined : 'back'} />
       <SessionUnchecked />
     </ScrollView>
   );

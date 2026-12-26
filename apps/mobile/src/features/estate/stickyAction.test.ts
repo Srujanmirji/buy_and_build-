@@ -20,7 +20,11 @@ const label = (over: Partial<Parameters<typeof stickyAction>[0]>) => {
 
 test('a live home offers the number', () => {
   assert.deepEqual(stickyAction(base), { kind: 'reveal', label: 'Reveal number', isBusy: false });
-  assert.deepEqual(stickyAction({ ...base, contact: { kind: 'loading' } }), { kind: 'reveal', label: 'Reveal number', isBusy: true });
+  assert.deepEqual(stickyAction({ ...base, contact: { kind: 'loading' } }), {
+    kind: 'reveal',
+    label: 'Reveal number',
+    isBusy: true,
+  });
   // The sheet behind it says the check failed and retries.
   assert.equal(label({ contact: { kind: 'unavailable' } }), 'Reveal number');
 });
@@ -44,7 +48,10 @@ test('a home off the market never offers its number, whoever is looking', () => 
   for (const standing of ['sold', 'rented', 'paused', 'expired', 'gone'] as const) {
     for (const contact of CONTACTS) {
       for (const errorCode of [undefined, 'OWNER_PREFERS_NO_AGENTS']) {
-        assert.deepEqual(stickyAction({ ...base, standing, contact, errorCode }), { kind: 'search', label: 'Search homes' });
+        assert.deepEqual(stickyAction({ ...base, standing, contact, errorCode }), {
+          kind: 'search',
+          label: 'Search homes',
+        });
       }
     }
   }

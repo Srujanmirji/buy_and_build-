@@ -64,5 +64,6 @@ const styles = StyleSheet.create({
   line: { gap: 8 },
   rows: { marginTop: 12, gap: 10 },
   pair: { flexDirection: 'row', gap: 10 },
-  half: { flex: 1 },
+  // As wide as a tile, whose padding counts.
+  half: { flex: 1, padding: 8 },
 });

@@ -31,7 +31,8 @@ test('the home alone, for a row that gives the place its own line', () => {
 });
 
 test('a rent that is only a room or a share never reads as the whole home', () => {
-  const rent = (occupancy: PublicListing['occupancy'], bedrooms: number | null = 3) => homeName(listing({ purpose: 'rent', occupancy, bedrooms }));
+  const rent = (occupancy: PublicListing['occupancy'], bedrooms: number | null = 3) =>
+    homeName(listing({ purpose: 'rent', occupancy, bedrooms }));
   assert.equal(rent('flatmates'), 'Room in 3 BHK flat');
   assert.equal(rent('flatmates', null), 'Room in flat');
   assert.equal(rent('sharing'), 'Shared 3 BHK flat');
@@ -41,19 +42,31 @@ test('a rent that is only a room or a share never reads as the whole home', () =
 });
 
 test('a rent says a month beside the amount', () => {
-  assert.equal(cardPrice(listing({ purpose: 'rent', monthlyRentPaise: 18_000_00 })).unit, 'a month');
+  assert.equal(
+    cardPrice(listing({ purpose: 'rent', monthlyRentPaise: 18_000_00 })).unit,
+    'a month',
+  );
   assert.equal(cardPrice(listing({ purpose: 'rent', monthlyRentPaise: null })).unit, null);
 });
 
 test('nothing is made up for what the poster left out', () => {
-  const plot = listing({ propertyType: 'plot', bedrooms: null, localityPublic: ' ', builtUpAreaSqft: null, listedBy: undefined });
+  const plot = listing({
+    propertyType: 'plot',
+    bedrooms: null,
+    localityPublic: ' ',
+    builtUpAreaSqft: null,
+    listedBy: undefined,
+  });
   assert.equal(cardTitle(plot), 'Plot or land, Hubballi');
   assert.equal(cardDetail(plot, 'posted', NOW), '2 days ago');
   assert.equal(cardDetail({ ...plot, possessionStatus: null }, 'possession', NOW), '');
-  assert.equal(cardTitle(listing({ propertyType: 'pg', pgFor: 'women', bedrooms: null })), 'PG for women, Gokul Road');
+  assert.equal(
+    cardTitle(listing({ propertyType: 'pg', pgFor: 'women', bedrooms: null })),
+    'PG for women, Gokul Road',
+  );
 });
 
-test('the type inside a sentence is the design\'s short word, or its full name in lower case', () => {
+test("the type inside a sentence is the design's short word, or its full name in lower case", () => {
   assert.equal(shortType('villa'), 'villa');
   assert.equal(shortType('commercial_shop'), 'shop or showroom');
 });

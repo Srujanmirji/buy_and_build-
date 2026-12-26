@@ -26,7 +26,12 @@ test('unset filters clear their key rather than leave an old value', () => {
 });
 
 test('junk in the URL is dropped', () => {
-  const { purpose, filters } = fromRouteParams({ purpose: 'lease', types: 'castle,villa', bhk: '9,2', budget: '10k-25k' });
+  const { purpose, filters } = fromRouteParams({
+    purpose: 'lease',
+    types: 'castle,villa',
+    bhk: '9,2',
+    budget: '10k-25k',
+  });
   assert.equal(purpose, 'sale');
   assert.deepEqual(filters.propertyTypes, ['villa']);
   assert.deepEqual(filters.bedrooms, ['2']);

@@ -15,14 +15,35 @@ type Furnishing = SearchFilters['furnishing'][number];
 export type RouteParams = Record<string, string | string[] | undefined>;
 
 const ALL_TYPES: readonly PropertyType[] = [
-  'apartment', 'villa', 'plot', 'commercial_office', 'commercial_shop', 'warehouse', 'industrial',
-  'agricultural', 'builder_floor', 'serviced_apartment', 'farmhouse', 'other_residential',
-  'hospitality', 'other_commercial', 'pg', 'independent_house', 'duplex', 'penthouse',
+  'apartment',
+  'villa',
+  'plot',
+  'commercial_office',
+  'commercial_shop',
+  'warehouse',
+  'industrial',
+  'agricultural',
+  'builder_floor',
+  'serviced_apartment',
+  'farmhouse',
+  'other_residential',
+  'hospitality',
+  'other_commercial',
+  'pg',
+  'independent_house',
+  'duplex',
+  'penthouse',
 ];
 const BEDROOMS = ['0', '1', '2', '3', '4'];
 const FURNISHINGS: readonly Furnishing[] = ['unfurnished', 'semi_furnished', 'fully_furnished'];
 const PG_FOR: readonly PgFor[] = ['men', 'women'];
-const SORTS: readonly SortOrder[] = ['recent', 'price_low_high', 'price_high_low', 'area_low_high', 'area_high_low'];
+const SORTS: readonly SortOrder[] = [
+  'recent',
+  'price_low_high',
+  'price_high_low',
+  'area_low_high',
+  'area_high_low',
+];
 
 /**
  * The Search screen's filters as its route parameters: filter state lives in
@@ -34,7 +55,10 @@ const SORTS: readonly SortOrder[] = ['recent', 'price_low_high', 'price_high_low
  * Every key is present, undefined when unset, because `router.setParams`
  * merges and only an undefined clears an old value.
  */
-export function toRouteParams(purpose: Purpose, filters: SearchFilters): Record<string, string | undefined> {
+export function toRouteParams(
+  purpose: Purpose,
+  filters: SearchFilters,
+): Record<string, string | undefined> {
   const list = (values: readonly string[]) => (values.length > 0 ? values.join(',') : undefined);
   return {
     purpose,
@@ -61,7 +85,11 @@ export function fromRouteParams(params: RouteParams): { purpose: Purpose; filter
     return (Array.isArray(value) ? value[0] : value) ?? '';
   };
   const many = <T extends string>(key: string, allowed: readonly T[]) => [
-    ...new Set(one(key).split(',').filter((item): item is T => (allowed as readonly string[]).includes(item))),
+    ...new Set(
+      one(key)
+        .split(',')
+        .filter((item): item is T => (allowed as readonly string[]).includes(item)),
+    ),
   ];
   const purpose: Purpose = one('purpose') === 'rent' ? 'rent' : 'sale';
   const budget = one('budget');

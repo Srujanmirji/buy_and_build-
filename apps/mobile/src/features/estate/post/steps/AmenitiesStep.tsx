@@ -1,4 +1,3 @@
-import { View } from 'react-native';
 import {
   OTHER_ROOM_OPTIONS,
   OVERLOOKING_OPTIONS,
@@ -27,7 +26,14 @@ const GATED = ruleChoices('Yes', 'No');
 
 /** The design's order, drawn for a house; a flat has a longer list of its own and keeps it. */
 const HOUSE_AMENITIES = ['car_parking', 'garden', 'borewell', 'cctv', 'solar', 'terrace'];
-const HOUSE_ICONS = { garden: 'garden', car_parking: 'car', cctv: 'cctv', terrace: 'terrace', solar: 'solar', borewell: 'borewell' } as const;
+const HOUSE_ICONS = {
+  garden: 'garden',
+  car_parking: 'car',
+  cctv: 'cctv',
+  terrace: 'terrace',
+  solar: 'solar',
+  borewell: 'borewell',
+} as const;
 const HOUSE_NAMES = { car_parking: 'Parking', cctv: 'Cameras', solar: 'Solar', terrace: 'Terrace' };
 const NAMES = {
   vaastu_compliant: 'Vastu friendly',
@@ -88,7 +94,11 @@ function Amenities(fields: FieldsProps) {
           icons={HOUSE_ICONS}
           values={ticksOf(main).values}
           // Kept in the group's own order, not the drawn one.
-          onChange={(next) => ticksOf(main).onChange(main.options.map((option) => option.value).filter((value) => next.includes(value)))}
+          onChange={(next) =>
+            ticksOf(main).onChange(
+              main.options.map((option) => option.value).filter((value) => next.includes(value)),
+            )
+          }
           columns={3}
           height={78}
         />
@@ -96,18 +106,41 @@ function Amenities(fields: FieldsProps) {
       {main && propertyKind(draft.propertyType) !== 'house' ? (
         <Block>
           {/* The step's own title asks about these. */}
-          <CheckGroup legend={main.legend} isLegendHidden options={main.options} {...ticksOf(main)} />
+          <CheckGroup
+            legend={main.legend}
+            isLegendHidden
+            options={main.options}
+            {...ticksOf(main)}
+          />
         </Block>
       ) : null}
       {features || ask.otherRooms ? (
         <Block title="About the home">
-          {features ? <CheckGroup legend="It is also" options={named(features.options, NAMES)} {...ticksOf(features)} /> : null}
-          {ask.otherRooms ? <CheckGroup legend="Extra rooms" options={OTHER_ROOMS} values={draft.otherRooms} onChange={(otherRooms) => update({ otherRooms })} /> : null}
+          {features ? (
+            <CheckGroup
+              legend="It is also"
+              options={named(features.options, NAMES)}
+              {...ticksOf(features)}
+            />
+          ) : null}
+          {ask.otherRooms ? (
+            <CheckGroup
+              legend="Extra rooms"
+              options={OTHER_ROOMS}
+              values={draft.otherRooms}
+              onChange={(otherRooms) => update({ otherRooms })}
+            />
+          ) : null}
         </Block>
       ) : null}
       {nearby ? (
         <Block title="What is close by">
-          <CheckGroup legend="What is close by" isLegendHidden options={named(nearby.options, NAMES)} {...ticksOf(nearby)} />
+          <CheckGroup
+            legend="What is close by"
+            isLegendHidden
+            options={named(nearby.options, NAMES)}
+            {...ticksOf(nearby)}
+          />
         </Block>
       ) : null}
       <Supplies {...fields} />
@@ -119,8 +152,11 @@ function Amenities(fields: FieldsProps) {
 function Supplies({ draft, update }: FieldsProps) {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   if (!ask.powerBackup && !ask.water && !ask.gated) return null;
-  const title = [ask.powerBackup && 'power', ask.water && 'water', ask.gated && 'safety'].filter((word) => word !== false);
-  const joined = title.length === 1 ? (title[0] ?? '') : `${title.slice(0, -1).join(', ')} and ${title.at(-1)}`;
+  const title = [ask.powerBackup && 'power', ask.water && 'water', ask.gated && 'safety'].filter(
+    (word) => word !== false,
+  );
+  const joined =
+    title.length === 1 ? (title[0] ?? '') : `${title.slice(0, -1).join(', ')} and ${title.at(-1)}`;
   return (
     <Block title={joined.charAt(0).toUpperCase() + joined.slice(1)}>
       {ask.powerBackup ? (
@@ -129,12 +165,30 @@ function Supplies({ draft, update }: FieldsProps) {
           isSegmented
           options={BACKUP}
           value={powerBackupValue(draft.amenities, draft.noPowerBackup)}
-          onChange={(level) => update({ amenities: withPowerBackup(draft.amenities, level), noPowerBackup: level === 'none' })}
+          onChange={(level) =>
+            update({
+              amenities: withPowerBackup(draft.amenities, level),
+              noPowerBackup: level === 'none',
+            })
+          }
         />
       ) : null}
-      {ask.water ? <ChoiceGroup legend="Water" options={waterOptions(draft.propertyType)} value={draft.waterSupply} onChange={(waterSupply) => update({ waterSupply })} /> : null}
+      {ask.water ? (
+        <ChoiceGroup
+          legend="Water"
+          options={waterOptions(draft.propertyType)}
+          value={draft.waterSupply}
+          onChange={(waterSupply) => update({ waterSupply })}
+        />
+      ) : null}
       {ask.gated ? (
-        <ChoiceGroup legend="Gated, with a guard" isSegmented options={GATED} value={draft.gatedSecurity} onChange={(gatedSecurity) => update({ gatedSecurity })} />
+        <ChoiceGroup
+          legend="Gated, with a guard"
+          isSegmented
+          options={GATED}
+          value={draft.gatedSecurity}
+          onChange={(gatedSecurity) => update({ gatedSecurity })}
+        />
       ) : null}
     </Block>
   );
@@ -146,7 +200,14 @@ function Building({ draft, update }: FieldsProps) {
   const isPlot = draft.category === 'plot';
   return (
     <Block title={isPlot ? 'The place' : 'The building'} isOptional>
-      {ask.facing ? <ChoiceGroup legend={isPlot ? 'It faces' : 'Front door faces'} options={FACING_OPTIONS} value={draft.facing} onChange={(facing) => update({ facing })} /> : null}
+      {ask.facing ? (
+        <ChoiceGroup
+          legend={isPlot ? 'It faces' : 'Front door faces'}
+          options={FACING_OPTIONS}
+          value={draft.facing}
+          onChange={(facing) => update({ facing })}
+        />
+      ) : null}
       {ask.age ? (
         <Field
           label="Age of the building"
@@ -158,7 +219,12 @@ function Building({ draft, update }: FieldsProps) {
         />
       ) : null}
       {ask.overlooking ? (
-        <CheckGroup legend="Looks out on" options={named(OVERLOOKING_OPTIONS, { other: 'Other' })} values={draft.overlooking} onChange={(overlooking) => update({ overlooking })} />
+        <CheckGroup
+          legend="Looks out on"
+          options={named(OVERLOOKING_OPTIONS, { other: 'Other' })}
+          values={draft.overlooking}
+          onChange={(overlooking) => update({ overlooking })}
+        />
       ) : null}
     </Block>
   );
@@ -167,9 +233,15 @@ function Building({ draft, update }: FieldsProps) {
 /** The owner's word that it is theirs, which closes the step. */
 function Confirm({ draft, errors, update }: FieldsProps) {
   return (
-    <View>
-      <CheckBox label={CONFIRMATION[draft.role || 'owner'].label} detail="We may ask for proof" checked={draft.isOwner} onChange={(isOwner) => update({ isOwner })} />
+    <Block>
+      <CheckBox
+        isPlain
+        label={CONFIRMATION[draft.role || 'owner'].label}
+        detail="We may ask for proof before it goes live"
+        checked={draft.isOwner}
+        onChange={(isOwner) => update({ isOwner })}
+      />
       <FieldError message={errors.isOwner} />
-    </View>
+    </Block>
   );
 }

@@ -39,10 +39,20 @@ interface EditDoneProps extends VideoFailedProps {
   isVideoFailed: boolean;
 }
 
-const share = (listing: Parameters<typeof shareMessage>[0]) => void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) }).catch(() => undefined);
+const share = (listing: Parameters<typeof shareMessage>[0]) =>
+  void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) }).catch(() => undefined);
 
 /** After the last step of an edit: the listing's photo, what was saved, and the way back to My listings. */
-export function EditDone({ headingRef, notice, badge, draft, listingCode, cover, isVideoFailed, ...video }: EditDoneProps) {
+export function EditDone({
+  headingRef,
+  notice,
+  badge,
+  draft,
+  listingCode,
+  cover,
+  isVideoFailed,
+  ...video
+}: EditDoneProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -62,16 +72,32 @@ export function EditDone({ headingRef, notice, badge, draft, listingCode, cover,
           photo={cover?.source ?? null}
           photoHeaders={cover?.headers}
           ratio={Math.min(DRAWN_RATIO, (window.height - WORDS_HEIGHT) / window.width)}
-          status={draft.purpose === 'sale' ? 'For sale' : 'For rent'}
-          top={<RoundIconButton icon="close" label="Close" onPress={toListings} />}
+          top={
+            <>
+              <RoundIconButton icon="close" label="Close" onPress={toListings} />
+              <View style={styles.purpose}>
+                <Badge label={draft.purpose === 'sale' ? 'For sale' : 'For rent'} />
+              </View>
+            </>
+          }
         />
-        <View style={[styles.cards, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
+        <View
+          style={[
+            styles.cards,
+            { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right },
+          ]}
+        >
           <Block>
             <View style={styles.head}>
               <View style={[styles.circle, { backgroundColor: c.action }]}>
                 <Icon name="check" size={24} color={c.onAction} />
               </View>
-              <Text ref={headingRef} style={[textStyles.headline, styles.title, { color: c.ink }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
+              <Text
+                ref={headingRef}
+                style={[textStyles.headline, styles.title, { color: c.ink }]}
+                accessibilityRole="header"
+                maxFontSizeMultiplier={displayMaxScale}
+              >
                 Changes saved
               </Text>
             </View>
@@ -82,7 +108,9 @@ export function EditDone({ headingRef, notice, badge, draft, listingCode, cover,
               <View style={styles.name}>
                 <View style={styles.price} accessible>
                   <Text style={[textStyles.price, { color: c.ink }]}>{price}</Text>
-                  {unit ? <Text style={[textStyles.bodySmall, { color: c.ink }]}>{unit}</Text> : null}
+                  {unit ? (
+                    <Text style={[textStyles.bodySmall, { color: c.ink }]}>{unit}</Text>
+                  ) : null}
                 </View>
                 <Text style={[textStyles.bodySmall, { color: c.ink }]}>{name}</Text>
               </View>
@@ -92,11 +120,26 @@ export function EditDone({ headingRef, notice, badge, draft, listingCode, cover,
           {isVideoFailed ? <VideoFailed {...video} /> : null}
           <View style={[styles.rows, { backgroundColor: c.page }]}>
             {listingCode && badge === 'Live' ? (
-              <IconRow icon="eye" title="See it as buyers do" note="Check the words and photos once" onPress={() => router.dismissTo(`/properties/${listingCode}`)} />
+              <IconRow
+                icon="eye"
+                title="See it as buyers do"
+                note="Check the words and photos once"
+                onPress={() => router.dismissTo(`/properties/${listingCode}`)}
+              />
             ) : null}
-            <IconRow icon="people" title="See leads" note="Everyone who has asked about your listings" onPress={() => router.dismissTo('/sell/leads')} />
+            <IconRow
+              icon="people"
+              title="See leads"
+              note="Everyone who has asked about your listings"
+              onPress={() => router.dismissTo('/sell/leads')}
+            />
             {listingCode && badge === 'Live' ? (
-              <IconRow icon="share" title="Share it again" note="Send it to family and friends" onPress={() => share({ title: draft.title, listingCode })} />
+              <IconRow
+                icon="share"
+                title="Share it again"
+                note="Send it to family and friends"
+                onPress={() => share({ title: draft.title, listingCode })}
+              />
             ) : null}
           </View>
         </View>
@@ -110,14 +153,33 @@ export function EditDone({ headingRef, notice, badge, draft, listingCode, cover,
 }
 
 const styles = StyleSheet.create({
+  purpose: { marginLeft: 'auto' },
   screen: { flex: 1 },
   page: { paddingBottom: 24 },
   cards: { paddingTop: 12, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  circle: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: { flex: 1 },
-  what: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, paddingTop: 14, borderTopWidth: 1 },
+  what: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 14,
+    borderTopWidth: 1,
+  },
   name: { flex: 1, minWidth: 180, gap: 2 },
   price: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
-  rows: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  rows: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
 });

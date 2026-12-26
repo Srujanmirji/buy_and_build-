@@ -9,6 +9,7 @@ const RULES: readonly (readonly [prefix: string, theme: ThemeName])[] = [
   ['photos/', 'properties'],
   ['requirements', 'properties'],
   ['sell/property', 'properties'],
+  ['become-pro', 'properties'],
   ['material/', 'materials'],
   ['shop/', 'materials'],
   ['checkout', 'materials'],

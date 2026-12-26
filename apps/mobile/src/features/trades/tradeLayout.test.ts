@@ -36,7 +36,12 @@ test('a trade page always has its own chip, first, before All and the drawn four
 });
 
 test('"Pick another trade" never offers the one that came up empty', () => {
-  assert.deepEqual(otherTrades('architects'), ['contractors', 'plumbers', 'electricians', 'carpenters']);
+  assert.deepEqual(otherTrades('architects'), [
+    'contractors',
+    'plumbers',
+    'electricians',
+    'carpenters',
+  ]);
   assert.deepEqual(otherTrades('plumbers', 2), ['contractors', 'electricians']);
 });
 

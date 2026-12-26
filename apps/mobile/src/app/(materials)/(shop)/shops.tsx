@@ -73,7 +73,7 @@ export default function Shops() {
             <PincodeBox title="Tell us where you are building" note="Each shop picks the areas it serves." action="Show shops" />
           )
         }
-        ListEmptyComponent={instead()}
+        ListEmptyComponent={<View>{instead()}</View>}
         ListFooterComponent={
           cards.length > 0 ? (
             <TintCard icon="info" title="How it works" detail="Ask a shop and they call you with a price. You pay nothing to ask." />

@@ -144,7 +144,7 @@ export function MaterialFilterSheet({
         {pincode === null ? (
           <Section title="Price">
             <Text style={[textStyles.body, { color: c.ink }]}>
-              Prices depend on which sellers serve your pincode. Set it to filter by price, seller
+              Prices depend on which shops serve your pincode. Set it to filter by price, shop
               and stock.
             </Text>
             <Button
@@ -213,7 +213,7 @@ export function MaterialFilterSheet({
           <Section title="Seller">
             <FilterOptions
               question="Seller"
-              none="No sellers serve this pincode yet."
+              none="No shops serve this pincode yet."
               options={withTicked(
                 facets.data.sellers,
                 draft.sellers,

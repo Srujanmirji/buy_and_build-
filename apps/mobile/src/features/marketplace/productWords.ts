@@ -46,10 +46,10 @@ export function cardPrice({ group, priceRange, moreOptions }: ShelfCard): { pric
 
 /** "3 sellers near you". Our own price has no seller, so it claims none. */
 export function sellersNote({ offerCount, sellerCount, isUnavailable }: GroupedProduct): string | undefined {
-  if (offerCount === 0) return 'No seller near you yet';
+  if (offerCount === 0) return 'No shop near you yet';
   if (sellerCount === 0) return isUnavailable ? 'Out of stock' : undefined;
   if (isUnavailable) return 'Out of stock near you';
-  return `${sellerCount} ${sellerCount === 1 ? 'seller' : 'sellers'} near you`;
+  return `${sellerCount} ${sellerCount === 1 ? 'shop' : 'shops'} near you`;
 }
 
 /**
@@ -82,5 +82,6 @@ export function shopRows<T>(items: readonly T[]): T[][] {
 
 /** "4 products for 580020", under a shop's name. */
 export function shopCount(total: number, pincode: string): string {
+  if (total === 0) return `No products for ${pincode} yet`;
   return `${total} ${total === 1 ? 'product' : 'products'} for ${pincode}`;
 }

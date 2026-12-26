@@ -21,7 +21,7 @@ import { BUDGETS, COMMERCIAL_TYPES, PLOT_TYPES, type SearchFilters } from './sea
 import { BUDGET_WORDS } from './searchResults';
 import { useCityPlace } from './useListings';
 
-/** How many localities "Popular in" lists, before "All areas". */
+/** How many localities "Popular in" lists, before the page of areas. */
 const POPULAR_LIMIT = 5;
 /** Height over width, as drawn on the 412 wide board. */
 const WIDE = 196 / 372;
@@ -159,7 +159,16 @@ export function DiscoverBrowse({ deal, cityName, citySlug }: DiscoverBrowseProps
       </View>
 
       {citySlug ? (
-        <PopularLocalities citySlug={citySlug} cityName={cityName} onOpen={(q) => open({ q })} />
+        <PopularLocalities
+          citySlug={citySlug}
+          cityName={cityName}
+          onOpen={(q) => open({ q })}
+          onAreas={
+            deal === 'buy' || deal === 'rent'
+              ? () => router.push({ pathname: '/areas', params: { deal } })
+              : undefined
+          }
+        />
       ) : null}
 
       {deal === 'buy' || deal === 'rent' ? (
@@ -273,10 +282,13 @@ function PopularLocalities({
   citySlug,
   cityName,
   onOpen,
+  onAreas,
 }: {
   citySlug: string;
   cityName: string;
   onOpen: (locality: string) => void;
+  /** Left out where the middle prices would not be of this kind of place. */
+  onAreas?: () => void;
 }) {
   const c = useColors();
   const place = useCityPlace(citySlug);
@@ -288,7 +300,16 @@ function PopularLocalities({
 
   return (
     <View style={styles.section}>
-      <SectionTitle title={`Popular in ${cityName}`} />
+      <SectionTitle
+        title={`Popular in ${cityName}`}
+        action={
+          onAreas && {
+            label: 'See prices',
+            accessibilityLabel: 'See prices by area',
+            onPress: onAreas,
+          }
+        }
+      />
       <OverlapCard>
         {hasFailed ? (
           <View accessibilityRole="alert">

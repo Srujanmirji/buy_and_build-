@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
+import { OfflineHelp } from '@/features/home/OfflineHelp';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { TIMEOUT_MESSAGE, isOffline } from '@/lib/network';
+import { StillCall } from './StillCall';
 
 function words(error: Error): { kind: 'offline' | 'error'; title: string; message: string } {
   const message = 'Check your connection and try again.';
@@ -15,10 +17,12 @@ export function ServicesProblem({ error, onRetry }: { error: Error; onRetry: () 
   return (
     <View style={styles.box}>
       <ScreenState {...words(error)} action={{ label: 'Try again', onPress: onRetry }} />
+      <StillCall />
+      {isOffline(error) ? <OfflineHelp /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { paddingTop: 16 },
+  box: { paddingTop: 16, gap: 20 },
 });

@@ -65,7 +65,8 @@ export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
   const [onlyType] = filters.propertyTypes;
   const tab = webTab(purpose, filters);
   const isUrlType =
-    filters.propertyTypes.length === 1 && (onlyType === 'apartment' || onlyType === 'villa' || tab === 'plots');
+    filters.propertyTypes.length === 1 &&
+    (onlyType === 'apartment' || onlyType === 'villa' || tab === 'plots');
   const params: [string, string | undefined][] = [
     ['tab', tab],
     ['for', purpose === 'rent' && EITHER_TABS.includes(tab) ? 'rent' : undefined],
@@ -111,7 +112,8 @@ export function searchFromWebUrl(url: string): { purpose: Purpose; filters: Sear
   const list = (key: string) => (params[key] ?? '').split(',').filter(Boolean);
 
   const tab = params.tab;
-  const isRent = RENT_TABS.includes(tab ?? '') || (EITHER_TABS.includes(tab ?? '') && params.for === 'rent');
+  const isRent =
+    RENT_TABS.includes(tab ?? '') || (EITHER_TABS.includes(tab ?? '') && params.for === 'rent');
   const purpose: Purpose = isRent ? 'rent' : 'sale';
   const type = params.type;
   const plotType = tab === 'plots' ? PLOT_TYPES.find((each) => each === type) : undefined;
@@ -179,13 +181,19 @@ const FURNISHING_LABEL: Record<Furnishing, string> = {
 const dealWords = (purpose: Purpose) => (purpose === 'rent' ? 'To rent' : 'For sale');
 
 /** PG is a search of its own on both clients, with no entry among the property types. */
-const PG_WORDS: Record<SearchFilters['pgFor'], string> = { '': 'PG', men: 'PG for men', women: 'PG for women' };
+const PG_WORDS: Record<SearchFilters['pgFor'], string> = {
+  '': 'PG',
+  men: 'PG for men',
+  women: 'PG for women',
+};
 const MEALS_WORDS = 'Meals included';
 const PHOTOS_WORDS = 'With photos';
 
 /** The filters after kind and place, in the label's order. */
 function filterWords(purpose: Purpose, filters: SearchFilters): string[] {
-  const types = filters.propertyTypes.map((id) => (id === 'pg' ? PG_WORDS[filters.pgFor] : propertyTypeLabel(id)));
+  const types = filters.propertyTypes.map((id) =>
+    id === 'pg' ? PG_WORDS[filters.pgFor] : propertyTypeLabel(id),
+  );
   const budget = BUDGETS[purpose].find((band) => band.id === filters.budget)?.label;
 
   return [
@@ -198,7 +206,7 @@ function filterWords(purpose: Purpose, filters: SearchFilters): string[] {
     budget,
     filters.furnishing.map((option) => FURNISHING_LABEL[option]).join(', '),
     filters.isOwnerOnly ? 'Owners only' : undefined,
-    filters.isVerifiedOnly ? 'Verified sellers' : undefined,
+    filters.isVerifiedOnly ? 'Checked by us' : undefined,
     filters.hasMeals ? MEALS_WORDS : undefined,
     filters.hasPhotosOnly ? PHOTOS_WORDS : undefined,
     ...moreLabels(filters),
@@ -208,7 +216,10 @@ function filterWords(purpose: Purpose, filters: SearchFilters): string[] {
 /** What the saved search is called in lists and alerts: "To rent in Hubballi · 2 BHK". */
 export function savedSearchLabel(purpose: Purpose, filters: SearchFilters): string {
   const city = filters.city.trim();
-  return [`${dealWords(purpose)}${city ? ` in ${city}` : ''}`, ...filterWords(purpose, filters)].join(' · ');
+  return [
+    `${dealWords(purpose)}${city ? ` in ${city}` : ''}`,
+    ...filterWords(purpose, filters),
+  ].join(' · ');
 }
 
 const MAX_LABEL = 120;
@@ -268,7 +279,15 @@ export interface SavedSearchParts {
  */
 export function savedSearchParts({ label, url }: { label: string; url: string }): SavedSearchParts {
   const search = searchFromWebUrl(url);
-  if (search === null) return { heading: label, kind: null, place: null, budget: null, details: [], propertyType: null };
+  if (search === null)
+    return {
+      heading: label,
+      kind: null,
+      place: null,
+      budget: null,
+      details: [],
+      propertyType: null,
+    };
 
   const { purpose, filters } = search;
   const kind = dealWords(purpose);

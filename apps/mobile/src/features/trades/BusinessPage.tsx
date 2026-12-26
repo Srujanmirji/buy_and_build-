@@ -6,8 +6,9 @@ import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { Photo } from '@/features/ui/Photo';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { BusinessHero } from './BusinessHero';
@@ -15,6 +16,7 @@ import { Figures } from './Figures';
 import { InterestSent } from './InterestSent';
 import { OwnBusinessNote, OwnBusinessRows } from './OwnBusinessPanel';
 import { tradeAndPlace } from './providerDisplay';
+import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 import { OthersInTrade } from './OthersInTrade';
 import { PastWorkRow } from './PastWorkRow';
 import { SendError } from './ProviderRow';
@@ -134,6 +136,7 @@ export function BusinessPage({
                 </Text>
                 <ReportOrBlock
                   subject={{ kind: 'provider', code: provider.listingCode }}
+                  head={<Reported provider={provider} />}
                   onBlocked={onBack}
                 />
               </View>
@@ -145,6 +148,29 @@ export function BusinessPage({
       <StatusBarCover isShown={isScrolled} />
       <WorkNeededSheet interest={interest} />
     </>
+  );
+}
+
+/** At the top of the report sheet, so it is plain who it is about. */
+function Reported({ provider }: { provider: PublicProvider }) {
+  const c = useColors();
+  const picture = tradePicture(provider.category);
+  return (
+    <View style={styles.reported} accessible>
+      <View style={styles.reportedPhoto}>
+        <Photo
+          source={picture}
+          crop={tradeCrop(picture)}
+          fallbackIcon={tradeIcon(provider.category)}
+          iconSize={24}
+          emptyColor={c.tint}
+        />
+      </View>
+      <View style={styles.grow}>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{provider.businessName}</Text>
+        <Text style={[textStyles.note, { color: c.muted }]}>{tradeAndPlace(provider)}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -210,6 +236,14 @@ const styles = StyleSheet.create({
   who: { gap: 4 },
   figures: { marginTop: 10, paddingTop: 12, borderTopWidth: 1 },
   block: { gap: 10 },
+  reported: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reportedPhoto: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   report: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   grow: { flexGrow: 1 },
 });

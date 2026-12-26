@@ -17,11 +17,17 @@ export interface OwnListingCard {
 }
 
 /** The actions that are the card's button when the listing offers them. */
-const URGED: ReadonlySet<CardAction> = new Set(['continue', 'keep_live', 'resume', 'renew', 'post_again']);
+const URGED: ReadonlySet<CardAction> = new Set([
+  'continue',
+  'keep_live',
+  'resume',
+  'renew',
+  'post_again',
+]);
 
 const NOTES: Partial<Record<Listing['status'], string>> = {
   paused: 'Hidden from buyers',
-  draft: 'Finish and post it',
+  draft: 'Buyers cannot see this',
 };
 
 export function ownListingCard(
@@ -51,7 +57,7 @@ export interface CardControls {
   button: CardAction | 'manage';
   /** A tap on the card itself: the page buyers see, or the sheet. A taken-down card has its Delete link instead. */
   tap: 'page' | 'sheet' | 'none';
-  /** The sheet offers the page, where a tap on the card opens the sheet instead. */
+  /** The sheet offers the page buyers see. */
   canView: boolean;
 }
 
@@ -68,7 +74,7 @@ export function cardControls(
   // Only these two have a page; a paused one would 404.
   const hasPage = listing.status === 'published' || listing.status === 'unavailable';
   const tap = hasPage && button === 'manage' ? 'page' : 'sheet';
-  return { button, tap, canView: hasPage && tap === 'sheet' };
+  return { button, tap, canView: hasPage };
 }
 
 export function cardActionLabel(action: CardAction, purpose: Listing['purpose']): string {
@@ -79,6 +85,9 @@ export function cardActionLabel(action: CardAction, purpose: Listing['purpose'])
 
 /** The posting form for this listing, at a step when one is wanted. */
 export function ownListingHref(id: string, status: Listing['status'], step?: DraftStep) {
-  const base = status === 'draft' ? (`/sell/property?draft=${id}` as const) : (`/sell/property?edit=${id}` as const);
+  const base =
+    status === 'draft'
+      ? (`/sell/property?draft=${id}` as const)
+      : (`/sell/property?edit=${id}` as const);
   return step ? (`${base}&step=${step}` as const) : base;
 }

@@ -1,6 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { BusinessPage } from '@/features/trades/BusinessPage';
+import { NearYou } from '@/features/trades/NearYou';
 import { TradeTiles } from '@/features/trades/TradeTiles';
 import { FIRST_TRADES } from '@/features/trades/tradeLayout';
 import { useProvider } from '@/features/trades/useProviders';
@@ -53,6 +54,9 @@ export default function ServiceDetail() {
                 onPress={() => router.dismissTo('/services/search')}
               />
             </HousePanel>
+            <View style={styles.near}>
+              <NearYou count={2} />
+            </View>
             <View style={styles.trades}>
               <SectionTitle
                 title="Find another by trade"
@@ -63,9 +67,7 @@ export default function ServiceDetail() {
               />
               <TradeTiles
                 trades={FIRST_TRADES}
-                onOpen={(trade) =>
-                  router.push({ pathname: '/trades/[trade]', params: { trade } })
-                }
+                onOpen={(trade) => router.push({ pathname: '/trades/[trade]', params: { trade } })}
               />
             </View>
           </View>
@@ -86,5 +88,6 @@ const styles = StyleSheet.create({
   state: { flexGrow: 1, paddingTop: 20 },
   // Not on `state`: `LoadFailed` keeps its own margins.
   sides: { paddingHorizontal: pageEdge },
-  trades: { marginTop: 12, gap: 6 },
+  near: { marginTop: 20 },
+  trades: { marginTop: 20, gap: 12 },
 });

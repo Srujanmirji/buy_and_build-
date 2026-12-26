@@ -6,6 +6,7 @@ import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { IconRow } from '@/features/catalogue/IconRow';
 import { TintCard } from '@/features/catalogue/TintCard';
+import { MaterialPhoto } from '@/features/catalogue/MaterialPhoto';
 import { useLocation } from '@/features/location/locationStore';
 import { tabMethod } from '@/features/navigation/sections';
 import { Button } from '@/features/ui/Button';
@@ -38,6 +39,8 @@ import { dispatchText, type StockingSeller } from './sellerOffers';
 import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 
 export type { EnquireTarget };
+
+const PHOTO = 48;
 
 interface EnquireSheetProps {
   /** The page it is on, as `useEnquirySheet` was told. */
@@ -143,7 +146,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
         sent || isNobodyToAsk ? undefined : (
           <Button
             label={user ? 'Send enquiry' : 'Sign in to send'}
-            accessibilityLabel={user ? `Send enquiry to ${count} ${count === 1 ? 'seller' : 'sellers'}` : undefined}
+            accessibilityLabel={user ? `Send enquiry to ${count} ${count === 1 ? 'shop' : 'shops'}` : undefined}
             onPress={submit}
             isLoading={send.isPending}
             disabled={Boolean(user) && count === 0}
@@ -156,7 +159,17 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
       ) : (
         // One child, so the gaps inside are the design's and not the sheet's own.
         <View style={styles.form}>
-          {target.product ? <IconRow icon="blocks" isTinted title={target.product.name} detail={`Near ${pincode}`} /> : null}
+          {target.product ? (
+            <View style={styles.product} accessible>
+              <View style={styles.photo}>
+                <MaterialPhoto category={target.product.category ?? ''} imageUrl={target.product.imageUrl} height={PHOTO} iconSize={22} />
+              </View>
+              <View style={styles.grow}>
+                <Text style={[textStyles.rowTitle, { color: c.ink }]}>{target.product.name}</Text>
+                <Text style={[textStyles.note, { color: c.muted }]}>{`Near ${pincode}`}</Text>
+              </View>
+            </View>
+          ) : null}
           {target.seller ? (
             <Text style={[textStyles.body, { color: c.muted }]}>
               {target.product ? `Goes to ${target.seller.businessName}` : 'Only this shop gets your enquiry.'}
@@ -164,7 +177,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
           ) : (
             <>
               {isNobodySelling ? (
-                <Text style={[textStyles.body, { color: c.ink }]}>{`No seller near ${pincode} sells this yet.`}</Text>
+                <Text style={[textStyles.body, { color: c.ink }]}>{`No shop near ${pincode} sells this yet.`}</Text>
               ) : (
                 <View style={styles.who}>
                   <Text accessibilityRole="header" style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}>
@@ -173,7 +186,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
                   <Text style={[textStyles.note, { color: c.muted }]}>{`${count} picked, up to ${MAX_SELLERS}`}</Text>
                 </View>
               )}
-              {stocking.isPending ? <ActivityIndicator color={c.muted} accessibilityLabel="Loading sellers" /> : null}
+              {stocking.isPending ? <ActivityIndicator color={c.muted} accessibilityLabel="Loading shops" /> : null}
               {stocking.error ? (
                 <>
                   <Problem words={stocking.error.message} />
@@ -181,15 +194,17 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
                 </>
               ) : null}
               {stockists.length > 0 ? (
-                <View style={styles.picks}>
-                  {stockists.map((seller) => (
+                <View style={[styles.sellers, { backgroundColor: c.page }]}>
+                  {stockists.map((seller, index) => (
+                    <View key={seller.id} style={index > 0 && { borderTopWidth: 1, borderTopColor: c.line }}>
                     <CheckboxRow
-                      key={seller.id}
+                      isPlain
                       label={seller.businessName}
                       detail={sellerDetail(seller)}
                       isChecked={picked.includes(seller.id)}
                       onChange={() => setChosen(togglePick(picked, seller.id))}
                     />
+                    </View>
                   ))}
                 </View>
               ) : null}
@@ -225,7 +240,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
               <View style={styles.lock}>
                 <Icon name="lock" size={16} color={c.ink} />
                 <Text style={[textStyles.note, styles.grow, { color: c.muted }]}>
-                  Sending shares your name and phone number with the sellers you picked, so they can call you with a price.
+                  Sending shares your name and phone number with the shops you picked, so they can call you with a price.
                 </Text>
               </View>
             </>
@@ -238,11 +253,12 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
   );
 }
 
-/** "₹385 before GST, Dispatch same day". The price is the seller's own; the enquiry does not know the product's GST rate. */
+/** "₹385 before GST, dispatch same day". The price is the seller's own; the enquiry does not know the product's GST rate. */
 function sellerDetail({ inStock, pricePaise, dispatchDays }: StockingSeller): string | undefined {
   if (!inStock) return 'Out of stock now';
   const price = pricePaise == null ? null : `${formatINR(pricePaise)} before GST`;
-  return [price, dispatchText(dispatchDays)].filter(Boolean).join(', ') || undefined;
+  const dispatch = dispatchText(dispatchDays);
+  return [price, price && dispatch ? dispatch.replace('D', 'd') : dispatch].filter(Boolean).join(', ') || undefined;
 }
 
 /** Who will call, and who already had it. */
@@ -293,8 +309,9 @@ function Problem({ words }: { words: string }) {
 const styles = StyleSheet.create({
   form: { gap: 14 },
   who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
-  grow: { flexGrow: 1, flexShrink: 1 },
-  picks: { gap: 8 },
+  grow: { flex: 1 },
+  product: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  photo: { width: PHOTO, height: PHOTO, overflow: 'hidden', borderRadius: radius.control, borderCurve: 'continuous' },
   sellers: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   lock: { flexDirection: 'row', gap: 10 },
 });

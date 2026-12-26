@@ -78,9 +78,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
           leading="close"
           onLeading={() => (router.canGoBack() ? router.back() : router.replace('/sell'))}
           title={isEdit ? 'Edit your business' : 'List your business'}
-          subtitle={
-            isEdit ? 'Change any detail, then save.' : 'Free. It shows in Services.'
-          }
+          subtitle={isEdit ? 'Change any detail, then save.' : 'Free. It shows in Services.'}
         />
         <View style={[styles.main, sides]}>
           <TextField
@@ -88,17 +86,20 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
             onFocus={fieldInView.onLayout}
             value={draft.businessName}
             onChangeText={(businessName) => set({ businessName })}
+            hint="At least 3 letters. People see this name."
             editable={!isPosting}
           />
 
           <View style={styles.group}>
-            <SectionTitle title="Trade" variant="heading" />
+            <SectionTitle title="Your trade" variant="heading" />
             {isEdit ? (
               <FixedTrade trade={draft.category} />
             ) : (
               <TradeChoice
                 value={draft.category}
-                onChange={(category) => set({ category, alsoCategories: keptFor(category, draft.alsoCategories) })}
+                onChange={(category) =>
+                  set({ category, alsoCategories: keptFor(category, draft.alsoCategories) })
+                }
                 isDisabled={isPosting}
               />
             )}
@@ -111,7 +112,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
           </View>
 
           <TextField
-            label="About the business (optional)"
+            label="About the business, if you like"
             onFocus={fieldInView.onLayout}
             value={draft.about}
             onChangeText={(about) => set({ about })}
@@ -123,7 +124,11 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
           <Where draft={draft} set={set} isDisabled={isPosting} onFocus={fieldInView.onLayout} />
 
           <View style={[styles.experience, { backgroundColor: c.tint }]}>
-            <SectionTitle title="Your experience" variant="heading" note="Optional" />
+            <SectionTitle
+              title="Your experience"
+              variant="heading"
+              detail="Leave it empty if you are just starting."
+            />
             <View style={styles.pair}>
               <View style={styles.years}>
                 <CountField
@@ -137,7 +142,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
               </View>
               <View style={styles.projects}>
                 <CountField
-                  label="Jobs done"
+                  label="Jobs finished"
                   onFocus={fieldInView.onLayout}
                   value={draft.projectsCompleted}
                   onChangeText={(projectsCompleted) => set({ projectsCompleted })}
@@ -149,7 +154,13 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
           </View>
           {/* The rating, the badge and the listing code are the server's: filling this in earns none of them. */}
           <RowsCard>
-            {isEdit ? null : <IconRow icon="clock" title="Your business shows straight away" />}
+            {isEdit ? null : (
+              <IconRow
+                icon="eye"
+                title="Shows straight away"
+                subtitle="Our team may ask you to fix something later."
+              />
+            )}
             <IconRow
               icon="info"
               title="Listed does not mean checked"
@@ -185,11 +196,12 @@ interface WhereProps {
 }
 
 function Where({ draft, set, isDisabled, onFocus }: WhereProps) {
+  const c = useColors();
   return (
     <View style={styles.group}>
       <SectionTitle title="Where you work from" variant="heading" />
       <TextField
-        label="Locality"
+        label="Area"
         onFocus={onFocus}
         value={draft.locality}
         onChangeText={(locality) => set({ locality })}
@@ -218,6 +230,9 @@ function Where({ draft, set, isDisabled, onFocus }: WhereProps) {
           />
         </View>
       </View>
+      <Text style={[textStyles.note, { color: c.muted }]}>
+        People find you by this pincode. We do not show your street.
+      </Text>
     </View>
   );
 }

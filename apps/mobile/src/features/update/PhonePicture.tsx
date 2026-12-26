@@ -16,7 +16,14 @@ export const PHONE_SHOWN = s(438);
 export function PhonePicture() {
   const c = useColors();
   const bar = (width: number, height: number, color: string) => (
-    <View style={{ width: s(width), height: s(height), borderRadius: radius.pill, backgroundColor: color }} />
+    <View
+      style={{
+        width: s(width),
+        height: s(height),
+        borderRadius: radius.pill,
+        backgroundColor: color,
+      }}
+    />
   );
   return (
     <View
@@ -58,17 +65,59 @@ export function PhonePicture() {
   );
 }
 
-function Tile({ height, color, children }: { height: number; color?: string; children: ReactNode }) {
-  return <View style={[styles.tile, { height: s(height), backgroundColor: color }, color ? styles.middle : null]}>{children}</View>;
+function Tile({
+  height,
+  color,
+  children,
+}: {
+  height: number;
+  color?: string;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      style={[
+        styles.tile,
+        { height: s(height), backgroundColor: color },
+        color ? styles.middle : null,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  phone: { width: s(232), height: s(520), padding: s(8), borderRadius: s(40), borderCurve: 'continuous' },
+  phone: {
+    width: s(232),
+    height: s(520),
+    padding: s(8),
+    borderRadius: s(40),
+    borderCurve: 'continuous',
+  },
   screen: { flex: 1, overflow: 'hidden', borderRadius: s(32), borderCurve: 'continuous' },
-  top: { padding: s(14), paddingTop: s(22), gap: s(12), alignItems: 'center', borderBottomLeftRadius: s(20), borderBottomRightRadius: s(20) },
-  row: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  top: {
+    padding: s(14),
+    paddingTop: s(22),
+    gap: s(12),
+    alignItems: 'center',
+    borderBottomLeftRadius: s(20),
+    borderBottomRightRadius: s(20),
+  },
+  row: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   home: { padding: s(12), gap: s(10) },
-  card: { padding: s(8), paddingBottom: s(12), gap: s(8), borderRadius: s(16), borderCurve: 'continuous' },
+  card: {
+    padding: s(8),
+    paddingBottom: s(12),
+    gap: s(8),
+    borderRadius: s(16),
+    borderCurve: 'continuous',
+  },
   pair: { flexDirection: 'row', gap: s(8) },
   half: { flex: 1 },
   tile: { overflow: 'hidden', borderRadius: s(12), borderCurve: 'continuous' },

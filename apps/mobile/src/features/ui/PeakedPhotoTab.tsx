@@ -10,4 +10,6 @@ export function PeakedPhotoTab({ label, bottom = 10 }: { label: string; bottom?:
   );
 }
 
-const styles = StyleSheet.create({ tab: { position: 'absolute', left: 10, pointerEvents: 'none' } });
+const styles = StyleSheet.create({
+  tab: { position: 'absolute', left: 10, pointerEvents: 'none' },
+});

@@ -4,7 +4,7 @@ import { leadStatusLabel, shortTitle } from '@/features/estate/myListings';
 import { Badge, type BadgeProps } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
-import { postedAgo } from '@/lib/dates';
+import { leadTime } from './leadTime';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { leadSubjectLine } from './contactState';
@@ -25,8 +25,7 @@ export interface LeadRowProps {
 /** What a lead says about itself, whichever way it is drawn. */
 function wordsFor(lead: ReceivedContactReveal) {
   const name = lead.buyerName ?? 'Name not given';
-  const ago = postedAgo(lead.revealedAt, new Date());
-  const when = ago && `${ago.charAt(0).toUpperCase()}${ago.slice(1)}`;
+  const when = leadTime(lead.revealedAt, new Date());
   const status = leadStatusLabel(lead.status);
   const subject = shortTitle(lead.subjectName) || lead.subjectCode;
   const message = lead.kind === 'enquiry' ? lead.message : null;

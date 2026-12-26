@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Linking, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BuilderPage } from '@buybuild/contracts/types';
-import { FootButtons, Section } from '@/features/estate/detail/parts';
+import { Section } from '@/features/estate/detail/parts';
 import { goBack } from '@/features/estate/DetailHero';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
@@ -59,7 +59,11 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.page, sides, { paddingBottom: 24 + (about ? 0 : bottomInset) }]}
+        contentContainerStyle={[
+          styles.page,
+          sides,
+          { paddingBottom: 24 + (about ? 0 : bottomInset) },
+        ]}
       >
         <View style={[styles.card, { backgroundColor: c.page }]}>
           <View style={styles.row}>
@@ -69,7 +73,9 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
                 {builder.name}
               </Text>
               {builder.establishedYear ? (
-                <Text style={[textStyles.note, { color: c.muted }]}>{`Building since ${builder.establishedYear}`}</Text>
+                <Text
+                  style={[textStyles.note, { color: c.muted }]}
+                >{`Building since ${builder.establishedYear}`}</Text>
               ) : null}
               {builder.isVerified ? <PapersChecked /> : null}
             </View>
@@ -92,7 +98,9 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
                   <Text style={[textStyles.body, { color: c.ink }]} selectable>
                     {builder.description}
                   </Text>
-                  <Text style={[textStyles.note, { color: c.muted }]}>In the words of the builder.</Text>
+                  <Text style={[textStyles.note, { color: c.muted }]}>
+                    In the words of the builder.
+                  </Text>
                 </View>
               ) : null}
               {website ? (
@@ -112,7 +120,9 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
         <View style={styles.projects}>
           <SectionTitle title="Selling now" />
           {projects.length === 0 ? (
-            <Text style={[textStyles.body, { color: c.muted }]}>No live projects from this builder right now.</Text>
+            <Text style={[textStyles.body, { color: c.muted }]}>
+              No live projects from this builder right now.
+            </Text>
           ) : null}
           {projects.map((project) => (
             <ProjectCardView key={project.projectCode} project={project} />
@@ -124,7 +134,9 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
               variant="secondary"
               onPress={() =>
                 router.dismissTo(
-                  about ? { pathname: '/projects', params: { builder: builder.slug } } : '/projects',
+                  about
+                    ? { pathname: '/projects', params: { builder: builder.slug } }
+                    : '/projects',
                   { withAnchor: true },
                 )
               }
@@ -147,9 +159,11 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
       </ScrollView>
       {about ? (
         <StickyAction>
-          <FootButtons>
-            <Button label="Ask a question" accessibilityLabel={`Ask a question about ${about.name}`} onPress={enquiry.open} />
-          </FootButtons>
+          <Button
+            label="Ask a question"
+            accessibilityLabel={`Ask a question about ${about.name}`}
+            onPress={enquiry.open}
+          />
         </StickyAction>
       ) : null}
       {about ? <ProjectEnquirySheet key={chosen} enquiry={enquiry} project={about} /> : null}

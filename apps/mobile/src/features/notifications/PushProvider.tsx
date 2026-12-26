@@ -20,7 +20,8 @@ import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
-import { useColors } from '@/lib/useColors';
+import { themeOfRoute } from '@/lib/sectionTheme';
+import { SectionTheme, useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { removePushDevice } from './notifications.client';
 import {
@@ -147,7 +148,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
   const [routeTap] = useState(() =>
     createTapRouter((tapped, from) => {
       const destination = reachable(tapped, MATERIALS_ORDERING);
-      if ('app' in destination) router[tapMethod(from, destination.app)](destination.app as Href, { withAnchor: true });
+      if ('app' in destination)
+        router[tapMethod(from, destination.app)](destination.app as Href, { withAnchor: true });
       else openSitePage(destination.site);
     }),
   );
@@ -155,14 +157,18 @@ export function PushProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     routeTap(
-      { id: response.notification.request.identifier, data: response.notification.request.content.data },
+      {
+        id: response.notification.request.identifier,
+        data: response.notification.request.content.data,
+      },
       segments,
     );
   }, [response, routeTap, segments]);
 
   const offerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offer = useCallback(() => {
-    if (prefs === null || permission === null || !shouldOffer(prefs, permission, isPushAvailable)) return;
+    if (prefs === null || permission === null || !shouldOffer(prefs, permission, isPushAvailable))
+      return;
     // An order and a saved search close together show one card, not two.
     if (offerTimer.current !== null) return;
     offerTimer.current = setTimeout(() => setIsOffering(true), OFFER_DELAY_MS);
@@ -233,7 +239,12 @@ export function PushProvider({ children }: { children: ReactNode }) {
   return (
     <PushContext.Provider value={value}>
       {children}
-      {isOffering ? <PushCard onAnswer={(isYes) => void answer(isYes)} /> : null}
+      {isOffering ? (
+        // Drawn above the screens, so it asks which section is open for its colours.
+        <SectionTheme.Provider value={themeOfRoute(segments.join('/')) ?? 'neutral'}>
+          <PushCard onAnswer={(isYes) => void answer(isYes)} />
+        </SectionTheme.Provider>
+      ) : null}
     </PushContext.Provider>
   );
 }
@@ -248,7 +259,13 @@ const ASKS_FOR: readonly { icon: IconName; title: string; note: string }[] = [
   { icon: 'search', title: 'A new home fits your search', note: 'When you have saved one' },
   { icon: 'help', title: 'Our team writes back', note: 'When you have asked for help' },
   ...(MATERIALS_ORDERING
-    ? [{ icon: 'lorry' as const, title: 'Your order is on the way', note: 'And when it reaches you' }]
+    ? [
+        {
+          icon: 'lorry' as const,
+          title: 'Your order is on the way',
+          note: 'And when it reaches you',
+        },
+      ]
     : []),
   { icon: 'check', title: 'Your listing goes live', note: 'When our team has checked it' },
 ];
@@ -296,7 +313,18 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
 const styles = StyleSheet.create({
   footer: { gap: 10 },
   lead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  bell: { width: 72, height: 72, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  bell: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   words: { flex: 1 },
-  reasons: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
+  reasons: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
 });

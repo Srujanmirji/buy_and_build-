@@ -42,28 +42,61 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
 
   return (
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
-      <ScrollView {...scrolling} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+      <ScrollView
+        {...scrolling}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.page}
+      >
         <WizardHeader
           bar="Post a property"
           onClose={onLeave}
           progress={{ step: steps, total: steps, name: 'Documents' }}
           title="Show us it is yours"
-          lead="A home with proof can earn the Verified by Buy N Build mark. You can also skip this and add it later."
+          lead="Our team reads the papers you add. You can also skip this and add them later."
         />
         <View style={[sides, styles.cards]}>
-          {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} /> : null}
+          {documents.isPending ? (
+            <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} />
+          ) : null}
           {documents.isError ? (
             <Block>
-              <FieldError message={documents.error instanceof Error ? documents.error.message : 'Could not load your documents.'} isLive />
-              <Button label="Try again" variant="secondary" onPress={() => void documents.refetch()} />
+              <FieldError
+                message={
+                  documents.error instanceof Error
+                    ? documents.error.message
+                    : 'Could not load your documents.'
+                }
+                isLive
+              />
+              <Button
+                label="Try again"
+                variant="secondary"
+                onPress={() => void documents.refetch()}
+              />
             </Block>
           ) : null}
-          {documents.isSuccess ? DOCUMENT_KINDS.map((each) => <Document key={each.kind} proof={proof} {...each} onAdd={() => add(each)} />) : null}
+          {documents.isSuccess
+            ? DOCUMENT_KINDS.map((each) => (
+                <Document key={each.kind} proof={proof} {...each} onAdd={() => add(each)} />
+              ))
+            : null}
           <Section title="A good photo of a paper">
             <Block>
-              <TipRow icon="check" title="All four corners showing" detail="Lay it flat and shoot from above" />
-              <TipRow icon="check" title="Every word easy to read" detail="Use daylight, with no shadow or flash" />
-              <TipRow icon="image" title="Photos and scans, up to 8 MB" detail="For a PDF, use our website" />
+              <TipRow
+                icon="check"
+                title="All four corners showing"
+                detail="Lay it flat and shoot from above"
+              />
+              <TipRow
+                icon="check"
+                title="Every word easy to read"
+                detail="Use daylight, with no shadow or flash"
+              />
+              <TipRow
+                icon="image"
+                title="Photos and scans, up to 8 MB"
+                detail="For a PDF, use our website"
+              />
             </Block>
           </Section>
           <TipCard icon="lock" title="Kept private" tone="plain">
@@ -102,7 +135,14 @@ function Document({ proof, kind, label, hint, onAdd }: DocumentProps) {
         <Text style={[textStyles.bodySmall, { color: c.muted }]}>{hint}</Text>
       </View>
       {existing ? (
-        <OnFile name={existing.fileName} date={new Date(existing.uploadedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}>
+        <OnFile
+          name={existing.fileName}
+          date={new Date(existing.uploadedAt).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })}
+        >
           <Button
             label="Replace"
             accessibilityLabel={`Replace ${label.toLowerCase()}`}
@@ -122,9 +162,24 @@ function Document({ proof, kind, label, hint, onAdd }: DocumentProps) {
       ) : null}
       <FieldError message={problems[kind]} isLive />
       {existing ? null : (
-        <Button label={`Add ${label.toLowerCase()}`} variant="secondary" icon="plus" onPress={onAdd} isLoading={busy === kind} disabled={busy !== null} accessibilityHint="Adds a photo of this paper" />
+        <Button
+          label={`Add ${label.toLowerCase()}`}
+          variant="secondary"
+          icon="plus"
+          onPress={onAdd}
+          isLoading={busy === kind}
+          disabled={busy !== null}
+          accessibilityHint="Adds a photo of this paper"
+        />
       )}
-      {retry ? <Button label="Try that file again" variant="dark" onPress={() => void send(kind, label, retry)} disabled={busy !== null} /> : null}
+      {retry ? (
+        <Button
+          label="Try that file again"
+          variant="dark"
+          onPress={() => void send(kind, label, retry)}
+          disabled={busy !== null}
+        />
+      ) : null}
     </Block>
   );
 }
@@ -137,8 +192,15 @@ function OnFile({ name, date, children }: { name: string; date: string; children
       <View style={[styles.sheet, { backgroundColor: c.page }]}>
         <Icon name="document" size={22} color={c.ink} />
       </View>
-      <View style={styles.file} accessible accessibilityLabel={`On file: ${name}, uploaded ${date}`}>
-        <Text style={[textStyles.captionStrong, { color: c.good }]}>Added</Text>
+      <View
+        style={styles.file}
+        accessible
+        accessibilityLabel={`On file: ${name}, uploaded ${date}`}
+      >
+        <View style={styles.added}>
+          <Icon name="check" size={16} color={c.good} />
+          <Text style={[textStyles.captionStrong, { color: c.good }]}>Added</Text>
+        </View>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{name}</Text>
         <Text style={[textStyles.caption, { color: c.ink }]}>{date}</Text>
       </View>
@@ -152,7 +214,22 @@ const styles = StyleSheet.create({
   page: { paddingBottom: 32 },
   cards: { gap: 12 },
   name: { gap: 4 },
-  onFile: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.control, borderCurve: 'continuous' },
-  sheet: { width: 48, height: 60, borderRadius: radius.checkbox, alignItems: 'center', justifyContent: 'center' },
+  added: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  onFile: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  sheet: {
+    width: 48,
+    height: 60,
+    borderRadius: radius.checkbox,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   file: { flex: 1, minWidth: 110 },
 });

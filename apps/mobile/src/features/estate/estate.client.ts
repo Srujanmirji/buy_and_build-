@@ -41,7 +41,13 @@ import { apiRequest, apiUpload, parsedList, parsedWith } from '@/lib/api';
 import { UPLOAD_LIMIT_MS } from '@/lib/network';
 import { MAX_DOCUMENT_BYTES } from './post/documents';
 import { fireAndForget, nullWhenNotFound } from './listingPage';
-import { MY_LISTINGS_PAGE_SIZE, MY_LISTINGS_WALK_SIZE, totalCount, walkAll, type ListingsPage } from './myListingsPaging';
+import {
+  MY_LISTINGS_PAGE_SIZE,
+  MY_LISTINGS_WALK_SIZE,
+  totalCount,
+  walkAll,
+  type ListingsPage,
+} from './myListingsPaging';
 import { searchQuery, type SearchFilters } from './searchFilters';
 
 /** Starts a server draft from the first step's answers; nobody but the poster sees it. */
@@ -72,9 +78,13 @@ export function publishListingDraft(listingId: string): Promise<Listing> {
 
 /** One of your own listings in any status, private fields included, to resume or edit it. */
 export function getOwnListing(listingId: string): Promise<OwnedListing> {
-  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/edit`, parsedWith(zOwnedListing), {
-    fallbackError: 'Could not load your saved listing.',
-  });
+  return apiRequest(
+    `/v1/listings/${encodeURIComponent(listingId)}/edit`,
+    parsedWith(zOwnedListing),
+    {
+      fallbackError: 'Could not load your saved listing.',
+    },
+  );
 }
 
 /**
@@ -128,7 +138,9 @@ export function getPublicListing(listingCode: string): Promise<PublicListing> {
  * The stub of a paused or expired listing, for its "no longer available" page.
  * Null for any other code: a 404 here means there is no such stub.
  */
-export async function getUnavailableListing(listingCode: string): Promise<UnavailableListing | null> {
+export async function getUnavailableListing(
+  listingCode: string,
+): Promise<UnavailableListing | null> {
   return nullWhenNotFound(() =>
     apiRequest(
       `/v1/listings/public/${encodeURIComponent(listingCode)}/unavailable`,
@@ -160,13 +172,19 @@ export function listMyListings(): Promise<Listing[]> {
 }
 
 /** One page of the owner's listings, newest first, and how many there are in all (X-Total-Count). */
-export function listMyListingsPage(offset = 0, limit = MY_LISTINGS_PAGE_SIZE): Promise<ListingsPage> {
+export function listMyListingsPage(
+  offset = 0,
+  limit = MY_LISTINGS_PAGE_SIZE,
+): Promise<ListingsPage> {
   return apiRequest(
     `/v1/listings?limit=${limit}&offset=${offset}`,
     (json, response) => {
       if (!Array.isArray(json)) throw new Error('The server returned an unexpected response.');
       const items = json.map((row) => parsedWith(zListing)(row));
-      return { items, total: totalCount(response.headers.get('X-Total-Count'), offset, items.length) };
+      return {
+        items,
+        total: totalCount(response.headers.get('X-Total-Count'), offset, items.length),
+      };
     },
     { fallbackError: 'Could not load your listings.' },
   );
@@ -198,11 +216,15 @@ export function renewListing(listingId: string): Promise<Listing> {
 
 /** Sold or rented (false), or back on the market (true). Its page stays up and says so. */
 export function setListingAvailability(listingId: string, isAvailable: boolean): Promise<Listing> {
-  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/availability`, parsedWith(zListing), {
-    method: 'PATCH',
-    body: { isAvailable },
-    fallbackError: 'Could not change this listing.',
-  });
+  return apiRequest(
+    `/v1/listings/${encodeURIComponent(listingId)}/availability`,
+    parsedWith(zListing),
+    {
+      method: 'PATCH',
+      body: { isAvailable },
+      fallbackError: 'Could not change this listing.',
+    },
+  );
 }
 
 /** Permanent: photos, documents and saves go with it. The screen asks first. */
@@ -277,17 +299,25 @@ export async function uploadListingVideo(
 
 /** Photos (cover first) and floor plans on one of the account's own listings; ones an admin removed are left out. */
 export async function listListingPhotos(listingId: string): Promise<OwnListingPhoto[]> {
-  const media = await apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/photos`, parsedWith(zListListingPhotosResponse), {
-    fallbackError: 'Could not load the photos.',
-  });
+  const media = await apiRequest(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos`,
+    parsedWith(zListListingPhotosResponse),
+    {
+      fallbackError: 'Could not load the photos.',
+    },
+  );
   return media.filter((item) => item.removedReason === null);
 }
 
 /** What the poster has on file against their listing: private to them and a reviewer, newest first. */
 export function listMyListingDocuments(listingId: string): Promise<ListingDocument[]> {
-  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/documents`, parsedWith(zListMyListingDocumentsResponse), {
-    fallbackError: 'Could not load your documents.',
-  });
+  return apiRequest(
+    `/v1/listings/${encodeURIComponent(listingId)}/documents`,
+    parsedWith(zListMyListingDocumentsResponse),
+    {
+      fallbackError: 'Could not load your documents.',
+    },
+  );
 }
 
 /** Proof of ownership or authorisation, one per kind: sending again replaces what was there. */
@@ -298,7 +328,8 @@ export async function uploadListingDocument(
 ): Promise<ListingDocument> {
   // A local file: or content: URI read into a Blob; the API's 8MB is checked against its real size.
   const blob = await (await fetch(file.uri)).blob();
-  if (blob.size > MAX_DOCUMENT_BYTES) throw new Error('That file is over 8MB. Send a smaller scan or photo.');
+  if (blob.size > MAX_DOCUMENT_BYTES)
+    throw new Error('That file is over 8MB. Send a smaller scan or photo.');
   return apiUpload(
     `/v1/listings/${encodeURIComponent(listingId)}/documents/${encodeURIComponent(kind)}?${new URLSearchParams({ name: file.name })}`,
     blob,
@@ -321,17 +352,23 @@ export function updateListingPhoto(
     {
       method: 'PATCH',
       body: patch,
-      fallbackError: patch.isCover ? 'Could not make that the cover photo.' : 'Could not save what this photo shows.',
+      fallbackError: patch.isCover
+        ? 'Could not make that the cover photo.'
+        : 'Could not save what this photo shows.',
     },
   );
 }
 
 /** Removes a photo or floor plan; if it was the cover, the next photo takes its place. */
 export function deleteListingPhoto(listingId: string, photoId: string): Promise<void> {
-  return apiRequest(`/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`, noContent, {
-    method: 'DELETE',
-    fallbackError: 'Could not remove that photo.',
-  });
+  return apiRequest(
+    `/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`,
+    noContent,
+    {
+      method: 'DELETE',
+      fallbackError: 'Could not remove that photo.',
+    },
+  );
 }
 
 /**
@@ -347,14 +384,21 @@ export function listPlaces(): Promise<PlaceSummaryLink[]> {
 
 /** One city: its newest listings and its localities, busiest first (Discover's "Popular in"). */
 export function getCityPlace(citySlug: string): Promise<PlaceSummary> {
-  return apiRequest(`/v1/listings/places/${encodeURIComponent(citySlug)}`, parsedWith(zGetCityPlaceResponse), {
-    anonymous: true,
-    fallbackError: 'Could not load localities.',
-  });
+  return apiRequest(
+    `/v1/listings/places/${encodeURIComponent(citySlug)}`,
+    parsedWith(zGetCityPlaceResponse),
+    {
+      anonymous: true,
+      fallbackError: 'Could not load localities.',
+    },
+  );
 }
 
 /** One locality's counts and middle prices; null where it has too few listings for a page. */
-export function getLocalityPlace(citySlug: string, localitySlug: string): Promise<PlaceSummary | null> {
+export function getLocalityPlace(
+  citySlug: string,
+  localitySlug: string,
+): Promise<PlaceSummary | null> {
   return nullWhenNotFound(() =>
     apiRequest(
       `/v1/listings/places/${encodeURIComponent(citySlug)}/${encodeURIComponent(localitySlug)}`,

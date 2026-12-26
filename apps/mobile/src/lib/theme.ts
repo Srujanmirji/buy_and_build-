@@ -12,7 +12,8 @@ import { designScale, scaleType } from './designWidth.ts';
 function screen(): { width: number; pixelRatio: number } {
   if (process.env.EXPO_OS === undefined) return { width: 412, pixelRatio: 1 };
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- a static import would break the Node test
-  const { width, height, scale: pixelRatio } = (require('react-native') as typeof import('react-native')).Dimensions.get('window');
+  const { Dimensions } = require('react-native') as typeof import('react-native');
+  const { width, height, scale: pixelRatio } = Dimensions.get('window');
   return { width: Math.min(width, height), pixelRatio };
 }
 
@@ -63,6 +64,8 @@ const shared = {
   /** Done, and "Verified by Buy N Build". */
   good: '#0B6B43',
   goodPale: '#DDF1E6',
+  /** Under `ink`: waiting on the person, as a plan on hold. */
+  waitPale: '#FFE08A',
   /** Buttons and labels on a photo are solid white, so any photo is safe behind them. */
   overPhoto: '#FFFFFF',
   /** The screen behind a bottom sheet. */
@@ -74,20 +77,48 @@ const ORANGE = '#FF5A00';
 /** `neutral` is for screens outside the three sections: sign in, welcome, support, Premium. */
 const sectionColors = {
   neutral: {
-    action: ORANGE, onAction: '#171717', header: '#FFFFFF', onHeader: '#171717', headerTab: '#EDEDE9',
-    tint: '#FFE3D3', tintStrong: '#FFC4A1', accent: '#C24400', surface: '#F4F4F2',
+    action: ORANGE,
+    onAction: '#171717',
+    header: '#FFFFFF',
+    onHeader: '#171717',
+    headerTab: '#EDEDE9',
+    tint: '#FFE3D3',
+    tintStrong: '#FFC4A1',
+    accent: '#C24400',
+    surface: '#F4F4F2',
   },
   properties: {
-    action: '#0F5F94', onAction: '#FFFFFF', header: '#0F5F94', onHeader: '#FFFFFF', headerTab: '#3175A3',
-    tint: '#D2E7F5', tintStrong: '#9FC9E6', accent: '#0F5F94', surface: '#EFF5FA',
+    action: '#0F5F94',
+    onAction: '#FFFFFF',
+    header: '#0F5F94',
+    onHeader: '#FFFFFF',
+    headerTab: '#3175A3',
+    tint: '#D2E7F5',
+    tintStrong: '#9FC9E6',
+    accent: '#0F5F94',
+    surface: '#EFF5FA',
   },
   materials: {
-    action: ORANGE, onAction: '#171717', header: ORANGE, onHeader: '#171717', headerTab: '#E35203',
-    tint: '#FFE3D3', tintStrong: '#FFC4A1', accent: '#C24400', surface: '#F6F3F0',
+    action: ORANGE,
+    onAction: '#171717',
+    header: ORANGE,
+    onHeader: '#171717',
+    headerTab: '#E35203',
+    tint: '#FFE3D3',
+    tintStrong: '#FFC4A1',
+    accent: '#C24400',
+    surface: '#F6F3F0',
   },
   services: {
-    action: '#0B6B4F', onAction: '#FFFFFF', header: '#0B6B4F', onHeader: '#FFFFFF', headerTab: '#2D8068',
-    tint: '#D3EEDF', tintStrong: '#A3D6BC', accent: '#0B6B4F', surface: '#F0F6F2',
+    action: '#0B6B4F',
+    onAction: '#FFFFFF',
+    header: '#0B6B4F',
+    onHeader: '#FFFFFF',
+    headerTab: '#2D8068',
+    tint: '#D3EEDF',
+    tintStrong: '#A3D6BC',
+    accent: '#0B6B4F',
+    surface: '#F0F6F2',
   },
 } as const satisfies Record<string, SectionColors>;
 

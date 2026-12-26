@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '@/lib/area';
 import { ArchPhoto } from '@/features/ui/ArchPhoto';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { API_BASE_URL } from '@/lib/config';
@@ -19,7 +20,16 @@ const PHOTO_HEIGHT = 164 * scale;
 const WORDS_ROOM = 150;
 
 /** A home in a list: seen through an arched window at the left, its words at the right, Save at the top. The whole card opens it. */
-export function ListingRowCard({ listing, now }: { listing: PublicListing; now: Date }) {
+export function ListingRowCard({
+  listing,
+  now,
+  isFirst = false,
+}: {
+  listing: PublicListing;
+  now: Date;
+  /** The first of a list has the solid button. */
+  isFirst?: boolean;
+}) {
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();
   const inside = width - pageEdge * 2 - 20;
@@ -28,11 +38,25 @@ export function ListingRowCard({ listing, now }: { listing: PublicListing; now: 
   const { price, priceUnit, title, place } = resultWords(listing, 'small', now);
   // The "Meals included" filter also finds PGs that charge for food, so those say so honestly.
   const meals = listing.propertyType === 'pg' ? mealsWords(listing) : null;
-  const sqft = listing.propertyType === 'pg' ? null : (listedAreaSqft(listing) ?? listing.plotAreaSqft);
-  const area = sqft ? formatArea(sqft).replace('sq.ft', 'sq ft') : null;
+  const sqft =
+    listing.propertyType === 'pg' ? null : (listedAreaSqft(listing) ?? listing.plotAreaSqft);
+  const area = sqft ? formatArea(sqft) : null;
   const isChecked = listing.listedBy === 'owner' && listing.postedByVerifiedOwner === true;
-  const poster = isChecked ? 'Verified by Buy N Build' : listing.listedBy ? postedBy(listing) : null;
-  const spoken = [priceUnit ? `${price} ${priceUnit}` : price, title, place, area, meals, poster, postedAgo(listing.publishedAt, now), photo ? null : 'No photo yet'];
+  const poster = isChecked
+    ? 'Verified by Buy N Build'
+    : listing.listedBy
+      ? postedBy(listing)
+      : null;
+  const spoken = [
+    priceUnit ? `${price} ${priceUnit}` : price,
+    title,
+    place,
+    area,
+    meals,
+    poster,
+    postedAgo(listing.publishedAt, now),
+    photo ? null : 'No photo yet',
+  ];
 
   return (
     <View style={[styles.card, { backgroundColor: c.page }]}>
@@ -40,15 +64,27 @@ export function ListingRowCard({ listing, now }: { listing: PublicListing; now: 
         onPress={() => router.push(`/properties/${listing.listingCode}`)}
         accessibilityRole="button"
         accessibilityLabel={spoken.filter(Boolean).join(', ')}
-        style={({ pressed }) => [isStacked ? styles.stacked : styles.beside, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          isStacked ? styles.stacked : styles.beside,
+          pressed && styles.pressed,
+        ]}
       >
-        <ArchPhoto photo={photo} width={isStacked ? inside : PHOTO_WIDTH} height={PHOTO_HEIGHT} emptyLabel="No photo yet" />
+        <ArchPhoto
+          photo={photo}
+          width={isStacked ? inside : PHOTO_WIDTH}
+          height={PHOTO_HEIGHT}
+          emptyLabel="No photo yet"
+        />
         <View style={[styles.words, !isStacked && styles.fill]}>
           <Text style={[textStyles.cardPrice, !isStacked && styles.clearOfSave, { color: c.ink }]}>
             {price}
-            {priceUnit ? <Text style={[textStyles.note, { color: c.muted }]}> {priceUnit}</Text> : null}
+            {priceUnit ? (
+              <Text style={[textStyles.note, { color: c.muted }]}> {priceUnit}</Text>
+            ) : null}
           </Text>
-          <Text style={[textStyles.rowTitle, !isStacked && styles.clearOfSave, { color: c.ink }]}>{title}</Text>
+          <Text style={[textStyles.rowTitle, !isStacked && styles.clearOfSave, { color: c.ink }]}>
+            {title}
+          </Text>
           {place ? <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text> : null}
           <View style={styles.facts}>
             {listing.bedrooms ? <SmallFact icon="bed" label={String(listing.bedrooms)} /> : null}
@@ -58,11 +94,21 @@ export function ListingRowCard({ listing, now }: { listing: PublicListing; now: 
           {poster ? (
             <View style={styles.poster}>
               {isChecked ? <Icon name="shield" size={16} color={c.good} /> : null}
-              <Text style={[textStyles.noteStrong, styles.shrink, { color: isChecked ? c.good : c.ink }]}>{poster}</Text>
+              <Text
+                style={[
+                  textStyles.noteStrong,
+                  styles.shrink,
+                  { color: isChecked ? c.good : c.ink },
+                ]}
+              >
+                {poster}
+              </Text>
             </View>
           ) : null}
-          <View style={[styles.visit, { backgroundColor: c.tint }]}>
-            <Text style={[textStyles.buttonSmall, { color: c.ink }]}>Visit</Text>
+          <View style={[styles.visit, { backgroundColor: isFirst ? c.action : c.tint }]}>
+            <Text style={[textStyles.buttonSmall, { color: isFirst ? c.onAction : c.ink }]}>
+              Visit
+            </Text>
           </View>
         </View>
       </Pressable>
@@ -94,7 +140,13 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   shrink: { flexShrink: 1 },
   poster: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  visit: { minHeight: minTouch - 4, marginTop: 'auto', borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  visit: {
+    minHeight: minTouch - 4,
+    marginTop: 'auto',
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   save: { position: 'absolute', top: 4, right: 4 },
   pressed: { opacity: 0.8 },
 });

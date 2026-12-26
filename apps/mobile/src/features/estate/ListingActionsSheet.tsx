@@ -1,16 +1,23 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
+import { Button } from '@/features/ui/Button';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { PhotoLabel } from '@/features/ui/PhotoLabel';
 import { Sheet } from '@/features/ui/Sheet';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { OwnPhoto } from './OwnPhoto';
 import { cardActionLabel, type CardAction } from './ownListingCard';
 
-export type SheetChoice = CardAction | 'view';
+export type SheetChoice = CardAction | 'view' | 'leads';
 
 export interface ListingActionsSheetProps {
   listing: Listing;
@@ -31,12 +38,13 @@ export interface ListingActionsSheetProps {
 
 const ICONS: Record<SheetChoice, IconName> = {
   view: 'eye',
+  leads: 'people',
   continue: 'pencil',
   edit: 'pencil',
   post_again: 'refresh',
   renew: 'refresh',
   keep_live: 'clock',
-  pause: 'pause',
+  pause: 'block',
   resume: 'refresh',
   mark_unavailable: 'check',
   put_back: 'refresh',
@@ -44,46 +52,46 @@ const ICONS: Record<SheetChoice, IconName> = {
 };
 
 /** What each choice does, in one line under its name. */
-function detail(choice: SheetChoice, status: Listing['status']): string {
+function detail(choice: SheetChoice, status: Listing['status'], asked: string | null): string {
   const words: Record<SheetChoice, string> = {
-    view: 'The page buyers see.',
-    continue: 'Finish and post it.',
+    view: 'The page buyers see',
+    leads: asked ?? '',
+    continue: 'Finish and post it',
     edit:
       status === 'published'
-        ? 'It usually stays live while you edit.'
+        ? 'It usually stays live while you change it.'
         : 'Change the details or the photos.',
-    post_again: 'Starts a new listing with these answers.',
-    renew: 'Brings it back to search.',
-    keep_live: 'Keeps it in search for longer.',
-    pause: 'Hidden from buyers until you resume it.',
-    resume: 'Buyers can see it again.',
-    mark_unavailable: 'So nobody calls about it.',
-    put_back: 'Buyers can see it again.',
-    delete:
-      status === 'draft'
-        ? 'The draft and its photos are deleted.'
-        : 'Its photos and everything buyers saved go with it.',
+    post_again: 'Starts a new listing with these answers',
+    renew: 'Brings it back to search',
+    keep_live: 'Keeps it in search for longer',
+    pause: 'Hide it until you resume',
+    resume: 'Buyers can see it again',
+    mark_unavailable: 'So nobody calls about it',
+    put_back: 'Buyers can see it again',
+    delete: 'Photos go too, and you cannot get it back',
   };
   return words[choice];
 }
 
-const labelOf = (choice: SheetChoice, listing: Listing): string =>
-  choice === 'view' ? 'View listing' : cardActionLabel(choice, listing.purpose);
+function labelOf(choice: SheetChoice, listing: Listing): string {
+  if (choice === 'view') return 'See it';
+  return choice === 'leads' ? 'See leads' : cardActionLabel(choice, listing.purpose);
+}
 
-/** Everything that can be done with one listing: Edit across, the others two up, Delete last. */
+/** Everything that can be done with one listing: Edit as the main button, the others two up, Delete last. */
 export function ListingActionsSheet(props: ListingActionsSheetProps) {
   const c = useColors();
   const { listing, choices } = props;
-  const across: SheetChoice[] = choices.filter((choice) => choice === 'edit' || choice === 'continue');
+  const main = choices.find((choice) => choice === 'edit' || choice === 'continue');
   const last: SheetChoice[] = choices.filter((choice) => choice === 'delete');
-  const grid = choices.filter((choice) => !across.includes(choice) && !last.includes(choice));
+  const grid = choices.filter((choice) => choice !== main && !last.includes(choice));
   const tile = (choice: SheetChoice, shape: Shape) => (
     <Choice
       key={choice}
       shape={shape}
       icon={ICONS[choice]}
       label={labelOf(choice, listing)}
-      detail={detail(choice, listing.status)}
+      detail={detail(choice, listing.status, props.asked)}
       isDisabled={props.isBusy}
       isBusy={props.busyChoice === choice}
       onPress={() => props.onChoose(choice)}
@@ -114,7 +122,20 @@ export function ListingActionsSheet(props: ListingActionsSheetProps) {
         </Text>
       ) : null}
       <View style={styles.tiles}>
-        {across.map((choice) => tile(choice, 'across'))}
+        {main ? (
+          <View style={styles.main}>
+            <Button
+              label={labelOf(main, listing)}
+              accessibilityHint={detail(main, listing.status, null)}
+              isLoading={props.busyChoice === main}
+              disabled={props.isBusy}
+              onPress={() => props.onChoose(main)}
+            />
+            <Text style={[textStyles.caption, styles.mainNote, { color: c.muted }]}>
+              {detail(main, listing.status, null)}
+            </Text>
+          </View>
+        ) : null}
         {grid.length > 0 ? (
           <View style={styles.grid}>{grid.map((choice) => tile(choice, 'half'))}</View>
         ) : null}
@@ -124,7 +145,7 @@ export function ListingActionsSheet(props: ListingActionsSheetProps) {
   );
 }
 
-type Shape = 'across' | 'half' | 'last';
+type Shape = 'half' | 'last';
 
 interface ChoiceProps {
   shape: Shape;
@@ -138,12 +159,11 @@ interface ChoiceProps {
 
 /** Two half tiles and their gap fit a 320 phone; larger text stacks them. */
 const HALF_BASIS = 128;
-const ICON_SIZE = 28;
+const ICON_SIZE = 24;
 
 function Choice({ shape, icon, label, detail: line, isDisabled, isBusy, onPress }: ChoiceProps) {
   const c = useColors();
   const { fontScale } = useWindowDimensions();
-  const isAcross = shape === 'across';
   const ink = shape === 'last' ? c.danger : c.ink;
   return (
     <Pressable
@@ -155,22 +175,21 @@ function Choice({ shape, icon, label, detail: line, isDisabled, isBusy, onPress 
       style={({ pressed }) => [
         styles.choice,
         shape === 'half' ? [styles.half, { flexBasis: HALF_BASIS * fontScale }] : styles.row,
-        {
-          borderColor: isAcross ? c.accent : c.line,
-          backgroundColor: isAcross ? c.tint : c.page,
-        },
+        { backgroundColor: c.page },
         pressed && styles.pressed,
         isDisabled && !isBusy && styles.waiting,
       ]}
     >
       <View style={styles.icon}>
-        {isBusy ? <ActivityIndicator color={ink} /> : <Icon name={icon} size={ICON_SIZE} color={ink} />}
+        {isBusy ? (
+          <ActivityIndicator color={ink} />
+        ) : (
+          <Icon name={icon} size={ICON_SIZE} color={ink} />
+        )}
       </View>
       <View style={styles.words}>
-        <Text style={[textStyles.heading, { color: ink }]}>{label}</Text>
-        <Text style={[textStyles.note, styles.detail, { color: isAcross ? c.ink : c.muted }]}>
-          {line}
-        </Text>
+        <Text style={[textStyles.rowTitle, { color: ink }]}>{label}</Text>
+        <Text style={[textStyles.caption, { color: c.muted }]}>{line}</Text>
       </View>
     </Pressable>
   );
@@ -180,13 +199,20 @@ export interface DeleteListingSheetProps {
   listing: Listing;
   isVisible: boolean;
   photo: string | null;
-  isDeleting: boolean;
+  price: string;
+  isBusy: boolean;
+  busyChoice: CardAction | null;
   error?: string;
+  /** Left out where the listing cannot be paused. */
+  onPause?: () => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
 export function DeleteListingSheet(props: DeleteListingSheetProps) {
+  const c = useColors();
+  const { onPause } = props;
+  const isPausing = props.busyChoice === 'pause';
   const isDraft = props.listing.status === 'draft';
   return (
     <ConfirmSheet
@@ -194,22 +220,36 @@ export function DeleteListingSheet(props: DeleteListingSheetProps) {
       title={isDraft ? 'Delete this draft?' : 'Delete this listing?'}
       message={
         isDraft
-          ? 'The draft and its photos are deleted. This can’t be undone.'
-          : 'Its photos and everything buyers saved go with it. This can’t be undone.'
+          ? 'Its photos go too. You cannot undo this.'
+          : `Its photos go too, and it leaves the saved list of every buyer. You cannot undo this.${onPause ? ' If you only want a break, pause it instead.' : ''}`
       }
       confirmLabel="Delete"
       isDestructive
-      isLoading={props.isDeleting}
+      cancelLabel="Keep it"
+      isLoading={props.isBusy && !isPausing}
+      other={
+        onPause ? (
+          <Button
+            label="Pause instead"
+            variant="soft"
+            onPress={onPause}
+            isLoading={isPausing}
+            disabled={props.isBusy}
+          />
+        ) : null
+      }
       error={props.error}
       onConfirm={props.onDelete}
       onClose={props.onClose}
     >
       <View style={styles.deletePhoto}>
         <OwnPhoto url={props.photo} />
-        <View style={styles.deleteName}>
-          <PhotoLabel label={props.listing.title.trim() || 'Untitled draft'} />
-        </View>
       </View>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]}>
+        {isDraft
+          ? props.price
+          : [props.listing.title.trim(), props.price].filter(Boolean).join(', ')}
+      </Text>
     </ConfirmSheet>
   );
 }
@@ -226,11 +266,12 @@ const styles = StyleSheet.create({
   },
   words: { flexShrink: 1, flexGrow: 1 },
   tiles: { gap: 10 },
+  main: { gap: 8, marginBottom: 4 },
+  mainNote: { textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   choice: {
-    padding: 16,
+    padding: 14,
     gap: 14,
-    borderWidth: 1.5,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
@@ -238,14 +279,11 @@ const styles = StyleSheet.create({
   half: { flexGrow: 1, maxWidth: '100%' },
   icon: { width: ICON_SIZE, height: ICON_SIZE, alignItems: 'center', justifyContent: 'center' },
   waiting: { opacity: 0.5 },
-  detail: { marginTop: 2 },
   deletePhoto: {
     height: 176,
     borderRadius: radius.card,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    justifyContent: 'flex-end',
   },
-  deleteName: { padding: 10 },
   pressed: { opacity: 0.75 },
 });

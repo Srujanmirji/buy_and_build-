@@ -68,10 +68,12 @@ export function ListingExtras({
         </Section>
       ) : null}
       {isOwn ? null : (
-        <View style={styles.tools}>
+        <>
           <EmiCard listing={listing} />
-          <CompareEntry listing={listing} />
-        </View>
+          <View style={styles.tools}>
+            <CompareEntry listing={listing} />
+          </View>
+        </>
       )}
       {title || more.length > 0 || listing.isVerified ? (
         <Section title="More details">
@@ -92,7 +94,9 @@ export function ListingExtras({
       {pageKind(listing) === 'land' && listing.isAvailable && !isOwn ? <BuildHere /> : null}
       {contact}
       {/* A home off the market has them at the top, and the poster needs none. */}
-      {isOwn || !listing.isAvailable ? null : <Similar listing={listing} bleed={bleed} onSeeAll={onSeeAll} />}
+      {isOwn || !listing.isAvailable ? null : (
+        <Similar listing={listing} bleed={bleed} onSeeAll={onSeeAll} />
+      )}
     </>
   );
 }
@@ -107,17 +111,31 @@ function Plans({ listing, plans }: { listing: PublicListing; plans: readonly str
       link={{
         label: 'See all',
         accessibilityLabel: 'See all floor plans',
-        onPress: () => router.push({ pathname: '/properties/[code]/photos', params: { code, plans: '1' } }),
+        onPress: () =>
+          router.push({ pathname: '/properties/[code]/photos', params: { code, plans: '1' } }),
       }}
     >
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.plans}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.plans}
+      >
         {plans.map((uri, index) => (
           <Pressable
             key={uri}
-            onPress={() => router.push({ pathname: '/photos/[code]', params: { code, index: String(index), plans: '1' } })}
+            onPress={() =>
+              router.push({
+                pathname: '/photos/[code]',
+                params: { code, index: String(index), plans: '1' },
+              })
+            }
             accessibilityRole="imagebutton"
             accessibilityLabel={`Floor plan ${index + 1} of ${plans.length}. Opens full screen`}
-            style={({ pressed }) => [styles.plan, { backgroundColor: c.surface }, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.plan,
+              { backgroundColor: c.surface },
+              pressed && styles.pressed,
+            ]}
           >
             <PlanImage uri={uri} style={styles.fill} />
           </Pressable>
@@ -137,7 +155,11 @@ export function ListingVideos({ listing }: { listing: PublicListing }) {
       <View style={styles.stack}>
         {videoUri ? <ListingVideo uri={videoUri} title={listing.title} /> : null}
         {youtube ? (
-          <VideoLink url={youtube} photo={imageUri(listing.coverImageUrl, API_BASE_URL)} poster={contactPoster(listing)} />
+          <VideoLink
+            url={youtube}
+            photo={imageUri(listing.coverImageUrl, API_BASE_URL)}
+            poster={contactPoster(listing)}
+          />
         ) : null}
       </View>
     </Section>
@@ -148,14 +170,19 @@ function Location({ listing }: { listing: PublicListing }) {
   const c = useColors();
   const url = mapsUrl(listing);
   // iPhone draws the map, which has its own link under it.
-  const hasMap = process.env.EXPO_OS === 'ios' && listing.latitude != null && listing.longitude != null;
+  const hasMap =
+    process.env.EXPO_OS === 'ios' && listing.latitude != null && listing.longitude != null;
   const place = [listingPlace(listing), listing.pincode].filter(Boolean).join(' ');
   return (
     <Section
       title="Where it is"
       link={
         url && !hasMap
-          ? { label: 'Open map', accessibilityLabel: 'Open the map', onPress: () => void Linking.openURL(url) }
+          ? {
+              label: 'Open map',
+              accessibilityLabel: 'Open the map',
+              onPress: () => void Linking.openURL(url),
+            }
           : undefined
       }
     >
@@ -167,7 +194,12 @@ function Location({ listing }: { listing: PublicListing }) {
           </Text>
         </View>
         {hasMap && url && listing.latitude != null && listing.longitude != null ? (
-          <ListingMap latitude={listing.latitude} longitude={listing.longitude} title={listing.title} mapsUrl={url} />
+          <ListingMap
+            latitude={listing.latitude}
+            longitude={listing.longitude}
+            title={listing.title}
+            mapsUrl={url}
+          />
         ) : null}
       </View>
     </Section>
@@ -182,7 +214,12 @@ function BuildHere() {
         icon="ruler"
         title="Get the land measured"
         note="Surveyors"
-        onPress={() => router.dismissTo({ pathname: '/experts', params: { type: 'surveyors' } }, { withAnchor: true })}
+        onPress={() =>
+          router.dismissTo(
+            { pathname: '/experts', params: { type: 'surveyors' } },
+            { withAnchor: true },
+          )
+        }
       />
       <IconRow
         icon="floors"
@@ -194,21 +231,47 @@ function BuildHere() {
   );
 }
 
-function Similar({ listing, bleed, onSeeAll }: { listing: PublicListing; bleed: { left: number; right: number }; onSeeAll: () => void }) {
+function Similar({
+  listing,
+  bleed,
+  onSeeAll,
+}: {
+  listing: PublicListing;
+  bleed: { left: number; right: number };
+  onSeeAll: () => void;
+}) {
   const similar = useSimilarListings(listing.listingCode);
   // Extra, not the point of the page: while loading, on error or with none, say nothing.
   return (
-    <HomeStrip title={SIMILAR[pageKind(listing)]} items={similar.data?.items.slice(0, SIMILAR_SHOWN) ?? []} bleed={bleed} onSeeAll={onSeeAll} />
+    <HomeStrip
+      title={SIMILAR[pageKind(listing)]}
+      items={similar.data?.items.slice(0, SIMILAR_SHOWN) ?? []}
+      bleed={bleed}
+      onSeeAll={onSeeAll}
+    />
   );
 }
 
-const SIMILAR = { sale: 'Homes like this', rent: 'More homes for rent', pg: 'Other PGs', land: 'More plots', commercial: 'More places like this' };
+const SIMILAR = {
+  sale: 'Homes like this',
+  rent: 'More homes for rent',
+  pg: 'Other PGs',
+  land: 'More plots',
+  commercial: 'More places like this',
+};
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
-  tools: { marginTop: 12, gap: 12 },
+  tools: { marginTop: 12 },
   plans: { gap: 8 },
-  plan: { width: 220, height: 160, padding: 8, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  plan: {
+    width: 220,
+    height: 160,
+    padding: 8,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   fill: { flex: 1 },
   pressed: { opacity: 0.75 },
   place: { flexDirection: 'row', gap: 10 },

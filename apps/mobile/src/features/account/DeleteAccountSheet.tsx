@@ -1,5 +1,6 @@
 import { router, useSegments, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import type { AccountDeletionBlocker } from '@buybuild/contracts/types';
 import { CodeBoxes } from '@/features/auth/CodeBoxes';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
@@ -21,6 +22,14 @@ import { useAccountDeletion } from './useAccountDeletion';
 
 /** The picture beside Erased, Taken down and Kept, in that order. */
 const GROUP_ICONS: readonly IconName[] = ['trash', 'home', 'receipt'];
+const BLOCKERS: Readonly<
+  Record<AccountDeletionBlocker['kind'], { icon: IconName; title: string }>
+> = {
+  open_order: { icon: 'lorry', title: 'An order is still open' },
+  membership: { icon: 'star', title: 'Premium is still on' },
+  seller_balance: { icon: 'rupee', title: 'Money is due on your shop' },
+  agent_balance: { icon: 'rupee', title: 'Rewards are still yours' },
+};
 const TITLES = {
   checking: 'Delete your account?',
   check_failed: 'Delete your account?',
@@ -48,7 +57,12 @@ interface DeleteAccountSheetProps {
  *
  * Mounted only while open, so every opening starts from the explanation.
  */
-export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: DeleteAccountSheetProps) {
+export function DeleteAccountSheet({
+  isVisible,
+  phone,
+  onClose,
+  onDeleted,
+}: DeleteAccountSheetProps) {
   const c = useColors();
   const flow = useAccountDeletion(phone, onDeleted);
   const segments = useSegments();
@@ -58,7 +72,11 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
   // By the buttons, not under the long explanation, where it could be off the screen.
   const problem =
     error !== '' ? (
-      <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <Text
+        style={[textStyles.body, { color: c.danger }]}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+      >
         {error}
       </Text>
     ) : null;
@@ -67,7 +85,9 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
     onClose();
     router.push(href);
   };
-  const keep = <Button label="Keep my account" variant="secondary" disabled={isBusy} onPress={onClose} />;
+  const keep = (
+    <Button label="Keep my account" variant="secondary" disabled={isBusy} onPress={onClose} />
+  );
   const footers = {
     explain: (
       <>
@@ -141,7 +161,11 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
       {stage === 'check_failed' ? (
         <View style={styles.block}>
-          <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Text
+            style={[textStyles.body, { color: c.danger }]}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             {flow.checkError}
           </Text>
           <Button label="Try again" variant="secondary" onPress={flow.retryCheck} />
@@ -150,17 +174,44 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
       {stage === 'blocked' ? (
         <View style={styles.block}>
-          <Text style={[textStyles.body, { color: c.ink }]}>You cannot delete your account yet.</Text>
+          <Text style={[textStyles.body, { color: c.ink }]}>
+            You cannot delete your account yet.
+          </Text>
           {flow.blockers.map((blocker) => (
-            <NoteCard key={blocker.kind} icon="warning" message={blocker.message} tone="plain">
-              {blocker.kind === 'membership' ? (
-                <TextLink label="Open Premium" onPress={() => leaveTo('/premium')} isAtEnd />
-              ) : blocker.kind === 'open_order' && MATERIALS_ORDERING ? (
-                <TextLink label="See orders" onPress={() => leaveTo('/orders')} isAtEnd />
-              ) : null}
-            </NoteCard>
+            <View key={blocker.kind} style={[styles.blocker, { backgroundColor: c.page }]}>
+              <View style={[styles.blockerIcon, { backgroundColor: c.dangerPale }]}>
+                <Icon name={BLOCKERS[blocker.kind].icon} color={c.ink} />
+              </View>
+              <View style={styles.blockerWords}>
+                <Text style={[textStyles.rowTitle, { color: c.ink }]}>
+                  {BLOCKERS[blocker.kind].title}
+                </Text>
+                <Text style={[textStyles.body, { color: c.muted }]}>{blocker.message}</Text>
+                {blocker.kind === 'membership' ? (
+                  <View style={styles.blockerAction}>
+                    <Button
+                      label="Open Premium"
+                      variant="soft"
+                      size="small"
+                      onPress={() => leaveTo('/premium')}
+                    />
+                  </View>
+                ) : blocker.kind === 'open_order' && MATERIALS_ORDERING ? (
+                  <View style={styles.blockerAction}>
+                    <Button
+                      label="See orders"
+                      variant="soft"
+                      size="small"
+                      onPress={() => leaveTo('/orders')}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            </View>
           ))}
-          <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>When this is done, come back here to delete.</Text>
+          <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
+            When this is done, come back here to delete.
+          </Text>
         </View>
       ) : null}
 
@@ -170,13 +221,20 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
       {stage === 'code' ? (
         <View style={styles.block}>
-          <NoteLine icon="message" text={`We sent a code to ${formatPhone(phone)}`} />
+          <NoteLine icon="message" text={`We sent a code to ${formatPhone(phone)}`} isLive />
           <View style={styles.code}>
             <Text style={[textStyles.labelSmall, { color: c.ink }]}>6-digit code</Text>
-            <CodeBoxes code={flow.code} refused="" onChange={flow.setCode} onClearRefused={() => undefined} />
+            <CodeBoxes
+              code={flow.code}
+              refused=""
+              onChange={flow.setCode}
+              onClearRefused={() => undefined}
+            />
           </View>
           {flow.resendIn > 0 ? (
-            <Text style={[textStyles.note, { color: c.muted }]}>{`Send a new code in ${flow.resendIn} seconds`}</Text>
+            <Text
+              style={[textStyles.note, { color: c.muted }]}
+            >{`Send a new code in ${flow.resendIn} seconds`}</Text>
           ) : (
             <TextLink label="Send a new code" onPress={flow.sendCode} isDisabled={isBusy} />
           )}
@@ -201,7 +259,10 @@ function Explanation({ phone, onNotifications }: { phone: string; onNotification
       </Text>
       <View style={[styles.groups, { backgroundColor: c.page }]}>
         {DELETION_GROUPS.map((group, index) => (
-          <View key={group.heading} style={[styles.group, index > 0 && [styles.line, { borderTopColor: c.line }]]}>
+          <View
+            key={group.heading}
+            style={[styles.group, index > 0 && [styles.line, { borderTopColor: c.line }]]}
+          >
             <View style={[styles.circle, { backgroundColor: c.tint }]}>
               <Icon name={GROUP_ICONS[index] ?? 'document'} color={c.ink} />
             </View>
@@ -217,21 +278,50 @@ function Explanation({ phone, onNotifications }: { phone: string; onNotification
       <Text style={[textStyles.body, { color: c.ink }]}>{DELETION_FINAL}</Text>
       {isPushAvailable ? (
         <RowCard>
-          <IconRow icon="bellOff" title="Only want fewer messages?" detail="Change them in Notification settings" onPress={onNotifications} />
+          <IconRow
+            icon="bellOff"
+            title="Only want fewer messages?"
+            detail="Change them in Notification settings"
+            onPress={onNotifications}
+          />
         </RowCard>
       ) : null}
-      <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>{`To go on, we text a code to ${formatPhone(phone)}.`}</Text>
+      <Text
+        style={[textStyles.note, styles.centre, { color: c.muted }]}
+      >{`To go on, we text a code to ${formatPhone(phone)}.`}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   block: { gap: 12 },
+  blocker: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  blockerIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  blockerWords: { flex: 1, minWidth: 0, gap: 2 },
+  blockerAction: { marginTop: 8, alignItems: 'flex-start' },
   loading: { width: '60%', height: 18, borderRadius: radius.pill },
   groups: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   group: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   line: { borderTopWidth: 1 },
-  circle: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  circle: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+  },
   words: { flex: 1, minWidth: 0, gap: 2 },
   code: { gap: 8 },
   centre: { textAlign: 'center' },

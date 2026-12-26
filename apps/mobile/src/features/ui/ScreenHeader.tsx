@@ -16,6 +16,8 @@ export interface ScreenHeaderProps {
   right?: ReactNode;
   title?: string;
   subtitle?: string;
+  /** On the section's pale tint, for a result still to come. The words under it then use `ink`. */
+  isPale?: boolean;
   /** True when the header stays put above the scroll view instead of scrolling inside it. */
   isPinned?: boolean;
   /** Under the title, on the section's colour: a search field, a segmented switch, filter pills. The foot is then rounded. */
@@ -32,10 +34,12 @@ const BOUNCE = 600;
 export function HeaderButton({
   icon,
   label,
+  isPale = false,
   onPress,
 }: {
   icon: React.ComponentProps<typeof Icon>['name'];
   label: string;
+  isPale?: boolean;
   onPress: () => void;
 }) {
   const c = useColors();
@@ -46,7 +50,7 @@ export function HeaderButton({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={23} color={c.onHeader} />
+      <Icon name={icon} size={23} color={isPale ? c.ink : c.onHeader} />
     </Pressable>
   );
 }
@@ -64,6 +68,7 @@ export function ScreenHeader({
   right,
   title,
   subtitle,
+  isPale = false,
   isPinned = false,
   children,
   below,
@@ -77,11 +82,11 @@ export function ScreenHeader({
 
   return (
     <View>
-      <HeaderStatusBar />
+      <HeaderStatusBar isPale={isPale} />
       <View
         style={[
           {
-            backgroundColor: c.header,
+            backgroundColor: isPale ? c.tint : c.header,
             marginTop: -bleed,
             paddingTop: bleed + (isInset ? 0 : insets.top) + 8,
             paddingBottom: children ? 16 : 8,
@@ -97,6 +102,7 @@ export function ScreenHeader({
                 <HeaderButton
                   icon={leading === 'back' ? 'chevronLeft' : 'close'}
                   label={leading === 'back' ? 'Back' : 'Close'}
+                  isPale={isPale}
                   onPress={onLeading}
                 />
               </View>
@@ -104,7 +110,7 @@ export function ScreenHeader({
             <View style={styles.words}>
               {title ? (
                 <Text
-                  style={[textStyles.pageTitle, { color: c.onHeader }]}
+                  style={[textStyles.pageTitle, { color: isPale ? c.ink : c.onHeader }]}
                   accessibilityRole="header"
                   maxFontSizeMultiplier={displayMaxScale}
                 >
@@ -112,7 +118,9 @@ export function ScreenHeader({
                 </Text>
               ) : null}
               {subtitle ? (
-                <Text style={[textStyles.note, { color: c.onHeader }]}>{subtitle}</Text>
+                <Text style={[textStyles.note, { color: isPale ? c.ink : c.onHeader }]}>
+                  {subtitle}
+                </Text>
               ) : null}
             </View>
             {right}

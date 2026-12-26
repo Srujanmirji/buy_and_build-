@@ -80,7 +80,10 @@ export function PlanChoice({
       disabled={!onChoose}
       accessibilityRole={onChoose ? 'radio' : undefined}
       accessibilityState={onChoose ? { checked: isChosen } : undefined}
-      style={[styles.choice, { backgroundColor: c.page, borderColor: isChosen ? c.accent : c.page }]}
+      style={[
+        styles.choice,
+        { backgroundColor: c.page, borderColor: isChosen ? c.accent : c.page },
+      ]}
     >
       <View style={styles.choiceTop}>
         <View style={styles.fill}>
@@ -107,7 +110,9 @@ export function OtherPlan({ plan, freeReveals }: { plan: PremiumPlan; freeReveal
       <View style={[styles.other, { backgroundColor: c.page }]}>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{`Premium for ${WHO[plan]}`}</Text>
         <Text style={[textStyles.body, { color: c.muted }]}>
-          {plan === 'owner' ? OWNER_GAIN : `More owner numbers each month than the ${freeReveals} everyone gets free.`}
+          {plan === 'owner'
+            ? OWNER_GAIN
+            : `More owner numbers each month than the ${freeReveals} everyone gets free.`}
         </Text>
         <View style={styles.buy}>
           <View style={styles.fill}>
@@ -115,7 +120,9 @@ export function OtherPlan({ plan, freeReveals }: { plan: PremiumPlan; freeReveal
           </View>
           <Subscribe plan={plan} isSmall />
         </View>
-        <Text style={[textStyles.note, { color: c.muted }]}>Renews every month until you cancel</Text>
+        <Text style={[textStyles.note, { color: c.muted }]}>
+          Renews every month until you cancel
+        </Text>
       </View>
     </View>
   );
@@ -160,18 +167,35 @@ export function HeldCard({ plan, membership }: { plan: PremiumPlan; membership: 
   return (
     <View style={[styles.held, { backgroundColor: c.ink }]}>
       <View style={styles.choiceTop}>
-        <Text style={[textStyles.heading, styles.fill, { color: c.onInk }]} accessibilityRole="header">
+        <Text
+          style={[textStyles.heading, styles.fill, { color: c.onInk }]}
+          accessibilityRole="header"
+        >
           {`Premium for ${WHO[plan]}`}
         </Text>
-        <Badge label={badge} tone={membership.state === 'active' ? 'good' : 'tint'} />
+        <Badge
+          label={badge}
+          tone={
+            membership.state === 'active'
+              ? 'good'
+              : membership.state === 'on_hold'
+                ? 'wait'
+                : 'tint'
+          }
+        />
       </View>
       <View accessible style={styles.heldWords}>
         {lead ? <Text style={[textStyles.body, { color: c.onInk }]}>{lead}</Text> : null}
-        <Text style={[textStyles.display, { color: c.onInk }]} maxFontSizeMultiplier={displayMaxScale}>
+        <Text
+          style={[textStyles.display, { color: c.onInk }]}
+          maxFontSizeMultiplier={displayMaxScale}
+        >
           {big}
         </Text>
         {membership.state === 'active' && price ? (
-          <Text style={[textStyles.body, { color: c.onInk }]}>{`${price}, through ${STORE_NAME}`}</Text>
+          <Text
+            style={[textStyles.body, { color: c.onInk }]}
+          >{`${price}, through ${STORE_NAME}`}</Text>
         ) : null}
         {after ? <Text style={[textStyles.body, { color: c.onInk }]}>{after}</Text> : null}
       </View>
@@ -188,9 +212,23 @@ export function HeldCard({ plan, membership }: { plan: PremiumPlan; membership: 
 const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
   section: { marginTop: 20, gap: 10 },
-  choice: { marginTop: 12, padding: 14, gap: 10, borderWidth: 2, borderRadius: radius.card, borderCurve: 'continuous' },
+  choice: {
+    marginTop: 12,
+    padding: 14,
+    gap: 10,
+    borderWidth: 2,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
   choiceTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  ring: { width: 22, height: 22, borderWidth: 2, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  ring: {
+    width: 22,
+    height: 22,
+    borderWidth: 2,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dot: { width: 10, height: 10, borderRadius: radius.pill },
   other: { padding: 14, gap: 4, borderRadius: radius.card, borderCurve: 'continuous' },
   buy: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },

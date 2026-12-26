@@ -23,7 +23,18 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' |
  * A labelled text field: the label is visible and is also what a screen
  * reader announces. Minimum height, so it grows with larger text.
  */
-export function TextField({ label, value, onChangeText, hint, prefix, suffix, hasError = false, multiline, multilineHeight, ...input }: TextFieldProps) {
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  hint,
+  prefix,
+  suffix,
+  hasError = false,
+  multiline,
+  multilineHeight,
+  ...input
+}: TextFieldProps) {
   const c = useColors();
   const [isFocused, setFocused] = useState(false);
   const isOff = input.editable === false;
@@ -62,7 +73,16 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
           accessibilityHint={hint}
           accessibilityState={{ ...input.accessibilityState, disabled: isOff }}
           placeholderTextColor={c.muted}
-          style={[textStyles.input, styles.input, !multiline && styles.oneLine, { color: c.ink }, multilineHeight !== undefined && [styles.tallInput, { minHeight: multilineHeight - 12 }]]}
+          style={[
+            textStyles.input,
+            styles.input,
+            !multiline && styles.oneLine,
+            { color: c.ink },
+            multilineHeight !== undefined && [
+              styles.tallInput,
+              { minHeight: multilineHeight - 12 },
+            ],
+          ]}
         />
         {suffix ? <Text style={affix}>{suffix}</Text> : null}
       </View>

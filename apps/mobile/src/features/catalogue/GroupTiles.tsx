@@ -1,15 +1,18 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { CategoryPicture } from './CategoryPicture';
 import type { ShownCategory } from './categoryList';
 
-const COLUMNS = 3;
+/** Narrower than this for the size of the text, three to a row would break a word in two. */
+const THREE_FROM = 300;
 
-/** Groups of material three to a row: a picture on a white card with the name under it. */
+/** Groups of material three to a row, or two in large text: a picture on a white card with the name under it. */
 export function GroupTiles({ groups, onOpen }: { groups: readonly ShownCategory[]; onOpen: (slug: string) => void }) {
   const c = useColors();
-  const rows = Array.from({ length: Math.ceil(groups.length / COLUMNS) }, (_, row) => groups.slice(row * COLUMNS, (row + 1) * COLUMNS));
+  const { width, fontScale } = useWindowDimensions();
+  const columns = width / fontScale < THREE_FROM ? 2 : 3;
+  const rows = Array.from({ length: Math.ceil(groups.length / columns) }, (_, row) => groups.slice(row * columns, (row + 1) * columns));
   return (
     <View style={styles.grid}>
       {rows.map((row) => (
@@ -28,7 +31,7 @@ export function GroupTiles({ groups, onOpen }: { groups: readonly ShownCategory[
               <Text style={[textStyles.labelSmall, styles.name, { color: c.ink }]}>{name}</Text>
             </Pressable>
           ))}
-          {Array.from({ length: COLUMNS - row.length }, (_, spare) => (
+          {Array.from({ length: columns - row.length }, (_, spare) => (
             <View key={spare} style={styles.spare} />
           ))}
         </View>
@@ -41,7 +44,8 @@ const styles = StyleSheet.create({
   grid: { gap: 10 },
   row: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, padding: 8, borderRadius: radius.card, borderCurve: 'continuous' },
-  spare: { flex: 1 },
+  // The tile's own padding: without it the row's real tiles come out wider than the rows above.
+  spare: { flex: 1, padding: 8 },
   picture: { height: 84 * scale, overflow: 'hidden', borderRadius: radius.control, borderCurve: 'continuous' },
   name: { marginTop: 8 },
   pressed: { opacity: 0.75 },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
@@ -10,8 +10,8 @@ import { tradeLabel } from './providerDisplay';
 import { TradePicker } from './TradePicker';
 import { TRADES } from './tradeList';
 
-/** The first four; "Show all trades" opens every one. */
-const FIRST: readonly Kind[] = TRADES.slice(0, 4).map((trade) => ({ slug: trade.code, label: trade.one }));
+/** The twelve with a picture; "Show all trades" opens every one. */
+const FIRST: readonly Kind[] = TRADES.map((trade) => ({ slug: trade.code, label: trade.one }));
 
 interface TradeChoiceProps {
   value: string;
@@ -19,11 +19,12 @@ interface TradeChoiceProps {
   isDisabled: boolean;
 }
 
-/** The trade, as pills, with one picked from the full list beside the first four. A radio group. */
+/** The trade, as pills, with one picked from the full list beside the twelve. A radio group. */
 export function TradeChoice({ value, onChange, isDisabled }: TradeChoiceProps) {
   const [isPicking, setPicking] = useState(false);
   const isElsewhere = value !== '' && !FIRST.some((kind) => kind.slug === value);
   const shown = isElsewhere ? [...FIRST, { slug: value, label: tradeLabel(value) }] : FIRST;
+  const c = useColors();
   return (
     <View>
       <View accessibilityRole="radiogroup" accessibilityLabel="Trade">
@@ -36,7 +37,15 @@ export function TradeChoice({ value, onChange, isDisabled }: TradeChoiceProps) {
           }}
         />
       </View>
-      <TextLink label="Show all trades" variant="low" onPress={() => setPicking(true)} isDisabled={isDisabled} />
+      <Text style={[textStyles.note, styles.once, { color: c.muted }]}>
+        Pick one. It cannot be changed later.
+      </Text>
+      <TextLink
+        label="Show all trades"
+        variant="low"
+        onPress={() => setPicking(true)}
+        isDisabled={isDisabled}
+      />
       <TradePicker
         isVisible={isPicking}
         value={value}
@@ -70,7 +79,14 @@ interface CountFieldProps {
 }
 
 /** A count, in digits only. */
-export function CountField({ label, value, onChangeText, maxLength, isDisabled, onFocus }: CountFieldProps) {
+export function CountField({
+  label,
+  value,
+  onChangeText,
+  maxLength,
+  isDisabled,
+  onFocus,
+}: CountFieldProps) {
   return (
     <TextField
       label={label}
@@ -84,3 +100,5 @@ export function CountField({ label, value, onChangeText, maxLength, isDisabled, 
     />
   );
 }
+
+const styles = StyleSheet.create({ once: { marginTop: 8 } });

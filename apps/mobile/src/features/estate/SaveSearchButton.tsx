@@ -11,7 +11,7 @@ import { savedQuery, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 import { usePush } from '@/features/notifications/PushProvider';
 import { Button } from '@/features/ui/Button';
-import { BarButton } from './BarButton';
+import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 
 /**
@@ -88,9 +88,7 @@ export function SaveSearchButton({
     );
   }
   return (
-    <BarButton
-      size="line"
-      icon="bell"
+    <TextLink
       label={match ? 'Saved' : 'Save search'}
       onPress={press}
       isDisabled={isBusy}
