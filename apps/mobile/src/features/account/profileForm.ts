@@ -70,7 +70,12 @@ const normalised = (field: Field, text: string) => (field === 'gstin' ? text.tri
  * an error before anyone has typed.
  */
 export function hasUnsavedProfile(draft: ProfileDraft, original: ProfileDraft): boolean {
-  return FIELDS.some((field) => normalised(field, draft[field]) !== normalised(field, original[field]));
+  return unsavedCount(draft, original) > 0;
+}
+
+/** How many fields differ from what is saved. */
+export function unsavedCount(draft: ProfileDraft, original: ProfileDraft): number {
+  return FIELDS.filter((field) => normalised(field, draft[field]) !== normalised(field, original[field])).length;
 }
 
 /** A draft belongs to the account it was opened for, and the session can change under an open form. */

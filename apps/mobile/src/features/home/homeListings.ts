@@ -7,7 +7,8 @@ import { COMMERCIAL_TYPES, PLOT_TYPES } from '../estate/searchFilters.ts';
 /** Page 2 draws three homes in "New near you"; the rest are behind See all. */
 const NEW_HOMES = 3;
 
-const publishedTime = (listing: PublicListing): number => (listing.publishedAt ? Date.parse(listing.publishedAt) || 0 : 0);
+const publishedTime = (listing: PublicListing): number =>
+  listing.publishedAt ? Date.parse(listing.publishedAt) || 0 : 0;
 
 const isHome = ({ propertyType }: PublicListing): boolean =>
   !COMMERCIAL_TYPES.includes(propertyType) && !PLOT_TYPES.includes(propertyType);
@@ -18,12 +19,16 @@ const isHome = ({ propertyType }: PublicListing): boolean =>
  * is what is chosen above it, else the newest to rent. A shop or a plot opens it
  * only when there is no home. The next newest follow.
  */
-export function newestHomes(listings: readonly PublicListing[]): { featured: PublicListing | null; others: PublicListing[] } {
+export function newestHomes(listings: readonly PublicListing[]): {
+  featured: PublicListing | null;
+  others: PublicListing[];
+} {
   const newest = [...listings].sort((a, b) => publishedTime(b) - publishedTime(a));
   const homes = newest.filter(isHome);
   const forSale = homes.filter((listing) => listing.purpose === 'sale');
   const withPhoto = ({ coverImageUrl }: PublicListing) => Boolean(coverImageUrl);
-  const featured = forSale.find(withPhoto) ?? homes.find(withPhoto) ?? homes[0] ?? newest[0] ?? null;
+  const featured =
+    forSale.find(withPhoto) ?? homes.find(withPhoto) ?? homes[0] ?? newest[0] ?? null;
   return { featured, others: newest.filter((listing) => listing !== featured).slice(0, NEW_HOMES) };
 }
 
@@ -31,7 +36,9 @@ export function newestHomes(listings: readonly PublicListing[]): { featured: Pub
 function availability(listing: PublicListing, now: Date): string | null {
   const from = formatShortDate(listing.availableFrom);
   if (listing.purpose !== 'rent' || !listing.availableFrom || from === null) return null;
-  return Date.parse(listing.availableFrom) <= now.getTime() ? 'Available now' : `Available from ${from}`;
+  return Date.parse(listing.availableFrom) <= now.getTime()
+    ? 'Available now'
+    : `Available from ${from}`;
 }
 
 const POSSESSION = { ready: 'Ready to move', under_construction: 'Under construction' } as const;
@@ -49,12 +56,14 @@ export interface HomeWords {
 
 const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(', ');
 
-/** A home in page 2's words, for the price card and the cards under it. */
+/** A home in short words, for the price card and the cards under it. */
 export function homeWords(listing: PublicListing, now: Date): HomeWords {
   const { amount, unit } = cardPrice(listing);
   const name = homeName(listing);
   const area = listedAreaSqft(listing) ?? listing.plotAreaSqft;
-  const status = availability(listing, now) ?? (listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null);
+  const status =
+    availability(listing, now) ??
+    (listing.possessionStatus ? POSSESSION[listing.possessionStatus] : null);
   const state = status && status.charAt(0).toLowerCase() + status.slice(1);
   const locality = listing.localityPublic.trim() || listing.city.trim();
   return {

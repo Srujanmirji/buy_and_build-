@@ -5,6 +5,9 @@ import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { SavedGuest } from '@/features/estate/SavedGuest';
 import { SavedHomes } from '@/features/estate/SavedHomes';
 import { SavedSearches } from '@/features/estate/SavedSearches';
+import { savedRows } from '@/features/estate/listingPage';
+import { useSavedSearches } from '@/features/estate/useSavedSearches';
+import { useShortlist } from '@/features/estate/useShortlist';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -15,11 +18,6 @@ import { useColors } from '@/lib/useColors';
 
 type Part = 'homes' | 'searches';
 
-const PARTS: readonly { id: Part; label: string }[] = [
-  { id: 'homes', label: 'Homes' },
-  { id: 'searches', label: 'Searches' },
-];
-
 /**
  * The Saved tab: saved homes and saved searches. Which part is open lives in
  * the URL (`/saved?show=searches`). Saving needs an account, browsing doesn't,
@@ -29,12 +27,18 @@ export default function Saved() {
   const tabSpace = useTabBarSpace();
   const { user, isRestoring, uncheckedReason } = useSession();
   const { show } = useLocalSearchParams<{ show?: string }>();
+  const shortlist = useShortlist();
+  const searches = useSavedSearches(user?.id ?? null);
   const part: Part = show === 'searches' ? 'searches' : 'homes';
 
   if (isRestoring) {
     return (
       <SavedPage>
-        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.waiting, { paddingBottom: PAGE_END + tabSpace }]}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={[styles.waiting, { paddingBottom: PAGE_END + tabSpace }]}
+        >
           <ListingCardSkeleton label="Checking your sign-in" />
         </ScrollView>
       </SavedPage>
@@ -44,34 +48,32 @@ export default function Saved() {
   if (uncheckedReason !== null) {
     return (
       <SavedPage>
-        <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.unchecked, { paddingBottom: PAGE_END + tabSpace }]}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={[styles.unchecked, { paddingBottom: PAGE_END + tabSpace }]}
+        >
           <SessionUnchecked />
         </ScrollView>
       </SavedPage>
     );
   }
 
-  if (!user) {
-    return (
-      <>
-        <Stack.Screen options={{ title: 'Saved', headerShown: false }} />
-        <SavedGuest />
-      </>
-    );
-  }
-
+  const count = (total: number | undefined) => (total ? ` ${total}` : '');
+  const parts = (
+    <Segmented<Part>
+      options={[
+        { id: 'homes', label: `Homes${count(savedRows(shortlist.query.data).length)}` },
+        { id: 'searches', label: `Searches${count(searches.data?.length)}` },
+      ]}
+      selected={part}
+      onSelect={(next) => router.setParams({ show: next })}
+      accessibilityLabel="Show saved"
+    />
+  );
   return (
-    <SavedPage
-      parts={
-        <Segmented<Part>
-          options={PARTS}
-          selected={part}
-          onSelect={(next) => router.setParams({ show: next })}
-          accessibilityLabel="Show saved"
-        />
-      }
-    >
-      {part === 'homes' ? <SavedHomes /> : <SavedSearches />}
+    <SavedPage parts={parts}>
+      {!user ? <SavedGuest /> : part === 'homes' ? <SavedHomes /> : <SavedSearches />}
     </SavedPage>
   );
 }

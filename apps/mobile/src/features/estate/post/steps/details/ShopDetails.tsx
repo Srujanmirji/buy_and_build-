@@ -1,125 +1,91 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { LOCATED_NEAR_OPTIONS, branchAsks } from '@buybuild/utils/listing-form/post-branches';
-import { YES_NO, digits } from '@buybuild/utils/listing-form/post-inputs';
-import { OverlapCard } from '@/features/ui/OverlapCard';
-import { ChoiceGroup, Field, fieldStyles, type FieldsProps } from '../../fields';
-import { Block, PalePanel } from '../../parts';
-import { RowGroup } from '../../SheetRow';
-import { IconTiles } from '../pricing/IconTiles';
-import { AreaField } from './AreaField';
-import { BuildingType, CurrentBusinessRow, GoodFor, Lifts, Pantry, Washrooms, ZoneRow } from './CommercialProfile';
+import { digits } from '@buybuild/utils/listing-form/post-inputs';
+import { CheckGroup, Field, YesToggle, fieldStyles, type FieldsProps } from '../../fields';
+import { Block } from '../../parts';
+import { AreaField, MoreAreas, UnitField } from './AreaField';
+import { BuildingType, CeilingHeight, CurrentBusiness, GoodFor, Lifts, Pantry, Washrooms, Zone } from './CommercialProfile';
+import { Counts } from './CountRow';
 import { FurnishingField } from './FurnishingField';
 import type { BoardProps } from './HomeDetails';
-import { AvailableRow, ConditionRow, IncludedRow, KitchenRow, OwnershipRow, ParkingRow, Possession, SimilarUnits, SizesRow } from './MoreDetails';
-import { OutlinedCard } from './OutlinedCard';
+import { Condition, FloorType, Floors, MoveInCard, Ownership, Parking, Road, SimilarUnits } from './MoreDetails';
 import { ShopFront } from './ShopFront';
-
-export const SHOP_LIFT = 64;
-
-const NEXT_TO_ICONS = { entrance: 'door', elevator: 'lift', stairs: 'stairs' } as const;
 
 /** A shop or showroom (PostShop): its front first, then where it stands and who it suits. */
 export function ShopDetails({ onPick, ...fields }: BoardProps) {
   const { draft, update } = fields;
   return (
     <>
-      <OverlapCard>
+      <Front {...fields} />
+      <Block title="Size">
         <AreaField label="Built-up area" {...fields} />
-      </OverlapCard>
-      <View style={styles.sections}>
-        <Front {...fields} />
-        <Block title="Inside the building, it is next to" isOptional>
-          <IconTiles
-            legend="Inside the building, it is next to"
-            options={LOCATED_NEAR_OPTIONS}
-            icons={NEXT_TO_ICONS}
-            values={draft.locatedNear}
-            onChange={(locatedNear) => update({ locatedNear })}
-            columns={3}
-            height={104}
+        <UnitField legend="Measured in" count={3} {...fields} />
+        <MoreAreas {...fields} />
+      </Block>
+      <Block title="Where it stands">
+        <View>
+          <YesToggle
+            label="Faces the main road"
+            detail="Seen by people driving past"
+            value={draft.isMainRoadFacing}
+            onChange={(isMainRoadFacing) => update({ isMainRoadFacing })}
           />
-        </Block>
-        <Block title="Where it stands" isOptional>
-          <OutlinedCard>
-            <ChoiceGroup
-              legend="Corner shop"
-              isSubLegend
-              isSegmented
-              options={YES_NO}
-              value={draft.isCornerProperty}
-              onChange={(isCornerProperty) => update({ isCornerProperty })}
-            />
-            <ChoiceGroup
-              legend="Faces the main road"
-              isSubLegend
-              isSegmented
-              options={YES_NO}
-              value={draft.isMainRoadFacing}
-              onChange={(isMainRoadFacing) => update({ isMainRoadFacing })}
-            />
-          </OutlinedCard>
-        </Block>
+          <YesToggle label="Corner shop" detail="Open on two sides" value={draft.isCornerProperty} onChange={(isCornerProperty) => update({ isCornerProperty })} />
+        </View>
+        <CheckGroup legend="Inside, it is next to the" options={LOCATED_NEAR_OPTIONS} values={draft.locatedNear} onChange={(locatedNear) => update({ locatedNear })} />
         <BuildingType {...fields} />
+        <Zone {...fields} />
+        <Floors {...fields} />
+        <Road {...fields} />
+      </Block>
+      <Block title="Who it suits">
+        <Condition {...fields} />
+        <CurrentBusiness {...fields} />
         <GoodFor {...fields} />
-        <Block title="Washrooms" isOptional>
-          <Washrooms {...fields} />
-        </Block>
-        <Pantry {...fields} />
-        <Lifts {...fields} />
+      </Block>
+      <Block title="Inside">
         <FurnishingField {...fields} onPick={onPick} />
-        <Possession {...fields} />
-        <RowGroup title="More about it">
-          <KitchenRow {...fields} />
-          <ParkingRow {...fields} />
-          <ConditionRow {...fields} />
-          <ZoneRow {...fields} />
-          <CurrentBusinessRow {...fields} />
-          <OwnershipRow {...fields} />
-          <AvailableRow {...fields} />
-          <SizesRow {...fields} />
-          <IncludedRow {...fields} onPick={onPick} />
-        </RowGroup>
-        <SimilarUnits {...fields} />
-      </View>
+        <FloorType {...fields} />
+        <Pantry {...fields} />
+        <Counts>
+          <Washrooms {...fields} />
+          <Lifts {...fields} />
+        </Counts>
+        <Parking legend="Parking" {...fields} />
+      </Block>
+      {draft.purpose === 'sale' ? (
+        <Block title="Papers">
+          <Ownership {...fields} />
+        </Block>
+      ) : null}
+      <MoveInCard withCondition={false} {...fields} />
+      <Block>
+        <SimilarUnits label="I have more shops like this" detail="Same building, same size" {...fields} />
+      </Block>
     </>
   );
 }
 
-function Front({ draft, errors, update }: FieldsProps) {
-  const hasCeiling = branchAsks(draft).ceiling;
+function Front(fields: FieldsProps) {
+  const { draft, errors, update } = fields;
   return (
-    <Block title="The shop front" isOptional>
-      <PalePanel>
-        <ShopFront width={draft.entranceWidthFt} height={hasCeiling ? draft.ceilingHeightFt : ''} />
-        <View style={fieldStyles.row}>
-          <View style={fieldStyles.half}>
-            <Field
-              label="Entrance width"
-              keyboardType="number-pad"
-              value={draft.entranceWidthFt}
-              onChangeText={(text) => update({ entranceWidthFt: digits(text, 3) })}
-              suffix="ft"
-              error={errors.entranceWidthFt}
-            />
-          </View>
-          {hasCeiling ? (
-            <View style={fieldStyles.half}>
-              <Field
-                label="Ceiling height"
-                keyboardType="number-pad"
-                value={draft.ceilingHeightFt}
-                onChangeText={(text) => update({ ceilingHeightFt: digits(text, 3) })}
-                suffix="ft"
-                error={errors.ceilingHeightFt}
-              />
-            </View>
-          ) : null}
+    <Block title="The shop front">
+      <ShopFront width={draft.entranceWidthFt} height={branchAsks(draft).ceiling ? draft.ceilingHeightFt : ''} />
+      <View style={fieldStyles.row}>
+        <View style={fieldStyles.half}>
+          <Field
+            label="Entrance width"
+            keyboardType="number-pad"
+            value={draft.entranceWidthFt}
+            onChangeText={(text) => update({ entranceWidthFt: digits(text, 3) })}
+            suffix="feet"
+            error={errors.entranceWidthFt}
+          />
         </View>
-      </PalePanel>
+        <View style={fieldStyles.half}>
+          <CeilingHeight {...fields} />
+        </View>
+      </View>
     </Block>
   );
 }
-
-const styles = StyleSheet.create({
-  sections: { marginTop: 32, gap: 28 },
-});

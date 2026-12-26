@@ -37,10 +37,10 @@ export const jobCount = (count: number): string => `${count} ${count === 1 ? 'jo
 export const jobsValue = (count: number | undefined): string | undefined =>
   count === undefined ? undefined : count === 0 ? 'Add' : jobCount(count);
 
-/** Every job after the first, three to a row of the page's mosaic. */
-export function mosaicRows<T>(jobs: readonly T[]): { item: T; index: number }[][] {
+/** Every job after the first, two to a row. */
+export function workRows<T>(jobs: readonly T[]): { item: T; index: number }[][] {
   const rest = jobs.slice(1).map((item, at) => ({ item, index: at + 1 }));
-  return Array.from({ length: Math.ceil(rest.length / 3) }, (_, row) =>
-    rest.slice(row * 3, row * 3 + 3),
+  return Array.from({ length: Math.ceil(rest.length / 2) }, (_, row) =>
+    rest.slice(row * 2, row * 2 + 2),
   );
 }

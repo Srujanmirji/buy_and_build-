@@ -1,16 +1,15 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
-import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
+import { Chip } from '@/features/ui/Chip';
 import { Photo } from '@/features/ui/Photo';
 import { Sheet } from '@/features/ui/Sheet';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { radius } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { FieldError } from '../../fields';
+import { FieldError, Note } from '../../fields';
 import type { QueuedPhoto } from '../../photoQueue';
 import { photoTile } from '../../photoTile';
-import { sourceOf } from './photoSource';
+import { PHOTO_TAG_NAMES, sourceOf } from './photoSource';
 
 interface PhotoSheetProps {
   isVisible: boolean;
@@ -37,42 +36,29 @@ export function PhotoSheet({ isVisible, photo, name, isCover, tags, token, onClo
   const isPhoto = photo?.kind === 'photo';
   // A tag the kind no longer offers stays listed and chosen, as on the website.
   const offered = current !== null && !tags.includes(current) ? [current, ...tags] : tags;
-  const options = [{ tag: null, label: 'Not sure' }, ...offered.map((tag) => ({ tag, label: PHOTO_TAG_LABELS[tag] }))];
+  const options = [{ tag: null, label: 'Not sure' }, ...offered.map((tag) => ({ tag, label: PHOTO_TAG_NAMES[tag] }))];
 
   return (
-    <Sheet isVisible={isVisible} title={isPhoto ? `${name}: what it shows` : name} onClose={onClose}>
+    <Sheet isVisible={isVisible} title={isPhoto ? `What does ${name.toLowerCase()} show?` : name} onClose={onClose}>
       {picture ? (
         <View style={[styles.preview, { backgroundColor: c.raised }]}>
           <Photo source={picture.source} headers={picture.headers} />
         </View>
       ) : null}
       <FieldError message={upload?.reason ?? ''} />
-      {upload?.canRetry ? <Button label="Try again" variant="secondary" icon="refresh" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
+      {upload?.canRetry ? <Button label="Try again" variant="dark" icon="refresh" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
+      {isPhoto ? <Note>Buyers can jump straight to the room they want.</Note> : null}
       {isPhoto ? (
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="What it shows">
-          {options.map((option) => {
-            const isOn = option.tag === current;
-            const ink = isOn ? c.onInk : c.ink;
-            return (
-              <Pressable
-                key={option.label}
-                onPress={() => onTag(option.tag)}
-                accessibilityRole="radio"
-                accessibilityLabel={option.label}
-                accessibilityState={{ selected: isOn, checked: isOn }}
-                style={[styles.chip, { backgroundColor: isOn ? c.ink : c.page, borderColor: isOn ? c.ink : c.controlLine }]}
-              >
-                <Text style={[textStyles.labelSmall, { color: ink }]}>{option.label}</Text>
-                {isOn ? <Icon name="check" size={18} color={ink} /> : null}
-              </Pressable>
-            );
-          })}
+          {options.map((option) => (
+            <Chip key={option.label} role="radio" label={option.label} isSelected={option.tag === current} onPress={() => onTag(option.tag)} />
+          ))}
         </View>
       ) : null}
       <View style={[styles.actions, { borderTopColor: c.line }]}>
         {isPhoto && !isCover ? (
           <View style={styles.grow}>
-            <Button label="Make cover" variant="quiet" onPress={onCover} />
+            <Button label="Make cover" variant="dark" onPress={onCover} />
           </View>
         ) : null}
         <View style={styles.grow}>
@@ -84,21 +70,8 @@ export function PhotoSheet({ isVisible, photo, name, isCover, tags, token, onClo
 }
 
 const styles = StyleSheet.create({
-  preview: { height: 232, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  preview: { height: 220, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    flexGrow: 1,
-    minHeight: minTouch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderWidth: 1.5,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
   actions: { flexDirection: 'row', gap: 12, paddingTop: 16, borderTopWidth: 1 },
   grow: { flex: 1 },
 });

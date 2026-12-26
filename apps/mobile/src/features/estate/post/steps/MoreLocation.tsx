@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useDebounced } from '@/features/home/useCitySearch';
 import { searchProjectPage } from '@/features/projects/projects.client';
 import { MAX_PROJECT_SEARCH } from '@/features/projects/projectSearch';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
 import { SectionTitle } from '@/features/ui/SectionTitle';
+import type { PrivateImage } from '@/lib/images';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { Field, fieldStyles, type FieldsProps } from '../fields';
+import { draftWhat } from '../draftCard';
+import { Field, Note, fieldStyles, type FieldsProps } from '../fields';
 import {
   MIN_PROJECT_SEARCH,
   buyersSee,
@@ -16,12 +18,12 @@ import {
   projectSuggestions,
   unitLabel,
 } from '../moreLocation';
-import { Picture } from '../Picture';
+import { Block, TipCard } from '../parts';
 
 const DEBOUNCE_MS = 300;
 
-/** The location step's optional questions: what anybody can see, then what only the owner and our team see. */
-export function MoreLocation({ draft, errors, update }: FieldsProps) {
+/** What anybody can see of the place, what only the owner and our team see, then the optional rest. */
+export function MoreLocation({ draft, errors, update, cover }: FieldsProps & { /** The listing's own first photo, once it has one. */ cover: PrivateImage | null }) {
   const c = useColors();
   const isPlot = draft.category === 'plot';
   const place = buyersSee(draft);
@@ -37,12 +39,47 @@ export function MoreLocation({ draft, errors, update }: FieldsProps) {
   );
 
   return (
-    <View style={styles.more}>
-      <View style={styles.heading}>
-        <SectionTitle title="More about the location" variant="heading" />
-        <Text style={[textStyles.bodySmall, { color: c.ink }]}>All of this is optional.</Text>
-      </View>
-      <View style={[styles.card, { borderColor: c.line, backgroundColor: c.page }]}>
+    <>
+      {place ? (
+        <>
+          <View style={styles.title}>
+            <SectionTitle title="What buyers will see" />
+          </View>
+          <View style={[styles.seen, { backgroundColor: c.page }]}>
+            {cover?.source ? <Image source={{ uri: cover.source, headers: cover.headers }} style={[styles.photo, { backgroundColor: c.raised }]} accessibilityIgnoresInvertColors /> : null}
+            <View style={styles.words} accessible>
+              <Text style={[textStyles.rowTitle, { color: c.ink }]}>{draftWhat(draft)}</Text>
+              <View style={styles.place}>
+                <Icon name="pin" size={18} color={c.ink} />
+                <Text style={[textStyles.bodySmall, styles.grow, { color: c.ink }]}>{place}</Text>
+              </View>
+            </View>
+          </View>
+        </>
+      ) : null}
+      <TipCard icon="lock" tone="good" title="Your exact address stays private">
+        Buyers see only the area. You share the address when you agree to a visit.
+      </TipCard>
+      <Block title="Only you and our team see these" isOptional>
+        <Field
+          label={unitLabel(draft.category)}
+          value={draft.unitNoPrivate}
+          onChangeText={(unitNoPrivate) => update({ unitNoPrivate })}
+          placeholder={isPlot ? 'e.g. 27' : 'e.g. B-404'}
+          maxLength={40}
+        />
+        <Field
+          label="Full address"
+          value={draft.exactAddressPrivate}
+          onChangeText={(exactAddressPrivate) => update({ exactAddressPrivate })}
+          multiline
+          multilineHeight={80}
+          maxLength={300}
+          textContentType="fullStreetAddress"
+          autoComplete="street-address"
+        />
+      </Block>
+      <Block title="More about the location" isOptional>
         <Project draft={draft} errors={errors} update={update} />
         <View style={fieldStyles.row}>
           <View style={fieldStyles.half}>
@@ -82,63 +119,15 @@ export function MoreLocation({ draft, errors, update }: FieldsProps) {
             maxLength={500}
             error={errors.directions}
           />
-          <Text style={[textStyles.note, { color: c.muted }]}>
-            Everything in this box is public. Keep your door number for the private part below.
-          </Text>
+          <Note>Everybody can read this box. Keep your door number for the private part above.</Note>
         </View>
-      </View>
-      <View style={styles.panels}>
-        <View style={[styles.buyers, { backgroundColor: c.tint }]}>
-          {place ? (
-            <View style={styles.words}>
-              <Text style={[textStyles.bodySmall, { color: c.ink }]}>Buyers will see</Text>
-              <Text style={[textStyles.titleSmall, { color: c.ink }]}>{place}</Text>
-            </View>
-          ) : null}
-          <Picture name="villaCut" width="100%" style={styles.home} />
-        </View>
-        <View style={[styles.private, { backgroundColor: c.ink }]}>
-          <View style={styles.lead}>
-            <View style={[styles.lock, { backgroundColor: c.tint }]}>
-              <Icon name="lock" size={26} color={c.ink} />
-            </View>
-            <View style={styles.leadWords}>
-              <Text style={[textStyles.heading, { color: c.onInk }]} accessibilityRole="header">
-                Only you and our team see these
-              </Text>
-              <Text style={[textStyles.bodySmall, { color: c.onInk }]}>
-                Buyers see the locality, never the door number or the full address.
-              </Text>
-            </View>
-          </View>
-          <View style={[styles.secrets, { backgroundColor: c.page }]}>
-            <Field
-              label={unitLabel(draft.category)}
-              value={draft.unitNoPrivate}
-              onChangeText={(unitNoPrivate) => update({ unitNoPrivate })}
-              placeholder={isPlot ? 'e.g. 27' : 'e.g. B-404'}
-              maxLength={40}
-            />
-            <Field
-              label="Full address"
-              value={draft.exactAddressPrivate}
-              onChangeText={(exactAddressPrivate) => update({ exactAddressPrivate })}
-              multiline
-              multilineHeight={80}
-              maxLength={300}
-              textContentType="fullStreetAddress"
-              autoComplete="street-address"
-            />
-          </View>
-        </View>
-      </View>
-    </View>
+      </Block>
+    </>
   );
 }
 
 /** The society or project, with published ones in the city offered as they type. A failed search only means none. */
 function Project({ draft, errors, update }: FieldsProps) {
-  const c = useColors();
   const q = useDebounced(draft.projectName.trim().slice(0, MAX_PROJECT_SEARCH), DEBOUNCE_MS);
   const found = useQuery({
     queryKey: ['projects', 'suggest', draft.city, q],
@@ -171,54 +160,23 @@ function Project({ draft, errors, update }: FieldsProps) {
           ))}
         </View>
       ) : null}
-      <Text style={[textStyles.note, { color: c.muted }]}>
+      <Note>
         {draft.city
           ? `Projects on Buy N Build in ${draft.city} appear as you type. Any other name is fine too.`
           : 'Enter the pincode first to see projects near it.'}
-      </Text>
+      </Note>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  more: { marginTop: 36, gap: 14 },
-  heading: { gap: 4 },
-  card: {
-    padding: 16,
-    gap: 20,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
+  // With the cards' own gap, the space the design keeps before a section.
+  title: { marginTop: 8 },
+  seen: { padding: 8, borderRadius: radius.card, borderCurve: 'continuous' },
+  photo: { width: '100%', aspectRatio: 2.05, borderRadius: radius.control },
+  words: { padding: 6, gap: 4 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  grow: { flex: 1 },
   group: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  panels: {
-    marginTop: 18,
-    overflow: 'hidden',
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  buyers: { minHeight: 262, justifyContent: 'space-between', gap: 8, overflow: 'hidden' },
-  words: { padding: 18, paddingBottom: 0, gap: 4 },
-  // Runs a little past the panel's corner, as drawn; keeps to the bottom with no words over it.
-  home: { width: '100%', marginTop: 'auto', marginLeft: 4, marginBottom: -4 },
-  private: { paddingTop: 20, gap: 18 },
-  lead: { paddingHorizontal: 18, flexDirection: 'row', gap: 14 },
-  lock: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  leadWords: { flex: 1, gap: 4 },
-  secrets: {
-    margin: 10,
-    marginTop: 0,
-    padding: 16,
-    gap: 18,
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
-  },
 });

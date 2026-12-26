@@ -1,7 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { NoneInFilter, NothingPosted } from '@/features/estate/ListingsEmptyHouses';
-import { MyListingRow } from '@/features/estate/MyListingRow';
+import { MarkClosed, MyListingRow } from '@/features/estate/MyListingRow';
 import { RefreshError } from '@/features/estate/RefreshError';
 import {
   askedByCode,
@@ -9,24 +9,20 @@ import {
   emptyFilterCopy,
   filterListings,
   LISTING_FILTERS,
-  type ListingFilter,
 } from '@/features/estate/myListings';
 import { ownListingCard } from '@/features/estate/ownListingCard';
 import { useMyListingPages } from '@/features/estate/useListings';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { useReceivedRevealCounts } from '@/features/reveals/useReveals';
 import { Button } from '@/features/ui/Button';
+import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { Segmented } from '@/features/ui/Segmented';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
-
-/** How far the "none here" card reaches up over the header. */
-const OVERLAP = 64;
 
 /**
  * My listings, pushed from Manage on Sell or from Account (`my-listings`). The filter lives in the URL
@@ -46,7 +42,11 @@ export function MyListingsPage() {
   const shown = listings.data ? filterListings(listings.data.items, filter) : [];
   const filterName = LISTING_FILTERS.find((entry) => entry.id === filter)?.label.toLowerCase() ?? '';
   const isNoneInFilter = user !== null && listings.data !== undefined && filter !== 'all' && shown.length === 0;
-  // Page 2 draws one card large: the first live home that has a photo and needs nothing.
+  // The API gives one total, for all of them: a filter's own count is known only once every page is here.
+  const isAllLoaded = listings.data !== undefined && !listings.hasNextPage;
+  // "Rented" with nothing in it is where an owner comes to say that a live one has gone.
+  const closable = filter === 'rented' ? filterListings(listings.data?.items ?? [], 'live').slice(0, 3) : [];
+  // One card is drawn large: the first live home that has a photo and needs nothing.
   const largeId = shown.find(
     (listing) => listing.status === 'published' && listing.coverImageUrl && ownListingCard(listing).primary === null,
   )?.id;
@@ -110,22 +110,30 @@ export function MyListingsPage() {
             <ScreenHeader
               leading="back"
               title="My listings"
-            >
-              {user ? (
-                <Segmented<ListingFilter>
-                  options={LISTING_FILTERS}
-                  selected={filter}
-                  onSelect={(next) => router.setParams({ filter: next })}
-                  accessibilityLabel="Show listings"
-                />
-              ) : null}
-            </ScreenHeader>
+              right={user ? <HeaderButton icon="plus" label="Post a property" onPress={() => router.push('/sell/property')} /> : undefined}
+              below={
+                user && listings.data?.total !== 0 ? (
+                  <View style={styles.filters} accessibilityLabel="Show listings">
+                    {LISTING_FILTERS.map(({ id, label }) => (
+                      <Chip
+                        key={id}
+                        label={isAllLoaded ? `${label} ${filterListings(listings.data?.items ?? [], id).length}` : label}
+                        isSelected={id === filter}
+                        onPress={() => router.setParams({ filter: id })}
+                      />
+                    ))}
+                  </View>
+                ) : undefined
+              }
+            />
             {isNoneInFilter ? (
-              <View style={[styles.inset, styles.none]}>
+              <View style={[styles.inset, styles.nothing]}>
                 <NoneInFilter
                   {...emptyFilterCopy(filterName, listings.hasNextPage)}
                   onShowAll={() => router.setParams({ filter: 'all' })}
-                />
+                >
+                  {closable.length > 0 ? <MarkClosed listings={closable} /> : null}
+                </NoneInFilter>
               </View>
             ) : null}
             {listings.error && listings.data && !listings.isFetchNextPageError ? (
@@ -141,7 +149,7 @@ export function MyListingsPage() {
           listings.data && listings.data.total > 0 ? (
             <View style={[styles.inset, styles.footer]}>
               <Text style={[textStyles.note, styles.showing, { color: c.muted }]} accessibilityLiveRegion="polite">
-                {`Showing ${listings.data.items.length} of ${listings.data.total} listings`}
+                {isAllLoaded ? `That is all ${listings.data.total === 1 ? 'you have posted' : `${listings.data.total} of your listings`}.` : `Showing ${listings.data.items.length} of ${listings.data.total} listings`}
               </Text>
               {listings.isFetchNextPageError ? (
                 <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
@@ -183,11 +191,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
-  top: { height: 20 },
-  loading: { paddingTop: 20 },
-  gap: { height: 14 },
-  nothing: { paddingTop: 28 },
-  none: { marginTop: -OVERLAP },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  top: { height: 12 },
+  loading: { paddingTop: 12 },
+  gap: { height: 12 },
+  nothing: { paddingTop: 16 },
   footer: { paddingTop: 16, gap: 12 },
   showing: { textAlign: 'center' },
 });

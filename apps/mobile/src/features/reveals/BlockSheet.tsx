@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import type { BlockRequest } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
-import { Sheet } from '@/features/ui/Sheet';
-import { toneColors, type SectionTone } from '@/features/ui/tone';
-import { radius, textStyles } from '@/lib/theme';
+import { HousePanel } from '@/features/ui/HousePanel';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { AskDialog, Overlay } from './AskDialog';
 import { blockRows } from './blockRows';
 import { blockUser, unblockUser } from './blocks.client';
+import { InfoRow } from './CardParts';
 import type { BlockableSubject } from './reportSubjects';
 import { useRefreshAfterBlock } from './useBlocks';
 
@@ -22,21 +25,20 @@ export interface BlockSheetProps {
   request: BlockRequest;
   /** Completes "Block …?": "Imran S.", "this business". */
   whom: string;
-  /** The block went through; the sheet stays up with Undo. */
+  /** The block went through; the page over it offers Unblock. */
   onBlocked?: () => void;
   onClose: (outcome: BlockOutcome) => void;
 }
 
 /**
- * Asks before a block, then says it is done and offers Undo (boards
- * BlockConfirm and Blocked), in one sheet over whatever is up.
+ * Asks before a block in a dialog, then says it is done on a full page with
+ * Unblock (boards BlockConfirm and Blocked), over whatever is up.
  *
- * The lists are refreshed only when the sheet is left. Refreshing at once takes
- * away the card it was opened from, and the sheet with it, Undo and all.
+ * The lists are refreshed only when this is left. Refreshing at once takes
+ * away the card it was opened from, and this with it, Unblock and all.
  */
 export function BlockSheet({ isVisible, kind, request, whom, onBlocked, onClose }: BlockSheetProps) {
   const refreshLists = useRefreshAfterBlock();
-  const tone: SectionTone = kind === 'provider' ? 'services' : 'properties';
   const isStale = useRef(false);
   const refresh = () => {
     isStale.current = false;
@@ -54,7 +56,7 @@ export function BlockSheet({ isVisible, kind, request, whom, onBlocked, onClose 
   const { reset: resetBlock } = block;
   const { reset: resetUnblock } = unblock;
 
-  // Each opening asks afresh. Not on closing, which would flip the words while the sheet slides away.
+  // Each opening asks afresh. Not on closing, which would flip the words while it fades away.
   useEffect(() => {
     if (!isVisible) return;
     resetBlock();
@@ -78,84 +80,92 @@ export function BlockSheet({ isVisible, kind, request, whom, onBlocked, onClose 
     if (!block.isPending && !unblock.isPending) leave(person ? 'blocked' : 'cancelled');
   };
 
+  const unblockNow = () => {
+    if (person) unblock.mutate(person.id, { onSuccess: () => leave('undone') });
+  };
+
   return (
-    <Sheet
-      isOverlay
-      isVisible={isVisible}
-      title={person ? `Blocked ${whom}` : `Block ${whom}?`}
-      onClose={close}
-      footer={
-        <View style={styles.buttons}>
-          <Problem message={(person ? unblock.error : block.error)?.message} />
-          {person ? (
-            <>
-              <Button label="OK" onPress={close} disabled={unblock.isPending} />
-              <Button
-                label="Undo"
-                variant="secondary"
-                isLoading={unblock.isPending}
-                onPress={() => unblock.mutate(person.id, { onSuccess: () => leave('undone') })}
-              />
-            </>
-          ) : (
-            <>
-              <Button label="Block" variant="destructive" isLoading={block.isPending} onPress={() => block.mutate(request)} />
-              <Button label="Cancel" variant="quiet" onPress={close} disabled={block.isPending} />
-            </>
-          )}
-        </View>
-      }
-    >
-      {person ? <Done tone={tone} /> : <Effects kind={kind} tone={tone} />}
-    </Sheet>
+    <Overlay isVisible={isVisible} onClose={close}>
+      {person ? (
+        <BlockedView
+          kind={kind}
+          whom={whom}
+          problem={unblock.error?.message}
+          isUnblocking={unblock.isPending}
+          onUnblock={unblockNow}
+          onClose={close}
+        />
+      ) : (
+        <AskDialog
+          title={`Block ${whom}?`}
+          message={blockRows(kind)
+            .map((row) => row.text)
+            .join(' ')}
+          problem={block.error?.message}
+          onClose={close}
+        >
+          <Button
+            label="Block"
+            variant="destructive"
+            isLoading={block.isPending}
+            onPress={() => block.mutate(request)}
+          />
+          <Button label="Cancel" variant="secondary" onPress={close} disabled={block.isPending} />
+        </AskDialog>
+      )}
+    </Overlay>
   );
 }
 
-function Effects({ kind, tone }: { kind: BlockSheetProps['kind']; tone: SectionTone }) {
+/** Done (board Blocked): what it changed, and the way back while it is fresh. */
+function BlockedView({
+  kind,
+  whom,
+  problem,
+  isUnblocking,
+  onUnblock,
+  onClose,
+}: {
+  kind: BlockSheetProps['kind'];
+  whom: string;
+  problem?: string;
+  isUnblocking: boolean;
+  onUnblock: () => void;
+  onClose: () => void;
+}) {
   const c = useColors();
+  const name = `${whom.charAt(0).toUpperCase()}${whom.slice(1)}`;
   return (
-    <View>
-      {blockRows(kind).map((row, index) => (
-        <View key={row.text} style={[styles.row, index > 0 && [styles.rule, { borderColor: c.line }]]}>
-          <View style={[styles.plate, { backgroundColor: toneColors(tone).tint }]}>
-            <Icon name={row.icon} size={22} color={c.ink} />
-          </View>
-          <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{row.text}</Text>
+    <View style={[styles.page, { backgroundColor: c.surface }]} accessibilityViewIsModal>
+      <ScreenHeader leading="back" title="Block" onLeading={onClose} isPinned />
+      <ScrollView contentContainerStyle={styles.content}>
+        <HousePanel look="danger" icon="block" title={`${name} is blocked`} />
+        <View style={[styles.card, { backgroundColor: c.page }]}>
+          {blockRows(kind).map((row) => (
+            <InfoRow key={row.text} icon={row.icon} title={row.text} />
+          ))}
         </View>
-      ))}
+        <SectionTitle title="Changed your mind?" />
+        <View style={[styles.card, { backgroundColor: c.page }]}>
+          <InfoRow icon="user" isTinted title={name} note="Blocked today">
+            <Button label="Unblock" variant="soft" size="small" isLoading={isUnblocking} onPress={onUnblock} />
+          </InfoRow>
+          {problem ? (
+            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
+              {problem}
+            </Text>
+          ) : null}
+        </View>
+      </ScrollView>
+      <StickyAction>
+        <Button label={kind === 'listing' ? 'Back to homes' : 'Done'} onPress={onClose} disabled={isUnblocking} />
+      </StickyAction>
     </View>
   );
-}
-
-function Done({ tone }: { tone: SectionTone }) {
-  const c = useColors();
-  return (
-    <View style={[styles.done, { backgroundColor: toneColors(tone).tint }]}>
-      <View style={[styles.stamp, { backgroundColor: c.page }]}>
-        <Icon name="block" size={34} color={c.ink} />
-      </View>
-      <Text style={[textStyles.label, styles.words, { color: c.ink }]}>
-        They are not told. You can unblock them in Account.
-      </Text>
-    </View>
-  );
-}
-
-function Problem({ message }: { message?: string }) {
-  const c = useColors();
-  return message ? (
-    <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
-      {message}
-    </Text>
-  ) : null;
 }
 
 const styles = StyleSheet.create({
-  buttons: { gap: 10 },
-  row: { paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  rule: { borderTopWidth: 1 },
-  plate: { width: 44, height: 44, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  words: { flex: 1 },
-  done: { padding: 18, borderRadius: radius.card, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', gap: 16 },
-  stamp: { width: 64, height: 64, borderRadius: radius.bar, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  page: { flex: 1 },
+  content: { paddingHorizontal: pageEdge, paddingBottom: 24, gap: 12 },
+  card: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
 });

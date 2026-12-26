@@ -3,17 +3,17 @@ import { test } from 'node:test';
 import { EMPTY_DRAFT, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import {
   NOT_COUNTED,
-  addedValue,
-  availableValue,
+  amenitiesLine,
   bedroomsShown,
   countOf,
   countText,
+  firstOptions,
+  fitsOneRow,
   inOrder,
   labelsOf,
-  parkingValue,
+  named,
   reviewLine,
-  reviewStats,
-  yearsValue,
+  reviewFacts,
 } from './rowValues.ts';
 
 const villa: OwnerListingDraft = {
@@ -30,6 +30,8 @@ const villa: OwnerListingDraft = {
   amenities: ['car_parking', 'garden', 'high_ceiling', 'terrace'],
 };
 
+const facts = (draft: OwnerListingDraft) => reviewFacts(draft).map((fact) => fact.text);
+
 test('the review reads as the design draws it', () => {
   assert.equal(reviewLine('basics', villa), 'Villa, for sale, resale');
   assert.equal(reviewLine('pricing', villa), '₹1,85,00,000, fixed');
@@ -38,18 +40,15 @@ test('the review reads as the design draws it', () => {
   // The size keeps its short forms in capitals, and a place keeps its own.
   assert.equal(reviewLine('details', { ...villa, furnishing: 'semi_furnished' }), '4 BHK, 2,850 sq ft, semi-furnished');
   assert.equal(reviewLine('location', { ...villa, locality: 'Keshwapur', city: 'Hubballi' }), 'Keshwapur, Hubballi');
-  assert.deepEqual(reviewStats(villa), [
-    { value: '4', label: 'Bedrooms' },
-    { value: '4', label: 'Bathrooms' },
-    { value: '2,850', label: 'Square feet' },
-  ]);
+  assert.deepEqual(facts(villa), ['4 beds', '4 baths', '2,850 sq ft']);
 });
 
 test('the review says rent for a rental and never makes up a number', () => {
   const rental: OwnerListingDraft = { ...villa, purpose: 'rent', bathrooms: '', area: '' };
   assert.equal(reviewLine('basics', rental), 'Villa, for rent');
-  assert.deepEqual(reviewStats(rental), [{ value: '4', label: 'Bedrooms' }]);
-  assert.deepEqual(reviewStats({ ...EMPTY_DRAFT, category: 'pg', propertyType: 'pg' }), []);
+  assert.deepEqual(facts(rental), ['4 beds']);
+  assert.deepEqual(facts({ ...rental, bedrooms: '0', bathrooms: '1' }), ['1 RK', '1 bath']);
+  assert.deepEqual(facts({ ...EMPTY_DRAFT, category: 'pg', propertyType: 'pg' }), []);
 });
 
 test('a count with no answer is not a nought, and can be taken away again', () => {
@@ -71,15 +70,19 @@ test('rows show the answer in a few words', () => {
   assert.equal(labelsOf(options, []), '');
   assert.equal(labelsOf(options, ['b']), 'B');
   assert.equal(labelsOf(options, ['c', 'a']), 'A + 1 more');
-  assert.equal(parkingValue({ parking: 'both', coveredParking: '1', openParking: '1' }), '2 cars');
-  assert.equal(parkingValue({ parking: 'four_wheeler', coveredParking: '', openParking: '' }), 'Car');
-  assert.equal(parkingValue({ parking: 'two_wheeler', coveredParking: '2', openParking: '' }), 'Bike');
-  assert.equal(availableValue('2026-12-24', '2026-12-24'), 'Now');
-  assert.equal(availableValue('2027-01-15', '2026-12-24'), '15 Jan 2027');
-  assert.equal(availableValue('2027-1', '2026-12-24'), '2027-1');
-  assert.deepEqual(['', '0', '1', '4'].map(yearsValue), ['', 'New', '1 year', '4 years']);
-  assert.equal(addedValue(EMPTY_DRAFT, ['roadWidth', 'openSides', 'hasSimilarUnits']), '');
-  assert.equal(addedValue({ ...EMPTY_DRAFT, hasSimilarUnits: true }, ['roadWidth', 'hasSimilarUnits']), 'Added');
+});
+
+test('the rules page says what step 6 already has', () => {
+  assert.equal(amenitiesLine(villa), 'Garden, private terrace, car parking and 1 more');
+  assert.equal(amenitiesLine({ ...villa, amenities: [] }), '');
+});
+
+test('answers share a row only where their words fit', () => {
+  const options = [{ value: 'a', label: 'Allowed' }, { value: 'b', label: 'Not allowed' }];
+  assert.equal(fitsOneRow(options, 412, 1), true);
+  assert.equal(fitsOneRow(options, 360, 2), false);
+  assert.deepEqual(firstOptions(options, 1, 'b').length, 2);
+  assert.equal(named(options, { b: 'No' })[1]?.label, 'No');
 });
 
 test('options follow the design, and none is lost', () => {

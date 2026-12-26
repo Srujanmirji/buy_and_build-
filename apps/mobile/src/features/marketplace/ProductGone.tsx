@@ -1,76 +1,71 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import { StyleSheet, Text, View } from 'react-native';
+import { homeTiles } from '@/features/catalogue/categoryList';
+import { GroupTiles } from '@/features/catalogue/GroupTiles';
+import { openMaterialSearch } from '@/features/catalogue/openMaterialSearch';
+import { useCategories } from '@/features/catalogue/useCatalogue';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { PlainBag } from '@/features/ui/PlainBag';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { Back, BounceTint, useGroundTop } from './ProductHero';
+import { MATERIALS_ORDERING } from './materialsOrdering';
 
-/** The missing bag's outline, in a 100 by 130 box. */
-const OUTLINE = 'M4 4 Q50 9 96 4 Q88 24 90 62 Q90 102 97 127 L3 127 Q10 102 10 62 Q12 24 4 4 Z M8 15 Q50 20 92 15';
+const BAG = 118 * scale;
+const GROUPS = 3;
 
-/** A product that left the catalogue: its place on the shelf, empty, and the way back to the rest. */
+/** A product that left the catalogue: its place between two bags, empty, and the ways back to the rest. */
 export function ProductGone() {
   const c = useColors();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const { marginTop, inset } = useGroundTop();
-  // The drawing is 412 wide.
-  const k = width / 412;
-
+  const groups = homeTiles(useCategories().data ?? []).slice(0, GROUPS);
   return (
     <View>
-      <View style={{ marginTop, paddingTop: inset + 8, backgroundColor: c.tint }}>
-        <BounceTint />
-        <View style={styles.back}>
-          <Back />
+      <ScreenHeader leading="back" title="Product" />
+      <View style={[styles.shelf, { backgroundColor: c.tint }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <PlainBag width={BAG} />
+        <View style={[styles.gap, { borderColor: c.accent }]}>
+          <Icon name="help" size={34} color={c.accent} />
         </View>
-        <View style={[styles.shelf, { height: 392 * k }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={[styles.bag, { left: -142 * k }]}>
-            <PlainBag width={262 * k} />
-          </View>
-          <View style={[styles.bag, { right: -142 * k }]}>
-            <PlainBag width={262 * k} />
-          </View>
-          <View style={[styles.outline, { left: 110 * k }]}>
-            <Svg width={192 * k} height={250 * k} viewBox="0 0 100 130">
-              <Path
-                d={OUTLINE}
-                fill={c.page}
-                fillOpacity={0.34}
-                stroke={c.ink}
-                strokeWidth={1.04}
-                strokeDasharray="3.6 2.9"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </Svg>
-          </View>
-        </View>
+        <PlainBag width={BAG} />
       </View>
-      <View style={[styles.line, { backgroundColor: c.ink }]} />
-      <View style={[styles.words, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
-        <Text style={[textStyles.pageTitle, { color: c.ink }]} accessibilityRole="header">
-          Not in the catalogue
-        </Text>
-        <Text style={[textStyles.body, styles.message, { color: c.ink }]}>This product is no longer in the catalogue.</Text>
-        <View style={styles.action}>
-          <Button label="See all materials" onPress={() => router.dismissTo('/materials')} />
+      <View style={styles.page}>
+        <View style={styles.words}>
+          <Text style={[textStyles.title, styles.centre, { color: c.ink }]} accessibilityRole="header">
+            This one is off the shelf
+          </Text>
+          <Text style={[textStyles.body, styles.centre, { color: c.muted }]}>This product is no longer in the catalogue.</Text>
         </View>
+        <View style={styles.buttons}>
+          <Button label="See all materials" onPress={() => router.dismissTo('/materials')} />
+          {MATERIALS_ORDERING ? <Button label="Open orders" variant="secondary" onPress={() => router.navigate('/orders')} /> : null}
+        </View>
+        {groups.length > 0 ? (
+          <>
+            <SectionTitle title="Look in a group" />
+            <GroupTiles groups={groups} onOpen={(category) => openMaterialSearch('shop', { category })} />
+          </>
+        ) : null}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { alignItems: 'flex-start', paddingHorizontal: 16 },
-  shelf: { marginTop: 20, overflow: 'hidden' },
-  bag: { position: 'absolute', bottom: -40 },
-  outline: { position: 'absolute', bottom: 4 },
-  line: { height: 12 },
-  words: { paddingTop: 32 },
-  message: { marginTop: 12 },
-  action: { marginTop: 28 },
+  shelf: {
+    height: 238 * scale,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    borderBottomLeftRadius: radius.sheet,
+    borderBottomRightRadius: radius.sheet,
+    overflow: 'hidden',
+  },
+  gap: { width: 104 * scale, height: 148 * scale, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderStyle: 'dashed', borderRadius: radius.control },
+  page: { paddingHorizontal: pageEdge, paddingTop: 24, gap: 12 },
+  words: { gap: 8 },
+  centre: { textAlign: 'center' },
+  buttons: { marginTop: 8, marginBottom: 12, gap: 10 },
 });

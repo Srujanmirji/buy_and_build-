@@ -1,153 +1,138 @@
+import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { IconRow } from '@/features/estate/IconRow';
 import { useCanApply } from '@/features/professional/useCanApply';
 import { Button } from '@/features/ui/Button';
-import { PICTURES } from '@/features/ui/pictures';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { TextLink } from '@/features/ui/TextLink';
-import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
-import { useBottomInset } from '@/lib/useBottomInset';
+import { Icon, type IconName } from '@/features/ui/Icon';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { INELIGIBLE_STEPS } from './requirementState';
-import { BackLabel } from './RequirementsPage';
+import { RequirementsPage } from './RequirementsPage';
 
-/** How far the two ways in reach up over the header. */
-const LIFT = 238;
-/** Drawn 12 under "To answer buyers"; the header keeps 24. */
-const CARDS_UP = LIFT + 12;
-
-const CARD_GAP = 12;
-
-/** Each card's cut-out: its width against the card's, its own shape, and where it stands. */
-const CONTRACTOR = { share: 1.22, shape: 589 / 760, left: '-13%', bottom: -40 } as const;
-const HOUSE = { share: 1.36, shape: 900 / 499, left: 6, bottom: 26 } as const;
-
-/** The board for someone it is not open to yet: what it takes, and the two things they can do now. */
+/** The board for someone it is not open to yet (board BoardLocked): what it takes, and what they can do now. */
 export function LockedBoard() {
   const c = useColors();
-  const bottomInset = useBottomInset();
-  const [approved, listed] = INELIGIBLE_STEPS;
   const canApply = useCanApply();
+  const card = [styles.card, { backgroundColor: c.page }];
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.surface }]}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
-      >
-        <ScreenHeader
-          leading="back"
-          right={<BackLabel words="Buyer requirements" />}
-          title="Not open to you yet"
-          subtitle="Requirements are for agents, builders and owners with a listing our team has checked."
-        >
-          <Text
-            style={[textStyles.heading, styles.lead, { color: c.ink }]}
-            accessibilityRole="header"
-          >
-            To answer buyers
-          </Text>
-        </ScreenHeader>
-        <View style={styles.cards}>
-          <Way words={approved} picture={PICTURES.contractorCut} place={CONTRACTOR} />
-          <View style={styles.between}>
-            <View style={[styles.or, { backgroundColor: c.ink }]}>
-              <Text style={[textStyles.rowTitle, { color: c.onInk }]}>or</Text>
-            </View>
+    <RequirementsPage
+      title="Buyer requirements"
+      foot={<Button label="Post a property" onPress={() => router.push('/sell/property')} />}
+    >
+      <View style={styles.edges}>
+        <View style={[styles.banner, { backgroundColor: c.tintStrong }]}>
+          <View style={[styles.lock, { backgroundColor: c.page }]}>
+            <Icon name="lock" size={30} color={c.ink} />
           </View>
-          <Way words={listed} picture={PICTURES.houseCut} place={HOUSE} />
+          <View style={styles.words}>
+            <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+              Not open to you yet
+            </Text>
+            <Text style={[textStyles.body, { color: c.ink }]}>
+              This board opens for owners, agents and builders our team has checked.
+            </Text>
+          </View>
         </View>
-        <View style={styles.actions}>
-          <Text style={[textStyles.body, styles.then, { color: c.ink }]}>Then this opens up.</Text>
-          <Button label="Post a property" onPress={() => router.push('/sell/property')} />
-          {canApply ? (
-            <Button
-              label="Become an agent or builder"
-              variant="secondary"
-              onPress={() => router.push('/become-pro')}
-            />
-          ) : null}
-          <Button
-            label="Post what you are looking for"
-            variant="secondary"
+        <SectionTitle title="Two ways to open it" />
+        <View style={card}>
+          <Way
+            icon="home"
+            title="You own a home"
+            words="Post it. When our team has checked it and it is live, the board opens."
+          />
+          <Text style={[textStyles.note, styles.or, { color: c.muted }]}>or</Text>
+          <Way
+            icon="people"
+            title="You are an agent or builder"
+            words="Apply once with your papers. When we say yes, the board opens."
+          >
+            {canApply ? (
+              <Button
+                label="Apply now"
+                variant="soft"
+                size="small"
+                onPress={() => router.push('/become-pro')}
+              />
+            ) : null}
+          </Way>
+        </View>
+        <SectionTitle title="Looking for a home yourself?" />
+        <View style={[card, styles.rows]}>
+          <IconRow
+            icon="pencil"
+            title="Post your need"
+            note="Owners and agents will write to you"
             onPress={() => router.push('/requirements/form')}
           />
           {/* Answers already given stay open to someone the board has closed to. */}
-          <View style={styles.answers}>
-            <TextLink label="Buyers who answered you" variant="strong" onPress={() => router.push('/requirements/answers')} />
-          </View>
+          <IconRow
+            icon="message"
+            title="Buyers who answered you"
+            note="Their names and numbers"
+            onPress={() => router.push('/requirements/answers')}
+          />
         </View>
-      </ScrollView>
-      <StatusBarCover />
-    </View>
+      </View>
+    </RequirementsPage>
   );
 }
 
 function Way({
+  icon,
+  title,
   words,
-  picture,
-  place: { share, shape, left, bottom },
+  children,
 }: {
+  icon: IconName;
+  title: string;
   words: string;
-  picture: number | null;
-  place: typeof CONTRACTOR | typeof HOUSE;
+  children?: ReactNode;
 }) {
   const c = useColors();
-  const { width } = useWindowDimensions();
-  const card = (width - pageEdge * 2 - CARD_GAP) / 2;
-  // Room kept for the picture, so that long words make the card taller instead of lying over it.
-  const room = picture === null ? undefined : (card * share) / shape + bottom;
   return (
-    <View style={[styles.way, { backgroundColor: c.page, paddingBottom: room }]}>
-      {picture === null ? null : (
-        <Image
-          source={picture}
-          style={[styles.picture, { width: `${share * 100}%`, left, bottom, aspectRatio: shape }]}
-          accessibilityElementsHidden
-        />
-      )}
-      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{words}</Text>
+    <View style={styles.way}>
+      <View style={[styles.circle, { backgroundColor: c.tint }]}>
+        <Icon name={icon} size={21} color={c.ink} />
+      </View>
+      <View style={[styles.words, styles.wayWords]}>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
+        <Text style={[textStyles.body, { color: c.muted }]}>{words}</Text>
+        {children}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  lead: { marginTop: 10 },
-  cards: { marginTop: -CARDS_UP, paddingHorizontal: pageEdge, flexDirection: 'row', gap: CARD_GAP },
-  way: {
-    flex: 1,
-    minHeight: 356,
-    overflow: 'hidden',
-    padding: 16,
+  edges: { paddingTop: 12, paddingHorizontal: pageEdge, gap: 12 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 18,
     borderRadius: radius.card,
     borderCurve: 'continuous',
-    boxShadow: shadows.card,
   },
-  // height: undefined, or Image keeps the file's own height and ignores the ratio.
-  picture: { position: 'absolute', height: undefined },
-  // Over both cards, at the middle of the gap between them.
-  between: {
-    position: 'absolute',
-    zIndex: 1,
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    pointerEvents: 'none',
-  },
-  or: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
+  lock: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actions: { paddingHorizontal: pageEdge, paddingTop: 24, gap: 10 },
-  then: { textAlign: 'center', marginBottom: 10 },
-  answers: { alignItems: 'center' },
+  words: { flex: 1, gap: 4 },
+  card: { padding: 14, gap: 10, borderRadius: radius.card, borderCurve: 'continuous' },
+  rows: { paddingVertical: 4, gap: 0 },
+  way: { flexDirection: 'row', gap: 12 },
+  wayWords: { gap: 2 },
+  circle: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  or: { textAlign: 'center' },
 });

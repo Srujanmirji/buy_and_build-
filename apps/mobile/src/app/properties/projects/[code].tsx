@@ -27,13 +27,13 @@ export default function ProjectPage() {
       <Stack.Screen options={{ headerShown: false }} />
       {project.data && !isNotFound ? (
         // Keyed, so a number revealed for one project can never stand on another's page.
-        <ProjectDetail key={project.data.projectCode} project={project.data} />
+        <ProjectDetail key={project.data.projectCode} project={project.data} now={new Date()} />
       ) : (
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + bottomInset }]}
         >
-          <ScreenHeader leading="back" />
+          <ScreenHeader leading="back" title="Project" />
           {project.isPending ? (
             <View style={styles.loading}>
               <LoadingSkeleton label="Loading the project" variant="full" count={2} />
@@ -65,5 +65,5 @@ export default function ProjectPage() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   state: { flexGrow: 1 },
-  loading: { paddingHorizontal: pageEdge },
+  loading: { paddingTop: 14, paddingHorizontal: pageEdge },
 });

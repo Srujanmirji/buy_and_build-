@@ -19,7 +19,7 @@ import { pickPhoto } from './pickPhoto';
 const TONE = {
   none: 'neutral',
   pending: 'neutral',
-  approved: 'tint',
+  approved: 'good',
   rejected: 'danger',
 } as const;
 
@@ -84,7 +84,7 @@ export function CheckCard(props: CheckCardProps) {
           <Button
             label={check ? 'Send a new file' : 'Add'}
             accessibilityLabel={check ? `Send a new file for ${name}` : `Add ${name}`}
-            variant="quiet"
+            variant="soft"
             size="small"
             isStretched
             disabled={isBusy}

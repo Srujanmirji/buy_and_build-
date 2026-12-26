@@ -1,5 +1,5 @@
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
-import { postedOn } from './requirementDisplay.ts';
+import { postedOn, requirementKind } from './requirementDisplay.ts';
 import { MAX_OPEN_REQUIREMENTS } from './requirementForm.ts';
 
 /** What a failed request carries: ApiError's shape, without importing it (and the native modules behind it). */
@@ -12,6 +12,7 @@ export interface Failure {
 export const MESSAGE_MAX = 1000;
 export const LISTING_CODE_MAX = 40;
 export const REPLY_MAX = 500;
+const QUIET_SHOWN = 3;
 
 /** Codes that mean the list on screen is out of date, not that the text is wrong. */
 const STALE_CODES = ['ALREADY_RESPONDED', 'REQUIREMENT_NOT_FOUND', 'ALREADY_ANSWERED', 'RESPONSE_NOT_FOUND'];
@@ -51,12 +52,6 @@ export function boardFailure(failure: Failure): BoardFailure {
   return { kind: 'failed', message: failureMessage(failure, 'Could not load requirements.') };
 }
 
-/** What a person needs for the board to open, in the words of the API's own rule. */
-export const INELIGIBLE_STEPS = [
-  'Get an agent or builder application approved',
-  'Have a property listing published and checked by a moderator',
-] as const;
-
 export function openCount(requirements: readonly Pick<MyBuyerRequirement, 'status'>[]): number {
   return requirements.filter((requirement) => requirement.status === 'open').length;
 }
@@ -66,12 +61,22 @@ export function canOpenAnother(requirements: readonly Pick<MyBuyerRequirement, '
   return openCount(requirements) < MAX_OPEN_REQUIREMENTS;
 }
 
+/** Open ones nobody has answered, oldest first: the likeliest to close when the cap is reached. */
+export function quietest<T extends Pick<MyBuyerRequirement, 'status' | 'responseCount' | 'createdAt'>>(
+  requirements: readonly T[],
+): T[] {
+  return requirements
+    .filter((requirement) => requirement.status === 'open' && requirement.responseCount === 0)
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .slice(0, QUIET_SHOWN);
+}
+
 export const CAP_MESSAGE = `You can keep ${MAX_OPEN_REQUIREMENTS} requirements open at a time. Close or delete one first.`;
 
 export interface RequirementActions {
   canChange: boolean;
-  /** Close an open one, reopen a closed one, nothing for a removed one. */
-  toggle: { label: 'Close' | 'Reopen'; next: 'closed' | 'open' } | null;
+  /** Close an open one, open a closed one again, nothing for a removed one. */
+  toggle: { label: 'Close' | 'Open again'; next: 'closed' | 'open' } | null;
   canDelete: boolean;
 }
 
@@ -79,15 +84,26 @@ export function requirementActions(status: MyBuyerRequirement['status']): Requir
   if (status === 'removed') return { canChange: false, toggle: null, canDelete: true };
   return {
     canChange: true,
-    toggle: status === 'open' ? { label: 'Close', next: 'closed' } : { label: 'Reopen', next: 'open' },
+    toggle: status === 'open' ? { label: 'Close', next: 'closed' } : { label: 'Open again', next: 'open' },
     canDelete: true,
   };
 }
 
-export const STATUS_WORDS = { open: 'Open', closed: 'Closed', removed: 'Removed by our team' } as const;
+export const STATUS_WORDS = { open: 'Open', closed: 'Closed', removed: 'Removed' } as const;
 
 export function responseCountText(count: number): string {
   return count === 1 ? '1 response' : `${count} responses`;
+}
+
+/** Before a delete: which one, what goes with it, and what to do instead while it is open. */
+export function deleteWarning(
+  requirement: Pick<MyBuyerRequirement, 'intent' | 'propertyTypes' | 'responseCount' | 'status'>,
+): string {
+  const { responseCount: count, status } = requirement;
+  const what = `${requirementKind(requirement)}${count > 0 ? `, with ${responseCountText(count)}` : ''}.`;
+  const instead =
+    status === 'open' ? ` To hide it${count > 0 ? ' and keep the responses' : ''}, close it instead.` : '';
+  return `${what} You cannot get ${count > 0 ? 'them' : 'it'} back.${instead}`;
 }
 
 export function contactLine(preference: MyBuyerRequirement['contactPreference']): string {

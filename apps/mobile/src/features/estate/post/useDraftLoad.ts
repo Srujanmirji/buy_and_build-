@@ -13,20 +13,20 @@ export const RESUMED_NOTE = 'Carrying on with the draft saved to your account.';
 export type Load =
   | { state: 'loading' }
   | { state: 'failed'; message: string }
-  | { state: 'ready'; openedAt: DraftStep; isResumed: boolean; isMissing: boolean };
+  | { state: 'ready'; openedAt: DraftStep; isResumed: boolean; isMissing: boolean; listingCode?: string };
 
 /**
  * What the screen reader is told as the form moves; the ref goes on the step's heading.
- * A new step moves it there, as the website moves focus; so does a role that rearranges
- * the page (`isWho`) and takes the pressed button with it.
+ * A new step moves it there, as the website moves focus; so does whatever else
+ * swaps the page (`page`): a role that rearranges it, or step 6's rules.
  */
-export function useStepVoice(load: Load, step: WizardStep, isWho: boolean) {
+export function useStepVoice(load: Load, step: WizardStep, page: string) {
   const heading = useRef<Text>(null);
 
   useEffect(() => {
     const node = heading.current ? findNodeHandle(heading.current) : null;
     if (load.state === 'ready' && node !== null) AccessibilityInfo.setAccessibilityFocus(node);
-  }, [step, load.state, isWho]);
+  }, [step, load.state, page]);
 
   // The note is under the fields, out of sight on a long step, so it is also said.
   useEffect(() => {
@@ -68,7 +68,7 @@ export function useDraftLoad(options: DraftLoadOptions) {
           const openedAt = openingStep(result.session.draft, { wanted: startStep, isEditing: true });
           setStep(openedAt);
           setEditStatus(result.status);
-          setLoad({ state: 'ready', openedAt, isResumed: false, isMissing: false });
+          setLoad({ state: 'ready', openedAt, isResumed: false, isMissing: false, listingCode: result.listingCode });
         })
         .catch((cause: unknown) => {
           if (isCurrent) setLoad({ state: 'failed', message: cause instanceof Error ? cause.message : 'Could not open this listing.' });

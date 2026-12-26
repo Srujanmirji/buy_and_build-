@@ -3,19 +3,17 @@ import type { ReceivedContactReveal } from '@buybuild/contracts/types';
 import { leadStatusLabel, shortTitle } from '@/features/estate/myListings';
 import { Badge, type BadgeProps } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { postedAgo } from '@/lib/dates';
 import { useColors } from '@/lib/useColors';
-import { fonts, minTouch, radius, shadows, textStyles } from '@/lib/theme';
+import { minTouch, radius, textStyles } from '@/lib/theme';
 import { leadSubjectLine } from './contactState';
 
-/** Page 2's width for Call beside a lead. */
-const CALL_WIDTH = 104;
-
-/** New is navy; where the owner is with it is pale blue; finished is grey. */
+/** New stands out, a planned visit is good news, the rest is grey. */
 const TONES: Record<ReceivedContactReveal['status'], BadgeProps['tone']> = {
-  new: undefined,
-  called: 'tint',
-  visit_planned: 'tint',
+  new: 'tint',
+  called: 'neutral',
+  visit_planned: 'good',
   closed: 'neutral',
 };
 
@@ -39,7 +37,9 @@ function wordsFor(lead: ReceivedContactReveal) {
     subject,
     message,
     /** A buyer with no name is told apart by what they asked about. */
-    callLabel: lead.buyerName ? `Call ${lead.buyerName}` : `Call the person who asked about ${subject}`,
+    callLabel: lead.buyerName
+      ? `Call ${lead.buyerName}`
+      : `Call the person who asked about ${subject}`,
     openLabel: [name, leadSubjectLine(lead), status, when].filter(Boolean).join(', '),
     openHint: message ? 'Opens their message, status and note' : 'Opens status and note',
   };
@@ -48,19 +48,39 @@ function wordsFor(lead: ReceivedContactReveal) {
 /** They agreed the owner sees their name and number, so Call dials them. */
 const call = (lead: ReceivedContactReveal) => void Linking.openURL(`tel:${lead.buyerPhone}`);
 
-function Message({ text }: { text: string }) {
+/** The buyer's first letter, or a person when they gave no name. */
+function Face({ name }: { name: string | null | undefined }) {
   const c = useColors();
   return (
-    <View style={[styles.message, { backgroundColor: c.tint }]}>
+    <View
+      style={[styles.face, { backgroundColor: c.tint }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {name ? (
+        <Text style={[textStyles.price, { color: c.ink }]} maxFontSizeMultiplier={1.4}>
+          {name.charAt(0).toUpperCase()}
+        </Text>
+      ) : (
+        <Icon name="user" size={21} color={c.ink} />
+      )}
+    </View>
+  );
+}
+
+function Message({ text, isTinted = false }: { text: string; isTinted?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={[styles.message, { backgroundColor: isTinted ? c.tint : c.surface }]}>
       {/* Cut short here; the lead's sheet has all of it. */}
-      <Text style={[textStyles.body, styles.quote, { color: c.ink }]} numberOfLines={2}>
-        “{text}”
+      <Text style={[textStyles.body, { color: c.ink }]} numberOfLines={2}>
+        {text}
       </Text>
     </View>
   );
 }
 
-/** The newest lead nobody has called, on its own floating card with an orange Call. */
+/** The newest lead nobody has called, on its own card with the main Call button. */
 export function LeadFeature({ lead, onOpen }: LeadRowProps) {
   const c = useColors();
   const words = wordsFor(lead);
@@ -75,31 +95,31 @@ export function LeadFeature({ lead, onOpen }: LeadRowProps) {
       >
         <View style={styles.featureTop}>
           <Badge label={words.status} tone={TONES[lead.status]} />
-          {words.when ? (
-            <Text style={[textStyles.note, { color: c.muted }]}>{words.when}</Text>
-          ) : null}
+          <Text style={[textStyles.note, styles.grow, { color: c.muted }]}>{words.when}</Text>
+          <Text style={[textStyles.labelSmall, styles.open, { color: c.ink }]}>Open</Text>
         </View>
-        <Text style={[textStyles.title, styles.featureName, { color: c.ink }]}>{words.name}</Text>
-        <Text style={[textStyles.body, { color: c.ink }]}>{words.subject}</Text>
-        {words.message ? <Message text={words.message} /> : null}
+        <View style={styles.featureWho}>
+          <Face name={lead.buyerName} />
+          <View style={styles.grow}>
+            <Text style={[textStyles.titleSmall, { color: c.ink }]}>{words.name}</Text>
+            <Text style={[textStyles.body, { color: c.muted }]}>{words.subject}</Text>
+          </View>
+        </View>
+        {words.message ? <Message text={words.message} isTinted /> : null}
       </Pressable>
-      <View style={styles.featureCall}>
-        <Button
-          label={lead.buyerName ? `Call ${lead.buyerName}` : 'Call'}
-          icon="phone"
-          size="small"
-          isStretched
-          accessibilityLabel={words.callLabel}
-          onPress={() => call(lead)}
-        />
-      </View>
+      <Button
+        label={lead.buyerName ? `Call ${lead.buyerName}` : 'Call'}
+        icon="phone"
+        accessibilityLabel={words.callLabel}
+        onPress={() => call(lead)}
+      />
     </View>
   );
 }
 
 /**
- * One lead in a bordered card of them. The rows are drawn one by one, each with
- * its share of the border, so a long list stays virtualised.
+ * One lead in a white card of them. The rows are drawn one by one, each a slice
+ * of the card, so a long list stays virtualised.
  */
 export function LeadRow({
   lead,
@@ -119,7 +139,7 @@ export function LeadRow({
     <View
       style={[
         styles.slice,
-        { backgroundColor: c.page, borderColor: c.line },
+        { backgroundColor: c.page },
         isFirst && styles.first,
         isLast && styles.last,
       ]}
@@ -131,32 +151,35 @@ export function LeadRow({
             accessibilityRole="button"
             accessibilityLabel={words.openLabel}
             accessibilityHint={words.openHint}
-            style={({ pressed }) => [styles.words, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.who, pressed && styles.pressed]}
           >
-            <Text style={[textStyles.heading, { color: c.ink }]}>{words.name}</Text>
-            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.subject}</Text>
-            <View style={styles.status}>
-              <Badge label={words.status} tone={TONES[lead.status]} />
-              {words.when ? (
-                <Text style={[textStyles.note, { color: c.muted }]}>{words.when}</Text>
-              ) : null}
+            <Face name={lead.buyerName} />
+            <View style={styles.grow}>
+              <Text style={[textStyles.rowTitle, { color: c.ink }]}>{words.name}</Text>
+              <Text style={[textStyles.note, { color: c.muted }]}>{words.subject}</Text>
+              <View style={styles.status}>
+                <Badge label={words.status} tone={TONES[lead.status]} />
+                {words.when ? (
+                  <Text style={[textStyles.note, { color: c.muted }]}>{words.when}</Text>
+                ) : null}
+              </View>
             </View>
           </Pressable>
-          <View style={styles.call}>
-            <Button
-              label="Call"
-              icon="phone"
-              size="pill"
-              isStretched
-              variant="secondary"
-              accessibilityLabel={words.callLabel}
-              onPress={() => call(lead)}
-            />
-          </View>
+          <Button
+            label="Call"
+            size="pill"
+            variant="soft"
+            accessibilityLabel={words.callLabel}
+            onPress={() => call(lead)}
+          />
         </View>
         {hasMessage && words.message ? (
           // Tapping the cut-short words opens the rest; the button above already says so.
-          <Pressable onPress={onOpen} accessible={false} style={({ pressed }) => pressed && styles.pressed}>
+          <Pressable
+            onPress={onOpen}
+            accessible={false}
+            style={({ pressed }) => [styles.under, pressed && styles.pressed]}
+          >
             <Message text={words.message} />
           </Pressable>
         ) : null}
@@ -165,25 +188,38 @@ export function LeadRow({
   );
 }
 
+const FACE = 44;
+
 const styles = StyleSheet.create({
-  feature: { padding: 18, borderRadius: radius.card, borderCurve: 'continuous', boxShadow: shadows.card },
-  featureTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  featureName: { marginTop: 10 },
-  featureCall: { marginTop: 14 },
-  slice: { paddingHorizontal: 16, borderLeftWidth: 1, borderRightWidth: 1 },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  last: {
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
+  feature: { padding: 14, gap: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  featureTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  featureWho: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  open: { textDecorationLine: 'underline' },
+  grow: { flex: 1 },
+  face: {
+    width: FACE,
+    height: FACE,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  inner: { paddingTop: 14, paddingBottom: 16 },
+  slice: { paddingHorizontal: 14 },
+  first: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  last: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
+  inner: { paddingVertical: 14 },
   rule: { borderTopWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  words: { flex: 1, minHeight: minTouch },
-  status: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  // The button keeps its own width where large text needs more than drawn.
-  call: { minWidth: CALL_WIDTH },
+  who: { flex: 1, minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  status: {
+    marginTop: 6,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
+    rowGap: 4,
+  },
+  // Lines the message up with the words, past the circle.
+  under: { marginLeft: FACE + 12 },
   message: {
     marginTop: 12,
     paddingHorizontal: 14,
@@ -193,6 +229,5 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: radius.control,
     borderBottomRightRadius: radius.control,
   },
-  quote: { fontFamily: fonts.medium },
   pressed: { opacity: 0.75 },
 });

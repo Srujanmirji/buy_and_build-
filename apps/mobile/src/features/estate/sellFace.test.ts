@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyingTitleLook, sellFace } from './sellFace.ts';
+import { sellFace } from './sellFace.ts';
 
 const nothing = { isLoading: false, application: null, listings: 0, leads: 0 } as const;
 
@@ -28,19 +28,4 @@ test('nothing posted and nobody asking, or else the hub', () => {
   assert.equal(sellFace({ ...nothing, leads: 1 }), 'hub');
   // A request that failed is not "nothing": the hub's section says why.
   assert.equal(sellFace({ ...nothing, listings: undefined }), 'hub');
-});
-
-test('a title with a long word is smaller and wider, and takes the row with large text', () => {
-  assert.deepEqual(applyingTitleLook('We need a little more', 1), {
-    isLongWord: false,
-    width: '64%',
-  });
-  assert.deepEqual(applyingTitleLook('With our verification team', 1), {
-    isLongWord: true,
-    width: '74%',
-  });
-  assert.deepEqual(applyingTitleLook('Identity being checked', 1.3), {
-    isLongWord: false,
-    width: '100%',
-  });
 });

@@ -1,23 +1,25 @@
-import { useState } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { ClipPath, Defs, Image as SvgImage, Path } from 'react-native-svg';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ProjectCard } from '@buybuild/contracts/types';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { EnquirySheet, useEnquiry, type Enquiry } from '@/features/reveals/EnquirySheet';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { housePath } from '@/features/ui/housePath';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { Icon } from '@/features/ui/Icon';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { Photo } from '@/features/ui/Photo';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { radius, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
+import { projectPath } from './projectLink';
 import { factsLine } from './projectPage';
 import { projectListParams } from './projectSearch';
-
-/** The sent photo's house, as drawn: height and roof over its width. */
-const HOUSE = { height: 224 / 372, roof: 80 / 372 };
+import { projectWords } from './projectWords';
+import { useProjects } from './useProjects';
 
 /** A written question to the builder. See `useEnquiry`. */
 export const useProjectEnquiry = (projectCode: string) => useEnquiry('project', projectCode);
@@ -50,108 +52,138 @@ export function ProjectEnquirySheet({
       fieldLabel="Your question"
       sendLabel="Send enquiry"
       sharing={`Sending shares your name and phone number with ${builder} so their team can call you back. It does not use a free reveal.`}
-      sent={<Sent project={project} cover={cover} onClose={enquiry.close} />}
+      sent={<Sent project={project} cover={cover} question={enquiry.sentMessage} onClose={enquiry.close} />}
     />
   );
 }
 
-/** The project's photo in a house, then who has the question. With no photo, the plain done house. */
+/** What is worth asking when the builder rings back. */
+const ASK_ABOUT = [
+  'Full price with parking and registration',
+  'What you get back if the keys come late',
+  'Which banks give loans here',
+];
+const OTHERS_SHOWN = 2;
+
+/** Who has the question, the question itself, and what to do until they call (board ProjectAsked). */
 function Sent({
   project,
   cover,
+  question,
   onClose,
 }: {
   project: ProjectCard;
   cover: string | null;
+  question: string;
   onClose: () => void;
 }) {
   const c = useColors();
-  const [width, setWidth] = useState(0);
-  const title = `${project.builderName} has your message about ${project.name}`;
+  const title = `${project.builderName} has your question`;
   const words = 'It went with your name and number. Their team will call you back.';
   useAnnounce(`${title}. ${words}`);
-  const actions = (
-    <>
-      <Button label="Done" onPress={onClose} />
-      <Button
-        label="See more projects"
-        variant="secondary"
-        onPress={() => {
-          onClose();
-          router.dismissTo(
-            { pathname: '/projects', params: projectListParams(project.city) },
-            { withAnchor: true },
-          );
-        }}
-      />
-    </>
-  );
-  if (!cover) {
-    return (
-      <HousePanel icon="check" title={title} message={words}>
-        {actions}
-      </HousePanel>
-    );
-  }
-  const height = width * HOUSE.height;
-  const outline = width > 0 ? housePath(width, height, width * HOUSE.roof, 12) : '';
+  const others = useProjects(project.city, true)
+    .data?.items.filter((item) => item.projectCode !== project.projectCode)
+    .slice(0, OTHERS_SHOWN);
+  const leave = (go: () => void) => {
+    onClose();
+    go();
+  };
   return (
-    <View style={styles.sent}>
-      <View style={styles.house} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-        {width > 0 ? (
-          <Svg
-            width={width}
-            height={height}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Defs>
-              <ClipPath id="sent-house">
-                <Path d={outline} />
-              </ClipPath>
-            </Defs>
-            {/* The pale house stays if the photo does not load. */}
-            <Path d={outline} fill={c.tint} />
-            <SvgImage
-              href={{ uri: cover }}
-              width={width}
-              height={height}
-              preserveAspectRatio="xMidYMid slice"
-              clipPath="url(#sent-house)"
-            />
-          </Svg>
-        ) : null}
-        <View style={[styles.tick, { backgroundColor: c.ink, borderColor: c.page }]}>
-          <Icon name="check" size={32} color={c.onInk} />
+    <View>
+      <HousePanel look="good" icon="check" title={title} message={words} />
+      <OverlapCard>
+        <Text style={[textStyles.note, { color: c.muted }]}>You asked</Text>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{question}</Text>
+        <View style={[styles.about, { borderColor: c.line }]}>
+          <Thumb photo={cover} />
+          <Text style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}>{project.name}</Text>
+          <Badge label="Sent" tone="good" />
         </View>
+      </OverlapCard>
+      <OverlapCard>
+        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+          When they call, ask about
+        </Text>
+        {ASK_ABOUT.map((line, index) => (
+          <View key={line} style={styles.line}>
+            <View style={[styles.number, { backgroundColor: c.tint }]}>
+              <Text style={[textStyles.noteStrong, { color: c.ink }]}>{index + 1}</Text>
+            </View>
+            <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>{line}</Text>
+          </View>
+        ))}
+      </OverlapCard>
+      <View style={styles.tip}>
+        <NoteCard icon="rupee" title="No need to pay today" message="Visit the site and read the papers first." />
       </View>
-      <Text
-        style={[textStyles.heading, styles.centre, { color: c.ink }]}
-        accessibilityRole="header"
-      >
-        {title}
-      </Text>
-      <Text style={[textStyles.body, styles.centre, { color: c.ink }]}>{words}</Text>
-      <View style={styles.actions}>{actions}</View>
+      <View style={styles.more}>
+        <SectionTitle
+          title="See these too"
+          action={{
+            accessibilityLabel: 'See more projects',
+            onPress: () =>
+              leave(() =>
+                router.dismissTo(
+                  { pathname: '/projects', params: projectListParams(project.city) },
+                  { withAnchor: true },
+                ),
+              ),
+          }}
+        />
+        {others && others.length > 0 ? (
+          <OverlapCard>
+            {others.map((item) => {
+              const { price, place } = projectWords(item);
+              return (
+                <Pressable
+                  key={item.projectCode}
+                  onPress={() => leave(() => router.push(projectPath(item.projectCode)))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.name}, ${price}, ${place}`}
+                  style={({ pressed }) => [styles.other, pressed && styles.pressed]}
+                >
+                  <Thumb photo={imageUri(item.coverImageUrl, API_BASE_URL)} />
+                  <View style={styles.grow}>
+                    <Text style={[textStyles.rowTitle, { color: c.ink }]}>{item.name}</Text>
+                    <Text style={[textStyles.note, { color: c.muted }]}>{`${price}, ${place}`}</Text>
+                  </View>
+                  <Icon name="chevronRight" size={18} color={c.muted} />
+                </Pressable>
+              );
+            })}
+          </OverlapCard>
+        ) : null}
+      </View>
+      <View style={styles.actions}>
+        <Button label="Done" onPress={onClose} />
+        <Button
+          label="My questions"
+          variant="secondary"
+          onPress={() => leave(() => router.dismissTo('/(properties)/(account)/my-enquiries', { withAnchor: true }))}
+        />
+      </View>
+    </View>
+  );
+}
+
+function Thumb({ photo }: { photo: string | null }) {
+  const c = useColors();
+  return (
+    <View style={styles.thumb}>
+      <Photo source={photo} fallbackIcon="floors" iconSize={24} emptyColor={c.tint} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sent: { gap: 6 },
-  // Room under the house for the half of the tick that hangs off it.
-  house: { alignItems: 'center', marginBottom: 40 },
-  tick: {
-    position: 'absolute',
-    bottom: -32,
-    width: 64,
-    height: 64,
-    borderWidth: 4,
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centre: { textAlign: 'center' },
-  actions: { marginTop: 14, gap: 10 },
+  about: { marginTop: 12, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },
+  thumb: { width: 52, height: 52, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  grow: { flex: 1 },
+  line: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  number: { minWidth: 26, minHeight: 26, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  tip: { marginTop: 12 },
+  more: { marginTop: 20 },
+  other: { minHeight: 48, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  actions: { marginTop: 16, gap: 10 },
+  pressed: { opacity: 0.75 },
 });

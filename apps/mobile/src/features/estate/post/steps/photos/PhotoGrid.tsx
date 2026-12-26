@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { AccessibilityInfo, StyleSheet, View, findNodeHandle, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View, findNodeHandle } from 'react-native';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
+import { Button } from '@/features/ui/Button';
 import { launchPicker, PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { pickPhotos, uploadProgress } from '@buybuild/utils/listing-form/post-photos';
-import { radius } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
@@ -12,9 +14,8 @@ import { exportedImage } from '../../pickedImage';
 import { PHOTO_LOADING_HOLD, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
 import type { DraftPhotos } from '../../useDraftPhotos';
 import { FailedPhoto } from './FailedPhoto';
-import { mosaicRows, type MosaicRow } from './mosaic';
 import { PhotoSheet } from './PhotoSheet';
-import { AddTile, PhotoTile } from './PhotoTile';
+import { AddTile, MoreTile, PhotoTile } from './PhotoTile';
 
 interface PhotoGridProps {
   photos: DraftPhotos;
@@ -26,6 +27,8 @@ interface PhotoGridProps {
 }
 
 const ADD = 'add';
+/** Small photos shown before "See all"; Add takes the sixth place. */
+const SMALL_PLACES = 5;
 /** The picker hands over a compressed JPEG or PNG copy, whatever the photo was; the limit is on that. */
 const LIMITS = 'Any photo on your phone, up to 8 MB each once compressed';
 /** The sheet over the photos has to be gone before a screen reader can be sent back to them. */
@@ -36,8 +39,8 @@ const SHEET_GONE_MS = 400;
  * to the draft as soon as it is picked. After a remove, cover or retry the
  * screen reader lands where the website's keyboard focus does.
  *
- * Photos sit as PostPhotos draws them. While one has failed it comes first,
- * large (PostErrors), and the rest close up into threes, as floor plans always do.
+ * Photos sit as PostPhotos draws them: the cover large, the rest in threes.
+ * While one has failed it comes first, large (PostErrors). Floor plans are in twos.
  */
 export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProps) {
   const c = useColors();
@@ -47,8 +50,11 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   const [openId, setOpenId] = useState<string | null>(null);
   const tiles = useRef(new Map<string, View | null>());
   const [focusOn, setFocusOn] = useState<{ key: string } | null>(null);
+  const [isAll, setAll] = useState(false);
+  const isPhotos = kind === 'photo';
   const noun = kind === 'photo' ? 'photos' : 'floor plans';
   const progress = uploadProgress(items);
+  const isSending = items.some((photo) => photo.status !== 'uploaded');
   const openAt = items.findIndex((photo) => photo.id === openId);
   const open = items[openAt] ?? null;
   // The sheet still shows its photo while it slides away.
@@ -133,94 +139,87 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
 
   const failed = items.filter((photo) => photo.status === 'failed');
   const rest = items.filter((photo) => photo.status !== 'failed');
-  const isMosaic = kind === 'photo' && failed.length === 0;
-  const keep = (key: string) => (node: View | null) => {
-    tiles.current.set(key, node);
-  };
-  // A place past the last photo is the Add tile's.
-  const tile = (list: readonly QueuedPhoto[], slot: number, style: StyleProp<ViewStyle>) => {
-    const photo = list[slot];
-    if (!photo) {
-      return <AddTile key={ADD} ref={keep(ADD)} style={style} label={items.length ? `Add more ${noun}` : `Add ${noun}`} hint={LIMITS} isPreparing={isPreparing} onPress={add} />;
-    }
-    const index = items.indexOf(photo);
-    return (
-      <PhotoTile
-        key={photo.id}
-        ref={keep(photo.id)}
-        style={style}
-        photo={photo}
-        name={nameAt(index)}
-        count={items.length}
-        isCover={kind === 'photo' && index === 0}
-        isLarge={isMosaic && index === 0}
-        isBusy={photos.busy.has(photo.id)}
-        token={photos.token}
-        onPress={() => setOpenId(photo.id)}
-      />
-    );
-  };
-  const mosaicRow = ({ kind: shape, slots }: MosaicRow) => {
-    const [first = 0, second = 0, third = 0] = slots;
-    if (shape === 'cover') return <View key={first}>{tile(items, first, styles.coverTile)}</View>;
-    if (shape === 'trio') {
-      return (
-        <View key={first} style={styles.row}>
-          <View style={styles.wider}>{tile(items, first, styles.tall)}</View>
-          <View style={styles.stack}>
-            {tile(items, second, styles.short)}
-            {tile(items, third, styles.short)}
-          </View>
-        </View>
-      );
-    }
-    return (
-      <View key={first} style={styles.row}>
-        <View style={styles.narrow}>{tile(items, first, styles.wide)}</View>
-        {shape === 'pair' ? <View style={styles.wider}>{tile(items, second, styles.wide)}</View> : null}
-      </View>
-    );
-  };
-  // In threes: what did not fail, then the Add tile.
-  const thirds = Array.from({ length: Math.ceil((rest.length + 1) / 3) }, (_, row) => row * 3);
+  // While one has failed the cover is one of the small ones: the failed one is the large one then.
+  const isCoverLarge = isPhotos && failed.length === 0 && rest.length > 0;
+  const small = isCoverLarge ? rest.slice(1) : rest;
+  // Two rows of three: the last place is Add's, and the one before it says how many more there are.
+  const isCut = isPhotos && !isAll && small.length > SMALL_PLACES;
+  const seen = isCut ? small.slice(0, SMALL_PLACES - 1) : small;
+  const shownTiles = isCoverLarge ? [...rest.slice(0, 1), ...seen] : seen;
 
   if (kind === 'photo' && photos.hold === PHOTO_LOADING_HOLD) {
-    return <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading photos" style={[styles.coverTile, styles.loading, { backgroundColor: c.raised }]} />;
+    return <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading photos" style={[styles.cover, styles.loading, { backgroundColor: c.raised }]} />;
   }
 
   return (
-    <View>
-      <View style={styles.rows}>
-        {failed.map((photo) => {
-          const index = items.indexOf(photo);
-          return (
-            <FailedPhoto
-              key={photo.id}
-              ref={keep(photo.id)}
-              photo={photo}
-              name={nameAt(index)}
-              isBusy={photos.busy.has(photo.id)}
-              token={photos.token}
-              onRetry={() => retry(photo)}
-              onRemove={() => void remove(photo, index)}
-            />
-          );
-        })}
-        {isMosaic
-          ? mosaicRows(items.length + 1).map(mosaicRow)
-          : thirds.map((start) => (
-              <View key={start} style={styles.threes}>
-                {[start, start + 1, start + 2].map((slot) => (
-                  <View key={slot} style={styles.narrow}>
-                    {slot <= rest.length ? tile(rest, slot, styles.third) : null}
-                  </View>
-                ))}
-              </View>
-            ))}
-      </View>
-      {progress || note ? (
-        <View style={styles.notes}>
-          {progress ? <Note>{progress}</Note> : null}
+    <View style={styles.rows}>
+      {isPhotos ? null : (
+        <View style={styles.head}>
+          <View style={styles.grow}>
+            <SectionTitle title="Floor plans" variant="heading" />
+            <Note>{items.length > 0 ? `${items.length} of ${max} added` : 'A drawing or photo of the layout'}</Note>
+          </View>
+          <View ref={(node) => void tiles.current.set(ADD, node)} collapsable={false}>
+            <Button label="Add plan" accessibilityLabel="Add floor plans" accessibilityHint={LIMITS} size="small" variant="soft" onPress={add} isLoading={isPreparing} />
+          </View>
+        </View>
+      )}
+      {failed.map((photo) => {
+        const index = items.indexOf(photo);
+        return (
+          <FailedPhoto
+            key={photo.id}
+            ref={(node) => void tiles.current.set(photo.id, node)}
+            photo={photo}
+            name={nameAt(index)}
+            isBusy={photos.busy.has(photo.id)}
+            token={photos.token}
+            onRetry={() => retry(photo)}
+            onRemove={() => void remove(photo, index)}
+          />
+        );
+      })}
+      {isPhotos && failed.length > 0 && rest.length > 0 ? (
+        <View style={styles.up}>
+          <SectionTitle title="Photos that are up" />
+        </View>
+      ) : null}
+      {shownTiles.length > 0 || isPhotos ? (
+        <View style={styles.grid}>
+          {shownTiles.map((photo) => {
+            const index = items.indexOf(photo);
+            const isLarge = isCoverLarge && index === 0;
+            return (
+              <PhotoTile
+                key={photo.id}
+                ref={(node) => void tiles.current.set(photo.id, node)}
+                style={isLarge ? styles.cover : isPhotos ? styles.third : styles.half}
+                photo={photo}
+                name={nameAt(index)}
+                count={items.length}
+                isCover={isPhotos && index === 0}
+                isLarge={isLarge}
+                isBusy={photos.busy.has(photo.id)}
+                token={photos.token}
+                onPress={() => setOpenId(photo.id)}
+              />
+            );
+          })}
+          {isCut ? <MoreTile count={small.length - seen.length} style={styles.third} onPress={() => setAll(true)} /> : null}
+          {isPhotos ? (
+            <AddTile ref={(node) => void tiles.current.set(ADD, node)} style={items.length > 0 ? styles.third : styles.cover} label={items.length > 0 ? 'Add more photos' : 'Add photos'} hint={LIMITS} isPreparing={isPreparing} onPress={add} />
+          ) : null}
+        </View>
+      ) : null}
+      {isPhotos && items.length > 0 ? (
+        <View style={styles.counted}>
+          <Text style={[textStyles.captionStrong, { color: c.ink }]}>{`${items.length} of ${max} photos`}</Text>
+          <Note>Held upright or sideways, both work</Note>
+        </View>
+      ) : null}
+      {isSending || note ? (
+        <View>
+          {isSending ? <Note>{progress}</Note> : null}
           <FieldError message={note} isLive />
         </View>
       ) : null}
@@ -252,18 +251,15 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: 10 },
-  row: { flexDirection: 'row', gap: 10 },
-  threes: { flexDirection: 'row', gap: 8 },
-  stack: { flex: 1, gap: 10 },
-  narrow: { flex: 1 },
-  wider: { flex: 1.3 },
-  // The drawn heights: the words on a photo lie over it, so they do not push against these.
-  coverTile: { height: 300 },
-  tall: { height: 262 },
-  short: { height: 126 },
-  wide: { height: 132 },
-  third: { height: 116 },
+  rows: { gap: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  grow: { flex: 1 },
+  up: { marginTop: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  counted: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
+  cover: { width: '100%', height: 210 },
+  // Three, or two, to a row with the 8 between them, on any width.
+  third: { flexBasis: '30%', flexGrow: 1, maxWidth: '32%', height: 92 },
+  half: { flexBasis: '45%', flexGrow: 1, maxWidth: '49%', height: 96 },
   loading: { borderRadius: radius.card },
-  notes: { marginTop: 12, gap: 4 },
 });

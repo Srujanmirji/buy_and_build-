@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ShelfCard } from './grouping.ts';
-import { cementNote, cementTop, leadCard, pricedFirst, searchTitle, shelfLayout, shelfNote, shelfPrice } from './shelfLayout.ts';
+import { pricedFirst, searchTitle, shelfLayout, shelfNote, shelfPrice, yardCards } from './shelfLayout.ts';
 
 interface Options {
   category?: string;
@@ -17,7 +17,7 @@ interface Options {
 
 function card(id: string, o: Options = {}): ShelfCard {
   const { category = 'steel', photo = true, price = true, sellers = 1, unit = 'bag', specification = '50 kg bag', more = 0, unpriced = [] } = o;
-  const product = { category, unit, specification, imageUrl: photo ? `/${id}.jpg` : null };
+  const product = { skuCode: id, category, unit, specification, imageUrl: photo ? `/${id}.jpg` : null };
   return {
     group: { id, product, sellerCount: sellers, offerCount: sellers, isUnavailable: false, offers: unpriced.map((sellerId) => ({ sellerId, pricePaise: null })) },
     name: id,
@@ -53,30 +53,16 @@ test('the title says what was searched and where', () => {
   assert.deepEqual(searchTitle({ q: '', category: null, pincode: null }), { title: 'Materials', subtitle: undefined });
 });
 
-test('the cement top takes up to three, priced ones first', () => {
-  const names = (cards: ShelfCard[]) => cementTop(cards).map((c) => c.name);
-  assert.deepEqual(names([card('a', { price: false }), card('b'), card('c'), card('d'), card('e')]), ['b', 'c', 'd']);
-  assert.deepEqual(names([card('a', { price: false }), card('b')]), ['b', 'a']);
-  assert.deepEqual(names([]), []);
-});
-
-test('the cement note names a pack only when every price is for that pack', () => {
-  assert.equal(cementNote([card('a'), card('b')], '580020'), 'For a 50 kg bag, including GST');
-  assert.equal(cementNote([card('a'), card('b', { specification: '25 kg bag' })], '580020'), 'Per bag, including GST');
-  assert.equal(cementNote([card('a', { more: 2 })], '580020'), 'Per bag, including GST');
-  assert.equal(cementNote([card('a'), card('b', { unit: 'kg', specification: '' })], '580020'), 'Including GST');
-  assert.equal(cementNote([card('a')], null), 'Set your pincode to see prices near you');
-  assert.equal(cementNote([card('a', { price: false })], null), 'Set your pincode to see prices near you');
-  assert.equal(cementNote([card('a', { price: false })], '580020'), 'No prices near you yet');
-});
-
-test('steel leads the home, never cement', () => {
-  const cement = card('c', { category: 'cement' });
+test('the home opens on two cements and one other material, steel before the rest', () => {
+  const names = (cement: ShelfCard[], cards: ShelfCard[]) => yardCards(cement, cards).map((c) => c.name);
+  const cement = ['a', 'b', 'c'].map((id) => card(id, { category: 'cement' }));
   const tile = card('t', { category: 'tiles' });
-  assert.equal(leadCard([cement, tile, card('s')])?.name, 's');
-  assert.equal(leadCard([cement, tile])?.name, 't');
-  assert.equal(leadCard([cement, card('n', { category: 'tiles', ...bare })])?.name, 'n');
-  assert.equal(leadCard([cement]), null);
+  assert.deepEqual(names(cement, [...cement, tile, card('s')]), ['a', 'b', 's']);
+  assert.deepEqual(names(cement, [tile]), ['a', 'b', 't']);
+  // The same cement is on both shelves, and is shown once.
+  assert.deepEqual(names([card('a', { category: 'cement', price: false })], cement), ['a', 'b', 'c']);
+  assert.deepEqual(names([], [tile]), ['t']);
+  assert.deepEqual(names([], []), []);
 });
 
 test('a price is shown only for a pincode, and "on request" only where someone has it', () => {

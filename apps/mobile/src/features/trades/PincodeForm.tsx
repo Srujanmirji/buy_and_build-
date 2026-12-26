@@ -11,7 +11,7 @@ const PINCODE = /^[1-9][0-9]{5}$/;
 
 interface PincodeFormProps {
   area: DirectoryArea;
-  /** Left out where an orange "Show all areas" already stands above the box. */
+  /** Left out where a "Show all areas" button already stands above the box. */
   hasAllLink?: boolean;
 }
 
@@ -40,7 +40,7 @@ function Fields({ area, hasAllLink }: Required<PincodeFormProps>) {
       <View
         style={[
           styles.box,
-          { backgroundColor: c.surface, borderColor: c.controlLine },
+          { backgroundColor: c.page, borderColor: c.controlLine },
           isFocused && [styles.focused, { outlineColor: c.ink }],
         ]}
       >
@@ -54,7 +54,7 @@ function Fields({ area, hasAllLink }: Required<PincodeFormProps>) {
           maxLength={6}
           cursorColor={c.ink}
           accessibilityLabel="Your pincode"
-          style={[textStyles.heading, styles.input, { color: c.ink }]}
+          style={[textStyles.input, styles.input, { color: c.ink }]}
         />
         <Pressable
           onPress={show}
@@ -64,11 +64,11 @@ function Fields({ area, hasAllLink }: Required<PincodeFormProps>) {
           accessibilityState={{ disabled: !isReady }}
           style={({ pressed }) => [
             styles.show,
-            { backgroundColor: c.raised },
+            { backgroundColor: c.tint },
             pressed && styles.pressed,
           ]}
         >
-          <Text style={[textStyles.button, { color: c.ink }]}>Show</Text>
+          <Text style={[textStyles.buttonSmall, { color: c.ink }]}>Show</Text>
         </Pressable>
       </View>
       {area.hasFailed && !area.isAll ? (
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   focused: { outlineWidth: 3, outlineOffset: 3 },
-  input: { flex: 1, minHeight: 52, paddingVertical: 0, paddingHorizontal: 0 },
+  input: { flex: 1, minWidth: 0, minHeight: 52, paddingVertical: 0, paddingHorizontal: 0 },
   show: {
     minHeight: 48,
     minWidth: 48,

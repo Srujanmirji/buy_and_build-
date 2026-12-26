@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Keyboard, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Stack } from 'expo-router';
+import { AccessibilityInfo, Animated, BackHandler, Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SessionResponse } from '@buybuild/contracts/types';
+import { AccountPerks } from '@/features/account/AccountPerks';
+import { IconRow } from '@/features/account/IconRow';
+import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
+import { NoteCard } from '@/features/account/NoteCard';
+import { RowCard } from '@/features/account/RowCard';
 import { TermsAndPrivacy } from '@/features/account/TermsAndPrivacy';
 import { sendOtp, signInAsDeveloper, verifyOtp } from '@/features/auth/auth.client';
 import { CodeBoxes } from '@/features/auth/CodeBoxes';
-import { HeaderHouse } from '@/features/auth/HeaderHouse';
+import { ColourTop } from '@/features/auth/ColourTop';
 import { LockedNotice } from '@/features/auth/LockedNotice';
 import { PhoneField } from '@/features/auth/PhoneField';
 import {
@@ -25,16 +30,16 @@ import {
 import { formatPhone } from '@/features/reveals/contactState';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
-import { CutOut } from '@/features/ui/CutOut';
+import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { useColors } from '@/lib/useColors';
-import { displayMaxScale, pageEdge, scale, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 
 /**
  * Sign-in: phone, then the code that was texted to it.
@@ -50,28 +55,21 @@ import { displayMaxScale, pageEdge, scale, textStyles } from '@/lib/theme';
 type Step = 'phone' | 'code';
 
 const PAGE_END = 24;
-const PHONE_NOTE = 'We will text you a 6-digit code.\nNo password to remember.';
-/** The small house starts 14 above the Close button, which the header puts 8 down. */
-const SMALL_HOUSE_TOP = 8 - 14;
-/** Height from the status bar to the foot of Send code with the house showing. Less than this and it gives way. */
-const ROOM_WITH_HOUSE = 500;
-/** How far the card reaches up into the header: under the house, under the locked notice, or barely. */
-const LIFT = { house: 56, locked: 104, plain: 28 };
-/** The house's room under the words: the code step's subtitle is one line shorter, and both headers are drawn 396. */
-const HOUSE_SPACE = { phone: 108, code: 130 };
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+const clock = (at: number) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 export default function AuthScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardCover();
   const bottomInset = useBottomInset();
-  const { height } = useWindowDimensions();
   const { signIn, uncheckedReason } = useSession();
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [lockedFor, setLockedFor] = useState('');
+  const [lockedUntil, setLockedUntil] = useState('');
   const [refused, setRefused] = useState('');
   const [isCodeEarly, setIsCodeEarly] = useState(false);
   const [remaining, setRemaining] = useState(0);
@@ -83,13 +81,10 @@ export default function AuthScreen() {
 
   const { isScrolled, scrolling } = useScrolled(step);
   const e164 = `+91${phone}`;
-  // iPhone's scroll view already starts below the status bar.
-  const underClock = process.env.EXPO_OS === 'ios' ? 0 : insets.top;
   const resendIn = step === 'code' ? resendSecondsLeft(sentAt, now) : 0;
   const isUnchecked = uncheckedReason !== null && step === 'phone';
   const isLocked = step === 'phone' && lockedFor !== '';
-  const hasHouse = !isUnchecked && !isLocked && !(keyboard > 0 && height - keyboard < insets.top + ROOM_WITH_HOUSE);
-  const lift = isUnchecked ? 0 : isLocked ? LIFT.locked : hasHouse ? LIFT.house : LIFT.plain;
+  const isRefused = step === 'code' && refused !== '';
 
   // Ticks only while the Resend countdown is showing.
   useEffect(() => {
@@ -135,6 +130,7 @@ export default function AuthScreen() {
         // The notice over the number says it; on the code step it stays under the boxes.
         if (step === 'phone') {
           setLockedFor(message);
+          setLockedUntil(clock(Date.now() + allowance.retryAfterSeconds * 1000));
           AccessibilityInfo.announceForAccessibility(message);
         } else showError(message);
         return;
@@ -247,7 +243,8 @@ export default function AuthScreen() {
   const errorLine =
     error !== '' ? (
       <Animated.View style={[styles.error, { transform: [{ translateX: shake }] }]} accessibilityRole="alert">
-        <Text style={[textStyles.noteStrong, { color: c.danger }]}>{error}</Text>
+        <Icon name="warning" size={18} color={c.danger} />
+        <Text style={[textStyles.noteStrong, styles.words, { color: c.danger }]}>{error}</Text>
       </Animated.View>
     ) : null;
 
@@ -261,29 +258,29 @@ export default function AuthScreen() {
         keyboardShouldPersistTaps="handled"
         {...scrolling}
       >
-        <View>
-          <ScreenHeader
+        {step === 'phone' ? (
+          <ColourTop
             leading="close"
-            // Locked, the words are drawn lower than the header's own title, so they are drawn here.
-            title={isLocked ? undefined : step === 'phone' ? 'Sign in' : 'Enter the code'}
-            subtitle={isLocked ? undefined : step === 'phone' ? PHONE_NOTE : `Sent to ${formatPhone(e164)}`}
-          >
-            {isLocked ? <LockedTitle /> : null}
-            {hasHouse ? <HeaderHouse space={HOUSE_SPACE[step]} width={324} /> : null}
-          </ScreenHeader>
-          {isLocked ? (
-            <View style={[styles.smallHouse, { top: underClock + SMALL_HOUSE_TOP, right: pageEdge + insets.right }]}>
-              <CutOut name="houseCut" height={111 * scale} />
-            </View>
-          ) : null}
-        </View>
+            title="Sign in"
+            message={isLocked ? 'A short pause keeps your account safe.' : 'We text you a code. There is no password.'}
+            picture={isLocked || isUnchecked ? undefined : 'houseCut'}
+          />
+        ) : (
+          <ColourTop
+            leading="back"
+            onLeading={changeNumber}
+            title="Enter the code"
+            message={isRefused ? `Sent to ${formatPhone(e164)}` : 'It is in a text message from Buy N Build.'}
+            picture={isRefused ? undefined : 'houseCut'}
+          />
+        )}
 
         {/* Sent here while the saved sign-in is unchecked: no new code may be needed. Once it is confirmed, the route guard goes on to `?next=`. */}
         {isUnchecked ? <SessionUnchecked isCompact /> : null}
 
-        <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-          <OverlapCard>
-            {isLocked ? <LockedNotice message={lockedFor} /> : null}
+        <View style={[styles.sides, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
+          <OverlapCard padding={16}>
+            {isLocked ? <LockedNotice message={lockedFor} until={lockedUntil} /> : null}
             {step === 'phone' ? (
               <PhoneField
                 phone={phone}
@@ -299,60 +296,88 @@ export default function AuthScreen() {
               />
             ) : (
               <View style={styles.codeField}>
+                {isRefused ? null : (
+                  <View style={styles.sent}>
+                    <Icon name="message" color={c.accent} />
+                    <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{`Sent to ${formatPhone(e164)}`}</Text>
+                    <TextLink label="Change" accessibilityLabel="Change number" onPress={changeNumber} isAtEnd />
+                  </View>
+                )}
                 <Text style={[textStyles.labelSmall, { color: c.ink }]}>6-digit code</Text>
                 <CodeBoxes code={code} refused={refused} onChange={changeCode} onClearRefused={clearRefused} />
               </View>
             )}
             {errorLine}
+            {step === 'phone' && !isLocked && error === '' ? (
+              <Text style={[textStyles.note, styles.hint, { color: c.muted }]}>10 digits, on the phone you have with you.</Text>
+            ) : null}
             {step === 'code' && isCodeEarly && code !== '' && error === '' ? (
-              <Text style={[textStyles.note, styles.error, { color: c.ink }]}>{EARLY_CODE_NOTE}</Text>
+              <Text style={[textStyles.note, styles.hint, { color: c.ink }]}>{EARLY_CODE_NOTE}</Text>
             ) : null}
             <View style={styles.action}>
               <Button
-                label={step === 'phone' ? 'Send code' : 'Sign in'}
+                label={step === 'phone' ? 'Send code' : isRefused ? 'Try again' : 'Sign in'}
                 onPress={() => void (step === 'phone' ? requestCode() : submitCode(code))}
                 isLoading={isBusy}
               />
+              {isRefused ? (
+                <Button
+                  label={resendIn > 0 ? `Send new code in ${resendIn} s` : 'Send new code'}
+                  variant="secondary"
+                  onPress={() => void requestCode()}
+                  disabled={isBusy || resendIn > 0}
+                />
+              ) : null}
             </View>
           </OverlapCard>
 
-          <View style={styles.under}>
-            {step === 'phone' ? (
-              <View>
-                <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>By continuing you agree to our</Text>
-                <TermsAndPrivacy />
-              </View>
+          {step === 'phone' ? (
+            isLocked ? (
+              <WhileLocked />
             ) : (
-              <View style={styles.resend}>
-                <View style={styles.resendWords}>
-                  {resendIn > 0 ? (
-                    <Text style={[textStyles.bodySmall, { color: c.ink }]}>{`Resend code in ${resendIn} s`}</Text>
-                  ) : (
-                    <View style={styles.raisedLink}>
-                      <TextLink label="Resend code" onPress={() => void requestCode()} isDisabled={isBusy} />
-                    </View>
-                  )}
-                  {remaining > 0 ? (
-                    <Text style={[textStyles.note, { color: c.muted }]}>
-                      {`${remaining} ${remaining === 1 ? 'code' : 'codes'} left before a pause`}
-                    </Text>
-                  ) : null}
+              <>
+                <View>
+                  <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>By continuing you agree to our</Text>
+                  <TermsAndPrivacy />
                 </View>
-                <View style={styles.changeNumber}>
-                  <TextLink label="Change number" onPress={changeNumber} />
+                <AccountPerks title="What you can do after" />
+                <View style={styles.middle}>
+                  <TextLink label="Look around first" onPress={goBack} />
                 </View>
+              </>
+            )
+          ) : isRefused ? (
+            <WrongCode phone={formatPhone(e164)} onChangeNumber={changeNumber} remaining={remaining} />
+          ) : (
+            <>
+              <RowCard>
+                <IconRow
+                  icon="clock"
+                  title={resendIn > 0 ? `Send again in ${resendIn} ${resendIn === 1 ? 'second' : 'seconds'}` : 'Send a new code'}
+                  detail={codesLeft(remaining)}
+                  onPress={resendIn > 0 || isBusy ? undefined : () => void requestCode()}
+                />
+              </RowCard>
+              <View style={styles.section}>
+                <SectionTitle title="Code not come yet?" />
+                <RowCard>
+                  <IconRow icon="bolt" title="Check your signal" detail="A text can take up to a minute" />
+                  <IconRow icon="pencil" title="Check the number" detail="One wrong digit sends it to someone else" />
+                  <IconRow icon="message" title="Look in other folders" detail="Some phones put it under spam" />
+                </RowCard>
               </View>
-            )}
+              <NoteCard icon="shield" title="Keep this code to yourself" message="Nobody from Buy N Build will ever call and ask for it." />
+            </>
+          )}
 
-            {/*
-              Development only. Real sending needs a DLT-approved template the
-              client's registration has not produced yet. `__DEV__` is compile-time
-              false in a release build, so none of this reaches a shipped app.
-            */}
-            {__DEV__ ? (
-              <TextLink label="Developer sign-in (no SMS)" variant="low" onPress={() => void skipForDevelopment()} isDisabled={isBusy} />
-            ) : null}
-          </View>
+          {/*
+            Development only. Real sending needs a DLT-approved template the
+            client's registration has not produced yet. `__DEV__` is compile-time
+            false in a release build, so none of this reaches a shipped app.
+          */}
+          {__DEV__ ? (
+            <TextLink label="Developer sign-in (no SMS)" variant="low" onPress={() => void skipForDevelopment()} isDisabled={isBusy} />
+          ) : null}
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
@@ -360,32 +385,65 @@ export default function AuthScreen() {
   );
 }
 
-/** "Sign in" and its note, 26 under the Close row: the header gives 18 of that. */
-function LockedTitle() {
+const codesLeft = (remaining: number) =>
+  remaining > 0 ? `You can ask for ${remaining} more ${remaining === 1 ? 'code' : 'codes'} before a short pause` : undefined;
+
+/** Under a code the server refused. */
+function WrongCode({ phone, onChangeNumber, remaining }: { phone: string; onChangeNumber: () => void; remaining: number }) {
   const c = useColors();
+  const left = codesLeft(remaining);
   return (
-    <View style={styles.lockedTitle}>
-      <Text style={[textStyles.pageTitle, { color: c.ink }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
-        Sign in
-      </Text>
-      <Text style={[textStyles.body, styles.lockedNote, { color: c.ink }]}>{PHONE_NOTE}</Text>
-    </View>
+    <>
+      <View style={styles.section}>
+        <SectionTitle title="What usually goes wrong" />
+        <RowCard>
+          <IconRow icon="clock" title="You used an older text" detail="Only the newest code works" />
+          <IconRow icon="pencil" title="Two digits got swapped" detail="Read it once more, slowly" />
+          <IconRow icon="phone" title="The number is different" detail={`The code went to ${phone}`}>
+            <TextLink label="Change" accessibilityLabel="Change number" onPress={onChangeNumber} isAtEnd />
+          </IconRow>
+        </RowCard>
+      </View>
+      {left ? <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>{`${left}.`}</Text> : null}
+      <NoteCard icon="help" message="Still stuck? We can help." tone="plain">
+        <TextLink label="Get help" role="link" accessibilityHint={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} isAtEnd />
+      </NoteCard>
+      <NoteCard icon="shield" title="Keep this code to yourself" message="We will never call and ask you for it." />
+    </>
+  );
+}
+
+/** Under a paused number: everything that needs no account. */
+function WhileLocked() {
+  return (
+    <>
+      <View style={styles.section}>
+        <SectionTitle title="While you wait" />
+        <RowCard>
+          <IconRow icon="home" title="See homes" detail="No sign in needed" onPress={() => router.dismissTo('/')} />
+          <IconRow icon="shop" title="Check material rates" detail="Cement, steel and more" onPress={() => router.dismissTo('/materials')} />
+          <IconRow icon="wrench" title="Find a mason or plumber" detail="See their work" onPress={() => router.dismissTo('/services')} />
+        </RowCard>
+      </View>
+      <NoteCard
+        icon="shield"
+        title="Was this not you?"
+        message="Someone may have typed your number by mistake. They cannot get in without the code on your phone."
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  smallHouse: { position: 'absolute', width: 200 * scale, pointerEvents: 'none' },
+  sides: { gap: 14 },
+  words: { flex: 1, minWidth: 0 },
   codeField: { gap: 8 },
-  error: { marginTop: 10 },
-  action: { marginTop: 12 },
-  under: { paddingTop: 14 },
+  sent: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8 },
+  error: { marginTop: 10, flexDirection: 'row', gap: 8 },
+  hint: { marginTop: 8 },
+  action: { marginTop: 16, gap: 10 },
+  section: { marginTop: 6, gap: 10 },
   centre: { textAlign: 'center' },
-  lockedTitle: { marginTop: 8 },
-  lockedNote: { marginTop: 4 },
-  changeNumber: { flexShrink: 1 },
-  resend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  resendWords: { flexShrink: 1 },
-  // Centres the 48 dp link on its line.
-  raisedLink: { marginTop: -12, flexShrink: 1 },
+  middle: { alignItems: 'center' },
 });

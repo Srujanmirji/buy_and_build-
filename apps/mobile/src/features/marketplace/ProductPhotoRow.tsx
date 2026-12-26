@@ -50,8 +50,8 @@ export function ProductPhotoRow({ product }: { product: Sku }) {
           accessibilityLabel={`Open photo ${index + 1} of ${photos.length}`}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <View style={[styles.thumb, { borderColor: c.line }]}>
-            <Photo source={uri} isOnPlate />
+          <View style={styles.thumb}>
+            <Photo source={uri} isOnPlate plateColor={c.tint} />
           </View>
         </Pressable>
       ))}
@@ -60,13 +60,12 @@ export function ProductPhotoRow({ product }: { product: Sku }) {
 }
 
 const styles = StyleSheet.create({
-  strip: { marginTop: 16 },
+  strip: { marginTop: 12 },
   row: { gap: 10 },
   thumb: {
-    width: 72,
-    height: 72,
+    width: 64,
+    height: 64,
     overflow: 'hidden',
-    borderWidth: 1,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },

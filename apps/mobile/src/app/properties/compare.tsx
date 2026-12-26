@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Stack, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { CompareNotices } from '@/features/estate/compare/CompareNotices';
-import { compareTitle } from '@/features/estate/compare/compareModel';
+import { MAX_COMPARE, compareTitle } from '@/features/estate/compare/compareModel';
 import { CompareSheet } from '@/features/estate/compare/CompareSheet';
-import { COMPARE_LIFT, CompareTable } from '@/features/estate/compare/CompareTable';
+import { CompareTable } from '@/features/estate/compare/CompareTable';
 import { useComparedListings, useComparePicks } from '@/features/estate/compare/useCompare';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
+import { TextLink } from '@/features/ui/TextLink';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useBottomInset } from '@/lib/useBottomInset';
 
@@ -38,25 +39,20 @@ export default function Compare() {
         <ScreenHeader
           leading="back"
           title={title}
+          subtitle={picks.length > 0 ? `${picks.length} of ${MAX_COMPARE} picked` : undefined}
           right={
             picks.length > 0 ? (
-              <Pressable
-                onPress={() => setChanging(true)}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.change,
-                  { backgroundColor: c.page },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={[textStyles.labelSmall, { color: c.ink }]}>
-                  {title === 'Compare homes' ? 'Change homes' : 'Change listings'}
-                </Text>
-              </Pressable>
+              <TextLink
+                label="Clear"
+                accessibilityLabel="Clear comparison"
+                onPress={() => setPicks([])}
+                isAtEnd
+                isOnHeader
+              />
             ) : undefined
           }
         />
-        <View style={[styles.body, hasColumns && styles.lifted]}>
+        <View style={styles.body}>
           <CompareNotices
             gone={gone}
             onRemove={remove}
@@ -65,7 +61,11 @@ export default function Compare() {
           />
           {hasColumns ? (
             <>
-              <CompareTable listings={listings} onRemove={(code) => remove([code])} />
+              <CompareTable
+                listings={listings}
+                onRemove={(code) => remove([code])}
+                onChange={() => setChanging(true)}
+              />
               {isLoading ? (
                 <LoadingSkeleton label="Loading the rest" variant="row" count={1} />
               ) : null}
@@ -108,16 +108,6 @@ export default function Compare() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  change: {
-    minHeight: minTouch,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
-  pressed: { opacity: 0.75 },
   page: { flexGrow: 1 },
-  body: { paddingHorizontal: pageEdge, paddingTop: 12, gap: 12 },
-  // The columns reach up into the header.
-  lifted: { marginTop: -COMPARE_LIFT - 12 },
+  body: { paddingHorizontal: pageEdge, paddingTop: 12 },
 });

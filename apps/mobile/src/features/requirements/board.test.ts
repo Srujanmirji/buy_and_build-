@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
-import { BOARD_PAGE_SIZE, NO_BOARD_FILTERS, boardQuery, hasBoardFilters, applyAnswered, mergeBoardPages } from './board.ts';
+import {
+  BOARD_PAGE_SIZE,
+  NO_BOARD_FILTERS,
+  boardQuery,
+  hasBoardFilters,
+  applyAnswered,
+  mergeBoardPages,
+  looserFilters,
+  noMatchWords,
+} from './board.ts';
 
 const item = (id: string): BuyerRequirementForSeller => ({
   id,
@@ -60,4 +69,14 @@ test('responding marks the card answered and keeps a number only if the API retu
   assert.equal(shown[2]?.hasResponded, false);
   assert.equal(list[0]?.hasResponded, false);
   assert.deepEqual(applyAnswered(list, {}), list);
+});
+
+test('no match says the filters, and offers to drop them one at a time', () => {
+  const filters = { intent: 'rent', city: 'Hubli', propertyType: 'villa' } as const;
+  assert.equal(noMatchWords(filters), 'No one is asking for this: villa to rent in Hubli. Try fewer filters.');
+  assert.deepEqual(
+    looserFilters(filters).map(({ next }) => next),
+    [{ ...filters, propertyType: '' }, { ...filters, intent: '' }, { ...filters, city: '' }],
+  );
+  assert.deepEqual(looserFilters({ intent: 'rent', city: '', propertyType: '' }), []);
 });

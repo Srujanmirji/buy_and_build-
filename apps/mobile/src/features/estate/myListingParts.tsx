@@ -21,15 +21,14 @@ export interface MyListingRowProps {
   askedCount: number | null;
 }
 
-/** Taken down is navy, as drawn; anything else not listed here is grey. */
 const BADGES: Partial<Record<Listing['status'], BadgeProps['tone']>> = {
-  published: 'tint',
+  published: 'good',
+  rejected: 'danger',
+  draft: 'tint',
   expired: 'tint',
 };
 
-export const statusBadge = (status: Listing['status'], label: string) => (
-  <Badge label={label} tone={status === 'rejected' ? undefined : (BADGES[status] ?? 'neutral')} />
-);
+export const statusBadge = (status: Listing['status'], label: string) => <Badge label={label} tone={BADGES[status] ?? 'neutral'} />;
 
 /** What every shape of card says about a listing. */
 export function wordsFor({ listing, askedCount }: MyListingRowProps) {
@@ -70,18 +69,12 @@ export function AskedLink({ listing, asked, name }: { listing: Listing; asked: s
   );
 }
 
-export const lowerFirst = (words: string | null) =>
-  words && `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
-
 /** A live, sold or rented listing has a page; a draft opens in the posting wizard. */
 export function pageOf(listing: Listing): (() => void) | null {
   if (listing.status === 'draft') return () => router.push(ownListingHref(listing.id, 'draft'));
   if (listing.status !== 'published' && listing.status !== 'unavailable') return null;
   return () => router.push(`/properties/${listing.listingCode}`);
 }
-
-/** A paused or waiting listing has no page, so its card goes to where it can be managed. */
-export const manage = () => router.push('/sell/listings');
 
 export function AddPhotos({ listing, name, style }: { listing: Listing; name: string; style: ViewStyle }) {
   const c = useColors();

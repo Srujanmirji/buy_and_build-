@@ -82,13 +82,13 @@ export type BusinessPage = 'review' | 'interest' | 'verification' | 'work';
 export const BUSINESS_PAGE_LABEL: Record<BusinessPage, string> = {
   review: 'Send for review',
   interest: 'Interest in your business',
-  verification: 'Get verified',
+  verification: 'Get your papers checked',
   work: 'Photos of your work',
 };
 
-/** A verified business is not told to get verified; the page stays for its checks. */
+/** Once they are checked it is not told to send them; the page stays. Only an owner's home is ever called verified. */
 export const businessPageLabel = (page: BusinessPage, isVerified: boolean): string =>
-  page === 'verification' && isVerified ? 'Verification' : BUSINESS_PAGE_LABEL[page];
+  page === 'verification' && isVerified ? 'Papers checked' : BUSINESS_PAGE_LABEL[page];
 
 export function businessPages(status: Status): BusinessPage[] {
   if (!canEditBusiness(status)) return [];

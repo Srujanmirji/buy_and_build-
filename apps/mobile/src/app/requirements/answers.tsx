@@ -4,6 +4,7 @@ import { RefreshError } from '@/features/estate/RefreshError';
 import { BoardNothing } from '@/features/requirements/BoardNothing';
 import { postedOn, requirementTitle } from '@/features/requirements/requirementDisplay';
 import { describeFailure, useRequirementAnswers } from '@/features/requirements/useRequirements';
+import { InfoRow } from '@/features/reveals/CardParts';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { LoadFailed } from '@/features/ui/LoadFailed';
@@ -49,7 +50,7 @@ export default function Answers() {
     }
     return (
       <BoardNothing
-        kind="empty"
+        icon="message"
         title="No answers yet"
         message="When a buyer you responded to answers you, their name and number appear here."
       />
@@ -97,26 +98,20 @@ function Answer({ answer }: { answer: RequirementAnswer }) {
   const name = answer.buyerName ?? 'A buyer';
 
   return (
-    <View style={[styles.card, { borderColor: c.line, backgroundColor: c.page }]}>
-      <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-        {name}
-      </Text>
-      <Text style={[textStyles.bodySmall, { color: c.ink }]}>{requirementTitle(answer)}</Text>
-      <Text
-        style={[textStyles.note, { color: c.muted }]}
-      >{`Answered ${postedOn(answer.repliedAt)}`}</Text>
-      {answer.message ? (
-        <View style={[styles.bubble, { backgroundColor: c.tint }]}>
-          <Text style={[textStyles.body, { color: c.ink }]}>{answer.message}</Text>
-        </View>
-      ) : null}
-      <Text style={[textStyles.rowTitle, styles.phone, { color: c.ink }]} selectable>
+    <View style={[styles.card, { backgroundColor: c.page }]}>
+      <InfoRow
+        letter={name.charAt(0).toUpperCase()}
+        title={name}
+        note={`Answered ${postedOn(answer.repliedAt)}`}
+      />
+      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{requirementTitle(answer)}</Text>
+      {answer.message ? <Text style={[textStyles.body, { color: c.ink }]}>{answer.message}</Text> : null}
+      <Text style={[textStyles.title, { color: c.ink }]} selectable>
         {formatPhone(answer.buyerPhone)}
       </Text>
       <Button
         label="Call"
-        icon="phone"
-        variant="secondary"
+        variant="soft"
         accessibilityLabel={`Call ${name}`}
         onPress={() => void Linking.openURL(`tel:${answer.buyerPhone}`)}
       />
@@ -130,18 +125,9 @@ const styles = StyleSheet.create({
   card: {
     marginTop: 12,
     marginHorizontal: pageEdge,
-    padding: 16,
-    borderWidth: 1,
+    padding: 14,
+    gap: 8,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
-  bubble: {
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: radius.control,
-    borderTopLeftRadius: 4,
-    borderCurve: 'continuous',
-  },
-  phone: { marginTop: 14, marginBottom: 10 },
 });

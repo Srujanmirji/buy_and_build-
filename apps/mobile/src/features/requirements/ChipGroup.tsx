@@ -12,15 +12,17 @@ interface ChipGroupProps<T extends string> {
   onToggle: (value: T) => void;
   /** `radio`: pick one. `checkbox`: pick several. */
   role: 'radio' | 'checkbox';
+  /** Under the chips, in small print. */
+  hint?: string;
   error?: string;
 }
 
 /** One question of the requirement form, its answers as chips. */
-export function ChipGroup<T extends string>({ legend, options, values, onToggle, role, error }: ChipGroupProps<T>) {
+export function ChipGroup<T extends string>({ legend, options, values, onToggle, role, hint, error }: ChipGroupProps<T>) {
   const c = useColors();
   return (
     <View>
-      <Text style={[textStyles.heading, styles.legend, { color: c.ink }]} accessibilityRole="header">
+      <Text style={[textStyles.rowTitle, styles.legend, { color: c.ink }]} accessibilityRole="header">
         {legend}
       </Text>
       <View style={styles.wrap} accessibilityRole={role === 'radio' ? 'radiogroup' : undefined} accessibilityLabel={legend}>
@@ -35,6 +37,7 @@ export function ChipGroup<T extends string>({ legend, options, values, onToggle,
           />
         ))}
       </View>
+      {hint ? <Text style={[textStyles.note, styles.error, { color: c.muted }]}>{hint}</Text> : null}
       {error ? (
         <View style={styles.error}>
           <FieldError message={error} />
@@ -45,7 +48,7 @@ export function ChipGroup<T extends string>({ legend, options, values, onToggle,
 }
 
 const styles = StyleSheet.create({
-  legend: { marginBottom: 16 },
+  legend: { marginBottom: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   error: { marginTop: 8 },
 });

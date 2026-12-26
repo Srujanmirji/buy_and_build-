@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Order } from '@buybuild/contracts/types';
 import {
+  asOrderFilter,
+  orderSections,
+  orderSteps,
   canCancel,
   deliveryCodeToShow,
   newestFirst,
@@ -97,4 +101,20 @@ test('only a placed order nobody has paid for can be cancelled', () => {
       .map((paymentStatus) => `${status}/${paymentStatus}`),
   );
   assert.deepEqual(cancellable, ['placed/unpaid', 'placed/pending']);
+});
+
+test('orders split into now and earlier, newest first, with empty parts left out', () => {
+  const order = (placedAt: string, status: Order['status'], paymentStatus: Order['paymentStatus'] = 'paid') => ({ placedAt, status, paymentStatus });
+  const orders = [order('2026-12-01', 'delivered'), order('2026-12-02', 'placed', 'unpaid'), order('2026-12-03', 'dispatched'), order('2026-12-04', 'cancelled', 'unpaid')];
+  const read = (filter: string) => orderSections(orders, asOrderFilter(filter)).map(({ title, data }) => [title, ...data.map((each) => each.placedAt)]);
+  assert.deepEqual(read('anything'), [['Now', '2026-12-03', '2026-12-02'], ['Earlier', '2026-12-04', '2026-12-01']]);
+  // A cancelled order is never one to pay.
+  assert.deepEqual(read('pay'), [['Now', '2026-12-02']]);
+  assert.deepEqual(read('way'), [['Now', '2026-12-03']]);
+});
+
+test('the steps are ticked as far as the order has come, and a cancelled one has none', () => {
+  const steps = (status: Order['status']) => orderSteps({ status, placedAt: '2026-12-01', deliveredAt: null }).map((each) => each.isDone);
+  assert.deepEqual(steps('dispatched'), [true, true, true, false]);
+  assert.deepEqual(steps('cancelled'), []);
 });

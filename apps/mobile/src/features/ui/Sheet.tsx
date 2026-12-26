@@ -237,7 +237,7 @@ function SheetBody({
  */
 function useKeyboardForAutoFocus() {
   useEffect(() => {
-    if (isIos) return;
+    if (process.env.EXPO_OS !== 'android') return;
     let wait: ReturnType<typeof setTimeout> | undefined;
     const windowChange = AppState.addEventListener('blur', () => {
       windowChange.remove();

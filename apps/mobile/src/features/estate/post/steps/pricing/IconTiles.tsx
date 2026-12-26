@@ -35,7 +35,6 @@ export function IconTiles<T extends string>({ legend, options, icons, values, on
         <View key={row[0]?.value} style={styles.row}>
           {row.map((option) => {
             const isOn = values.includes(option.value);
-            const ink = isOn ? c.onInk : c.ink;
             const icon = icons[option.value];
             // A single long word ("Housekeeping") is set smaller rather than broken in two.
             const isOneWord = !option.label.includes(' ');
@@ -51,23 +50,21 @@ export function IconTiles<T extends string>({ legend, options, icons, values, on
                   columns === 3 && styles.tall,
                   height !== undefined && { minHeight: height },
                   isTight && styles.tight,
-                  { backgroundColor: isOn ? c.ink : c.page, borderColor: isOn ? c.ink : c.controlLine },
+                  { backgroundColor: isOn ? c.tint : c.page, borderColor: isOn ? c.accent : c.controlLine },
                   pressed && styles.pressed,
                 ]}
               >
-                {icon ? <Icon name={icon} size={30} color={ink} /> : null}
-                <Text
-                  style={[isDense ? textStyles.noteStrong : textStyles.labelSmall, { color: ink }]}
-                  numberOfLines={isOneWord ? 1 : undefined}
-                  adjustsFontSizeToFit={isOneWord}
-                >
-                  {option.label}
-                </Text>
-                {isOn ? (
-                  <View style={styles.check}>
-                    <Icon name="check" size={22} color={c.accent} />
-                  </View>
-                ) : null}
+                {icon ? <Icon name={icon} size={22} color={c.ink} /> : null}
+                <View style={styles.name}>
+                  <Text
+                    style={[isDense ? textStyles.noteStrong : textStyles.labelSmall, styles.words, { color: c.ink }]}
+                    numberOfLines={isOneWord ? 1 : undefined}
+                    adjustsFontSizeToFit={isOneWord}
+                  >
+                    {option.label}
+                  </Text>
+                  {isOn ? <Icon name="check" size={16} color={c.ink} /> : null}
+                </View>
               </Pressable>
             );
           })}
@@ -87,7 +84,7 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     minHeight: 96,
-    paddingTop: 14,
+    paddingTop: 12,
     paddingHorizontal: 12,
     paddingBottom: 12,
     gap: 8,
@@ -99,6 +96,7 @@ const styles = StyleSheet.create({
   tall: { minHeight: 112 },
   tight: { paddingHorizontal: 9 },
   gap: { flex: 1 },
-  check: { position: 'absolute', top: 12, right: 10 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  words: { flex: 1 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

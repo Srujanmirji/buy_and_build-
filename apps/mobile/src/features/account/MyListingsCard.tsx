@@ -5,13 +5,13 @@ import { ownListPath } from '@/features/navigation/sections';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
 import { PICTURES } from '@/features/ui/pictures';
-import { radius, shadows, textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const TILES = [
-  { status: 'published', label: 'live' },
-  { status: 'paused', label: 'paused' },
-  { status: 'draft', label: 'draft' },
+  { status: 'published', label: 'Live' },
+  { status: 'paused', label: 'Paused' },
+  { status: 'draft', label: 'Draft' },
 ] as const;
 /** Holds a tile's number line open until the counts arrive. */
 const NO_NUMBER_YET = '\u00a0';
@@ -20,16 +20,14 @@ const TILE_BASIS = 80;
 
 /**
  * The card into My listings: a house, and how many are live, paused and still
- * drafts. `lift` is how far it reaches up into the header above.
+ * drafts.
  */
 export function MyListingsCard({
   title,
   userId,
-  lift,
 }: {
   title: string;
   userId: string;
-  lift: number;
 }) {
   const c = useColors();
   const segments = useSegments();
@@ -49,23 +47,17 @@ export function MyListingsCard({
       accessibilityRole="button"
       accessibilityLabel={[
         title,
-        ...(counts ?? []).map((tile) => `${tile.value} ${tile.label}`),
+        ...(counts ?? []).map((tile) => `${tile.value} ${tile.label.toLowerCase()}`),
       ].join(', ')}
-      style={({ pressed }) => [
-        styles.card,
-        { marginTop: -lift, backgroundColor: c.page },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.card, { backgroundColor: c.page }, pressed && styles.pressed]}
     >
-      <View style={styles.clip}>
+      <View style={styles.titleRow}>
         <View style={styles.photo}>
           <Photo source={PICTURES.villaBanner} />
         </View>
-        <View style={styles.words}>
-          <View style={styles.titleRow}>
-            <Text style={[textStyles.heading, styles.title, { color: c.ink }]}>{title}</Text>
-            <Icon name="chevronRight" size={22} color={c.ink} />
-          </View>
+        <Text style={[textStyles.heading, styles.title, { color: c.ink }]}>{title}</Text>
+        <Icon name="chevronRight" size={20} color={c.ink} />
+      </View>
           {hasFailed ? (
             <Text
               style={[textStyles.note, styles.problem, { color: c.danger }]}
@@ -82,38 +74,28 @@ export function MyListingsCard({
                     styles.tile,
                     {
                       flexBasis: TILE_BASIS * fontScale,
-                      backgroundColor: index === 0 ? c.tintStrong : c.tint,
+                      backgroundColor: c.surface,
                     },
                   ]}
                 >
-                  <Text style={[textStyles.title, { color: c.ink }]}>
+                  <Text style={[textStyles.heading, { color: c.ink }]}>
                     {counts?.[index]?.value ?? NO_NUMBER_YET}
                   </Text>
-                  <Text style={[textStyles.note, { color: c.ink }]}>{tile.label}</Text>
+                  <Text style={[textStyles.note, { color: c.muted }]}>{tile.label}</Text>
                 </View>
               ))}
             </View>
           )}
-        </View>
-      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // The shadow is outside, the rounded clip inside: one view cannot do both.
-  card: { borderRadius: radius.card, borderCurve: 'continuous', boxShadow: shadows.card },
-  clip: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
-  photo: { height: 148 },
-  words: { paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16 },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
+  card: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  photo: { width: 64, height: 64, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1 },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   tile: {
     flexGrow: 1,
     paddingVertical: 10,

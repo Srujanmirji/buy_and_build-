@@ -1,10 +1,7 @@
 import type { PublicListing, Shortlist, UnavailableListing } from '@buybuild/contracts/types';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
-import { formatArea, formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
-import { floorLabel, humanise, ratePerSqft } from '@buybuild/utils/listing-facts';
-import { COMMERCIAL_TYPES } from '@buybuild/utils/listing-form/listing-request';
-import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
+import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
 import { formatMemberSince, postedAgo } from '../../lib/dates.ts';
 import { shortType } from './listingCard.ts';
 import {
@@ -117,14 +114,6 @@ export function mediaPhotos(
   return isPlans ? labelledPhotos(listing.floorPlans ?? [], baseUrl) : listingPhotos(listing, baseUrl);
 }
 
-export function mediaUrls(
-  listing: Pick<PublicListing, 'photos' | 'coverImageUrl' | 'floorPlans'>,
-  baseUrl: string,
-  isPlans: boolean,
-): string[] {
-  return mediaPhotos(listing, baseUrl, isPlans).map((photo) => photo.uri);
-}
-
 /** One row of the Saved tab: a live home, or one that dropped out of search. */
 export type SavedRow = { kind: 'live'; listing: PublicListing } | { kind: 'gone'; stub: UnavailableListing };
 
@@ -197,25 +186,6 @@ export function homeStats(listing: PublicListing): { value: string; label: strin
     [listing.bathrooms === 1 ? 'Bathroom' : 'Bathrooms', listing.bathrooms ? String(listing.bathrooms) : null],
     ['Square feet', area ? formatArea(area).replace(' sq.ft', '') : null],
   ]);
-}
-
-/**
- * Up to three tiles under the price, by kind of property; one with nothing to
- * say is dropped. A PG has none: its rooms and beds say it (`pgRoomCards`).
- */
-export function headlineTiles(listing: PublicListing): { value: string; label: string }[] {
-  if (listing.propertyType === 'pg') return [];
-  const rate = ratePerSqft(listing);
-  const perSqft: [string, string | null] = ['Per sq ft', rate ? formatINR(rate * 100) : null];
-  if (LAND_TYPES.has(listing.propertyType)) {
-    // Its area is in the plot drawing.
-    return given([perSqft, ['Facing', listing.facing ? humanise(listing.facing) : null]]);
-  }
-  if (!COMMERCIAL_TYPES.has(listing.propertyType)) return homeStats(listing);
-  const { propertyFloor: floor, totalFloors } = listing;
-  const onFloor = floor != null && totalFloors ? `${floor || 'Ground'} of ${totalFloors}` : floorLabel(floor, null);
-  const area = homeStats({ ...listing, bedrooms: null, bathrooms: null });
-  return [...area, ...given([['Floor', onFloor], perSqft])];
 }
 
 const NO_AGE = new Set<PublicListing['propertyType']>(['plot', 'agricultural', 'pg']);

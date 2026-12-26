@@ -93,16 +93,6 @@ export function requirementRows(facts: RequirementFacts): { label: string; value
   return rows;
 }
 
-/** A bar is narrow: rent thousands are said short, "₹25k", as the search's own ranges are. */
-const barPrice = (paise: number) => formatPropertyPrice(paise).replace(/,000$/, 'k');
-
-/** A budget choice as its bar says it: "₹50 L to" over "₹1 Cr". */
-export function budgetBarWords(min: number | undefined, max: number | undefined): { top: string; label: string } {
-  if (min === undefined) return { top: 'Under', label: barPrice(max ?? 0) };
-  if (max === undefined) return { top: 'Over', label: barPrice(min) };
-  return { top: `${barPrice(min)} to`, label: barPrice(max) };
-}
-
 /** The price over an answer to someone's requirement, and whether "a month" goes beside it. */
 export function askingPrice(facts: Pick<RequirementFacts, 'intent' | 'budgetMinPaise' | 'budgetMaxPaise'>): {
   budget: string;
@@ -130,18 +120,6 @@ const DETAILS = ['Bedrooms', 'Area', 'Furnishing', 'Possession'];
 export function requirementDetails(facts: RequirementFacts): string[] {
   const rows = requirementRows(facts);
   return DETAILS.flatMap((label) => rows.find((row) => row.label === label)?.value ?? []);
-}
-
-/** The details as one phrase: "2 BHK, semi-furnished". */
-export function detailsLine(facts: RequirementFacts): string {
-  return requirementDetails(facts)
-    .map((detail, index) => (index > 0 && /^[A-Z][a-z]/.test(detail) ? detail.charAt(0).toLowerCase() + detail.slice(1) : detail))
-    .join(', ');
-}
-
-/** A requirement's second line: "3 BHK in Gokul Road, Vidyanagar". */
-export function requirementLine(facts: RequirementFacts): string {
-  return [detailsLine(facts), facts.localities.join(', ')].filter(Boolean).join(' in ');
 }
 
 /** After "Posted": "today", "12 December". */

@@ -23,7 +23,7 @@ export default function BuilderPage() {
 
   return (
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
-      {/* The photo runs under the status bar, and every state draws its own Back. */}
+      {/* Every state draws its own Back. */}
       <Stack.Screen options={{ headerShown: false, title: 'Builder' }} />
       {builder.data && !isNotFound ? (
         <BuilderDetail key={builder.data.builder.slug} {...builder.data} />
@@ -32,7 +32,7 @@ export default function BuilderPage() {
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + bottomInset }]}
         >
-          <ScreenHeader leading="back" />
+          <ScreenHeader leading="back" title="Builder" />
           {builder.isPending ? (
             <View style={styles.loading}>
               <LoadingSkeleton label="Loading the builder" variant="full" count={2} />
@@ -64,5 +64,5 @@ export default function BuilderPage() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   state: { flexGrow: 1 },
-  loading: { paddingHorizontal: pageEdge },
+  loading: { paddingTop: 14, paddingHorizontal: pageEdge },
 });

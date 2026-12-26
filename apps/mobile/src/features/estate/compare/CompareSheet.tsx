@@ -189,7 +189,7 @@ function Title({ children }: { children: string }) {
   );
 }
 
-/** A photo that is a tick box: a navy edge and a tick when picked, and announced as ticked or not. */
+/** A photo that is a tick box: a dark edge and a tick when picked, and announced as ticked or not. */
 function PickCard({
   listing,
   noun,
@@ -211,7 +211,7 @@ function PickCard({
   const name = homeName(listing);
   const off = listing.isAvailable ? null : unavailableLabel(listing);
   return (
-    <View style={[styles.pick, { borderColor: isPicked ? c.ink : c.page }]}>
+    <View style={[styles.pick, { borderColor: isPicked ? c.accent : 'transparent' }]}>
       <PhotoCard
         size={isThis ? 'large' : 'small'}
         height={200}

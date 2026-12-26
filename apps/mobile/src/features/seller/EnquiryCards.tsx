@@ -4,7 +4,8 @@ import { formatPhone } from '@buybuild/utils/formatters';
 import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { Badge, type BadgeProps } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { radius, shadows, stackFromScale, textStyles } from '@/lib/theme';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import {
@@ -16,14 +17,14 @@ import {
 } from './enquiries';
 import { useSetEnquiryStatus } from './useSeller';
 
-/** New is navy, called is pale amber, closed is grey. */
+/** New is solid, called is the tint, closed is grey. */
 const TONES: Record<EnquiryStatus, BadgeProps['tone']> = {
-  new: undefined,
+  new: 'solid',
   called: 'tint',
   closed: 'neutral',
 };
 
-/** Page 2's width for the buttons beside an enquiry. */
+/** The width of the buttons beside an enquiry. */
 const ACTIONS_WIDTH = 118;
 
 function wordsFor(enquiry: SellerEnquiry) {
@@ -47,7 +48,7 @@ const call = (enquiry: SellerEnquiry) => void Linking.openURL(`tel:${enquiry.buy
 function Message({ text }: { text: string }) {
   const c = useColors();
   return (
-    <View style={[styles.message, { backgroundColor: c.tint }]}>
+    <View style={[styles.message, { backgroundColor: c.surface }]}>
       <Text style={[textStyles.bodySmall, { color: c.ink }]}>“{text}”</Text>
     </View>
   );
@@ -62,8 +63,8 @@ function useActions(enquiry: SellerEnquiry, isFeature: boolean) {
     <Button
       key={action.status}
       label={action.label}
-      variant="quiet"
-      size="pill"
+      variant="secondary"
+      size="small"
       isStretched
       accessibilityLabel={`${action.label}: ${words.who}`}
       isLoading={mark.isPending && mark.variables.status === action.status}
@@ -90,13 +91,13 @@ function Problem({ message }: { message: string | undefined }) {
   ) : null;
 }
 
-/** The newest enquiry nobody has called, on its own floating card with an orange Call. */
+/** The newest enquiry nobody has called, with an orange Call. */
 export function EnquiryFeature({ enquiry }: { enquiry: SellerEnquiry }) {
   const c = useColors();
   const words = wordsFor(enquiry);
   const { buttons, error, blockedSheet } = useActions(enquiry, true);
   return (
-    <View style={[styles.feature, { backgroundColor: c.page }]}>
+    <OverlapCard>
       <View style={styles.top}>
         <Badge label={words.status} tone={TONES[enquiry.status]} />
         <Text style={[textStyles.note, { color: c.muted }]}>{words.when}</Text>
@@ -135,38 +136,19 @@ export function EnquiryFeature({ enquiry }: { enquiry: SellerEnquiry }) {
       </View>
       <Problem message={error} />
       {blockedSheet}
-    </View>
+    </OverlapCard>
   );
 }
 
-/**
- * One enquiry in a bordered card of them. Rows are drawn one by one, each with
- * its share of the border, so a long list stays virtualised.
- */
-export function EnquiryRow({
-  enquiry,
-  isFirst,
-  isLast,
-}: {
-  enquiry: SellerEnquiry;
-  isFirst: boolean;
-  isLast: boolean;
-}) {
+/** One enquiry on its own white card. */
+export function EnquiryRow({ enquiry }: { enquiry: SellerEnquiry }) {
   const c = useColors();
   const words = wordsFor(enquiry);
   const { buttons, error, blockedSheet } = useActions(enquiry, false);
   // With large text the buttons would squeeze the words to a sliver, so they go under them.
   const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
-    <View
-      style={[
-        styles.slice,
-        { backgroundColor: c.page, borderColor: c.line },
-        isFirst && styles.first,
-        isLast && styles.last,
-      ]}
-    >
-      <View style={[styles.inner, !isFirst && [styles.rule, { borderColor: c.line }]]}>
+    <OverlapCard>
         <View style={[styles.row, isStacked && styles.stacked]}>
           <View style={!isStacked && styles.words}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>{words.name}</Text>
@@ -182,9 +164,9 @@ export function EnquiryRow({
               <Button
                 label="Call"
                 icon="phone"
-                size="pill"
+                size="small"
                 isStretched
-                variant="secondary"
+                variant="soft"
                 accessibilityLabel={`Call ${words.who}`}
                 onPress={() => call(enquiry)}
               />
@@ -195,18 +177,11 @@ export function EnquiryRow({
         {enquiry.message ? <Message text={enquiry.message} /> : null}
         <Problem message={error} />
         {blockedSheet}
-      </View>
-    </View>
+    </OverlapCard>
   );
 }
 
 const styles = StyleSheet.create({
-  feature: {
-    padding: 18,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    boxShadow: shadows.card,
-  },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   amount: {
     marginTop: 12,
@@ -221,15 +196,6 @@ const styles = StyleSheet.create({
   pair: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // One under the other where large text needs the width.
   half: { flexGrow: 1, flexBasis: 130 },
-  slice: { paddingHorizontal: 16, borderLeftWidth: 1, borderRightWidth: 1 },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  last: {
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
-  },
-  inner: { paddingTop: 14, paddingBottom: 16 },
-  rule: { borderTopWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   words: { flex: 1 },
@@ -239,10 +205,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: radius.control,
-    borderBottomLeftRadius: radius.control,
-    borderBottomRightRadius: radius.control,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
   },
   problem: { marginTop: 8 },
 });

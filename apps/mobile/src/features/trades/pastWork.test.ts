@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PortfolioItem } from '@buybuild/contracts/types';
-import { jobCount, jobsValue, jobPlace, jobSaid, jobWords, mosaicRows, sortWork } from './pastWork.ts';
+import { jobCount, jobsValue, jobPlace, jobSaid, jobWords, sortWork, workRows } from './pastWork.ts';
 
 const job = (over: Partial<PortfolioItem>): PortfolioItem => ({
   id: over.title ?? 'id',
@@ -47,14 +47,17 @@ test('the row on your own page says Add only when it knows there are none', () =
   assert.equal(jobsValue(4), '4 jobs');
 });
 
-test('the rest of the jobs stand in threes, each keeping its place in the whole list', () => {
-  assert.deepEqual(mosaicRows(['a', 'b', 'c', 'd', 'e']), [
+test('the rest of the jobs stand in twos, each keeping its place in the whole list', () => {
+  assert.deepEqual(workRows(['a', 'b', 'c', 'd', 'e']), [
     [
       { item: 'b', index: 1 },
       { item: 'c', index: 2 },
-      { item: 'd', index: 3 },
     ],
-    [{ item: 'e', index: 4 }],
+    [
+      { item: 'd', index: 3 },
+      { item: 'e', index: 4 },
+    ],
   ]);
-  assert.deepEqual(mosaicRows(['a']), []);
+  assert.deepEqual(workRows(['a', 'b']), [[{ item: 'b', index: 1 }]]);
+  assert.deepEqual(workRows(['a']), []);
 });

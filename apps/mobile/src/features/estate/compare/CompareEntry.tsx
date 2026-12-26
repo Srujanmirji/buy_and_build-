@@ -34,11 +34,15 @@ export function CompareEntry({ listing }: { listing: PublicListing }) {
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={label}
-        style={({ pressed }) => [styles.row, { borderColor: c.line }, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.row,
+          { backgroundColor: c.page },
+          pressed && styles.pressed,
+        ]}
       >
         <Icon name="compare" size={24} color={c.ink} />
         <Text style={[textStyles.rowTitle, styles.words, { color: c.ink }]}>{label}</Text>
-        <Icon name="chevronRight" size={18} color={c.ink} />
+        <Icon name="chevronRight" size={18} color={c.muted} />
       </Pressable>
       <CompareSheet
         isVisible={isOpen}
@@ -57,9 +61,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    borderWidth: 1,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },

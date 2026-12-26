@@ -1,5 +1,6 @@
 import type { Order } from '@buybuild/contracts/types';
 import { formatINR } from '@buybuild/utils/formatters';
+import type { BadgeProps } from '../ui/Badge.tsx';
 
 /**
  * What each order status means to the person who placed it.
@@ -85,4 +86,57 @@ export function canCancel(order: Pick<Order, 'status' | 'paymentStatus'>): boole
   return (
     order.status === 'placed' && (order.paymentStatus === 'unpaid' || order.paymentStatus === 'pending')
   );
+}
+
+/** Waiting to be paid is the tint, on the way is solid, delivered is green, over is grey. */
+export function orderTone({ status, paymentStatus }: Pick<Order, 'status' | 'paymentStatus'>): BadgeProps['tone'] {
+  if (status === 'cancelled') return 'neutral';
+  if (paymentStatus === 'failed') return 'danger';
+  if (status === 'dispatched') return 'solid';
+  return status === 'delivered' ? 'good' : 'tint';
+}
+
+export const ORDER_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'way', label: 'On the way' },
+  { id: 'pay', label: 'To pay' },
+  { id: 'delivered', label: 'Delivered' },
+  { id: 'cancelled', label: 'Cancelled' },
+] as const;
+
+export type OrderFilter = (typeof ORDER_FILTERS)[number]['id'];
+
+/** The filter lives in the URL, where anything can be typed. */
+export const asOrderFilter = (value: string | undefined): OrderFilter => ORDER_FILTERS.find(({ id }) => id === value)?.id ?? 'all';
+
+const MATCHES: Record<OrderFilter, (order: Pick<Order, 'status' | 'paymentStatus'>) => boolean> = {
+  all: () => true,
+  way: ({ status }) => status === 'dispatched',
+  pay: ({ status, paymentStatus }) => status !== 'cancelled' && (paymentStatus === 'unpaid' || paymentStatus === 'failed'),
+  delivered: ({ status }) => status === 'delivered',
+  cancelled: ({ status }) => status === 'cancelled',
+};
+
+/** Orders still coming, then the ones that are over, each newest first. */
+export function orderSections<T extends Pick<Order, 'placedAt' | 'status' | 'paymentStatus'>>(orders: readonly T[], filter: OrderFilter): { title: string; data: T[] }[] {
+  const shown = newestFirst(orders).filter(MATCHES[filter]);
+  const isOver = ({ status }: T) => status === 'delivered' || status === 'cancelled';
+  return [
+    { title: 'Now', data: shown.filter((order) => !isOver(order)) },
+    { title: 'Earlier', data: shown.filter(isOver) },
+  ].filter(({ data }) => data.length > 0);
+}
+
+const STAGES = ['placed', 'confirmed', 'dispatched', 'delivered'] as const;
+const STAGE_WORDS = { placed: 'You ordered', confirmed: 'The shop said yes', dispatched: 'On the way', delivered: 'Delivered' };
+
+/** The steps to delivery and how far it has come. Only the first and last have a date to show. */
+export function orderSteps(order: Pick<Order, 'status' | 'placedAt' | 'deliveredAt'>): { title: string; at: string | null; isDone: boolean }[] {
+  if (order.status === 'cancelled') return [];
+  const reached = STAGES.indexOf(order.status);
+  return STAGES.map((stage, index) => ({
+    title: STAGE_WORDS[stage],
+    at: stage === 'placed' ? order.placedAt : stage === 'delivered' && index <= reached ? (order.deliveredAt ?? null) : null,
+    isDone: index <= reached,
+  }));
 }

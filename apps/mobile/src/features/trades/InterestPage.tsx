@@ -21,8 +21,6 @@ import { hasNoInterest } from './ownerInterest';
 import { jobCount } from './pastWork';
 import { useInterestSummary, useMyWork } from './useOwnerPages';
 
-const LIFT = 56;
-
 /** How many are interested in one of your businesses, in what, and from where. */
 export function InterestPage({ business }: { business: OwnProvider }) {
   const c = useColors();
@@ -35,7 +33,6 @@ export function InterestPage({ business }: { business: OwnProvider }) {
   );
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const isLive = canOpenProfile(business.status);
-  const isEmpty = data !== undefined && hasNoInterest(data);
   const work = useMyWork(user?.id ?? null, business.id);
   const share = () =>
     void Share.share({
@@ -92,12 +89,12 @@ export function InterestPage({ business }: { business: OwnProvider }) {
           title="Interest in your business"
           subtitle={business.businessName}
         />
-        <View style={data && !isEmpty && styles.lifted}>{content()}</View>
+        {content()}
         <View style={[styles.after, sides]}>
           {data && error ? (
             <RefreshError message={error.message} onRetry={() => void refetch()} />
           ) : null}
-          <View style={[styles.rows, { backgroundColor: c.page, borderColor: c.line }]}>
+          <View style={[styles.rows, { backgroundColor: c.page }]}>
             <DisclosureRow
               title="Photos of your work"
               value={work.data ? jobCount(work.data.length) : undefined}
@@ -121,13 +118,11 @@ export function InterestPage({ business }: { business: OwnProvider }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  lifted: { marginTop: -LIFT },
   loading: { paddingTop: 24 },
-  after: { marginTop: 14, gap: 14 },
+  after: { marginTop: 20, gap: 12 },
   divided: { borderTopWidth: 1 },
   rows: {
-    paddingHorizontal: 16,
-    borderWidth: 1,
+    paddingHorizontal: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },

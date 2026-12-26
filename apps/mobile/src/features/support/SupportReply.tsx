@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { MySupportTicket } from '@buybuild/contracts/types';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
 import { Icon } from '@/features/ui/Icon';
@@ -16,12 +16,8 @@ import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { answerWords, longDay, STATUS_WORDS } from './myTickets';
+import { topicWords } from './topics';
 import { useMyTickets } from './useMyTickets';
-
-/** How far the answer stands up over the header. */
-const LIFT = 40;
-/** A longer message is read as a paragraph, not as a headline. */
-const HEADLINE_MAX = 120;
 
 /** One message and our answer to it. Both are free text, shown as plain text. */
 export function SupportReply() {
@@ -43,28 +39,30 @@ export function SupportReply() {
       >
         <ScreenHeader
           leading="back"
-          right={
-            <Text style={[textStyles.label, styles.fill, { color: c.ink }]}>
-              {ticket?.category ?? 'Your message'}
-            </Text>
-          }
-        >
-          {ticket ? <Question ticket={ticket} /> : null}
-        </ScreenHeader>
+          title={ticket ? topicWords(ticket.category) : 'Your message'}
+          subtitle={ticket ? `You asked on ${longDay(ticket.createdAt)}` : undefined}
+        />
         <View style={styles.sides}>
           {uncheckedReason !== null ? (
             <SessionUnchecked />
           ) : ticket ? (
             <>
+              <OverlapCard>
+                <Badge label={STATUS_WORDS[ticket.status]} tone={ticket.status === 'answered' ? 'good' : 'tint'} />
+                <Text style={[textStyles.body, styles.asked, { color: c.ink }]} selectable>
+                  {ticket.message}
+                </Text>
+                <FactRows facts={[{ label: 'Your reference', value: ticket.ticketCode }]} />
+              </OverlapCard>
               {answer ? (
-                <OverlapCard padding={20}>
+                <OverlapCard>
                   <View style={styles.from}>
                     <View style={[styles.plate, { backgroundColor: c.tint }]}>
-                      <Icon name="message" size={28} color={c.ink} />
+                      <Icon name="message" color={c.ink} />
                     </View>
                     <View style={styles.fill}>
                       <Text
-                        style={[textStyles.titleSmall, { color: c.ink }]}
+                        style={[textStyles.rowTitle, { color: c.ink }]}
                         accessibilityRole="header"
                       >
                         Our answer
@@ -79,13 +77,7 @@ export function SupportReply() {
                   </Text>
                 </OverlapCard>
               ) : null}
-              <FactRows
-                facts={[
-                  { label: 'Request', value: ticket.ticketCode },
-                  { label: 'Status', value: STATUS_WORDS[ticket.status] },
-                ]}
-              />
-              <View style={[styles.stuck, { backgroundColor: c.surface }]}>
+              <View style={[styles.stuck, { backgroundColor: c.tint }]}>
                 <View>
                   <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
                     {answer ? 'Still stuck?' : 'Anything to add?'}
@@ -130,39 +122,14 @@ export function SupportReply() {
   );
 }
 
-function Question({ ticket }: { ticket: MySupportTicket }) {
-  const c = useColors();
-  const isShort = ticket.message.length <= HEADLINE_MAX;
-  return (
-    <View style={styles.question}>
-      <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-        You asked on {longDay(ticket.createdAt)}
-      </Text>
-      <Text
-        style={[isShort ? textStyles.title : textStyles.body, { color: c.ink }]}
-        accessibilityRole="header"
-        selectable
-      >
-        “{ticket.message}”
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   fill: { flex: 1 },
-  sides: { paddingHorizontal: pageEdge, gap: 16 },
+  sides: { paddingHorizontal: pageEdge },
   loading: { paddingTop: 12 },
-  question: { gap: 6 },
-  from: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  plate: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  answer: { marginTop: 18 },
-  stuck: { padding: 18, gap: 16, borderRadius: radius.card, borderCurve: 'continuous' },
+  asked: { marginTop: 10, marginBottom: 8 },
+  from: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  plate: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  answer: { marginTop: 12 },
+  stuck: { marginTop: 12, padding: 14, gap: 14, borderRadius: radius.card, borderCurve: 'continuous' },
 });

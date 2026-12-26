@@ -98,7 +98,7 @@ test('a time today reads as a clock time; anything older as its date', () => {
   assert.equal(whenLabel(new Date(2026, 11, 6, 15, 5).toISOString(), now), '3:05 pm');
   assert.equal(whenLabel(new Date(2026, 11, 6, 0, 30).toISOString(), now), '12:30 am');
   assert.equal(whenLabel(new Date(2026, 11, 6, 12, 0).toISOString(), now), '12:00 pm');
-  assert.equal(whenLabel(new Date(2026, 11, 5, 23, 0).toISOString(), now), '5 Dec 2026');
+  assert.equal(whenLabel(new Date(2026, 11, 5, 23, 0).toISOString(), now), '5 December');
   assert.equal(whenLabel('nope', now), '');
 });
 

@@ -1,41 +1,54 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Icon } from '@/features/ui/Icon';
-import { radius, textStyles } from '@/lib/theme';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { BuilderMark } from './BuilderMark';
+import { builderPath } from './builderSearch';
+import { useBuilderPages } from './useBuilders';
 
-/** The navy card under the projects, to the list of builders (board ProjectsAll). */
-export function BrowseBuilders() {
+/** The first few builders of the city, in a row to swipe through; "See all" opens their list. `bleed` is the page's side padding. */
+export function BrowseBuilders({ city, bleed }: { city: string; bleed: { left: number; right: number } }) {
   const c = useColors();
+  const builders = useBuilderPages({ q: '', city, isVerifiedOnly: false });
   return (
-    <Pressable
-      onPress={() => router.push('/builders')}
-      accessibilityRole="button"
-      accessibilityLabel="Browse builders, See who builds near you and all their projects"
-      style={({ pressed }) => [styles.card, { backgroundColor: c.ink }, pressed && styles.pressed]}
-    >
-      <Icon name="floors" size={32} color={c.onInk} />
-      <View style={styles.words}>
-        <Text style={[textStyles.heading, { color: c.onInk }]}>Browse builders</Text>
-        <Text style={[textStyles.note, { color: c.onInk }]}>
-          See who builds near you and all their projects
-        </Text>
-      </View>
-      <Icon name="chevronRight" size={22} color={c.onInk} />
-    </Pressable>
+    <View style={styles.section}>
+      {/* The way to the full list stays whatever this answer is. */}
+      <SectionTitle
+        title="Browse by builder"
+        action={{ accessibilityLabel: 'See all builders', onPress: () => router.push('/builders') }}
+      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginLeft: -bleed.left, marginRight: -bleed.right }}
+        contentContainerStyle={[styles.row, { paddingLeft: bleed.left, paddingRight: bleed.right }]}
+      >
+        {(builders.data?.items ?? []).map(({ slug, name, logoUrl, projectCount }) => {
+          const count = `${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`;
+          return (
+            <Pressable
+              key={slug}
+              onPress={() => router.push(builderPath(slug))}
+              accessibilityRole="button"
+              accessibilityLabel={`${name}, ${count}`}
+              style={({ pressed }) => [styles.card, { backgroundColor: c.page }, pressed && styles.pressed]}
+            >
+              <BuilderMark name={name} logoUrl={logoUrl} size={44} fill={c.tint} />
+              <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{name}</Text>
+              <Text style={[textStyles.note, { color: c.muted }]}>{count}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 18,
-    paddingHorizontal: 16,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  words: { flex: 1 },
+  section: { gap: 6 },
+  row: { gap: 10 },
+  card: { width: 160 * scale, padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  name: { marginTop: 10 },
   pressed: { opacity: 0.75 },
 });

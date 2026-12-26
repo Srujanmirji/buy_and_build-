@@ -204,7 +204,7 @@ test('until the own list arrives nobody is offered the number; a guest or a fail
 });
 
 test('a verified business is not told to get verified', () => {
-  assert.equal(businessPageLabel('verification', false), 'Get verified');
-  assert.equal(businessPageLabel('verification', true), 'Verification');
+  assert.equal(businessPageLabel('verification', false), 'Get your papers checked');
+  assert.equal(businessPageLabel('verification', true), 'Papers checked');
   assert.equal(businessPageLabel('work', true), 'Photos of your work');
 });

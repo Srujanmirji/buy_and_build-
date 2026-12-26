@@ -44,11 +44,11 @@ export function ListingRowCard({ listing, now }: { listing: PublicListing; now: 
       >
         <ArchPhoto photo={photo} width={isStacked ? inside : PHOTO_WIDTH} height={PHOTO_HEIGHT} emptyLabel="No photo yet" />
         <View style={[styles.words, !isStacked && styles.fill]}>
-          <Text style={[textStyles.cardPrice, !isStacked && styles.price, { color: c.ink }]}>
+          <Text style={[textStyles.cardPrice, !isStacked && styles.clearOfSave, { color: c.ink }]}>
             {price}
             {priceUnit ? <Text style={[textStyles.note, { color: c.muted }]}> {priceUnit}</Text> : null}
           </Text>
-          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
+          <Text style={[textStyles.rowTitle, !isStacked && styles.clearOfSave, { color: c.ink }]}>{title}</Text>
           {place ? <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text> : null}
           <View style={styles.facts}>
             {listing.bedrooms ? <SmallFact icon="bed" label={String(listing.bedrooms)} /> : null}
@@ -89,8 +89,7 @@ const styles = StyleSheet.create({
   stacked: { gap: 10 },
   words: { gap: 3 },
   fill: { flex: 1 },
-  // Clear of Save.
-  price: { paddingRight: 44 },
+  clearOfSave: { paddingRight: 44 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 3 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   shrink: { flexShrink: 1 },

@@ -74,27 +74,10 @@ export function heroCard(cards: readonly ShelfCard[], hasPhoto: (card: ShelfCard
   );
 }
 
-/** True where a laid-out line ends inside a word: the words need a wider column. */
-export function breaksAWord(lines: readonly string[]): boolean {
-  return lines.slice(0, -1).some((line) => !/[\s-]$/.test(line));
-}
-
-export interface ShopRow<T> {
-  kind: 'wide' | 'pair' | 'square';
-  items: T[];
-}
-
-/** A shop's products in the design's rhythm: one wide, two side by side, one square, and again. */
-export function shopRows<T>(items: readonly T[]): ShopRow<T>[] {
-  const rows: ShopRow<T>[] = [];
-  for (let start = 0; start < items.length; start += 4) {
-    rows.push(
-      { kind: 'wide', items: items.slice(start, start + 1) },
-      { kind: 'pair', items: items.slice(start + 1, start + 3) },
-      { kind: 'square', items: items.slice(start + 3, start + 4) },
-    );
-  }
-  return rows.filter((row) => row.items.length > 0);
+/** A shop's products as drawn: the first across the whole width, then two to a row. */
+export function shopRows<T>(items: readonly T[]): T[][] {
+  const pairs = Array.from({ length: Math.ceil(Math.max(0, items.length - 1) / 2) }, (_, row) => items.slice(row * 2 + 1, row * 2 + 3));
+  return items.length > 0 ? [items.slice(0, 1), ...pairs] : [];
 }
 
 /** "4 products for 580020", under a shop's name. */

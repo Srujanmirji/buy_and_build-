@@ -1,11 +1,10 @@
-import { useState, type ReactNode } from 'react';
-import { router } from 'expo-router';
-import { Image, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Image, Share, StyleSheet, Text, View } from 'react-native';
 import type { Sku } from '@buybuild/contracts/types';
+import { SectionStrip } from '@/features/navigation/SectionStrip';
 import { Icon } from '@/features/ui/Icon';
 import { PlainBag } from '@/features/ui/PlainBag';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
@@ -13,26 +12,13 @@ import { useColors } from '@/lib/useColors';
 import { OpensPhotos } from './ProductPhotoRow';
 import { productShareMessage } from './productWords';
 
-/** How far the tint reaches above an iPhone's scroll view, so that pulling it down shows no white. */
-const BOUNCE = 600;
-/** How far the picture stands above the ground's foot, and below the status bar. */
-const FOOT = 30;
-const HEAD = 26;
+const PANEL = 300 * scale;
+/** The bricks at the panel's foot, 46 high: the picture stands on them. */
+const BRICKS = 46;
 /** A plain bag is 134 high for every 100 wide. */
 const BAG_SHAPE = 100 / 134;
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace('/materials'));
-
-export const Back = () => <RoundIconButton icon="chevronLeft" label="Back" onPress={goBack} />;
-
 type Pictured = Pick<Sku, 'category' | 'imageUrl'>;
-
-/**
- * The ground's height over its width, status bar included, and how far the card
- * comes up over it. A cement bag stands taller than a stack of bars, as drawn.
- */
-export const groundOf = (category: string) =>
-  category === 'cement' ? { ratio: 392 / 412, lift: 52 } : { ratio: 326 / 412, lift: 48 };
 
 /** The product's photo, whole, on the pale ground. Cement is always an unbranded bag: no company's bags are shown here. */
 export function ProductPicture({ product, height }: { product: Pictured; height: number }) {
@@ -56,7 +42,7 @@ export function ProductPicture({ product, height }: { product: Pictured; height:
     if (product.category === 'cement') return <PlainBag width={height * BAG_SHAPE} />;
     return (
       <View style={styles.none}>
-        <Icon name="box" size={48} color={c.ink} />
+        <Icon name="blocks" size={48} color={c.accent} />
         <Text style={[textStyles.note, { color: c.ink }]}>No photo</Text>
       </View>
     );
@@ -74,111 +60,57 @@ export function ProductPicture({ product, height }: { product: Pictured; height:
   );
 }
 
-function ShareProduct({ product }: { product: Pick<Sku, 'name' | 'skuCode'> }) {
+/** The bar over a product's page: back, its name and Share. */
+export function ProductHeader({ product }: { product: Pick<Sku, 'name' | 'skuCode'> }) {
   const share = () =>
     void Share.share({ message: productShareMessage(product.name, product.skuCode, ASSET_BASE_URL) }).catch(() => undefined);
-  return <RoundIconButton icon="share" label="Share" onPress={share} />;
+  return <ScreenHeader leading="back" isPinned title={product.name} right={<HeaderButton icon="share" label="Share" onPress={share} />} />;
 }
 
-/** iPhone insets the scroll view below the status bar, so only there is the ground pulled back up. */
-export function useGroundTop() {
-  const insets = useSafeAreaInsets();
-  return { marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0, inset: insets.top };
-}
-
-/** More of the tint above a ground, for an iPhone pulled down past its top. */
-export function BounceTint() {
+/** The product's picture on the materials tint, standing on a row of bricks. */
+export function ProductPanel({ product }: { product: Sku }) {
   const c = useColors();
-  if (process.env.EXPO_OS !== 'ios') return null;
-  return <View style={[styles.bounce, { backgroundColor: c.tint }]} />;
-}
-
-/** The top of a product's page: its picture on the materials tint, back and share over it. */
-export function ProductGround({ product }: { product: Sku }) {
-  const c = useColors();
-  const { width } = useWindowDimensions();
-  const { marginTop, inset } = useGroundTop();
-  const height = Math.round(width * groundOf(product.category).ratio);
-
   return (
-    <View style={[styles.ground, { marginTop, height, backgroundColor: c.tint }]}>
-      <BounceTint />
+    <View style={[styles.panel, { backgroundColor: c.tint }]}>
+      <View style={styles.bricks}>
+        <SectionStrip section="materials" />
+      </View>
       <View style={styles.standing}>
         <OpensPhotos product={product}>
-          <ProductPicture product={product} height={height - inset - HEAD - FOOT} />
+          <ProductPicture product={product} height={PANEL - BRICKS - 20} />
         </OpensPhotos>
-      </View>
-      <View style={[styles.buttons, styles.over, { top: inset + 8 }]}>
-        <Back />
-        <ShareProduct product={product} />
       </View>
     </View>
   );
 }
 
-/**
- * The whole top of a product with no seller to show: its name between the two
- * buttons, the picture, and the panel that says why, pulled over the picture's foot.
- */
-export function ProductLead({ product, lift, children }: { product: Sku; lift: number; children: ReactNode }) {
-  const c = useColors();
-  const { marginTop, inset } = useGroundTop();
-  return (
-    <View style={[styles.ground, { marginTop, paddingTop: inset + 8, backgroundColor: c.tint }]}>
-      <BounceTint />
-      <View style={styles.buttons}>
-        <Back />
-        <Text style={[textStyles.heading, styles.name, { color: c.ink }]} accessibilityRole="header">
-          {product.name}
-        </Text>
-        <ShareProduct product={product} />
-      </View>
-      <View style={styles.leadPicture}>
-        <OpensPhotos product={product}>
-          <ProductPicture product={product} height={Math.round(386 * scale)} />
-        </OpensPhotos>
-      </View>
-      <View style={{ marginTop: -lift }}>{children}</View>
-    </View>
-  );
-}
-
-/** Still blocks where the picture and the price card will be. */
+/** Still blocks where the picture and the cards will be. */
 export function ProductLoading() {
   const c = useColors();
-  const { width } = useWindowDimensions();
-  const { marginTop, inset } = useGroundTop();
   return (
-    <View>
-      <View style={{ marginTop, height: Math.round(width * groundOf('cement').ratio), backgroundColor: c.surface }} />
-      <View style={[styles.buttons, styles.over, { top: (process.env.EXPO_OS === 'ios' ? 0 : inset) + 8 }]}>
-        <Back />
-      </View>
-      <View style={styles.blocks} accessible accessibilityRole="progressbar" accessibilityLabel="Loading product">
-        <View style={[styles.title, { backgroundColor: c.raised }]} />
-        <View style={[styles.price, { backgroundColor: c.raised }]} />
-        <View style={[styles.button, { backgroundColor: c.surface }]} />
-        <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>Loading product</Text>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading product">
+      <View style={{ height: PANEL, backgroundColor: c.tint }} />
+      <View style={styles.blocks}>
+        {[88, 132, 200].map((height) => (
+          <View key={height} style={[styles.block, { height, backgroundColor: c.page }]}>
+            <View style={[styles.line, { backgroundColor: c.raised }]} />
+          </View>
+        ))}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  ground: { isolation: 'isolate' },
-  bounce: { position: 'absolute', left: 0, right: 0, top: -BOUNCE, height: BOUNCE, pointerEvents: 'none' },
-  standing: { position: 'absolute', left: 4, right: 4, bottom: FOOT },
+  // `isolation` keeps a photo's multiply to the panel.
+  panel: { height: PANEL, justifyContent: 'flex-end', overflow: 'hidden', isolation: 'isolate' },
+  bricks: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  standing: { paddingHorizontal: 32, marginBottom: BRICKS },
   picture: { alignItems: 'center', justifyContent: 'flex-end' },
   blend: { mixBlendMode: 'multiply' },
   photo: { width: '100%', height: '100%' },
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  buttons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16 },
-  over: { position: 'absolute', left: 0, right: 0 },
-  name: { flex: 1, textAlign: 'center' },
-  leadPicture: { marginTop: 30, paddingHorizontal: 56 },
-  blocks: { padding: pageEdge, gap: 14 },
-  title: { width: '70%', height: 24, borderRadius: radius.pill },
-  price: { width: '55%', height: 38, borderRadius: radius.pill },
-  button: { height: 52, borderRadius: radius.control, marginTop: 8 },
-  note: { textAlign: 'center' },
+  blocks: { padding: pageEdge, paddingTop: 12, gap: 12 },
+  block: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  line: { width: '55%', height: 24, borderRadius: radius.control },
 });

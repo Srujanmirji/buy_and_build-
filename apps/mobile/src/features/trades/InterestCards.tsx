@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
+import { CutOut } from '@/features/ui/CutOut';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
 import { dayWords } from '@/lib/dayWords';
-import { fonts, radius, scale, textStyles } from '@/lib/theme';
+import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { shownService } from './tradeLayout';
-import { tradeCrop, tradeIcon, tradePortrait, tradeWeekPhoto } from './tradePhotos';
+import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 import type { useMyInterests } from './useInterests';
 
 export type MyInterest = NonNullable<ReturnType<typeof useMyInterests>['data']>[number];
@@ -16,181 +18,148 @@ const open = (interest: MyInterest) => router.push(`/services/${interest.listing
 const spoken = (interest: MyInterest, when: string) =>
   [interest.businessName, shownService(interest.service, interest.category), when].join(', ');
 
-/** This week's: two to a row, a picture of the trade over the name and when. */
+/** This week's: two to a row, the trade's person or picture over the name and when. */
 export function WeekCard({ interest, now }: { interest: MyInterest; now: Date }) {
   const c = useColors();
   const when = dayWords(interest.createdAt, now);
+  const cut = tradeCut(interest.category);
+  const picture = tradePicture(interest.category);
   return (
-    <View style={[styles.card, styles.week, { backgroundColor: c.page, borderColor: c.line }]}>
+    <View style={[styles.week, { backgroundColor: c.page }]}>
       <Pressable
         onPress={() => open(interest)}
         accessibilityRole="button"
         accessibilityLabel={spoken(interest, when)}
         style={({ pressed }) => [styles.fill, pressed && styles.pressed]}
       >
-        <View style={styles.weekPhoto}>
-          <Photo
-            source={tradeWeekPhoto(interest.category)}
-            crop={tradeCrop(tradeWeekPhoto(interest.category))}
-            fallbackIcon={tradeIcon(interest.category)}
-            iconSize={44}
-            emptyColor={c.tint}
-          />
+        <View style={[styles.weekPhoto, { backgroundColor: c.tint }]}>
+          {cut ? (
+            <CutOut name={cut} height={PHOTO * scale} />
+          ) : (
+            <View style={StyleSheet.absoluteFill}>
+              <Photo
+                source={picture}
+                crop={tradeCrop(picture)}
+                fallbackIcon={tradeIcon(interest.category)}
+                iconSize={44}
+                emptyColor={c.tint}
+              />
+            </View>
+          )}
         </View>
         <View style={styles.weekWords}>
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{interest.businessName}</Text>
           <Text style={[textStyles.note, { color: c.muted }]}>
             {shownService(interest.service, interest.category)}
           </Text>
-          <View style={styles.whenSlot}>
-            <View style={[styles.when, { backgroundColor: c.tint }]}>
-              <Text style={[textStyles.captionStrong, { color: c.ink }]}>{when}</Text>
-            </View>
+          <View style={styles.when}>
+            <Badge label={when} tone="tint" />
           </View>
         </View>
       </Pressable>
-      {/* Tighter than `Button`, so the drawn words stay on one line across half the screen. */}
+      <Button
+        label="See"
+        accessibilityLabel={`See ${interest.businessName}`}
+        variant="soft"
+        size="small"
+        isStretched
+        onPress={() => open(interest)}
+      />
+    </View>
+  );
+}
+
+/** Older ones: rows that together make one white card. */
+export function EarlierRow({
+  interest,
+  now,
+  isFirst,
+  isLast,
+}: {
+  interest: MyInterest;
+  now: Date;
+  isFirst: boolean;
+  isLast: boolean;
+}) {
+  const c = useColors();
+  const when = dayWords(interest.createdAt, now);
+  const picture = tradePicture(interest.category);
+  return (
+    <View
+      style={[
+        styles.rows,
+        { backgroundColor: c.page },
+        isFirst && styles.firstRow,
+        isLast && styles.lastRow,
+      ]}
+    >
       <Pressable
         onPress={() => open(interest)}
         accessibilityRole="button"
-        accessibilityLabel={`See ${interest.businessName}`}
+        accessibilityLabel={spoken(interest, when)}
         style={({ pressed }) => [
-          styles.weekButton,
-          { backgroundColor: c.raised },
+          styles.row,
+          !isFirst && [styles.divided, { borderTopColor: c.line }],
           pressed && styles.pressed,
         ]}
       >
-        <Text style={[textStyles.labelSmall, styles.weekButtonWords, { color: c.ink }]}>
-          See the business
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
-/** Older ones: a row with the picture down its left side. */
-export function EarlierRow({ interest, now }: { interest: MyInterest; now: Date }) {
-  const c = useColors();
-  const when = dayWords(interest.createdAt, now);
-  return (
-    <View style={[styles.card, styles.row, { backgroundColor: c.page, borderColor: c.line }]}>
-      <Pressable
-        onPress={() => open(interest)}
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.rowPhoto, { backgroundColor: c.tint }]}
-      >
-        <Photo
-          source={tradePortrait(interest.category)}
-          crop={tradeCrop(tradePortrait(interest.category))}
-          fallbackIcon={tradeIcon(interest.category)}
-          iconSize={36}
-          emptyColor={c.tint}
-        />
-      </Pressable>
-      <View style={styles.fill}>
-        <View accessible accessibilityLabel={spoken(interest, when)}>
-          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{interest.businessName}</Text>
-          <Text style={[textStyles.note, { color: c.muted }]}>
-            {shownService(interest.service, interest.category)}
-          </Text>
-          <Text style={[textStyles.note, { color: c.muted }]}>{when}</Text>
-        </View>
-        <View style={styles.rowButton}>
-          <Button
-            label="See the business"
-            accessibilityLabel={`See ${interest.businessName}`}
-            variant="quiet"
-            onPress={() => open(interest)}
+        <View style={styles.rowPhoto}>
+          <Photo
+            source={picture}
+            crop={tradeCrop(picture)}
+            fallbackIcon={tradeIcon(interest.category)}
+            iconSize={26}
+            emptyColor={c.tint}
           />
         </View>
-      </View>
+        <View style={styles.fill}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{interest.businessName}</Text>
+          <Text style={[textStyles.note, { color: c.muted }]}>
+            {shownService(interest.service, interest.category)}, {when}
+          </Text>
+        </View>
+        <Icon name="chevronRight" size={18} color={c.muted} />
+      </Pressable>
     </View>
   );
 }
 
-const OFFERS = [
-  { icon: 'heart', words: 'Tell a business you are interested' },
-  { icon: 'document', words: 'See every business you picked' },
-] as const;
-
-/** Signed out: what an account is for here. */
-export function AccountOffers() {
-  const c = useColors();
-  return (
-    <View>
-      <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-        With an account you can
-      </Text>
-      <View style={styles.offers}>
-        {OFFERS.map(({ icon, words }, index) => (
-          <View
-            key={icon}
-            style={[styles.offer, index > 0 && [styles.divided, { borderTopColor: c.line }]]}
-          >
-            <View style={[styles.tile, { backgroundColor: c.tint }]}>
-              <Icon name={icon} size={22} color={c.ink} />
-            </View>
-            <Text style={[textStyles.rowTitle, styles.fill, { color: c.ink }]}>{words}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
+const PHOTO = 128;
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
-  week: { flex: 1 },
+  week: { flex: 1, padding: 8, gap: 8, borderRadius: radius.card, borderCurve: 'continuous' },
   fill: { flex: 1 },
-  weekPhoto: { height: 176 * scale },
-  weekWords: { flexGrow: 1, padding: 12, gap: 2 },
-  // To the foot of the card, never closer than this to the trade.
-  whenSlot: { marginTop: 'auto', paddingTop: 8 },
-  when: {
-    alignSelf: 'flex-start',
-    minHeight: 28,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-  },
-  weekButton: {
-    minHeight: 52,
-    marginHorizontal: 12,
-    marginBottom: 12,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
+  weekPhoto: {
+    height: PHOTO * scale,
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.control,
+    justifyContent: 'flex-end',
+    borderRadius: radius.tile,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  weekWords: { flexGrow: 1, paddingTop: 10, paddingHorizontal: 4, gap: 2 },
+  // To the foot of the card, never closer than this to the trade.
+  when: { marginTop: 'auto', paddingTop: 8 },
+  rows: { paddingHorizontal: 14 },
+  firstRow: {
+    paddingTop: 4,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
     borderCurve: 'continuous',
   },
-  weekButtonWords: { fontFamily: fonts.bold, textAlign: 'center' },
-  row: { flexDirection: 'row', gap: 14, padding: 12 },
+  lastRow: {
+    paddingBottom: 4,
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   rowPhoto: {
-    width: 112 * scale,
-    minHeight: 112 * scale,
+    width: 60,
+    height: 60,
     borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  rowButton: { marginTop: 10 },
-  offers: { marginTop: 14 },
-  offer: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divided: { borderTopWidth: 1 },
-  tile: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pressed: { opacity: 0.75 },
 });

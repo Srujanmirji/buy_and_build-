@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
 import { formatPhone } from '@buybuild/utils/formatters';
@@ -10,100 +11,73 @@ import { answeredLine } from './requirementState';
 
 interface Props {
   requirement: BuyerRequirementForSeller;
-  isFirst: boolean;
   isJustSent: boolean;
   onRespond: () => void;
+  /** "Report or block", beside it. */
+  report: ReactNode;
 }
 
 /** The foot of a board card: Respond, or that it was answered and, if the API returned one, the number. */
-export function BoardAnswer({ requirement, isFirst, isJustSent, onRespond }: Props) {
+export function BoardAnswer({ requirement, isJustSent, onRespond, report }: Props) {
   const c = useColors();
   const title = requirementTitle(requirement);
   const { buyerPhone } = requirement;
 
   if (!requirement.hasResponded) {
     return (
-      <Button
-        label="Respond"
-        variant={isFirst ? 'primary' : 'secondary'}
-        accessibilityLabel={`Respond: ${title}`}
-        onPress={onRespond}
-      />
-    );
-  }
-
-  if (!buyerPhone) {
-    return (
-      <View
-        style={[styles.quiet, isJustSent && styles.top, { backgroundColor: c.tint }]}
-        accessible
-        accessibilityRole={isJustSent ? 'alert' : undefined}
-      >
-        <Icon name="check" size={20} color={c.ink} />
-        <Text
-          style={[
-            isJustSent ? textStyles.note : textStyles.noteStrong,
-            styles.words,
-            { color: c.ink },
-          ]}
-        >
-          <Text style={textStyles.noteStrong}>You responded. </Text>
-          {answeredLine(null, isJustSent)}
-        </Text>
+      <View style={styles.foot}>
+        <View style={styles.respond}>
+          <Button
+            label="Respond"
+            variant="soft"
+            size="small"
+            isStretched
+            accessibilityLabel={`Respond: ${title}`}
+            onPress={onRespond}
+          />
+        </View>
+        {report}
       </View>
     );
   }
 
   return (
-    <View style={[styles.shared, isFirst && styles.wide, { backgroundColor: c.tint }]}>
-      <View
-        style={styles.sharedRow}
-        accessible
-        accessibilityRole={isJustSent ? 'alert' : undefined}
-      >
-        <View style={[styles.tick, { backgroundColor: c.page }]}>
-          <Icon name="check" size={22} color={c.ink} />
+    <>
+      <View style={[styles.answered, { backgroundColor: c.goodPale }]}>
+        <Icon name="check" size={20} color={c.good} />
+        <View style={styles.words} accessible accessibilityRole={isJustSent ? 'alert' : undefined}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>You responded</Text>
+          <Text style={[textStyles.note, { color: c.ink }]}>
+            {answeredLine(buyerPhone, isJustSent)}
+          </Text>
         </View>
-        <View style={styles.words}>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>You responded.</Text>
-          <Text style={[textStyles.heading, { color: c.ink }]}>{answeredLine(buyerPhone)}</Text>
-        </View>
+        {report}
       </View>
-      <Button
-        label={`Call ${formatPhone(buyerPhone)}`}
-        icon="phone"
-        variant={isFirst ? 'primary' : 'secondary'}
-        accessibilityHint={title}
-        onPress={() => void Linking.openURL(`tel:${buyerPhone}`)}
-      />
-    </View>
+      {buyerPhone ? (
+        <Button
+          label={`Call ${formatPhone(buyerPhone)}`}
+          variant="soft"
+          accessibilityHint={title}
+          onPress={() => void Linking.openURL(`tel:${buyerPhone}`)}
+        />
+      ) : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  quiet: {
-    minHeight: 48,
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 },
+  respond: { flexGrow: 1, flexBasis: 140 },
+  answered: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    columnGap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
-  // Three lines of words: the tick sits level with the first.
-  top: { alignItems: 'flex-start' },
-  shared: { padding: 14, gap: 14, borderRadius: radius.tile, borderCurve: 'continuous' },
-  // On the large card the panel reaches 6 further than the words, as drawn.
-  wide: { marginHorizontal: -6 },
-  sharedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tick: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  words: { flex: 1 },
+  // Large text sends the link under the words.
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 130, paddingVertical: 6 },
 });

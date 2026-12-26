@@ -1,19 +1,21 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import type { AgentApplicationStatus } from '@buybuild/contracts/types';
+import { notificationsPath } from '@/features/navigation/sections';
 import { applicationState } from '@/features/professional/applicationState';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { OverlapCard } from '@/features/ui/OverlapCard';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { PICTURES } from '@/features/ui/pictures';
+import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { useSession } from '@/lib/sessionContext';
+import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { ApplicationCard } from './ApplicationCard';
-import { applyingTitleLook } from './sellFace';
-import { Art, LinkRows, PromoTile, SellCounts } from './SellParts';
+import { Block, Section, TipCard } from './post/parts';
+import { BusinessOffer, FactRow, LinkRows, SellCounts } from './SellParts';
 
 /**
  * The Sell tab's header and its faces other than the hub: signed out, nothing
@@ -26,90 +28,76 @@ const listings = () => router.push('/sell/listings');
 const board = () => router.push('/requirements/board');
 const listBusiness = () => router.push('/sell/service');
 const yourBusiness = () => router.push('/sell/business');
+/** With its anchor, so Back from the inbox is Account even if that tab was never opened. */
+const inbox = () => router.push(notificationsPath('properties'), { withAnchor: true });
 
-/**
- * The blue header of the Sell tab. `overlap` is the tint under its words for the
- * card that sits on it; a picture reaches down through it and the header's 24.
- * The boards start the words at 8, and at 12 signed out.
- */
-export function SellHeader({ overlap, top = 8, children }: { overlap: number; top?: number; children: ReactNode }) {
+/** The Sell tab's header: its name, the way to the notifications, and what this face says first. */
+export function SellHeader({ title, message, children }: { title?: string; message?: string; children?: ReactNode }) {
+  const c = useColors();
+  const { user } = useSession();
   return (
-    <ScreenHeader>
-      {/* The header spaces its children 18 down; the drawing starts them at the top. */}
-      <View style={styles.head}>{children}</View>
+    <ScreenHeader title="Sell" right={user ? <HeaderButton icon="bell" label="Notifications" onPress={inbox} /> : undefined}>
+      {title || children ? (
+        <View style={styles.head}>
+          {title ? (
+            <Text style={[textStyles.display, { color: c.onHeader }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
+              {title}
+            </Text>
+          ) : null}
+          {message ? <Text style={[textStyles.bodySmall, { color: c.onHeader }]}>{message}</Text> : null}
+          {children}
+        </View>
+      ) : undefined}
     </ScreenHeader>
   );
 }
 
-export function PageName() {
+/** Everything under the header: white cards, 12 apart. */
+export function SellCards({ children }: { children: ReactNode }) {
+  return <View style={styles.cards}>{children}</View>;
+}
+
+/** The card with the tab's one main button, and what posting means under it. */
+export function PostCard({ note }: { note: string }) {
   const c = useColors();
   return (
-    <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
-      Sell
-    </Text>
+    <Block>
+      <Button label="Post a property" icon="plus" onPress={post} />
+      <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>{note}</Text>
+    </Block>
   );
 }
 
-/** The card over the header's foot that holds the one orange button. */
-export function PostCard({ lift, padding = 14, children }: { lift: number; padding?: 14 | 18; children: ReactNode }) {
-  return (
-    <View style={styles.inset}>
-      <OverlapCard padding={padding}>
-        {children}
-      </OverlapCard>
-    </View>
-  );
-}
-
-const WITH_AN_ACCOUNT: { icon: IconName; title: string }[] = [
-  { icon: 'tag', title: 'Post a property' },
-  { icon: 'user', title: 'See your leads' },
-  { icon: 'document', title: 'See what buyers want' },
+const WITH_AN_ACCOUNT: { icon: IconName; title: string; note: string }[] = [
+  { icon: 'plus', title: 'Post a property', note: 'For sale or rent, free' },
+  { icon: 'phone', title: 'See who asked', note: 'Their name and number, so you can call' },
+  { icon: 'pencil', title: 'Change it any time', note: 'Pause, edit or mark it sold' },
+  // The board is closed to a new account (requirementState.ts), so its rule is said here.
+  { icon: 'people', title: 'See what buyers want', note: 'Once your listing is live and checked' },
 ];
 
 export function SellSignedOut() {
   const c = useColors();
   return (
     <>
-      <SellHeader overlap={12} top={12}>
-        <Text
-          style={[textStyles.headline, { color: c.ink }]}
-          accessibilityRole="header"
-          maxFontSizeMultiplier={displayMaxScale}
-        >
-          Sign in to sell
-        </Text>
-        <Text style={[textStyles.body, styles.signInWords, { color: c.ink }]}>
-          Post a property, see who contacted you and manage your listings, here and on the
-          website.
-        </Text>
-        <View style={styles.guestHouse}>
-          <Art name="houseCut" width={404} crop={20} />
-        </View>
-      </SellHeader>
-      <PostCard lift={36}>
-        <Button label="Sign in" onPress={() => router.push('/auth?next=%2Fsell')} />
-      </PostCard>
-      <View style={[styles.inset, styles.reasons]}>
-        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-          With an account you can
-        </Text>
-        <View style={styles.reasonList}>
-          {WITH_AN_ACCOUNT.map((reason, index) => (
-            <View
-              key={reason.title}
-              style={[styles.reason, index > 0 && [styles.rule, { borderColor: c.line }]]}
-            >
-              <View style={[styles.plate, { backgroundColor: c.tint }]}>
-                <Icon name={reason.icon} size={22} color={c.ink} />
-              </View>
-              <Text style={[textStyles.rowTitle, styles.reasonTitle, { color: c.ink }]}>
-                {reason.title}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
+      <SellHeader title="Your home, in front of buyers" message="Sign in with your phone number to start." />
+      <SellCards>
+        <Block>
+          <Image source={PICTURES.villaBanner ?? undefined} style={styles.photo} accessibilityIgnoresInvertColors />
+          <Button label="Sign in" onPress={() => router.push('/auth?next=%2Fsell')} />
+          <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>New here? The same button makes your account.</Text>
+        </Block>
+        <Section title="With an account you can">
+          <Block>
+            {WITH_AN_ACCOUNT.map((reason) => (
+              <FactRow key={reason.title} {...reason} />
+            ))}
+          </Block>
+        </Section>
+        <TipCard icon="lock" title="Your number stays hidden" tone="plain">
+          It is not on the listing. A buyer has to ask for it, and you see who did.
+        </TipCard>
+      </SellCards>
     </>
   );
 }
@@ -118,15 +106,11 @@ export function SellSignedOut() {
 export function SellLoading() {
   return (
     <>
-      <SellHeader overlap={16}>
-        <PageName />
-      </SellHeader>
-      <PostCard lift={40}>
-        <Button label="Post a property" icon="plus" onPress={post} />
-      </PostCard>
-      <View style={[styles.inset, styles.loading]}>
+      <SellHeader />
+      <SellCards>
+        <PostCard note="Free for owners, agents and builders." />
         <LoadingSkeleton label="Loading your Sell page" variant="row" />
-      </View>
+      </SellCards>
     </>
   );
 }
@@ -135,99 +119,93 @@ export function SellLoading() {
 export function NoLeadsYet() {
   const c = useColors();
   return (
-    <View style={[styles.waiting, { backgroundColor: c.ink }]}>
-      <Icon name="phone" size={30} color={c.onInk} />
-      <Text style={[textStyles.body, styles.flex, { color: c.onInk }]}>
-        When a buyer asks for your number, they appear here with theirs, so you can call back.
-      </Text>
-    </View>
+    <Block>
+      <View style={styles.noLeads}>
+        <View style={[styles.circle, { backgroundColor: c.surface }]}>
+          <Icon name="phone" size={21} color={c.ink} />
+        </View>
+        <Text style={[textStyles.bodySmall, styles.flex, { color: c.ink }]}>No leads yet. When a buyer asks for your number, you will see theirs here too.</Text>
+      </View>
+    </Block>
   );
 }
+
+const HOW: { title: string; note: string }[] = [
+  { title: 'Tell us about it', note: 'What it is, where, the size and the price' },
+  { title: 'Add photos', note: 'Three or more help buyers see each room' },
+  { title: 'Go live', note: 'Owners go live straight away. We check posts by agents and builders first.' },
+  { title: 'Buyers ask for your number', note: 'You see their name and number, so you can call back' },
+];
+
+const READY: { icon: IconName; title: string; note: string }[] = [
+  { icon: 'camera', title: 'Photos', note: 'Front, hall, kitchen and rooms' },
+  { icon: 'ruler', title: 'Size', note: 'Built-up area in sq ft' },
+  { icon: 'rupee', title: 'Price', note: 'What you want for it' },
+  { icon: 'document', title: 'Papers', note: 'Sale deed or tax receipt' },
+];
 
 /** Nothing posted and nobody asking: what posting brings. `extras` is the owner's application and business. */
 export function SellNothingYet({ extras }: { extras: ReactNode }) {
   const c = useColors();
   return (
     <>
-      <SellHeader overlap={16}>
-        <PageName />
-        <Text
-          style={[textStyles.display, styles.newTitle, { color: c.ink }]}
-          accessibilityRole="header"
-          maxFontSizeMultiplier={displayMaxScale}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          Nothing posted yet
-        </Text>
-        <Text style={[textStyles.body, styles.newWords, { color: c.ink }]}>
-          What you post shows here, with how many people asked about it.
-        </Text>
-        <View style={styles.street}>
-          <View style={styles.tower}>
-            <Art name="officeCut" width={236} />
+      <SellHeader title="Sell or rent out your place" message="You can stop and come back. Your answers are saved as you go." />
+      <SellCards>
+        <PostCard note="Free for owners, agents and builders." />
+        <Section title="How it works">
+          <Block>
+            {HOW.map((step, index) => (
+              <FactRow key={step.title} number={index + 1} {...step} />
+            ))}
+          </Block>
+        </Section>
+        <Section title="Keep these ready">
+          <View style={styles.ready}>
+            {READY.map(({ icon, title, note }) => (
+              <View key={title} style={[styles.readyTile, { backgroundColor: c.page }]} accessible>
+                <View style={styles.readyHead}>
+                  <Icon name={icon} size={20} color={c.ink} />
+                  <Text style={[textStyles.rowTitle, styles.flex, { color: c.ink }]}>{title}</Text>
+                </View>
+                <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text>
+              </View>
+            ))}
           </View>
-          <View style={styles.villa}>
-            <Art name="villaCut" width={344} crop={4} />
-          </View>
-        </View>
-      </SellHeader>
-      <PostCard lift={40}>
-        <Button label="Post a property" icon="plus" onPress={post} />
-        <Text style={[textStyles.note, styles.newNote, { color: c.muted }]}>
-          For sale or rent. Owners’ listings go live straight away. Agents’ and builders’ wait for
-          our approval.
-        </Text>
-      </PostCard>
-      <View style={[styles.inset, styles.counts]}>
-        <SellCounts asked="0" live={0} />
-      </View>
-      <View style={[styles.inset, styles.leads]}>
-        <SectionTitle title="Recent leads" action={{ onPress: leads }} />
-        <View style={styles.noLeads}>
+        </Section>
+        <View style={styles.section}>
+          <SectionTitle title="Leads" action={{ onPress: leads }} />
           <NoLeadsYet />
         </View>
+        <Section title="More for you">
+          <LinkRows
+            rows={[
+              { icon: 'people', title: 'Buyer requests', value: 'Opens once your listing is live and checked', onPress: board },
+              { icon: 'home', title: 'My listings', value: 'Everything you post shows here', onPress: listings },
+              { icon: 'wrench', title: 'List your business', value: 'For masons, plumbers, architects and more', onPress: listBusiness },
+            ]}
+          />
+        </Section>
+        <Text style={[textStyles.caption, { color: c.muted }]}>Listed does not mean checked. Our team checks papers separately.</Text>
+        {extras}
+      </SellCards>
+    </>
+  );
+}
+
+/** What buyers want, and the way to a business page: under a seller's own listings. */
+export function SellMore() {
+  const c = useColors();
+  return (
+    <>
+      <Section title="What buyers want">
+        <Block>
+          <Text style={[textStyles.bodySmall, { color: c.ink }]}>Buyers and tenants say what they are looking for. It opens once our team has checked a live listing, or approved you as an agent or builder.</Text>
+          <Button label="See requests" size="small" isStretched variant="soft" onPress={board} />
+        </Block>
+      </Section>
+      <View style={styles.offer}>
+        <BusinessOffer onPress={listBusiness} />
       </View>
-      <View style={[styles.inset, styles.manage]}>
-        <LinkRows rows={[{ title: 'Your listings', value: 'Manage', onPress: listings }]} />
-      </View>
-      <View style={[styles.inset, styles.promos]}>
-        <PromoTile
-          size="full"
-          title="Buyer requirements"
-          message="Buyers and tenants post what they are looking for. Respond with a message, and a listing of yours if one fits."
-          tone="properties"
-          art="houseCut"
-          artWidth={300}
-          artSide="right"
-          artInset={-10}
-          artCrop={14}
-          minHeight={290}
-          onPress={board}
-        />
-        <PromoTile
-          size="full"
-          title="List your business"
-          message="People who need your work can find you"
-          messageWidth="52%"
-          tone="services"
-          art="engineerCut"
-          artWidth={158}
-          artSide="right"
-          artInset={6}
-          artCrop={66}
-          isArtBeside
-          minHeight={168}
-          onPress={listBusiness}
-        />
-      </View>
-      <View style={[styles.inset, styles.verified]}>
-        <Text style={[textStyles.note, { color: c.muted }]}>
-          Being listed is not being verified. A verified badge is something our team adds after
-          checking.
-        </Text>
-      </View>
-      {extras}
     </>
   );
 }
@@ -237,111 +215,46 @@ export interface SellApplyingProps {
   /** How many asked and how many are live, or their loading and error state. */
   counts: { asked: string; live: number } | null;
   countsProblem: ReactNode;
+  /** The way to a shop's enquiries, under everything drawn. */
+  extras: ReactNode;
 }
 
 /** An application that still needs something, first; the rest of the tab as rows. */
-export function SellApplying({ application, counts, countsProblem }: SellApplyingProps) {
-  const c = useColors();
-  const { fontScale } = useWindowDimensions();
-  const { title } = applicationState(application);
-  const look = applyingTitleLook(title, fontScale);
+export function SellApplying({ application, counts, countsProblem, extras }: SellApplyingProps) {
   return (
     <>
-      <SellHeader overlap={44}>
-        <View style={styles.applying}>
-          <View style={styles.office}>
-            <Art name="officeCut" width={256} />
-          </View>
-          <PageName />
-          <Text
-            style={[
-              look.isLongWord ? textStyles.pageTitle : textStyles.display,
-              styles.applyingTitle,
-              { width: look.width, color: c.ink },
-            ]}
-            accessibilityRole="header"
-            maxFontSizeMultiplier={displayMaxScale}
-          >
-            {title}
-          </Text>
-        </View>
-      </SellHeader>
-      <PostCard lift={68} padding={18}>
+      <SellHeader title={applicationState(application).title} />
+      <SellCards>
         <ApplicationCard application={application} />
-      </PostCard>
-      <View style={[styles.inset, styles.applyingPost]}>
-        <Button label="Post a property" icon="plus" onPress={post} />
-        <Text style={[textStyles.note, styles.approvalNote, { color: c.muted }]}>
-          For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.
-        </Text>
-      </View>
-      <View style={[styles.inset, styles.applyingCounts]}>
-        {counts ? <SellCounts asked={counts.asked} live={counts.live} isStrong /> : countsProblem}
-      </View>
-      <View style={[styles.inset, styles.applyingRows]}>
-        <LinkRows
-          rows={[
-            { title: 'Leads', value: 'See all', onPress: leads },
-            { title: 'Your listings', value: 'Manage', onPress: listings },
-            { title: 'Buyer requirements', value: 'Open board', onPress: board },
-            { title: 'Your business', value: 'Manage', onPress: yourBusiness },
-          ]}
-        />
-      </View>
+        <Section title="Your posts">
+          {counts ? <SellCounts asked={counts.asked} live={counts.live} /> : countsProblem}
+          <PostCard note="We check posts by agents and builders before buyers see them." />
+          <LinkRows
+            rows={[
+              { icon: 'people', title: 'Leads', value: 'See everyone who asked', onPress: leads },
+              { icon: 'home', title: 'My listings', value: 'Edit, pause or mark sold', onPress: listings },
+              { icon: 'pencil', title: 'Buyer requests', value: 'What buyers and tenants need', onPress: board },
+              { icon: 'wrench', title: 'Your business', value: 'Change your business page', onPress: yourBusiness },
+            ]}
+          />
+        </Section>
+        {extras}
+      </SellCards>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  inset: { paddingHorizontal: pageEdge },
+  head: { gap: 6 },
   flex: { flex: 1 },
-  head: { marginTop: -18 },
-  signInWords: { marginTop: 8 },
-  // Each picture reaches past the margins and down to the tint's foot.
-  guestHouse: { alignSelf: 'flex-start', marginTop: 108, marginLeft: 4 - pageEdge, marginBottom: -36 },
-  reasons: { paddingTop: 24 },
-  reasonList: { marginTop: 8 },
-  reason: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 },
-  rule: { borderTopWidth: 1 },
-  plate: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reasonTitle: { flex: 1 },
-  newTitle: { marginTop: 10 },
-  newWords: { marginTop: 10 },
-  street: { height: 231 * scale, marginTop: 27, marginHorizontal: -pageEdge, marginBottom: -40 },
-  tower: { position: 'absolute', left: -34 * scale, bottom: 0 },
-  villa: { position: 'absolute', right: -58 * scale, bottom: 0 },
-  newNote: { marginTop: 12 },
-  counts: { paddingTop: 16 },
-  leads: { paddingTop: 26 },
-  loading: { paddingTop: 28 },
-  noLeads: { marginTop: 6 },
-  waiting: {
-    flexDirection: 'row',
-    gap: 16,
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 20,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 22,
-    borderBottomLeftRadius: 22,
-    borderBottomRightRadius: 22,
-  },
-  manage: { paddingTop: 14 },
-  promos: { paddingTop: 32, gap: 12 },
-  verified: { paddingTop: 18 },
-  // The words and the picture share the 276 the drawing gives the header's inside.
-  applying: { minHeight: 276 * scale },
-  office: { position: 'absolute', right: -pageEdge - 34 * scale, bottom: -68 },
-  applyingTitle: { marginTop: 12 },
-  applyingPost: { paddingTop: 24 },
-  approvalNote: { marginTop: 10 },
-  applyingCounts: { paddingTop: 20 },
-  applyingRows: { paddingTop: 24 },
+  centre: { textAlign: 'center' },
+  cards: { paddingHorizontal: pageEdge, paddingTop: 12, gap: 12 },
+  section: { marginTop: 8, gap: 12 },
+  offer: { marginTop: 8 },
+  photo: { width: '100%', height: 180, borderRadius: radius.control },
+  noLeads: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  ready: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  readyTile: { flexGrow: 1, flexBasis: '40%', padding: 14, gap: 6, borderRadius: radius.card, borderCurve: 'continuous' },
+  readyHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

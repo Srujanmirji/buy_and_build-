@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
-import { radius, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { Kind } from './catalogue';
-import { ChoiceGrid, ChoiceTile } from './ChoiceTile';
+import { KindChips } from './KindChips';
 import { tradeLabel } from './providerDisplay';
 import { TradePicker } from './TradePicker';
 import { TRADES } from './tradeList';
 
-/** The drawn four; "Show all trades" opens every one. */
+/** The first four; "Show all trades" opens every one. */
 const FIRST: readonly Kind[] = TRADES.slice(0, 4).map((trade) => ({ slug: trade.code, label: trade.one }));
 
 interface TradeChoiceProps {
@@ -18,7 +19,7 @@ interface TradeChoiceProps {
   isDisabled: boolean;
 }
 
-/** The trade, two to a row, with one picked from the full list beside the drawn four. A radio group. */
+/** The trade, as pills, with one picked from the full list beside the first four. A radio group. */
 export function TradeChoice({ value, onChange, isDisabled }: TradeChoiceProps) {
   const [isPicking, setPicking] = useState(false);
   const isElsewhere = value !== '' && !FIRST.some((kind) => kind.slug === value);
@@ -26,17 +27,14 @@ export function TradeChoice({ value, onChange, isDisabled }: TradeChoiceProps) {
   return (
     <View>
       <View accessibilityRole="radiogroup" accessibilityLabel="Trade">
-        <ChoiceGrid>
-          {shown.map((kind) => (
-            <ChoiceTile
-              key={kind.slug}
-              label={kind.label}
-              isOn={kind.slug === value}
-              onPress={() => onChange(kind.slug)}
-              isDisabled={isDisabled}
-            />
-          ))}
-        </ChoiceGrid>
+        <KindChips
+          kinds={shown}
+          role="radio"
+          isOn={(slug) => slug === value}
+          onPress={(slug) => {
+            if (!isDisabled) onChange(slug);
+          }}
+        />
       </View>
       <TextLink label="Show all trades" variant="low" onPress={() => setPicking(true)} isDisabled={isDisabled} />
       <TradePicker
@@ -71,50 +69,18 @@ interface CountFieldProps {
   onFocus?: () => void;
 }
 
-/** A large white box for a count, on the experience panel. */
+/** A count, in digits only. */
 export function CountField({ label, value, onChangeText, maxLength, isDisabled, onFocus }: CountFieldProps) {
-  const c = useColors();
-  const [isFocused, setFocused] = useState(false);
   return (
-    <View style={styles.count}>
-      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
-      <View
-        style={[
-          styles.box,
-          { backgroundColor: c.page, borderColor: c.ink },
-          isFocused && [styles.focused, { outlineColor: c.ink }],
-        ]}
-      >
-        <TextInput
-          value={value}
-          onChangeText={(text) => onChangeText(text.replace(/\D/g, '').slice(0, maxLength))}
-          onFocus={() => {
-            setFocused(true);
-            onFocus?.();
-          }}
-          onBlur={() => setFocused(false)}
-          editable={!isDisabled}
-          inputMode="numeric"
-          maxLength={maxLength}
-          cursorColor={c.ink}
-          accessibilityLabel={`${label}, optional`}
-          style={[textStyles.pageTitle, styles.input, { color: c.ink }]}
-        />
-      </View>
-    </View>
+    <TextField
+      label={label}
+      value={value}
+      onChangeText={(text) => onChangeText(text.replace(/\D/g, '').slice(0, maxLength))}
+      onFocus={onFocus}
+      editable={!isDisabled}
+      inputMode="numeric"
+      maxLength={maxLength}
+      accessibilityLabel={`${label}, optional`}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  count: { gap: 8, justifyContent: 'flex-end' },
-  box: {
-    minHeight: 76,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderWidth: 1.5,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
-  focused: { outlineWidth: 3, outlineOffset: 3 },
-  input: { minHeight: 72, paddingVertical: 0, paddingHorizontal: 0 },
-});

@@ -4,8 +4,8 @@ import { useLocation } from '@/features/location/locationStore';
 import { PlaceSearch } from '@/features/location/PlaceSearch';
 import type { PlaceRow } from '@/features/location/places';
 import { Button } from '@/features/ui/Button';
-import { NumberField } from '@/features/ui/NumberField';
 import { Sheet } from '@/features/ui/Sheet';
+import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -77,20 +77,19 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
   return (
     <Sheet
       isVisible
-      title="Set your pincode"
+      title="Where is the site?"
       onClose={onClose}
       // Pinned, so the keyboard never covers it.
-      footer={<Button label="Show" onPress={() => choose(draft)} disabled={!isReady} />}
+      footer={<Button label="Show shops" onPress={() => choose(draft)} disabled={!isReady} />}
     >
       <View style={styles.field}>
-        <NumberField
-          label="Your pincode"
-          kind="code"
-          isSpaced
+        <TextField
+          label="Pincode"
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(text) => setDraft(text.replace(/\D/g, ''))}
+          keyboardType="number-pad"
           maxLength={6}
-          placeholder="580020"
+          placeholder="6 numbers"
           autoFocus
           returnKeyType="done"
           onSubmitEditing={() => isReady && choose(draft)}
@@ -108,7 +107,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
         {city ? <TextLink label={`Skip and use ${city.pincode}`} onPress={() => choose(city.pincode)} /> : null}
       </View>
       {pincode !== null && !isFromAccount ? (
-        <View style={styles.link}>
+        <View style={styles.clear}>
           <TextLink label="Clear pincode" onPress={() => choose(null)} />
         </View>
       ) : null}
@@ -119,4 +118,5 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
 const styles = StyleSheet.create({
   field: { gap: 8 },
   link: { alignItems: 'flex-start' },
+  clear: { alignItems: 'center' },
 });

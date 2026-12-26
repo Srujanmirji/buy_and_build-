@@ -2,34 +2,29 @@ import type { ReactNode } from 'react';
 import { Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { rateLimit, yearsLimit } from '@/features/estate/calc/calcModel';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { cleanNumber } from '@/features/ui/numberText';
 import { ScreenHeader, type ScreenHeaderProps } from '@/features/ui/ScreenHeader';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextField } from '@/features/ui/TextField';
 import { useFieldInView } from '@/features/ui/useFieldInView';
-import { pageEdge, scale, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 
-/** The room under the title that a picture stands in, and how far below it the picture reaches. */
-const PICTURE_ROOM = 78;
-const PICTURE_DROP = 46;
-
-/** A calculator's page: the tinted title, then the answer card and its fields, kept above the keyboard. */
+/** A calculator's page: the title, then the answer card and its fields, kept above the keyboard. */
 export function CalcPage({
   title,
   subtitle,
-  picture,
-  overlap,
   footnote,
+  footer,
   children,
 }: Pick<ScreenHeaderProps, 'title' | 'subtitle'> & {
-  /** Stands at the foot of the tint, behind the answer card. It follows the title, however tall that is. */
-  picture?: ReactNode;
-  overlap: number;
   footnote: string;
+  /** Buttons that stay in view. They make way for the keyboard. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const c = useColors();
@@ -43,35 +38,28 @@ export function CalcPage({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 32 + (keyboard > 0 ? 0 : bottom) }}
+        contentContainerStyle={{ paddingBottom: 32 + (keyboard > 0 || footer ? 0 : bottom) }}
         {...fieldInView}
         onScroll={(event) => {
           fieldInView.onScroll(event);
           scrolling.onScroll(event);
         }}
       >
-        <ScreenHeader
-          leading="back"
-          title={title}
-          subtitle={subtitle}
-        >
-          {picture ? (
-            <View style={styles.room}>
-              <View style={styles.picture}>{picture}</View>
-            </View>
-          ) : null}
-        </ScreenHeader>
+        <ScreenHeader leading="back" title={title} subtitle={subtitle} />
         <View style={styles.body}>
           {children}
-          <Text style={[textStyles.note, { color: c.muted }]}>{footnote}</Text>
+          <View style={styles.guide}>
+            <NoteCard isPlain icon="info" title="This is only a guide" message={footnote} />
+          </View>
         </View>
       </ScrollView>
+      {keyboard > 0 ? null : footer}
       <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }
 
-/** The two figures both loan sums rest on, side by side as drawn. */
+/** The two figures an income's loan rests on, side by side. */
 export function RateAndTenure({
   rate,
   onRate,
@@ -121,10 +109,8 @@ export function RateAndTenure({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingHorizontal: pageEdge, gap: 16 },
-  room: { height: PICTURE_ROOM * scale },
-  // Past the right edge of the screen, as drawn.
-  picture: { position: 'absolute', right: -pageEdge - 34, bottom: -PICTURE_DROP },
+  body: { paddingHorizontal: pageEdge },
+  guide: { marginTop: 12 },
   rates: { gap: 8 },
   // Wraps to two rows when large text leaves no room for both.
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },

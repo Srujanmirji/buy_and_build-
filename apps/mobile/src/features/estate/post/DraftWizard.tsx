@@ -29,7 +29,8 @@ import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
 import { backAction, createQuietSaves } from './wizardLeave';
-import { stepCopy } from './stepPlan';
+import { draftCard, draftLine } from './draftCard';
+import { fixLine, hasRules, isOnRules, stepCopy, stepName } from './stepPlan';
 import { usePincodeLookup } from './usePincodeLookup';
 import { advisedRefusal } from './postingErrors';
 import { isWhoFirst } from './steps/BasicsStep';
@@ -41,7 +42,7 @@ import { WizardDone, type Outcome } from './WizardDone';
 import { WizardHeader } from './WizardHeader';
 import { WizardScroll } from './WizardScroll';
 import { WizardStates } from './WizardStates';
-import { WizardSteps, stepOverlap } from './WizardSteps';
+import { WizardSteps } from './WizardSteps';
 
 const closeForm = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -91,7 +92,11 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const isAwaitingCheck = useRef(false);
   /** The server's refusal of an answer, shown on it until it is changed. */
   const [serverErrors, setServerErrors] = useState<HeldRefusal | null>(null);
+  /** Step 6 is two pages where the owner sets rules; this is the second. */
+  const [isRulesPage, setRulesPage] = useState(false);
   const [isAskingRestart, setAskingRestart] = useState(false);
+  /** What the saved draft said, for the question to name what changed. */
+  const [beforeAsking, setBeforeAsking] = useState<OwnerListingDraft | null>(null);
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
   /** The answers from before a change that would replace the draft, for "Keep it as it was". */
@@ -115,7 +120,8 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const place = usePincodeLookup(draft, step === 'location', update);
 
   const isWho = isWhoFirst(draft.role);
-  const heading = useStepVoice(load, step, isWho);
+  const isRules = step === 'amenities' && isRulesPage && hasRules(draft);
+  const heading = useStepVoice(load, step, `${isWho} ${isRules}`);
 
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
@@ -146,6 +152,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     const named = refusal.step ? DRAFT_STEPS.find((each) => each === refusal.step) : undefined;
     if (!refusal.field || !named) return;
     setServerErrors({ step: named, errors: { [refusal.field]: refusal.message } });
+    setRulesPage(isOnRules(refusal.field, draft));
     setStep(named);
     setShowErrors(true);
     setRefusals((count) => count + 1);
@@ -230,11 +237,14 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
 
   const advance = (from: DraftStep) => {
     const to = nextStep(from);
+    if (to === 'amenities') setRulesPage(false);
     void (to === null ? post() : save(to, from));
   };
 
   const next = (from: DraftStep) => {
     if (inFlight.current) return;
+    // Step 6 is checked and saved from its last page.
+    if (from === 'amenities' && !isRules && hasRules(draft)) return setRulesPage(true);
     const errors = Object.values(errorsFor(from, draft, accountPhone));
     if (errors.length > 0) {
       setShowErrors(true);
@@ -255,7 +265,11 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
       return;
     }
     // Purpose and who is posting are fixed on a draft: changing them replaces it, photos and all.
-    if (!isEditing && savePlan(draft).kind === 'restart') return setAskingRestart(true);
+    if (!isEditing && savePlan(draft).kind === 'restart') {
+      setBeforeAsking(asItWas.current);
+      setAskingRestart(true);
+      return;
+    }
     advance(from);
   };
 
@@ -268,7 +282,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   };
 
   if (step === 'done' && outcome) {
-    return <WizardDone outcome={outcome} draft={draft} photos={photos.photos} token={photos.token} headingRef={heading} />;
+    return <WizardDone outcome={outcome} draft={draft} photos={photos.photos} token={photos.token} headingRef={heading} listingCode={load.listingCode} />;
   }
   // 'done' is reached only by posting; anything else is the review again.
   if (step === 'done') return null;
@@ -277,9 +291,21 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const isLooking = step === 'location' && place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
-  const copy = step === 'review' ? { title: 'Review and post', lead: 'This is how buyers will see it.' } : stepCopy(step, draft, photos.photos.some((photo) => photo.status === 'failed'));
+  const failedPhotos = photos.photos.flatMap((photo, index) => (photo.status === 'failed' ? [index + 1] : []));
+  const isPhotos = step === 'photos';
+  const copy = stepCopy(step, draft, {
+    isRules,
+    isWho,
+    isEditing,
+    isPostAgain: postAgain !== null,
+    listingCode: load.listingCode,
+    summary: draftLine(draft),
+    problems: failedPhotos.length > 0 ? failedPhotos.length + Object.keys(errors).length : 0,
+  });
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
-  const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
+  const hold = isHoldShown && (isPhotos || step === 'review') ? photos.hold : '';
+  const fixes = isPhotos ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors) : '';
+  const firstError = fixes || (Object.values(errors)[0] ?? hold);
   const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
   // What an edit does, said where the owner starts and where they save.
   const explainer = isEditing && (step === 'basics' || step === 'review' || step === load.openedAt) ? editExplainer(draft.role, editStatus) : '';
@@ -297,8 +323,16 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
 
   // The Back button and Android's Back: one step, and out from the first.
   const pressBack = () => {
+    if (isRules && !isSaving) {
+      setRulesPage(false);
+      return true;
+    }
     const action = backAction(step, isSaving);
-    if (action.kind === 'step') goBack(step, action.to);
+    if (action.kind === 'step') {
+      // Back from the review is to step 6's last page, not its first.
+      setRulesPage(true);
+      goBack(step, action.to);
+    }
     if (action.kind === 'leave') close();
     return true;
   };
@@ -322,29 +356,29 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.surface }]}>
       <OnAndroidBack onBack={pressBack} />
       <OnBackground run={saveQuietly} />
-      <WizardScroll key={step} isWho={isWho} refusals={refusals} onScroll={scrolling.onScroll} contentContainerStyle={styles.page}>
+      <WizardScroll key={`${step} ${isRules}`} isWho={isWho} refusals={refusals} onScroll={scrolling.onScroll} contentContainerStyle={styles.page}>
         <WizardHeader
+          bar={isEditing ? 'Edit listing' : 'Post a property'}
+          barNote={isEditing ? draftCard(draft).name : 'Saved as you go'}
+          onClose={close}
+          progress={{ step: stepNumber, total: steps.length, name: stepName(step, draft, isRules) }}
           title={copy.title}
           lead={copy.lead}
-          step={stepNumber}
-          total={steps.length}
-          overlap={stepOverlap(step, draft, isEditing, postAgain !== null)}
-          onBack={pressBack}
-          onClose={close}
           headingRef={heading}
-          isEditing={isEditing}
         >
           {notes.map((note) => (
-            <Text key={note} style={[textStyles.bodySmall, { color: c.ink }]}>
+            <Text key={note} style={[textStyles.bodySmall, styles.note, { color: c.ink }]}>
               {note}
             </Text>
           ))}
         </WizardHeader>
 
-        <View collapsable={false} style={[sides, isSaving && styles.locked]}>
+        <View collapsable={false} style={[sides, styles.cards, isSaving && styles.locked]}>
           <WizardSteps
             {...fields}
             step={step}
+            isRules={isRules}
+            onAmenities={() => setRulesPage(false)}
             isEditing={isEditing}
             postAgain={postAgain}
             explainer={explainer}
@@ -352,11 +386,14 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
             photos={photos}
             video={video}
             onVideo={setVideo}
-            onEdit={(to) => goBack('review', to)}
+            onEdit={(to) => {
+              setRulesPage(false);
+              goBack(step, to);
+            }}
             onClose={close}
           />
           {load.isResumed && !load.isMissing && step === load.openedAt ? (
-            <Text style={[textStyles.body, styles.resumed, { color: c.ink }]}>{RESUMED_NOTE}</Text>
+            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{RESUMED_NOTE}</Text>
           ) : null}
         </View>
       </WizardScroll>
@@ -370,10 +407,14 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
         isSaving={isSaving}
         isWaiting={isLooking}
         onNext={() => next(step)}
+        onBack={step === 'basics' ? undefined : pressBack}
       />
       <StartNewDraftSheet
         isVisible={isAskingRestart}
+        draft={draft}
+        before={beforeAsking}
         photos={photos.photos}
+        floorPlans={photos.floorPlans.length}
         token={photos.token}
         onKeep={() => {
           if (asItWas.current) setDraft(asItWas.current);
@@ -392,6 +433,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 40 },
-  resumed: { marginTop: 32 },
+  note: { marginTop: 6 },
+  cards: { gap: 12 },
   locked: { pointerEvents: 'none' },
 });

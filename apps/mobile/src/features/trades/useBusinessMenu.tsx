@@ -51,6 +51,7 @@ export function useBusinessMenu(business: OwnProvider) {
           if (!action.isPending) setUnlist(null);
         }}
         onUnlist={() => unlist?.()}
+        onPause={business.status === 'published' ? () => run('pause') : undefined}
         isBusy={action.isPending}
         error={failure}
       />

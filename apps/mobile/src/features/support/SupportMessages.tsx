@@ -2,35 +2,38 @@ import { useState } from 'react';
 import { router, useSegments } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MySupportTicket } from '@buybuild/contracts/types';
-import { CardLine, RowCard } from '@/features/account/RowCard';
+import type { SupportTopic } from '@buybuild/contracts/support-topics';
+import { IconRow } from '@/features/account/IconRow';
+import { RowCard } from '@/features/account/RowCard';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { ScreenState } from '@/features/ui/ScreenState';
+import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { formatShortDate } from '@/lib/dates';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
+import { findAnswers, type HelpAnswer } from './helpAnswers';
 import { longDay, splitTickets, STATUS_WORDS } from './myTickets';
+import { TopicPills } from './NewMessage';
+import { topicWords } from './topics';
 import { useMyTickets } from './useMyTickets';
 
-/** How far the first card stands up over the header. */
-const LIFT = 76;
-const BADGE_TONES = { open: 'tint', answered: undefined, closed: 'neutral' } as const;
+const BADGE_TONES = { open: 'tint', answered: 'good', closed: 'neutral' } as const;
 
 const open = (ticket: MySupportTicket) => router.push(`/support/${ticket.ticketCode}`);
-const writeToUs = () => router.push('/support/new');
 
-/** The messages this person sent our team, and which have an answer. */
+/** Help: answers to what people ask most, a way to write to us, and the messages already sent with their answers. */
 export function SupportMessages() {
   const c = useColors();
   const { uncheckedReason } = useSession();
@@ -42,9 +45,11 @@ export function SupportMessages() {
   const [isInTab] = useState(() => segments.some((segment) => segment === '(account)'));
   const { isScrolled, scrolling } = useScrolled();
   const tickets = useMyTickets();
+  const [search, setSearch] = useState('');
+  const [topic, setTopic] = useState<SupportTopic>('General Query');
+  const answers = findAnswers(search, MATERIALS_ORDERING);
   // At most 50 (the server's cap), so no paging and no virtual list.
   const { lead, earlier } = splitTickets(tickets.data ?? []);
-  const hasMessages = lead !== null || earlier.length > 0;
   // Only a pull spins: the list is also asked again by itself on every visit.
   const [isPulled, setPulled] = useState(false);
   const refresh = () => {
@@ -57,6 +62,7 @@ export function SupportMessages() {
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingBottom: isInTab ? PAGE_END + tabSpace : 32 + bottomInset,
         }}
@@ -64,59 +70,77 @@ export function SupportMessages() {
           <RefreshControl refreshing={isPulled} onRefresh={refresh} {...refreshColors} />
         }
       >
-        <ScreenHeader
-          leading="back"
-          title="Help and support"
-          subtitle="Your questions, and our team’s answers."
-        />
+        <ScreenHeader leading="back" title="Help">
+          <Text style={[textStyles.title, { color: c.onHeader }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
+            What do you need help with?
+          </Text>
+          <SearchPill placeholder="Type your question" value={search} onChangeText={setSearch} maxLength={80} />
+        </ScreenHeader>
         <View style={styles.sides}>
-          {uncheckedReason !== null ? (
-            <SessionUnchecked />
-          ) : tickets.data === undefined ? (
-            tickets.error ? (
-              <LoadFailed
-                error={tickets.error}
-                title="Couldn’t load your messages"
-                onRetry={() => void tickets.refetch()}
-              />
-            ) : (
-              <View style={styles.loading}>
-                <LoadingSkeleton label="Loading your messages" variant="row" count={3} />
-              </View>
-            )
-          ) : (
-            <>
-              {lead ? <Lead ticket={lead} /> : null}
-              {!hasMessages ? (
-                <ScreenState
-                  kind="empty"
-                  icon="message"
-                  title="No messages yet"
-                  message="Messages you send while signed in show here."
-                />
-              ) : null}
-              {earlier.length > 0 ? (
-                <View style={lead ? styles.others : styles.alone}>
-                  {lead ? <SectionTitle title="Your other messages" variant="heading" /> : null}
-                  <RowCard>
-                    {earlier.map((ticket) => (
-                      <CardLine key={ticket.ticketCode}>
-                        <Row ticket={ticket} />
-                      </CardLine>
-                    ))}
-                  </RowCard>
-                </View>
-              ) : null}
-            </>
-          )}
-          <View style={styles.write}>
-            <Button label="Send a new message" variant="secondary" onPress={writeToUs} />
-          </View>
-          <View style={styles.about}>
+          {/* A new answer from our team comes before everything else. */}
+          {lead ? <Lead ticket={lead} /> : null}
+
+          <View style={styles.section}>
+            <SectionTitle title="Asked most often" />
             <RowCard>
-              <DisclosureRow
+              {answers.length > 0 ? (
+                answers.map((each) => <Answer key={each.question} {...each} />)
+              ) : (
+                <Text style={[textStyles.body, styles.none, { color: c.muted }]} accessibilityLiveRegion="polite">
+                  We have no ready answer for that. Write to us and we will answer you.
+                </Text>
+              )}
+            </RowCard>
+          </View>
+
+          <View style={styles.section}>
+            <SectionTitle title="Write to us" />
+            <View style={[styles.write, { backgroundColor: c.page }]}>
+              <TopicPills topic={topic} onChange={setTopic} />
+              <Button
+                label="Write a message"
+                onPress={() => router.push({ pathname: '/support/new', params: { topic } })}
+              />
+              <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>We answer in the app and by email.</Text>
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <SectionTitle title="Asked before" />
+            {uncheckedReason !== null ? (
+              <SessionUnchecked />
+            ) : tickets.data === undefined ? (
+              tickets.error ? (
+                <LoadFailed
+                  error={tickets.error}
+                  title="Couldn’t load your messages"
+                  onRetry={() => void tickets.refetch()}
+                />
+              ) : (
+                <LoadingSkeleton label="Loading your messages" variant="row" count={3} />
+              )
+            ) : (
+              <RowCard>
+                {earlier.map((ticket) => (
+                  <Row key={ticket.ticketCode} ticket={ticket} />
+                ))}
+                {earlier.length === 0 ? (
+                  <IconRow
+                    icon="message"
+                    title={lead ? 'No other messages' : 'No messages yet'}
+                    detail="Messages you send while signed in show here"
+                  />
+                ) : null}
+              </RowCard>
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <RowCard>
+              <IconRow
+                icon="document"
                 title="About us"
-                subtitle="Who we are and how to reach us"
+                detail="Who we are and how to reach us"
                 onPress={() => router.push('/about')}
               />
             </RowCard>
@@ -128,28 +152,47 @@ export function SupportMessages() {
   );
 }
 
+/** A question that opens to its answer in place. */
+function Answer({ icon, question, answer }: HelpAnswer) {
+  const c = useColors();
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen(!isOpen)}
+        accessibilityRole="button"
+        accessibilityLabel={question}
+        accessibilityState={{ expanded: isOpen }}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <IconRow icon={icon} title={question}>
+          <View style={isOpen && styles.turned}>
+            <Icon name="chevronDown" size={18} color={c.muted} />
+          </View>
+        </IconRow>
+      </Pressable>
+      {isOpen ? (
+        <Text style={[textStyles.body, styles.answer, { color: c.ink }]} selectable>
+          {answer}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function Lead({ ticket }: { ticket: MySupportTicket }) {
   const c = useColors();
   return (
-    <OverlapCard padding={18}>
+    <OverlapCard>
       <View style={styles.top}>
-        <Badge label={STATUS_WORDS[ticket.status]} />
+        <Badge label={STATUS_WORDS[ticket.status]} tone="good" />
         <Text style={[textStyles.note, { color: c.muted }]}>{longDay(ticket.answeredAt)}</Text>
       </View>
-      <Text
-        style={[textStyles.titleSmall, styles.quote, { color: c.ink }]}
-        numberOfLines={4}
-        accessibilityRole="header"
-      >
+      <Text style={[textStyles.heading, styles.quote, { color: c.ink }]} numberOfLines={4} accessibilityRole="header">
         “{ticket.message}”
       </Text>
-      <Text style={[textStyles.bodySmall, styles.topic, { color: c.muted }]}>
-        {ticket.category}
-      </Text>
-      <Button
-        label={ticket.answer === null ? 'Open' : 'Read our answer'}
-        onPress={() => open(ticket)}
-      />
+      <Text style={[textStyles.note, styles.topic, { color: c.muted }]}>{topicWords(ticket.category)}</Text>
+      <Button label={ticket.answer === null ? 'Open' : 'Read our answer'} onPress={() => open(ticket)} />
     </OverlapCard>
   );
 }
@@ -158,21 +201,22 @@ function Row({ ticket }: { ticket: MySupportTicket }) {
   const c = useColors();
   const status = STATUS_WORDS[ticket.status];
   const day = formatShortDate(ticket.createdAt) ?? '';
+  const topic = topicWords(ticket.category);
   return (
     <Pressable
       onPress={() => open(ticket)}
       accessibilityRole="button"
-      accessibilityLabel={`${status}, ${day}, ${ticket.message}, ${ticket.category}`}
+      accessibilityLabel={`${status}, ${day}, ${ticket.message}, ${topic}`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.top}>
         <Badge label={status} tone={BADGE_TONES[ticket.status]} />
         <Text style={[textStyles.note, { color: c.muted }]}>{day}</Text>
       </View>
-      <Text style={[textStyles.rowTitle, styles.quote, { color: c.ink }]} numberOfLines={3}>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]} numberOfLines={3}>
         {ticket.message}
       </Text>
-      <Text style={[textStyles.note, { color: c.muted }]}>{ticket.category}</Text>
+      <Text style={[textStyles.note, { color: c.muted }]}>{topic}</Text>
     </Pressable>
   );
 }
@@ -180,11 +224,12 @@ function Row({ ticket }: { ticket: MySupportTicket }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   sides: { paddingHorizontal: pageEdge },
-  loading: { paddingTop: 12 },
-  others: { marginTop: 32, gap: 12 },
-  alone: { marginTop: 16 },
-  write: { marginTop: 20 },
-  about: { marginTop: 16 },
+  section: { marginTop: 20, gap: 10 },
+  none: { paddingVertical: 14 },
+  answer: { paddingLeft: 54, paddingRight: 8, paddingBottom: 14 },
+  turned: { transform: [{ rotate: '180deg' }] },
+  write: { padding: 14, gap: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  centre: { textAlign: 'center' },
   top: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -192,8 +237,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  row: { paddingVertical: 16, gap: 2 },
-  pressed: { opacity: 0.75 },
-  quote: { marginTop: 12 },
-  topic: { marginTop: 6, marginBottom: 18 },
+  row: { paddingVertical: 12, gap: 4 },
+  pressed: { opacity: 0.6 },
+  quote: { marginTop: 10 },
+  topic: { marginTop: 4, marginBottom: 14 },
 });

@@ -63,7 +63,7 @@ export function ChangeNumberCodeSheet({ change }: { change: PhoneChange }) {
           label={
             change.resendIn > 0 ? `Send a new code in ${change.resendIn} s` : 'Send a new code'
           }
-          variant="quiet"
+          variant="secondary"
           disabled={isBusy || change.resendIn > 0}
           isLoading={change.isSending}
           onPress={change.resend}

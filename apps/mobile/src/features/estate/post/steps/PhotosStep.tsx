@@ -1,14 +1,13 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { propertyKind } from '@buybuild/utils/listing-form/amenities';
 import { photoTagsFor, takesFloorPlans } from '@buybuild/utils/listing-form/photo-tags';
 import { MAX_FLOOR_PLANS, MAX_PHOTOS } from '@buybuild/utils/listing-form/post-photos';
 import { suggestedTitle } from '@buybuild/utils/listing-form/post-property';
 import { TextLink } from '@/features/ui/TextLink';
-import { Field, FieldError, Note, type FieldsProps } from '../fields';
+import { Field, FieldError, type FieldsProps } from '../fields';
+import { Block, TipCard } from '../parts';
 import { PHOTO_LOAD_HOLD } from '../photoQueue';
 import type { PickedVideo } from '../publishFlow';
-import { RowGroup, SheetRow } from '../SheetRow';
 import type { DraftPhotos } from '../useDraftPhotos';
 import { PhotoGrid } from './photos/PhotoGrid';
 import { VideoPicker } from './photos/VideoPicker';
@@ -19,11 +18,8 @@ interface PhotosStepProps extends FieldsProps {
   onVideo: (video: PickedVideo | null) => void;
 }
 
-/** How far the cover reaches up into the header: the header leaves that much room. */
-export const PHOTOS_LIFT = 120;
-
 /** The design's box for the description; it grows with the text. */
-const DESCRIPTION_HEIGHT = 152;
+const DESCRIPTION_HEIGHT = 126;
 
 /**
  * Photos, a title, and what else there is to show: floor plans, a video, a
@@ -35,26 +31,7 @@ export function PhotosStep({ draft, errors, update, photos, video, onVideo }: Ph
   const plans = photos.floorPlans.length;
   // Floor plans already picked stay listed if the kind changes, so they can be removed.
   const showsFloorPlans = takesFloorPlans(kind) || plans > 0;
-  const hasFailedPlan = photos.floorPlans.some((plan) => plan.status === 'failed');
   const suggestion = suggestedTitle(draft);
-  // Once the link is refused its field stays on the page: it must not move back into a row while being mended.
-  const [isLinkShown, setLinkShown] = useState(false);
-  if (errors.videoUrl && !isLinkShown) setLinkShown(true);
-  const link = (
-    <Field
-      label="YouTube link"
-      isOptional
-      value={draft.videoUrl}
-      onChangeText={(videoUrl) => update({ videoUrl })}
-      keyboardType="url"
-      autoCapitalize="none"
-      autoCorrect={false}
-      maxLength={2000}
-      hint="A walkthrough on YouTube. Paste the link from Share."
-      error={errors.videoUrl}
-    />
-  );
-
   return (
     <>
       <View style={styles.photos}>
@@ -72,12 +49,11 @@ export function PhotosStep({ draft, errors, update, photos, video, onVideo }: Ph
         ) : null}
       </View>
 
-      <View style={styles.words}>
-        {isLinkShown ? link : null}
+      <Block>
         <View>
           <Field label="Listing title" value={draft.title} onChangeText={(title) => update({ title })} maxLength={200} error={errors.title} />
           {suggestion && draft.title.trim() !== suggestion ? (
-            <TextLink label={`Use “${suggestion}”`} accessibilityLabel={`Use the title ${suggestion}`} onPress={() => update({ title: suggestion })} />
+            <TextLink label={`Use ${suggestion}`} accessibilityLabel={`Use the title ${suggestion}`} onPress={() => update({ title: suggestion })} />
           ) : null}
         </View>
         <Field
@@ -89,33 +65,39 @@ export function PhotosStep({ draft, errors, update, photos, video, onVideo }: Ph
           multilineHeight={DESCRIPTION_HEIGHT}
           maxLength={5000}
           placeholder="What makes it a good place to live: light, neighbours, water supply, how far the bus stop is."
+          hint="Leave out phone numbers. Buyers can call you from the app."
           error={errors.description}
         />
-      </View>
+      </Block>
 
-      {/* The failed-photo board draws the rows with no heading. */}
-      <RowGroup title={photos.photos.some((photo) => photo.status === 'failed') ? undefined : 'More to show'}>
-        {showsFloorPlans ? (
-          <SheetRow title="Floor plans" value={plans > 0 ? `${plans} added` : ''} error={hasFailedPlan ? 'A floor plan did not upload.' : undefined}>
-            <Note>A drawing or photo of the layout. Buyers compare these closely.</Note>
-            <PhotoGrid photos={photos} kind="floor_plan" items={photos.floorPlans} max={MAX_FLOOR_PLANS} />
-            <FieldError message={photos.problem} isLive />
-          </SheetRow>
-        ) : null}
-        <SheetRow title="Video" value={photos.isVideoPreparing ? 'Preparing…' : video ? 'Added' : ''} error={photos.videoProblem}>
-          <VideoPicker photos={photos} video={video} onVideo={onVideo} />
-        </SheetRow>
-        {isLinkShown ? null : (
-          <SheetRow title="YouTube link" value={draft.videoUrl.trim() ? 'Added' : ''}>
-            {link}
-          </SheetRow>
-        )}
-      </RowGroup>
+      {showsFloorPlans ? (
+        <Block>
+          <PhotoGrid photos={photos} kind="floor_plan" items={photos.floorPlans} max={MAX_FLOOR_PLANS} />
+        </Block>
+      ) : null}
+
+      <Block title="Video" isOptional>
+        <VideoPicker photos={photos} video={video} onVideo={onVideo} />
+        <Field
+          label="YouTube link"
+          value={draft.videoUrl}
+          onChangeText={(videoUrl) => update({ videoUrl })}
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={2000}
+          placeholder="Paste the link here"
+          error={errors.videoUrl}
+        />
+      </Block>
+
+      <TipCard icon="image" title="Photos that help">
+        Daylight, clean rooms and one photo of the road in front.
+      </TipCard>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  photos: { marginTop: -PHOTOS_LIFT, gap: 12 },
-  words: { marginTop: 32, marginBottom: 28, gap: 20 },
+  photos: { gap: 12 },
 });

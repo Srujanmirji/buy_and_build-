@@ -3,8 +3,8 @@ import { CODE_LENGTH } from '@/features/auth/signIn';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-/** The digits are already 28: past this they no longer fit their boxes on a 360 wide phone. */
-const DIGIT_MAX_SCALE = 1.2;
+/** Past this they no longer fit their boxes on a 360 wide phone. */
+const DIGIT_MAX_SCALE = 1.6;
 
 export interface CodeBoxesProps {
   code: string;
@@ -25,13 +25,10 @@ export function CodeBoxes({ code, refused, onChange, onClearRefused }: CodeBoxes
   const digits = isRefused ? refused : code;
 
   const look = (index: number) => {
-    if (isRefused) return { backgroundColor: c.page, borderColor: c.danger, borderWidth: 2 };
+    if (isRefused) return { backgroundColor: c.dangerPale, borderColor: c.danger, borderWidth: 2 };
     if (index === code.length)
       return { backgroundColor: c.page, borderColor: c.ink, borderWidth: 2 };
-    return {
-      backgroundColor: index < code.length ? c.tint : c.surface,
-      borderColor: c.controlLine,
-    };
+    return { backgroundColor: c.page, borderColor: c.controlLine };
   };
 
   return (
@@ -47,7 +44,7 @@ export function CodeBoxes({ code, refused, onChange, onClearRefused }: CodeBoxes
               <View style={[styles.caret, { backgroundColor: c.ink }]} />
             ) : (
               <Text
-                style={[textStyles.title, { color: c.ink }]}
+                style={[textStyles.heading, { color: c.ink }]}
                 maxFontSizeMultiplier={DIGIT_MAX_SCALE}
               >
                 {digits[index]}
@@ -81,14 +78,14 @@ const styles = StyleSheet.create({
   boxes: { flexDirection: 'row', gap: 8 },
   box: {
     flex: 1,
-    minHeight: 64,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
-  caret: { width: 2, height: 28 },
+  caret: { width: 2, height: 22 },
   // One dp wide letters: a tap anywhere puts the hidden cursor after the last digit, never between two.
   input: { padding: 0, fontSize: 1, color: 'transparent', backgroundColor: 'transparent' },
 });

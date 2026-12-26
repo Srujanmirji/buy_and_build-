@@ -22,12 +22,9 @@ import {
   type TradeGroup,
   type TradeSection,
 } from './catalogue';
-import { ChoiceGrid, ChoiceTile } from './ChoiceTile';
+import { KindChips } from './KindChips';
 import { tradeLabel } from './providerDisplay';
 import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
-
-/** How far the chosen trade's card reaches up over the header. */
-const LIFT = 56;
 
 interface TradePickerProps {
   isVisible: boolean;
@@ -139,7 +136,7 @@ function Chosen({ slug }: { slug: string }) {
   const c = useColors();
   const picture = tradePicture(slug);
   return (
-    <OverlapCard padding={14}>
+    <OverlapCard>
       <View
         style={styles.chosen}
         accessible
@@ -157,8 +154,8 @@ function Chosen({ slug }: { slug: string }) {
           <Text style={[textStyles.note, { color: c.muted }]}>Your trade now</Text>
           <Text style={[textStyles.titleSmall, { color: c.ink }]}>{tradeLabel(slug)}</Text>
         </View>
-        <View style={[styles.tick, { backgroundColor: c.ink }]}>
-          <Icon name="check" size={20} color={c.onInk} />
+        <View style={[styles.tick, { backgroundColor: c.tint }]}>
+          <Icon name="check" size={20} color={c.ink} />
         </View>
       </View>
     </OverlapCard>
@@ -172,16 +169,7 @@ interface PickProps {
 
 function Kinds({ kinds, picked, onPick }: PickProps & { kinds: readonly Kind[] }) {
   return (
-    <ChoiceGrid>
-      {kinds.map((kind) => (
-        <ChoiceTile
-          key={kind.slug}
-          label={kind.label}
-          isOn={kind.slug === picked}
-          onPress={() => onPick(kind.slug)}
-        />
-      ))}
-    </ChoiceGrid>
+    <KindChips kinds={kinds} role="radio" isOn={(slug) => slug === picked} onPress={onPick} />
   );
 }
 
@@ -250,14 +238,7 @@ function Group({ group, isOpen, onToggle, children }: GroupProps) {
   const c = useColors();
   const count = `${group.kinds.length} trades`;
   return (
-    <View
-      style={[
-        styles.group,
-        isOpen
-          ? { backgroundColor: c.tint, borderColor: c.tint }
-          : { borderColor: c.line },
-      ]}
-    >
+    <View style={[styles.group, isOpen && styles.open, { backgroundColor: c.page }]}>
       <Pressable
         onPress={onToggle}
         accessibilityRole="button"
@@ -266,10 +247,10 @@ function Group({ group, isOpen, onToggle, children }: GroupProps) {
         style={({ pressed }) => [styles.groupTitle, pressed && styles.pressed]}
       >
         <View style={styles.words}>
-          <Text style={[isOpen ? textStyles.heading : textStyles.rowTitle, { color: c.ink }]}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>
             {group.name}
           </Text>
-          <Text style={[textStyles.note, { color: isOpen ? c.ink : c.muted }]}>{count}</Text>
+          <Text style={[textStyles.note, { color: c.muted }]}>{count}</Text>
         </View>
         <View collapsable={false} style={isOpen && styles.turned}>
           <Icon name="chevronDown" size={22} color={c.ink} />
@@ -283,7 +264,7 @@ function Group({ group, isOpen, onToggle, children }: GroupProps) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 32 },
-  chips: { marginTop: 24, marginHorizontal: -pageEdge },
+  chips: { marginTop: 16, marginHorizontal: -pageEdge },
   chipRow: { gap: 8 },
   chosen: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   thumb: {
@@ -301,23 +282,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  found: { marginTop: 24, gap: 12 },
-  groups: { marginTop: 16, gap: 10 },
+  found: { marginTop: 20, gap: 12 },
+  groups: { marginTop: 12, gap: 12 },
   group: {
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    borderWidth: 1,
+    paddingHorizontal: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
     gap: 4,
   },
+  open: { paddingBottom: 14 },
   groupTitle: {
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingVertical: 8,
-    paddingHorizontal: 4,
   },
   turned: { transform: [{ rotate: '180deg' }] },
   pressed: { opacity: 0.75 },

@@ -37,6 +37,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 5,
   },
-  label: { flexShrink: 1 },
+  // Without it a long answer squeezes the name into four lines.
+  label: { flexShrink: 1, minWidth: '34%' },
   value: { flexShrink: 1, textAlign: 'right' },
 });

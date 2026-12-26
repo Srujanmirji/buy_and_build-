@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { PublicListing } from '@buybuild/contracts/types';
-import { officeSpace, pgCharges, pgRoomCards } from '@buybuild/utils/listing-highlights';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Listing, PublicListing } from '@buybuild/contracts/types';
+import { pgCharges, pgRoomCards, plotDrawing } from '@buybuild/utils/listing-highlights';
 import { formatPhone, revealErrorMessage } from '@/features/reveals/contactState';
 import { useEnquiry } from '@/features/reveals/EnquirySheet';
-import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { RevealSteps } from '@/features/reveals/RevealSteps';
 import { useContact } from '@/features/reveals/useContact';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
+import { Icon } from '@/features/ui/Icon';
 import { PhotoMosaic } from '@/features/ui/PhotoMosaic';
 import { PHOTO_LAP } from '@/features/ui/PhotoTop';
 import { Sheet } from '@/features/ui/Sheet';
@@ -27,50 +28,73 @@ import {
   aboutTitle,
   amenityNames,
   contactPoster,
-  headline,
-  landRows,
-  lockedCard,
+  isOwnerVerified,
+  keyFacts,
+  landServices,
+  moveInCost,
+  ownerCard,
   pageKind,
   pageTitle,
-  postedByLine,
+  pgRows,
+  placeLine,
   priceNote,
+  ruleMarks,
   ruleRows,
-  ruleTiles,
   similarFilters,
+  spaceSections,
+  staysInHome,
+  tenantNames,
   visitsSection,
 } from './detail/detailModel';
 import { canMessage } from './detail/messageRules';
 import { MessageOwnerSheet } from './detail/MessageOwner';
-import { HeadlineTiles } from './detail/HeadlineTiles';
-import { Chips, IconTiles, NotedFacts, Section } from './detail/parts';
-import { PgRooms, RentIncludes } from './detail/PgSections';
-import { LandSection, SpaceSection } from './detail/SpaceAndLand';
-import { DetailHero, goBack } from './DetailHero';
-import { priceParts, listingPhotos, type LabelledPhoto } from './listingDisplay';
+import { OwnControls, OwnFigures, OwnStrip } from './detail/OwnListingCards';
+import { FootButtons, IconFacts, IconList, NotedFacts, Section } from './detail/parts';
+import { PgRooms, RuleMarks } from './detail/PgSections';
+import { PlotSides } from './detail/PlotSides';
+import { SaveButton } from './detail/SaveButton';
+import { SoldIntro, SoldNext } from './detail/SoldCards';
+import { DetailHero, shareListing } from './DetailHero';
+import { postedBy, priceParts, listingPhotos, type LabelledPhoto } from './listingDisplay';
 import { ListingExtras } from './ListingExtras';
-import { listingStanding, stickyAction } from './stickyAction';
+import { floorPlanUrls } from './listingPage';
+import { ownerStatus } from './myListings';
+import { NoteCard } from './NoteCard';
+import { ownListingHref } from './ownListingCard';
 import { toRouteParams } from './searchRoute';
+import { listingStanding, stickyAction } from './stickyAction';
 
 /** Lines of "About this home" before Read more. */
 const ABOUT_LINES = 4;
+/** Long enough for the page above to finish leaving: iPhone cannot present a sheet over one still closing. */
+const ASKED_DELAY_MS = 600;
 
 export interface ListingDetailProps {
   listing: PublicListing;
-  /** The viewer posted it: they see it as buyers do, without the contact flow. */
-  isOwn: boolean;
+  /** The viewer's own record of it, when they posted it: they see the page as buyers do, with their controls in place of the contact flow. */
+  own?: Listing;
   now: Date;
+  /** Opened by "Contact owner" on the photos: the sheet that asks first comes up on its own. */
+  isAsking?: boolean;
+  onAsked?: () => void;
 }
 
 /**
- * A property's page: its photo, price and figures, the card to talk to the
- * owner, then what its kind of property has to say. The one main action stays
- * at the foot.
+ * A property's page: its photo, price and figures, what its kind of property
+ * has to say, where it is, then who to talk to. The one main action stays at
+ * the foot.
  *
  * The number is never in the listing: `useContact` asks for it, and only when
  * the buyer does (project rule). Give this a `key` of the listing's code.
  */
-export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
-  const insets = useSafeAreaInsets();
+export function ListingDetail({ listing, own, now, isAsking = false, onAsked }: ListingDetailProps) {
+  const deviceInsets = useSafeAreaInsets();
+  const c = useColors();
+  const isOwn = own !== undefined;
+  const [isStripOpen, setStripOpen] = useState(true);
+  const hasStrip = isOwn && isStripOpen;
+  // The strip already fills the space under the clock, so the page below it starts at none.
+  const insets = hasStrip ? { ...deviceInsets, top: 0 } : deviceInsets;
   const scroll = useRef<ScrollView>(null);
   const content = useRef<View>(null);
   const card = useRef<View>(null);
@@ -83,9 +107,9 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   // The server's name for a listing is its title; this is the person who posted it.
   const poster = contactPoster(listing);
   const ownerName = listing.sellerName ?? `the ${poster}`;
-  const shownName = revealed && ownerName;
 
   const photos = listingPhotos(listing, API_BASE_URL);
+  const plans = floorPlanUrls(listing, API_BASE_URL);
   const choice = stickyAction({
     standing: listingStanding(listing),
     isOwn,
@@ -93,17 +117,14 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
     contact: state,
     errorCode: contact.error instanceof ApiError ? contact.error.code : undefined,
   });
-  // Signed out, refused or with none left, another card stands where the named one would.
-  const hasOwnerCard = choice.kind === 'reveal' && lockedCard(listing, isOwn) !== null;
 
-  // The answer lands in the card, but the tap may have come from far down the page.
+  // The answer lands in the card, but the tap may have come from far up the page.
   const refusal =
     choice.kind === 'similar' && contact.error ? revealErrorMessage(contact.error) : undefined;
-  const answer = shownPhone ? `${shownName}, phone number ${formatPhone(shownPhone)}` : refusal;
+  const answer = shownPhone ? `${ownerName}, phone number ${formatPhone(shownPhone)}` : refusal;
   useEffect(() => {
     if (!answer) return;
     close();
-    // Measured now: the photo above gets shorter with the answer.
     if (content.current) {
       card.current?.measureLayout(content.current, (_left, top) =>
         scroll.current?.scrollTo({ y: Math.max(0, top - insets.top), animated: false }),
@@ -113,7 +134,18 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer; `close` is new each render
   }, [answer]);
 
-  const searchHomes = () => router.dismissTo('/properties');
+  // Asked for from the photos, once it is known whether this viewer may ask.
+  const canAsk = choice.kind === 'sign_in' || choice.kind === 'try' || (choice.kind === 'reveal' && !choice.isBusy);
+  useEffect(() => {
+    if (!isAsking || !canAsk) return;
+    const timer = setTimeout(() => {
+      onAsked?.();
+      contact.open();
+    }, ASKED_DELAY_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per asking; the callbacks are new each render
+  }, [isAsking, canAsk]);
+
   const searchSimilar = () => {
     const params = Object.entries(toRouteParams(listing.purpose, similarFilters(listing)));
     const given = Object.fromEntries(
@@ -121,219 +153,255 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
     );
     router.dismissTo({ pathname: '/properties', params: given });
   };
-  // Off the market and not theirs to call, or signed out: the card holds the way on, so nothing is pinned.
-  const isSignedOut = choice.kind === 'sign_in';
-  const hasFooter = choice.kind !== 'none' && choice.kind !== 'search' && !isSignedOut;
   const sides = { left: pageEdge + insets.left, right: pageEdge + insets.right };
   const padded = { paddingLeft: sides.left, paddingRight: sides.right };
 
-  const isMessageable = canMessage(listing.isAvailable, choice.kind);
-  const contactCard = (
-    <>
+  const contactCard = own ? (
+    <OwnControls own={own} listing={listing} />
+  ) : (
+    <View ref={card} collapsable={false}>
       <ContactCard
         listing={listing}
         choice={choice}
         contact={contact}
-        isOwn={isOwn}
-        onSearch={searchHomes}
+        message={
+          canMessage(listing.isAvailable, choice.kind) ? (
+            <Button label="Send a message" variant="soft" size="small" isStretched onPress={enquiry.open} />
+          ) : null
+        }
         onCall={call}
       />
-      {isMessageable ? (
-        <View style={styles.message}>
-          <Button label="Send a message" variant="secondary" onPress={enquiry.open} />
-        </View>
-      ) : null}
-    </>
+    </View>
   );
 
-  return (
-    <View style={styles.screen}>
-      <ScrollView
-        ref={scroll}
-        // React Native's own type for this leaves out the null every ref starts with.
-        innerViewRef={content as RefObject<View>}
-        keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: hasFooter ? 12 : Math.max(32, insets.bottom + 16) }}
-        {...scrolling}
-      >
-        <DetailHero
-          listing={listing}
-          photos={photos.map((photo) => photo.uri)}
-          contact={choice.kind}
-        />
-        <Intro
-          listing={listing}
-          now={now}
-          style={padded}
-          signIn={isSignedOut ? contactCard : null}
-        />
-        {isSignedOut ? null : (
-          <View ref={card} style={[styles.card, padded]}>
-            {contactCard}
-          </View>
-        )}
-        <View style={padded}>
-          <Body listing={listing} photos={photos} bleed={sides} />
-          <ListingExtras
-            listing={listing}
-            now={now}
-            hasOwnerCard={hasOwnerCard}
-            isSignedOut={isSignedOut}
-            onSeeAll={searchSimilar}
-          />
-          {isOwn ? null : (
-            <View style={styles.report}>
-              <ReportOrBlock
-                subject={{ kind: 'listing', code: listing.listingCode }}
-                onBlocked={goBack}
-              />
-            </View>
-          )}
-        </View>
-      </ScrollView>
-      <StatusBarCover isShown={isScrolled} />
-      {isOwn ? null : (
-        <MessageOwnerSheet
-          enquiry={enquiry}
-          listing={listing}
-          photo={photos[0]?.uri ?? null}
-          onSimilar={searchSimilar}
-        />
-      )}
+  const action = {
+    none: null,
+    search: <Button label="See similar homes" onPress={searchSimilar} />,
+    similar: <Button label="See similar homes" onPress={searchSimilar} />,
+    call: <Button label={`Call ${ownerName}`} icon="phone" onPress={() => revealed && call(revealed.phone)} />,
+    try: <Button label="Try this number" icon="lock" onPress={contact.open} />,
+    sign_in: <Button label={`Contact ${poster}`} onPress={contact.open} />,
+    reveal: (
+      <Button
+        label={`Contact ${poster}`}
+        isLoading={contact.isRevealing || (choice.kind === 'reveal' && choice.isBusy)}
+        onPress={contact.open}
+      />
+    ),
+  }[choice.kind];
 
-      {hasFooter ? (
-        <StickyAction
-          price={priceParts(listing).amount}
-          note={priceNote(listing, revealed !== undefined)}
+  return (
+    <SafeAreaInsetsContext.Provider value={insets}>
+      <View style={[styles.screen, { backgroundColor: c.surface }]}>
+        {own && hasStrip ? <OwnStrip own={own} topInset={deviceInsets.top} onClose={() => setStripOpen(false)} /> : null}
+        <ScrollView
+          ref={scroll}
+          // React Native's own type for this leaves out the null every ref starts with.
+          innerViewRef={content as RefObject<View>}
+          keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.page}
+          {...scrolling}
         >
-          <Button
-            label={choice.kind === 'call' ? `Call ${ownerName}` : choice.label}
-            icon={
-              choice.kind === 'reveal' || choice.kind === 'try'
-                ? 'lock'
-                : choice.kind === 'call'
-                  ? 'phone'
-                  : undefined
-            }
-            isLoading={choice.kind === 'reveal' && (choice.isBusy || contact.isRevealing)}
-            onPress={
-              revealed
-                ? () => call(revealed.phone)
-                : choice.kind === 'similar'
-                  ? searchSimilar
-                  : contact.open
-            }
+          <DetailHero listing={listing} photos={photos.map((photo) => photo.uri)} planCount={plans.length} isOwn={isOwn} />
+          <View style={[styles.intro, padded]}>
+            {listing.isAvailable || isOwn ? (
+              <Intro listing={listing} own={own} now={now} />
+            ) : (
+              <>
+                <SoldIntro listing={listing} />
+                <SoldNext listing={listing} now={now} onSeeAll={searchSimilar} />
+              </>
+            )}
+            {own ? <OwnFigures own={own} listing={listing} /> : null}
+            <Body listing={listing} photos={photos} own={own} />
+            <ListingExtras
+              listing={listing}
+              plans={plans}
+              now={now}
+              hasPosterCard={!isOwn && ownerCard(listing) !== null}
+              isOwn={isOwn}
+              bleed={sides}
+              contact={contactCard}
+              onSeeAll={searchSimilar}
+            />
+          </View>
+        </ScrollView>
+        <StatusBarCover isShown={isScrolled} />
+        {isOwn ? null : (
+          <MessageOwnerSheet
+            enquiry={enquiry}
+            listing={listing}
+            photo={photos[0]?.uri ?? null}
+            onSimilar={searchSimilar}
           />
+        )}
+
+        <StickyAction>
+          {own ? (
+            <FootButtons side={<Button label="Share" variant="secondary" onPress={() => shareListing(listing)} />}>
+              <Button label="Edit listing" onPress={() => router.push(ownListingHref(own.id, own.status))} />
+            </FootButtons>
+          ) : (
+            <FootButtons side={listing.isAvailable ? <SaveButton listing={listing} /> : null}>{action}</FootButtons>
+          )}
         </StickyAction>
-      ) : null}
-      {isOwn ? null : (
-        <Sheet
-          isVisible={contact.isOpen && (choice.kind === 'reveal' || choice.kind === 'try')}
-          title={`Contact ${ownerName}`}
-          onClose={close}
-        >
-          {/* A refusal is said by the page, as this sheet leaves. */}
-          <RevealSteps
-            contact={refusal ? { ...contact, error: null } : contact}
-            who={`the ${poster}`}
-          />
-        </Sheet>
-      )}
-    </View>
+        {isOwn ? null : (
+          <Sheet
+            isVisible={contact.isOpen && (choice.kind === 'reveal' || choice.kind === 'try' || choice.kind === 'sign_in')}
+            title={`Contact ${ownerName}`}
+            onClose={close}
+          >
+            {/* A refusal is said by the page, as this sheet leaves. */}
+            <RevealSteps
+              contact={refusal ? { ...contact, error: null } : contact}
+              who={`the ${poster}`}
+            />
+          </Sheet>
+        )}
+      </View>
+    </SafeAreaInsetsContext.Provider>
   );
 }
 
 const call = (phone: string) => void Linking.openURL(`tel:${phone}`);
 
-/** The price, the home's name, who posted it, and its large figures. Signed out, the house asking to sign in stands above the figures. */
-function Intro({
-  listing,
-  now,
-  style,
-  signIn,
-}: {
-  listing: PublicListing;
-  now: Date;
-  style: { paddingLeft: number; paddingRight: number };
-  signIn: ReactNode;
-}) {
+/** The price, the home's name, where it is and who posted it. */
+function Intro({ listing, own, now }: { listing: PublicListing; own?: Listing; now: Date }) {
   const c = useColors();
-  const { amount, per } = priceParts(listing);
-  const posted = postedByLine(listing, now);
-  const { tiles, money } = headline(listing);
-  const isPg = listing.propertyType === 'pg';
+  const note = priceNote(listing);
+  const status = own && ownerStatus(own);
   return (
-    <View style={[styles.intro, style]}>
-      <View style={[styles.price, { backgroundColor: c.page }]}>
+    <View style={[styles.price, { backgroundColor: c.page }]}>
+      <View style={styles.amount}>
         <Text
           style={[textStyles.display, { color: c.ink }]}
           maxFontSizeMultiplier={displayMaxScale}
         >
-          {amount}
-          {per ? (
-            <Text style={[textStyles.label, styles.per, { color: c.muted }]}> {per}</Text>
-          ) : null}
+          {priceParts(listing).amount}
         </Text>
-        {isPg ? (
-          <Text style={[textStyles.bodySmall, styles.under, { color: c.ink }]}>
-            {pgRoomCards(listing).length > 0
-              ? 'Rent per bed, in the cheapest room'
-              : 'Rent per bed'}
-          </Text>
-        ) : null}
-        <Text
-          style={[textStyles.heading, styles.name, { color: c.ink }]}
-          accessibilityRole="header"
-        >
-          {pageTitle(listing)}
+        {note ? <Text style={[textStyles.note, { color: c.muted }]}>{note}</Text> : null}
+      </View>
+      {listing.propertyType === 'pg' ? (
+        <Text style={[textStyles.bodySmall, { color: c.ink }]}>
+          {pgRoomCards(listing).length > 0
+            ? 'Rent per bed, in the cheapest room'
+            : 'Rent per bed'}
         </Text>
-        {posted ? (
-          <Text style={[textStyles.bodySmall, styles.under, { color: c.muted }]}>{posted}</Text>
+      ) : null}
+      <Text
+        style={[textStyles.heading, styles.name, { color: c.ink }]}
+        accessibilityRole="header"
+      >
+        {pageTitle(listing)}
+      </Text>
+      <Text style={[textStyles.bodySmall, { color: c.muted }]}>{placeLine(listing, now)}</Text>
+      <View style={styles.tags}>
+        {listing.listedBy ? <Badge label={postedBy(listing)} tone="tint" /> : null}
+        {status ? <Badge label={status.label} tone={status.tone === 'success' ? 'good' : 'neutral'} /> : null}
+        {isOwnerVerified(listing) ? (
+          <View style={styles.checked}>
+            <Icon name="shield" size={18} color={c.good} />
+            <Text style={[textStyles.noteStrong, { color: c.good }]}>Verified by Buy N Build</Text>
+          </View>
         ) : null}
       </View>
-      {signIn ? <View style={styles.signIn}>{signIn}</View> : null}
-      <HeadlineTiles tiles={tiles} money={money} />
     </View>
   );
 }
 
-/** The blocks between the card and "More details", in each kind's drawn order. */
+/** The cards between the price and the plans, in each kind's drawn order. */
 function Body({
   listing,
   photos,
-  bleed,
+  own,
 }: {
   listing: PublicListing;
   photos: readonly LabelledPhoto[];
-  bleed: { left: number; right: number };
+  own?: Listing;
 }) {
+  const c = useColors();
   const kind = pageKind(listing);
+  const facts = keyFacts(listing);
   const names = amenityNames(listing);
-  const space = kind === 'commercial' ? officeSpace(listing) : null;
+  const stays = staysInHome(listing);
+  const cost = moveInCost(listing);
+  const includes = pgCharges(listing)?.includes ?? [];
+  const { money, food } = pgRows(listing);
+  const drawing = plotDrawing(listing);
+  const services = kind === 'land' ? landServices(listing) : [];
   const visits = visitsSection(listing);
-  const isHome = kind === 'sale' || kind === 'rent';
+  const isSale = kind === 'sale';
+  const about = <About listing={listing} own={own} />;
   return (
     <>
-      {isHome ? <Inside listing={listing} photos={photos} /> : null}
-      <PgRooms rooms={pgRoomCards(listing)} />
-      <RentIncludes includes={pgCharges(listing)?.includes ?? []} bleed={bleed} />
-      {space ? <SpaceSection space={space} /> : null}
-      <About listing={listing} chips={kind === 'sale' ? names : []} />
-      {kind === 'land' ? (
-        <LandSection floors={listing.floorsAllowed} rows={landRows(listing)} />
-      ) : null}
-      <Rules listing={listing} />
-      {kind !== 'sale' && names.length > 0 ? (
-        <Section title={kind === 'land' ? 'Features' : 'Amenities'}>
-          <Chips names={names} />
+      {cost ? (
+        <Section title="What you pay to move in">
+          <FactRows facts={cost.rows} />
+          {cost.total ? (
+            <View style={[styles.total, { borderColor: c.line }]} accessible>
+              <Text style={[textStyles.price, styles.words, { color: c.ink }]}>Total of these</Text>
+              <Text style={[textStyles.price, { color: c.ink }]}>{cost.total}</Text>
+            </View>
+          ) : null}
         </Section>
       ) : null}
+      <PgRooms rooms={pgRoomCards(listing)} money={money} />
+      {drawing ? <PlotSides drawing={drawing} /> : null}
+      {facts.length > 0 ? (
+        <View style={[styles.facts, { backgroundColor: c.page }]}>
+          <IconFacts facts={facts} />
+        </View>
+      ) : null}
+      {isSale ? about : null}
+      {includes.length > 0 ? (
+        <Section title="Rent includes">
+          <IconList names={includes} />
+        </Section>
+      ) : null}
+      {food.length > 0 ? (
+        <Section title="Food">
+          <FactRows facts={food} />
+        </Section>
+      ) : null}
+      <Rules listing={listing} />
+      {stays ? (
+        <Section title={kind === 'rent' || isSale ? 'What stays in the home' : 'What stays here'}>
+          <View style={styles.about}>
+            {stays.title ? <Text style={[textStyles.rowTitle, { color: c.ink }]}>{stays.title}</Text> : null}
+            {stays.items.length > 0 ? <IconList names={stays.items} /> : null}
+          </View>
+        </Section>
+      ) : null}
+      {spaceSections(listing).map((section) => (
+        <Section key={section.title} title={section.title}>
+          <FactRows facts={section.rows} />
+        </Section>
+      ))}
       {visits ? (
-        <Section title="Visits and papers" gap={visits.note ? 0 : undefined}>
+        <Section title={visits.title}>
           <NotedFacts note={visits.note} rows={visits.rows} />
         </Section>
       ) : null}
+      {kind === 'land' && listing.isAvailable && !own ? (
+        <View style={styles.tip}>
+          <NoteCard
+            icon="document"
+            title="See the papers before you pay"
+            message="Ask for the sale deed, khata and tax receipt. Let a lawyer read them."
+          />
+        </View>
+      ) : null}
+      {services.length > 0 || names.length > 0 ? (
+        <Section title={kind === 'land' ? 'At the plot' : 'What it has'}>
+          <View style={styles.about}>
+            {services.length > 0 ? <IconFacts facts={services} /> : null}
+            {names.length > 0 ? <IconList names={names} /> : null}
+          </View>
+        </Section>
+      ) : null}
+      {isSale ? null : about}
+      <Inside listing={listing} photos={photos} />
     </>
   );
 }
@@ -341,13 +409,14 @@ function Body({
 /** The photos after the cover, which is already at the top. */
 function Inside({ listing, photos }: { listing: PublicListing; photos: readonly LabelledPhoto[] }) {
   const code = listing.listingCode;
+  const kind = pageKind(listing);
   const rest = photos.slice(1);
-  if (rest.length === 0) return null;
+  if (rest.length === 0 || (kind !== 'sale' && kind !== 'rent')) return null;
   return (
     <Section
-      title="Inside"
+      title="Photos"
       link={{
-        label: listing.purpose === 'sale' && listing.isAvailable ? 'See all' : 'All photos',
+        label: 'See all',
         accessibilityLabel: 'See all photos',
         onPress: () => router.push(`/properties/${code}/photos`),
       }}
@@ -356,7 +425,6 @@ function Inside({ listing, photos }: { listing: PublicListing; photos: readonly 
         photos={rest.map((photo) => photo.uri)}
         labels={rest.map((photo) => photo.label)}
         before={1}
-        lead={listing.isAvailable ? 'left' : 'right'}
         onOpen={(index) =>
           router.push({ pathname: '/photos/[code]', params: { code, index: String(index + 1) } })
         }
@@ -365,12 +433,12 @@ function Inside({ listing, photos }: { listing: PublicListing; photos: readonly 
   );
 }
 
-function About({ listing, chips }: { listing: PublicListing; chips: readonly string[] }) {
+function About({ listing, own }: { listing: PublicListing; own?: Listing }) {
   const c = useColors();
   const [isOpen, setOpen] = useState(false);
   const [isLong, setLong] = useState(false);
   const rows = aboutRows(listing);
-  if (!listing.description && rows.length === 0 && chips.length === 0) return null;
+  if (!listing.description && rows.length === 0) return null;
   return (
     <Section title={aboutTitle(listing)} gap={listing.description ? 4 : undefined}>
       <View style={styles.about}>
@@ -393,40 +461,54 @@ function About({ listing, chips }: { listing: PublicListing; chips: readonly str
             ) : null}
           </View>
         ) : null}
-        {chips.length > 0 ? <Chips names={chips} /> : null}
         <FactRows facts={rows} />
+        {own ? (
+          <TextLink label="Edit words" onPress={() => router.push(ownListingHref(own.id, own.status, 'basics'))} />
+        ) : null}
       </View>
     </Section>
   );
 }
 
 function Rules({ listing }: { listing: PublicListing }) {
-  const tiles = ruleTiles(listing);
+  const tenants = tenantNames(listing);
+  const marks = ruleMarks(listing);
   const rows = ruleRows(listing);
-  if (tiles.length === 0 && rows.length === 0) return null;
+  if (tenants.length === 0 && marks.length === 0 && rows.length === 0) return null;
   return (
-    <Section title="House rules">
-      <View style={styles.about}>
-        {tiles.length > 0 ? <IconTiles tiles={tiles} columns={3} /> : null}
+    <Section title={tenants.length > 0 && listing.propertyType !== 'pg' ? 'Who can rent' : 'House rules'}>
+      <View style={styles.rules}>
+        {tenants.length > 0 ? (
+          <View style={styles.tags}>
+            {tenants.map((name) => (
+              <Badge key={name} label={name} tone="good" />
+            ))}
+          </View>
+        ) : null}
+        {marks.length > 0 ? <RuleMarks marks={marks} /> : null}
         <FactRows facts={rows} />
       </View>
     </Section>
   );
 }
 
+const card = { borderRadius: radius.card, borderCurve: 'continuous' } as const;
+
 const styles = StyleSheet.create({
-  // Text inside text keeps the large price's tight spacing unless told otherwise.
-  per: { letterSpacing: 0 },
   screen: { flex: 1 },
+  page: { paddingBottom: 20 },
   // Over the foot of the photo.
   intro: { marginTop: -PHOTO_LAP },
-  price: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
-  under: { marginTop: 2 },
-  name: { marginTop: 6, fontFamily: fonts.bold },
-  card: { marginTop: 12 },
-  message: { marginTop: 12 },
-  signIn: { marginTop: 12 },
-  about: { gap: 16 },
-  description: { lineHeight: textStyles.body.fontSize * 1.56 },
-  report: { marginTop: 12, flexDirection: 'row', justifyContent: 'center' },
+  price: { ...card, padding: 14 },
+  amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
+  name: { marginTop: 4, fontFamily: fonts.bold },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6, marginTop: 8 },
+  checked: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  facts: { ...card, marginTop: 12, padding: 14 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6, paddingTop: 12, borderTopWidth: 1 },
+  words: { flex: 1 },
+  tip: { marginTop: 12 },
+  about: { gap: 14 },
+  rules: { gap: 8 },
+  description: { lineHeight: textStyles.body.fontSize * 1.5 },
 });

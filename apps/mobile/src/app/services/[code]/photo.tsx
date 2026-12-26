@@ -155,7 +155,7 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
             <Text style={[textStyles.titleSmall, { color: colors.ink }]} accessibilityRole="header">
               {job.title}
             </Text>
-            <Badge label={String(job.year)} />
+            <Badge label={String(job.year)} tone="tint" />
             {words ? (
               <Text style={[textStyles.bodySmall, { color: colors.muted }]}>{words}</Text>
             ) : null}

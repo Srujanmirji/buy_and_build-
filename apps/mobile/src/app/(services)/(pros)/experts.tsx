@@ -214,7 +214,7 @@ export default function Experts() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
-  summary: { paddingTop: 32, paddingBottom: 14, gap: 4 },
+  summary: { paddingTop: 20, paddingBottom: 4 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
   item: { paddingBottom: 12 },
   footer: { gap: 8 },

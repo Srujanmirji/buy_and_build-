@@ -1,61 +1,45 @@
 import type { ReactNode, RefObject } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StepProgress } from '@/features/ui/StepProgress';
-import { displayMaxScale, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 interface WizardHeaderProps {
+  /** On the bar: "Post a property". */
+  bar: string;
+  barNote?: string;
+  onClose: () => void;
+  /** Left out on a page that is part of a step. */
+  progress?: { step: number; total: number; name: string };
+  /** The page's question, on the ground under the bar. */
   title: string;
   lead?: string;
-  step: number;
-  total: number;
-  /** Tint under the words, for the first card to reach up into. */
-  overlap: number;
-  onBack: () => void;
-  onClose: () => void;
-  /** The wizard sends the screen reader here on each new step. */
+  /** The wizard sends the screen reader here on each new page. */
   headingRef?: RefObject<Text | null>;
-  isEditing?: boolean;
-  isPinned?: boolean;
-  /** Notes about the draft, under the lead and still on the tint. */
+  /** Notes about the draft, under the lead. */
   children?: ReactNode;
 }
 
-/** The blue head of a posting page: back, where you are, close, the row of houses, the question. */
-export function WizardHeader({ title, lead, step, total, overlap, onBack, onClose, headingRef, isEditing = false, isPinned, children }: WizardHeaderProps) {
+/** The head of a posting page: the bar with a cross, how far along the form is, and the page's question. */
+export function WizardHeader({ bar, barNote, onClose, progress, title, lead, headingRef, children }: WizardHeaderProps) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   return (
-    <ScreenHeader
-      leading="back"
-      onLeading={onBack}
-      isPinned={isPinned}
-      right={
-        <>
-          {isEditing ? <Text style={[textStyles.heading, styles.edit, { color: c.ink }]}>Edit your listing</Text> : null}
-          <Text style={[textStyles.labelSmall, styles.count, { color: c.ink }]}>
-            {step} of {total}
-          </Text>
-          <RoundIconButton icon="close" label="Close" onPress={onClose} />
-        </>
-      }
-      below={<StepProgress step={step} total={total} />}
-    >
-      {/* Drawn here, not as the header's title, which has no ref to move the screen reader to. */}
-      <Text ref={headingRef} style={[textStyles.pageTitle, { color: c.ink }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
-        {title}
-      </Text>
-      {lead ? <Text style={[textStyles.body, styles.lead, { color: c.ink }]}>{lead}</Text> : null}
-      {children}
-    </ScreenHeader>
+    <>
+      <ScreenHeader leading="close" onLeading={onClose} title={bar} subtitle={barNote} below={progress ? <StepProgress {...progress} /> : undefined} />
+      <View style={[styles.question, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
+        <Text ref={headingRef} style={[textStyles.display, { color: c.ink }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
+          {title}
+        </Text>
+        {lead ? <Text style={[textStyles.bodySmall, { color: c.muted }]}>{lead}</Text> : null}
+        {children}
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  edit: { flex: 1 },
-  // With the header's own 8, the drawn 12 to the cross.
-  count: { marginRight: 4 },
-  // The header spaces its children by 10; the lead sits 6 under the title.
-  lead: { marginTop: -4 },
+  question: { paddingTop: 20, paddingBottom: 14, gap: 4 },
 });

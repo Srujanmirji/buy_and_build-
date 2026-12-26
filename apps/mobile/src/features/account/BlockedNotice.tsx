@@ -32,7 +32,7 @@ export function BlockedNotice({
   return (
     <View style={styles.notice}>
       <View>
-        <Text style={[textStyles.pageTitle, { color: c.ink }]} accessibilityRole="header">
+        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
           Your account is blocked
         </Text>
         {block.since ? (
@@ -42,7 +42,7 @@ export function BlockedNotice({
       {block.reason ? (
         <View style={[styles.reason, { backgroundColor: c.dangerPale }]}>
           <Text style={[textStyles.noteStrong, { color: c.danger }]}>Why our team blocked it</Text>
-          <Text style={[textStyles.heading, { color: c.ink }]} selectable>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]} selectable>
             {block.reason}
           </Text>
         </View>
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     gap: 2,
-    borderRadius: radius.tile,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
 });

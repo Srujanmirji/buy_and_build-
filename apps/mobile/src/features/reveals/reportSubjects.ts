@@ -51,9 +51,9 @@ const UNDOABLE = 'You can unblock them in Account.';
 
 /** The three reasons the API takes for anything but a listing. */
 const REASONS: Copy<ReportPageRequest['reason']>['reasons'] = [
-  { id: 'wrong_info', label: 'Wrong details' },
-  { id: 'not_genuine', label: 'Not genuine' },
-  { id: 'abusive', label: 'Abusive or spam' },
+  { id: 'wrong_info', label: 'The details are wrong' },
+  { id: 'not_genuine', label: 'It does not look real' },
+  { id: 'abusive', label: 'It is rude or spam' },
 ];
 
 export const REPORT_COPY: {
@@ -69,11 +69,11 @@ export const REPORT_COPY: {
 } = {
   listing: {
     reasons: [
-      { id: 'listed_by_broker', label: 'Listed by a broker' },
-      { id: 'sold_or_rented', label: 'Already sold or rented' },
-      { id: 'wrong_info', label: 'Wrong details' },
-      { id: 'not_genuine', label: 'Fake or fraud' },
-      { id: 'abusive', label: 'Abusive or spam' },
+      { id: 'listed_by_broker', label: 'A broker posted it as an owner' },
+      { id: 'sold_or_rented', label: 'It is sold or rented already' },
+      { id: 'wrong_info', label: 'The details are wrong' },
+      { id: 'not_genuine', label: 'It looks fake or like a fraud' },
+      { id: 'abusive', label: 'It is rude or spam' },
     ],
     question: 'What is wrong with this listing?',
     received: 'Thanks. Our team will check this listing.',

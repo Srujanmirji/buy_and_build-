@@ -284,13 +284,6 @@ export function cardMeta(listing: PublicListing, now: Date): string {
     .join(' · ');
 }
 
-/** The short badge words over a photo (screen 4): only what the product verifies; null otherwise. */
-export function photoBadge(listing: Parameters<typeof sellerBadge>[0]): string | null {
-  const badge = sellerBadge(listing);
-  if (!badge?.isVerified) return null;
-  return badge.kind === 'owner_verified' ? 'Verified owner' : 'Verified agent';
-}
-
 /** What a home that left the market says on a saved card: never colour alone. */
 export function unavailableLabel(listing: Pick<PublicListing, 'purpose'>): string {
   return listing.purpose === 'rent' ? 'Rented out' : 'Sold';

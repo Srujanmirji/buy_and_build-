@@ -1,13 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { OwnProvider, ProviderInterestSummary } from '@buybuild/contracts/types';
-import { CountTiles } from '@/features/ui/CountTiles';
-import { CutOut } from '@/features/ui/CutOut';
 import { Photo } from '@/features/ui/Photo';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { dayWords } from '@/lib/dayWords';
-import { displayMaxScale, radius, scale, textStyles } from '@/lib/theme';
+import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { Figures } from './Figures';
 import { areaName, areaShare, askedThisWeek, people, workAsked } from './ownerInterest';
+import { PersonBanner } from './PersonBanner';
 import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 
 interface PartProps {
@@ -31,37 +31,24 @@ export function InterestSummary({ summary, business }: PartProps) {
 
 function Counts({ summary, business }: PartProps) {
   const c = useColors();
-  const cut = tradeCut(business.category);
   const words = `${summary.thisMonth === 1 ? 'person' : 'people'} interested this month`;
   return (
-    <View style={[styles.counts, { backgroundColor: c.tint }]}>
-      <View style={styles.head}>
-        {cut ? (
-          <View style={styles.cut}>
-            <CutOut name={cut} height={164 * scale} />
-          </View>
-        ) : null}
-        <View accessible accessibilityLabel={`${summary.thisMonth} ${words}`} style={styles.total}>
-          <Text
-            style={[textStyles.display, { color: c.ink }]}
-            maxFontSizeMultiplier={displayMaxScale}
-          >
-            {summary.thisMonth}
-          </Text>
-          <Text style={[textStyles.heading, { color: c.ink }]}>{words}</Text>
-        </View>
-      </View>
-      <View style={[styles.tiles, { backgroundColor: c.page }]}>
-        <CountTiles
-          size="large"
-          tiles={[
+    <>
+      <PersonBanner
+        title={`${summary.thisMonth} ${words}`}
+        message="You see the work and the place, never who asked."
+        cut={tradeCut(business.category)}
+      />
+      <View style={[styles.areas, { backgroundColor: c.page }]}>
+        <Figures
+          figures={[
             { value: summary.today, label: 'last 24 hours' },
             { value: summary.thisWeek, label: 'this week' },
             { value: summary.lastMonth, label: 'last month' },
           ]}
         />
       </View>
-    </View>
+    </>
   );
 }
 
@@ -71,7 +58,7 @@ function MostWanted({ summary, business }: PartProps) {
   const { label, trade } = workAsked(summary.topService.name, business);
   const picture = tradePicture(trade);
   return (
-    <View style={[styles.wanted, { backgroundColor: c.page, borderColor: c.line }]}>
+    <View style={[styles.wanted, { backgroundColor: c.page }]}>
       <View style={styles.picture}>
         <Photo
           source={picture}
@@ -100,6 +87,7 @@ function Areas({ areas }: { areas: ProviderInterestSummary['areas'] }) {
   return (
     <View style={styles.section}>
       <SectionTitle title="Where they are" />
+      <View style={[styles.areas, { backgroundColor: c.page }]}>
       {areas.map((area) => (
         <View
           key={area.name}
@@ -117,12 +105,13 @@ function Areas({ areas }: { areas: ProviderInterestSummary['areas'] }) {
               style={[
                 styles.track,
                 styles.bar,
-                { width: `${areaShare(area.count, areas)}%`, backgroundColor: c.ink },
+                { width: `${areaShare(area.count, areas)}%`, backgroundColor: c.accent },
               ]}
             />
           </View>
         </View>
       ))}
+      </View>
     </View>
   );
 }
@@ -134,13 +123,8 @@ function ThisWeek({ summary, business }: PartProps) {
   if (asked.length === 0) return null;
   return (
     <View style={styles.section}>
-      <View>
-        <SectionTitle title="This week" />
-        <Text style={[textStyles.bodySmall, { color: c.muted }]}>
-          You see the work and the place, never who asked.
-        </Text>
-      </View>
-      <View style={[styles.list, { backgroundColor: c.page, borderColor: c.line }]}>
+      <SectionTitle title="This week" />
+      <View style={[styles.list, { backgroundColor: c.page }]}>
         {asked.map((item, index) => {
           const { label } = workAsked(item.service, business);
           const area = item.area ? areaName(item.area) : '';
@@ -166,39 +150,32 @@ function ThisWeek({ summary, business }: PartProps) {
 }
 
 const styles = StyleSheet.create({
-  all: { gap: 32 },
-  top: { gap: 14 },
-  counts: { padding: 8, borderRadius: radius.sheet, borderCurve: 'continuous' },
-  head: { minHeight: 164 * scale, justifyContent: 'center', overflow: 'hidden' },
-  // Stands on the white tiles; the head cuts off the rest.
-  cut: { position: 'absolute', right: 0, top: 8 },
-  total: { width: '52%', paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
-  tiles: { padding: 12, borderRadius: radius.tile, borderCurve: 'continuous' },
+  all: { gap: 20 },
+  top: { gap: 12 },
   wanted: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    padding: 12,
-    borderWidth: 1,
+    padding: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
   picture: {
-    width: 132 * scale,
-    height: 116 * scale,
+    width: 92 * scale,
+    height: 84 * scale,
     borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
   grow: { flex: 1 },
-  section: { gap: 14 },
+  areas: { padding: 14, gap: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  section: { gap: 12 },
   areaWords: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
-  track: { height: 14, marginTop: 6, borderRadius: radius.pill },
+  track: { height: 8, marginTop: 6, borderRadius: radius.pill },
   bar: { marginTop: 0 },
   list: {
-    paddingHorizontal: 16,
-    paddingVertical: 2,
-    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },

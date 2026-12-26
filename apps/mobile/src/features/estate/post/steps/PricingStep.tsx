@@ -1,21 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatINR, formatPropertyPrice, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { branchAsks } from '@buybuild/utils/listing-form/post-branches';
-import { moneyText } from '@buybuild/utils/listing-form/post-inputs';
 import { ratePerSqft } from '@buybuild/utils/listing-form/post-property';
-import { NumberField } from '@/features/ui/NumberField';
-import { OverlapCard } from '@/features/ui/OverlapCard';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { FieldError, type FieldsProps } from '../fields';
-import { plainNumber } from '../rowValues';
+import type { DraftStep } from '../draftFlow';
+import { MoneyField, type FieldsProps } from '../fields';
+import { Block } from '../parts';
 import { LeasePricing } from './pricing/LeasePricing';
 import { PgCharges } from './pricing/PgCharges';
 import { RentPricing } from './pricing/RentPricing';
 import { SalePricing } from './pricing/SalePricing';
-
-/** How far the price card reaches up into the header; the wizard leaves it that much tint. */
-export const PRICING_LIFT = 64;
+import { Extras, Negotiable } from './pricing/terms';
+import { perSqft } from './pricing/totals';
 
 /**
  * Price and terms (mobile posting M2 and M3): the website's PricingStep for
@@ -23,49 +20,56 @@ export const PRICING_LIFT = 64;
  * here it is asked only its charges and about brokers. Rupees are typed; the
  * shared request mapping sends them as whole paise.
  */
-export function PricingStep(fields: FieldsProps) {
+export function PricingStep({ onEdit, ...fields }: FieldsProps & { onEdit: (to: DraftStep) => void }) {
   const { draft } = fields;
-  if (draft.propertyType === 'pg') return <PgCharges {...fields} />;
+  if (draft.propertyType === 'pg') return <PgCharges {...fields} onRooms={() => onEdit('details')} />;
   const Terms = draft.purpose === 'sale' ? SalePricing : branchAsks(draft).commercialRent ? LeasePricing : RentPricing;
   return (
     <>
       <PriceCard {...fields} />
-      <View style={styles.terms}>
-        <Terms {...fields} />
-      </View>
+      <Terms {...fields} />
     </>
   );
 }
 
-function PriceCard({ draft, errors, update }: FieldsProps) {
+function PriceCard(fields: FieldsProps) {
   const c = useColors();
+  const { draft, errors, update } = fields;
   const isSale = draft.purpose === 'sale';
   const price = parseRupeesToPaise(draft.price);
   const rate = ratePerSqft(draft);
-  const readable = price === null ? null : formatPropertyPrice(price);
 
   return (
-    <OverlapCard>
+    <Block>
       <View style={styles.price}>
-        <NumberField
-          label={isSale ? 'Asking price' : 'Monthly rent'}
-          hasDecimals
+        <MoneyField
+          label={isSale ? 'Asking price' : 'Rent, a month'}
           placeholder={isSale ? '45,00,000' : '15,000'}
-          value={plainNumber(draft.price)}
-          onChangeText={(text) => update({ price: moneyText(text) })}
-          // A sale's price is drawn large with the rate beside it; a rent's is one quiet line.
-          readable={isSale ? (readable ?? undefined) : undefined}
-          readableNote={rate === null ? undefined : `About ${formatINR(rate * 100)} per sq ft`}
-          hasError={Boolean(errors.price)}
+          value={draft.price}
+          onChangeText={(text) => update({ price: text })}
+          error={errors.price}
         />
-        {!isSale && readable ? <Text style={[textStyles.note, { color: c.muted }]}>{`${readable} a month`}</Text> : null}
-        <FieldError message={errors.price} />
+        {isSale && price !== null ? (
+          <View style={styles.read}>
+            <Text style={[textStyles.price, { color: c.ink }]}>{formatPropertyPrice(price)}</Text>
+            {rate === null ? null : <Text style={[textStyles.bodySmall, { color: c.muted }]}>{formatINR(rate * 100)} a sq ft</Text>}
+          </View>
+        ) : null}
+        {!isSale && draft.category === 'commercial' && perSqft(draft, draft.price) ? (
+          <Text style={[textStyles.bodySmall, { color: c.muted }]}>{perSqft(draft, draft.price)}</Text>
+        ) : null}
       </View>
-    </OverlapCard>
+      {isSale ? null : (
+        <View>
+          <Negotiable {...fields} />
+          <Extras {...fields} />
+        </View>
+      )}
+    </Block>
   );
 }
 
 const styles = StyleSheet.create({
-  price: { gap: 8 },
-  terms: { marginTop: 32, gap: 28 },
+  price: { gap: 10 },
+  read: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 },
 });

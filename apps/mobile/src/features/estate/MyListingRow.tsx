@@ -1,76 +1,15 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { PhotoCard } from '@/features/ui/PhotoCard';
-import { radius, scale, textStyles } from '@/lib/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import type { Listing } from '@buybuild/contracts/types';
+import { Button } from '@/features/ui/Button';
+import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { DeleteListingSheet, ListingActionsSheet, type SheetChoice } from './ListingActionsSheet';
-import { CompactCard, DraftCard, LargeCard, TakenDownCard } from './MyListingCards';
-import {
-  AddPhotos,
-  lowerFirst,
-  manage,
-  pageOf,
-  statusBadge,
-  wordsFor,
-  type MyListingRowProps,
-} from './myListingParts';
+import { CompactCard, LargeCard, TakenDownCard } from './MyListingCards';
+import { statusBadge, wordsFor, type MyListingRowProps } from './myListingParts';
 import { OwnPhoto } from './OwnPhoto';
-import { cardControls, ownListingCard } from './ownListingCard';
+import { cardActionLabel, cardControls, ownListingCard } from './ownListingCard';
+import { Block } from './post/parts';
 import { useCardActions } from './useCardActions';
-
-/** The first listing on the Sell tab, with its photo large. */
-export function MyListingCard(props: MyListingRowProps) {
-  const words = wordsFor(props);
-  return (
-    <PhotoCard
-      size="large"
-      photo={words.photo}
-      price={words.title}
-      title={words.line}
-      place={[words.status, lowerFirst(words.asked)].filter(Boolean).join(', ')}
-      onPress={pageOf(props.listing) ?? manage}
-    />
-  );
-}
-
-/** The other listings on the Sell tab: the photo, or "Add photos", at the side. */
-export function MyListingBrief(props: MyListingRowProps) {
-  const c = useColors();
-  const { listing } = props;
-  const words = wordsFor(props);
-  const card = ownListingCard(listing);
-  const last =
-    listing.status === 'draft'
-      ? card.note
-      : [words.status, lowerFirst(words.asked)].filter(Boolean).join(', ');
-
-  return (
-    <View style={[styles.brief, { borderColor: c.line, backgroundColor: c.page }]}>
-      {/* Under everything, so the whole card opens and "Add photos" stays its own target. */}
-      <Pressable
-        onPress={pageOf(listing) ?? manage}
-        accessibilityRole="button"
-        accessibilityLabel={[words.title, words.line, last].filter(Boolean).join(', ')}
-        style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { backgroundColor: c.surface }]}
-      />
-      {card.canAddPhotos ? (
-        <AddPhotos listing={listing} name={words.name} style={styles.briefSide} />
-      ) : (
-        <View style={[styles.briefSide, styles.through]}>
-          <OwnPhoto url={words.photo} isThumb />
-        </View>
-      )}
-      <View
-        style={[styles.briefWords, styles.through]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Text style={[textStyles.heading, { color: c.ink }]}>{words.title}</Text>
-        <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
-        {last ? <Text style={[textStyles.note, { color: c.muted }]}>{last}</Text> : null}
-      </View>
-    </View>
-  );
-}
 
 /**
  * One card of My listings, with the one button page 2 draws on it. Manage, or a
@@ -89,11 +28,9 @@ export function MyListingRow(props: MyListingRowProps & { isLarge?: boolean }) {
   const Card =
     controls.tap === 'none'
       ? TakenDownCard
-      : listing.status === 'draft'
-        ? DraftCard
-        : props.isLarge
-          ? LargeCard
-          : CompactCard;
+      : props.isLarge
+        ? LargeCard
+        : CompactCard;
   const choices: SheetChoice[] = [
     ...(sheetCard.primary ? [sheetCard.primary] : []),
     ...(cardControls(inSheet).canView ? (['view'] as const) : []),
@@ -131,11 +68,45 @@ export function MyListingRow(props: MyListingRowProps & { isLarge?: boolean }) {
   );
 }
 
-const round = { borderRadius: radius.card, borderCurve: 'continuous' } as const;
+/** Live ones, each with the way to say it is rented or sold. */
+export function MarkClosed({ listings }: { listings: readonly Listing[] }) {
+  return (
+    <Block>
+      {listings.map((listing) => (
+        <MarkClosedRow key={listing.id} listing={listing} />
+      ))}
+    </Block>
+  );
+}
+
+function MarkClosedRow({ listing }: { listing: Listing }) {
+  const c = useColors();
+  const actions = useCardActions(listing);
+  const words = wordsFor({ listing, askedCount: null });
+  const label = cardActionLabel('mark_unavailable', listing.purpose);
+  return (
+    <View>
+      <View style={styles.row}>
+        <View style={styles.thumb}>
+          <OwnPhoto url={words.photo} isThumb />
+        </View>
+        <View style={styles.words}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{words.line}</Text>
+          <Text style={[textStyles.caption, { color: c.muted }]}>{words.title}</Text>
+        </View>
+        <Button label={label} size="small" variant="soft" accessibilityLabel={`${label}, ${words.name}`} isLoading={actions.isBusy} onPress={() => actions.perform('mark_unavailable')} />
+      </View>
+      {actions.error ? (
+        <Text style={[textStyles.caption, { color: c.danger }]} accessibilityRole="alert">
+          {actions.error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
-  brief: { ...round, flexDirection: 'row', overflow: 'hidden', borderWidth: 1 },
-  briefSide: { width: 124 * scale, minHeight: 116 },
-  briefWords: { flex: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 10 },
-  through: { pointerEvents: 'none' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thumb: { width: 56, height: 56, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  words: { flex: 1 },
 });

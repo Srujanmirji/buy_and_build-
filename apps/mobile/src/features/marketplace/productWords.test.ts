@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Sku } from '@buybuild/contracts/types';
 import { groupByProduct, mergeOptions } from '../catalogue/grouping.ts';
-import { breaksAWord, cardPrice, heroCard, manyOf, oneOf, packOf, priceSpan, priceWords, productShareMessage, sellersNote, shopRows } from './productWords.ts';
+import { cardPrice, heroCard, manyOf, oneOf, packOf, priceSpan, priceWords, productShareMessage, sellersNote, shopRows } from './productWords.ts';
 
 const sku = (over: Partial<Sku>): Sku =>
   ({
@@ -60,14 +60,9 @@ test('the home opens on a photographed, priced product, other than cement when t
   assert.equal(heroCard(list, (card) => card.group.id === 'b')?.group.id, 'b');
 });
 
-test('a shop repeats one wide, two halves and a square, losing nothing', () => {
-  assert.deepEqual(shopRows([1, 2, 3, 4, 5, 6]), [
-    { kind: 'wide', items: [1] },
-    { kind: 'pair', items: [2, 3] },
-    { kind: 'square', items: [4] },
-    { kind: 'wide', items: [5] },
-    { kind: 'pair', items: [6] },
-  ]);
+test('a shop opens on one wide product, then two to a row, losing nothing', () => {
+  assert.deepEqual(shopRows([1, 2, 3, 4]), [[1], [2, 3], [4]]);
+  assert.deepEqual(shopRows([1]), [[1]]);
   assert.deepEqual(shopRows([]), []);
 });
 
@@ -79,12 +74,4 @@ test('a range reads low to high, and equal ends are one figure', () => {
 test('a product is shared by its website address, or by name when there is none', () => {
   assert.equal(productShareMessage('ACC Gold', 'mat-101', 'https://x.in/'), 'ACC Gold\nhttps://x.in/materials/mat-101');
   assert.equal(productShareMessage('ACC Gold', 'mat-101', ''), 'ACC Gold on Buy N Build');
-});
-
-test('a line that ends inside a word is told apart from one that ends between words', () => {
-  assert.equal(breaksAWord(['Sample ', 'Traders']), false);
-  assert.equal(breaksAWord(['Sri Lakshmi-', 'Venkatesh']), false);
-  assert.equal(breaksAWord(['Constructio', 'n']), true);
-  assert.equal(breaksAWord(['Sample']), false);
-  assert.equal(breaksAWord([]), false);
 });

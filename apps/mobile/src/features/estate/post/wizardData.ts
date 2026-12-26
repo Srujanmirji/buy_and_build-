@@ -35,9 +35,9 @@ export async function loadSavedDraft(wantedId?: string): Promise<{ saved: OwnerL
 }
 
 /** A posted listing opened for editing; a draft is finished in the wizard instead, and a taken-down one is posted again. */
-export async function loadForEdit(id: string): Promise<{ kind: 'edit'; session: EditSession; status: string } | { kind: 'draft' }> {
+export async function loadForEdit(id: string): Promise<{ kind: 'edit'; session: EditSession; status: string; listingCode: string } | { kind: 'draft' }> {
   const owned = await getOwnListing(id);
   if (owned.status === 'draft') return { kind: 'draft' };
   if (!canEdit(owned.status)) throw new Error('A taken-down or archived listing cannot be edited. Post it again from My listings.');
-  return { kind: 'edit', session: openForEdit(owned), status: owned.status };
+  return { kind: 'edit', session: openForEdit(owned), status: owned.status, listingCode: owned.listing.listingCode };
 }

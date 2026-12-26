@@ -41,11 +41,7 @@ export function EmiCard({ listing }: { listing: PublicListing }) {
       accessibilityRole="button"
       accessibilityLabel={`Estimated home loan EMI, ${emi} ${terms}`}
       accessibilityHint="Opens the loan calculator"
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: c.tint },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.card, { backgroundColor: c.tint }, pressed && styles.pressed]}
     >
       <Text style={[textStyles.labelSmall, { color: c.ink }]}>Estimated home loan EMI</Text>
       <Text style={[textStyles.title, { color: c.ink }]}>{emi}</Text>
@@ -60,14 +56,13 @@ export function EmiCard({ listing }: { listing: PublicListing }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 18, gap: 4, borderRadius: radius.card, borderCurve: 'continuous' },
+  card: { padding: 14, gap: 4, borderRadius: radius.card, borderCurve: 'continuous' },
   foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   terms: { flex: 1 },
   plate: {
     width: minTouch,
     height: minTouch,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

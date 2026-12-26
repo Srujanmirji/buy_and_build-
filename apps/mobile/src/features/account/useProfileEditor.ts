@@ -7,6 +7,7 @@ import {
   cleanProfileField,
   draftFrom,
   hasUnsavedProfile,
+  unsavedCount,
   profilePatch,
   profileSaveProblem,
   validateProfile,
@@ -39,6 +40,7 @@ export function useProfileEditor(profile: UserProfile) {
     errors: refused?.field ? { ...shown, [refused.field]: refused.message } : shown,
     /** For beside the Save button. */
     problem: refused?.message ?? (Object.keys(shown).length > 0 ? 'Check the details marked above.' : ''),
+    unsaved: unsavedCount(form.draft, form.original),
     isDirty: hasUnsavedProfile(form.draft, form.original),
     isSaving: save.isPending,
     isSaved: save.isSuccess,

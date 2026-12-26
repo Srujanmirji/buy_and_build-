@@ -10,7 +10,8 @@ import { useColors } from '@/lib/useColors';
 import { HOME_DEALS, type HomeDeal } from './homeDeals';
 
 export interface BlueHeroProps {
-  title: string;
+  /** Left out among the projects, whose banner is the headline. */
+  title?: string;
   detail?: string;
   /** Buy on Home itself, Projects while the new projects show. */
   selected: HomeDeal;
@@ -30,20 +31,37 @@ export function BlueHero({ title, detail, selected, onDeal, onSearch, children }
   return (
     <View>
       <View style={[styles.search, sides]}>
-        <SearchPill value={words} onChangeText={setWords} placeholder="Area, project or landmark" maxLength={MAX_SEARCH_TEXT} onSubmit={onSearch} />
+        <SearchPill
+          value={words}
+          onChangeText={setWords}
+          placeholder="Area, project or landmark"
+          maxLength={MAX_SEARCH_TEXT}
+          onSubmit={onSearch}
+        />
       </View>
       <SectionStrip section="properties" />
       <View style={[styles.words, sides]}>
         {selected === 'projects' ? (
           <View style={styles.chips}>
             {HOME_DEALS.map((deal) => (
-              <Chip key={deal.id} label={deal.label} isSelected={deal.id === selected} onPress={() => onDeal(deal.id)} />
+              <Chip
+                key={deal.id}
+                label={deal.label}
+                isSelected={deal.id === selected}
+                onPress={() => onDeal(deal.id)}
+              />
             ))}
           </View>
         ) : null}
-        <Text accessibilityRole="header" style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
-          {title}
-        </Text>
+        {title ? (
+          <Text
+            accessibilityRole="header"
+            style={[textStyles.display, { color: c.ink }]}
+            maxFontSizeMultiplier={displayMaxScale}
+          >
+            {title}
+          </Text>
+        ) : null}
         {detail ? <Text style={[textStyles.body, { color: c.muted }]}>{detail}</Text> : null}
       </View>
       {children}

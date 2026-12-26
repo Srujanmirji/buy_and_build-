@@ -42,7 +42,7 @@ const DRAWN: readonly DrawnCategory[] = [
 /** The only categories the design draws as chips on Material search. */
 const DRAWN_CHIPS = ['cement', 'steel', 'tiles'];
 /** The picture tiles on the Materials home, in their order. */
-const HOME_TILES = ['walling', 'aggregates', 'concrete', 'tiles', 'plumbing', 'electrical', 'paints', 'plywood'];
+const HOME_TILES = ['cement', 'steel', 'aggregates', 'concrete', 'plumbing', 'electrical', 'walling', 'tiles', 'paints'];
 /** The chips while browsing a category, under their full names. */
 const BROWSE_CHIPS = ['cement', 'steel', 'tiles', 'paints'];
 

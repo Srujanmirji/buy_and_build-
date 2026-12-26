@@ -3,112 +3,132 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { revealErrorMessage } from '@/features/reveals/contactState';
-import { RefusedCard, RevealedCard, RevealLimitCard, SignInPanel } from '@/features/reveals/RevealCards';
+import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
+import { RefusedCard, RevealedCard, RevealLimitCard } from '@/features/reveals/RevealCards';
 import type { Contact } from '@/features/reveals/useContact';
-import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
+import { Icon, type IconName } from '@/features/ui/Icon';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { goBack } from '../DetailHero';
 import { posterLine } from '../listingPage';
 import type { StickyActionChoice } from '../stickyAction';
-import { contactPoster, contactWords, lockedCard, pageKind, statusLabel } from './detailModel';
+import { contactPoster, contactWords, ownerCard, pageKind } from './detailModel';
 
 /**
- * Who to talk to: the tinted card under the figures, or signed out the house
- * above them, then the number once it is revealed. It is given a number only as
- * the answer to a reveal (contact-gating rule); locked, there is none to pass.
+ * Who posted it, near the end of the page: the state of their number, a way to
+ * write, and Report. The number stands above them once it is revealed. It is
+ * given a number only as the answer to a reveal (contact-gating rule); locked,
+ * there is none to pass.
  */
 export function ContactCard({
   listing,
   choice,
   contact,
-  isOwn,
-  onSearch,
+  message,
   onCall,
 }: {
   listing: PublicListing;
   choice: StickyActionChoice;
   contact: Contact;
-  isOwn: boolean;
-  onSearch: () => void;
+  /** "Send a message", when the poster can be written to. */
+  message: ReactNode;
   onCall: (phone: string) => void;
 }) {
   const c = useColors();
-  if (isOwn) return <OwnNotice />;
-  const { state, revealed } = contact;
   const poster = contactPoster(listing);
-  if (revealed) {
-    return (
-      <RevealedCard
-        name={listing.sellerName ?? `The ${poster}`}
-        line={posterLine(listing)}
-        who={`the ${poster}`}
-        revealed={revealed}
-        quota={state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null}
-        onCall={onCall}
-        onFind={findInAccount}
-      />
-    );
-  }
-  if (choice.kind === 'sign_in') {
-    const kind = pageKind(listing);
-    return <SignInPanel poster={poster} place={kind === 'land' || kind === 'commercial' ? 'page' : 'home'} onPress={contact.open} />;
-  }
-  if (choice.kind === 'search') {
-    return (
-      <Card>
-        <Title>{statusLabel(listing)}</Title>
-        <Text style={[textStyles.bodySmall, styles.close, { color: c.ink }]}>{`The ${poster} marked it no longer available.`}</Text>
-        <View style={styles.action}>
-          <Button label={choice.label} onPress={onSearch} />
+  const owner = ownerCard(listing);
+  const isLocked = choice.kind === 'sign_in' || (choice.kind === 'reveal' && contact.state.kind !== 'quota_reached');
+  const thing = { pg: 'PG', land: 'plot', commercial: 'place', rent: 'home', sale: 'home' }[pageKind(listing)];
+  return (
+    <>
+      <NumberState listing={listing} choice={choice} contact={contact} onCall={onCall} />
+      <View style={[styles.card, { backgroundColor: c.page }]}>
+        <View style={styles.person}>
+          <View style={[styles.initials, { backgroundColor: c.tint }]} accessibilityElementsHidden importantForAccessibility="no">
+            {owner ? <Text style={[textStyles.price, { color: c.ink }]}>{owner.initials}</Text> : <Icon name="user" size={22} color={c.ink} />}
+          </View>
+          <View style={styles.words}>
+            <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
+              {owner?.name ?? `Talk to the ${poster}`}
+            </Text>
+            {owner ? <Text style={[textStyles.note, { color: c.muted }]}>{owner.line}</Text> : null}
+          </View>
         </View>
-      </Card>
+        {isLocked ? (
+          <Row icon="lock">
+            <Text style={[textStyles.rowTitle, { color: c.ink }]}>The number is locked</Text>
+            <Text style={[textStyles.note, { color: c.muted }]}>{contactWords(contact.state, `the ${poster}`)}</Text>
+          </Row>
+        ) : null}
+        {message ? <View style={styles.message}>{message}</View> : null}
+        <Row icon="flag" end={<ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} onBlocked={goBack} />}>
+          <Text style={[textStyles.body, { color: c.ink }]}>{`Something wrong with this ${thing}?`}</Text>
+        </Row>
+      </View>
+    </>
+  );
+}
+
+function Row({ icon, children, end }: { icon: IconName; children: ReactNode; end?: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={[styles.row, { borderColor: c.line }]}>
+      <Icon name={icon} size={20} color={c.ink} />
+      <View style={styles.words}>{children}</View>
+      {end}
+    </View>
+  );
+}
+
+/** The number once it is shown, or why there is none, on a card of its own. */
+function NumberState({
+  listing,
+  choice,
+  contact,
+  onCall,
+}: {
+  listing: PublicListing;
+  choice: StickyActionChoice;
+  contact: Contact;
+  onCall: (phone: string) => void;
+}) {
+  const { state, revealed } = contact;
+  if (revealed) {
+    const poster = contactPoster(listing);
+    return (
+      <View style={styles.state}>
+        <RevealedCard
+          name={listing.sellerName ?? `The ${poster}`}
+          line={posterLine(listing)}
+          who={`the ${poster}`}
+          revealed={revealed}
+          quota={state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null}
+          onCall={onCall}
+          onFind={findInAccount}
+        />
+      </View>
     );
   }
   if (choice.kind === 'similar') {
-    return <RefusedCard message={contact.error ? revealErrorMessage(contact.error) : ''} />;
-  }
-  if (state.kind === 'quota_reached') {
     return (
-      <View>
+      <View style={styles.state}>
+        <RefusedCard message={contact.error ? revealErrorMessage(contact.error) : ''} />
+      </View>
+    );
+  }
+  if (choice.kind === 'try' && state.kind === 'quota_reached') {
+    return (
+      <View style={styles.state}>
         <RevealLimitCard quota={state.quota} resetsAt={state.resetsAt} />
         <RevealProblem contact={contact} />
       </View>
     );
   }
-  return <Locked listing={listing} contact={contact} />;
+  return choice.kind === 'reveal' ? <RevealProblem contact={contact} /> : null;
 }
 
 /** The list in this section's Account: a bare `/revealed` opens Materials' copy, and `push` would stack a second set of tabs. */
 const findInAccount = () => router.dismissTo('/(properties)/(account)/revealed', { withAnchor: true });
-
-/** Before a reveal: the poster's name and initials (a sale is drawn without them), never a number. */
-function Locked({ listing, contact }: { listing: PublicListing; contact: Contact }) {
-  const c = useColors();
-  const owner = lockedCard(listing, false);
-  const poster = contactPoster(listing);
-  return (
-    <Card>
-      {owner ? (
-        <View style={styles.person}>
-          <View style={[styles.initials, { backgroundColor: c.ink }]} accessibilityElementsHidden importantForAccessibility="no">
-            <Text style={[textStyles.heading, { color: c.onInk }]}>{owner.initials}</Text>
-          </View>
-          <View style={styles.words}>
-            <Title>{owner.name}</Title>
-            <Text style={[textStyles.note, { color: c.ink }]}>{owner.line}</Text>
-          </View>
-        </View>
-      ) : (
-        <Title>{`Talk to the ${poster}`}</Title>
-      )}
-      <Text style={[textStyles.bodySmall, owner ? styles.afterPerson : styles.afterTitle, { color: c.ink }]}>
-        {contactWords(contact.state, `the ${poster}`)}
-      </Text>
-      <RevealProblem contact={contact} />
-    </Card>
-  );
-}
 
 /** Why the last try gave no number. With the sheet up, the sheet says it. */
 function RevealProblem({ contact }: { contact: Contact }) {
@@ -121,49 +141,13 @@ function RevealProblem({ contact }: { contact: Contact }) {
   );
 }
 
-function OwnNotice() {
-  const c = useColors();
-  return (
-    <Card>
-      <View style={styles.own}>
-        <View style={[styles.plate, { backgroundColor: c.page }]}>
-          <Icon name="eye" size={30} color={c.ink} />
-        </View>
-        <View style={styles.words}>
-          <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
-            This is your listing, as buyers see it
-          </Text>
-          <Text style={[textStyles.bodySmall, styles.afterTitle, { color: c.ink }]}>They reveal your number from here.</Text>
-        </View>
-      </View>
-    </Card>
-  );
-}
-
-function Card({ children }: { children: ReactNode }) {
-  const c = useColors();
-  return <View style={[styles.card, { backgroundColor: c.tint }]}>{children}</View>;
-}
-
-function Title({ children }: { children: ReactNode }) {
-  const c = useColors();
-  return (
-    <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-      {children}
-    </Text>
-  );
-}
-
 const styles = StyleSheet.create({
-  card: { padding: 18, borderRadius: radius.card, borderCurve: 'continuous' },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  initials: { width: 52, height: 52, borderRadius: radius.tile, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  plate: { width: 56, height: 56, borderRadius: radius.tile, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  own: { flexDirection: 'row', gap: 16 },
+  state: { marginTop: 12 },
+  card: { marginTop: 12, padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 14 },
+  initials: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1 },
-  afterPerson: { marginTop: 14 },
-  afterTitle: { marginTop: 6 },
-  close: { marginTop: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1 },
+  message: { paddingBottom: 14 },
   problem: { marginTop: 12 },
-  action: { marginTop: 16 },
 });

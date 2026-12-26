@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   multiline: { alignItems: 'flex-start', paddingVertical: 4 },
   tall: { paddingVertical: 6 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
-  input: { flex: 1, paddingVertical: 10, paddingHorizontal: 0 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 0 },
   // Fills the box, so a tap anywhere in it starts typing and the keyboard never cuts the box off.
   // 56 less the box's two 1.5 borders.
   oneLine: { minHeight: 53 },

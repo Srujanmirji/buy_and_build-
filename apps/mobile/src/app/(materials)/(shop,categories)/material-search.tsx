@@ -1,34 +1,35 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { browseChips, orderCategories, searchChips } from '@/features/catalogue/categoryList';
 import { groupByProduct, mergeOptions } from '@/features/catalogue/grouping';
-import { NO_CHOICES, atPincode, choiceParams, choicesFrom, filterCount, type ShelfChoices } from '@/features/catalogue/materialFilters';
+import { NO_CHOICES, atPincode, choiceParams, choicesFrom, filterCount, productCount, type ShelfChoices } from '@/features/catalogue/materialFilters';
 import { ResultsBar } from '@/features/catalogue/ResultsBar';
 import { SearchHeader } from '@/features/catalogue/SearchHeader';
-import { ShelfLead, ShelfRow, ShelfTile, type ShelfCardProps } from '@/features/catalogue/ShelfCards';
+import { ShelfTile, ShelfWide, type ShelfCardProps } from '@/features/catalogue/ShelfCards';
 import { searchTitle, shelfLayout, type ShelfLayoutRow } from '@/features/catalogue/shelfLayout';
-import { useCategories, useShelf } from '@/features/catalogue/useCatalogue';
+import { useCategories, useShelf, useShelfCount } from '@/features/catalogue/useCatalogue';
+import { TintCard } from '@/features/catalogue/TintCard';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { searchReturnPath } from '@/features/marketplace/enquiry';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
-import { InfoPanel } from '@/features/ui/InfoPanel';
-import { PlainBag } from '@/features/ui/PlainBag';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge, radius, refreshColors, scale } from '@/lib/theme';
+import { pageEdge, radius, refreshColors, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const rowKey = (row: ShelfLayoutRow) => `${row.kind}-${(row.kind === 'pair' ? row.cards[0] : row.card)?.group.id}`;
 const showEverything = () => router.setParams({ q: '', category: '', ...choiceParams(NO_CHOICES) });
 const showCategories = () => router.navigate('/categories');
+const ask = { label: 'Ask', onPress: () => router.push('/shops') };
 
 /**
  * Every material that matches, a page at a time. The words, the category, the
@@ -51,6 +52,7 @@ export default function MaterialSearch() {
   const shelf = useShelf({ q, category, choices });
   const categories = useCategories();
   const listed = categories.data ?? [];
+  const { data: count } = useShelfCount({ q, category, choices });
   const enquiry = useEnquirySheet('/material-search');
   // Signing in from the sheet comes back to this tab, these words and these filters.
   const returnTo = searchReturnPath(useSegments(), { q, category, filters: choiceParams(choices) });
@@ -65,13 +67,14 @@ export default function MaterialSearch() {
   const sides = { marginLeft: pageEdge + insets.left, marginRight: pageEdge + insets.right };
 
   // Never cancels a refresh in progress, which would leave old prices on screen.
+  const canAskShops = pincode !== null && !MATERIALS_ORDERING;
   const loadMore = () => void shelf.fetchNextPage({ cancelRefetch: false });
 
   const empty = () => {
     if (shelf.isPending) {
       return (
         <View style={sides}>
-          <ResultsLoading isSearch={isSearch} />
+          <ResultsLoading />
         </View>
       );
     }
@@ -88,22 +91,19 @@ export default function MaterialSearch() {
       );
     }
     return q || category ? (
-      <View style={styles.noMatch}>
+      <View style={[styles.noMatch, sides]}>
         <ScreenState
           kind="empty"
           icon="search"
-          title="Nothing matches"
-          message="Try fewer words, or another category."
-          art={<BagsOnGround />}
+          title={q ? 'No match for those words' : 'Nothing matches'}
+          message="Fewer words often work better. Or try another group."
           action={{ label: 'Show everything', onPress: showEverything }}
+          secondaryAction={{ label: 'See all groups', onPress: showCategories }}
         />
+        {canAskShops ? <TintCard icon="shop" title="Shops can get other things" detail="Say what you need. They call you." action={ask} /> : null}
       </View>
     ) : (
-      <ScreenState
-        kind="empty"
-        title="Nothing here yet"
-        message="No materials are listed yet. Pull down to check again."
-      />
+      <ScreenState kind="empty" title="Nothing here yet" message="No materials are listed yet. Pull down to check again." />
     );
   };
 
@@ -118,14 +118,25 @@ export default function MaterialSearch() {
     }
     // A page can be all sizes of a card already shown. The list then grows by
     // nothing and never asks again by itself, so there is always a button too.
-    return shelf.hasNextPage ? (
-      <View style={sides}>
-        <Button label="Show more" variant="quiet" onPress={loadMore} />
+    if (cards.length === 0) return null;
+    return (
+      <View style={[styles.footer, sides]}>
+        {isSearch && canAskShops ? <TintCard icon="info" title="How much do you need?" detail="A shop can work it out with you." action={ask} /> : null}
+        {shelf.hasNextPage ? (
+          <>
+            <Button label="Show more" variant="secondary" onPress={loadMore} />
+            {count === undefined ? null : (
+              <Text style={[textStyles.note, styles.shown, { color: c.muted }]}>
+                {cards.length} of {productCount(count)}
+              </Text>
+            )}
+          </>
+        ) : null}
       </View>
-    ) : null;
+    );
   };
 
-  const shared = { pincode, isSearch, onEnquire: enquiry.enquire };
+  const shared = { pincode, onEnquire: enquiry.enquire };
 
   return (
     <>
@@ -154,19 +165,20 @@ export default function MaterialSearch() {
               q={q}
               autoFocus={params.typing === '1' && q === ''}
               onSearch={(words) => router.setParams({ q: words, typing: '' })}
-              {...heading}
               chips={chips}
               category={category}
               // A type or a brand belongs to the category it was ticked in.
               onCategory={(slug) => router.setParams({ category: slug, subcategory: '', brand: '' })}
-              isSearch={isSearch}
             />
             <View style={sides}>
               {pincode === null ? (
                 <View style={styles.pincode}>
-                  <InfoPanel title="Set your pincode" message="To see the sellers near you and their prices.">
-                    <Button label="Set pincode" variant="secondary" onPress={() => setPickingPincode(true)} />
-                  </InfoPanel>
+                  <TintCard
+                    icon="pin"
+                    title="Set your pincode"
+                    detail="To see the shops near you and their prices."
+                    action={{ label: 'Set pincode', onPress: () => setPickingPincode(true) }}
+                  />
                 </View>
               ) : null}
               <View style={styles.results}>
@@ -179,6 +191,12 @@ export default function MaterialSearch() {
                   onSetPincode={() => setPickingPincode(true)}
                 />
               </View>
+              <Text accessibilityRole="header" style={[textStyles.titleSmall, styles.title, { color: c.ink }]}>
+                {heading.title}
+              </Text>
+              <Text style={[textStyles.note, { color: c.muted }]} accessibilityLiveRegion="polite">
+                {[count === undefined ? '' : productCount(count), heading.subtitle].filter(Boolean).join(', ')}
+              </Text>
               {shelf.isRefetchError && cards.length > 0 ? (
                 <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
               ) : null}
@@ -201,8 +219,7 @@ export default function MaterialSearch() {
 }
 
 function Result({ row, ...shared }: Omit<ShelfCardProps, 'card'> & { row: ShelfLayoutRow }) {
-  if (row.kind === 'lead') return <ShelfLead card={row.card} {...shared} />;
-  if (row.kind === 'row') return <ShelfRow card={row.card} {...shared} onMore={showCategories} />;
+  if (row.kind !== 'pair') return <ShelfWide card={row.card} {...shared} />;
   return (
     <View style={styles.pair}>
       {row.cards.map((card) => (
@@ -213,13 +230,13 @@ function Result({ row, ...shared }: Omit<ShelfCardProps, 'card'> & { row: ShelfL
   );
 }
 
-/** Still blocks shaped like the results to come: one large card, then a pair. */
-function ResultsLoading({ isSearch }: { isSearch: boolean }) {
+/** Still blocks shaped like the results to come: one wide card, then a pair. */
+function ResultsLoading() {
   const c = useColors();
-  const grey = { backgroundColor: c.surface };
+  const grey = { backgroundColor: c.raised };
   return (
     <View style={styles.loading} accessible accessibilityRole="progressbar" accessibilityLabel="Loading materials">
-      <View style={[styles.block, grey, { height: (isSearch ? 236 : 322) * scale }]} />
+      <View style={[styles.block, grey, { height: 160 * scale }]} />
       <View style={styles.pair}>
         <View style={[styles.block, styles.tileBlock, grey]} />
         <View style={[styles.block, styles.tileBlock, grey]} />
@@ -228,42 +245,19 @@ function ResultsLoading({ isSearch }: { isSearch: boolean }) {
   );
 }
 
-/** Three plain bags on a navy line, out to the walls of the house, the middle one in front. */
-function BagsOnGround() {
-  const c = useColors();
-  return (
-    <View style={styles.art}>
-      {/* Clipped at the line: the bags stand a little below it, as drawn. */}
-      <View style={styles.sunk}>
-        <View style={styles.bags}>
-          <PlainBag width={108 * scale} />
-          <View style={styles.front}>
-            <PlainBag width={126 * scale} />
-          </View>
-          <PlainBag width={108 * scale} />
-        </View>
-      </View>
-      <View style={[styles.ground, { backgroundColor: c.ink }]} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, gap: 12 },
-  // The list's own gap makes this 20.
-  header: { marginBottom: 8 },
-  pincode: { marginTop: 20 },
-  results: { marginTop: 16 },
-  pair: { flexDirection: 'row', gap: 12 },
+  page: { flexGrow: 1, gap: 10 },
+  // The list's own gap makes this 14.
+  header: { marginBottom: 4 },
+  pincode: { marginTop: 12 },
+  results: { marginTop: 12 },
+  title: { marginTop: 16 },
+  pair: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
-  loading: { gap: 12 },
+  loading: { gap: 10 },
   block: { borderRadius: radius.card, borderCurve: 'continuous' },
-  tileBlock: { flex: 1, height: 320 * scale },
-  // The house sits 30 under the header, as drawn; the state box pads more than that itself.
-  noMatch: { marginTop: -14 },
-  art: { alignSelf: 'stretch', marginHorizontal: -24, marginBottom: -16 },
-  sunk: { overflow: 'hidden' },
-  bags: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', marginBottom: -14 * scale },
-  front: { zIndex: 1, marginHorizontal: -11 * scale },
-  ground: { height: 3 },
+  tileBlock: { flex: 1, height: 290 * scale },
+  noMatch: { gap: 12 },
+  footer: { gap: 12, marginTop: 4 },
+  shown: { textAlign: 'center' },
 });

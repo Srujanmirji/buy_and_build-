@@ -22,6 +22,8 @@ interface UnlistSheetProps {
   isVisible: boolean;
   onClose: () => void;
   onUnlist: () => void;
+  /** Left out when it is not live, so there is nothing to pause. */
+  onPause?: () => void;
   isBusy: boolean;
   /** The server's reason when the last try was refused; the sheet stays for another. */
   error: string;
@@ -33,6 +35,7 @@ export function UnlistSheet({
   isVisible,
   onClose,
   onUnlist,
+  onPause,
   isBusy,
   error,
 }: UnlistSheetProps) {
@@ -49,20 +52,23 @@ export function UnlistSheet({
               {error}
             </Text>
           ) : null}
-          <View style={styles.buttons}>
-            <View style={styles.button}>
-              <Button label="Cancel" variant="quiet" onPress={onClose} disabled={isBusy} />
-            </View>
-            <View style={styles.button}>
-              <Button
-                label="Unlist"
-                variant="destructive"
-                accessibilityLabel={`Unlist ${business.businessName}`}
-                onPress={onUnlist}
-                isLoading={isBusy}
-              />
-            </View>
-          </View>
+          <Button
+            label="Unlist"
+            variant="destructive"
+            accessibilityLabel={`Unlist ${business.businessName}`}
+            onPress={onUnlist}
+            isLoading={isBusy}
+          />
+          {onPause ? (
+            <Button
+              label="Pause instead"
+              variant="soft"
+              accessibilityLabel={`Pause ${business.businessName} instead`}
+              onPress={onPause}
+              disabled={isBusy}
+            />
+          ) : null}
+          <Button label="Cancel" variant="quiet" onPress={onClose} disabled={isBusy} />
         </View>
       }
     >
@@ -122,6 +128,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footer: { gap: 12 },
-  buttons: { flexDirection: 'row', gap: 12 },
-  button: { flex: 1 },
 });

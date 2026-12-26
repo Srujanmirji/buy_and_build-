@@ -1,17 +1,16 @@
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Modal } from 'react-native';
+import { AccessibilityInfo, Modal, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ListingDocument } from '@buybuild/contracts/types';
 import { listMyListingDocuments, uploadListingDocument } from '@/features/estate/estate.client';
-import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { IconRow } from '@/features/estate/IconRow';
 import { launchPicker } from '@/features/ui/PhotoSourceSheet';
 import { useReduceMotion } from '@/lib/motion';
 import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { documentName, sendDocument, type PickedDocument } from '../../documents';
-import { RowItem } from '../../parts';
+import { FieldError } from '../../fields';
 import { exportedImage } from '../../pickedImage';
-import { RowError } from '../../SheetRow';
 import { DocumentsPage } from './DocumentsPage';
 
 type Kind = ListingDocument['kind'];
@@ -90,8 +89,9 @@ export function ProofRow({ listingId, steps, onLeave }: { listingId: string; ste
   const isReduced = useReduceMotion();
   const proof = useDocuments(listingId);
   const { documents, busy, isPreparing, problems } = proof;
-  // "Add" only once it is known that nothing is there.
-  const value = busy ? (isPreparing ? 'Preparing…' : 'Uploading…') : documents.isSuccess ? (documents.data.length > 0 ? 'Added' : 'Add') : undefined;
+  // "Not added" only once it is known that nothing is there.
+  const files = documents.data?.length ?? 0;
+  const state = busy ? (isPreparing ? 'Preparing…' : 'Uploading…') : !documents.isSuccess ? '' : files > 0 ? `${files} ${files === 1 ? 'file' : 'files'} added` : 'Not added';
   const close = () => setOpen(false);
   // iPhone drops an alert raised while a page is closing, so leaving the form waits until this one has gone.
   const isLeaving = useRef(false);
@@ -107,12 +107,12 @@ export function ProofRow({ listingId, steps, onLeave }: { listingId: string; ste
   };
 
   return (
-    <RowItem>
-      <DisclosureRow title="Proof of ownership" subtitle="Only you and our review team can open it" value={value} onPress={() => setOpen(true)} />
-      <RowError message={Object.values(problems).find(Boolean)} />
+    <View>
+      <IconRow icon="shield" title="Proof of ownership" note={[state, 'Only you and our review team can open it'].filter(Boolean).join('. ')} onPress={() => setOpen(true)} />
+      <FieldError message={Object.values(problems).find(Boolean)} />
       <Modal visible={isOpen} animationType={isReduced ? 'fade' : 'slide'} statusBarTranslucent navigationBarTranslucent onRequestClose={close} onDismiss={onDismiss}>
         <DocumentsPage proof={proof} steps={steps} onClose={close} onLeave={leaveForm} />
       </Modal>
-    </RowItem>
+    </View>
   );
 }

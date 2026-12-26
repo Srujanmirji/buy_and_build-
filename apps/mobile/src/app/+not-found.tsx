@@ -1,17 +1,26 @@
+import { useState, type ReactNode } from 'react';
 import { Stack, router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { SectionTiles } from '@/features/home/SectionTiles';
+import { NoteCard } from '@/features/account/NoteCard';
+import { searchParam, webSearchUrl } from '@/features/estate/savedSearch';
+import { EMPTY_FILTERS, MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
+import { goToSection } from '@/features/navigation/goToSection';
+import type { SectionId } from '@/features/navigation/sections';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { Photo } from '@/features/ui/Photo';
+import { PICTURES } from '@/features/ui/pictures';
+import { PlainBag } from '@/features/ui/PlainBag';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SearchPill } from '@/features/ui/SearchPill';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { minTouch, pageEdge, textStyles } from '@/lib/theme';
+import { TextLink } from '@/features/ui/TextLink';
+import { displayMaxScale, pageEdge, radius, textStyles, tileLabelMaxScale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-/** The drawing's width, header height and street height. */
-const DRAWN = { width: 412, header: 420, street: 272 };
+const DRAWN = { width: 380, height: 130 };
 
 /** An old or mistyped link: the app's own page, instead of the router's developer one. */
 export default function NotFound() {
@@ -19,53 +28,53 @@ export default function NotFound() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { isScrolled, scrolling } = useScrolled();
-  const k = width / DRAWN.width;
-  const top = insets.top + 4;
+  const [words, setWords] = useState('');
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+  const streetWidth = width - pageEdge * 2 - insets.left - insets.right;
+  const search = (what: string) => {
+    const q = what.trim();
+    if (q) router.replace({ pathname: '/properties', params: { search: searchParam(webSearchUrl('sale', { ...EMPTY_FILTERS, q })) } });
+  };
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
+      <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
-        style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         {...scrolling}
       >
-        <Stack.Screen options={{ headerShown: false }} />
-        <View
-          style={{
-            height: Math.max(DRAWN.header * k, top + minTouch + DRAWN.street * k),
-            paddingTop: top,
-            backgroundColor: c.tint,
-          }}
-        >
-          <View style={[styles.back, sides]}>
-            <RoundIconButton
-              icon="chevronLeft"
-              label="Back"
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-            />
+        <ScreenHeader leading="back" title="Back" />
+        <View style={[styles.page, sides]}>
+          <Street width={streetWidth} height={(streetWidth * DRAWN.height) / DRAWN.width} />
+          <View style={styles.words}>
+            <Text accessibilityRole="header" style={[textStyles.headline, styles.centre, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
+              Nothing at this address
+            </Text>
+            <Text style={[textStyles.body, styles.centre, styles.message, { color: c.muted }]}>
+              The link may be old, or a letter in it may be wrong. Try searching for what you wanted.
+            </Text>
           </View>
-          <Street width={width} height={DRAWN.street * k} />
-          <View
-            style={[
-              styles.glass,
-              { left: 166 * k, bottom: 74 * k, width: 80 * k, height: 80 * k, borderRadius: 26 * k, backgroundColor: c.page },
-            ]}
-          >
-            <Icon name="search" size={42 * k} color={c.ink} />
+          <SearchPill placeholder="Area, project or landmark" value={words} onChangeText={setWords} maxLength={MAX_SEARCH_TEXT} onSubmit={search} />
+          <Button label="Go home" accessibilityLabel="Go to Home" onPress={() => router.replace('/')} />
+          <View style={styles.straight}>
+            <SectionTitle title="Or go straight to" />
+            <View style={styles.tiles}>
+              <Tile label="Properties" to="properties">
+                <Photo source={PICTURES.apartment} />
+              </Tile>
+              <Tile label="Materials" to="materials">
+                <PlainBag width={42} />
+              </Tile>
+              <Tile label="Services" to="services">
+                <Photo source={PICTURES.painting} />
+              </Tile>
+            </View>
           </View>
-        </View>
-
-        <View style={[styles.words, sides]}>
-          <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]}>
-            {'We can’t find\nthat page'}
-          </Text>
-          <Text style={[textStyles.body, styles.message, { color: c.ink }]}>The link may be old, or mistyped.</Text>
-          <Button label="Go to Home" onPress={() => router.replace('/')} />
-        </View>
-        <View style={[styles.tiles, sides]}>
-          <SectionTiles isPale />
+          <NoteCard icon="help" message="Did our own link bring you here?" tone="plain">
+            <TextLink label="Tell us" onPress={() => router.push('/support/new')} isAtEnd />
+          </NoteCard>
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
@@ -73,50 +82,67 @@ export default function NotFound() {
   );
 }
 
-/** Two houses and the gap where the one asked for should be, standing on a navy line. */
+function Tile({ label, to, children }: { label: string; to: SectionId; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={() => (to === 'properties' ? router.replace('/') : goToSection('properties', to))}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+    >
+      <View style={[styles.photo, { backgroundColor: c.tint }]}>{children}</View>
+      <Text style={[textStyles.labelSmall, styles.centre, { color: c.ink }]} maxFontSizeMultiplier={tileLabelMaxScale}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Two houses and the empty plot where the one asked for should be. */
 function Street({ width, height }: { width: number; height: number }) {
   const c = useColors();
   return (
-    <View style={styles.street} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={width} height={height} viewBox={`0 0 ${DRAWN.width} ${DRAWN.street}`}>
-        <House x={-22} />
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={width} height={height} viewBox={`0 0 ${DRAWN.width} ${DRAWN.height}`}>
+        <House x={6} />
+        <Path d="M134 126V46L190 4l56 42v80" fill="none" stroke={c.controlLine} strokeWidth={3} strokeDasharray="6 7" />
         <Path
-          d="M124 268V77Q124 68 134 62.4L197 27Q206 22 215 27L278 62.4Q288 68 288 77V268"
+          d="M171 72a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M199 84l15 15"
           fill="none"
           stroke={c.ink}
-          strokeWidth={3}
-          strokeDasharray="3 11"
+          strokeWidth={5}
           strokeLinecap="round"
         />
-        <House x={300} />
-        <Path d={`M0 270H${DRAWN.width}`} stroke={c.ink} strokeWidth={4} />
+        <House x={262} />
+        <Path d={`M0 128H${DRAWN.width}`} stroke={c.ink} strokeWidth={4} />
       </Svg>
     </View>
   );
 }
 
-/** A blue house 134 wide with two windows and a door, its left wall at `x`. */
+/** A house 112 wide with two windows and a door, its left wall at `x`. */
 function House({ x }: { x: number }) {
   const c = useColors();
   return (
     <>
-      <Path
-        d={`M${x} 268V125Q${x} 116 ${x + 10} 109.1L${x + 58} 76.2Q${x + 67} 70 ${x + 76} 76.2L${x + 124} 109.1Q${x + 134} 116 ${x + 134} 125V268Z`}
-        fill={c.tint}
-      />
-      <Rect x={x + 31} y={136} width={26} height={30} rx={4} fill={c.page} />
-      <Rect x={x + 77} y={136} width={26} height={30} rx={4} fill={c.page} />
-      <Path d={`M${x + 52} 268v-50a6 6 0 0 1 6-6h18a6 6 0 0 1 6 6v50z`} fill={c.ink} />
+      <Path d={`M${x} 126V42L${x + 56} 0l56 42v84z`} fill={c.action} />
+      <Rect x={x + 22} y={54} width={24} height={26} rx={4} fill={c.page} />
+      <Rect x={x + 66} y={54} width={24} height={26} rx={4} fill={c.page} />
+      <Rect x={x + 44} y={92} width={24} height={34} fill={c.ink} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  back: { flexDirection: 'row' },
-  street: { position: 'absolute', left: 0, bottom: 0 },
-  glass: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
-  words: { paddingTop: 24 },
-  message: { marginTop: 8, marginBottom: 18 },
-  tiles: { paddingTop: 28 },
+  page: { paddingTop: 48, gap: 12 },
+  words: { marginTop: 14, marginBottom: 6, alignItems: 'center', gap: 8 },
+  centre: { textAlign: 'center' },
+  message: { maxWidth: 300 },
+  straight: { marginTop: 10, gap: 10 },
+  tiles: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, gap: 6 },
+  photo: { height: 78, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.75 },
 });

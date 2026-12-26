@@ -82,7 +82,9 @@ export function tradeAndPlace(provider: PublicProvider): string {
  * reviews" on a card would be presenting invented reviews as real ones. Add a
  * rating line when a customer can actually leave one.
  */
-export function providerFacts(provider: PublicProvider): string[] {
+export function providerFacts(
+  provider: Pick<PublicProvider, 'experienceYears' | 'projectsCompleted'>,
+): string[] {
   const facts: string[] = [];
   const years = provider.experienceYears;
   const projects = provider.projectsCompleted;

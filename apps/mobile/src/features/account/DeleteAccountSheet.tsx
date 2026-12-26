@@ -1,22 +1,33 @@
-import { router, useSegments } from 'expo-router';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useSegments, type Href } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { CodeBoxes } from '@/features/auth/CodeBoxes';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { ownListPath } from '@/features/navigation/sections';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
+import { TextLink } from '@/features/ui/TextLink';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
+import { IconRow } from './IconRow';
+import { NoteCard } from './NoteCard';
+import { NoteLine } from './NoteLine';
+import { RowCard } from './RowCard';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
 import { useAccountDeletion } from './useAccountDeletion';
 
 /** The picture beside Erased, Taken down and Kept, in that order. */
-const GROUP_ICONS: readonly IconName[] = ['close', 'home', 'document'];
-/** Past this, six spaced digits no longer fit the box. */
-const CODE_MAX_SCALE = 1.2;
-/** The code's digits stand this far apart, in ems. */
-const CODE_SPACING = 0.3;
+const GROUP_ICONS: readonly IconName[] = ['trash', 'home', 'receipt'];
+const TITLES = {
+  checking: 'Delete your account?',
+  check_failed: 'Delete your account?',
+  explain: 'Delete your account?',
+  code: 'Enter the code',
+  blocked: 'Finish these first',
+};
 
 interface DeleteAccountSheetProps {
   isVisible: boolean;
@@ -52,12 +63,17 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
       </Text>
     ) : null;
 
-  const keep = <Button label="Keep my account" variant="quiet" disabled={isBusy} onPress={onClose} />;
+  const leaveTo = (href: Href) => {
+    onClose();
+    router.push(href);
+  };
+  const keep = <Button label="Keep my account" variant="secondary" disabled={isBusy} onPress={onClose} />;
   const footers = {
     explain: (
       <>
         <Button
-          label={`Text a code to ${formatPhone(phone)}`}
+          label="Send code"
+          accessibilityLabel={`Text a code to ${formatPhone(phone)}`}
           variant="destructive"
           isLoading={flow.isSending}
           onPress={flow.sendCode}
@@ -82,25 +98,17 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
           isLoading={flow.isDeleting}
           onPress={flow.confirm}
         />
-        <Button
-          label={flow.resendIn > 0 ? `Send a new code in ${flow.resendIn} s` : 'Send a new code'}
-          variant="quiet"
-          disabled={isBusy || flow.resendIn > 0}
-          onPress={flow.sendCode}
-        />
+        {keep}
       </>
     ),
     blocked: (
       <>
+        <Button label="Keep my account" onPress={onClose} />
         <Button
-          label="Help and support"
+          label="Get help"
           variant="secondary"
-          onPress={() => {
-            onClose();
-            router.push(ownListPath(segments, '/support'));
-          }}
+          onPress={() => leaveTo(ownListPath(segments, '/support'))}
         />
-        {keep}
       </>
     ),
     checking: null,
@@ -111,7 +119,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
   return (
     <Sheet
       isVisible={isVisible}
-      title="Delete account"
+      title={TITLES[stage]}
       onClose={isBusy ? () => {} : onClose}
       footer={
         buttons ? (
@@ -142,110 +150,90 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
 
       {stage === 'blocked' ? (
         <View style={styles.block}>
-          <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-            You cannot delete your account yet
-          </Text>
-          <View style={[styles.reasons, { backgroundColor: c.tint }]}>
-            {flow.blockers.map((blocker) => (
-              <Text key={blocker.kind} style={[textStyles.body, { color: c.ink }]}>
-                {blocker.message}
-              </Text>
-            ))}
-          </View>
+          <Text style={[textStyles.body, { color: c.ink }]}>You cannot delete your account yet.</Text>
+          {flow.blockers.map((blocker) => (
+            <NoteCard key={blocker.kind} icon="warning" message={blocker.message} tone="plain">
+              {blocker.kind === 'membership' ? (
+                <TextLink label="Open Premium" onPress={() => leaveTo('/premium')} isAtEnd />
+              ) : blocker.kind === 'open_order' && MATERIALS_ORDERING ? (
+                <TextLink label="See orders" onPress={() => leaveTo('/orders')} isAtEnd />
+              ) : null}
+            </NoteCard>
+          ))}
+          <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>When this is done, come back here to delete.</Text>
         </View>
       ) : null}
 
-      {stage === 'explain' ? <Explanation /> : null}
+      {stage === 'explain' ? (
+        <Explanation phone={phone} onNotifications={() => leaveTo('/notification-settings')} />
+      ) : null}
 
-      {stage === 'code' ? <CodeStep phone={phone} code={flow.code} onChange={flow.setCode} /> : null}
+      {stage === 'code' ? (
+        <View style={styles.block}>
+          <NoteLine icon="message" text={`We sent a code to ${formatPhone(phone)}`} />
+          <View style={styles.code}>
+            <Text style={[textStyles.labelSmall, { color: c.ink }]}>6-digit code</Text>
+            <CodeBoxes code={flow.code} refused="" onChange={flow.setCode} onClearRefused={() => undefined} />
+          </View>
+          {flow.resendIn > 0 ? (
+            <Text style={[textStyles.note, { color: c.muted }]}>{`Send a new code in ${flow.resendIn} seconds`}</Text>
+          ) : (
+            <TextLink label="Send a new code" onPress={flow.sendCode} isDisabled={isBusy} />
+          )}
+          <NoteCard
+            icon="warning"
+            tone="danger"
+            title="This is the last step"
+            message="When you tap Delete, your account and listings are gone at once. We cannot bring them back."
+          />
+        </View>
+      ) : null}
     </Sheet>
   );
 }
 
-function Explanation() {
+function Explanation({ phone, onNotifications }: { phone: string; onNotifications: () => void }) {
   const c = useColors();
   return (
-    <View>
-      <Text style={[textStyles.heading, { color: c.danger }]} accessibilityRole="header">
-        This cannot be undone
+    <View style={styles.block}>
+      <Text style={[textStyles.label, { color: c.danger }]} accessibilityRole="header">
+        This cannot be undone. It happens at once.
       </Text>
-      {DELETION_GROUPS.map((group, index) => (
-        <View key={group.heading} style={[styles.group, index > 0 && [styles.line, { borderTopColor: c.line }]]}>
-          <View style={[styles.plate, { backgroundColor: c.tint }]}>
-            <Icon name={GROUP_ICONS[index] ?? 'document'} size={22} color={c.ink} />
+      <View style={[styles.groups, { backgroundColor: c.page }]}>
+        {DELETION_GROUPS.map((group, index) => (
+          <View key={group.heading} style={[styles.group, index > 0 && [styles.line, { borderTopColor: c.line }]]}>
+            <View style={[styles.circle, { backgroundColor: c.tint }]}>
+              <Icon name={GROUP_ICONS[index] ?? 'document'} color={c.ink} />
+            </View>
+            <View style={styles.words}>
+              <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
+                {group.heading}
+              </Text>
+              <Text style={[textStyles.body, { color: c.muted }]}>{group.text}</Text>
+            </View>
           </View>
-          <View style={styles.words}>
-            <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
-              {group.heading}
-            </Text>
-            <Text style={[textStyles.note, { color: c.muted }]}>{group.text}</Text>
-          </View>
-        </View>
-      ))}
-      <Text style={[textStyles.note, styles.final, { color: c.ink, backgroundColor: c.tint }]}>{DELETION_FINAL}</Text>
-    </View>
-  );
-}
-
-/** The code, in large spaced digits. The phone's keyboard and SMS autofill fill it. */
-function CodeStep({ phone, code, onChange }: { phone: string; code: string; onChange: (text: string) => void }) {
-  const c = useColors();
-  return (
-    <View>
-      <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header" accessibilityLiveRegion="polite">
-        {`We sent a code to ${formatPhone(phone)}`}
-      </Text>
-      <Text style={[textStyles.body, styles.explain, { color: c.muted }]}>
-        {'Enter it to delete your account.\nThis cannot be undone.'}
-      </Text>
-      <Text style={[textStyles.labelSmall, styles.label, { color: c.ink }]}>Code</Text>
-      <TextInput
-        value={code}
-        onChangeText={onChange}
-        keyboardType="number-pad"
-        textContentType="oneTimeCode"
-        autoComplete="sms-otp"
-        autoFocus
-        maxFontSizeMultiplier={CODE_MAX_SCALE}
-        cursorColor={c.ink}
-        accessibilityLabel="Code"
-        style={[
-          textStyles.pageTitle,
-          styles.code,
-          {
-            letterSpacing: textStyles.pageTitle.fontSize * CODE_SPACING,
-            color: c.ink,
-            backgroundColor: c.surface,
-            borderColor: c.controlLine,
-          },
-        ]}
-      />
+        ))}
+      </View>
+      <Text style={[textStyles.body, { color: c.ink }]}>{DELETION_FINAL}</Text>
+      {isPushAvailable ? (
+        <RowCard>
+          <IconRow icon="bellOff" title="Only want fewer messages?" detail="Change them in Notification settings" onPress={onNotifications} />
+        </RowCard>
+      ) : null}
+      <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>{`To go on, we text a code to ${formatPhone(phone)}.`}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { gap: 14 },
+  block: { gap: 12 },
   loading: { width: '60%', height: 18, borderRadius: radius.pill },
-  reasons: { gap: 8, paddingHorizontal: 18, paddingVertical: 16, borderRadius: radius.card, borderCurve: 'continuous' },
-  group: { flexDirection: 'row', gap: 14, paddingVertical: 14 },
+  groups: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  group: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   line: { borderTopWidth: 1 },
-  plate: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderCurve: 'continuous' },
-  words: { flex: 1, gap: 2 },
-  final: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
-  explain: { marginTop: 4 },
-  label: { marginTop: 20, marginBottom: 8 },
-  code: {
-    minHeight: 76,
-    paddingHorizontal: 16,
-    paddingVertical: 0,
-    marginBottom: 0,
-    lineHeight: undefined,
-    // A paragraph of its own on iPhone: see NumberField.
-    textAlign: 'left',
-    borderWidth: 1.5,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
+  circle: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  words: { flex: 1, minWidth: 0, gap: 2 },
+  code: { gap: 8 },
+  centre: { textAlign: 'center' },
   footer: { gap: 10 },
 });

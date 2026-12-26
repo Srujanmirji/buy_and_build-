@@ -33,7 +33,7 @@ interface ContactPanelProps {
  */
 export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = false, line, card }: ContactPanelProps) {
   const c = useColors();
-  const contact = useContact(subjectType, subjectCode);
+  const contact = useContact(subjectType, subjectCode, true);
   const { state, revealed } = contact;
   const tone = subjectType === 'provider' ? 'services' : 'properties';
   const quota = state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null;
@@ -65,7 +65,7 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
         </>
       )}
 
-      <Sheet isVisible={contact.isOpen && state.kind !== 'signed_out'} title={revealed ? revealed.name : `Contact ${name ?? who}`} onClose={contact.close}>
+      <Sheet isVisible={contact.isOpen} title={revealed ? revealed.name : `Contact ${name ?? who}`} onClose={contact.close}>
         {revealed ? (
           <View style={styles.block}>
             <RevealedCard

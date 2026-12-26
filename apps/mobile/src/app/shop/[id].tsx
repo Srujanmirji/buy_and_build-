@@ -1,17 +1,26 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import type { SellerStorePage } from '@buybuild/contracts/types';
 import { chipCategory } from '@/features/catalogue/categoryList';
+import { productCount } from '@/features/catalogue/materialFilters';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { shopRows } from '@/features/marketplace/productWords';
-import { ShopAsk, ShopError } from '@/features/marketplace/ShopFaces';
 import { NothingListed, ShopHeader } from '@/features/marketplace/ShopHeader';
 import { ShopProductRow, type ShopProduct } from '@/features/marketplace/ShopProducts';
+import { ShopError, ShopPincode } from '@/features/marketplace/ShopStates';
 import { shopNotice } from '@/features/marketplace/shopState';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useSellerShop, useShopState } from '@/features/marketplace/useMarketplace';
@@ -21,8 +30,7 @@ import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import type { SectionTone } from '@/features/ui/tone';
+import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
@@ -40,18 +48,15 @@ export default function SellerShop() {
   const [isPickingPincode, setPickingPincode] = useState(false);
   // The whole shop, so its name and counts stay put while a category loads.
   const { state, retry } = useShopState(id, pincode);
-  const pincodeSheet = <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />;
+  const pincodeSheet = (
+    <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
+  );
   const pickPincode = () => setPickingPincode(true);
 
   if (pincode === null) {
     return (
       <StatePage>
-        <ShopAsk
-          title="Which pincode is this for?"
-          message="Sellers choose the areas they serve. Set your pincode to see what this seller has for you."
-          action={{ label: 'Set pincode', icon: 'pin', onPress: pickPincode }}
-        />
-        {pincodeSheet}
+        <ShopPincode />
       </StatePage>
     );
   }
@@ -59,9 +64,8 @@ export default function SellerShop() {
   if (state.kind === 'loading' || state.kind === 'no-pincode') {
     return (
       <StatePage>
-        <ScreenHeader leading="back" />
         <View style={styles.loading}>
-          <LoadingSkeleton label="Loading this seller" variant="full" count={2} />
+          <LoadingSkeleton label="Loading this seller" variant="row" count={3} />
         </View>
       </StatePage>
     );
@@ -69,7 +73,7 @@ export default function SellerShop() {
 
   if (state.kind === 'error') {
     return (
-      <StatePage tone="materials">
+      <StatePage>
         <ShopError error={state.error} onRetry={retry} />
       </StatePage>
     );
@@ -82,7 +86,12 @@ export default function SellerShop() {
         : { label: 'See all materials', onPress: () => router.dismissTo('/materials') };
     return (
       <StatePage>
-        <ShopAsk {...shopNotice(state.kind, pincode)} action={action} />
+        <ScreenState
+          kind="empty"
+          icon="shop"
+          {...shopNotice(state.kind, pincode)}
+          action={action}
+        />
         {pincodeSheet}
       </StatePage>
     );
@@ -90,7 +99,12 @@ export default function SellerShop() {
 
   return (
     <>
-      <Shop seller={state.seller} total={state.total} pincode={pincode} onChangePincode={pickPincode} />
+      <Shop
+        seller={state.seller}
+        total={state.total}
+        pincode={pincode}
+        onChangePincode={pickPincode}
+      />
       {pincodeSheet}
     </>
   );
@@ -109,25 +123,41 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
   const [category, setCategory] = useState<string | null>(null);
   const enquiry = useEnquirySheet(`/shop/${seller.id}`);
   const shelf = useSellerShop(seller.id, pincode, category);
-  const rows = shopRows(shelf.data?.pages.flatMap((page) => page.items) ?? []);
+  const items = shelf.data?.pages.flatMap((page) => page.items) ?? [];
+  const counted = shelf.data?.pages[0]?.total;
+  const rows = shopRows(items);
   const who = { id: seller.id, businessName: seller.businessName };
   const enquireAbout = ({ skuCode, name, unit }: ShopProduct) =>
     enquiry.enquire({ seller: who, product: { skuCode, name, unit } });
+
+  const enquireShop = () => enquiry.enquire({ seller: who });
 
   // Never cancels a refresh in progress, which would leave old prices on screen.
   const loadMore = () => void shelf.fetchNextPage({ cancelRefetch: false });
 
   const footer = () => {
     if (shelf.isFetchingNextPage) {
-      return <ActivityIndicator color={c.muted} style={styles.more} accessibilityLabel="Loading more products" />;
+      return (
+        <ActivityIndicator
+          color={c.muted}
+          style={styles.more}
+          accessibilityLabel="Loading more products"
+        />
+      );
     }
-    if (shelf.isFetchNextPageError) return <RefreshError message={shelf.error.message} onRetry={loadMore} />;
+    if (shelf.isFetchNextPageError)
+      return <RefreshError message={shelf.error.message} onRetry={loadMore} />;
     return (
       <>
         {/* Reaching the end during a refresh asks for nothing and does not ask again, so there is always a button too. */}
         {shelf.hasNextPage ? (
           <View style={styles.more}>
             <Button label="Show more" variant="secondary" onPress={loadMore} />
+            {counted === undefined ? null : (
+              <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
+                {items.length} of {productCount(counted)}
+              </Text>
+            )}
           </View>
         ) : null}
         {rows.length > 0 ? (
@@ -140,12 +170,30 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
   };
 
   const empty = () => {
-    if (total === 0) return <NothingListed pincode={pincode} onChangePincode={onChangePincode} />;
-    if (shelf.isPending) return <LoadingSkeleton label="Loading products" variant="full" count={2} />;
+    if (total === 0)
+      return (
+        <NothingListed
+          sellerId={seller.id}
+          pincode={pincode}
+          onEnquire={enquireShop}
+          onChangePincode={onChangePincode}
+        />
+      );
+    if (shelf.isPending) {
+      return (
+        <View style={styles.firstRow}>
+          <LoadingSkeleton label="Loading products" variant="row" count={3} />
+        </View>
+      );
+    }
     return (
       <View style={styles.bleed}>
         {shelf.error ? (
-          <LoadProblem error={shelf.error} title="Couldn’t load these products" onRetry={() => void shelf.refetch()} />
+          <LoadProblem
+            error={shelf.error}
+            title="Couldn’t load these products"
+            onRetry={() => void shelf.refetch()}
+          />
         ) : (
           <ScreenState
             kind="empty"
@@ -164,11 +212,12 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
       <FlatList
         keyboardShouldPersistTaps="handled"
         data={rows}
-        keyExtractor={(row) => `${row.kind}-${row.items[0]?.skuCode}`}
+        keyExtractor={(row) => row[0]?.skuCode ?? ''}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
         onEndReached={() => {
-          if (shelf.hasNextPage && !shelf.isFetchingNextPage && !shelf.isFetchNextPageError) loadMore();
+          if (shelf.hasNextPage && !shelf.isFetchingNextPage && !shelf.isFetchNextPageError)
+            loadMore();
         }}
         onEndReachedThreshold={0.5}
         refreshControl={
@@ -180,14 +229,21 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         }
         ListHeaderComponent={
           <>
-            <ShopHeader
-              name={seller.businessName}
-              total={total}
-              pincode={pincode}
-              onEnquire={() => enquiry.enquire({ seller: who })}
-            />
+            {/* The header pads itself for the sides, so it runs past the list's margin. */}
+            <View style={styles.bleed}>
+              <ShopHeader
+                name={seller.businessName}
+                total={total}
+                pincode={pincode}
+                onEnquire={enquireShop}
+              />
+            </View>
             {seller.categories.length > 1 ? (
-              <CategoryChips categories={seller.categories} selected={category} onSelect={setCategory} />
+              <CategoryChips
+                categories={seller.categories}
+                selected={category}
+                onSelect={setCategory}
+              />
             ) : null}
             {shelf.isRefetchError && rows.length > 0 ? (
               <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
@@ -203,7 +259,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         }
         renderItem={({ item, index }) => (
           <View style={index > 0 ? styles.nextRow : styles.firstRow}>
-            <ShopProductRow row={item} onEnquire={enquireAbout} />
+            <ShopProductRow row={item} isWide={index === 0} onEnquire={enquireAbout} />
           </View>
         )}
       />
@@ -221,7 +277,13 @@ interface CategoryChipsProps {
 
 function CategoryChips({ categories, selected, onSelect }: CategoryChipsProps) {
   return (
-    <View style={styles.chips} role="group" accessibilityLabel="Category">
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={[styles.chips, styles.bleed]}
+      contentContainerStyle={styles.line}
+      accessibilityLabel="Category"
+    >
       <Chip label="All" isSelected={selected === null} onPress={() => onSelect(null)} />
       {categories.map((each) => {
         const { slug, name } = chipCategory(each);
@@ -234,36 +296,38 @@ function CategoryChips({ categories, selected, onSelect }: CategoryChipsProps) {
           />
         );
       })}
+    </ScrollView>
+  );
+}
+
+/** A shop that is not shown, or not yet: under a plain bar, since its name is not known. */
+function StatePage({ children }: { children: ReactNode }) {
+  const bottomInset = useBottomInset();
+  return (
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScreenHeader leading="back" isPinned title="Shop" />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.fill, { paddingBottom: PAGE_END + bottomInset }]}
+      >
+        {children}
+      </ScrollView>
     </View>
   );
 }
 
-function StatePage({ children, tone }: { children: ReactNode; tone?: SectionTone }) {
-  const { isScrolled, scrolling } = useScrolled();
-  return (
-    <>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        {...scrolling}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.fill}
-      >
-        <Stack.Screen options={{ headerShown: false }} />
-        {children}
-      </ScrollView>
-      <StatusBarCover isShown={isScrolled} />
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   fill: { flexGrow: 1 },
   loading: { paddingHorizontal: pageEdge, paddingTop: 12 },
   page: { flexGrow: 1, paddingHorizontal: pageEdge },
   bleed: { marginHorizontal: -pageEdge },
-  chips: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  firstRow: { marginTop: 16 },
-  nextRow: { marginTop: 12 },
-  more: { marginTop: 24 },
+  chips: { marginTop: 12 },
+  line: { gap: 8, paddingHorizontal: pageEdge },
+  firstRow: { marginTop: 12 },
+  nextRow: { marginTop: 10 },
+  more: { marginTop: 16, gap: 10 },
+  centre: { textAlign: 'center' },
   ranges: { marginTop: 16 },
 });

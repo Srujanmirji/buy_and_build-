@@ -6,7 +6,7 @@ import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { Sheet } from '@/features/ui/Sheet';
-import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { AREAS_MAX, areaGroups, noAreaWords, toggleArea } from './areaFilter';
 import { tradeNoun } from './providerDisplay';
@@ -20,12 +20,11 @@ interface FilterProps {
 }
 
 /**
- * Narrows a list of businesses to neighbourhoods of the district: the button,
- * what is chosen, and the sheet. Nothing is drawn without a district.
+ * Narrows a list of businesses to neighbourhoods of the district: the pill in
+ * the row under the header, and the sheet. Nothing is drawn without a district.
  */
 export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
   const c = useColors();
-  const insets = useSafeAreaInsets();
   const [isOpen, setOpen] = useState(false);
   // A draft until "Show", so Close really cancels.
   const [draft, setDraft] = useState<string[]>([]);
@@ -57,22 +56,27 @@ export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
   const nearest = area.latitude !== null && area.longitude !== null;
 
   return (
-    <View
-      style={[
-        styles.entry,
-        { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right },
-      ]}
-    >
-      <Button
-        label={area.areas.length === 0 ? 'Neighbourhoods' : `Neighbourhoods: ${area.areas.length}`}
-        icon="filter"
-        variant="secondary"
-        size="small"
+    <>
+      <Pressable
         onPress={open}
-      />
-      {area.areas.length > 0 ? (
-        <Text style={[textStyles.note, { color: c.muted }]}>{area.areas.join(', ')}</Text>
-      ) : null}
+        accessibilityRole="button"
+        accessibilityLabel={
+          area.areas.length === 0 ? 'Neighbourhoods' : `Neighbourhoods: ${area.areas.join(', ')}`
+        }
+        style={({ pressed }) => [
+          styles.pill,
+          {
+            backgroundColor: area.areas.length === 0 ? c.page : c.tint,
+            borderColor: area.areas.length === 0 ? c.controlLine : c.accent,
+          },
+          pressed && styles.pressed,
+        ]}
+      >
+        <Icon name="filter" size={18} color={c.ink} />
+        <Text style={[textStyles.labelSmall, { color: c.ink }]}>
+          {area.areas.length === 0 ? 'Areas' : `Areas: ${area.areas.length}`}
+        </Text>
+      </Pressable>
       <Sheet
         isVisible={isOpen}
         title="Neighbourhoods"
@@ -81,7 +85,7 @@ export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
           <View style={styles.foot}>
             <Button
               label="Clear"
-              variant="quiet"
+              variant="secondary"
               disabled={draft.length === 0}
               onPress={() => setDraft([])}
             />
@@ -108,11 +112,11 @@ export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
           </Text>
         ) : null}
         {chosen.length > 0 ? (
-          <View style={[styles.chosen, { backgroundColor: c.tint }]}>{rows(chosen)}</View>
+          <View style={[styles.group, { backgroundColor: c.tint }]}>{rows(chosen)}</View>
         ) : null}
         {areas.data ? (
           others.length > 0 ? (
-            <View style={styles.others}>{rows(others)}</View>
+            <View style={[styles.group, { backgroundColor: c.page }]}>{rows(others)}</View>
           ) : words.trim() !== '' ? (
             <Text style={[textStyles.body, { color: c.muted }]} accessibilityLiveRegion="polite">
               {noAreaWords(words, areas.data.length)}
@@ -133,7 +137,7 @@ export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
           <LoadingSkeleton label="Loading areas" variant="row" count={3} />
         )}
       </Sheet>
-    </View>
+    </>
   );
 }
 
@@ -165,10 +169,10 @@ function AreaRow({
       <View
         style={[
           styles.box,
-          { borderColor: isOn ? c.ink : c.controlLine, backgroundColor: isOn ? c.ink : c.page },
+          { borderColor: isOn ? c.action : c.controlLine, backgroundColor: isOn ? c.action : c.page },
         ]}
       >
-        {isOn ? <Icon name="check" size={18} color={c.onInk} /> : null}
+        {isOn ? <Icon name="check" size={18} color={c.onAction} /> : null}
       </View>
       <Text style={[textStyles.label, styles.name, { color: c.ink }]}>{name}</Text>
     </Pressable>
@@ -199,11 +203,19 @@ export function NoneInAreas({ area, trade }: Pick<FilterProps, 'area' | 'trade'>
 }
 
 const styles = StyleSheet.create({
-  entry: { paddingTop: 16, gap: 8 },
+  pill: {
+    minHeight: minTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderRadius: radius.pill,
+  },
   foot: { flexDirection: 'row', gap: 8 },
   show: { flex: 1 },
-  chosen: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
-  others: { paddingHorizontal: 14 },
+  group: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   divided: { borderTopWidth: 1 },
   box: {

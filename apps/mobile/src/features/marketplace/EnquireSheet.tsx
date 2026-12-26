@@ -1,20 +1,24 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { formatINR } from '@buybuild/utils/formatters';
 import { router, usePathname, useSegments } from 'expo-router';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
+import { IconRow } from '@/features/catalogue/IconRow';
+import { TintCard } from '@/features/catalogue/TintCard';
 import { useLocation } from '@/features/location/locationStore';
 import { tabMethod } from '@/features/navigation/sections';
 import { Button } from '@/features/ui/Button';
 import { CheckboxRow } from '@/features/ui/CheckboxRow';
 import { HousePanel } from '@/features/ui/HousePanel';
+import { Icon } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import {
   MAX_MESSAGE,
   MAX_SELLERS,
@@ -30,6 +34,7 @@ import {
 import { holdEnquiry } from './enquiryHold';
 import { manyOf } from './productWords';
 import { PincodeSheet } from './PincodeSheet';
+import { dispatchText, type StockingSeller } from './sellerOffers';
 import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 
 export type { EnquireTarget };
@@ -82,9 +87,8 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
     target.seller ? null : (target.product?.skuCode ?? null),
     pincode,
   );
-  const sellers = target.seller
-    ? [{ id: target.seller.id, businessName: target.seller.businessName, inStock: true }]
-    : (stocking.data?.items ?? []);
+  const stockists = target.seller ? [] : (stocking.data?.items ?? []);
+  const sellers = target.seller ? [{ id: target.seller.id, inStock: true }] : stockists;
 
   // Null until the buyer changes the ticks: until then, the in-stock sellers
   // are ticked, worked out from whatever has arrived.
@@ -94,9 +98,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
   const [message, setMessage] = useState(restored?.message ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
-  const title = target.product
-    ? `Enquire about ${target.product.name}`
-    : `Enquire with ${target.seller?.businessName ?? ''}`;
+  const title = target.product ? 'Ask for a price' : `Ask ${target.seller?.businessName ?? ''}`;
 
   const submit = () => {
     const step = enquiryStep(Boolean(user), {
@@ -130,10 +132,6 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
     sellers.length === 0;
   // No sellers, or none yet: nothing to fill in or send, only the reason why.
   const isNobodyToAsk = !target.seller && sellers.length === 0;
-  const label = !user
-    ? 'Sign in to send'
-    : `Send to ${count} ${count === 1 ? 'seller' : 'sellers'}`;
-
   // One sheet from start to end: only what is in it changes once the enquiry has gone.
   const sent = send.data;
   return (
@@ -144,7 +142,8 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
       footer={
         sent || isNobodyToAsk ? undefined : (
           <Button
-            label={label}
+            label={user ? 'Send enquiry' : 'Sign in to send'}
+            accessibilityLabel={user ? `Send enquiry to ${count} ${count === 1 ? 'seller' : 'sellers'}` : undefined}
             onPress={submit}
             isLoading={send.isPending}
             disabled={Boolean(user) && count === 0}
@@ -157,66 +156,78 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
       ) : (
         // One child, so the gaps inside are the design's and not the sheet's own.
         <View style={styles.form}>
-          {/* Asking one shop about one product: the title names the product, so this names who gets the number. */}
-          {target.seller && target.product ? (
-            <Text style={[textStyles.bodySmall, { color: c.muted }]}>Goes to {target.seller.businessName}</Text>
-          ) : null}
-          {!target.seller ? (
+          {target.product ? <IconRow icon="blocks" isTinted title={target.product.name} detail={`Near ${pincode}`} /> : null}
+          {target.seller ? (
+            <Text style={[textStyles.body, { color: c.muted }]}>
+              {target.product ? `Goes to ${target.seller.businessName}` : 'Only this shop gets your enquiry.'}
+            </Text>
+          ) : (
             <>
-              <Text style={[textStyles.bodySmall, { color: c.muted }]}>
-                {isNobodySelling
-                  ? `No seller near ${pincode} sells this yet.`
-                  : `Pick up to ${MAX_SELLERS} sellers near ${pincode}`}
-              </Text>
-              {stocking.isPending ? (
-                <ActivityIndicator color={c.muted} style={styles.wait} accessibilityLabel="Loading sellers" />
-              ) : null}
+              {isNobodySelling ? (
+                <Text style={[textStyles.body, { color: c.ink }]}>{`No seller near ${pincode} sells this yet.`}</Text>
+              ) : (
+                <View style={styles.who}>
+                  <Text accessibilityRole="header" style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}>
+                    Who should call you?
+                  </Text>
+                  <Text style={[textStyles.note, { color: c.muted }]}>{`${count} picked, up to ${MAX_SELLERS}`}</Text>
+                </View>
+              )}
+              {stocking.isPending ? <ActivityIndicator color={c.muted} accessibilityLabel="Loading sellers" /> : null}
               {stocking.error ? (
                 <>
                   <Problem words={stocking.error.message} />
                   <TextLink label="Try again" variant="strong" onPress={() => void stocking.refetch()} />
                 </>
               ) : null}
-              <View style={styles.sellers}>
-                {sellers.map((seller) => (
-                  <CheckboxRow
-                    key={seller.id}
-                    label={seller.businessName}
-                    detail={seller.inStock ? undefined : 'Out of stock now'}
-                    isChecked={picked.includes(seller.id)}
-                    onChange={() => setChosen(togglePick(picked, seller.id))}
-                  />
-                ))}
-              </View>
+              {stockists.length > 0 ? (
+                <View style={styles.picks}>
+                  {stockists.map((seller) => (
+                    <CheckboxRow
+                      key={seller.id}
+                      label={seller.businessName}
+                      detail={sellerDetail(seller)}
+                      isChecked={picked.includes(seller.id)}
+                      onChange={() => setChosen(togglePick(picked, seller.id))}
+                    />
+                  ))}
+                </View>
+              ) : null}
             </>
-          ) : null}
+          )}
 
           {isNobodyToAsk ? null : (
             <>
-              <View style={styles.fields}>
-                {target.product ? (
-                  <TextField
-                    label={`Quantity, in ${manyOf(target.product.unit)} (optional)`}
-                    value={quantityText}
-                    onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
-                    keyboardType="number-pad"
-                    maxLength={7}
-                  />
-                ) : null}
+              {target.product ? (
                 <TextField
-                  label="Anything else? (optional)"
-                  value={message}
-                  onChangeText={setMessage}
-                  // A shop's enquiry has no product, so the words carry what is wanted.
-                  placeholder={target.product ? undefined : 'When you need it, grade or size, site location'}
-                  multiline
-                  multilineHeight={target.product ? 88 : 125}
-                  maxLength={MAX_MESSAGE}
+                  label={`How many ${manyOf(target.product.unit)}? Optional`}
+                  suffix={manyOf(target.product.unit)}
+                  value={quantityText}
+                  onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
+                  keyboardType="number-pad"
+                  maxLength={7}
                 />
+              ) : null}
+              <TextField
+                // A shop's enquiry has no product, so the words carry what is wanted.
+                label={target.product ? 'Anything else? Optional' : 'What do you need?'}
+                value={message}
+                onChangeText={setMessage}
+                placeholder={target.product ? 'When you need it, where the site is' : 'When you need it, grade or size, where the site is'}
+                hint={`${message.length} of ${MAX_MESSAGE} letters`}
+                multiline
+                multilineHeight={target.product ? 88 : 148}
+                maxLength={MAX_MESSAGE}
+              />
+              {user ? null : (
+                <TintCard icon="lock" title="Sign in before you send" detail="Shops need a name and number to call. What you filled in stays here." />
+              )}
+              <View style={styles.lock}>
+                <Icon name="lock" size={16} color={c.ink} />
+                <Text style={[textStyles.note, styles.grow, { color: c.muted }]}>
+                  Sending shares your name and phone number with the sellers you picked, so they can call you with a price.
+                </Text>
               </View>
-              <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
-                Sending shares your name and phone number with the sellers you picked, so they can call you with a price.
-              </Text>
             </>
           )}
           {problem ? <Problem words={problem} /> : null}
@@ -227,13 +238,35 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
   );
 }
 
-/** The house that says who will call, or who already had it. */
+/** "₹385 before GST, Dispatch same day". The price is the seller's own; the enquiry does not know the product's GST rate. */
+function sellerDetail({ inStock, pricePaise, dispatchDays }: StockingSeller): string | undefined {
+  if (!inStock) return 'Out of stock now';
+  const price = pricePaise == null ? null : `${formatINR(pricePaise)} before GST`;
+  return [price, dispatchText(dispatchDays)].filter(Boolean).join(', ') || undefined;
+}
+
+/** Who will call, and who already had it. */
 function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0]; onClose: () => void }) {
   const outcome = enquiryOutcome(result);
+  const c = useColors();
   const segments = useSegments();
   useAnnounce(`${outcome.title}. ${outcome.message}`);
   return (
-    <HousePanel icon="check" title={outcome.title} message={outcome.message} isAlert>
+    <HousePanel
+      look="good"
+      icon="check"
+      title={outcome.title}
+      message={result.sentTo.length > 0 ? 'They will use the number on your account.' : undefined}
+      isAlert
+    >
+      <View style={[styles.sellers, { backgroundColor: c.page }]}>
+        {result.sentTo.map(({ businessName }) => (
+          <IconRow key={businessName} icon="check" title={businessName} detail="Sent just now" />
+        ))}
+        {result.alreadySent.map(({ businessName }) => (
+          <IconRow key={businessName} icon="clock" title={businessName} detail="You asked them already, so not sent again" />
+        ))}
+      </View>
       <Button label="Done" onPress={onClose} />
       <Button
         label="See my enquiries"
@@ -251,17 +284,17 @@ function Problem({ words }: { words: string }) {
   const c = useColors();
   useAnnounce(words);
   return (
-    <Text style={[textStyles.caption, styles.note, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+    <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
       {words}
     </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  // The first line sits right under the title.
-  form: { marginTop: -8 },
-  sellers: { marginTop: 8 },
-  wait: { marginTop: 20 },
-  fields: { marginTop: 14, gap: 16 },
-  note: { marginTop: 12 },
+  form: { gap: 14 },
+  who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  grow: { flexGrow: 1, flexShrink: 1 },
+  picks: { gap: 8 },
+  sellers: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  lock: { flexDirection: 'row', gap: 10 },
 });

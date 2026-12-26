@@ -7,6 +7,7 @@ import {
   cleanProfileField,
   draftFrom,
   hasUnsavedProfile,
+  unsavedCount,
   leaveDecision,
   profilePatch,
   profileSaveProblem,
@@ -84,6 +85,7 @@ test('an untouched profile has nothing unsaved, even when it has no name yet', (
   const nameless = { ...original, fullName: '' };
   assert.equal(hasUnsavedProfile(nameless, nameless), false);
   assert.equal(hasUnsavedProfile({ ...original, city: ' Hubballi ' }, original), false);
+  assert.equal(unsavedCount({ ...original, city: 'Belagavi', fullName: 'Someone Else' }, original), 2);
   assert.equal(hasUnsavedProfile({ ...original, gstin: '29abcde1234f1z5' }, { ...original, gstin: '29ABCDE1234F1Z5' }), false);
 });
 

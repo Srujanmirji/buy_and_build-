@@ -4,6 +4,7 @@ import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { Block } from './parts';
 
 export interface VideoFailedProps {
   /** Why the video can never go up (storage full, too large); the Try again button is not offered then. */
@@ -16,40 +17,32 @@ export interface VideoFailedProps {
 export function VideoFailed({ videoRefusal = null, isRetrying, onRetry }: VideoFailedProps) {
   const c = useColors();
   return (
-    <View style={[styles.box, { backgroundColor: c.ink }]}>
+    <Block>
       <View style={styles.line}>
-        <View style={[styles.frame, { borderColor: c.onInk }]}>
-          <Icon name="video" size={28} color={c.onInk} />
+        <View style={[styles.frame, { borderColor: c.danger }]}>
+          <Icon name="video" size={28} color={c.danger} />
         </View>
-        <Text style={[textStyles.heading, styles.words, { color: c.onInk }]} accessibilityRole="alert">
-          {videoRefusal ?? notUploaded({ photos: 0, floorPlans: 0, media: ['video'] })}
-        </Text>
+        <View style={styles.words}>
+          <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="alert">
+            {videoRefusal ?? notUploaded({ photos: 0, floorPlans: 0, media: ['video'] })}
+          </Text>
+          {videoRefusal ? null : <Text style={[textStyles.caption, { color: c.muted }]}>Your video is still on this phone.</Text>}
+        </View>
       </View>
       {videoRefusal ? null : (
-        <Button
-          label={isRetrying ? 'Uploading the video' : 'Try again'}
-          icon="refresh"
-          variant="secondary"
-          onPress={onRetry}
-          isLoading={isRetrying}
-          disabled={isRetrying}
-        />
+        <View style={styles.again}>
+          <Button label={isRetrying ? 'Uploading the video' : 'Try again'} icon="refresh" onPress={onRetry} isLoading={isRetrying} disabled={isRetrying} />
+          <Text style={[textStyles.caption, styles.stay, { color: c.muted }]}>Stay on this page until it finishes.</Text>
+        </View>
       )}
-    </View>
+    </Block>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { padding: 14, gap: 14, borderRadius: radius.tile, borderCurve: 'continuous' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  frame: {
-    width: 76,
-    height: 56,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderRadius: radius.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  words: { flex: 1 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  frame: { width: 84, height: 64, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  words: { flex: 1, gap: 2 },
+  again: { gap: 10 },
+  stay: { textAlign: 'center' },
 });

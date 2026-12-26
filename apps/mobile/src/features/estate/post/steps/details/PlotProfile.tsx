@@ -1,22 +1,21 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
 import { CONSTRUCTION_OPTIONS, ELECTRICITY_OPTIONS, SEWAGE_OPTIONS, branchAsks, plotSidesSqft } from '@buybuild/utils/listing-form/post-branches';
-import { YES_NO, digits } from '@buybuild/utils/listing-form/post-inputs';
-import { OverlapCard } from '@/features/ui/OverlapCard';
-import { radius, textStyles } from '@/lib/theme';
+import { YES_NO } from '@buybuild/utils/listing-form/post-inputs';
+import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { CheckGroup, ChoiceGroup, Field, fieldStyles, type FieldsProps } from '../../fields';
-import { Block, PalePanel, RowCard, SubLegend } from '../../parts';
-import { RowGroup } from '../../SheetRow';
-import { AreaField } from './AreaField';
+import { Block } from '../../parts';
+import { named } from '../../rowValues';
+import { AreaField, UnitField } from './AreaField';
 import { CountRow } from './CountRow';
-import { Dimension } from './Dimension';
-import { AvailableRow, PlotOwnershipRows, Possession, SimilarUnits } from './MoreDetails';
+import { MoveInCard, Ownership, SimilarUnits } from './MoreDetails';
+import { sidePatch, sidesLine } from './plotSides';
 
-export const PLOT_LIFT = 64;
+const CONSTRUCTION = named(CONSTRUCTION_OPTIONS, { rooms: 'Room' });
+const ALL_UNITS = 8;
 
 /**
- * A plot (PostPlot): its area, its sides drawn to be read, what may be built,
+ * A plot (PostPlot): its sides drawn to be read, its area, what may be built,
  * what is on it and the connections it has. The sides are in feet whatever
  * unit the area is in.
  */
@@ -24,28 +23,32 @@ export function PlotProfile(fields: FieldsProps) {
   const { draft, update } = fields;
   return (
     <>
-      <OverlapCard>
-        <AreaField label="Plot area" {...fields} />
-      </OverlapCard>
-      <View style={styles.sections}>
+      <Block>
         <Sides {...fields} />
-        <Built {...fields} />
+        <AreaField label="Plot area" hint={sidesLine(draft) || undefined} {...fields} />
+      </Block>
+      <Block>
+        <UnitField legend="Show the area in" count={ALL_UNITS} {...fields} />
+      </Block>
+      <Built {...fields} />
+      <Block title="Power and drains">
         <ChoiceGroup
           legend="Electricity"
-          isSegmented
           options={ELECTRICITY_OPTIONS}
           value={draft.electricityConnection}
           onChange={(electricityConnection) => update({ electricityConnection })}
-          isOptional
         />
-        <ChoiceGroup legend="Sewage" isSegmented options={SEWAGE_OPTIONS} value={draft.sewage} onChange={(sewage) => update({ sewage })} isOptional />
-        <Possession {...fields} />
-        <RowGroup title="Status">
-          <PlotOwnershipRows {...fields} />
-          <AvailableRow {...fields} hasCondition />
-        </RowGroup>
-        <SimilarUnits {...fields} />
-      </View>
+        <ChoiceGroup legend="Drainage" options={SEWAGE_OPTIONS} value={draft.sewage} onChange={(sewage) => update({ sewage })} />
+      </Block>
+      {draft.purpose === 'sale' ? (
+        <Block title="Papers">
+          <Ownership {...fields} />
+        </Block>
+      ) : null}
+      <MoveInCard {...fields} />
+      <Block>
+        <SimilarUnits label="I have more plots like this" detail="Same layout, same size" {...fields} />
+      </Block>
     </>
   );
 }
@@ -53,53 +56,43 @@ export function PlotProfile(fields: FieldsProps) {
 function Sides({ draft, errors, update }: FieldsProps) {
   const side = (label: string, key: 'plotLength' | 'plotBreadth') => (
     <View style={fieldStyles.half}>
-      <Field label={label} keyboardType="number-pad" value={draft[key]} onChangeText={(text) => update({ [key]: digits(text, 6) })} suffix="ft" error={errors[key]} />
+      <Field label={label} keyboardType="number-pad" value={draft[key]} onChangeText={(text) => update(sidePatch(draft, key, text))} suffix="feet" error={errors[key]} />
     </View>
   );
   return (
-    <Block title="Length and breadth" isOptional>
-      <PalePanel>
-        <PlotDrawing draft={draft} />
-        <View style={fieldStyles.row}>
-          {side('Length', 'plotLength')}
-          {side('Breadth', 'plotBreadth')}
-        </View>
-      </PalePanel>
-    </Block>
+    <>
+      <PlotDrawing draft={draft} />
+      <View style={fieldStyles.row}>
+        {side('Width', 'plotBreadth')}
+        {side('Length', 'plotLength')}
+      </View>
+    </>
   );
 }
 
-/** Where the drawing's pale grid lines cross the plot. */
-const DOWN = ['15%', '30%', '45%', '60%', '75%', '90%'];
-const ACROSS = ['22%', '44%', '66%', '88%'];
-
+/** The plot from above, its road at the foot. Not to scale: only the typed sides are said. */
 function PlotDrawing({ draft }: Pick<FieldsProps, 'draft'>) {
   const c = useColors();
   const sqft = plotSidesSqft(draft);
+  const label = [textStyles.captionStrong, { color: c.ink }];
   return (
-    <View>
-      <View style={styles.top}>
-        <Dimension label={draft.plotLength && `${draft.plotLength} ft`} />
-      </View>
+    <View style={styles.drawing}>
+      <Text style={label}>{draft.plotBreadth ? `${draft.plotBreadth} feet` : 'Width'}</Text>
       <View style={styles.middle}>
-        <View style={[styles.plot, { backgroundColor: c.page, borderColor: c.ink }]}>
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-            {DOWN.map((x) => (
-              <Line key={x} x1={x} y1="0" x2={x} y2="100%" stroke={c.tint} strokeWidth={1.5} />
-            ))}
-            {ACROSS.map((y) => (
-              <Line key={y} x1="0" y1={y} x2="100%" y2={y} stroke={c.tint} strokeWidth={1.5} />
-            ))}
-          </Svg>
+        <View style={styles.side} />
+        <View style={[styles.plot, { backgroundColor: c.tint, borderColor: c.accent }]}>
           {/* Always mounted, so a screen reader hears the total when it appears. */}
-          <Text style={[textStyles.title, sqft !== undefined && styles.total, { color: c.ink, backgroundColor: sqft === undefined ? undefined : c.page }]} accessibilityLiveRegion="polite">
-            {sqft === undefined ? '' : `${sqft.toLocaleString('en-IN')} sq ft`}
+          <Text style={[textStyles.title, styles.centre, { color: c.ink }]} accessibilityLiveRegion="polite">
+            {sqft === undefined ? '' : sqft.toLocaleString('en-IN')}
           </Text>
+          {sqft === undefined ? null : <Text style={[textStyles.bodySmall, { color: c.ink }]}>sq ft</Text>}
         </View>
         <View style={styles.side}>
-          <Dimension isUpright label={draft.plotBreadth && `${draft.plotBreadth} ft`} />
+          <Text style={label}>{draft.plotLength ? `${draft.plotLength} feet` : 'Length'}</Text>
         </View>
       </View>
+      <View style={[styles.road, { backgroundColor: c.line }]} />
+      <Text style={[textStyles.caption, { color: c.muted }]}>Road side</Text>
     </View>
   );
 }
@@ -107,55 +100,31 @@ function PlotDrawing({ draft }: Pick<FieldsProps, 'draft'>) {
 function Built({ draft, errors, update }: FieldsProps) {
   const ask = branchAsks(draft);
   return (
-    <>
+    <Block title="Building on it">
       {ask.floorsAllowed ? (
-        <Block title="What may be built" isOptional>
-          <RowCard>
-            <CountRow
-              isTyped
-              label="Floors allowed to build"
-              value={draft.floorsAllowed}
-              onChange={(floorsAllowed) => update({ floorsAllowed })}
-              max={999}
-              error={errors.floorsAllowed}
-            />
-          </RowCard>
-        </Block>
+        <CountRow
+          isTyped
+          label="Floors you may build"
+          detail="As per the approved plan"
+          value={draft.floorsAllowed}
+          onChange={(floorsAllowed) => update({ floorsAllowed })}
+          max={999}
+          error={errors.floorsAllowed}
+        />
       ) : null}
-      <ChoiceGroup
-        legend="Any construction on it?"
-        isSegmented
-        options={YES_NO}
-        value={draft.hasConstruction}
-        onChange={(hasConstruction) => update({ hasConstruction })}
-        isOptional
-      />
+      <ChoiceGroup legend="Is anything built there now?" isSegmented options={YES_NO} value={draft.hasConstruction} onChange={(hasConstruction) => update({ hasConstruction })} />
       {draft.hasConstruction === 'yes' ? (
-        <View style={styles.built}>
-          <SubLegend>What is built</SubLegend>
-          <CheckGroup
-            legend="What is built"
-            isLegendHidden
-            options={CONSTRUCTION_OPTIONS}
-            values={draft.constructionTypes}
-            onChange={(constructionTypes) => update({ constructionTypes })}
-          />
-        </View>
+        <CheckGroup legend="What is built?" options={CONSTRUCTION} values={draft.constructionTypes} onChange={(constructionTypes) => update({ constructionTypes })} />
       ) : null}
-    </>
+    </Block>
   );
 }
 
-/** Room at the drawing's right for the breadth's line. */
-const SIDE = 62;
-
 const styles = StyleSheet.create({
-  sections: { marginTop: 32, gap: 28 },
-  top: { marginRight: SIDE, minHeight: 30 },
-  middle: { flexDirection: 'row' },
-  plot: { flex: 1, minHeight: 180, borderWidth: 2, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  total: { paddingHorizontal: 10, textAlign: 'center' },
-  side: { width: SIDE },
-  // Drawn close under the question it follows on from.
-  built: { marginTop: -12, gap: 12 },
+  drawing: { alignItems: 'center', gap: 8 },
+  middle: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
+  side: { flex: 1 },
+  plot: { width: '46%', minHeight: 170, borderWidth: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  centre: { textAlign: 'center' },
+  road: { alignSelf: 'stretch', height: 6, borderRadius: 3 },
 });

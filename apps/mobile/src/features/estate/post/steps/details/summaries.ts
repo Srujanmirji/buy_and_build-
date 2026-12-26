@@ -25,6 +25,14 @@ export function roomLine(room: Pick<PgRoomDraft, 'sharing' | 'totalBeds' | 'beds
   return [sharing, beds, room.beds && `${room.beds} free`].filter(Boolean).join(', ');
 }
 
+/** "22 beds in all, 5 free": the rooms' beds added up, once every room says how many it has. */
+export function bedsLine(rooms: readonly Pick<PgRoomDraft, 'totalBeds' | 'beds'>[]): string {
+  if (rooms.length === 0 || rooms.some((room) => room.totalBeds === '')) return '';
+  const total = rooms.reduce((sum, room) => sum + Number(room.totalBeds), 0);
+  const free = rooms.every((room) => room.beds !== '') ? `, ${rooms.reduce((sum, room) => sum + Number(room.beds), 0)} free` : '';
+  return `${total} ${total === 1 ? 'bed' : 'beds'} in all${free}`;
+}
+
 /**
  * The PG rooms drawn open: those already open, and any with a problem. A room
  * is not closed because its problem is mended: its field would go from under

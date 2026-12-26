@@ -1,51 +1,46 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Sku } from '@buybuild/contracts/types';
 import { aboutTitle } from '@/features/catalogue/categoryList';
 import { groupByProduct, type GroupedProduct } from '@/features/catalogue/grouping';
+import { TintCard } from '@/features/catalogue/TintCard';
 import { useProduct } from '@/features/catalogue/useCatalogue';
 import { useLocation } from '@/features/location/locationStore';
-import { NoPincodePanel } from '@/features/location/NoPincodePanel';
-import { CartOffers } from '@/features/marketplace/CartOffers';
+import { PincodeBox } from '@/features/location/PincodeBox';
+import { AddBar, CartOffers } from '@/features/marketplace/CartOffers';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { OptionPicker } from '@/features/marketplace/OptionPicker';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
-import { ProductCard, ProductPrice } from '@/features/marketplace/ProductCard';
-import { ProductDetails } from '@/features/marketplace/ProductDetails';
 import { ProductFacts } from '@/features/marketplace/ProductFacts';
 import { ProductGone } from '@/features/marketplace/ProductGone';
-import { ProductGround, ProductLead, ProductLoading } from '@/features/marketplace/ProductHero';
+import { ProductHeader, ProductLoading, ProductPanel } from '@/features/marketplace/ProductHero';
 import { ProductPhotoRow } from '@/features/marketplace/ProductPhotoRow';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { packOf } from '@/features/marketplace/productWords';
+import { packOf, priceWords } from '@/features/marketplace/productWords';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useProductOptions, useProductSellers } from '@/features/marketplace/useMarketplace';
 import { ReportProduct } from '@/features/reveals/ReportProduct';
 import { Button } from '@/features/ui/Button';
-import { HousePanel } from '@/features/ui/HousePanel';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import type { SectionTone } from '@/features/ui/tone';
-import { pageEdge, scale } from '@/lib/theme';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
+import { useColors } from '@/lib/useColors';
 
-const PAGE_END = 48;
-/** How far the house stands up over the foot of the picture. */
-const PANEL_LIFT = 110 * scale;
-/** `NoPincodePanel` pads itself above its house. */
-const PANEL_PAD = 24;
+const PAGE_END = 24;
 
 /**
  * One material's own page, and every seller who can deliver it here.
  *
  * It asks for this product alone, by its SKU code, from the endpoint the shelf
  * reads, so there is no second copy of a price and no catalogue to download.
- * The price on the card is the range across sellers; each seller's own is in
+ * The price at the top is the range across sellers; each seller's own is in
  * the list under it, cheapest first.
  *
  * No star rating: nothing in the API can write one, so every rating in the
@@ -55,13 +50,13 @@ export default function MaterialDetail() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data, error, isPending, refetch } = useProduct(code);
   const group = data ? groupByProduct(data)[0] : undefined;
-  // Sizes and grades sit above the main button, so a page that has them waits for them: the button must not jump.
+  // Sizes and grades sit above the sellers, so a page that has them waits for them: what is under them must not jump.
   const hasOptions = (group?.product.group?.optionCount ?? 0) > 1;
   const options = useProductOptions(group && hasOptions ? group.product.skuCode : null);
 
   if (isPending || options.isLoading) {
     return (
-      <Page>
+      <Page header={<ScreenHeader leading="back" isPinned title="Product" />}>
         <ProductLoading />
       </Page>
     );
@@ -70,16 +65,13 @@ export default function MaterialDetail() {
   // A missing product and an unreachable server are different answers, and
   // "not found" is a lie when nobody managed to look.
   if (!group) {
-    return (
-      <Page tone={error ? undefined : 'materials'}>
-        {error ? (
-          <>
-            <ScreenHeader leading="back" />
-            <LoadProblem error={error} title="Couldn’t load this product" onRetry={() => void refetch()} />
-          </>
-        ) : (
-          <ProductGone />
-        )}
+    return error ? (
+      <Page header={<ScreenHeader leading="back" isPinned title="Product" />}>
+        <LoadProblem error={error} title="Couldn’t load this product" onRetry={() => void refetch()} />
+      </Page>
+    ) : (
+      <Page>
+        <ProductGone />
       </Page>
     );
   }
@@ -88,50 +80,71 @@ export default function MaterialDetail() {
 }
 
 function Product({ group }: { group: GroupedProduct }) {
+  const c = useColors();
   const { pincode } = useLocation();
   const [isPickingPincode, setPickingPincode] = useState(false);
   const { product, offers, offerCount, sellerCount } = group;
   const enquiry = useEnquirySheet(`/material/${product.skuCode}`);
   const sellers = useProductSellers(product.skuCode, pincode, { unit: product.unit, gstRateBp: product.gstRateBp });
   const { kind } = sellers.state;
-  // With nobody to show, the page is a house that says why.
   // The product's own count already says nobody has it, so the page does not change shape once the sellers answer.
   const isNobody = kind === 'none' || (kind === 'loading' && sellerCount === 0);
-  const isLead = !MATERIALS_ORDERING && (kind === 'no-pincode' || isNobody);
   const enquire = (preselect?: string) =>
     enquiry.enquire({
       product: { skuCode: product.skuCode, name: product.name, unit: product.unit },
       ...(preselect ? { preselect } : {}),
     });
   // Not offered where no seller has it: there is nobody to ask.
-  const enquireAll = !MATERIALS_ORDERING && canEnquire(pincode, sellerCount) ? () => enquire() : undefined;
-  const setPincode = () => setPickingPincode(true);
+  const canEnquireAll = !MATERIALS_ORDERING && pincode !== null && !isNobody && canEnquire(pincode, sellerCount);
+  const pack = packOf(product.unit, product.specification);
+  const { price, caption } = priceWords(product.priceRange, product.unit, pack);
+  const buyable = offers.filter(isBuyable);
+  const [cheapest] = buyable;
+
+  const footer = () => {
+    if (canEnquireAll) {
+      return (
+        <StickyAction price={price} note={caption}>
+          <Button label="Enquire" accessibilityLabel="Enquire with all sellers" onPress={() => enquire()} />
+        </StickyAction>
+      );
+    }
+    return MATERIALS_ORDERING && cheapest ? <AddBar offer={cheapest} /> : null;
+  };
 
   return (
-    <Page tone="materials">
-      {isLead ? (
-        <Lead product={product} pincode={pincode} onSetPincode={setPincode} />
-      ) : (
-        <>
-          <ProductGround product={product} />
-          <ProductCard product={product} onEnquire={enquireAll} />
-        </>
-      )}
-
+    <Page header={<ProductHeader product={product} />} footer={footer()}>
+      <ProductPanel product={product} />
       <Sides>
-        <ProductPhotoRow product={product} />
-        {isLead ? (
-          <>
-            {/* A price that is known still shows; an unknown one is not called "on request". */}
-            {product.priceRange ? <ProductPrice product={product} /> : null}
-            <OptionPicker skuCode={product.skuCode} />
-          </>
-        ) : MATERIALS_ORDERING ? null : (
+        <OverlapCard>
+          {/* An unknown price is not called "on request" where nobody has looked, or nobody has it. */}
+          {product.priceRange || (pincode !== null && !isNobody) ? (
+            <>
+              <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
+                {price}
+              </Text>
+              {caption ? <Text style={[textStyles.note, { color: c.muted }]}>{caption}</Text> : null}
+            </>
+          ) : (
+            <Text style={[textStyles.heading, { color: c.ink }]}>{product.name}</Text>
+          )}
+          {pack === null && product.specification ? (
+            <Text style={[textStyles.body, styles.specification, { color: c.ink }]}>{product.specification}</Text>
+          ) : null}
+          <ProductPhotoRow product={product} />
+        </OverlapCard>
+        {MATERIALS_ORDERING ? null : (
+          <Missing product={product} pincode={pincode} isNobody={isNobody} onChangePincode={() => setPickingPincode(true)} />
+        )}
+        {/* Its sizes or grades, each its own page. */}
+        <OptionPicker skuCode={product.skuCode} />
+        {MATERIALS_ORDERING ? (
+          <CartOffers offers={buyable} sellerCount={offerCount} />
+        ) : (
           <ProductSellers {...sellers} pincode={pincode} unit={product.unit} onEnquire={enquire} />
         )}
-        <About product={product} />
-        {MATERIALS_ORDERING ? <CartOffers offers={offers.filter(isBuyable)} sellerCount={offerCount} /> : null}
-        <ProductDetails product={product} hasSpecification={packOf(product.unit, product.specification) === null} />
+        {/* The steel page is drawn with "Specification". */}
+        <ProductFacts product={product} title={product.category === 'steel' ? 'Specification' : aboutTitle(product.category)} />
         <ReportProduct code={product.skuCode} />
       </Sides>
 
@@ -141,35 +154,31 @@ function Product({ group }: { group: GroupedProduct }) {
   );
 }
 
-/** No pincode asks for one; a pincode nobody serves says so and offers our team, or another pincode. */
-function Lead({ product, pincode, onSetPincode }: { product: Sku; pincode: string | null; onSetPincode: () => void }) {
-  if (pincode === null) {
-    return (
-      <ProductLead product={product} lift={PANEL_LIFT + PANEL_PAD}>
-        <NoPincodePanel onSetPincode={onSetPincode} />
-      </ProductLead>
-    );
-  }
-  return (
-    <ProductLead product={product} lift={PANEL_LIFT}>
-      <View style={styles.panel}>
-        <HousePanel
-          icon="shop"
-          title={`No seller near ${pincode} yet`}
-          message="Nobody who serves your pincode sells this yet."
-        >
-          <Button label="Ask our team" onPress={() => router.push(`/material/${product.skuCode}/ask`)} />
-          <Button label="Change pincode" variant="secondary" onPress={onSetPincode} />
-        </HousePanel>
-      </View>
-    </ProductLead>
-  );
+interface MissingProps {
+  product: Sku;
+  pincode: string | null;
+  isNobody: boolean;
+  onChangePincode: () => void;
 }
 
-function About({ product }: { product: Sku }) {
-  // The steel page is drawn with "Specification".
-  const title = product.category === 'steel' ? 'Specification' : aboutTitle(product.category);
-  return <ProductFacts product={product} title={title} />;
+/** No pincode asks for one; a pincode nobody serves says so and offers another pincode, or our team. */
+function Missing({ product, pincode, isNobody, onChangePincode }: MissingProps) {
+  if (pincode === null) {
+    return (
+      <View style={styles.missing}>
+        <PincodeBox title="Tell us where you are building" note="To see the sellers near you and their prices." action="Show prices" />
+      </View>
+    );
+  }
+  if (!isNobody) return null;
+  return (
+    <View style={styles.missing}>
+      <TintCard icon="shop" title={`No shop near ${pincode} has it yet`} detail="Nobody who serves your pincode sells this yet.">
+        <Button label="Change pincode" onPress={onChangePincode} />
+        <Button label="Ask our team" variant="secondary" onPress={() => router.push(`/material/${product.skuCode}/ask`)} />
+      </TintCard>
+    </View>
+  );
 }
 
 const isBuyable = (offer: Sku) => offer.offerId !== null && offer.pricePaise !== null;
@@ -179,26 +188,28 @@ function Sides({ children }: { children: ReactNode }) {
   return <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>{children}</View>;
 }
 
-function Page({ children, tone }: { children: ReactNode; tone?: SectionTone }) {
+/** A `header` stays put over the page, and the footer under it. Without one the page's own header scrolls with it. */
+function Page({ children, header, footer }: { children: ReactNode; header?: ReactNode; footer?: ReactNode }) {
   const bottomInset = useBottomInset();
-  const { isScrolled, scrolling } = useScrolled();
   return (
-    <>
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {header}
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        {...scrolling}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
+        contentInsetAdjustmentBehavior={header ? 'never' : 'automatic'}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + (footer ? 0 : bottomInset) }]}
       >
-        <Stack.Screen options={{ headerShown: false }} />
         {children}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} />
-    </>
+      {footer}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   page: { flexGrow: 1 },
-  panel: { paddingHorizontal: pageEdge, paddingBottom: PANEL_PAD },
+  missing: { marginTop: 12 },
+  specification: { marginTop: 6 },
 });

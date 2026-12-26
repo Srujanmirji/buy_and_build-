@@ -17,13 +17,14 @@ const project = (patch: Partial<ProjectCard>): ProjectCard =>
     ...patch,
   }) as ProjectCard;
 
-test('a project reads as page 2 words it, with no dash or middle dot', () => {
+test('a project reads in the drawn words, with no dash or middle dot', () => {
   assert.deepEqual(projectWords(project({})), {
     price: '₹62 L to ₹1.1 Cr',
     facts: '2, 3 BHK, under construction',
     place: 'Gokul Road, Hubballi',
     builder: 'By Sample Developers',
     possession: null,
+    stage: 'Under construction',
   });
 });
 

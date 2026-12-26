@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ScrollView, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { LogoLoader } from '@/features/welcome/LogoLoader';
 import { useSession } from '@/lib/sessionContext';
 import { SessionUnchecked } from './SessionUnchecked';
 
@@ -14,19 +14,14 @@ interface SessionGateProps {
 /** Around every screen that means nothing without an account (`needsAccount`): the screen, or why it can't be shown yet. */
 export function SessionGate({ isTab = false, children }: SessionGateProps) {
   const { isRestoring, uncheckedReason } = useSession();
-  if (!isRestoring && uncheckedReason === null) return children;
+  if (isRestoring) return <LogoLoader label="Checking your sign-in" />;
+  if (uncheckedReason === null) return children;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
       <ScreenHeader leading={isTab ? undefined : 'back'} />
-      {isRestoring ? (
-        <View style={styles.loading}>
-          <LoadingSkeleton label="Checking your sign-in" variant="row" count={3} />
-        </View>
-      ) : (
-        <SessionUnchecked />
-      )}
+      <SessionUnchecked />
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({ page: { flexGrow: 1 }, loading: { padding: 20 } });
+const styles = StyleSheet.create({ page: { flexGrow: 1 } });

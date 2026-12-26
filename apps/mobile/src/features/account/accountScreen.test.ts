@@ -63,11 +63,14 @@ function accountScreen(section: string) {
     assert.ok(found);
     return found.props;
   };
-  /** The rows drawn, with the inbox's own component opened up. */
+  const own = ['Orders', 'Settings', 'PushRow', 'InboxRow', 'Open'];
+  const opened = (drawn: Drawn): Drawn[] =>
+    own.includes(String(nameOf(drawn))) ? all((drawn.type as (props: object) => Drawn)(drawn.props)).flatMap(opened) : [drawn];
+  /** The rows drawn, with the screen's own cards opened up. */
   const rows = () => {
     slot = 0;
     return all(exports.default?.())
-      .map((drawn) => (nameOf(drawn) === 'InboxRow' ? (drawn.type as (props: object) => Drawn)(drawn.props) : drawn))
+      .flatMap(opened)
       .filter((drawn) => nameOf(drawn) === 'Row');
   };
   return { phone, find, rows, signedOut: () => find((drawn) => drawn.type === 'AccountGuest') };
@@ -87,11 +90,11 @@ test('deleting the account says so, once', () => {
 
   (find((drawn) => 'onDeleted' in drawn.props).onDeleted as () => void)();
   phone.user = null;
-  assert.equal(signedOut().title, 'Your account\nhas been deleted');
+  assert.equal(signedOut().title, 'Your account is deleted');
 
   // Leaving the tab ends it: a later ordinary sign-out must not claim a deletion.
   phone.blur();
-  assert.equal(signedOut().title, 'Sign in to your account');
+  assert.equal(signedOut().title, 'Hello');
 });
 
 test('Account opens the inbox from every section and says how many are unread', () => {

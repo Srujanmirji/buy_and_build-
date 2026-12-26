@@ -1,8 +1,18 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
+import {
+  formatArea,
+  formatINR,
+  formatPropertyPrice,
+  listedAreaSqft,
+} from '@buybuild/utils/formatters';
 import { humanise, ratePerSqft } from '@buybuild/utils/listing-facts';
+import {
+  EMI_ASSUMED_ANNUAL_RATE_PERCENT,
+  EMI_ASSUMED_YEARS,
+  estimateEmi,
+} from '@buybuild/utils/loan';
 import { pageKind } from '../detail/detailModel.ts';
-import { POSSESSION, POSTER } from '../listingCard.ts';
+import { POSSESSION, POSTER, homeName } from '../listingCard.ts';
 import { furnishingLabel, listingSpecs } from '../listingDisplay.ts';
 
 /** Up to three properties side by side: which are picked, and what is set beside what. */
@@ -41,42 +51,6 @@ function only(
   return best !== null && given.filter((value) => value === best).length === 1 ? best : null;
 }
 
-/** Price per sq ft, for sales that give an area; empty when none does. `share` is of the dearest. */
-export function priceBars(listings: readonly PublicListing[]) {
-  const rates = listings.map(ratePerSqft);
-  const top = Math.max(0, ...rates.map((rate) => rate ?? 0));
-  if (top === 0) return [];
-  const lowest = only(rates, Math.min);
-  return listings.map((listing, index) => {
-    const rate = rates[index] ?? null;
-    return {
-      code: listing.listingCode,
-      amount: rate === null ? null : formatINR(rate * 100),
-      /** The words where there is no amount: a rent has no price to work it from. */
-      missing: listing.purpose === 'rent' ? DOES_NOT_APPLY : NOT_STATED,
-      share: rate === null ? 0 : rate / top,
-      isLowest: rate !== null && rate === lowest,
-    };
-  });
-}
-
-/** Each one's area: the built area, or a plot's land. Empty when none gives one. */
-export function sizeBlocks(listings: readonly PublicListing[]) {
-  const areas = listings.map((listing) => listedAreaSqft(listing) ?? listing.plotAreaSqft ?? null);
-  const top = Math.max(0, ...areas.map((area) => area ?? 0));
-  if (top === 0) return [];
-  const largest = only(areas, Math.max);
-  return listings.map((listing, index) => {
-    const area = areas[index] ?? null;
-    return {
-      code: listing.listingCode,
-      amount: area === null ? null : formatArea(area).replace(' sq.ft', ''),
-      share: area === null ? 0 : area / top,
-      isLargest: area !== null && area === largest,
-    };
-  });
-}
-
 const NOT_STATED = 'Not stated';
 const DOES_NOT_APPLY = 'Does not apply';
 
@@ -85,42 +59,180 @@ type Cannot = (listing: PublicListing) => boolean;
 
 const isLand: Cannot = (listing) => pageKind(listing) === 'land';
 
-/** A fact, and when a listing that does not give it could not have. */
-const FACTS: readonly [string, Fact, Cannot?][] = [
-  [
-    'Bedrooms',
-    ({ bedrooms }) => (bedrooms == null ? null : bedrooms === 0 ? '1 RK' : String(bedrooms)),
-    (listing) => isLand(listing) || pageKind(listing) === 'commercial',
-  ],
-  ['Bathrooms', ({ bathrooms }) => (bathrooms ? String(bathrooms) : null), isLand],
-  ['Facing', ({ facing }) => (facing ? humanise(facing) : null)],
-  ['Parking', (listing) => listingSpecs(listing).find((spec) => spec.label === 'Parking')?.value],
-  ['Furnishing', furnishingLabel, isLand],
-  [
-    'Possession',
-    ({ possessionStatus }) => possessionStatus && POSSESSION[possessionStatus],
-    ({ purpose }) => purpose !== 'sale',
-  ],
-  [
-    'Deposit',
-    ({ purpose, securityDepositPaise }) =>
-      purpose === 'rent' && securityDepositPaise ? formatINR(securityDepositPaise) : null,
-    ({ purpose }) => purpose === 'sale',
-  ],
-  ['Listed by', ({ listedBy }) => listedBy && POSTER[listedBy]],
-];
+export interface CompareRow {
+  label: string;
+  values: string[];
+  /** Which one has the better number; null when none stands out, or the row has no better. */
+  best: number | null;
+}
 
-export function compareRows(
+/** A fact in words, and when a listing that does not give it could not have. */
+function wordRow(
   listings: readonly PublicListing[],
-): { label: string; values: string[] }[] {
-  return FACTS.flatMap(([label, fact, cannot]) => {
-    const values = listings.map(fact);
-    if (!values.some(Boolean)) return [];
-    const words = listings.map(
-      (listing, at) => values[at] || (cannot?.(listing) ? DOES_NOT_APPLY : NOT_STATED),
-    );
-    return [{ label, values: words }];
-  });
+  label: string,
+  fact: Fact,
+  cannot?: Cannot,
+): CompareRow[] {
+  const values = listings.map(fact);
+  if (!values.some(Boolean)) return [];
+  return [
+    {
+      label,
+      values: listings.map(
+        (listing, at) => values[at] || (cannot?.(listing) ? DOES_NOT_APPLY : NOT_STATED),
+      ),
+      best: null,
+    },
+  ];
+}
+
+/** The same for a number, with the lowest or the highest picked out. */
+function numberRow(
+  listings: readonly PublicListing[],
+  label: string,
+  number: (listing: PublicListing) => number | null | undefined,
+  words: (value: number) => string,
+  pick: (...numbers: number[]) => number,
+  cannot?: Cannot,
+): CompareRow[] {
+  const numbers = listings.map((listing) => number(listing) ?? null);
+  const best = only(numbers, pick);
+  return wordRow(
+    listings,
+    label,
+    (listing) => {
+      const value = number(listing) ?? null;
+      return value === null ? null : words(value);
+    },
+    cannot,
+  ).map((row) => ({ ...row, best: best === null ? null : numbers.indexOf(best) }));
+}
+
+const isNotSale: Cannot = ({ purpose }) => purpose !== 'sale';
+const isSale: Cannot = ({ purpose }) => purpose === 'sale';
+const estimate = ({ purpose, salePricePaise, propertyType }: PublicListing) =>
+  purpose === 'sale' ? estimateEmi(salePricePaise, propertyType) : null;
+const areaOf = (listing: PublicListing) => listedAreaSqft(listing) ?? listing.plotAreaSqft ?? null;
+const areaWords = (sqft: number) => formatArea(sqft).replace('sq.ft', 'sq ft');
+
+/** What is set side by side, in groups. A row shows only when some listing states it; a group, when it has a row. */
+export function compareGroups(
+  listings: readonly PublicListing[],
+): { title: string; rows: CompareRow[] }[] {
+  const row = (label: string, fact: Fact, cannot?: Cannot) =>
+    wordRow(listings, label, fact, cannot);
+  const number = (
+    label: string,
+    value: (listing: PublicListing) => number | null | undefined,
+    words: (value: number) => string,
+    pick: (...numbers: number[]) => number,
+    cannot?: Cannot,
+  ) => numberRow(listings, label, value, words, pick, cannot);
+
+  const groups = [
+    {
+      title: 'Money',
+      rows: [
+        ...number(
+          'Price',
+          ({ purpose, salePricePaise }) => (purpose === 'sale' ? salePricePaise : null),
+          formatPropertyPrice,
+          Math.min,
+          isNotSale,
+        ),
+        ...number(
+          'Rent, each month',
+          ({ purpose, monthlyRentPaise }) => (purpose === 'sale' ? null : monthlyRentPaise),
+          formatINR,
+          Math.min,
+          isSale,
+        ),
+        ...number(
+          'For each sq ft',
+          ratePerSqft,
+          (rupees) => formatINR(rupees * 100),
+          Math.min,
+          isNotSale,
+        ),
+        ...number(
+          'The most a bank may lend',
+          (listing) => estimate(listing)?.loanPaise,
+          formatPropertyPrice,
+          () => NaN,
+          isNotSale,
+        ),
+        ...number(
+          `That loan each month, ${EMI_ASSUMED_YEARS} years at ${EMI_ASSUMED_ANNUAL_RATE_PERCENT}%`,
+          (listing) => estimate(listing)?.emiPaise,
+          formatINR,
+          Math.min,
+          isNotSale,
+        ),
+        ...number(
+          'Deposit',
+          ({ purpose, securityDepositPaise }) =>
+            purpose === 'rent' ? securityDepositPaise || null : null,
+          formatINR,
+          Math.min,
+          isSale,
+        ),
+      ],
+    },
+    {
+      title: 'Space',
+      rows: [
+        ...number('Size', areaOf, areaWords, Math.max),
+        ...number(
+          'Bedrooms',
+          ({ bedrooms }) => bedrooms,
+          (count) => (count === 0 ? '1 RK' : String(count)),
+          Math.max,
+          (listing) => isLand(listing) || pageKind(listing) === 'commercial',
+        ),
+        ...number('Bathrooms', ({ bathrooms }) => bathrooms || null, String, Math.max, isLand),
+        ...row(
+          'Parking',
+          (listing) => listingSpecs(listing).find((spec) => spec.label === 'Parking')?.value,
+        ),
+        ...row('Furnishing', furnishingLabel, isLand),
+      ],
+    },
+    {
+      title: 'Moving in',
+      rows: [
+        ...row(
+          'Possession',
+          ({ possessionStatus }) => possessionStatus && POSSESSION[possessionStatus],
+          isNotSale,
+        ),
+        ...row('Facing', ({ facing }) => (facing ? humanise(facing) : null)),
+        ...row('Listed by', ({ listedBy }) => listedBy && POSTER[listedBy]),
+      ],
+    },
+  ];
+  return groups.filter(({ rows }) => rows.length > 0);
+}
+
+/** Two homes for sale in a sentence or two: which is larger, and which costs less. Null when there is nothing plain to say. */
+export function inShort(listings: readonly PublicListing[]): string | null {
+  const [one, two] = listings;
+  if (listings.length !== 2 || !one || !two || one.purpose !== 'sale' || two.purpose !== 'sale')
+    return null;
+  const names = [one, two].map((listing) => homeName(listing));
+  const isSameName = names[0] === names[1];
+  const say = (at: number) =>
+    isSameName ? `The ${at === 0 ? 'first' : 'second'}` : `The ${names[at]}`;
+  const [area1, area2] = [areaOf(one), areaOf(two)];
+  const [price1, price2] = [one.salePricePaise, two.salePricePaise];
+  const lines = [
+    area1 && area2 && area1 !== area2
+      ? `${say(area1 > area2 ? 0 : 1)} gives ${areaWords(Math.abs(area1 - area2))} more.`
+      : null,
+    price1 && price2 && price1 !== price2
+      ? `${say(price1 < price2 ? 0 : 1)} costs ${formatPropertyPrice(Math.abs(price1 - price2))} less.`
+      : null,
+  ].filter(Boolean);
+  return lines.length > 0 ? lines.join(' ') : null;
 }
 
 export function compareTitle(listings: readonly PublicListing[]): string {
@@ -146,10 +258,6 @@ export function seeLabel(
   // The words' widths in the button's face at normal text size.
   return (noun === 'home' ? 70 : 88) * fontScale <= room ? `See ${noun}` : 'See';
 }
-
-/** Whether a bar is tall enough to hold "Lowest": its line, the plate's padding and the bar's own. */
-export const isPlateInBar = (height: number, fontScale: number): boolean =>
-  height >= 18 * fontScale + 18;
 
 /** The cards under "Also picked": what was held when the sheet opened stays, ticked or not. */
 export const otherPicks = (

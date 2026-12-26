@@ -2,9 +2,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { videoProblem } from '@buybuild/utils/listing-form/post-video';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
-import { textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { FieldError, Note } from '../../fields';
 import { PICK_FAILED } from '../../pickedImage';
 import type { PickedVideo } from '../../publishFlow';
@@ -64,32 +65,37 @@ export function VideoPicker({ photos, video, onVideo }: VideoPickerProps) {
     }
   };
 
+  const size = video && video.size > 0 ? `, ${Math.max(1, Math.round(video.size / 1024 / 1024))}MB` : '';
   return (
     <View style={styles.section}>
-      <Note>A short walk-through, MP4 or WebM, up to 50MB. It goes up once your listing is posted.</Note>
-      {video ? (
-        <View style={styles.chosen}>
-          <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>
-            Video chosen{video.size > 0 ? `, ${Math.max(1, Math.round(video.size / 1024 / 1024))}MB` : ''}
-          </Text>
-          <TextLink label="Remove" accessibilityLabel="Remove the video" onPress={() => onVideo(null)} />
+      <View style={styles.row}>
+        <View style={[styles.circle, { backgroundColor: c.tint }]}>
+          <Icon name="video" size={21} color={c.ink} />
         </View>
-      ) : null}
-      <Button
-        label={isVideoPreparing ? 'Preparing…' : video ? 'Choose another video' : 'Add a video'}
-        variant="secondary"
-        onPress={() => void pick()}
-        isLoading={isVideoPreparing}
-      />
+        <View style={styles.words}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{video ? `Video chosen${size}` : 'A walk through the home'}</Text>
+          <Text style={[textStyles.caption, { color: c.muted }]}>It goes up after you post</Text>
+        </View>
+        <Button
+          label={video ? 'Change' : 'Add video'}
+          accessibilityLabel={isVideoPreparing ? 'Preparing the video' : video ? 'Choose another video' : 'Add a video'}
+          size="small"
+          variant="soft"
+          onPress={() => void pick()}
+          isLoading={isVideoPreparing}
+        />
+      </View>
+      {video ? <TextLink label="Remove" accessibilityLabel="Remove the video" onPress={() => onVideo(null)} /> : null}
       {isVideoPreparing ? <TextLink label="Carry on without this video" onPress={endVideoPick} /> : null}
       <FieldError message={problem} isLive />
-      <Note>A voice-over can be added to your listing on the website.</Note>
+      <Note>MP4 or WebM, up to 50MB. A voice-over can be added on the website.</Note>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 16 },
-  chosen: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  grow: { flex: 1 },
+  section: { gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  words: { flex: 1 },
 });

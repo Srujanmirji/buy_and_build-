@@ -4,20 +4,22 @@ import { FLATMATE_FEATURE_OPTIONS, FLATMATE_ROOM_OPTIONS, livingAsks } from '@bu
 import { Icon } from '@/features/ui/Icon';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import type { FieldsProps } from '../../fields';
+import { CheckGroup, type FieldsProps } from '../../fields';
 import { Block } from '../../parts';
-import { IconTiles } from '../pricing/IconTiles';
+import { named } from '../../rowValues';
+import { Available } from './MoreDetails';
 
-const FEATURE_ICONS = { attached_bathroom: 'bath', ac: 'snowflake', balcony: 'balcony' } as const;
+const FEATURES = named(FLATMATE_FEATURE_OPTIONS, { attached_bathroom: 'Own bathroom' });
 
 type RoomType = (typeof FLATMATE_ROOM_OPTIONS)[number]['value'];
 
 /** The room a flatmate would take: asked only when the poster is looking for one, as on the website. */
-export function FlatmateRoom({ draft, update }: Pick<FieldsProps, 'draft' | 'update'>) {
+export function FlatmateRoom(fields: FieldsProps) {
+  const { draft, update } = fields;
   if (!livingAsks(draft).flatmates) return null;
 
   return (
-    <View style={styles.room}>
+    <>
       <View style={styles.cards} accessibilityRole="radiogroup" accessibilityLabel="Room on offer">
         {FLATMATE_ROOM_OPTIONS.map((option) => (
           <RoomCard
@@ -29,17 +31,11 @@ export function FlatmateRoom({ draft, update }: Pick<FieldsProps, 'draft' | 'upd
           />
         ))}
       </View>
-      <Block title="The room has" isOptional>
-        <IconTiles
-          legend="The room has"
-          options={FLATMATE_FEATURE_OPTIONS}
-          icons={FEATURE_ICONS}
-          values={draft.flatmateRoomFeatures}
-          onChange={(flatmateRoomFeatures) => update({ flatmateRoomFeatures })}
-          columns={3}
-        />
+      <Block>
+        <CheckGroup legend="The room has" options={FEATURES} values={draft.flatmateRoomFeatures} onChange={(flatmateRoomFeatures) => update({ flatmateRoomFeatures })} />
+        <Available {...fields} />
       </Block>
-    </View>
+    </>
   );
 }
 
@@ -50,20 +46,21 @@ function RoomCard({ type, label, isOn, onPress }: { type: RoomType; label: strin
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityLabel={label}
-      accessibilityState={{ selected: isOn, checked: isOn }}
+      accessibilityState={{ checked: isOn }}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: isOn ? c.tint : c.page, borderColor: isOn ? c.ink : c.controlLine },
+        { backgroundColor: isOn ? c.tint : c.page, borderColor: isOn ? c.accent : c.controlLine },
+        isOn && styles.on,
         pressed && styles.pressed,
       ]}
     >
-      <RoomPlan isShared={type === 'shared_room'} />
-      <Text style={[textStyles.rowTitle, styles.centre, { color: c.ink }]}>{label}</Text>
-      {isOn ? (
-        <View style={[styles.check, { backgroundColor: c.ink }]}>
-          <Icon name="check" size={18} color={c.onInk} />
-        </View>
-      ) : null}
+      <View style={[styles.plan, { backgroundColor: isOn ? c.page : c.tint }]}>
+        <RoomPlan isShared={type === 'shared_room'} />
+      </View>
+      <View style={styles.name}>
+        <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{label}</Text>
+        {isOn ? <Icon name="check" size={18} color={c.ink} /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -94,22 +91,12 @@ function Bed({ x }: { x: number }) {
 }
 
 const styles = StyleSheet.create({
-  room: { gap: 28 },
   cards: { flexDirection: 'row', gap: 10 },
-  card: {
-    flex: 1,
-    minHeight: 164,
-    paddingTop: 24,
-    paddingHorizontal: 8,
-    paddingBottom: 16,
-    gap: 14,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 2,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  centre: { textAlign: 'center' },
-  check: { position: 'absolute', top: 10, right: 10, width: 26, height: 26, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  card: { flex: 1, padding: 6, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
+  // The thicker line takes its room from the padding, so nothing moves.
+  on: { borderWidth: 2, padding: 5 },
+  plan: { height: 110, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 8 },
+  words: { flex: 1 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

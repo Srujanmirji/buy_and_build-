@@ -121,7 +121,7 @@ export function filterCount({
 export const isBackwards = ({ minPrice, maxPrice }: Pick<ShelfChoices, 'minPrice' | 'maxPrice'>) =>
   minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice);
 
-/** "Ordinary Portland Cement (OPC)" is "OPC" on a bag, "White Cement" is "White": it holds one short word. */
+/** "Ordinary Portland Cement (OPC)" is "OPC", "White Cement" is "White": a chip holds one short word. */
 export const bagName = (name: string) =>
   /\(([^()]{2,8})\)\s*$/.exec(name)?.[1] ?? name.replace(/ cement$/i, '');
 

@@ -31,5 +31,5 @@ export function NoHomes({ deal, cityName, onPickCity }: NoHomesProps) {
 }
 
 const styles = StyleSheet.create({
-  notice: { marginTop: 24, alignItems: 'flex-start' },
+  notice: { marginTop: 8, alignItems: 'flex-start' },
 });

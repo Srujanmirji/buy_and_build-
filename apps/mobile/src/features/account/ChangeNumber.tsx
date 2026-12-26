@@ -5,24 +5,25 @@ import { PhoneField } from '@/features/auth/PhoneField';
 import { formatPhone } from '@/features/reveals/contactState';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
-import { Icon, type IconName } from '@/features/ui/Icon';
+import type { IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { BlockedPage } from './BlockedPage';
 import { ChangeNumberCodeSheet } from './ChangeNumberCodeSheet';
 import { ChangeNumberDone } from './ChangeNumberDone';
+import { NoteLine } from './NoteLine';
 import { asksForSupport } from './phoneChange';
 import { useAccountBlock } from './useAccountBlock';
 import { usePhoneChange } from './usePhoneChange';
 
-const LIFT = 88;
 const NEXT: { icon: IconName; text: string }[] = [
   {
     icon: 'message',
@@ -61,14 +62,8 @@ export function ChangeNumber() {
         <ScreenHeader
           leading="back"
           title="Change your number"
-        >
-          {user ? (
-            <View accessible>
-              <Text style={[textStyles.bodySmall, { color: c.ink }]}>Your number now</Text>
-              <Text style={[textStyles.title, { color: c.ink }]}>{formatPhone(user.phone)}</Text>
-            </View>
-          ) : null}
-        </ScreenHeader>
+          subtitle={user ? `Your number now: ${formatPhone(user.phone)}` : undefined}
+        />
 
         {!user ? (
           uncheckedReason !== null ? (
@@ -110,24 +105,15 @@ export function ChangeNumber() {
               </View>
             </OverlapCard>
 
-            <Text
-              style={[textStyles.heading, styles.title, { color: c.ink }]}
-              accessibilityRole="header"
-            >
-              What happens next
-            </Text>
-            <View style={[styles.list, { borderColor: c.line }]}>
-              {NEXT.map((row, index) => (
-                <View
-                  key={row.icon}
-                  style={[styles.row, index > 0 && [styles.line, { borderTopColor: c.line }]]}
-                >
-                  <View style={[styles.plate, { backgroundColor: c.tint }]}>
-                    <Icon name={row.icon} size={22} color={c.ink} />
-                  </View>
-                  <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{row.text}</Text>
+            <View style={styles.next}>
+              <SectionTitle title="What happens next" />
+              <OverlapCard padding={16}>
+                <View style={styles.list}>
+                  {NEXT.map((row) => (
+                    <NoteLine key={row.icon} icon={row.icon} text={row.text} />
+                  ))}
                 </View>
-              ))}
+              </OverlapCard>
             </View>
           </View>
         )}
@@ -142,23 +128,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   error: { marginTop: 10 },
   action: { marginTop: 16 },
-  title: { marginTop: 32, marginBottom: 12 },
-  list: {
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 18 },
-  line: { borderTopWidth: 1 },
-  plate: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-  },
-  words: { flex: 1 },
+  next: { marginTop: 20 },
+  list: { gap: 16 },
 });

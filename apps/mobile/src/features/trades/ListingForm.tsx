@@ -3,21 +3,19 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
-import { CutOut } from '@/features/ui/CutOut';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField } from '@/features/ui/TextField';
 import { useFieldInView } from '@/features/ui/useFieldInView';
-import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { CountField, FixedTrade, TradeChoice } from './BusinessFields';
-import { BusinessNameField } from './BusinessNameField';
 import { keptFor, type BusinessDraft } from './businessForm';
+import { IconRow, RowsCard } from './IconRow';
 import { OtherServices } from './OtherServices';
-import { tradeCut } from './tradePhotos';
 
 export const EMPTY_DRAFT: BusinessDraft = {
   businessName: '',
@@ -77,19 +75,20 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
         keyboardDismissMode="interactive"
       >
         <ScreenHeader
-          leading="back"
+          leading="close"
           onLeading={() => (router.canGoBack() ? router.back() : router.replace('/sell'))}
           title={isEdit ? 'Edit your business' : 'List your business'}
           subtitle={
-            isEdit ? 'Change any detail, then save.' : 'It will show in the Services section.'
+            isEdit ? 'Change any detail, then save.' : 'Free. It shows in Services.'
           }
         />
         <View style={[styles.main, sides]}>
-          <BusinessNameField
+          <TextField
+            label="Business name"
             onFocus={fieldInView.onLayout}
             value={draft.businessName}
             onChangeText={(businessName) => set({ businessName })}
-            isDisabled={isPosting}
+            editable={!isPosting}
           />
 
           <View style={styles.group}>
@@ -138,7 +137,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
               </View>
               <View style={styles.projects}>
                 <CountField
-                  label="Projects completed"
+                  label="Jobs done"
                   onFocus={fieldInView.onLayout}
                   value={draft.projectsCompleted}
                   onChangeText={(projectsCompleted) => set({ projectsCompleted })}
@@ -148,6 +147,15 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
               </View>
             </View>
           </View>
+          {/* The rating, the badge and the listing code are the server's: filling this in earns none of them. */}
+          <RowsCard>
+            {isEdit ? null : <IconRow icon="clock" title="Your business shows straight away" />}
+            <IconRow
+              icon="info"
+              title="Listed does not mean checked"
+              subtitle="Our team checks papers separately."
+            />
+          </RowsCard>
         </View>
       </ScrollView>
       <StatusBarCover />
@@ -163,15 +171,6 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
             onPress={() => void submit()}
             isLoading={isPosting}
           />
-          {/* The rating, the badge and the listing code are the server's: filling this in earns none of them.
-              Over a keyboard it would leave no room for the field being typed in. */}
-          {lifted > 0 ? null : (
-            <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
-              {isEdit
-                ? 'Being listed is not being verified.'
-                : 'Your business shows straight away.\nBeing listed is not being verified.'}
-            </Text>
-          )}
         </View>
       </StickyAction>
     </View>
@@ -226,14 +225,11 @@ function Where({ draft, set, isDisabled, onFocus }: WhereProps) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 24 },
-  // Lifted to sit level with Back, as drawn; the header's foot cuts it off.
-  art: { marginTop: -62 },
-  main: { paddingTop: 24, gap: 28 },
-  group: { gap: 14 },
+  main: { paddingTop: 20, gap: 20 },
+  group: { gap: 12 },
   experience: {
     gap: 14,
-    paddingVertical: 18,
-    paddingHorizontal: 16,
+    padding: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
@@ -241,7 +237,6 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   half: { flex: 1 },
   years: { flex: 1 },
-  projects: { flex: 1.35 },
+  projects: { flex: 1 },
   footer: { gap: 10 },
-  note: { textAlign: 'center' },
 });

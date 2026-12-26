@@ -13,7 +13,12 @@ import { useContactReveals, useRevealContact } from './useReveals';
  * listing, not in a cache, not on disk. That is the contact-gating rule: a
  * locked number is absent from everything the app holds, not hidden in it.
  */
-export function useContact(subjectType: SubjectType, subjectCode: string) {
+export function useContact(
+  subjectType: SubjectType,
+  subjectCode: string,
+  /** The caller's sheet has the signed-out step. Without it, asking goes straight to sign-in. */
+  hasSignInStep = subjectType === 'listing',
+) {
   const { user, isRestoring, uncheckedReason, recheck } = useSession();
   const path = usePathname();
   const summary = useContactReveals(user?.id ?? null);
@@ -36,6 +41,11 @@ export function useContact(subjectType: SubjectType, subjectCode: string) {
     subjectCode,
   });
 
+  const signIn = () => {
+    setOpen(false);
+    router.push(`/auth?next=${encodeURIComponent(path)}`);
+  };
+
   return {
     state,
     revealed: user !== null ? request.data : undefined,
@@ -44,7 +54,8 @@ export function useContact(subjectType: SubjectType, subjectCode: string) {
     /** Whether the sheet that says what a reveal costs and shares is up. */
     isOpen,
     // Signed out, this is the moment people sign in; it comes back here after.
-    open: () => (state.kind === 'signed_out' ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true)),
+    open: () => (state.kind === 'signed_out' && !hasSignInStep ? signIn() : setOpen(true)),
+    signIn,
     close: () => setOpen(false),
     reveal: () => request.mutate({ subjectType, subjectCode }),
     retry: () => {

@@ -20,7 +20,7 @@ export function CompareNotices({
   return (
     <View style={styles.stack}>
       {gone.length > 0 ? (
-        <View style={[styles.notice, { backgroundColor: c.surface }]}>
+        <View style={[styles.notice, { backgroundColor: c.page }]}>
           <Text style={[textStyles.bodySmall, { color: c.ink }]} accessibilityLiveRegion="polite">
             {gone.length === 1
               ? 'A property you picked is no longer listed.'
@@ -33,7 +33,7 @@ export function CompareNotices({
         </View>
       ) : null}
       {failed.length > 0 ? (
-        <View style={[styles.notice, { backgroundColor: c.surface }]}>
+        <View style={[styles.notice, { backgroundColor: c.page }]}>
           <Text style={[textStyles.bodySmall, { color: c.ink }]} accessibilityRole="alert">
             Couldn’t load everything you picked.
           </Text>
@@ -51,13 +51,13 @@ export function CompareNotices({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 8 },
+  stack: { marginTop: 12, gap: 8 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
   notice: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 4,
-    borderRadius: radius.control,
+    borderRadius: radius.card,
     borderCurve: 'continuous',
   },
 });

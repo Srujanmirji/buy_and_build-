@@ -1,21 +1,20 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
-import { Icon, type IconName } from '@/features/ui/Icon';
-import { OverlapCard } from '@/features/ui/OverlapCard';
+import { Icon } from '@/features/ui/Icon';
 import { PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
-import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { DOCUMENT_KINDS } from '../../documents';
 import { FieldError } from '../../fields';
+import { Block, Section, TipCard } from '../../parts';
 import { WizardHeader } from '../../WizardHeader';
 import type { Documents } from './ProofRow';
-
-/** How far the first card reaches up into the header. */
-const LIFT = 72;
+import { TipRow } from './StrengthCard';
 
 /** "Verification documents": what is on file for this draft, and the way to add to it. */
 interface DocumentsPageProps {
@@ -32,7 +31,6 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
   const insets = useSafeAreaInsets();
   const { documents } = proof;
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  const [first, ...others] = DOCUMENT_KINDS;
   const { isScrolled, scrolling } = useScrolled();
   // Which kind of paper is being added; the camera or the library is asked next.
   const [paper, setPaper] = useState<(typeof DOCUMENT_KINDS)[number] | null>(null);
@@ -46,36 +44,31 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView {...scrolling} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
         <WizardHeader
-          title="Verification documents"
-          lead="Only you and our review team can open these."
-          step={steps}
-          total={steps}
-          overlap={LIFT}
-          onBack={onClose}
+          bar="Post a property"
           onClose={onLeave}
+          progress={{ step: steps, total: steps, name: 'Documents' }}
+          title="Show us it is yours"
+          lead="A home with proof can earn the Verified by Buy N Build mark. You can also skip this and add it later."
         />
-        <View style={sides}>
-          <OverlapCard>
-            {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} /> : null}
-            {documents.isError ? (
-              <View style={styles.document}>
-                <FieldError message={documents.error instanceof Error ? documents.error.message : 'Could not load your documents.'} isLive />
-                <Button label="Try again" variant="secondary" onPress={() => void documents.refetch()} />
-              </View>
-            ) : null}
-            {documents.isSuccess && first ? <Document proof={proof} isFirst {...first} onAdd={() => add(first)} /> : null}
-          </OverlapCard>
-          <View style={styles.rest}>
-            {documents.isSuccess
-              ? others.map((other) => (
-                  <View key={other.kind} style={[styles.outlined, { borderColor: c.line }]}>
-                    <Document proof={proof} {...other} onAdd={() => add(other)} />
-                  </View>
-                ))
-              : null}
-            <Line icon="star">A listing with proof on file can earn the Verified badge.</Line>
-            <Line icon="camera">Photos and scans only here, up to 8 MB each once compressed. To send a PDF, add it from the website.</Line>
-          </View>
+        <View style={[sides, styles.cards]}>
+          {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} /> : null}
+          {documents.isError ? (
+            <Block>
+              <FieldError message={documents.error instanceof Error ? documents.error.message : 'Could not load your documents.'} isLive />
+              <Button label="Try again" variant="secondary" onPress={() => void documents.refetch()} />
+            </Block>
+          ) : null}
+          {documents.isSuccess ? DOCUMENT_KINDS.map((each) => <Document key={each.kind} proof={proof} {...each} onAdd={() => add(each)} />) : null}
+          <Section title="A good photo of a paper">
+            <Block>
+              <TipRow icon="check" title="All four corners showing" detail="Lay it flat and shoot from above" />
+              <TipRow icon="check" title="Every word easy to read" detail="Use daylight, with no shadow or flash" />
+              <TipRow icon="image" title="Photos and scans, up to 8 MB" detail="For a PDF, use our website" />
+            </Block>
+          </Section>
+          <TipCard icon="lock" title="Kept private" tone="plain">
+            Only you and our review team can open these. Buyers never see them.
+          </TipCard>
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
@@ -93,69 +86,63 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
   );
 }
 
-type DocumentProps = (typeof DOCUMENT_KINDS)[number] & { proof: Documents; isFirst?: boolean; onAdd: () => void };
+type DocumentProps = (typeof DOCUMENT_KINDS)[number] & { proof: Documents; onAdd: () => void };
 
 /** One kind of document: what it is, the file on record, and Add or Replace. */
-function Document({ proof, kind, label, hint, isFirst = false, onAdd }: DocumentProps) {
+function Document({ proof, kind, label, hint, onAdd }: DocumentProps) {
   const c = useColors();
   const { documents, busy, isPreparing, problems, failed, send } = proof;
   const existing = documents.data?.find((row) => row.kind === kind);
   const retry = failed[kind];
 
   return (
-    <View style={styles.document}>
+    <Block>
       <View style={styles.name}>
-        <Text style={[isFirst ? textStyles.titleSmall : textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-          {label}
-        </Text>
+        <SectionTitle title={label} variant="heading" />
         <Text style={[textStyles.bodySmall, { color: c.muted }]}>{hint}</Text>
       </View>
-      {existing ? <OnFile name={existing.fileName} date={new Date(existing.uploadedAt).toLocaleDateString('en-IN')} /> : null}
+      {existing ? (
+        <OnFile name={existing.fileName} date={new Date(existing.uploadedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}>
+          <Button
+            label="Replace"
+            accessibilityLabel={`Replace ${label.toLowerCase()}`}
+            accessibilityHint="Adds a photo of this paper"
+            size="small"
+            variant="secondary"
+            onPress={onAdd}
+            isLoading={busy === kind}
+            disabled={busy !== null}
+          />
+        </OnFile>
+      ) : null}
       {busy === kind ? (
         <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
           {isPreparing ? 'Preparing…' : 'Uploading…'}
         </Text>
       ) : null}
       <FieldError message={problems[kind]} isLive />
-      <Button
-        label={existing ? `Replace ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
-        variant={existing ? 'secondary' : 'quiet'}
-        icon={existing ? undefined : 'plus'}
-        onPress={onAdd}
-        isLoading={busy === kind}
-        disabled={busy !== null}
-        accessibilityHint="Adds a photo of this paper"
-      />
-      {retry ? <Button label="Try that file again" variant="secondary" onPress={() => void send(kind, label, retry)} disabled={busy !== null} /> : null}
-    </View>
+      {existing ? null : (
+        <Button label={`Add ${label.toLowerCase()}`} variant="secondary" icon="plus" onPress={onAdd} isLoading={busy === kind} disabled={busy !== null} accessibilityHint="Adds a photo of this paper" />
+      )}
+      {retry ? <Button label="Try that file again" variant="dark" onPress={() => void send(kind, label, retry)} disabled={busy !== null} /> : null}
+    </Block>
   );
 }
 
-function OnFile({ name, date }: { name: string; date: string }) {
+/** The file on record, with Replace beside it. */
+function OnFile({ name, date, children }: { name: string; date: string; children: ReactNode }) {
   const c = useColors();
   return (
-    <View style={[styles.onFile, { backgroundColor: c.tint }]} accessible accessibilityLabel={`On file: ${name}, uploaded ${date}`}>
+    <View style={[styles.onFile, { backgroundColor: c.tint }]}>
       <View style={[styles.sheet, { backgroundColor: c.page }]}>
-        <Icon name="document" size={40} color={c.ink} />
-        <View style={[styles.tick, { backgroundColor: c.ink }]}>
-          <Icon name="check" size={20} color={c.onInk} />
-        </View>
+        <Icon name="document" size={22} color={c.ink} />
       </View>
-      <View style={styles.file}>
-        <Text style={[textStyles.bodySmall, { color: c.ink }]}>On file</Text>
-        <Text style={[textStyles.heading, { color: c.ink }]}>{name}</Text>
-        <Text style={[textStyles.bodySmall, { color: c.ink }]}>Uploaded {date}</Text>
+      <View style={styles.file} accessible accessibilityLabel={`On file: ${name}, uploaded ${date}`}>
+        <Text style={[textStyles.captionStrong, { color: c.good }]}>Added</Text>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{name}</Text>
+        <Text style={[textStyles.caption, { color: c.ink }]}>{date}</Text>
       </View>
-    </View>
-  );
-}
-
-function Line({ icon, children }: { icon: IconName; children: string }) {
-  const c = useColors();
-  return (
-    <View style={styles.line}>
-      <Icon name={icon} size={22} color={c.ink} />
-      <Text style={[textStyles.bodySmall, styles.file, { color: c.ink }]}>{children}</Text>
+      {children}
     </View>
   );
 }
@@ -163,21 +150,9 @@ function Line({ icon, children }: { icon: IconName; children: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 32 },
-  rest: { marginTop: 14, gap: 18 },
-  outlined: { padding: 16, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
-  document: { gap: 14 },
+  cards: { gap: 12 },
   name: { gap: 4 },
-  onFile: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18, paddingHorizontal: 16, borderRadius: radius.tile, borderCurve: 'continuous' },
-  sheet: {
-    width: 76,
-    height: 98,
-    borderRadius: radius.checkbox,
-    borderTopRightRadius: radius.bar,
-    boxShadow: shadows.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tick: { position: 'absolute', right: -10, bottom: -8, width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  file: { flex: 1 },
-  line: { flexDirection: 'row', gap: 12, paddingHorizontal: 2 },
+  onFile: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.control, borderCurve: 'continuous' },
+  sheet: { width: 48, height: 60, borderRadius: radius.checkbox, alignItems: 'center', justifyContent: 'center' },
+  file: { flex: 1, minWidth: 110 },
 });

@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import {
   RefreshControl,
   ScrollView,
@@ -15,13 +15,15 @@ import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { EarlierRow, WeekCard, type MyInterest } from '@/features/trades/InterestCards';
 import { InterestsEmpty, InterestsGuest } from '@/features/trades/InterestsDoors';
 import { useMyInterests } from '@/features/trades/useInterests';
+import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { isThisWeek } from '@/lib/dayWords';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** This week's stand `perRow` to a row; older ones one to a row. */
@@ -62,7 +64,13 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
     <ScreenHeader
       leading={leading}
       title="Interests"
-      subtitle="They see that someone is interested, never who."
+      right={
+        <HeaderButton
+          icon="search"
+          label="Search services"
+          onPress={() => router.push('/services/search')}
+        />
+      }
     />
   );
   const screen = <Stack.Screen options={{ headerShown: false, title: 'Interests' }} />;
@@ -115,8 +123,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
         >
           {state()}
         </ScrollView>
-        {/* The empty board opens on a photo, which has its own fade under the clock. */}
-        {data && data.length === 0 ? null : <StatusBarCover />}
+        <StatusBarCover />
       </>
     );
   }
@@ -138,19 +145,44 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
         ListHeaderComponent={
           <>
             {header}
-            {error ? (
-              <View style={sides}>
+            <View style={[styles.top, sides]}>
+              {error ? (
                 <RefreshError message={error.message} onRetry={() => void refetch()} />
+              ) : null}
+              <View style={[styles.private, { backgroundColor: c.tint }]}>
+                <Icon name="lock" size={22} color={c.ink} />
+                <View style={styles.half}>
+                  <Text style={[textStyles.rowTitle, { color: c.ink }]}>
+                    Your name stays private
+                  </Text>
+                  <Text style={[textStyles.note, { color: c.ink }]}>
+                    A business sees that someone is interested, never who.
+                  </Text>
+                </View>
               </View>
-            ) : null}
+            </View>
           </>
+        }
+        ListFooterComponent={
+          <View style={[styles.foot, sides]}>
+            <SectionTitle title="Ready to talk?" />
+            <View style={[styles.private, { backgroundColor: c.tint }]}>
+              <Icon name="phone" size={22} color={c.ink} />
+              <View style={styles.half}>
+                <Text style={[textStyles.rowTitle, { color: c.ink }]}>You make the first call</Text>
+                <Text style={[textStyles.note, { color: c.ink }]}>
+                  Sending interest does not share your number. Open a business to call.
+                </Text>
+              </View>
+            </View>
+          </View>
         }
         renderSectionHeader={({ section }) => (
           <Text
             style={[
               textStyles.titleSmall,
               sides,
-              section === sections[0] ? styles.first : styles.next,
+              styles.section,
               { color: c.ink },
             ]}
             accessibilityRole="header"
@@ -159,7 +191,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
           </Text>
         )}
         ItemSeparatorComponent={Gap}
-        renderItem={({ item, section }) => (
+        renderItem={({ item, section, index }) => (
           <View style={[styles.cards, sides]}>
             {section.title === 'This week' ? (
               <>
@@ -170,13 +202,18 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
                     now={now}
                   />
                 ))}
-                {/* Keeps a lone card at half width. */}
+                {/* Keeps a lone card at half width; the padding matches the card. */}
                 {item.length < perRow ? <View style={styles.half} /> : null}
               </>
             ) : (
               item.map((interest) => (
                 <View key={interest.listingCode} style={styles.half}>
-                  <EarlierRow interest={interest} now={now} />
+                  <EarlierRow
+                    interest={interest}
+                    now={now}
+                    isFirst={index === 0}
+                    isLast={index === section.data.length - 1}
+                  />
                 </View>
               ))
             )}
@@ -189,16 +226,26 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
   );
 }
 
-function Gap() {
-  return <View style={styles.gap} />;
+/** Only between the cards: the rows under Earlier touch, as one card. */
+function Gap({ section }: { section: { title: string } }) {
+  return section.title === 'This week' ? <View style={styles.gap} /> : null;
 }
 
 const styles = StyleSheet.create({
   page: { flexGrow: 1 },
   loading: { paddingTop: 24 },
-  first: { paddingTop: 24, paddingBottom: 12 },
-  next: { paddingTop: 32, paddingBottom: 12 },
-  cards: { flexDirection: 'row', gap: 10 },
-  half: { flex: 1 },
+  top: { paddingTop: 12, gap: 12 },
+  private: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  foot: { paddingTop: 20, gap: 12 },
+  section: { paddingTop: 20, paddingBottom: 12 },
+  cards: { flexDirection: 'row', gap: 12 },
+  half: { flex: 1, paddingHorizontal: 8 },
   gap: { height: 12 },
 });

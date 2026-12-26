@@ -23,9 +23,6 @@ import {
 import { EnquiryFeature, EnquiryRow } from './EnquiryCards';
 import { useEnquiries } from './useSeller';
 
-/** How far the newest enquiry's card reaches up over the header. */
-const OVERLAP = 56;
-
 /**
  * Enquiries to your shop, from Sell or from Account (`my-enquiries`): who asked
  * about what, to call back and mark. Newest first; a new one at the top has its
@@ -39,8 +36,6 @@ export function EnquiriesPage() {
   const status = asEnquiryStatus(params.status);
   const enquiries = useEnquiries(user?.id ?? null, status);
   const items = enquiries.data?.items ?? [];
-  const feature = items[0]?.status === 'new' ? items[0] : null;
-  const rest = feature ? items.slice(1) : items;
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
@@ -48,8 +43,6 @@ export function EnquiriesPage() {
   const empty = () => {
     // Say why, instead of loading forever.
     if (uncheckedReason !== null) return <SessionUnchecked />;
-    // The only one is already on its own card above.
-    if (feature) return null;
     if (enquiries.isPending) {
       return (
         <View style={[styles.inset, styles.loading]}>
@@ -110,11 +103,12 @@ export function EnquiriesPage() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        data={rest}
+        data={items}
         keyExtractor={(enquiry) => enquiry.id}
         renderItem={({ item, index }) => (
           <View style={styles.inset}>
-            <EnquiryRow enquiry={item} isFirst={index === 0} isLast={index === rest.length - 1} />
+            {/* A new one at the top has a large Call. */}
+            {index === 0 && item.status === 'new' ? <EnquiryFeature enquiry={item} /> : <EnquiryRow enquiry={item} />}
           </View>
         )}
         ListHeaderComponent={
@@ -137,11 +131,6 @@ export function EnquiriesPage() {
                 ))}
               </View>
             </ScreenHeader>
-            {feature ? (
-              <View style={[styles.inset, styles.feature]}>
-                <EnquiryFeature key={feature.id} enquiry={feature} />
-              </View>
-            ) : null}
             {enquiries.isRefetchError && items.length > 0 ? (
               <View style={styles.inset}>
                 <RefreshError
@@ -150,7 +139,6 @@ export function EnquiriesPage() {
                 />
               </View>
             ) : null}
-            {rest.length > 0 ? <View style={feature ? styles.gap : styles.top} /> : null}
           </>
         }
         ListEmptyComponent={empty}
@@ -182,10 +170,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
-  top: { height: 20 },
   loading: { paddingTop: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  gap: { height: 16 },
-  feature: { marginTop: -OVERLAP },
   more: { paddingTop: 16 },
 });

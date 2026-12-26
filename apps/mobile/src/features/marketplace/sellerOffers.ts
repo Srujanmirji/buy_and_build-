@@ -29,7 +29,10 @@ export function withGstPaise(paise: number, gstRateBp: number): number {
  * at the top. Then by the sort asked for, an unknown price or dispatch last,
  * and by name so the order never shuffles.
  */
-export function sortSellers(sellers: readonly StockingSeller[], sort: SellerSort): StockingSeller[] {
+export function sortSellers(
+  sellers: readonly StockingSeller[],
+  sort: SellerSort,
+): StockingSeller[] {
   const last = Number.MAX_SAFE_INTEGER;
   const key = (seller: StockingSeller) => {
     if (sort === 'dispatch') return seller.dispatchDays ?? last;
@@ -39,21 +42,32 @@ export function sortSellers(sellers: readonly StockingSeller[], sort: SellerSort
   };
   return [...sellers].sort(
     (a, b) =>
-      Number(b.inStock) - Number(a.inStock) || key(a) - key(b) || a.businessName.localeCompare(b.businessName),
+      Number(b.inStock) - Number(a.inStock) ||
+      key(a) - key(b) ||
+      a.businessName.localeCompare(b.businessName),
   );
 }
 
 /** The seller picked, or the cheapest in stock, or failing that the cheapest. */
-export function pickedSeller(sellers: readonly StockingSeller[], pickedId: string | null): StockingSeller | null {
+export function pickedSeller(
+  sellers: readonly StockingSeller[],
+  pickedId: string | null,
+): StockingSeller | null {
   const cheapest = sortSellers(sellers, 'price_asc');
-  return sellers.find((seller) => seller.id === pickedId) ?? cheapest.find((seller) => seller.inStock) ?? cheapest[0] ?? null;
+  return (
+    sellers.find((seller) => seller.id === pickedId) ??
+    cheapest.find((seller) => seller.inStock) ??
+    cheapest[0] ??
+    null
+  );
 }
 
 /** "1,000 bags in stock", "In stock", "Out of stock now". */
 export function stockText(seller: StockingSeller, unit: string): string {
   if (!seller.inStock) return 'Out of stock now';
   const count = seller.stockQty ?? 0;
-  if (count > 0) return `${count.toLocaleString('en-IN')} ${count === 1 ? unit : manyOf(unit)} in stock`;
+  if (count > 0)
+    return `${count.toLocaleString('en-IN')} ${count === 1 ? unit : manyOf(unit)} in stock`;
   return 'In stock';
 }
 
@@ -70,17 +84,15 @@ export function millimetres(value: string): number | null {
   return found ? Number(found[1]) : null;
 }
 
-/** How an option is drawn: a dot per size, one segmented control for a few words, chips for many. */
-export function optionStyle(values: readonly string[]): 'sizes' | 'segmented' | 'chips' {
-  if (values.length > 1 && values.every((value) => millimetres(value) !== null)) return 'sizes';
-  return values.length <= 3 ? 'segmented' : 'chips';
-}
+/** Whether every value is a size in millimetres, drawn as a dot each. */
+export const areSizes = (values: readonly string[]): boolean =>
+  values.length > 1 && values.every((value) => millimetres(value) !== null);
 
-/** The gap between size tiles, and the narrowest a finger can take. */
-export const SIZE_GAP = 6;
-export const SIZE_MIN = 48;
+/** The gap between size tiles, and the narrowest one: three to a row on every phone. */
+export const SIZE_GAP = 10;
+export const SIZE_MIN = 84;
 
-/** Size tiles all of one width: one row where they fit, or rows split evenly (3 and 3, 4 and 3). */
+/** Size tiles all of one width: one row where they fit, or rows split evenly (3 and 3). */
 export function sizeColumns(rowWidth: number, count: number): { columns: number; width: number } {
   const fit = Math.max(1, Math.floor((rowWidth + SIZE_GAP) / (SIZE_MIN + SIZE_GAP)));
   const columns = Math.ceil(count / Math.ceil(count / fit));
@@ -92,10 +104,14 @@ type Group = NonNullable<ProductOptions['group']>;
 
 /** Each option name's values: sizes smallest first, anything else as the server sorted it. */
 export function optionChoices(group: Group): { name: string; values: string[] }[] {
-  return group.optionNames.map((name) => ({
-    name,
-    values: inSizeOrder([...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean)),
-  }));
+  return group.optionNames
+    .map((name) => ({
+      name,
+      values: inSizeOrder(
+        [...new Set(group.options.map((option) => option.values[name] ?? ''))].filter(Boolean),
+      ),
+    }))
+    .filter(({ values }) => values.length > 0);
 }
 
 /**
@@ -103,10 +119,17 @@ export function optionChoices(group: Group): { name: string; values: string[] }[
  * chosen, or failing that the first with this value. Changing the diameter
  * keeps the grade where that combination exists.
  */
-export function optionFor(group: Group, chosen: Record<string, string>, name: string, value: string): string {
+export function optionFor(
+  group: Group,
+  chosen: Record<string, string>,
+  name: string,
+  value: string,
+): string {
   const wanted = { ...chosen, [name]: value };
   const match =
-    group.options.find((option) => group.optionNames.every((each) => option.values[each] === wanted[each])) ??
+    group.options.find((option) =>
+      group.optionNames.every((each) => option.values[each] === wanted[each]),
+    ) ??
     group.options.find((option) => option.values[name] === value) ??
     group.options[0];
   return match?.skuCode ?? '';
@@ -131,10 +154,15 @@ export interface SellerPricing {
   sort: SellerSort;
 }
 
-export function sellerCards(sellers: readonly StockingSeller[], { unit, gstRateBp, sort }: SellerPricing): SellerCard[] {
+export function sellerCards(
+  sellers: readonly StockingSeller[],
+  { unit, gstRateBp, sort }: SellerPricing,
+): SellerCard[] {
   const cheapest =
     sellers.length > 1
-      ? sortSellers(sellers, 'price_asc').find((seller) => seller.inStock && seller.pricePaise != null)
+      ? sortSellers(sellers, 'price_asc').find(
+          (seller) => seller.inStock && seller.pricePaise != null,
+        )
       : undefined;
   return sortSellers(sellers, sort).map((seller) => ({
     id: seller.id,

@@ -58,7 +58,7 @@ const unit = (patch: Partial<ProjectConfiguration>): ProjectConfiguration => ({
   ...patch,
 });
 
-test('each unit type has its price, its areas and where it sits in the range', () => {
+test('each unit type has its price and its areas', () => {
   const rows = unitRows([
     unit({
       bedrooms: 2,
@@ -72,14 +72,9 @@ test('each unit type has its price, its areas and where it sits in the range', (
   assert.deepEqual(rows[0], {
     title: '2 BHK flat',
     price: '₹62 L to ₹74 L',
-    bar: { left: 0, width: 0.25 },
-    areas: [
-      { label: 'Carpet area', value: '860 sq.ft' },
-      { label: 'Built-up area', value: '1,120 sq.ft' },
-    ],
+    areas: '860 sq ft carpet, 1,120 built-up',
   });
-  assert.equal(rows[1]?.areas.length, 0);
-  assert.equal(rows[1]?.bar?.left.toFixed(3), '0.542');
+  assert.equal(rows[1]?.areas, '');
 });
 
 test('a unit with one price, none, no bedrooms or a studio is worded honestly', () => {
@@ -96,26 +91,17 @@ test('a unit with one price, none, no bedrooms or a studio is worded honestly', 
       ['2 BHK flat', '₹50 L'],
     ],
   );
-  assert.equal(rows[1]?.bar, null);
-});
-
-test('one price across the whole project draws no bar', () => {
-  assert.equal(
-    unitRows([unit({ bedrooms: 2, pricePaiseFrom: 50_00_000_00, pricePaiseTo: 50_00_000_00 })])[0]
-      ?.bar,
-    null,
-  );
 });
 
 test('only the numbers the builder gave get a tile', () => {
   assert.deepEqual(landAndUnits({ totalUnits: 240, towerCount: 3, landAreaSqft: 130680 }), [
-    { value: '240', label: 'Units' },
-    { value: '3', label: 'Towers' },
-    { value: '1,30,680', label: 'Sq ft of land' },
+    { icon: 'building', value: '3', label: 'Towers' },
+    { icon: 'home', value: '240', label: 'Units' },
+    { icon: 'area', value: '1,30,680', label: 'Sq ft of land' },
   ]);
   assert.deepEqual(landAndUnits({ totalUnits: 1, towerCount: 1, landAreaSqft: null }), [
-    { value: '1', label: 'Unit' },
-    { value: '1', label: 'Tower' },
+    { icon: 'building', value: '1', label: 'Tower' },
+    { icon: 'home', value: '1', label: 'Unit' },
   ]);
 });
 

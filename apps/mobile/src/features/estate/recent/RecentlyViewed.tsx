@@ -6,7 +6,7 @@ import { ListingRowCard } from '@/features/estate/ListingRowCard';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { homeMethod } from '@/features/notifications/inbox';
 import { useHiddenCodes } from '@/features/reveals/useHiddenCodes';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
@@ -44,7 +44,7 @@ export function RecentlyViewed() {
 
   const nothing = isWaiting ? (
     <View style={styles.sides}>
-      <LoadingSkeleton label="Loading what you viewed" variant="full" count={1} />
+      <ListingCardSkeleton label="Loading what you viewed" />
     </View>
   ) : failed.length > 0 ? (
     <ScreenState

@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { Segmented } from '@/features/ui/Segmented';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -9,7 +10,7 @@ import { SellerCompareCard } from './CompareSellers';
 import { SELLER_SORTS, type ProductSellersState, type SellerSort } from './sellerOffers';
 
 interface ProductSellersProps {
-  /** Without a pincode or a seller the page draws its own house, so those show nothing here. */
+  /** Without a pincode or a seller the page says so itself, so those show nothing here. */
   state: ProductSellersState;
   sort: SellerSort;
   setSort: (sort: SellerSort) => void;
@@ -40,12 +41,14 @@ export function ProductSellers({ state, sort, setSort, retry, pincode, unit, onE
     return (
       <View style={styles.section}>
         <SectionTitle title="Sellers near you" />
-        <Text style={[textStyles.body, { color: c.muted }]} accessibilityRole="alert">
-          Prices could not be loaded.
-        </Text>
-        <View style={styles.retry}>
-          <TextLink label="Try again" variant="strong" onPress={retry} />
-        </View>
+        <OverlapCard>
+          <Text style={[textStyles.body, { color: c.ink }]} accessibilityRole="alert">
+            Prices could not be loaded.
+          </Text>
+          <View style={styles.retry}>
+            <TextLink label="Try again" variant="strong" onPress={retry} />
+          </View>
+        </OverlapCard>
       </View>
     );
   }
@@ -59,27 +62,25 @@ export function ProductSellers({ state, sort, setSort, retry, pincode, unit, onE
     <View style={styles.section}>
       <SectionTitle title={`${cards.length} ${cards.length === 1 ? 'seller' : 'sellers'} near ${pincode}`} />
       {cards.length > 1 ? (
-        <View style={styles.sort}>
-          <Segmented
-            accessibilityLabel="Sort sellers"
-            options={sorts.map(({ value, label }) => ({ id: value, label }))}
-            selected={sort}
-            onSelect={setSort}
-          />
+        <View style={styles.sort} accessibilityRole="radiogroup" accessibilityLabel="Sort sellers">
+          {sorts.map(({ value, label }) => (
+            <Chip key={value} role="radio" label={label} isSelected={value === sort} onPress={() => setSort(value)} />
+          ))}
         </View>
       ) : null}
       <View style={styles.cards}>
         {cards.map((seller) => (
           <SellerCompareCard key={seller.id} seller={seller} unit={unit} onEnquire={() => onEnquire(seller.id)} />
         ))}
+        <Text style={[textStyles.note, { color: c.muted }]}>Sellers you ask get your name and number, and call you back.</Text>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 36 },
-  sort: { marginTop: 14 },
+  section: { marginTop: 20 },
+  sort: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cards: { marginTop: 12, gap: 10 },
   retry: { alignItems: 'flex-start' },
 });

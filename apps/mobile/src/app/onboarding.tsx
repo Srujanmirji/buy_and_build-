@@ -1,27 +1,27 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HeaderHouse } from '@/features/auth/HeaderHouse';
+import { isCramped } from '@/features/account/layoutRules';
+import { ColourTop } from '@/features/auth/ColourTop';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { lookupPincode } from '@/features/estate/estate.client';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField } from '@/features/ui/TextField';
-import { TextLink } from '@/features/ui/TextLink';
 import { safeNext } from '@/lib/routeGuard';
+import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useSession } from '@/lib/sessionContext';
-import { useBottomInset } from '@/lib/useBottomInset';
-import { useKeyboardInset } from '@/lib/useKeyboardInset';
+import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-/** How far the card reaches up into the header, over the foot of the house. */
-const LIFT = 56;
 const PAGE_END = 32;
 
 /** The keyboard's return key goes on to the next field, and the keyboard stays up. */
@@ -39,10 +39,15 @@ export default function OnboardingScreen() {
   const c = useColors();
   const { user, setUser } = useSession();
   const queryClient = useQueryClient();
-  const keyboard = useKeyboardInset();
+  // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
+  const cover = useKeyboardCover();
+  const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
   const insets = useSafeAreaInsets();
-  const bottomInset = useBottomInset();
+  const { width, fontScale } = useWindowDimensions();
+  const isStacked = isCramped(width, fontScale);
   const { isScrolled, scrolling } = useScrolled();
+  const fieldInView = useFieldInView(lifted > 0);
+  const showField = fieldInView.onLayout;
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [email, setEmail] = useState('');
@@ -55,10 +60,14 @@ export default function OnboardingScreen() {
   const [error, setError] = useState('');
   const [isBusy, setIsBusy] = useState(false);
 
+  const isPincode = /^[1-9][0-9]{5}$/.test(pincode);
+  // Only says the place is right; an unknown pincode is still accepted.
+  const place = useQuery({ queryKey: ['pincode-place', pincode], queryFn: () => lookupPincode(pincode), enabled: isPincode, retry: false }).data;
+
   const submit = async () => {
     if (fullName.trim().length < 2) return setError('Please enter your name.');
     if (city.trim() === '') return setError('Please enter your city or district.');
-    if (!/^[1-9][0-9]{5}$/.test(pincode)) return setError('Enter a 6-digit pincode.');
+    if (!isPincode) return setError('Enter a 6-digit pincode.');
     if (email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return setError('Enter an email like name@example.com, or leave it empty.');
     }
@@ -96,30 +105,28 @@ export default function OnboardingScreen() {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.surface }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
-        style={{ marginBottom: keyboard }}
-        contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
+        style={styles.fill}
+        contentContainerStyle={styles.page}
         contentInsetAdjustmentBehavior="automatic"
-        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        {...scrolling}
+        {...fieldInView}
+        onScroll={(event) => {
+          fieldInView.onScroll(event);
+          scrolling.onScroll(event);
+        }}
       >
-        <ScreenHeader
+        <ColourTop
           leading="close"
           onLeading={skip}
-          title="A few details"
-          subtitle={
-            MATERIALS_ORDERING
-              ? 'So orders reach you. Sellers and owners see your name when you contact them. You can change these in Account any time.'
-              : 'Sellers and owners see your name when you contact them. You can change these in Account any time.'
-          }
-        >
-          <HeaderHouse space={90} width={268} />
-        </ScreenHeader>
+          title="About you"
+          message={MATERIALS_ORDERING ? 'So owners know who is calling, and orders reach you.' : 'So owners and shops know who is calling.'}
+          picture="houseCut"
+        />
 
         <View style={sides}>
-          <OverlapCard>
+          <OverlapCard padding={16}>
             <View style={styles.fields}>
               <TextField
                 label="Your name"
@@ -128,12 +135,13 @@ export default function OnboardingScreen() {
                 placeholder="Full name"
                 autoComplete="name"
                 editable={!isBusy}
+                onFocus={showField}
                 {...GOES_ON}
                 onSubmitEditing={() => emailField.current?.focus()}
               />
               <TextField
                 ref={emailField}
-                label="Email (optional)"
+                label="Email, if you like"
                 value={email}
                 onChangeText={setEmail}
                 placeholder="name@example.com"
@@ -141,66 +149,98 @@ export default function OnboardingScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 editable={!isBusy}
+                onFocus={showField}
                 {...GOES_ON}
                 onSubmitEditing={() => cityField.current?.focus()}
               />
+              <View style={isStacked ? styles.fields : styles.pair}>
+                <View style={!isStacked && styles.half}>
+                  <TextField
+                    ref={cityField}
+                    label="City"
+                    accessibilityLabel="City or district"
+                    value={city}
+                    onChangeText={setCity}
+                    placeholder="Hubballi"
+                    editable={!isBusy}
+                    onFocus={showField}
+                    {...GOES_ON}
+                    onSubmitEditing={() => pincodeField.current?.focus()}
+                  />
+                </View>
+                <View style={!isStacked && styles.half}>
+                  <TextField
+                    ref={pincodeField}
+                    label="Pincode"
+                    value={pincode}
+                    onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="580020"
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    editable={!isBusy}
+                    onFocus={showField}
+                    // iPhone's number keyboard has no return key: this puts a Done button above it.
+                    returnKeyType="done"
+                  />
+                </View>
+              </View>
+              {place ? (
+                <View style={styles.place} accessibilityLiveRegion="polite">
+                  <Icon name="check" size={18} color={c.good} />
+                  <Text style={[textStyles.noteStrong, styles.fill, { color: c.good }]}>{`${pincode} is in ${place.city ?? place.district}`}</Text>
+                </View>
+              ) : null}
               <TextField
-                ref={cityField}
-                label="City or district"
-                value={city}
-                onChangeText={setCity}
-                placeholder="Hubballi"
-                editable={!isBusy}
-                {...GOES_ON}
-                onSubmitEditing={() => pincodeField.current?.focus()}
-              />
-              <TextField
-                ref={pincodeField}
-                label="Pincode"
-                value={pincode}
-                onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-                placeholder="580020"
-                keyboardType="number-pad"
-                maxLength={6}
-                editable={!isBusy}
-                // iPhone's number keyboard has no return key: this puts a Done button above it.
-                returnKeyType="done"
-              />
-              <TextField
-                label="House, street and area (optional)"
+                label="House, street and area, if you like"
                 value={addressLine}
                 onChangeText={setAddressLine}
                 placeholder="12, 3rd Cross, Vidyanagar"
                 autoComplete="street-address"
                 maxLength={200}
                 editable={!isBusy}
+                onFocus={showField}
                 returnKeyType="done"
               />
             </View>
           </OverlapCard>
-
-          <View style={styles.action}>
-            {error !== '' ? (
-              <Text style={[textStyles.noteStrong, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
-                {error}
-              </Text>
-            ) : null}
-            <Button label="Continue" onPress={() => void submit()} isLoading={isBusy} />
-          </View>
-
-          <View style={styles.skip}>
-            <TextLink label="Skip for now" variant="low" onPress={skip} isDisabled={isBusy} />
+          <View style={styles.note}>
+            <Icon name="eye" color={c.accent} />
+            <Text style={[textStyles.body, styles.fill, { color: c.muted }]}>
+              Sellers and owners see your name when you contact them. You can change these in You any time.
+            </Text>
           </View>
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
+      <StickyAction isLifted={lifted > 0}>
+        <View style={styles.foot}>
+          {error !== '' ? (
+            <Text style={[textStyles.noteStrong, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null}
+          <View style={styles.buttons}>
+            <View>
+              <Button label="Skip" accessibilityLabel="Skip for now" variant="secondary" onPress={skip} disabled={isBusy} />
+            </View>
+            <View style={styles.fill}>
+              <Button label="Continue" onPress={() => void submit()} isLoading={isBusy} />
+            </View>
+          </View>
+        </View>
+      </StickyAction>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1, minWidth: 0 },
+  page: { paddingBottom: PAGE_END },
   fields: { gap: 16 },
-  action: { paddingTop: 20, gap: 8 },
-  skip: { marginTop: 6, alignItems: 'center' },
+  pair: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1, minWidth: 0 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -6 },
+  note: { flexDirection: 'row', gap: 12, paddingTop: 16 },
+  foot: { gap: 8 },
+  buttons: { flexDirection: 'row', gap: 10 },
 });

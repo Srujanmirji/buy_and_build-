@@ -64,7 +64,7 @@ export function RangeFields({
             accessibilityState={{ expanded: open === end }}
             style={({ pressed }) => [
               styles.field,
-              { borderColor: open === end ? c.ink : c.controlLine },
+              { backgroundColor: c.page, borderColor: open === end ? c.accent : c.controlLine },
               pressed && styles.pressed,
             ]}
           >
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   fields: { flexDirection: 'row', gap: 8 },
   field: {
     flex: 1,
-    minHeight: 68,
+    minHeight: 60,
     paddingVertical: 8,
     paddingHorizontal: 14,
     flexDirection: 'row',

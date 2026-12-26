@@ -1,33 +1,16 @@
-import { StyleSheet, View } from 'react-native';
-import { OverlapCard } from '@/features/ui/OverlapCard';
 import type { FieldsProps } from '../../fields';
-import { Block } from '../../parts';
+import { Block, TipCard } from '../../parts';
 import { bedroomsShown } from '../../rowValues';
-import { RowGroup } from '../../SheetRow';
-import { AreaField } from './AreaField';
-import { CountTile, TileRow } from './CountTile';
+import { AreaField, MoreAreas, UnitField } from './AreaField';
+import { BedroomSizes } from './BedroomSizes';
+import { CountRow, Counts } from './CountRow';
 import { FlatmateRoom } from './FlatmateRoom';
 import { FurnishingField } from './FurnishingField';
-import {
-  AvailableRow,
-  BedroomSizesRow,
-  ConditionRow,
-  IncludedRow,
-  KitchenRow,
-  OwnershipRow,
-  ParkingRow,
-  Possession,
-  SimilarUnits,
-  SizesRow,
-} from './MoreDetails';
+import { Condition, FloorType, Floors, Kitchen, MoveInCard, OpenSides, Ownership, Parking, Road, SimilarUnits } from './MoreDetails';
 
 /** The shared options stop at 9, which means nine or more. */
 const MOST_BEDROOMS = 9;
 const MOST_ROOMS = 99;
-
-/** How far a home's area card, and a flatmate's room cards, reach up into the header. */
-export const HOME_LIFT = 64;
-export const FLATMATE_LIFT = 96;
 
 export type BoardProps = FieldsProps & { onPick: () => void };
 
@@ -35,25 +18,43 @@ export type BoardProps = FieldsProps & { onPick: () => void };
 export function HomeDetails({ onPick, ...fields }: BoardProps) {
   return (
     <>
-      <OverlapCard>
-        <AreaField label="Built-up area" {...fields} />
-      </OverlapCard>
-      <View style={styles.counts}>
+      <Block>
+        <AreaField label="Built-up area" hint="Rooms and walls together" {...fields} />
+        <UnitField legend="Measured in" count={3} {...fields} />
+        <MoreAreas {...fields} />
+      </Block>
+      <Block title="Rooms">
         <Rooms {...fields} />
-      </View>
-      <View style={styles.sections}>
+        <BedroomSizes {...fields} />
+      </Block>
+      <Block title="Furnishing">
         <FurnishingField {...fields} onPick={onPick} />
-        <Possession {...fields} />
-        <RowGroup title="More about it">
-          <KitchenRow {...fields} />
-          <ParkingRow {...fields} />
-          <OwnershipRow {...fields} />
-          <AvailableRow {...fields} hasCondition />
-          <SizesRow {...fields} withBedroomSizes />
-          <IncludedRow {...fields} onPick={onPick} />
-        </RowGroup>
-        <SimilarUnits {...fields} />
-      </View>
+        <Kitchen {...fields} />
+        <FloorType {...fields} />
+      </Block>
+      <Block title="Parking">
+        <Parking legend="What can be parked?" {...fields} />
+      </Block>
+      <MoveInCard {...fields} />
+      {fields.draft.purpose === 'sale' ? (
+        <Block title="Papers">
+          <Ownership {...fields} />
+        </Block>
+      ) : null}
+      <Block title="Building and road" isOptional>
+        <Surroundings {...fields} />
+      </Block>
+    </>
+  );
+}
+
+function Surroundings(fields: FieldsProps) {
+  return (
+    <>
+      <Floors {...fields} />
+      <Road {...fields} />
+      <OpenSides {...fields} />
+      <SimilarUnits label={fields.draft.purpose === 'sale' ? 'More homes like this for sale' : 'More homes like this to rent'} detail="Same size, same building" {...fields} />
     </>
   );
 }
@@ -62,36 +63,35 @@ export function HomeDetails({ onPick, ...fields }: BoardProps) {
 export function FlatmateDetails({ onPick, ...fields }: BoardProps) {
   return (
     <>
-      <View style={{ marginTop: -FLATMATE_LIFT }}>
-        <FlatmateRoom draft={fields.draft} update={fields.update} />
-      </View>
-      <View style={styles.sections}>
-        <Block title="The whole home">
-          <AreaField label="Built-up area" isSmall {...fields} />
-          <Rooms {...fields} />
-        </Block>
+      <FlatmateRoom {...fields} />
+      <Block title="The whole home">
+        <AreaField label="Built-up area" {...fields} />
+        <UnitField legend="Measured in" count={3} {...fields} />
+        <Rooms {...fields} />
+        <BedroomSizes {...fields} />
+      </Block>
+      <Block title="Inside">
         <FurnishingField {...fields} onPick={onPick} />
-        <Possession {...fields} />
-        <RowGroup title="More about it">
-          <AvailableRow {...fields} />
-          <KitchenRow {...fields} />
-          <ParkingRow {...fields} />
-          <BedroomSizesRow {...fields} />
-          <ConditionRow {...fields} />
-          <SizesRow {...fields} />
-          <IncludedRow {...fields} onPick={onPick} />
-        </RowGroup>
-        <SimilarUnits {...fields} />
-      </View>
+        <Kitchen {...fields} />
+        <Parking legend="Parking" {...fields} />
+      </Block>
+      <Block title="Building" isOptional>
+        <Condition {...fields} />
+        <MoreAreas {...fields} />
+        <FloorType {...fields} />
+        <Surroundings {...fields} />
+      </Block>
+      <TipCard icon="rupee" title="Rent comes next">
+        In step 4, enter only what your flatmate will pay.
+      </TipCard>
     </>
   );
 }
 
 function Rooms({ draft, errors, update }: FieldsProps) {
   return (
-    <TileRow>
-      <CountTile
-        isThird
+    <Counts>
+      <CountRow
         label="Bedrooms"
         value={draft.bedrooms}
         shown={bedroomsShown(draft.bedrooms)}
@@ -100,13 +100,8 @@ function Rooms({ draft, errors, update }: FieldsProps) {
         error={errors.bedrooms}
         isRequired
       />
-      <CountTile isThird label="Bathrooms" value={draft.bathrooms} onChange={(bathrooms) => update({ bathrooms })} max={MOST_ROOMS} />
-      <CountTile isThird label="Balconies" value={draft.balconies} onChange={(balconies) => update({ balconies })} max={MOST_ROOMS} />
-    </TileRow>
+      <CountRow label="Bathrooms" value={draft.bathrooms} onChange={(bathrooms) => update({ bathrooms })} max={MOST_ROOMS} />
+      <CountRow label="Balconies" value={draft.balconies} onChange={(balconies) => update({ balconies })} max={MOST_ROOMS} />
+    </Counts>
   );
 }
-
-const styles = StyleSheet.create({
-  counts: { marginTop: 20 },
-  sections: { marginTop: 32, gap: 28 },
-});

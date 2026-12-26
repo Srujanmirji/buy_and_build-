@@ -10,7 +10,7 @@ import { Icon } from '@/features/ui/Icon';
 import { PhotoTile } from '@/features/ui/PhotoTile';
 import { PICTURES } from '@/features/ui/pictures';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** Drawn 200 by 260 and 160 by 124, so the two columns end level at any width. */
@@ -28,32 +28,54 @@ export function HomeKinds({ cityName }: { cityName: string }) {
   return (
     <>
       <View style={[styles.section, sides]}>
-        <SectionTitle title="What kind of home?" action={{ onPress: () => router.push('/discover') }} />
+        <SectionTitle
+          title="What kind of home?"
+          action={{ onPress: () => router.push('/discover') }}
+        />
         <View style={styles.tiles}>
           <View style={styles.wide}>
-            <PhotoTile photo={PICTURES.villa} label="Villas and houses" ratio={TALL} onPress={() => open({ propertyTypes: ['villa', 'independent_house'] })} />
+            <PhotoTile
+              photo={PICTURES.villa}
+              label="Villas and houses"
+              ratio={TALL}
+              onPress={() => open({ propertyTypes: ['villa', 'independent_house'] })}
+            />
           </View>
           <View style={styles.narrow}>
-            <PhotoTile photo={PICTURES.apartment} label="Apartments" ratio={SHORT} onPress={() => open({ propertyTypes: ['apartment'] })} />
-            <PhotoTile photo={PICTURES.plot} label="Plots" ratio={SHORT} onPress={() => open({ propertyTypes: PLOT_TYPES })} />
+            <PhotoTile
+              photo={PICTURES.apartment}
+              label="Apartments"
+              ratio={SHORT}
+              onPress={() => open({ propertyTypes: ['apartment'] })}
+            />
+            <PhotoTile
+              photo={PICTURES.plot}
+              label="Plots"
+              ratio={SHORT}
+              onPress={() => open({ propertyTypes: PLOT_TYPES })}
+            />
           </View>
         </View>
         <Pressable
           onPress={() => open({ propertyTypes: ['builder_floor'] })}
           accessibilityRole="button"
           accessibilityLabel="Builder floors"
-          style={({ pressed }) => [styles.floors, { backgroundColor: c.page, borderColor: c.line }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.floors,
+            { backgroundColor: c.page },
+            pressed && styles.pressed,
+          ]}
         >
           <Icon name="floors" size={26} color={c.ink} />
-          <Text style={[textStyles.labelSmall, styles.floorsWords, { color: c.ink }]}>Builder floors</Text>
+          <Text style={[textStyles.labelSmall, styles.floorsWords, { color: c.ink }]}>
+            Builder floors
+          </Text>
           <Icon name="chevronRight" size={20} color={c.ink} />
         </Pressable>
       </View>
 
       <View style={[styles.section, sides]}>
-        <View style={styles.titleRow}>
-          <SectionTitle title="By budget" />
-        </View>
+        <SectionTitle title="By budget" />
         <View style={styles.bars}>
           <BudgetBars
             bars={BUDGETS[purpose].map((band) => ({
@@ -68,25 +90,22 @@ export function HomeKinds({ cityName }: { cityName: string }) {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingTop: 36 },
-  // As tall as a title with "See all" beside it, as drawn.
-  titleRow: { minHeight: minTouch, justifyContent: 'center' },
-  tiles: { marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  section: { paddingTop: 20 },
+  tiles: { marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   wide: { flex: 1.25 },
-  narrow: { flex: 1, gap: 12 },
+  narrow: { flex: 1, gap: 10 },
   floors: {
-    marginTop: 12,
+    marginTop: 10,
     minHeight: 64,
     paddingHorizontal: 16,
     paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderWidth: 1,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
   floorsWords: { flex: 1 },
-  bars: { marginTop: 8 },
+  bars: { marginTop: 10 },
   pressed: { opacity: 0.75 },
 });

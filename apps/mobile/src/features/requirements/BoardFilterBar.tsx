@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Field } from '@/features/estate/post/fields';
+import { RadioList } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
+import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
-import { RadioRow } from '@/features/ui/RadioRow';
-import { Segmented } from '@/features/ui/Segmented';
 import { Sheet } from '@/features/ui/Sheet';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { BoardFilters } from './board';
 import { REQUIREMENT_TYPE_OPTIONS, typeLabel } from './requirementForm';
@@ -17,7 +17,10 @@ const INTENTS: readonly { id: BoardFilters['intent']; label: string }[] = [
   { id: 'rent', label: 'Rent' },
 ];
 
-const KINDS: readonly { value: string; label: string }[] = [{ value: '', label: 'Any kind' }, ...REQUIREMENT_TYPE_OPTIONS];
+const KINDS: readonly { id: string; label: string }[] = [
+  { id: '', label: 'Any kind' },
+  ...REQUIREMENT_TYPE_OPTIONS.map(({ value, label }) => ({ id: value, label })),
+];
 
 interface BoardFilterBarProps {
   filters: BoardFilters;
@@ -26,18 +29,28 @@ interface BoardFilterBarProps {
 
 /** Buy or rent, the city and the kind of property, over the board. */
 export function BoardFilterBar({ filters, onChange }: BoardFilterBarProps) {
+  const c = useColors();
   const [open, setOpen] = useState<'city' | 'kind' | null>(null);
   const close = () => setOpen(null);
 
   return (
     <View>
-      <Segmented
-        options={INTENTS}
-        selected={filters.intent}
-        onSelect={(intent) => onChange({ intent })}
-        accessibilityLabel="Buy or rent"
-      />
-      <View style={styles.pills}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={styles.bar}
+        contentContainerStyle={styles.pills}
+      >
+        {INTENTS.map(({ id, label }) => (
+          <Chip
+            key={id}
+            label={label}
+            isSelected={filters.intent === id}
+            accessibilityLabel={id === '' ? 'Buy and rent' : label}
+            onPress={() => onChange({ intent: id })}
+          />
+        ))}
         <FilterPill
           label={filters.city || 'Any city'}
           isSet={filters.city !== ''}
@@ -50,7 +63,7 @@ export function BoardFilterBar({ filters, onChange }: BoardFilterBarProps) {
           hint="Choose a kind of property"
           onPress={() => setOpen('kind')}
         />
-      </View>
+      </ScrollView>
 
       <CitySheet
         // Starts again from the filter in use, also after "Clear filters".
@@ -64,18 +77,16 @@ export function BoardFilterBar({ filters, onChange }: BoardFilterBarProps) {
         }}
       />
       <Sheet isVisible={open === 'kind'} title="Kind of property" onClose={close}>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Kind of property">
-          {KINDS.map((kind) => (
-            <RadioRow
-              key={kind.value}
-              label={kind.label}
-              isSelected={filters.propertyType === kind.value}
-              onSelect={() => {
-                close();
-                onChange({ propertyType: kind.value });
-              }}
-            />
-          ))}
+        <View style={[styles.card, { backgroundColor: c.page }]}>
+          <RadioList
+            question="Kind of property"
+            options={KINDS}
+            selected={filters.propertyType}
+            onSelect={(propertyType) => {
+              close();
+              onChange({ propertyType });
+            }}
+          />
         </View>
       </Sheet>
     </View>
@@ -85,14 +96,12 @@ export function BoardFilterBar({ filters, onChange }: BoardFilterBarProps) {
 interface FilterPillProps {
   label: string;
   hint: string;
-  /** A filter in use is filled navy. */
   isSet: boolean;
   onPress: () => void;
 }
 
 function FilterPill({ label, hint, isSet, onPress }: FilterPillProps) {
   const c = useColors();
-  const color = isSet ? c.onInk : c.ink;
   return (
     <Pressable
       onPress={onPress}
@@ -101,12 +110,12 @@ function FilterPill({ label, hint, isSet, onPress }: FilterPillProps) {
       accessibilityState={{ selected: isSet }}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: isSet ? c.ink : c.page, borderColor: isSet ? c.ink : c.controlLine },
+        { backgroundColor: isSet ? c.tint : c.page, borderColor: isSet ? c.accent : c.controlLine },
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[textStyles.labelSmall, styles.shrink, { color }]}>{label}</Text>
-      <Icon name="chevronDown" size={20} color={color} />
+      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
+      <Icon name="chevronDown" size={18} color={c.ink} />
     </Pressable>
   );
 }
@@ -138,23 +147,19 @@ function CitySheet({ isVisible, city, onClose, onChoose }: CitySheetProps) {
 }
 
 const styles = StyleSheet.create({
-  pills: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Out to both edges of the screen, so the row is cut by it and not by the margin.
+  bar: { flexGrow: 0, marginHorizontal: -pageEdge },
+  pills: { gap: 8, paddingHorizontal: pageEdge },
   pill: {
-    // Half the row each; a long kind takes a row to itself.
-    flexGrow: 1,
-    flexBasis: 140,
     minHeight: minTouch,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingLeft: 16,
-    paddingRight: 12,
+    gap: 6,
+    paddingHorizontal: 16,
     paddingVertical: 8,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
+    borderWidth: 1.5,
+    borderRadius: radius.pill,
   },
-  shrink: { flexShrink: 1 },
+  card: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
   pressed: { opacity: 0.75 },
 });

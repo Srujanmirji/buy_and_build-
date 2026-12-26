@@ -25,6 +25,7 @@ function scrollers(file: string): string[] {
 }
 
 const tabScreens = readdirSync(APP, { recursive: true, encoding: 'utf8' })
+  .map((name) => name.replaceAll('\\', '/'))
   .filter((name) => /^\((properties|materials|services)[^/]*\)\/.*\.tsx$/.test(name) && !name.endsWith('_layout.tsx'))
   .map((name) => join(APP, name));
 

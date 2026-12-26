@@ -1,101 +1,79 @@
-import { useState } from 'react';
 import { router } from 'expo-router';
-import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { StyleSheet, Text, View } from 'react-native';
+import type { MyBuyerRequirement } from '@buybuild/contracts/types';
+import { IconRow } from '@/features/estate/IconRow';
 import { Button } from '@/features/ui/Button';
-import { housePath } from '@/features/ui/housePath';
+import { HousePanel } from '@/features/ui/HousePanel';
 import { Icon } from '@/features/ui/Icon';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { requirementKind } from './requirementDisplay';
+import { responseCountText } from './requirementState';
+import { RequirementsPage } from './RequirementsPage';
 
-/** The drawn house: 680 high where it is 372 wide, its roof a quarter of the width less the corner. */
-const DRAWN = { width: 372, height: 680, roof: 92 };
-/** The grey house: cut-house.webp with its colour taken out, since iPhone has no grayscale filter. */
-const GREY_HOUSE = require('../../../assets/pictures/house-grey.webp') as number;
-const HOUSE_SHAPE = 900 / 499;
-
-/** A requirement that can no longer be opened: an empty plot of a house, dashed, with the way back. */
-export function GonePanel({ title, message }: { title: string; message: string }) {
+/** A requirement that is no longer in the buyer's list (board RequirementGone), with the ones that are. */
+export function GonePanel({ all }: { all: readonly MyBuyerRequirement[] }) {
   const c = useColors();
-  const window = useWindowDimensions();
-  const [size, setSize] = useState({ width: window.width - pageEdge * 2, height: 0 });
-  const roof = (size.width * DRAWN.roof) / DRAWN.width;
-
+  const open = all.filter((requirement) => requirement.status === 'open');
+  const toList = () => router.replace('/requirements');
   return (
-    <View style={styles.page}>
-      <View
-        style={{ minHeight: (size.width * DRAWN.height) / DRAWN.width }}
-        onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
-      >
-        {size.height > 0 ? (
-          <View
-            style={styles.shape}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Svg width={size.width} height={size.height}>
-              <Path
-                d={housePath(size.width - 2, size.height - 2, roof, 9)}
-                x={1}
-                y={1}
-                fill={c.tint}
-                stroke={c.ink}
-                strokeWidth={2}
-                strokeDasharray="8 8"
-              />
-            </Svg>
-          </View>
-        ) : null}
-        <View style={[styles.words, { paddingTop: roof * 0.8 }]}>
-          <View style={[styles.icon, { backgroundColor: c.tint }]}>
-            <Icon name="document" size={32} color={c.ink} />
-          </View>
-          <View accessible accessibilityRole="alert">
-            <Text style={[textStyles.title, styles.title, { color: c.ink }]}>{title}</Text>
-            <Text style={[textStyles.body, styles.message, { color: c.ink }]}>{message}</Text>
-          </View>
-        </View>
-        <View style={[styles.ground, { borderColor: c.ink }]}>
-          <Image
-            source={GREY_HOUSE}
-            style={styles.house}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
+    <RequirementsPage title="Requirement">
+      <View style={styles.edges}>
+        <HousePanel
+          icon="document"
+          title="This requirement is gone"
+          message="It was deleted, or it is not yours."
+          isAlert
+        >
+          <Button label="My requirements" onPress={toList} />
+          <Button
+            label="Post again"
+            variant="secondary"
+            onPress={() => router.replace('/requirements/form')}
           />
-        </View>
-        <View style={styles.action}>
-          <Button label="My requirements" onPress={() => router.replace('/requirements')} />
+        </HousePanel>
+        {open.length > 0 ? (
+          <>
+            <SectionTitle title="Your open ones" />
+            <View style={[styles.rows, { backgroundColor: c.page }]}>
+              {open.map((requirement) => (
+                <IconRow
+                  key={requirement.id}
+                  icon="home"
+                  title={requirementKind(requirement)}
+                  note={`${requirement.localities.join(', ') || requirement.city}, ${
+                    requirement.responseCount === 0
+                      ? 'no responses yet'
+                      : responseCountText(requirement.responseCount)
+                  }`}
+                  onPress={toList}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
+        <View style={styles.ask}>
+          <Icon name="help" size={20} color={c.ink} />
+          <Text style={[textStyles.body, styles.words, { color: c.ink }]}>
+            Did not delete it yourself?
+          </Text>
+          <TextLink label="Ask our team" isAtEnd onPress={() => router.push('/support/new')} />
         </View>
       </View>
-    </View>
+    </RequirementsPage>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: pageEdge, paddingTop: 56, paddingBottom: 32 },
-  // Clipped as drawn: the floor's corners are round, and the dashes stop at them.
-  shape: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    overflow: 'hidden',
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-  },
-  words: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, paddingBottom: 20 },
-  icon: {
-    width: 64,
-    height: 64,
-    marginBottom: 18,
-    borderRadius: 20,
+  edges: { paddingTop: 16, paddingHorizontal: pageEdge, gap: 12 },
+  rows: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: radius.card,
     borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  title: { textAlign: 'center', maxWidth: 280 },
-  message: { marginTop: 8, textAlign: 'center' },
-  ground: { borderBottomWidth: 3, alignItems: 'center' },
-  // height: undefined, or Image keeps the file's own height and ignores the ratio.
-  house: { width: '97%', height: undefined, aspectRatio: HOUSE_SHAPE },
-  action: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 24 },
+  ask: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+  words: { flex: 1 },
 });

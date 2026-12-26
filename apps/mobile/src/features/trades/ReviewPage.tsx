@@ -6,29 +6,23 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
-import { Photo } from '@/features/ui/Photo';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { businessStatus } from './myBusinesses';
 import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { backToBusiness } from './OwnedBusiness';
 import { providerPlace } from './providerDisplay';
-import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 import { useBusinessAction } from './useProviders';
-import { useTitleFits } from './useTitleFits';
-
-const LIFT = 70;
 
 /** A business our team paused: what they said, and sending it back to them. */
 export function ReviewPage({ business }: { business: OwnProvider }) {
@@ -43,12 +37,6 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const name = business.businessName;
   const title = isPaused ? `${name} is paused` : isWaiting ? `${name} is under review` : name;
-  const picture = tradePicture(business.category);
-  const { width } = useWindowDimensions();
-  // `ScreenHeader` gives words beside a picture 54% of the width between the margins.
-  const column = (width - 2 * pageEdge - insets.left - insets.right) * 0.54;
-  // A long word in the name, or enlarged text, leaves the picture out.
-  const { fits, probe } = useTitleFits(title, column, textStyles.pageTitle, displayMaxScale);
 
   const send = () => {
     if (gate.stop()) return;
@@ -71,7 +59,6 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 24 + bottom }}
       >
-        {probe}
         <ScreenHeader
           leading="back"
           onLeading={backToBusiness}
@@ -81,9 +68,9 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
           <OverlapCard>
             <View style={styles.card}>
               {isPaused && business.reviewerFeedback ? (
-                <View style={[styles.said, { backgroundColor: c.ink }]}>
-                  <Text style={[textStyles.note, { color: c.onInk }]}>Our team says</Text>
-                  <Text style={[textStyles.titleSmall, { color: c.onInk }]} selectable>
+                <View style={[styles.said, { backgroundColor: c.dangerPale }]}>
+                  <Text style={[textStyles.note, { color: c.danger }]}>Our team says</Text>
+                  <Text style={[textStyles.heading, { color: c.ink }]} selectable>
                     {business.reviewerFeedback}
                   </Text>
                 </View>
@@ -135,7 +122,7 @@ function WhatHappensNext() {
   return (
     <View style={styles.next}>
       <SectionTitle title="What happens next" />
-      <View>
+      <OverlapCard>
         <Step
           icon="clock"
           title="Under review"
@@ -143,7 +130,7 @@ function WhatHappensNext() {
           isNext
         />
         <Step icon="search" title="Live again" words="People can find it in search." />
-      </View>
+      </OverlapCard>
     </View>
   );
 }
@@ -164,7 +151,7 @@ function Step({
   return (
     <View style={[styles.step, isNext && styles.stepSpace]}>
       {isNext ? <View style={[styles.line, { backgroundColor: c.line }]} /> : null}
-      <View style={[styles.mark, { backgroundColor: isNext ? c.tint : c.tint }]}>
+      <View style={[styles.mark, { backgroundColor: c.tint }]}>
         <Icon name={icon} size={22} color={c.ink} />
       </View>
       <View style={styles.grow}>
@@ -179,21 +166,11 @@ function Step({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // Lifted level with Back, and in line with the page's right margin.
-  art: {
-    width: 142 * scale,
-    height: 172 * scale,
-    marginTop: -62,
-    marginRight: pageEdge - 4,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
-  card: { gap: 8 },
-  said: { padding: 16, gap: 2, borderRadius: radius.control, borderCurve: 'continuous' },
+  card: { gap: 12 },
+  said: { padding: 14, gap: 2, borderRadius: radius.control, borderCurve: 'continuous' },
   area: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   grow: { flex: 1 },
-  next: { marginTop: 32, gap: 16 },
+  next: { marginTop: 20 },
   step: { flexDirection: 'row', gap: 14 },
   stepSpace: { paddingBottom: 20 },
   line: { position: 'absolute', left: 21, top: 44, bottom: 0, width: 2 },

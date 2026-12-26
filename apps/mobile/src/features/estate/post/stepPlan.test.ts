@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { EMPTY_DRAFT, addPgRoom, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { DRAFT_STEPS, errorsFor } from './draftFlow.ts';
-import { furnishingNeed, hasRules, postKind, stepCopy, stepFields } from './stepPlan.ts';
+import { fixLine, furnishingNeed, hasRules, isOnRules, postKind, stepCopy, stepFields } from './stepPlan.ts';
 
 const of = (patch: Partial<OwnerListingDraft>): OwnerListingDraft => ({ ...EMPTY_DRAFT, role: 'owner', purpose: 'rent', ...patch });
 
@@ -130,9 +130,19 @@ describe('step 6', () => {
 describe('step titles', () => {
   const title = (step: Exclude<(typeof DRAFT_STEPS)[number], 'review'>, draft: OwnerListingDraft) => stepCopy(step, draft).title;
 
-  test('a photo that did not upload leaves the photos title without its lead', () => {
-    assert.deepEqual(stepCopy('photos', FLAT, true), { title: 'What does it look like?' });
-    assert.equal(stepCopy('photos', FLAT).lead, 'The first is the cover. Tap one to change it.');
+  test('the photos step counts what is to be fixed, and says it', () => {
+    assert.deepEqual(stepCopy('photos', FLAT, { problems: 2 }), { title: 'Two things to fix' });
+    assert.equal(stepCopy('photos', FLAT, { problems: 1 }).title, 'One thing to fix');
+    assert.equal(fixLine([5], { title: 'x' }), 'Fix photo 5 and the title to go on');
+    assert.equal(fixLine([], {}), '');
+  });
+
+  test('a refused rule opens the rules page, and the owner’s word is on the last page', () => {
+    assert.equal(isOnRules('lockInMonths', FLAT), true);
+    assert.equal(isOnRules('ageYears', FLAT), false);
+    assert.equal(isOnRules('isOwner', FLAT), true);
+    assert.equal(isOnRules('isOwner', FLAT_SALE), false);
+    assert.equal(stepCopy('amenities', PG, { isRules: true }).title, 'Set your PG rules');
   });
 
   test('the step asks in the words of the kind', () => {

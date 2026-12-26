@@ -1,19 +1,23 @@
 import { router } from 'expo-router';
-import { ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicProject } from '@buybuild/contracts/types';
-import { AllPhotos, goBack } from '@/features/estate/DetailHero';
+import { FootButtons, MediaPills } from '@/features/estate/detail/parts';
+import { goBack } from '@/features/estate/DetailHero';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { useContact } from '@/features/reveals/useContact';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
-import { PhotoTop } from '@/features/ui/PhotoTop';
+import { PHOTO_LAP, PhotoTop } from '@/features/ui/PhotoTop';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
+import { TextLink } from '@/features/ui/TextLink';
 import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
-import { displayMaxScale, pageEdge, radius, stackFromScale, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { AskCard } from './AskCard';
+import { builderPath } from './builderSearch';
 import { ProjectEnquirySheet, useProjectEnquiry } from './ProjectEnquirySheet';
 import { factsLine, projectPhotos, projectShareMessage, talkWords } from './projectPage';
 import { ProjectRevealSheet } from './ProjectRevealSheet';
@@ -21,20 +25,16 @@ import { ListedHomes, Location, ReraAndBuilder } from './ProjectPlaceSections';
 import { About, BuildingStage, FloorPlans, Units } from './ProjectSections';
 import { projectWords } from './projectWords';
 
-/** Height over width of the opening photo. */
-const HERO_RATIO = 420 / 412;
-
 /**
- * A project's page: its photo, price range and stage, the unit types, the way
- * to talk to the builder, then what was said about it.
+ * A project's page: its photo, name and price range, how far along it is, the
+ * unit types, what was said about it, then the way to ask its builder.
  *
  * The number is never in the project: `useContact` asks for it, and only when
  * the buyer does (project rule). Give this a `key` of the project's code.
  */
-export function ProjectDetail({ project }: { project: PublicProject }) {
+export function ProjectDetail({ project, now }: { project: PublicProject; now: Date }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { fontScale, width } = useWindowDimensions();
   const { isScrolled, scrolling } = useScrolled();
   const contact = useContact('project', project.projectCode);
   const enquiry = useProjectEnquiry(project.projectCode);
@@ -53,6 +53,19 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
         ...(isPlans ? { plans: '1' } : null),
       },
     });
+  const pills = [
+    ...(photos.length > 0
+      ? [{ label: `Photos ${photos.length}`, accessibilityLabel: `All photos, ${photos.length}`, onPress: () => openViewer(0) }]
+      : []),
+    ...(plans.length > 0
+      ? [{
+          label: `Floor ${plans.length === 1 ? 'plan' : 'plans'} ${plans.length}`,
+          accessibilityLabel: `All floor plans, ${plans.length}`,
+          onPress: () => openViewer(0, true),
+        }]
+      : []),
+  ];
+  const words = projectWords(project);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
@@ -65,12 +78,11 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
       >
         <PhotoTop
           photo={photos[0]?.uri ?? null}
-          ratio={HERO_RATIO}
-          status="New project"
           noPhotoLabel="No photos yet"
           photoLabel={`Open photo gallery, ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`}
           onPressPhoto={photos.length > 0 ? () => openViewer(0) : undefined}
-          corner={photos.length > 0 ? <AllPhotos onPress={() => openViewer(0)} /> : null}
+          corner={pills.length > 0 ? <MediaPills pills={pills} /> : null}
+          isCornerLeft
           top={
             <>
               <RoundIconButton icon="chevronLeft" label="Back" onPress={goBack} />
@@ -86,44 +98,31 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
           }
         />
         <View style={[styles.intro, sides]}>
-          <Text
-            style={[textStyles.display, { color: c.ink }]}
-            maxFontSizeMultiplier={displayMaxScale}
-          >
-            {projectWords(project).price}
-          </Text>
-          <Text
-            style={[textStyles.heading, styles.name, { color: c.ink }]}
-            accessibilityRole="header"
-          >
-            {project.name}
-          </Text>
-          <Text style={[textStyles.body, { color: c.ink }]}>{factsLine(project)}</Text>
-          {project.isReraVerified ? (
-            <View style={[styles.rera, { backgroundColor: c.tint }]}>
-              <Icon name="check" size={18} color={c.ink} />
-              <Text style={[textStyles.noteStrong, styles.shrink, { color: c.ink }]}>
-                RERA registered
-              </Text>
+          <View style={[styles.name, { backgroundColor: c.page }]}>
+            <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+              {project.name}
+            </Text>
+            <TextLink
+              label={words.builder}
+              accessibilityLabel={`${words.builder}. Opens the builder's page`}
+              onPress={() => router.push(builderPath(project.builder.slug))}
+            />
+            <Text style={[textStyles.price, { color: c.ink }]}>{words.price}</Text>
+            <Text style={[textStyles.body, { color: c.muted }]}>{factsLine(project)}</Text>
+            <View style={styles.tags}>
+              <Badge label="Posted by builder" tone="tint" />
+              <Badge label={words.stage} tone="neutral" />
+              {project.isReraVerified ? <Badge label="RERA registered" tone="good" /> : null}
             </View>
-          ) : null}
-        </View>
-        <View style={sides}>
+          </View>
           <BuildingStage project={project} />
           <Units units={project.configurations} />
-          <View style={[styles.talk, { backgroundColor: c.tint }]}>
-            <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-              Talk to {builder}
-            </Text>
-            <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-              {talkWords(contact.state, isRevealed)}
-            </Text>
-          </View>
-          <About project={project} />
           <FloorPlans plans={plans} onOpen={(index) => openViewer(index, true)} />
+          <About project={project} />
           <ReraAndBuilder project={project} />
           <Location project={project} />
-          <ListedHomes codes={project.listingCodes} />
+          <ListedHomes codes={project.listingCodes} now={now} />
+          <AskCard title={`Ask ${builder}`} words={talkWords(contact.state, isRevealed)} />
           <View style={styles.report}>
             <ReportOrBlock
               subject={{ kind: 'project', code: project.projectCode }}
@@ -135,25 +134,18 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
       <StatusBarCover isShown={isScrolled} />
 
       <StickyAction>
-        <View style={fontScale > stackFromScale ? styles.stacked : styles.buttons}>
-          <View style={fontScale > stackFromScale ? null : styles.button}>
-            <Button label="Ask a question" variant="secondary" onPress={enquiry.open} />
-          </View>
-          <View style={fontScale > stackFromScale ? null : styles.button}>
+        <FootButtons
+          side={
             <Button
               label={isRevealed ? 'Show number' : 'Reveal number'}
-              // Narrower than this the words need the icon's room; the line under the buttons says it is locked.
-              icon={width / fontScale < 385 ? undefined : isRevealed ? 'phone' : 'lock'}
+              variant="secondary"
               isLoading={contact.state.kind === 'loading'}
               onPress={contact.open}
             />
-          </View>
-        </View>
-        {isRevealed ? null : (
-          <Text style={[textStyles.caption, styles.locked, { color: c.muted }]}>
-            The builder’s number is locked
-          </Text>
-        )}
+          }
+        >
+          <Button label="Ask builder" accessibilityLabel={`Ask builder, ${builder}`} onPress={enquiry.open} />
+        </FootButtons>
       </StickyAction>
 
       <ProjectRevealSheet contact={contact} name={builder} />
@@ -166,32 +158,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 24 },
   gap: { flex: 1 },
-  intro: { paddingTop: 6 },
-  name: { marginTop: 6 },
-  rera: {
-    alignSelf: 'flex-start',
-    marginTop: 14,
-    minHeight: 32,
-    paddingLeft: 8,
-    paddingRight: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-  },
-  shrink: { flexShrink: 1 },
-  talk: {
-    marginTop: 32,
-    padding: 18,
-    gap: 6,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  report: { marginTop: 24, flexDirection: 'row', justifyContent: 'center' },
-  buttons: { flexDirection: 'row', gap: 12 },
-  stacked: { gap: 8 },
-  // From its own words, so the longer one gets the wider half.
-  button: { flexGrow: 1, flexShrink: 1 },
-  locked: { marginTop: 8, textAlign: 'center' },
+  // Over the foot of the photo.
+  intro: { marginTop: -PHOTO_LAP },
+  name: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  report: { marginTop: 12, flexDirection: 'row', justifyContent: 'center' },
 });

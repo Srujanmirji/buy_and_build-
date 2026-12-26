@@ -16,6 +16,8 @@ export function CrashPanel({ onRetry, onHome }: { onRetry: () => void; onHome?: 
       <StatusBar style="dark" />
       <HousePanel
         isAlert
+        look="danger"
+        icon="warning"
         title="This page stopped working"
         message={`It isn’t anything you did. Try again${onHome ? ', or start from Home' : ' in a moment'}.`}
       >

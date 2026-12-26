@@ -4,7 +4,7 @@ import { SHOWN_BY_OPTIONS, VISIT_DAY_OPTIONS, asksShowing } from '@buybuild/util
 import { TextLink } from '@/features/ui/TextLink';
 import { ToggleRow } from '@/features/ui/ToggleRow';
 import { ChoiceGroup, Field, FieldError, fieldStyles, type FieldsProps } from '../../fields';
-import { Block, RowCard, ToggleCard } from '../../parts';
+import { Block, Section } from '../../parts';
 import { labelOf } from '../../rowValues';
 import { SheetRow } from '../../SheetRow';
 
@@ -25,26 +25,16 @@ export function VisitTimes(fields: FieldsProps) {
     AccessibilityInfo.announceForAccessibility('Visit times cleared');
   };
   return (
-    <Block title="When can people visit?">
-      <View style={styles.parts}>
-        <ChoiceGroup
-          legend="When can people visit?"
-          isLegendHidden
-          isSegmented
-          options={VISIT_DAY_OPTIONS}
-          value={draft.visitDays}
-          onChange={pickDays}
-          error={errors.visitDays}
-        />
+    <Section title="When can people visit?">
+      <Block>
+        <ChoiceGroup legend="Days" options={VISIT_DAY_OPTIONS} value={draft.visitDays} onChange={pickDays} error={errors.visitDays} />
         {hasDays ? (
-          <ToggleCard>
-            <ToggleRow label="Any time of day" isOn={draft.visitAllDay} onChange={(visitAllDay) => update({ visitAllDay })} />
-          </ToggleCard>
+          <ToggleRow label="Any time of day" detail="Turn on if you are always free" isOn={draft.visitAllDay} onChange={(visitAllDay) => update({ visitAllDay })} />
         ) : null}
         {hasDays && !draft.visitAllDay ? <Times {...fields} /> : null}
         {asksShowing(draft) ? (
-          <RowCard>
-            <SheetRow title="Who will show it" value={labelOf(SHOWN_BY_OPTIONS, draft.shownBy)} error={errors.shownBy}>
+          <View>
+            <SheetRow icon="key" title="Who will show it" value={labelOf(SHOWN_BY_OPTIONS, draft.shownBy)} error={errors.shownBy}>
               <ChoiceGroup
                 legend="Who will show it?"
                 isLegendHidden
@@ -55,9 +45,9 @@ export function VisitTimes(fields: FieldsProps) {
               />
             </SheetRow>
             <SheetRow
+              icon="phone"
               title="Second contact number"
-              subtitle="Buyers get it only when they unlock your contact"
-              value={draft.secondaryPhone}
+              value={draft.secondaryPhone || 'Not added. Buyers get it only when they unlock your contact'}
               error={errors.secondaryPhone}
             >
               <Field
@@ -71,12 +61,12 @@ export function VisitTimes(fields: FieldsProps) {
                 error={errors.secondaryPhone}
               />
             </SheetRow>
-          </RowCard>
+          </View>
         ) : (
           <FieldError message={errors.shownBy ?? errors.secondaryPhone} />
         )}
-      </View>
-    </Block>
+      </Block>
+    </Section>
   );
 }
 
@@ -113,6 +103,5 @@ function Times({ draft, errors, update }: FieldsProps) {
 }
 
 const styles = StyleSheet.create({
-  parts: { gap: 10 },
   times: { gap: 8 },
 });

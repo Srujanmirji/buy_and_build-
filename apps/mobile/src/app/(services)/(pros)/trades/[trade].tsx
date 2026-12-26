@@ -1,48 +1,38 @@
+import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import {
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { AlsoNeeded } from '@/features/trades/AlsoNeeded';
+import { AreaSheet } from '@/features/trades/AreaSheet';
 import { DirectoryFooter } from '@/features/trades/DirectoryFooter';
 import { WithSent } from '@/features/trades/InterestSent';
-import { NoMatchBody, NoMatchHeader } from '@/features/trades/NoMatch';
-import { PincodeForm } from '@/features/trades/PincodeForm';
+import { NoMatch } from '@/features/trades/NoMatch';
+import { NeighbourhoodFilter, NoneInAreas } from '@/features/trades/NeighbourhoodFilter';
 import { ProviderFeature } from '@/features/trades/ProviderFeature';
 import { ProviderRow } from '@/features/trades/ProviderRow';
 import {
+  directoryHeading,
+  noneListed,
   providerPlace,
   tradeAndPlace,
-  noneListed,
   tradePlural,
 } from '@/features/trades/providerDisplay';
+import { areaNote } from '@/features/trades/providerSearch';
 import { tradeChips } from '@/features/trades/tradeLayout';
-import { tradeCut } from '@/features/trades/tradePhotos';
 import { findTrade } from '@/features/trades/tradeList';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
 import { useSendInterest } from '@/features/trades/useSendInterest';
-import { useTitleFits } from '@/features/trades/useTitleFits';
-import { NeighbourhoodFilter, NoneInAreas } from '@/features/trades/NeighbourhoodFilter';
 import { Chip } from '@/features/ui/Chip';
-import { CutOut } from '@/features/ui/CutOut';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { OverlapCard } from '@/features/ui/OverlapCard';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { displayMaxScale, pageEdge, refreshColors, scale, textStyles } from '@/lib/theme';
+import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
-
-/** How far the pincode card reaches up over the header. */
-const LIFT = 60;
 
 /** One trade's businesses in the person's district: `/trades/electricians`, or `/trades/all`. */
 export default function TradePros() {
@@ -59,20 +49,18 @@ export default function TradePros() {
   const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
   const pick = (next: string) => router.setParams({ trade: next });
   const keyboard = useKeyboardInset();
-  const { width } = useWindowDimensions();
+  const [isPickingArea, setPickingArea] = useState(false);
 
   const title = trade === null ? 'All businesses' : tradePlural(trade);
-  // `ScreenHeader` gives words beside a picture 54% of the width between the margins.
-  const column = (width - 2 * pageEdge - insets.left - insets.right) * 0.54;
-  const { fits, probe } = useTitleFits(title, column, textStyles.pageTitle, displayMaxScale);
+  const placeOf = trade === null ? tradeAndPlace : providerPlace;
   const district = area.city === null ? '' : ` in ${area.city} district`;
   const page = {
     contentInsetAdjustmentBehavior: 'automatic' as const,
     keyboardShouldPersistTaps: 'handled' as const,
-    // The pincode box is the only field here: scrolling to it must not put the keyboard away.
+    // With nobody listed there is a pincode box: scrolling to it must not put the keyboard away.
     keyboardDismissMode: 'interactive' as const,
     automaticallyAdjustKeyboardInsets: true,
-    style: { backgroundColor: c.page, marginBottom: keyboard },
+    style: { backgroundColor: c.surface, marginBottom: keyboard },
     contentContainerStyle: [styles.page, { paddingBottom: PAGE_END + tabSpace }],
     refreshControl: (
       <RefreshControl
@@ -87,38 +75,57 @@ export default function TradePros() {
     <Stack.Screen options={{ headerShown: false, title, gestureEnabled: !interest.sent }} />
   );
 
+  const chosen = trade === null ? 'all' : (findTrade(trade)?.code ?? trade);
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+  const bar = {
+    leading: 'back' as const,
+    onLeading: () => (router.canGoBack() ? router.back() : router.replace('/services')),
+    title,
+    subtitle: area.city === null ? 'Businesses in all areas' : `Businesses${district}`,
+    right: (
+      <HeaderButton
+        icon="search"
+        label="Search services"
+        onPress={() =>
+          router.push({
+            pathname: '/services/search',
+            params: { trade: trade ?? '', q: '', all: area.all ?? '' },
+          })
+        }
+      />
+    ),
+  };
+
   // With neighbourhoods chosen, the list stays, with its way back to the whole district.
   if (data && data.total === 0 && area.areas.length === 0) {
     return (
       <>
         {screen}
         <ScrollView {...page} {...scrolling}>
-          <NoMatchHeader trade={param} title={noneListed({ trade, district })} />
-          <NoMatchBody trade={param} area={area} onPick={pick} />
+          <ScreenHeader {...bar} />
+          <NoMatch
+            trade={param}
+            title={noneListed({ trade, district })}
+            area={area}
+            onPick={pick}
+          />
         </ScrollView>
         <StatusBarCover isShown={isScrolled} />
       </>
     );
   }
 
-  const cut = trade === null || !fits ? null : tradeCut(trade);
-  const chosen = trade === null ? 'all' : (findTrade(trade)?.code ?? trade);
-  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-
   const header = (
     <View>
-      {probe}
-      <ScreenHeader
-        leading="back"
-        onLeading={() => (router.canGoBack() ? router.back() : router.replace('/services'))}
-        title={title}
-        subtitle={area.city === null ? 'Businesses in all areas' : `Businesses${district}`}
-      />
-      <View style={sides}>
-        <OverlapCard>
-          <PincodeForm area={area} />
-        </OverlapCard>
-        <View style={styles.chips} accessibilityLabel="Trade">
+      <ScreenHeader {...bar}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chips}
+          contentContainerStyle={[styles.chipRow, sides]}
+          accessibilityLabel="Trade"
+        >
+          <NeighbourhoodFilter area={area} trade={trade} />
           {tradeChips(chosen).map((id) => (
             <Chip
               key={id}
@@ -127,18 +134,24 @@ export default function TradePros() {
               onPress={() => pick(id)}
             />
           ))}
-        </View>
+        </ScrollView>
+      </ScreenHeader>
+      <View style={[styles.count, sides]} accessibilityLiveRegion="polite">
         {data && data.total > 0 ? (
-          <Text
-            style={[textStyles.heading, styles.count, { color: c.ink }]}
-            accessibilityRole="header"
-            accessibilityLiveRegion="polite"
-          >
-            {data.total} {data.total === 1 ? 'business' : 'businesses'}
+          <SectionTitle
+            title={directoryHeading({ total: data.total, trade, city: null, q: '' })}
+            action={{ label: 'Change area', onPress: () => setPickingArea(true) }}
+          />
+        ) : null}
+        {area.areas.length > 0 ? (
+          <Text style={[textStyles.note, { color: c.muted }]}>{area.areas.join(', ')}</Text>
+        ) : null}
+        {area.hasFailed && !area.isAll ? (
+          <Text style={[textStyles.note, { color: c.muted }]}>
+            {areaNote({ ...area, isListed: true })}
           </Text>
         ) : null}
       </View>
-      <NeighbourhoodFilter area={area} trade={trade} />
     </View>
   );
 
@@ -171,20 +184,30 @@ export default function TradePros() {
           renderItem={({ item, index }) => (
             <View style={[styles.item, sides]}>
               {index === 0 ? (
-                <ProviderFeature provider={item} interest={interest} />
+                <ProviderFeature provider={item} place={placeOf(item)} interest={interest} />
               ) : (
                 <ProviderRow
                   provider={item}
                   index={index}
-                  detail={trade === null ? tradeAndPlace(item) : providerPlace(item)}
+                  detail={placeOf(item)}
                   interest={interest}
                 />
               )}
             </View>
           )}
-          ListFooterComponent={<DirectoryFooter list={list} onRetry={refresh} />}
+          ListFooterComponent={
+            <>
+              <DirectoryFooter list={list} onRetry={refresh} />
+              {data && data.total > 0 ? (
+                <View style={sides}>
+                  <AlsoNeeded trade={param} onPick={pick} />
+                </View>
+              ) : null}
+            </>
+          }
         />
         <StatusBarCover isShown={isScrolled} />
+        <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />
       </WithSent>
     </>
   );
@@ -192,10 +215,10 @@ export default function TradePros() {
 
 const styles = StyleSheet.create({
   page: { flexGrow: 1 },
-  // Lifted to sit level with Back, as drawn; the header's foot cuts it off.
-  art: { marginTop: -62, marginRight: 16 },
-  chips: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  count: { marginTop: 24 },
-  loading: { paddingTop: 16, gap: 12 },
-  item: { paddingTop: 12 },
+  // Out to the screen's edges, so the row scrolls off them.
+  chips: { marginHorizontal: -pageEdge, flexGrow: 0 },
+  chipRow: { gap: 8 },
+  count: { paddingTop: 8 },
+  loading: { paddingTop: 12, gap: 12 },
+  item: { paddingBottom: 12 },
 });

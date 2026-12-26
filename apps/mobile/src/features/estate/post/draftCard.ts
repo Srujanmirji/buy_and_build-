@@ -1,8 +1,9 @@
 import { previewListing } from '@buybuild/utils/listing-form/post-preview';
-import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { AREA_UNITS, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { groupIndian } from '@/features/ui/numberText';
 import { shortType } from '../listingCard';
 import { cardHeadline, priceParts } from '../listingDisplay';
-import { bedroomsShown } from './rowValues';
+import { bedroomsShown, labelOf, plainNumber } from './rowValues';
 
 /** "4 BHK villa", "Office", or who a PG is for. */
 function whatItIs(draft: OwnerListingDraft, listing: ReturnType<typeof previewListing>): string {
@@ -23,3 +24,12 @@ export function draftCard(draft: OwnerListingDraft): { price: string; unit: stri
     city: listing.city,
   };
 }
+
+/** The property in one line, over its price: "4 BHK villa, 2,850 sq ft, Keshwapur". */
+export function draftLine(draft: OwnerListingDraft): string {
+  const area = draft.area.trim() ? `${groupIndian(plainNumber(draft.area.trim()))} ${labelOf(AREA_UNITS, draft.areaUnit)}` : '';
+  return [draftWhat(draft), area, draft.locality.trim()].filter(Boolean).join(', ');
+}
+
+/** "4 BHK villa": what it is, with no price and no place. */
+export const draftWhat = (draft: OwnerListingDraft): string => whatItIs(draft, previewListing(draft, null));

@@ -55,7 +55,7 @@ export default function ExpertPage() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + bottomInset }]}
       >
-        <ScreenHeader leading="back" onLeading={goBack} />
+        <ScreenHeader leading="back" onLeading={goBack} title="Expert" />
         {expert.isPending ? (
           <View style={styles.loading}>
             <LoadingSkeleton label="Loading this expert" variant="full" count={2} />
@@ -86,5 +86,5 @@ export default function ExpertPage() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   state: { flexGrow: 1 },
-  loading: { paddingHorizontal: pageEdge },
+  loading: { paddingTop: 12, paddingHorizontal: pageEdge },
 });

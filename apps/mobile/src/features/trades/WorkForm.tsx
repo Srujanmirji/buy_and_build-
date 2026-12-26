@@ -24,8 +24,6 @@ import { pickPhoto } from './pickPhoto';
 import { useReloadWork } from './useOwnerPages';
 import { buildWork, photoProblem, sendWork, workKinds, type WorkDraft } from './jobForm';
 
-const LIFT = 70;
-
 /** One finished job: a photo and a few words about it. */
 export function WorkForm({ business }: { business: OwnProvider }) {
   const c = useColors();
@@ -122,7 +120,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
           title="Add a finished job"
         />
         <View style={sides}>
-          <OverlapCard padding={12}>
+          <OverlapCard>
             <View style={styles.photoRow}>
               <View
                 style={[styles.preview, { backgroundColor: c.raised }]}
@@ -141,7 +139,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
                 <View style={styles.choose}>
                   <Button
                     label={photo ? 'Change photo' : 'Choose photo'}
-                    variant="quiet"
+                    variant="soft"
                     icon="image"
                     disabled={isSending}
                     onPress={() => setChoosing(true)}
@@ -243,15 +241,15 @@ const styles = StyleSheet.create({
   page: { paddingBottom: 24 },
   photoRow: { flexDirection: 'row', gap: 14 },
   preview: {
-    width: 140 * scale,
-    minHeight: 180 * scale,
+    width: 120 * scale,
+    minHeight: 140 * scale,
     borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
   photoWords: { flex: 1, gap: 8 },
   choose: { marginTop: 'auto' },
-  fields: { paddingTop: 28, gap: 26 },
+  fields: { paddingTop: 20, gap: 20 },
   group: { gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chip } from '@/features/ui/Chip';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { fonts, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
+import { fonts, pageEdge, scale, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { BarButton } from './BarButton';
@@ -55,7 +55,12 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
         placeholder="Area, project or landmark"
         maxLength={MAX_SEARCH_TEXT}
       />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.pills}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.bleed}
+        contentContainerStyle={styles.pills}
+      >
         <Chip
           label={count > 0 ? `Filters (${count})` : 'Filters'}
           accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
@@ -63,7 +68,12 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
           onPress={onOpenFilters}
         />
         {LISTING_DEALS.map((option) => (
-          <Chip key={option.id} label={option.label} isSelected={option.id === deal} onPress={() => chooseDeal(option.id)} />
+          <Chip
+            key={option.id}
+            label={option.label}
+            isSelected={option.id === deal}
+            onPress={() => chooseDeal(option.id)}
+          />
         ))}
       </ScrollView>
     </ScreenHeader>
@@ -112,7 +122,11 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
             accessibilityHint="Change the order"
             onPress={onOpenSort}
           />
-          <SaveSearchButton purpose={purpose} filters={filters} onNote={(text) => setNote({ url, text })} />
+          <SaveSearchButton
+            purpose={purpose}
+            filters={filters}
+            onNote={(text) => setNote({ url, text })}
+          />
         </View>
       </View>
       {shownNote ? (
@@ -125,11 +139,16 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
 }
 
 const styles = StyleSheet.create({
-  // Over the results, so the card's shadow falls on them.
   bleed: { marginHorizontal: -pageEdge },
   pills: { gap: 8, paddingHorizontal: pageEdge },
   summary: { paddingTop: 16, paddingHorizontal: pageEdge, paddingBottom: 6 },
-  line: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  line: {
+    minHeight: 48,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
+  },
   status: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
   longCount: { fontFamily: fonts.bold, letterSpacing: -0.48 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, maxWidth: '100%' },

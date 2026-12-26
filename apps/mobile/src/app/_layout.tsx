@@ -17,6 +17,7 @@ import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { UpdateRequired } from '@/features/update/UpdateRequired';
+import { LogoLoader } from '@/features/welcome/LogoLoader';
 import { Welcome } from '@/features/welcome/Welcome';
 import { createFirstOpen } from '@/features/welcome/firstOpen';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
@@ -35,6 +36,9 @@ Appearance.setColorScheme('light');
 
 // Kept up until the fonts are ready, or the phone shows an empty screen between the two.
 void SplashScreen.preventAutoHideAsync();
+
+/** A quick start goes straight from the phone's own opening picture to the app; a slower one shows ours meanwhile. */
+const SLOW_START_MS = 400;
 
 const firstOpen = createFirstOpen(SecureStore, readSessionToken);
 
@@ -145,10 +149,21 @@ export default function RootLayout() {
     Onest_700Bold,
   });
   const isReady = (isFontsLoaded || fontError !== null) && isWelcome !== null;
+  const [isSlow, setSlow] = useState(false);
   useEffect(() => {
-    if (isReady) SplashScreen.hide();
+    if (isReady) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
+    return () => clearTimeout(timer);
   }, [isReady]);
-  if (!isReady) return null;
+  useEffect(() => {
+    if (isReady || isSlow) SplashScreen.hide();
+  }, [isReady, isSlow]);
+  // Chosen on the welcome page, before there was a router to open it with.
+  const [wantsSignIn, setWantsSignIn] = useState(false);
+  useEffect(() => {
+    if (wantsSignIn) router.push('/auth');
+  }, [wantsSignIn]);
+  if (!isReady) return isSlow ? <LogoLoader isOpening hasWords={isFontsLoaded} /> : null;
   if (isOutdated) {
     return (
       <>
@@ -166,6 +181,11 @@ export default function RootLayout() {
           onBrowse={() => {
             void firstOpen.markSeen();
             setWelcome(false);
+          }}
+          onSignIn={() => {
+            void firstOpen.markSeen();
+            setWelcome(false);
+            setWantsSignIn(true);
           }}
         />
       </SafeAreaProvider>

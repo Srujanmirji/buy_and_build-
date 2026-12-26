@@ -1,4 +1,4 @@
-import { cardPrice, heroCard, packOf, sellersNote } from '../marketplace/productWords.ts';
+import { cardPrice, heroCard, sellersNote } from '../marketplace/productWords.ts';
 import type { ShelfCard } from './grouping.ts';
 
 export type ShelfLayoutRow =
@@ -72,35 +72,27 @@ export function shelfPrice(card: ShelfCard, pincode: string | null): { price?: s
 /** Our own price with no seller behind it, which must not pass for a shop's. */
 export const isEstimate = ({ priceRange, group }: ShelfCard) => Boolean(priceRange) && group.sellerCount === 0;
 
-const CEMENT_SHOWN = 3;
-
 /** The first few to show on the home: the ones with a price first, otherwise in the shelf's order. */
 export function pricedFirst(cards: readonly ShelfCard[], count: number): ShelfCard[] {
   return [...cards].sort((a, b) => Number(!a.priceRange) - Number(!b.priceRange)).slice(0, count);
 }
 
-/** The cement prices at the top of the home. */
-export const cementTop = (cards: readonly ShelfCard[]) => pricedFirst(cards, CEMENT_SHOWN);
-
-/** What those prices are for. It names a pack or a unit only when every one of them shares it. */
-export function cementNote(cards: readonly ShelfCard[], pincode: string | null): string {
-  if (pincode === null) return 'Set your pincode to see prices near you';
-  const priced = cards.filter((card) => card.priceRange);
-  if (priced.length === 0) return 'No prices near you yet';
-  const only = (values: (string | null)[]) => (new Set(values).size === 1 ? values[0] : null);
-  // One size's pack must not speak for a range across sizes.
-  const pack = only(priced.map(({ group, moreOptions }) => (moreOptions > 0 ? null : packOf(group.product.unit, group.product.specification))));
-  if (pack) return `For a ${pack}, including GST`;
-  const unit = only(priced.map((card) => card.group.product.unit));
-  return unit ? `Per ${unit}, including GST` : 'Including GST';
-}
-
-/** The one material under "What are you building with?": steel as drawn, else another with a picture. Never cement. */
-export function leadCard(cards: readonly ShelfCard[]): ShelfCard | null {
+/** One material that is not cement: steel, else another with a picture. */
+function leadCard(cards: readonly ShelfCard[]): ShelfCard | null {
   const others = cards.filter((card) => card.group.product.category !== 'cement');
   const hasPhoto = (card: ShelfCard) => Boolean(card.group.product.imageUrl);
   const steel = others.filter((card) => card.group.product.category === 'steel');
   return heroCard(steel, hasPhoto) ?? heroCard(others, hasPhoto) ?? others[0] ?? null;
+}
+
+const YARD_SHOWN = 3;
+
+/** The prices at the top of the home: two cements and one other material, then whatever fills three rows. */
+export function yardCards(cement: readonly ShelfCard[], cards: readonly ShelfCard[]): ShelfCard[] {
+  const lead = leadCard(cards);
+  const picked = [...pricedFirst(cement, 2), ...(lead ? [lead] : []), ...pricedFirst(cards, YARD_SHOWN * 2)];
+  const code = (card: ShelfCard) => card.group.product.skuCode;
+  return picked.filter((card, index) => picked.findIndex((each) => code(each) === code(card)) === index).slice(0, YARD_SHOWN);
 }
 
 /** The line under a price. Without a pincode nobody has looked for sellers, so none is said to be missing. */

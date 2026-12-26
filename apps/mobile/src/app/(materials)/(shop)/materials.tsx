@@ -3,23 +3,26 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrowseMaterials } from '@/features/catalogue/BrowseMaterials';
-import { BuildingWith } from '@/features/catalogue/BuildingWith';
 import { homeTiles } from '@/features/catalogue/categoryList';
-import { CementTop } from '@/features/catalogue/CementTop';
 import { groupByProduct, mergeOptions } from '@/features/catalogue/grouping';
-import { HomeOrHand, HowItWorks } from '@/features/catalogue/HomeExtras';
+import { CementPrices, HomeGroups, HomeOrHand, HowItWorks, WhyPincode } from '@/features/catalogue/HomeExtras';
 import { MaterialsEmpty, MaterialsLoading, MaterialsProblem } from '@/features/catalogue/MaterialsStates';
-import { leadCard } from '@/features/catalogue/shelfLayout';
+import { openMaterialSearch } from '@/features/catalogue/openMaterialSearch';
+import { pricedFirst, yardCards } from '@/features/catalogue/shelfLayout';
 import { useCategories, useShelf } from '@/features/catalogue/useCatalogue';
+import { YardCard } from '@/features/catalogue/YardCard';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
+import { PincodeBox } from '@/features/location/PincodeBox';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { SellersNearYou } from '@/features/marketplace/SellersNearYou';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
+import { SectionStrip } from '@/features/navigation/SectionStrip';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { SearchPill } from '@/features/ui/SearchPill';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -27,10 +30,7 @@ import { useColors } from '@/lib/useColors';
 const useCards = (rows: Parameters<typeof groupByProduct>[0] | undefined) =>
   useMemo(() => mergeOptions(groupByProduct(rows ?? [])), [rows]);
 
-/**
- * The Materials home: cement prices first, then one material large and the other
- * categories, the shops nearby with more materials under them, and the way to the other sections.
- */
+/** The Materials home: a few prices or the pincode, the groups, the shops nearby, more materials and the way to the other sections. */
 export default function Materials() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -50,7 +50,6 @@ export default function Materials() {
   const enquiry = useEnquirySheet('/materials');
   const [isPickingPincode, setPickingPincode] = useState(false);
   const problem = !isWaiting && cards.length === 0 ? shelf.error : null;
-  const bottom = PAGE_END + tabSpace;
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   const refresh = () => {
@@ -61,41 +60,26 @@ export default function Materials() {
 
   const content = (): ReactNode => {
     if (isWaiting) return <MaterialsLoading />;
-    if (problem) return <MaterialsProblem error={problem} onRetry={refresh} bottom={bottom} />;
-    if (cards.length === 0) {
-      return (
-        <>
-          <MaterialsEmpty />
-          <View style={[styles.afterEmpty, sides]}>
-            <HomeOrHand />
-          </View>
-        </>
-      );
-    }
+    if (problem) return <MaterialsProblem error={problem} onRetry={refresh} />;
+    if (cards.length === 0) return <MaterialsEmpty onRetry={refresh} />;
+    const featured = pricedFirst(cementCards, 1)[0];
     return (
       <>
-        <CementTop cards={cementCards} pincode={pincode} />
-        <View style={[styles.section, sides]}>
-          {failed?.error ? <RefreshError message={failed.error.message} onRetry={refresh} /> : null}
-          <BuildingWith
-            lead={leadCard(cards)}
-            categories={homeTiles(categories.data ?? [])}
-            pincode={pincode}
-            asksPincode={cementCards.length === 0}
-            onEnquire={enquiry.enquire}
-          />
-        </View>
-        {MATERIALS_ORDERING ? null : (
-          <SellersNearYou pincode={pincode} onEnquire={enquiry.enquire}>
-            <BrowseMaterials cards={cards} categories={categories.data ?? []} pincode={pincode} onEnquire={enquiry.enquire} />
-          </SellersNearYou>
+        {failed?.error ? <RefreshError message={failed.error.message} onRetry={refresh} /> : null}
+        {pincode ? (
+          <YardCard cards={yardCards(cementCards, cards)} pincode={pincode} onEnquire={enquiry.enquire} />
+        ) : (
+          <PincodeBox title="Tell us where you are building" note="Shops and prices change by pincode." action="Show prices" />
         )}
-        <View style={[styles.section, sides]}>
-          <HowItWorks />
+        <HomeGroups groups={homeTiles(categories.data ?? [])} />
+        {pincode && featured ? <CementPrices card={featured} pincode={pincode} onEnquire={enquiry.enquire} /> : null}
+        {MATERIALS_ORDERING ? null : <SellersNearYou pincode={pincode} onEnquire={enquiry.enquire} />}
+        {/* Its chips run to the edges of the screen. */}
+        <View style={styles.wide}>
+          <BrowseMaterials cards={cards} categories={categories.data ?? []} pincode={pincode} onEnquire={enquiry.enquire} />
         </View>
-        <View style={[styles.section, sides]}>
-          <HomeOrHand />
-        </View>
+        {pincode ? <HowItWorks /> : <WhyPincode />}
+        <HomeOrHand />
       </>
     );
   };
@@ -108,8 +92,7 @@ export default function Materials() {
         keyboardShouldPersistTaps="handled"
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
-        // A failed page keeps the room inside its amber, so the colour runs under the tab bar.
-        contentContainerStyle={[styles.page, { paddingBottom: problem ? 0 : bottom }]}
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={
           <RefreshControl
             {...refreshColors}
@@ -126,7 +109,11 @@ export default function Materials() {
           placeHint="Change your pincode"
           onPickPlace={() => setPickingPincode(true)}
         />
-        {content()}
+        <View style={[styles.search, sides]}>
+          <SearchPill placeholder="Cement, steel, tiles" onPress={() => openMaterialSearch('shop', { isTyping: true })} />
+        </View>
+        <SectionStrip section="materials" />
+        <View style={[styles.content, sides]}>{content()}</View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
       <EnquireSheet {...enquiry.sheet} />
@@ -138,6 +125,7 @@ export default function Materials() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
-  section: { marginTop: 36 },
-  afterEmpty: { marginTop: 28 },
+  search: { paddingTop: 14, paddingBottom: 10 },
+  content: { flexGrow: 1, paddingTop: 14, gap: 20 },
+  wide: { marginHorizontal: -pageEdge },
 });

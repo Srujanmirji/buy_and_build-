@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { shopCount } from '@/features/marketplace/productWords';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
-import { radius, textStyles } from '@/lib/theme';
+import { radius } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { InfoRow } from './CardParts';
 import { ReportFields, useReportForm } from './ReportForm';
 
 interface Props {
@@ -47,14 +47,8 @@ export function ReportShop({ id, name, total, pincode }: Props) {
           )
         }
       >
-        <View style={[styles.shop, { backgroundColor: c.tint }]} accessible>
-          <View style={[styles.art, { backgroundColor: c.tint }]}>
-            <Icon name="shop" size={40} color={c.ink} />
-          </View>
-          <View style={styles.words}>
-            <Text style={[textStyles.label, { color: c.ink }]}>{name}</Text>
-            <Text style={[textStyles.note, { color: c.ink }]}>{shopCount(total, pincode)}</Text>
-          </View>
+        <View style={[styles.shop, { backgroundColor: c.page }]} accessible>
+          <InfoRow icon="shop" isTinted title={name} note={shopCount(total, pincode)} />
         </View>
         <ReportFields form={form} onLeave={() => setOpen(false)} />
       </Sheet>
@@ -64,16 +58,5 @@ export function ReportShop({ id, name, total, pincode }: Props) {
 
 const styles = StyleSheet.create({
   link: { marginTop: 16, alignSelf: 'center' },
-  shop: {
-    marginBottom: 20,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 14,
-    paddingRight: 14,
-    overflow: 'hidden',
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
-  },
-  art: { width: 84, minHeight: 80, alignItems: 'center', justifyContent: 'center' },
-  words: { flex: 1, justifyContent: 'center', paddingVertical: 8 },
+  shop: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
 });

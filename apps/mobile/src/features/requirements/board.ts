@@ -1,4 +1,5 @@
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
+import { typeLabel } from './requirementForm.ts';
 
 export const BOARD_PAGE_SIZE = 20;
 /** The API refuses an offset past this. */
@@ -14,6 +15,24 @@ export const NO_BOARD_FILTERS: BoardFilters = { city: '', intent: '', propertyTy
 
 export function hasBoardFilters(filters: BoardFilters): boolean {
   return filters.city.trim() !== '' || filters.intent !== '' || filters.propertyType !== '';
+}
+
+/** Under "Nobody wants this just now": the filters in use, as a sentence. */
+export function noMatchWords({ intent, city, propertyType }: BoardFilters): string {
+  const what = propertyType ? typeLabel(propertyType).toLowerCase() : 'property';
+  const place = city.trim() ? ` in ${city.trim()}` : '';
+  return `No one is asking for this: ${what} to ${intent || 'buy or rent'}${place}. Try fewer filters.`;
+}
+
+/** The same search with one filter taken away, for each filter in use. With one filter, "Clear filters" already does it. */
+export function looserFilters(filters: BoardFilters): { label: string; next: BoardFilters }[] {
+  const { intent, city, propertyType } = filters;
+  const loose = [
+    ...(propertyType ? [{ label: 'Any kind of property', next: { ...filters, propertyType: '' } }] : []),
+    ...(intent ? [{ label: 'Buy and rent', next: { ...filters, intent: '' as const } }] : []),
+    ...(city.trim() ? [{ label: 'Every city', next: { ...filters, city: '' } }] : []),
+  ];
+  return loose.length > 1 ? loose : [];
 }
 
 /** The query string for one page; empty filters are left out. */

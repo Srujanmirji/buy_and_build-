@@ -10,10 +10,9 @@ import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { homeWords } from './homeListings';
 
-export const HOME_CARD_WIDTH = 196 * scale;
-export const HOME_CARD_HEIGHT = 324 * scale;
+const HOME_CARD_WIDTH = 196 * scale;
 
-/** A home under "New near you": its photo, the words on a white plate over the foot, Save at the top. */
+/** A home under "New near you": a white card with its photo, the words under it, Save at the top. */
 export function HomeCard({ listing }: { listing: PublicListing }) {
   const c = useColors();
   const photo = imageUri(listing.coverImageUrl, API_BASE_URL);
@@ -24,7 +23,9 @@ export function HomeCard({ listing }: { listing: PublicListing }) {
       <Pressable
         onPress={() => router.push(`/properties/${listing.listingCode}`)}
         accessibilityRole="button"
-        accessibilityLabel={[price, home, place, photo ? null : 'No photo yet'].filter(Boolean).join(', ')}
+        accessibilityLabel={[price, home, place, photo ? null : 'No photo yet']
+          .filter(Boolean)
+          .join(', ')}
         style={({ pressed }) => pressed && styles.pressed}
       >
         <View style={styles.photo}>
@@ -45,8 +46,19 @@ export function HomeCard({ listing }: { listing: PublicListing }) {
 }
 
 const styles = StyleSheet.create({
-  card: { width: HOME_CARD_WIDTH, padding: 8, paddingBottom: 12, borderRadius: radius.card, borderCurve: 'continuous' },
-  photo: { height: 120 * scale, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  card: {
+    width: HOME_CARD_WIDTH,
+    padding: 8,
+    paddingBottom: 12,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  photo: {
+    height: 120 * scale,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   price: { marginTop: 8 },
   place: { flexDirection: 'row', gap: 4, marginTop: 2 },
   fill: { flex: 1 },

@@ -2,27 +2,27 @@ import { Redirect, router, Stack, useSegments, type Href } from 'expo-router';
 import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasPieces } from '@/features/account/layoutRules';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { accountPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { postedOn } from '@/features/requirements/requirementDisplay';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
-import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
+import type { IconName } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { bigNumberMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { formatPhone } from './contactState';
+import { InfoRow } from './CardParts';
+import { formatPhone, formatPhoneShort } from './contactState';
 import type { RevealedRow } from './revealedList';
 import { useRevealedList } from './useReveals';
-
-/** How far the first number's card reaches up into the header. */
-const LIFT = { counted: 96, plain: 0 };
 
 /**
  * The numbers this account has been given, and how many are left: a page under
@@ -45,7 +45,6 @@ export function RevealedNumbers() {
   if (!isRestoring && !user && uncheckedReason === null)
     return <Redirect href={accountPath(segments)} />;
 
-  const lift = page && page.rows.length > 0 ? LIFT.counted : LIFT.plain;
   const [first, ...others] = page?.rows ?? [];
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
@@ -60,41 +59,44 @@ export function RevealedNumbers() {
           action={{ label: 'Try again', onPress: reveals.refetch }}
         />
       ) : (
-        <View style={[sides, styles.loading]}>
+        <View style={[sides, styles.stack]}>
           <LoadingSkeleton label="Loading your reveals" variant="row" count={3} />
         </View>
       );
     }
     return (
-      <View style={sides}>
-        {first ? (
-          <OverlapCard>
-            <FirstNumber row={first} />
-          </OverlapCard>
-        ) : (
-          <View style={styles.none}>
-            <HousePanel
-              icon="phone"
-              title="No numbers yet"
-              message="Open a property or a business to see its owner’s number."
-            />
-          </View>
-        )}
-        {/* Over old rows: a reload that failed. */}
+      <View style={[sides, styles.stack]}>
         {reveals.error ? (
-          <View style={styles.stale}>
+          // Over old rows: a reload that failed.
+          <View>
             <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
               Could not load your reveals.
             </Text>
             <TextLink label="Try again" onPress={reveals.refetch} />
           </View>
         ) : null}
-        {others.length > 0 ? (
-          <View style={[styles.list, { borderColor: c.line }]}>
-            {others.map((row, index) => (
-              <RevealRow key={row.id} row={row} isFirst={index === 0} />
-            ))}
-          </View>
+        {first ? (
+          <>
+            <SectionTitle title="Newest" />
+            <FirstNumber row={first} />
+          </>
+        ) : (
+          <HousePanel
+            icon="phone"
+            title="No numbers yet"
+            message="Open a property or a business to see its owner’s number."
+          />
+        )}
+        {others.length > 0 ? <SectionTitle title="Before that" /> : null}
+        {others.map((row) => (
+          <RevealRow key={row.id} row={row} />
+        ))}
+        {first ? (
+          <NoteCard
+            icon="info"
+            title="Calling again is always free"
+            message="A number you have seen stays here, and never uses up another one."
+          />
         ) : null}
       </View>
     );
@@ -115,10 +117,7 @@ export function RevealedNumbers() {
         }
         {...scrolling}
       >
-        <ScreenHeader leading="back">
-          <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-            Numbers you have revealed
-          </Text>
+        <ScreenHeader leading="back" title="Numbers you have seen">
           {page ? <Allowance remaining={page.remaining} quota={page.quota} /> : null}
         </ScreenHeader>
         {body()}
@@ -128,44 +127,40 @@ export function RevealedNumbers() {
   );
 }
 
-/** "4 of 5", and a bar with one piece for each reveal of the month. */
+/** "4 of 5 left", and a bar with one piece for each reveal of the month. */
 function Allowance({ remaining, quota }: { remaining: number; quota: number }) {
   const c = useColors();
+  // The empty part is the bar's own colour, darkened by what is written on it.
+  const track = <View style={[StyleSheet.absoluteFill, styles.track, { backgroundColor: c.onHeader }]} />;
   return (
-    <View accessible accessibilityLabel={`${remaining} of ${quota} free reveals left this month`}>
+    <View accessible accessibilityLabel={`${remaining} of ${quota} free numbers left this month`}>
       <Text
-        style={[textStyles.bigNumber, { color: c.ink }]}
+        style={[textStyles.bigNumber, { color: c.onHeader }]}
         maxFontSizeMultiplier={bigNumberMaxScale}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
-        {`${remaining} of ${quota}`}
+        {`${remaining} of ${quota} left`}
       </Text>
-      <Text style={[textStyles.body, { color: c.ink }]}>free reveals left this month</Text>
-      {hasPieces(quota) ? (
-        <View style={styles.bar}>
-          {Array.from({ length: quota }, (_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.piece,
-                { borderColor: c.ink, backgroundColor: index < remaining ? c.ink : undefined },
-              ]}
-            />
-          ))}
-        </View>
-      ) : (
-        <View style={styles.bar}>
-          <View style={[styles.piece, styles.whole, { borderColor: c.ink }]}>
-            <View
-              style={[
-                styles.filled,
-                { backgroundColor: c.ink, width: `${(100 * remaining) / quota}%` },
-              ]}
-            />
+      <Text style={[textStyles.body, { color: c.onHeader }]}>Free numbers this month</Text>
+      <View style={styles.bar}>
+        {hasPieces(quota) ? (
+          Array.from({ length: quota }, (_, index) => (
+            <View key={index} style={styles.piece}>
+              {index < remaining ? (
+                <View style={[styles.filled, { backgroundColor: c.onHeader }]} />
+              ) : (
+                track
+              )}
+            </View>
+          ))
+        ) : (
+          <View style={styles.piece}>
+            {track}
+            <View style={[styles.filled, { backgroundColor: c.onHeader, width: `${(100 * remaining) / quota}%` }]} />
           </View>
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 }
@@ -173,86 +168,72 @@ function Allowance({ remaining, quota }: { remaining: number; quota: number }) {
 const call = (phone: string) => void Linking.openURL(`tel:${phone}`);
 const open = (page: NonNullable<RevealedRow['page']>) => router.push(page.href as Href);
 
-/** The newest reveal, large, with the screen's one orange button. It works for a home since taken down, too. */
+const ICONS: Record<RevealedRow['kind'], IconName> = { Property: 'home', Business: 'briefcase', Project: 'building' };
+const seenOn = (row: RevealedRow) => `Seen ${postedOn(row.revealedAt).replace(/^(?=\d)/, 'on ')}`;
+
+/** Which of a row's numbers a call button is for, said only when there are two. */
+const callLabel = (row: RevealedRow, phone: string) =>
+  row.phones.length > 1 ? `Call ${row.title}, ${formatPhone(phone)}` : `Call ${row.title}`;
+
+/** The newest reveal, large, with the screen's one main button. It works for a home since taken down, too. */
 function FirstNumber({ row }: { row: RevealedRow }) {
   const c = useColors();
   const { page } = row;
   return (
-    <View>
-      <Badge label={row.kind} tone="tint" />
-      <Text
-        style={[textStyles.heading, styles.firstTitle, { color: c.ink }]}
-        accessibilityRole="header"
-      >
-        {row.title}
-      </Text>
+    <View style={[styles.card, { backgroundColor: c.page }]}>
+      <InfoRow icon={ICONS[row.kind]} isTinted title={row.title} note={row.kind} />
       {row.phones.map((phone, index) => (
-        <View key={phone} style={styles.firstPhone}>
-          <Text style={[textStyles.title, { color: c.ink }]} selectable>
-            {formatPhone(phone)}
+        <View key={phone} style={styles.number}>
+          <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={bigNumberMaxScale} selectable>
+            {formatPhoneShort(phone)}
           </Text>
-          <View style={styles.firstCall}>
+          {index === 0 ? <Text style={[textStyles.note, { color: c.muted }]}>{seenOn(row)}</Text> : null}
+          <View style={styles.call}>
             <Button
               label="Call"
-              icon="phone"
               variant={index === 0 ? 'primary' : 'secondary'}
-              accessibilityLabel={
-                row.phones.length > 1
-                  ? `Call ${row.title}, ${formatPhone(phone)}`
-                  : `Call ${row.title}`
-              }
+              accessibilityLabel={callLabel(row, phone)}
               onPress={() => call(phone)}
             />
           </View>
         </View>
       ))}
-      {page ? <TextLink label={page.label} onPress={() => open(page)} /> : null}
+      {page ? <Button label={page.label} variant="soft" onPress={() => open(page)} /> : null}
     </View>
   );
 }
 
 /** ponytail: not virtualised; reveals are capped each month, so the list stays short. */
-function RevealRow({ row, isFirst }: { row: RevealedRow; isFirst: boolean }) {
+function RevealRow({ row }: { row: RevealedRow }) {
   const c = useColors();
   const { page } = row;
   return (
-    <View style={[styles.row, !isFirst && [styles.rule, { borderTopColor: c.line }]]}>
-      <View style={styles.words}>
-        <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
-          {row.title}
-        </Text>
-        {row.phones.map((phone) => (
-          <Text key={phone} style={[textStyles.body, { color: c.ink }]} selectable>
-            {formatPhone(phone)}
+    <View style={[styles.card, styles.linkLast, { backgroundColor: c.page }]}>
+      <InfoRow icon={ICONS[row.kind]} isTinted title={row.title} note={row.kind} />
+      {row.phones.map((phone) => (
+        <View key={phone} style={styles.line}>
+          <Text style={[textStyles.price, styles.grow, { color: c.ink }]} selectable>
+            {formatPhoneShort(phone)}
           </Text>
-        ))}
-        <View style={styles.badge}>
-          <Badge label={row.kind} tone="tint" />
+          <Button
+            label="Call"
+            variant="soft"
+            size="small"
+            accessibilityLabel={callLabel(row, phone)}
+            onPress={() => call(phone)}
+          />
         </View>
+      ))}
+      <View style={[styles.line, styles.foot, { borderColor: c.line }]}>
+        <Text style={[textStyles.note, styles.grow, { color: c.muted }]}>{seenOn(row)}</Text>
         {page ? (
           <TextLink
             label={page.label}
             accessibilityLabel={`${page.label}, ${row.title}`}
+            isAtEnd
             onPress={() => open(page)}
           />
         ) : null}
-      </View>
-      <View style={styles.calls}>
-        {row.phones.map((phone) => (
-          <Button
-            key={phone}
-            label="Call"
-            icon="phone"
-            variant="secondary"
-            size="pill"
-            accessibilityLabel={
-              row.phones.length > 1
-                ? `Call ${row.title}, ${formatPhone(phone)}`
-                : `Call ${row.title}`
-            }
-            onPress={() => call(phone)}
-          />
-        ))}
       </View>
     </View>
   );
@@ -260,26 +241,16 @@ function RevealRow({ row, isFirst }: { row: RevealedRow; isFirst: boolean }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  bar: { flexDirection: 'row', gap: 6, marginTop: 16 },
-  piece: { flex: 1, height: 14, borderWidth: 1.5, borderRadius: radius.pill },
-  whole: { overflow: 'hidden' },
-  filled: { height: '100%' },
-  loading: { paddingTop: 12 },
-  none: { marginTop: 24 },
-  firstTitle: { marginTop: 10 },
-  firstPhone: { marginTop: 2 },
-  firstCall: { marginTop: 14 },
-  stale: { marginTop: 12 },
-  list: {
-    marginTop: 16,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
-  rule: { borderTopWidth: 1 },
-  words: { flex: 1, gap: 2 },
-  badge: { marginTop: 6 },
-  calls: { gap: 8 },
+  bar: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  piece: { flex: 1, height: 12, borderRadius: radius.pill, overflow: 'hidden' },
+  track: { opacity: 0.25 },
+  filled: { height: '100%', borderRadius: radius.pill },
+  stack: { paddingTop: 16, gap: 12 },
+  card: { padding: 14, gap: 8, borderRadius: radius.card, borderCurve: 'continuous' },
+  linkLast: { paddingBottom: 2 },
+  number: { gap: 2 },
+  call: { marginTop: 8 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  foot: { borderTopWidth: 1 },
+  grow: { flexGrow: 1, flexShrink: 1 },
 });

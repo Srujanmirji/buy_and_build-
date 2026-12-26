@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { LoadFailed } from '@/features/ui/LoadFailed';
@@ -8,8 +9,9 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { GonePanel } from '@/features/requirements/GonePanel';
 import { LimitPanel } from '@/features/requirements/LimitPanel';
 import { PostedPanel } from '@/features/requirements/PostedPanel';
+import { RemovedPanel } from '@/features/requirements/RemovedPanel';
 import { RequirementFormView } from '@/features/requirements/RequirementFormView';
-import { FORM_LABEL, RequirementsPage } from '@/features/requirements/RequirementsPage';
+import { FORM_TITLE, RequirementsPage } from '@/features/requirements/RequirementsPage';
 import {
   EMPTY_REQUIREMENT_DRAFT,
   fromRequirement,
@@ -42,7 +44,7 @@ export default function RequirementFormScreen() {
   const update = useUpdateRequirement();
   const block = useAccountBlock();
   const [failure, setFailure] = useState('');
-  const [posted, setPosted] = useState(false);
+  const [posted, setPosted] = useState<MyBuyerRequirement | null>(null);
   const [isChanged, setChanged] = useState(false);
   const [formKey, setFormKey] = useState(0);
   // Not from `submit`: the form must first draw without its leave question, or it would hold this Back.
@@ -56,7 +58,7 @@ export default function RequirementFormScreen() {
   if (id) {
     if (mine.isPending) {
       return (
-        <RequirementsPage label={FORM_LABEL}>
+        <RequirementsPage title={FORM_TITLE} leading="close">
           <View style={styles.loading}>
             <LoadingSkeleton label="Loading your requirement" variant="row" count={1} />
           </View>
@@ -66,7 +68,7 @@ export default function RequirementFormScreen() {
     // A refetch that fails over what is already loaded must not throw away what is being typed.
     if (mine.error && !mine.data) {
       return (
-        <RequirementsPage label={FORM_LABEL}>
+        <RequirementsPage title={FORM_TITLE} leading="close">
           <LoadFailed
             error={mine.error}
             title="Couldn’t load your requirement"
@@ -76,30 +78,16 @@ export default function RequirementFormScreen() {
         </RequirementsPage>
       );
     }
-    if (!saved) {
-      return (
-        <RequirementsPage label={FORM_LABEL}>
-          <GonePanel title="This requirement is gone" message="It was deleted, or it is not yours." />
-        </RequirementsPage>
-      );
-    }
-    if (saved.status === 'removed') {
-      return (
-        <RequirementsPage label={FORM_LABEL}>
-          <GonePanel
-            title="This requirement was removed"
-            message="Our team removed it, so it cannot be changed. You can delete it, or post a new one."
-          />
-        </RequirementsPage>
-      );
-    }
+    if (!saved) return <GonePanel all={mine.data ?? []} />;
+    if (saved.status === 'removed') return <RemovedPanel requirement={saved} />;
   }
 
   if (posted) {
     return (
       <PostedPanel
+        requirement={posted}
         onAnother={() => {
-          setPosted(false);
+          setPosted(null);
           setFormKey((key) => key + 1);
         }}
       />
@@ -107,7 +95,7 @@ export default function RequirementFormScreen() {
   }
 
   // The API holds the cap too; this saves typing a form that cannot be sent.
-  if (!id && mine.data && !canOpenAnother(mine.data)) return <LimitPanel />;
+  if (!id && mine.data && !canOpenAnother(mine.data)) return <LimitPanel all={mine.data} />;
 
   const submit = async (draft: RequirementDraft) => {
     setFailure('');
@@ -118,8 +106,7 @@ export default function RequirementFormScreen() {
         if (Object.keys(patch).length > 0) await update.mutateAsync({ id: saved.id, patch });
         setChanged(true);
       } else {
-        await post.mutateAsync(toRequest(draft));
-        setPosted(true);
+        setPosted(await post.mutateAsync(toRequest(draft)));
       }
     } catch (error) {
       setFailure(describeFailure(error, saved ? 'Could not save your changes.' : 'Could not post your requirement.'));
@@ -130,9 +117,9 @@ export default function RequirementFormScreen() {
     <RequirementFormView
       key={`${saved?.id ?? 'new'}-${formKey}`}
       initial={saved ? fromRequirement(saved) : NEW_DRAFT}
-      title={saved ? 'Change your requirement' : 'Post what you are looking for'}
+      title={saved ? 'Change your requirement' : FORM_TITLE}
       saved={saved}
-      submitLabel={saved ? 'Save changes' : 'Post requirement'}
+      submitLabel={saved ? 'Save changes' : 'Post it'}
       onSubmit={submit}
       failure={failure}
       isSending={post.isPending || update.isPending}
