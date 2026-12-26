@@ -47,7 +47,7 @@ export function ApplicationCard({
       </View>
       <Text style={[textStyles.body, styles.copy, { color: c.ink }]}>{state.copy}</Text>
       {application.reviewerFeedback ? (
-        <View style={[styles.note, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.note, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.noteStrong, { color: c.ink }]}>Note from our team</Text>
           <Text style={[textStyles.body, { color: c.ink }]} selectable>
             {application.reviewerFeedback}

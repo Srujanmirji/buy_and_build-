@@ -8,8 +8,9 @@ import { openSearch } from '@/features/estate/openSearch';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { BlueHero } from '@/features/home/BlueHero';
 import { CityPicker } from '@/features/home/CityPicker';
-import { FeaturedPhoto, FeaturedPrice } from '@/features/home/FeaturedHome';
+import { FeaturedHome } from '@/features/home/FeaturedHome';
 import type { HomeDeal } from '@/features/home/homeDeals';
+import { HomeDoors } from '@/features/home/HomeDoors';
 import { HomeKinds } from '@/features/home/HomeKinds';
 import { HomeLoading } from '@/features/home/HomeLoading';
 import { HomeProblem } from '@/features/home/HomeProblem';
@@ -99,7 +100,7 @@ export default function Home() {
     openSearch(purpose, filters);
   };
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  const hero = { title: `Find your home in ${cityName}`, onDeal: openDeal, onSearch: searchFor };
+  const hero = { title: 'Come and see it', detail: `The newest homes in ${cityName}`, onDeal: openDeal, onSearch: searchFor };
   const elsewhere = (
     <>
       <SellCard />
@@ -119,7 +120,6 @@ export default function Home() {
     if (error) return <HomeProblem error={error} onRetry={retry} bottom={tabSpace} />;
 
     const { featured, others, refreshError } = homes;
-    // Inside the blue, so the house tab still joins the block below it.
     const stale =
       !isProjects && refreshError ? (
         <View style={sides}>
@@ -133,7 +133,6 @@ export default function Home() {
             {stale}
             <ScreenState
               kind="empty"
-              isOnColour
               title={`No homes in ${cityName} yet`}
               message="New homes show here as soon as they are listed."
               action={{ label: 'Browse properties', onPress: () => router.push('/discover') }}
@@ -149,14 +148,14 @@ export default function Home() {
     const shown = featured?.purpose === 'rent' ? 'rent' : 'buy';
     return (
       <>
-        <BlueHero {...hero} selected={isProjects ? 'projects' : shown}>
+        <BlueHero {...hero} {...(isProjects ? { title: `New projects in ${cityName}`, detail: undefined } : null)} selected={isProjects ? 'projects' : shown}>
           {stale}
-          {!isProjects && featured ? <FeaturedPhoto listing={featured} /> : null}
+          {!isProjects && featured ? <FeaturedHome listing={featured} /> : null}
         </BlueHero>
         {isProjects ? <NewProjects cityName={cityName} onPickCity={() => setPickingCity(true)} /> : null}
         {!isProjects && featured ? (
           <>
-            <FeaturedPrice listing={featured} />
+            <HomeDoors onDeal={openDeal} />
             <NewNearYou homes={others} />
           </>
         ) : null}
@@ -195,7 +194,7 @@ export default function Home() {
         <SectionHeader section="properties" place={isReady ? cityName : null} onPickPlace={() => setPickingCity(true)} />
         {content()}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="neutral" />
+      <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}
@@ -213,7 +212,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
-  building: { paddingTop: 36 },
+  building: { paddingTop: 20 },
   titleRow: { minHeight: minTouch, justifyContent: 'center' },
   tiles: { marginTop: 8 },
 });

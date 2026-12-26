@@ -113,7 +113,7 @@ function Row({
       style={({ pressed }) => [
         styles.row,
         isSelected
-          ? { borderColor: c.ink, backgroundColor: c.materials }
+          ? { borderColor: c.ink, backgroundColor: c.tint }
           : { borderColor: c.controlLine, backgroundColor: c.page },
         pressed && styles.pressed,
       ]}

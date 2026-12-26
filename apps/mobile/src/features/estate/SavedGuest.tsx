@@ -25,18 +25,18 @@ export function SavedGuest() {
   const { isScrolled, scrolling } = useScrolled();
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         {...scrolling}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
       >
-        <ScreenHeader tone="properties" title="Sign in to see what you saved" titleSize="headline" top={12} overlap={OVERLAP}>
+        <ScreenHeader title="Sign in to see what you saved">
           <Mosaic />
         </ScreenHeader>
         <View style={styles.edges}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.words}>
               <Text style={[textStyles.body, { color: c.ink }]}>
                 Saved homes and searches live on your account, so they are the same here and on the website.
@@ -48,7 +48,7 @@ export function SavedGuest() {
           </OverlapCard>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

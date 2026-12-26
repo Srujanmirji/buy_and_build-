@@ -18,7 +18,7 @@ export interface InfoPanelProps {
 export function InfoPanel({ title, message, icon, tone = 'properties', children }: InfoPanelProps) {
   const c = useColors();
   return (
-    <View style={[styles.panel, { backgroundColor: toneColors(tone).pale }]}>
+    <View style={[styles.panel, { backgroundColor: toneColors(tone).tint }]}>
       {icon ? (
         <View style={[styles.plate, { backgroundColor: c.page }]}>
           <Icon name={icon} size={24} color={c.ink} />

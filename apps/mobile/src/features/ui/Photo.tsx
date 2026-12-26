@@ -51,7 +51,7 @@ export function Photo({ source, headers, fallbackIcon = 'camera', iconSize = 24,
       style={[
         StyleSheet.absoluteFill,
         styles.ground,
-        { backgroundColor: isOnPlate && (hasPhoto || plateColor) ? (plateColor ?? c.productPlate) : ((!hasPhoto && emptyColor) || c.surface) },
+        { backgroundColor: isOnPlate && (hasPhoto || plateColor) ? (plateColor ?? c.tint) : ((!hasPhoto && emptyColor) || c.surface) },
         !hasPhoto && emptyTop !== undefined && { justifyContent: 'flex-start', paddingTop: emptyTop, paddingRight: emptyRight },
       ]}
       accessibilityElementsHidden={hasPhoto || !emptyLabel}

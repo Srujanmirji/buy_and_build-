@@ -93,7 +93,7 @@ export function AddTile({ label, hint, isPreparing, onPress, style, ref }: AddTi
       accessibilityLabel={isPreparing ? 'Preparing' : label}
       accessibilityHint={isPreparing ? undefined : hint}
       accessibilityState={{ disabled: isPreparing, busy: isPreparing }}
-      style={({ pressed }) => [styles.tile, styles.add, style, { backgroundColor: c.properties }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, styles.add, style, { backgroundColor: c.tint }, pressed && styles.pressed]}
     >
       {isPreparing ? <ActivityIndicator color={c.ink} /> : <Icon name="plus" size={30} color={c.ink} />}
       <Text style={[textStyles.rowTitle, { color: c.ink }]}>{isPreparing ? 'Preparing…' : 'Add'}</Text>

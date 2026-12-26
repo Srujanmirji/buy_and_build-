@@ -23,7 +23,7 @@ export function InterestsGuest() {
           styles.header,
           sides,
           {
-            backgroundColor: c.servicesPale,
+            backgroundColor: c.tint,
             paddingTop: (process.env.EXPO_OS === 'ios' ? 0 : insets.top) + 20,
           },
         ]}
@@ -48,7 +48,7 @@ export function InterestsGuest() {
         </View>
       </View>
       <View style={sides}>
-        <OverlapCard lift={40}>
+        <OverlapCard>
           <Button label="Sign in" onPress={() => router.push('/auth?next=%2Finterests')} />
         </OverlapCard>
         <View style={styles.offers}>

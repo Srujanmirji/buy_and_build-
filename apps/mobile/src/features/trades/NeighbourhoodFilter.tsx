@@ -108,7 +108,7 @@ export function NeighbourhoodFilter({ area, trade, q = '' }: FilterProps) {
           </Text>
         ) : null}
         {chosen.length > 0 ? (
-          <View style={[styles.chosen, { backgroundColor: c.servicesPale }]}>{rows(chosen)}</View>
+          <View style={[styles.chosen, { backgroundColor: c.tint }]}>{rows(chosen)}</View>
         ) : null}
         {areas.data ? (
           others.length > 0 ? (

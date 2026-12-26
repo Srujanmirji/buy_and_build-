@@ -51,7 +51,7 @@ export function BuilderLead({ builder }: { builder: BuilderDirectoryEntry }) {
       accessibilityLabel={label(builder)}
       style={({ pressed }) => [
         styles.lead,
-        { backgroundColor: c.properties },
+        { backgroundColor: c.tint },
         pressed && styles.pressed,
       ]}
     >
@@ -108,7 +108,7 @@ export function BuilderRow({
           name={builder.name}
           logoUrl={builder.logoUrl}
           size={56}
-          fill={c.propertiesPale}
+          fill={c.tint}
         />
         <View style={styles.grow}>
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{builder.name}</Text>

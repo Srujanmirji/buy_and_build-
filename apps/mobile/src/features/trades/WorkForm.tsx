@@ -107,7 +107,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         {...fieldInView}
         contentInsetAdjustmentBehavior="automatic"
@@ -120,18 +120,16 @@ export function WorkForm({ business }: { business: OwnProvider }) {
           leading="close"
           onLeading={close}
           title="Add a finished job"
-          tone="services"
-          overlap={LIFT}
         />
         <View style={sides}>
-          <OverlapCard lift={LIFT} padding={12}>
+          <OverlapCard padding={12}>
             <View style={styles.photoRow}>
               <View
                 style={[styles.preview, { backgroundColor: c.raised }]}
                 accessible={photo !== null}
                 accessibilityLabel={photo ? 'The photo you chose' : undefined}
               >
-                <Photo source={photo?.uri ?? null} emptyColor={c.servicesPale} />
+                <Photo source={photo?.uri ?? null} emptyColor={c.tint} />
               </View>
               <View style={styles.photoWords}>
                 <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
@@ -214,7 +212,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
           />
         </View>
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
       <PhotoSourceSheet
         isVisible={isChoosing}
         title="Add a photo"

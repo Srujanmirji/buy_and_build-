@@ -31,7 +31,7 @@ function Page() {
   // The house's foot stands on the sheet: the phone is drawn smaller where there is less room.
   const fit = Math.max(0, Math.min(1, (sheetTop - insets.top - 28) / HOUSE_FOOT));
   return (
-    <ScrollView style={{ backgroundColor: c.propertiesPale }} contentContainerStyle={styles.page} bounces={false}>
+    <ScrollView style={{ backgroundColor: c.tint }} contentContainerStyle={styles.page} bounces={false}>
       {fit > 0 ? (
         <View style={[styles.phone, { top: sheetTop - HOUSE_FOOT * fit, transform: [{ scale: fit }] }]}>
           <PhonePicture />

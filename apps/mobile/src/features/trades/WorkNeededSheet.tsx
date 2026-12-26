@@ -93,7 +93,7 @@ function MainTile({ choice, isOn, onPress }: TileProps) {
         styles.tile,
         styles.main,
         {
-          backgroundColor: isOn ? c.servicesPale : c.page,
+          backgroundColor: isOn ? c.tint : c.page,
           borderColor: isOn ? c.ink : c.controlLine,
         },
         pressed && styles.pressed,
@@ -106,7 +106,7 @@ function MainTile({ choice, isOn, onPress }: TileProps) {
           crop={tradeCrop(picture)}
           fallbackIcon={tradeIcon(choice.trade)}
           iconSize={44}
-          emptyColor={c.servicesPale}
+          emptyColor={c.tint}
         />
       </View>
       {isOn ? <Tick /> : null}
@@ -128,13 +128,13 @@ function SmallTile({ choice, isOn, onPress }: TileProps) {
         styles.tile,
         styles.small,
         {
-          backgroundColor: isOn ? c.servicesPale : c.page,
+          backgroundColor: isOn ? c.tint : c.page,
           borderColor: isOn ? c.ink : c.controlLine,
         },
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.art, { backgroundColor: c.servicesPale }]}>
+      <View style={[styles.art, { backgroundColor: c.tint }]}>
         {picture === null ? (
           <Icon name={tradeIcon(choice.trade)} size={24} color={c.ink} />
         ) : (
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },

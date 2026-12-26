@@ -1,11 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from '@expo-google-fonts/inter';
-import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from '@expo-google-fonts/onest';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Appearance } from 'react-native';
@@ -28,7 +22,8 @@ import { createFirstOpen } from '@/features/welcome/firstOpen';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { readSessionToken } from '@/lib/session';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
-import { colors } from '@/lib/theme';
+import { themeOfRoute } from '@/lib/sectionTheme';
+import { colors, palettes } from '@/lib/theme';
 import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
 
 /**
@@ -49,7 +44,7 @@ const routerTheme = {
   colors: {
     ...DefaultTheme.colors,
     primary: colors.ink,
-    background: colors.page,
+    background: colors.surface,
     card: colors.page,
     text: colors.ink,
     border: colors.line,
@@ -70,6 +65,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+/** The ground behind a screen that has not drawn yet, in the colour it is about to be. */
+const groundOf = (name: string) => ({ backgroundColor: palettes[themeOfRoute(name) ?? 'neutral'].surface });
 
 /**
  * One place decides where a person may be.
@@ -138,15 +136,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (isPlainLaunch) void firstOpen.isFirstOpen().then(setWelcome);
   }, [isPlainLaunch]);
-  // The website's faces. Nothing draws until they load, so no screen flashes
+  // Nothing draws until they load, so no screen flashes
   // in the system font first; if they fail, the app still opens in it.
   const [isFontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Manrope_700Bold,
-    Manrope_800ExtraBold,
+    Onest_400Regular,
+    Onest_500Medium,
+    Onest_600SemiBold,
+    Onest_700Bold,
   });
   const isReady = (isFontsLoaded || fontError !== null) && isWelcome !== null;
   useEffect(() => {
@@ -188,7 +184,7 @@ export default function RootLayout() {
                 <PushProvider>
                 <PremiumPurchaseProvider>
                 <ThemeProvider value={routerTheme}>
-                <Stack screenOptions={{ ...stackOptions, headerShown: false }} screenLayout={sideSafeScreenLayout}>
+                <Stack screenOptions={({ route }) => ({ ...stackOptions, headerShown: false, contentStyle: groundOf(route.name) })} screenLayout={sideSafeScreenLayout}>
                   {/* Each section is its own tab bar; switching fades rather than slides. */}
                   <Stack.Screen name="(properties)" />
                   <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />

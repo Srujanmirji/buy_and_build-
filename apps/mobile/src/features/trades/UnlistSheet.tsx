@@ -66,7 +66,7 @@ export function UnlistSheet({
         </View>
       }
     >
-      <View style={[styles.business, { backgroundColor: c.servicesPale }]}>
+      <View style={[styles.business, { backgroundColor: c.tint }]}>
         <View style={styles.photo}>
           <Photo
             source={tradePicture(business.category)}
@@ -88,7 +88,7 @@ export function UnlistSheet({
             key={icon}
             style={[styles.row, index > 0 && [styles.divided, { borderTopColor: c.line }]]}
           >
-            <View style={[styles.tile, { backgroundColor: c.services }]}>
+            <View style={[styles.tile, { backgroundColor: c.tint }]}>
               <Icon name={icon} size={22} color={c.ink} />
             </View>
             <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{words}</Text>
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.tile,
     borderCurve: 'continuous',
   },
-  photo: { width: 84 * scale, height: 76 * scale, borderRadius: radius.badge, overflow: 'hidden' },
+  photo: { width: 84 * scale, height: 76 * scale, borderRadius: radius.pill, overflow: 'hidden' },
   words: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   divided: { borderTopWidth: 1 },

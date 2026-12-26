@@ -88,7 +88,7 @@ export function MoreLocation({ draft, errors, update }: FieldsProps) {
         </View>
       </View>
       <View style={styles.panels}>
-        <View style={[styles.buyers, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.buyers, { backgroundColor: c.tint }]}>
           {place ? (
             <View style={styles.words}>
               <Text style={[textStyles.bodySmall, { color: c.ink }]}>Buyers will see</Text>
@@ -99,7 +99,7 @@ export function MoreLocation({ draft, errors, update }: FieldsProps) {
         </View>
         <View style={[styles.private, { backgroundColor: c.ink }]}>
           <View style={styles.lead}>
-            <View style={[styles.lock, { backgroundColor: c.properties }]}>
+            <View style={[styles.lock, { backgroundColor: c.tint }]}>
               <Icon name="lock" size={26} color={c.ink} />
             </View>
             <View style={styles.leadWords}>

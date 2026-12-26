@@ -71,7 +71,7 @@ function Footer({ children, price, note, secondary, isLifted, onHeight, minBotto
     >
       {price || note ? (
         <View style={styles.price}>
-          {price ? <Text style={[textStyles.heading, { color: c.ink }]}>{price}</Text> : null}
+          {price ? <Text style={[textStyles.price, { color: c.ink }]}>{price}</Text> : null}
           {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
         </View>
       ) : null}
@@ -114,7 +114,7 @@ function SlidingBar({ isShown, ...footer }: FooterProps & { isShown: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 16 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderCurve: 'continuous' },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   price: { flexShrink: 1 },
   action: { flex: 1 },

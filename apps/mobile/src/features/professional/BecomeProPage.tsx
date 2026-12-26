@@ -56,12 +56,12 @@ export function BecomeProPage() {
   const bottomInset = useBottomInset();
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
       >
-        <ScreenHeader tone="properties" leading="back" overlap={LIFT}>
+        <ScreenHeader leading="back">
           <Text
             style={[textStyles.headline, { color: c.ink }]}
             accessibilityRole="header"
@@ -79,7 +79,7 @@ export function BecomeProPage() {
           </View>
         </ScreenHeader>
         <View style={styles.inset}>
-          <OverlapCard lift={LIFT} padding={18}>
+          <OverlapCard padding={18}>
             <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
               When we approve you
             </Text>
@@ -89,7 +89,7 @@ export function BecomeProPage() {
                 style={[styles.gain, index > 0 && [styles.rule, { borderColor: c.line }]]}
                 accessible
               >
-                <View style={[styles.tile, { backgroundColor: c.properties }]}>
+                <View style={[styles.tile, { backgroundColor: c.tint }]}>
                   <Icon name={gain.icon} size={24} color={c.ink} />
                 </View>
                 <View style={styles.flex}>
@@ -104,7 +104,7 @@ export function BecomeProPage() {
         <Steps />
         <KeepReady />
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </View>
   );
 }
@@ -190,7 +190,7 @@ function Steps() {
               <HouseShape
                 width={house}
                 height={HOUSE_HEIGHT}
-                fill={c.propertiesPale}
+                fill={c.tint}
                 stroke={c.ink}
               />
               <Text style={[textStyles.title, styles.number, { color: c.ink }]}>{index + 1}</Text>
@@ -211,7 +211,7 @@ function KeepReady() {
         Keep these ready
       </Text>
       <View style={styles.ready}>
-        <View style={[styles.box, styles.flex, { backgroundColor: c.properties }]} accessible>
+        <View style={[styles.box, styles.flex, { backgroundColor: c.tint }]} accessible>
           <Icon name="idCard" size={38} color={c.ink} />
           <Text style={[textStyles.heading, styles.pan, { color: c.ink }]}>PAN card</Text>
           <Text style={[textStyles.bodySmall, { color: c.ink }]}>
@@ -219,13 +219,13 @@ function KeepReady() {
           </Text>
         </View>
         <View style={styles.column}>
-          <View style={[styles.box, styles.grow, { backgroundColor: c.propertiesPale }]} accessible>
+          <View style={[styles.box, styles.grow, { backgroundColor: c.tint }]} accessible>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>Aadhaar number</Text>
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>
               We keep only the last 4 digits.
             </Text>
           </View>
-          <View style={[styles.box, styles.grow, { backgroundColor: c.propertiesPale }]} accessible>
+          <View style={[styles.box, styles.grow, { backgroundColor: c.tint }]} accessible>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>Your city</Text>
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>Where you work.</Text>
           </View>

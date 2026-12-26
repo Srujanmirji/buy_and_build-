@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 16,
-    borderRadius: radius.badge,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
   note: { marginTop: 8 },

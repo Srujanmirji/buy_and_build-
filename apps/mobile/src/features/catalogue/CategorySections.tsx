@@ -97,7 +97,7 @@ function Cell({ cell: { slug, height }, nameOf, onOpen }: Cells & { cell: Catego
         // Every cell may grow with large text.
         { minHeight: (isIconCard ? Math.min(height, ICON_CARD_HEIGHT) : height) * scale, paddingBottom: CUT_OUT_ROOM[slug] },
         !isCutOut && !isIconCard && styles.pictured,
-        { backgroundColor: isCutOut || isIconCard ? c.materialsPale : c.line },
+        { backgroundColor: isCutOut || isIconCard ? c.tint : c.line },
         pressed && styles.pressed,
       ]}
     >
@@ -114,7 +114,7 @@ function Cell({ cell: { slug, height }, nameOf, onOpen }: Cells & { cell: Catego
       {isCutOut ? <Text style={[textStyles.heading, styles.cutName, { color: c.ink }]}>{name}</Text> : null}
       {isIconCard ? (
         <View style={styles.iconCard}>
-          <View style={[styles.plate, { backgroundColor: c.materials }]}>
+          <View style={[styles.plate, { backgroundColor: c.tint }]}>
             <Icon name={iconOf(slug)} size={24} color={c.ink} />
           </View>
           <Text style={[textStyles.labelSmall, { color: c.ink }]}>{name}</Text>
@@ -162,9 +162,9 @@ function WideRow({ slug, nameOf, onOpen }: Cells & { slug: string }) {
       onPress={() => onOpen(slug)}
       accessibilityRole="button"
       accessibilityLabel={name}
-      style={({ pressed }) => [styles.wide, { backgroundColor: c.materialsPale }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.wide, { backgroundColor: c.tint }, pressed && styles.pressed]}
     >
-      <View style={[styles.plate, { backgroundColor: c.materials }]}>
+      <View style={[styles.plate, { backgroundColor: c.tint }]}>
         <Icon name={iconOf(slug)} size={24} color={c.ink} />
       </View>
       <Text style={[textStyles.labelSmall, styles.wideName, { color: c.ink }]}>{name}</Text>

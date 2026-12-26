@@ -20,18 +20,18 @@ export function HomeLoading() {
 
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading homes">
-      <View style={[styles.hero, sides, { backgroundColor: c.properties }]}>
+      <View style={[styles.hero, sides, { backgroundColor: c.tint }]}>
         <Text style={[textStyles.pageTitle, { color: c.ink }]}>Loading homes</Text>
         <View style={styles.chips}>
           {CHIP_SHARES.map((share, index) => (
-            <View key={index} style={[styles.chip, { flex: share, backgroundColor: c.propertiesPale }]} />
+            <View key={index} style={[styles.chip, { flex: share, backgroundColor: c.tint }]} />
           ))}
         </View>
         <View style={[styles.search, { backgroundColor: c.page }]} />
-        <View style={[styles.picture, { backgroundColor: c.propertiesStep1 }]} />
+        <View style={[styles.picture, { backgroundColor: c.tint }]} />
       </View>
       <View style={[styles.lifted, sides]}>
-        <OverlapCard lift={0}>
+        <OverlapCard>
           <View style={styles.priceRow}>
             <View style={styles.priceWords}>
               {block({ width: 104 * scale, height: 28 })}

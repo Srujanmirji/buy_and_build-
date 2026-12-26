@@ -19,7 +19,7 @@ import { pickPhoto } from './pickPhoto';
 const TONE = {
   none: 'neutral',
   pending: 'neutral',
-  approved: 'services',
+  approved: 'tint',
   rejected: 'danger',
 } as const;
 
@@ -185,7 +185,7 @@ function CheckForm({
       />
       {file ? (
         <>
-          <View style={[styles.file, { backgroundColor: c.servicesPale }]}>
+          <View style={[styles.file, { backgroundColor: c.tint }]}>
             <View style={[styles.paper, { backgroundColor: c.page }]}>
               <Icon name="document" size={26} color={c.ink} />
             </View>

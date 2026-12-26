@@ -252,7 +252,7 @@ export default function AuthScreen() {
     ) : null;
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         style={{ marginBottom: keyboard }}
@@ -263,12 +263,10 @@ export default function AuthScreen() {
       >
         <View>
           <ScreenHeader
-            tone="properties"
             leading="close"
             // Locked, the words are drawn lower than the header's own title, so they are drawn here.
             title={isLocked ? undefined : step === 'phone' ? 'Sign in' : 'Enter the code'}
             subtitle={isLocked ? undefined : step === 'phone' ? PHONE_NOTE : `Sent to ${formatPhone(e164)}`}
-            overlap={lift}
           >
             {isLocked ? <LockedTitle /> : null}
             {hasHouse ? <HeaderHouse space={HOUSE_SPACE[step]} width={324} /> : null}
@@ -284,7 +282,7 @@ export default function AuthScreen() {
         {isUnchecked ? <SessionUnchecked isCompact /> : null}
 
         <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-          <OverlapCard lift={lift}>
+          <OverlapCard>
             {isLocked ? <LockedNotice message={lockedFor} /> : null}
             {step === 'phone' ? (
               <PhoneField
@@ -357,7 +355,7 @@ export default function AuthScreen() {
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

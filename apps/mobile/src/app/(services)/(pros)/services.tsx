@@ -110,7 +110,6 @@ export default function Services() {
         ) : (
           <ScreenState
             kind="empty"
-            tone="services"
             title={
               area.city === null
                 ? 'No businesses listed yet'
@@ -170,7 +169,7 @@ export default function Services() {
           />
           {content()}
         </ScrollView>
-        <StatusBarCover isShown={isScrolled} tone="neutral" />
+        <StatusBarCover isShown={isScrolled} />
         <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />
       </WithSent>
     </>

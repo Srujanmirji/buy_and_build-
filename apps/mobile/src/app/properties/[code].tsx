@@ -47,7 +47,7 @@ export default function PropertyDetail() {
   const search = () => router.dismissTo('/properties');
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       {/* The photo runs under the status bar, and every state draws its own Back. */}
       <Stack.Screen options={{ headerShown: false }} />
       {listing.data ? (

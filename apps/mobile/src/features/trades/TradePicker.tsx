@@ -75,7 +75,7 @@ function Picker({ value, onClose, onUse }: Omit<TradePickerProps, 'isVisible'>) 
 
   return (
     <View
-      style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}
+      style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}
       accessibilityViewIsModal
     >
       <ScrollView
@@ -90,8 +90,6 @@ function Picker({ value, onClose, onUse }: Omit<TradePickerProps, 'isVisible'>) 
           onLeading={onClose}
           title="What work do you do?"
           subtitle="Pick the one you do most."
-          tone="services"
-          overlap={picked ? LIFT : 0}
         >
           <SearchPill value={words} onChangeText={setWords} placeholder="Search every trade" />
         </ScreenHeader>
@@ -125,7 +123,7 @@ function Picker({ value, onClose, onUse }: Omit<TradePickerProps, 'isVisible'>) 
           )}
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <StickyAction isLifted={lifted > 0}>
         <Button
           label={picked ? `Use ${tradeLabel(picked)}` : 'Choose a trade'}
@@ -141,7 +139,7 @@ function Chosen({ slug }: { slug: string }) {
   const c = useColors();
   const picture = tradePicture(slug);
   return (
-    <OverlapCard lift={LIFT} padding={14}>
+    <OverlapCard padding={14}>
       <View
         style={styles.chosen}
         accessible
@@ -256,7 +254,7 @@ function Group({ group, isOpen, onToggle, children }: GroupProps) {
       style={[
         styles.group,
         isOpen
-          ? { backgroundColor: c.servicesPale, borderColor: c.servicesPale }
+          ? { backgroundColor: c.tint, borderColor: c.tint }
           : { borderColor: c.line },
       ]}
     >

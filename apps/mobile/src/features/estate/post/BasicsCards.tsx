@@ -32,7 +32,7 @@ export function WhoCard({ draft, errors, update }: FieldsProps) {
           <FieldError message={errors.agentMandate} />
         </View>
       ) : null}
-      <View style={[styles.checked, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.checked, { backgroundColor: c.tint }]}>
         <Icon name="clock" size={22} color={c.ink} />
         <Text style={[textStyles.bodySmall, styles.grow, { color: c.ink }]}>
           Listings from agents and builders go live once our team approves them, usually within a working day.
@@ -83,7 +83,7 @@ export function Explainer({ text }: { text: string }) {
   const { title, body, saved } = explainerParts(text);
   return (
     <View style={styles.explainer}>
-      <View style={[styles.eye, { backgroundColor: c.properties }]}>
+      <View style={[styles.eye, { backgroundColor: c.tint }]}>
         <Icon name="eye" size={24} color={c.ink} />
       </View>
       <View style={styles.words}>

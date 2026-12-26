@@ -59,7 +59,7 @@ export function NearCard({ provider, index, detail, interest }: CardProps & { de
           {figures.length > 0 ? (
             <View style={styles.figures}>
               {figures.map(({ value, label }) => (
-                <View key={label} style={[styles.figure, { backgroundColor: c.servicesPale }]}>
+                <View key={label} style={[styles.figure, { backgroundColor: c.tint }]}>
                   <Text style={[textStyles.heading, { color: c.ink }]}>{value}</Text>
                   <Text style={[textStyles.caption, { color: c.ink }]}>{label}</Text>
                 </View>
@@ -112,7 +112,7 @@ export function ProviderRow({ provider, index, detail, interest }: CardProps & {
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{provider.businessName}</Text>
           <Text style={[textStyles.note, { color: c.muted }]}>{detail}</Text>
           {facts.length > 0 ? (
-            <View style={[styles.facts, { backgroundColor: c.servicesPale }]}>
+            <View style={[styles.facts, { backgroundColor: c.tint }]}>
               {facts.map((fact) => {
                 const [number, ...rest] = fact.split(' ');
                 return (
@@ -180,7 +180,7 @@ function TradeSquare({
     <View
       style={[
         styles.square,
-        { width: width * scale, minHeight: height * scale, backgroundColor: c.services },
+        { width: width * scale, minHeight: height * scale, backgroundColor: c.tint },
       ]}
     >
       {photo === null ? (
@@ -219,14 +219,14 @@ const styles = StyleSheet.create({
     flexBasis: 72,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   facts: {
     marginTop: 'auto',
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 12 },

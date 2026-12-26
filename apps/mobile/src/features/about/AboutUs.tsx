@@ -100,18 +100,16 @@ export function AboutUs() {
   const { isScrolled, scrolling } = useScrolled();
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           right={<Text style={[textStyles.label, styles.fill, { color: c.ink }]}>About us</Text>}
           title="Building a home in India involves too many strangers"
-          overlap={LIFT}
         >
           <Image
             source={PICTURES.houseCut ?? undefined}
@@ -120,7 +118,7 @@ export function AboutUs() {
           />
         </ScreenHeader>
         <View style={styles.sides}>
-          <OverlapCard lift={LIFT} padding={20}>
+          <OverlapCard padding={20}>
             <Text style={[textStyles.body, { color: c.ink }]}>
               So we put finding a property, buying the materials to build on it, and hiring the
               people to do the work in one place, with real people on the other side of every
@@ -144,7 +142,7 @@ export function AboutUs() {
               {PRINCIPLES.map((principle) => (
                 <CardLine key={principle.title}>
                   <View style={styles.principle}>
-                    <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+                    <View style={[styles.plate, { backgroundColor: c.tint }]}>
                       <Icon name={principle.icon} size={20} color={c.ink} />
                     </View>
                     <View style={styles.fill}>
@@ -165,7 +163,7 @@ export function AboutUs() {
           </View>
 
           <View style={[styles.contact, { borderColor: c.line }]}>
-            <View style={[styles.reach, { backgroundColor: c.propertiesPale }]}>
+            <View style={[styles.reach, { backgroundColor: c.tint }]}>
               <Heading>Contact us</Heading>
               <View>
                 <Text style={[textStyles.heading, { color: c.ink }]} selectable>
@@ -201,7 +199,7 @@ export function AboutUs() {
           </RowCard>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }
@@ -230,7 +228,7 @@ function PillarCard({
     <View
       style={[
         styles.pillar,
-        { flexBasis: 150 * fontScale, backgroundColor: toneColors(tone).pale },
+        { flexBasis: 150 * fontScale, backgroundColor: toneColors(tone).tint },
       ]}
     >
       <Image

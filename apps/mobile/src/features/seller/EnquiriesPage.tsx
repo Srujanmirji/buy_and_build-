@@ -62,7 +62,6 @@ export function EnquiriesPage() {
       return (
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
-          tone="materials"
           title={isUnsent ? 'You seem to be offline' : 'Couldn’t load your enquiries'}
           message={isUnsent ? 'Check your connection and try again.' : enquiries.error.message}
           action={{ label: 'Try again', onPress: () => void enquiries.refetch() }}
@@ -73,7 +72,6 @@ export function EnquiriesPage() {
       return (
         <ScreenState
           kind="empty"
-          tone="materials"
           {...emptyFilterWords(status)}
           action={{ label: 'Show all', onPress: () => setStatus(null) }}
         />
@@ -82,7 +80,6 @@ export function EnquiriesPage() {
     return (
       <ScreenState
         kind="empty"
-        tone="materials"
         icon="shop"
         title="No enquiries yet"
         message="When a buyer near you asks about something you sell, it appears here and you get a notification."
@@ -111,7 +108,7 @@ export function EnquiriesPage() {
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         data={rest}
         keyExtractor={(enquiry) => enquiry.id}
@@ -127,8 +124,6 @@ export function EnquiriesPage() {
               leading="back"
               title="Your enquiries"
               subtitle={waitingWords(enquiries.data?.newCount)}
-              tone="materials"
-              overlap={feature ? OVERLAP : 0}
             >
               <View style={styles.chips} role="group" accessibilityLabel="Enquiry status">
                 <Chip label="All" isSelected={status === null} onPress={() => setStatus(null)} />
@@ -178,7 +173,7 @@ export function EnquiriesPage() {
           />
         }
       />
-      <StatusBarCover tone="materials" />
+      <StatusBarCover />
     </View>
   );
 }

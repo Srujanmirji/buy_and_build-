@@ -32,13 +32,13 @@ export function ProjectHalfCard({ project }: { project: ProjectCard }) {
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.photo, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.photo, { backgroundColor: c.tint }]}>
         <Photo
           source={photo}
           fallbackIcon="floors"
           iconSize={40}
           emptyLabel="No photo yet"
-          emptyColor={c.propertiesPale}
+          emptyColor={c.tint}
         />
         {rera ? (
           <View

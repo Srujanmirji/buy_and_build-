@@ -34,7 +34,7 @@ export function BusinessHero({ trade, name, code, onBack }: BusinessHeroProps) {
 
   return (
     <View
-      style={[styles.hero, { height: insets.top + 364 * scale, backgroundColor: c.servicesPale }]}
+      style={[styles.hero, { height: insets.top + 364 * scale, backgroundColor: c.tint }]}
     >
       {cut ? (
         <View style={styles.cut}>

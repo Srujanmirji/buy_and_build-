@@ -51,16 +51,14 @@ export default function Discover() {
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
       >
         <View>
           <ScreenHeader
-            tone="properties"
             leading="back"
             title="Properties"
             // Room for the villa under the switch.
-            overlap={artHeight - 4}
             right={isReady ? <CityButton name={cityName} onPress={() => setPickingCity(true)} /> : undefined}
           >
             <Segmented
@@ -98,7 +96,7 @@ export default function Discover() {
           </>
         ) : null}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}

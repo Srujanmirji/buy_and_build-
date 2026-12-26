@@ -56,13 +56,11 @@ export default function WorkViewer() {
         <LoadFailed
           error={work.error}
           title="Couldn’t load their work"
-          tone="services"
           onRetry={() => void work.refetch()}
         />
       ) : work.data ? (
         <ScreenState
           kind="empty"
-          tone="services"
           title="No past work yet"
           message="This business has not added any photos of its work."
         />

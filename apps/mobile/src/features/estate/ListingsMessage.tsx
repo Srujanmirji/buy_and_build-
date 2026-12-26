@@ -24,7 +24,6 @@ export function ListingsMessage({ top, icon, title, line, message, action, isAle
   return (
     <View style={{ marginTop: top }}>
       <HousePanel
-        tone="properties"
         icon={icon}
         title={title}
         message={line ? undefined : message}

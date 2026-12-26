@@ -26,11 +26,11 @@ export function SearchError({ error, title, kept, onRetry }: SearchErrorProps) {
   const line = { stroke: c.ink, strokeWidth: 3, strokeDasharray: '10 9', strokeLinejoin: 'round' } as const;
 
   return (
-    <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.panel, { backgroundColor: c.tint }]}>
       <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Svg width="100%" height={ART_HEIGHT} viewBox="0 0 372 230" preserveAspectRatio="xMidYMin meet">
-          <Path d={WALLS} fill={c.propertiesStep1} {...line} />
-          <Path d={OPENINGS} fill={c.properties} {...line} />
+          <Path d={WALLS} fill={c.tint} {...line} />
+          <Path d={OPENINGS} fill={c.tint} {...line} />
         </Svg>
       </View>
       <View style={[styles.card, { backgroundColor: c.page }]}>
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   card: { marginTop: 170, marginHorizontal: 12, marginBottom: 12, paddingTop: 22, paddingHorizontal: 20, paddingBottom: 20, borderRadius: radius.card, borderCurve: 'continuous' },
   message: { marginTop: 8 },
   chips: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.segment, borderCurve: 'continuous' },
+  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.control, borderCurve: 'continuous' },
   action: { marginTop: 18 },
 });

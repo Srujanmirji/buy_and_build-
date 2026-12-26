@@ -156,8 +156,8 @@ function Choice({ shape, icon, label, detail: line, isDisabled, isBusy, onPress 
         styles.choice,
         shape === 'half' ? [styles.half, { flexBasis: HALF_BASIS * fontScale }] : styles.row,
         {
-          borderColor: isAcross ? c.properties : c.line,
-          backgroundColor: isAcross ? c.propertiesPale : c.page,
+          borderColor: isAcross ? c.accent : c.line,
+          backgroundColor: isAcross ? c.tint : c.page,
         },
         pressed && styles.pressed,
         isDisabled && !isBusy && styles.waiting,

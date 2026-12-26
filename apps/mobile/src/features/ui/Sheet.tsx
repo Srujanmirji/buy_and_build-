@@ -198,7 +198,7 @@ function SheetBody({
         style={[
           styles.panel,
           {
-            backgroundColor: c.page,
+            backgroundColor: c.surface,
             paddingBottom: keyboard > 0 ? 16 : Math.max(24, insets.bottom + 8),
           },
           isReduced
@@ -286,7 +286,7 @@ function SheetHeader({
         accessibilityLabel="Close"
         style={({ pressed }) => [
           styles.close,
-          { backgroundColor: c.raised },
+          { backgroundColor: c.page },
           pressed && styles.pressed,
         ]}
       >
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
   },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: radius.pill, marginBottom: 2 },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: radius.pill, marginBottom: 2 },
   header: {
     minHeight: minTouch,
     flexDirection: 'row',
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   close: {
     width: minTouch,
     height: minTouch,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',

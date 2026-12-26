@@ -7,13 +7,13 @@ import { FilterSheet } from '@/features/estate/FilterSheet';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ListingsMessage } from '@/features/estate/ListingsMessage';
 import { RefreshError } from '@/features/estate/RefreshError';
-import { ResultRow } from '@/features/estate/ResultCard';
+import { ListingRowCard } from '@/features/estate/ListingRowCard';
 import { SearchError } from '@/features/estate/SearchError';
 import { SearchHeader, SearchSummary } from '@/features/estate/SearchHeader';
 import { SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
 import { offeredFilters, type SearchFilters } from '@/features/estate/searchFilters';
-import { RESULT_HEIGHTS, countWords, foundNoun, keptFilters, resultRows } from '@/features/estate/searchResults';
+import { countWords, foundNoun, keptFilters } from '@/features/estate/searchResults';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages, useListings } from '@/features/estate/useListings';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -103,15 +103,15 @@ export default function Search() {
     router.setParams(toRouteParams(nextPurpose, next));
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ title: 'Search', headerShown: false }} />
       <FlatList
         {...scrolling}
-        data={resultRows(deal, listings.data?.items ?? [])}
-        keyExtractor={(row) => row.items.map((listing) => listing.listingCode).join()}
-        renderItem={({ item, index }) => (
+        data={listings.data?.items ?? []}
+        keyExtractor={(listing) => listing.listingCode}
+        renderItem={({ item }) => (
           <View style={styles.card}>
-            <ResultRow deal={deal} kind={item.kind} items={item.items} isFirst={index === 0} now={now} />
+            <ListingRowCard listing={item} now={now} />
           </View>
         )}
         ItemSeparatorComponent={Gap}
@@ -145,7 +145,7 @@ export default function Search() {
           <View style={[styles.card, isFailed && styles.failed]}>
             {/* With more to come, all that has loaded is from people they blocked: the next page is on its way. */}
             {listings.isPending || (listings.hasNextPage && !listings.isError) || others.isLoading ? (
-              <ListingCardSkeleton label={`Loading ${noun}`} height={RESULT_HEIGHTS[deal].first} />
+              <ListingCardSkeleton label={`Loading ${noun}`} />
             ) : listings.isError ? (
               <SearchError
                 error={listings.error}
@@ -205,7 +205,7 @@ export default function Search() {
           ) : null
         }
       />
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <FilterSheet
         isVisible={isFiltering}

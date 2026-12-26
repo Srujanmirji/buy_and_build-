@@ -154,10 +154,7 @@ function Lead({ product, pincode, onSetPincode }: { product: Sku; pincode: strin
     <ProductLead product={product} lift={PANEL_LIFT}>
       <View style={styles.panel}>
         <HousePanel
-          tone="materials"
-          isOnColour
           icon="shop"
-          hasLargeIcon
           title={`No seller near ${pincode} yet`}
           message="Nobody who serves your pincode sells this yet."
         >
@@ -196,7 +193,7 @@ function Page({ children, tone }: { children: ReactNode; tone?: SectionTone }) {
         <Stack.Screen options={{ headerShown: false }} />
         {children}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone={tone} />
+      <StatusBarCover isShown={isScrolled} />
     </>
   );
 }

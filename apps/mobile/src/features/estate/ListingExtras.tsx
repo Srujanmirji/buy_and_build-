@@ -135,7 +135,7 @@ function Location({ listing }: { listing: PublicListing }) {
     <Section title="Location">
       <View style={styles.stack}>
         <View style={[styles.place, { backgroundColor: c.page, borderColor: c.line }]} accessible>
-          <View style={[styles.pin, { backgroundColor: c.properties }]}>
+          <View style={[styles.pin, { backgroundColor: c.tint }]}>
             <Icon name="pin" size={24} color={c.ink} />
           </View>
           <View style={styles.words}>
@@ -207,7 +207,7 @@ function CompactCard({ item }: { item: PublicListing }) {
         // The plate is in the flow, so large text makes the card taller instead of covering it.
         style={({ pressed }) => [styles.compactPress, pressed && styles.pressed]}
       >
-        <Photo source={imageUri(item.coverImageUrl, API_BASE_URL)} emptyLabel="No photo yet" emptyTop={34} emptyColor={c.propertiesPale} iconSize={28} />
+        <Photo source={imageUri(item.coverImageUrl, API_BASE_URL)} emptyLabel="No photo yet" emptyTop={34} emptyColor={c.tint} iconSize={28} />
         <View style={[styles.compactPlate, { backgroundColor: c.overPhoto }]}>
           <Text style={[textStyles.labelSmall, { color: c.ink }]}>{price}</Text>
           <Text style={[textStyles.caption, { color: c.muted }]}>{name}</Text>
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   compact: { flex: 1, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   // 64 at the top keeps the words clear of the heart.
   compactPress: { flexGrow: 1, minHeight: 196 * scale, justifyContent: 'flex-end', padding: 8, paddingTop: 64 },
-  compactPlate: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.segment, borderCurve: 'continuous' },
+  compactPlate: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.control, borderCurve: 'continuous' },
   heart: { position: 'absolute', top: 8, right: 8 },
   stack: { gap: 12 },
   underFacts: { marginTop: 12 },

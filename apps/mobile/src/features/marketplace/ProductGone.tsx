@@ -22,7 +22,7 @@ export function ProductGone() {
 
   return (
     <View>
-      <View style={{ marginTop, paddingTop: inset + 8, backgroundColor: c.materialsPale }}>
+      <View style={{ marginTop, paddingTop: inset + 8, backgroundColor: c.tint }}>
         <BounceTint />
         <View style={styles.back}>
           <Back />

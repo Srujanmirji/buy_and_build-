@@ -10,7 +10,7 @@ export function StrengthCard({ percent, children }: { percent: number; children:
     <View style={[styles.card, { borderColor: c.line }]}>
       <Text style={[textStyles.rowTitle, { color: c.ink }]}>Listing strength {percent}%</Text>
       <View
-        style={[styles.track, { backgroundColor: c.propertiesPale }]}
+        style={[styles.track, { backgroundColor: c.tint }]}
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Listing strength"

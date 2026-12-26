@@ -152,7 +152,7 @@ export function EnquirySheet({
         sent
       ) : (
         <View style={styles.form}>
-          <View style={[styles.about, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.about, { backgroundColor: c.tint }]}>
             <View style={[styles.thumb, { backgroundColor: c.page }]}>
               <Photo source={photo} fallbackIcon="floors" iconSize={32} />
             </View>

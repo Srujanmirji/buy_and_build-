@@ -21,11 +21,11 @@ export function NotificationsEmpty() {
   const segments: readonly string[] = useSegments();
   return (
     <View style={styles.edges}>
-      <HousePanel tone="properties" icon="bell" hasHugeIcon title="No notifications yet" message="These will appear here.">
+      <HousePanel icon="bell" title="No notifications yet" message="These will appear here.">
         <View style={[styles.list, { backgroundColor: c.page }]}>
           {WHAT_COMES.map(({ icon, words }, at) => (
             <View key={words} style={[styles.row, at > 0 && [styles.divided, { borderTopColor: c.line }]]}>
-              <View style={[styles.plate, { backgroundColor: c.properties }]}>
+              <View style={[styles.plate, { backgroundColor: c.tint }]}>
                 <Icon name={icon} size={20} color={c.ink} />
               </View>
               <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{words}</Text>

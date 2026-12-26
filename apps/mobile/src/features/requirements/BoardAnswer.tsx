@@ -35,7 +35,7 @@ export function BoardAnswer({ requirement, isFirst, isJustSent, onRespond }: Pro
   if (!buyerPhone) {
     return (
       <View
-        style={[styles.quiet, isJustSent && styles.top, { backgroundColor: c.propertiesPale }]}
+        style={[styles.quiet, isJustSent && styles.top, { backgroundColor: c.tint }]}
         accessible
         accessibilityRole={isJustSent ? 'alert' : undefined}
       >
@@ -55,7 +55,7 @@ export function BoardAnswer({ requirement, isFirst, isJustSent, onRespond }: Pro
   }
 
   return (
-    <View style={[styles.shared, isFirst && styles.wide, { backgroundColor: c.properties }]}>
+    <View style={[styles.shared, isFirst && styles.wide, { backgroundColor: c.tint }]}>
       <View
         style={styles.sharedRow}
         accessible

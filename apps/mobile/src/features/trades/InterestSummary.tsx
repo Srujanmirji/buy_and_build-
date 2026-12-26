@@ -34,7 +34,7 @@ function Counts({ summary, business }: PartProps) {
   const cut = tradeCut(business.category);
   const words = `${summary.thisMonth === 1 ? 'person' : 'people'} interested this month`;
   return (
-    <View style={[styles.counts, { backgroundColor: c.services }]}>
+    <View style={[styles.counts, { backgroundColor: c.tint }]}>
       <View style={styles.head}>
         {cut ? (
           <View style={styles.cut}>
@@ -53,7 +53,6 @@ function Counts({ summary, business }: PartProps) {
       </View>
       <View style={[styles.tiles, { backgroundColor: c.page }]}>
         <CountTiles
-          tone="services"
           size="large"
           tiles={[
             { value: summary.today, label: 'last 24 hours' },
@@ -79,7 +78,7 @@ function MostWanted({ summary, business }: PartProps) {
           crop={tradeCrop(picture)}
           fallbackIcon={tradeIcon(trade)}
           iconSize={36}
-          emptyColor={c.servicesPale}
+          emptyColor={c.tint}
         />
       </View>
       <View style={styles.grow}>
@@ -113,7 +112,7 @@ function Areas({ areas }: { areas: ProviderInterestSummary['areas'] }) {
             </Text>
             <Text style={[textStyles.price, { color: c.ink }]}>{area.count}</Text>
           </View>
-          <View style={[styles.track, { backgroundColor: c.servicesPale }]}>
+          <View style={[styles.track, { backgroundColor: c.tint }]}>
             <View
               style={[
                 styles.track,
@@ -194,7 +193,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   section: { gap: 14 },
   areaWords: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
-  track: { height: 14, marginTop: 6, borderRadius: radius.badge },
+  track: { height: 14, marginTop: 6, borderRadius: radius.pill },
   bar: { marginTop: 0 },
   list: {
     paddingHorizontal: 16,

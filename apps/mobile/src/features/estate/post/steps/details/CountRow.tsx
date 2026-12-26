@@ -12,9 +12,9 @@ export function CountRow(count: CountProps) {
     <RowItem>
       <View style={styles.row}>
         <Text style={[textStyles.body, styles.label, { color: c.ink }]}>{count.label}</Text>
-        <CountButton {...count} by={-1} fill={c.propertiesPale} />
+        <CountButton {...count} by={-1} fill={c.tint} />
         <CountValue {...count} style={[textStyles.heading, styles.value, { color: c.ink }]} />
-        <CountButton {...count} by={1} fill={c.propertiesPale} />
+        <CountButton {...count} by={1} fill={c.tint} />
       </View>
       <FieldError message={count.error} />
     </RowItem>

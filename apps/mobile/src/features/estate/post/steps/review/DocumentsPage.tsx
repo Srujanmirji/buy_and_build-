@@ -43,7 +43,7 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView {...scrolling} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
         <WizardHeader
           title="Verification documents"
@@ -55,7 +55,7 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
           onClose={onLeave}
         />
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             {documents.isPending ? <ActivityIndicator accessibilityLabel="Loading your documents" color={c.muted} /> : null}
             {documents.isError ? (
               <View style={styles.document}>
@@ -78,7 +78,7 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
       <PhotoSourceSheet
         isVisible={isAdding}
         title={paper ? `Add ${paper.label.toLowerCase()}` : ''}
@@ -134,7 +134,7 @@ function Document({ proof, kind, label, hint, isFirst = false, onAdd }: Document
 function OnFile({ name, date }: { name: string; date: string }) {
   const c = useColors();
   return (
-    <View style={[styles.onFile, { backgroundColor: c.propertiesPale }]} accessible accessibilityLabel={`On file: ${name}, uploaded ${date}`}>
+    <View style={[styles.onFile, { backgroundColor: c.tint }]} accessible accessibilityLabel={`On file: ${name}, uploaded ${date}`}>
       <View style={[styles.sheet, { backgroundColor: c.page }]}>
         <Icon name="document" size={40} color={c.ink} />
         <View style={[styles.tick, { backgroundColor: c.ink }]}>
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tick: { position: 'absolute', right: -10, bottom: -8, width: 32, height: 32, borderRadius: radius.badge, alignItems: 'center', justifyContent: 'center' },
+  tick: { position: 'absolute', right: -10, bottom: -8, width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   file: { flex: 1 },
   line: { flexDirection: 'row', gap: 12, paddingHorizontal: 2 },
 });

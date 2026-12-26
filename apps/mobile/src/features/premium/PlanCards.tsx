@@ -59,7 +59,7 @@ function Subscribe({ plan, isPrimary }: { plan: PremiumPlan; isPrimary: boolean 
 export function FirstOffer({ plan, lift }: { plan: PremiumPlan; lift: number }) {
   const c = useColors();
   return (
-    <OverlapCard lift={lift}>
+    <OverlapCard>
       <View style={styles.first}>
         <Price plan={plan} isLarge />
         <Subscribe plan={plan} isPrimary />
@@ -158,7 +158,7 @@ export function HeldCard({
         >
           {`Premium\nfor ${WHO[plan]}`}
         </Text>
-        <View style={[styles.badge, { backgroundColor: c.properties }]}>
+        <View style={[styles.badge, { backgroundColor: c.tint }]}>
           <Icon name={membership.state === 'active' ? 'check' : 'clock'} size={20} color={c.ink} />
           <Text style={[textStyles.labelSmall, { color: c.ink }]}>{badge}</Text>
         </View>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingLeft: 10,
     paddingRight: 14,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   heldWords: { marginTop: 30, marginBottom: 18, gap: 6 },

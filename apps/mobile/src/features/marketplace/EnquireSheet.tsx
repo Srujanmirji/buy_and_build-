@@ -181,7 +181,6 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
                 {sellers.map((seller) => (
                   <CheckboxRow
                     key={seller.id}
-                    tone="materials"
                     label={seller.businessName}
                     detail={seller.inStock ? undefined : 'Out of stock now'}
                     isChecked={picked.includes(seller.id)}
@@ -234,7 +233,7 @@ function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0
   const segments = useSegments();
   useAnnounce(`${outcome.title}. ${outcome.message}`);
   return (
-    <HousePanel tone="materials" icon="check" title={outcome.title} message={outcome.message} isAlert>
+    <HousePanel icon="check" title={outcome.title} message={outcome.message} isAlert>
       <Button label="Done" onPress={onClose} />
       <Button
         label="See my enquiries"

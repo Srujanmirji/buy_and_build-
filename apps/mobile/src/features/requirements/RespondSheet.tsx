@@ -128,7 +128,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
         </View>
       ) : (
         <View style={styles.body}>
-          <View style={[styles.about, { backgroundColor: c.propertiesPale }]} accessible>
+          <View style={[styles.about, { backgroundColor: c.tint }]} accessible>
             <Text style={[textStyles.heading, { color: c.ink }]}>{price}</Text>
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>{title}</Text>
           </View>

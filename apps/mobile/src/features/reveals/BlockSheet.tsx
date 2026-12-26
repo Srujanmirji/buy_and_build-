@@ -117,7 +117,7 @@ function Effects({ kind, tone }: { kind: BlockSheetProps['kind']; tone: SectionT
     <View>
       {blockRows(kind).map((row, index) => (
         <View key={row.text} style={[styles.row, index > 0 && [styles.rule, { borderColor: c.line }]]}>
-          <View style={[styles.plate, { backgroundColor: toneColors(tone).pale }]}>
+          <View style={[styles.plate, { backgroundColor: toneColors(tone).tint }]}>
             <Icon name={row.icon} size={22} color={c.ink} />
           </View>
           <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{row.text}</Text>
@@ -130,7 +130,7 @@ function Effects({ kind, tone }: { kind: BlockSheetProps['kind']; tone: SectionT
 function Done({ tone }: { tone: SectionTone }) {
   const c = useColors();
   return (
-    <View style={[styles.done, { backgroundColor: toneColors(tone).pale }]}>
+    <View style={[styles.done, { backgroundColor: toneColors(tone).tint }]}>
       <View style={[styles.stamp, { backgroundColor: c.page }]}>
         <Icon name="block" size={34} color={c.ink} />
       </View>

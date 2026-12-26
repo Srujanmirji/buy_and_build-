@@ -64,8 +64,6 @@ export function ListingLeadsTop({
         leading="back"
         title={title}
         subtitle={about}
-        tone="properties"
-        overlap={overlap}
       >
         {children}
       </ScreenHeader>

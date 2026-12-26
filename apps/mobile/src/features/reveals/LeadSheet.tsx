@@ -96,7 +96,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   );
 
   const sendFooter = (
-    <View style={[styles.send, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.send, { backgroundColor: c.tint }]}>
       {saveError}
       <Button
         label="Send report"
@@ -137,7 +137,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
           {leadSubjectLine({ ...lead, subjectName: shortTitle(lead.subjectName) })}
         </Text>
         {lead.kind === 'enquiry' && lead.message ? (
-          <View style={[styles.message, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.message, { backgroundColor: c.tint }]}>
             <Text style={[textStyles.body, styles.quote, { color: c.ink }]} selectable>
               “{lead.message}”
             </Text>
@@ -178,7 +178,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
         // It opens under the status and note, so the sheet scrolls to it.
         <ShowInSheet>
           {links}
-          <View style={[styles.report, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.report, { backgroundColor: c.tint }]}>
             <View
               ref={focusOnMount}
               accessible

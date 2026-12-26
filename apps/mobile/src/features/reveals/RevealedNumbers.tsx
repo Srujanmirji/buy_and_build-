@@ -68,13 +68,12 @@ export function RevealedNumbers() {
     return (
       <View style={sides}>
         {first ? (
-          <OverlapCard lift={lift}>
+          <OverlapCard>
             <FirstNumber row={first} />
           </OverlapCard>
         ) : (
           <View style={styles.none}>
             <HousePanel
-              tone="properties"
               icon="phone"
               title="No numbers yet"
               message="Open a property or a business to see its owner’s number."
@@ -102,7 +101,7 @@ export function RevealedNumbers() {
   };
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
@@ -116,7 +115,7 @@ export function RevealedNumbers() {
         }
         {...scrolling}
       >
-        <ScreenHeader tone="properties" leading="back" overlap={lift}>
+        <ScreenHeader leading="back">
           <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
             Numbers you have revealed
           </Text>
@@ -124,7 +123,7 @@ export function RevealedNumbers() {
         </ScreenHeader>
         {body()}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }
@@ -180,7 +179,7 @@ function FirstNumber({ row }: { row: RevealedRow }) {
   const { page } = row;
   return (
     <View>
-      <Badge label={row.kind} tone="properties" />
+      <Badge label={row.kind} tone="tint" />
       <Text
         style={[textStyles.heading, styles.firstTitle, { color: c.ink }]}
         accessibilityRole="header"
@@ -228,7 +227,7 @@ function RevealRow({ row, isFirst }: { row: RevealedRow; isFirst: boolean }) {
           </Text>
         ))}
         <View style={styles.badge}>
-          <Badge label={row.kind} tone="properties" />
+          <Badge label={row.kind} tone="tint" />
         </View>
         {page ? (
           <TextLink

@@ -125,7 +125,7 @@ export function LeadsPage() {
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         data={rest}
         keyExtractor={(lead) => lead.id}
@@ -161,8 +161,6 @@ export function LeadsPage() {
               <ScreenHeader
                 leading="back"
                 title="Leads"
-                tone="properties"
-                overlap={feature ? OVERLAP : 0}
               >
                 {filter}
               </ScreenHeader>
@@ -193,7 +191,7 @@ export function LeadsPage() {
         }
       />
       {/* Over a photo there is no tint to match, and nothing to hide until it scrolls. */}
-      {home.listing ? <StatusBarCover isShown={isScrolled} /> : <StatusBarCover tone="properties" />}
+      {home.listing ? <StatusBarCover isShown={isScrolled} /> : <StatusBarCover />}
       {open ? <LeadSheet key={open.id} lead={open} onClose={() => setOpenId(null)} /> : null}
     </View>
   );
@@ -205,7 +203,7 @@ function NoOneYet() {
   const segments = useSegments();
   return (
     <View>
-      <View style={[styles.tint, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.tint, { backgroundColor: c.tint }]}>
         <View style={[styles.inset, styles.stretch]}>
           <View style={[styles.panel, { backgroundColor: c.ink }]}>
             <Icon name="phone" size={34} color={c.onInk} />

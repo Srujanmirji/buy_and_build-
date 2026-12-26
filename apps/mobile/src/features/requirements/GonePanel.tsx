@@ -38,7 +38,7 @@ export function GonePanel({ title, message }: { title: string; message: string }
                 d={housePath(size.width - 2, size.height - 2, roof, 9)}
                 x={1}
                 y={1}
-                fill={c.propertiesPale}
+                fill={c.tint}
                 stroke={c.ink}
                 strokeWidth={2}
                 strokeDasharray="8 8"
@@ -47,7 +47,7 @@ export function GonePanel({ title, message }: { title: string; message: string }
           </View>
         ) : null}
         <View style={[styles.words, { paddingTop: roof * 0.8 }]}>
-          <View style={[styles.icon, { backgroundColor: c.properties }]}>
+          <View style={[styles.icon, { backgroundColor: c.tint }]}>
             <Icon name="document" size={32} color={c.ink} />
           </View>
           <View accessible accessibilityRole="alert">

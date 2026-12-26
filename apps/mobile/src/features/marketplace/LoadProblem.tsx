@@ -17,8 +17,6 @@ export function LoadProblem({ error, title, onRetry, tone = 'materials', isOnCol
   const isUnsent = isOffline(error);
   return (
     <ScreenState
-      tone={tone}
-      isOnColour={isOnColour}
       kind={isUnsent ? 'offline' : 'error'}
       title={isUnsent ? 'You seem to be offline' : title}
       message={isUnsent ? 'Check your connection and try again.' : error.message}

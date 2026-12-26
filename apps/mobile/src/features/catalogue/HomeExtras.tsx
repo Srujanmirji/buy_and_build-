@@ -27,7 +27,7 @@ export function HowItWorks() {
       <View style={[styles.steps, { backgroundColor: c.page, borderColor: c.line }]}>
         {STEPS.map((step, index) => (
           <View key={step} accessible style={[styles.step, index > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
-            <View style={[styles.number, { backgroundColor: c.materials }]}>
+            <View style={[styles.number, { backgroundColor: c.tint }]}>
               <Text style={[textStyles.rowTitle, { color: c.ink }]}>{index + 1}</Text>
             </View>
             <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{step}</Text>
@@ -47,12 +47,12 @@ export function HomeOrHand() {
         <SectionTitle title="Need a home or a hand?" />
       </View>
       <View style={styles.tiles}>
-        <Tile title="Homes" line="Buy or rent nearby" color={c.properties} onPress={() => goToSection('materials', 'properties')}>
+        <Tile title="Homes" line="Buy or rent nearby" color={c.accent} onPress={() => goToSection('materials', 'properties')}>
           <View style={styles.house}>
             <CutOut name="houseCut" height={HOUSE_HEIGHT} />
           </View>
         </Tile>
-        <Tile title="Services" line="Find a trade nearby" color={c.services} onPress={() => goToSection('materials', 'services')}>
+        <Tile title="Services" line="Find a trade nearby" color={c.accent} onPress={() => goToSection('materials', 'services')}>
           <View style={styles.engineer}>
             <CutOut name="engineerCut" height={ENGINEER_HEIGHT} />
           </View>
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   title: { minHeight: minTouch, justifyContent: 'center' },
   steps: { marginTop: 8, paddingVertical: 6, paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
   step: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
-  number: { minWidth: 36, minHeight: 36, borderRadius: radius.segment, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  number: { minWidth: 36, minHeight: 36, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1 },
   tiles: { marginTop: 8, flexDirection: 'row', gap: 12 },
   tile: {

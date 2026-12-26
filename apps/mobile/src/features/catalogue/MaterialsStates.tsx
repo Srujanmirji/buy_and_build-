@@ -29,14 +29,14 @@ export function MaterialsLoading() {
 
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading materials">
-      <View style={[styles.loadingHero, sides, { backgroundColor: c.materials }]}>
+      <View style={[styles.loadingHero, sides, { backgroundColor: c.tint }]}>
         <Text style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>Loading materials</Text>
         <View style={[styles.searchBlock, { backgroundColor: c.page }]} />
         <View style={styles.sacks}>
           {SACKS.map((sack) => (
             <Svg key={sack} width={104 * scale} height={135 * scale} viewBox="0 0 100 130">
               {/* The pale tint at most of its strength, which reads as the drawn light amber. */}
-              <Path d={SACK} fill={c.materialsPale} opacity={0.65} />
+              <Path d={SACK} fill={c.tint} opacity={0.65} />
             </Svg>
           ))}
         </View>
@@ -58,7 +58,7 @@ export function MaterialsLoading() {
           <View style={styles.cards}>
             {SACKS.map((row) => (
               <View key={row} style={[styles.row, { backgroundColor: c.page, borderColor: c.line }]}>
-                <View style={[styles.thumb, { backgroundColor: c.materialsPale }]} />
+                <View style={[styles.thumb, { backgroundColor: c.tint }]} />
                 <View style={styles.lines}>
                   {block('64%', 14, 6)}
                   {block('88%', 20, 12)}
@@ -78,7 +78,7 @@ export function MaterialsEmpty() {
   const c = useColors();
   const sides = useSides();
   return (
-    <View style={[styles.emptyHero, sides, { backgroundColor: c.materials }]}>
+    <View style={[styles.emptyHero, sides, { backgroundColor: c.tint }]}>
       <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
         Nothing here yet
       </Text>
@@ -105,13 +105,11 @@ export function MaterialsProblem({ error, onRetry, bottom }: { error: Error; onR
   const c = useColors();
   const isUnsent = isOffline(error);
   return (
-    <View style={[styles.ground, { backgroundColor: c.materials, paddingBottom: bottom }]}>
+    <View style={[styles.ground, { backgroundColor: c.tint, paddingBottom: bottom }]}>
       {/* The extra box keeps the house at the top: ScreenState centres itself in a column it can grow in. */}
       <View>
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
-          tone="materials"
-          isOnColour
           title={isUnsent ? 'You seem to be offline' : 'Couldn’t load materials'}
           message={isUnsent ? 'Check your connection and try again.' : error.message}
           art={<SteelOnGround />}

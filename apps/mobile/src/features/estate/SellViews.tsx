@@ -34,7 +34,7 @@ const yourBusiness = () => router.push('/sell/business');
  */
 export function SellHeader({ overlap, top = 8, children }: { overlap: number; top?: number; children: ReactNode }) {
   return (
-    <ScreenHeader tone="properties" top={top} overlap={overlap}>
+    <ScreenHeader>
       {/* The header spaces its children 18 down; the drawing starts them at the top. */}
       <View style={styles.head}>{children}</View>
     </ScreenHeader>
@@ -54,7 +54,7 @@ export function PageName() {
 export function PostCard({ lift, padding = 14, children }: { lift: number; padding?: 14 | 18; children: ReactNode }) {
   return (
     <View style={styles.inset}>
-      <OverlapCard lift={lift} padding={padding}>
+      <OverlapCard padding={padding}>
         {children}
       </OverlapCard>
     </View>
@@ -100,7 +100,7 @@ export function SellSignedOut() {
               key={reason.title}
               style={[styles.reason, index > 0 && [styles.rule, { borderColor: c.line }]]}
             >
-              <View style={[styles.plate, { backgroundColor: c.properties }]}>
+              <View style={[styles.plate, { backgroundColor: c.tint }]}>
                 <Icon name={reason.icon} size={22} color={c.ink} />
               </View>
               <Text style={[textStyles.rowTitle, styles.reasonTitle, { color: c.ink }]}>

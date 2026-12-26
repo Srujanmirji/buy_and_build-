@@ -16,7 +16,7 @@ export function ShopFront({ width, height }: { width: string; height: string }) 
         <View style={styles.drawing} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Svg width="100%" height="100%" viewBox="0 0 270 198" fill="none" stroke={c.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <Path d="M8 20H262V196H8Z" fill={c.page} />
-            <Path d="M28 60H242V196H28Z" fill={c.propertiesPale} />
+            <Path d="M28 60H242V196H28Z" fill={c.tint} />
             <Path d="M28 60L70 82H200L242 60M70 82V160H200V82M28 196L70 160M242 196L200 160" strokeWidth={1.5} />
             <Path d="M0 196H270" strokeWidth={4} />
             {Array.from({ length: SCALLOPS }, (_, index) => (

@@ -80,7 +80,6 @@ export default function MaterialSearch() {
       return (
         <ScreenState
           kind="empty"
-          tone="materials"
           icon="filter"
           title="Nothing matches"
           message="No product matches these filters."
@@ -92,7 +91,6 @@ export default function MaterialSearch() {
       <View style={styles.noMatch}>
         <ScreenState
           kind="empty"
-          tone="materials"
           icon="search"
           title="Nothing matches"
           message="Try fewer words, or another category."
@@ -103,7 +101,6 @@ export default function MaterialSearch() {
     ) : (
       <ScreenState
         kind="empty"
-        tone="materials"
         title="Nothing here yet"
         message="No materials are listed yet. Pull down to check again."
       />
@@ -167,7 +164,7 @@ export default function MaterialSearch() {
             <View style={sides}>
               {pincode === null ? (
                 <View style={styles.pincode}>
-                  <InfoPanel tone="materials" title="Set your pincode" message="To see the sellers near you and their prices.">
+                  <InfoPanel title="Set your pincode" message="To see the sellers near you and their prices.">
                     <Button label="Set pincode" variant="secondary" onPress={() => setPickingPincode(true)} />
                   </InfoPanel>
                 </View>
@@ -196,7 +193,7 @@ export default function MaterialSearch() {
           </View>
         )}
       />
-      <StatusBarCover tone="materials" />
+      <StatusBarCover />
       <EnquireSheet {...enquiry.sheet} returnTo={returnTo} />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </>

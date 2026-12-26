@@ -50,7 +50,7 @@ export function ChangeNumber() {
   if (block) return <BlockedPage block={block} leading="back" />;
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <ScrollView
         {...scrolling}
         style={{ marginBottom: keyboard }}
@@ -59,10 +59,8 @@ export function ChangeNumber() {
         keyboardShouldPersistTaps="handled"
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           title="Change your number"
-          overlap={user ? LIFT : 0}
         >
           {user ? (
             <View accessible>
@@ -80,7 +78,7 @@ export function ChangeNumber() {
           <View
             style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}
           >
-            <OverlapCard lift={LIFT}>
+            <OverlapCard>
               <PhoneField
                 label="New mobile number"
                 phone={change.phone}
@@ -124,7 +122,7 @@ export function ChangeNumber() {
                   key={row.icon}
                   style={[styles.row, index > 0 && [styles.line, { borderTopColor: c.line }]]}
                 >
-                  <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+                  <View style={[styles.plate, { backgroundColor: c.tint }]}>
                     <Icon name={row.icon} size={22} color={c.ink} />
                   </View>
                   <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{row.text}</Text>
@@ -134,7 +132,7 @@ export function ChangeNumber() {
           </View>
         )}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
       <ChangeNumberCodeSheet change={change} />
     </View>
   );

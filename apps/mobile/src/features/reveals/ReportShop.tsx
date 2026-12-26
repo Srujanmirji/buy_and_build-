@@ -47,8 +47,8 @@ export function ReportShop({ id, name, total, pincode }: Props) {
           )
         }
       >
-        <View style={[styles.shop, { backgroundColor: c.materialsPale }]} accessible>
-          <View style={[styles.art, { backgroundColor: c.materials }]}>
+        <View style={[styles.shop, { backgroundColor: c.tint }]} accessible>
+          <View style={[styles.art, { backgroundColor: c.tint }]}>
             <Icon name="shop" size={40} color={c.ink} />
           </View>
           <View style={styles.words}>

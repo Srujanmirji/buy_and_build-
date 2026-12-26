@@ -263,7 +263,7 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 6, backgroundColor: colors.page },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  title: { fontSize: 26, fontFamily: fonts.heading, color: colors.ink },
+  title: { fontSize: 26, fontFamily: fonts.bold, color: colors.ink },
   muted: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   card: {
     backgroundColor: colors.surface,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 14,
   },
-  code: { fontSize: 36, fontFamily: fonts.heading, color: colors.ink, letterSpacing: 6 },
+  code: { fontSize: 36, fontFamily: fonts.bold, color: colors.ink, letterSpacing: 6 },
   cardTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
   cardBody: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink, lineHeight: 20 },
   item: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

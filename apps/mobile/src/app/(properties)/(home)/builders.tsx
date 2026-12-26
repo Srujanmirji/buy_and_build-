@@ -46,7 +46,7 @@ export default function Builders() {
     router.setParams(change);
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Builders' }} />
       <FlatList
         {...scrolling}
@@ -118,7 +118,6 @@ export default function Builders() {
             <LoadFailed
               error={builders.error}
               title="Couldn’t load builders"
-              tone="properties"
               onRetry={() => void builders.refetch()}
             />
           ) : isNarrowed ? (
@@ -160,7 +159,7 @@ export default function Builders() {
           ) : null
         }
       />
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}

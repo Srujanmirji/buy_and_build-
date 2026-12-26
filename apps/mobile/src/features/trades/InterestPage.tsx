@@ -48,7 +48,6 @@ export function InterestPage({ business }: { business: OwnProvider }) {
         <LoadFailed
           error={error}
           title="Couldn’t load interest"
-          tone="services"
           onRetry={() => void refetch()}
         />
       ) : (
@@ -61,7 +60,6 @@ export function InterestPage({ business }: { business: OwnProvider }) {
       return (
         <ScreenState
           kind="empty"
-          tone="services"
           title="No interest lately"
           message="No one has tapped “I’m interested” in the last 60 days. Share your listing and add photos of your work to get noticed."
           action={isLive ? { label: 'Share your business', onPress: share } : undefined}
@@ -76,7 +74,7 @@ export function InterestPage({ business }: { business: OwnProvider }) {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 24 + bottom }}
@@ -93,8 +91,6 @@ export function InterestPage({ business }: { business: OwnProvider }) {
           onLeading={backToBusiness}
           title="Interest in your business"
           subtitle={business.businessName}
-          tone="services"
-          overlap={data && !isEmpty ? LIFT : 0}
         />
         <View style={data && !isEmpty && styles.lifted}>{content()}</View>
         <View style={[styles.after, sides]}>
@@ -118,7 +114,7 @@ export function InterestPage({ business }: { business: OwnProvider }) {
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
     </View>
   );
 }

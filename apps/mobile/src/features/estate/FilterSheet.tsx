@@ -147,11 +147,10 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
       navigationBarTranslucent
       onRequestClose={() => (isMore ? setMore(false) : onClose())}
     >
-      <View style={[styles.page, { backgroundColor: c.page }]}>
+      <View style={[styles.page, { backgroundColor: c.surface }]}>
         {/* Close and Reset stay in reach however far the filters are scrolled. */}
         <ScreenHeader
           isPinned
-          tone="properties"
           leading={isMore ? 'back' : 'close'}
           onLeading={isMore ? () => setMore(false) : onClose}
           title={isMore ? 'More filters' : 'Filters'}
@@ -168,9 +167,6 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
             <>
               <Section title={BUDGET_TITLE[deal]}>
                 <BudgetBars
-                  sides={10}
-                  shortest={isPg ? 100 : 92}
-                  step={isPg ? 26 : 28}
                   bars={BUDGETS[purpose].map((band) => ({
                     ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
                     isSelected: draft.budget === band.id,
@@ -263,7 +259,7 @@ function Chosen({ labels }: { labels: string[] }) {
   const c = useColors();
   if (labels.length === 0) return null;
   return (
-    <View style={[styles.chips, styles.band, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.chips, styles.band, { backgroundColor: c.tint }]}>
       {labels.map((label) => (
         <View key={label} style={[styles.chosen, { backgroundColor: c.page }]}>
           <Text style={[textStyles.noteStrong, { color: c.ink }]}>{label}</Text>
@@ -287,7 +283,7 @@ function PgSections({ draft, set }: { draft: SearchFilters; set: SetFilter }) {
         isOn={(id) => draft.pgFor === id}
         onPress={(id) => set('pgFor', id)}
       />
-      <View style={[styles.card, styles.meals, { backgroundColor: c.propertiesPale, borderColor: c.line }]}>
+      <View style={[styles.card, styles.meals, { backgroundColor: c.tint, borderColor: c.line }]}>
         <Icon name="meals" size={24} color={c.ink} />
         <View style={styles.mealsRow}>
           <ToggleRow label="Meals included" isOn={draft.hasMeals} onChange={(isOn) => set('hasMeals', isOn)} />

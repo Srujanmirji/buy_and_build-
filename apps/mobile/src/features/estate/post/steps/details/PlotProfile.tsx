@@ -24,7 +24,7 @@ export function PlotProfile(fields: FieldsProps) {
   const { draft, update } = fields;
   return (
     <>
-      <OverlapCard lift={PLOT_LIFT}>
+      <OverlapCard>
         <AreaField label="Plot area" {...fields} />
       </OverlapCard>
       <View style={styles.sections}>
@@ -85,10 +85,10 @@ function PlotDrawing({ draft }: Pick<FieldsProps, 'draft'>) {
         <View style={[styles.plot, { backgroundColor: c.page, borderColor: c.ink }]}>
           <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
             {DOWN.map((x) => (
-              <Line key={x} x1={x} y1="0" x2={x} y2="100%" stroke={c.propertiesPale} strokeWidth={1.5} />
+              <Line key={x} x1={x} y1="0" x2={x} y2="100%" stroke={c.tint} strokeWidth={1.5} />
             ))}
             {ACROSS.map((y) => (
-              <Line key={y} x1="0" y1={y} x2="100%" y2={y} stroke={c.propertiesPale} strokeWidth={1.5} />
+              <Line key={y} x1="0" y1={y} x2="100%" y2={y} stroke={c.tint} strokeWidth={1.5} />
             ))}
           </Svg>
           {/* Always mounted, so a screen reader hears the total when it appears. */}
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   sections: { marginTop: 32, gap: 28 },
   top: { marginRight: SIDE, minHeight: 30 },
   middle: { flexDirection: 'row' },
-  plot: { flex: 1, minHeight: 180, borderWidth: 2, borderRadius: radius.badge, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  plot: { flex: 1, minHeight: 180, borderWidth: 2, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   total: { paddingHorizontal: 10, textAlign: 'center' },
   side: { width: SIDE },
   // Drawn close under the question it follows on from.

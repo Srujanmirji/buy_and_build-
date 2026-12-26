@@ -11,8 +11,8 @@ export interface SectionTab {
   icon: IconName;
   /** The tab's first screen. */
   href: string;
-  /** Drawn as the navy tile beside the bar. */
-  isTile?: boolean;
+  /** Gives up its place when the bar is full: Materials with ordering on. */
+  isSpare?: boolean;
 }
 
 /** Each section's tabs, in the order the design draws them. */
@@ -20,29 +20,29 @@ const SECTION_TABS: Record<SectionId, readonly SectionTab[]> = {
   properties: [
     { name: '(home)', label: 'Home', icon: 'home', href: '/(properties)/(home)' },
     { name: '(search)', label: 'Search', icon: 'search', href: '/(properties)/(search)/properties' },
+    { name: '(sell)', label: 'Sell', icon: 'plus', href: '/(properties)/(sell)/sell' },
     { name: '(saved)', label: 'Saved', icon: 'heart', href: '/(properties)/(saved)/saved' },
-    { name: '(account)', label: 'Account', icon: 'user', href: '/(properties)/(account)/account' },
-    { name: '(sell)', label: 'Sell', icon: 'tag', href: '/(properties)/(sell)/sell', isTile: true },
+    { name: '(account)', label: 'You', icon: 'user', href: '/(properties)/(account)/account' },
   ],
   materials: [
-    { name: '(shop)', label: 'Home', icon: 'home', href: '/(materials)/(shop)/materials' },
-    { name: '(categories)', label: 'Categories', icon: 'grid', href: '/(materials)/(categories)/categories' },
-    { name: '(cart)', label: 'Cart', icon: 'shop', href: '/(materials)/(cart)/cart' },
-    { name: '(orders)', label: 'Orders', icon: 'box', href: '/(materials)/(orders)/orders' },
-    { name: '(account)', label: 'Account', icon: 'user', href: '/(materials)/(account)/account' },
-    { name: '(find)', label: 'Search', icon: 'search', href: '/(materials)/(find)/material-search', isTile: true },
+    { name: '(shop)', label: 'Shop', icon: 'shop', href: '/(materials)/(shop)/materials' },
+    { name: '(categories)', label: 'Groups', icon: 'grid', href: '/(materials)/(categories)/categories' },
+    { name: '(cart)', label: 'Basket', icon: 'lorry', href: '/(materials)/(cart)/cart' },
+    { name: '(orders)', label: 'Orders', icon: 'receipt', href: '/(materials)/(orders)/orders' },
+    { name: '(find)', label: 'Search', icon: 'search', href: '/(materials)/(find)/material-search', isSpare: true },
+    { name: '(account)', label: 'You', icon: 'user', href: '/(materials)/(account)/account' },
   ],
   services: [
-    { name: '(pros)', label: 'Home', icon: 'home', href: '/(services)/(pros)/services' },
+    { name: '(pros)', label: 'Services', icon: 'wrench', href: '/(services)/(pros)/services' },
     { name: '(find)', label: 'Search', icon: 'search', href: '/(services)/(find)/services/search' },
-    { name: '(account)', label: 'Account', icon: 'user', href: '/(services)/(account)/account' },
-    { name: '(interests)', label: 'Interests', icon: 'heart', href: '/(services)/(interests)/interests', isTile: true },
+    { name: '(interests)', label: 'Interests', icon: 'message', href: '/(services)/(interests)/interests' },
+    { name: '(account)', label: 'You', icon: 'user', href: '/(services)/(account)/account' },
   ],
 };
 
 export function visibleTabs(section: SectionId, state: { isOrdering: boolean }): SectionTab[] {
-  // ponytail: with ordering on, Materials' five tabs leave no room for a tile on a small phone, so
+  // ponytail: with ordering on, Materials would have six tabs, which a small phone has no room for, so
   // its Search tab goes (the home's search pill stays). Revisit when ordering is switched on.
   const isCrowded = section === 'materials' && state.isOrdering;
-  return SECTION_TABS[section].filter((tab) => isTabShown(tab.name, state) && !(isCrowded && tab.isTile));
+  return SECTION_TABS[section].filter((tab) => isTabShown(tab.name, state) && !(isCrowded && tab.isSpare));
 }

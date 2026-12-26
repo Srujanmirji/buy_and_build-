@@ -65,7 +65,7 @@ export function IconTiles<T extends string>({ legend, options, icons, values, on
                 </Text>
                 {isOn ? (
                   <View style={styles.check}>
-                    <Icon name="check" size={22} color={c.properties} />
+                    <Icon name="check" size={22} color={c.accent} />
                   </View>
                 ) : null}
               </Pressable>

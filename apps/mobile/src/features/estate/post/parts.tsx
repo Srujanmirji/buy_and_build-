@@ -36,7 +36,7 @@ export function SubLegend({ children }: { children: string }) {
 /** The tinted panel that holds the questions belonging to one amount. */
 export function PalePanel({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>{children}</View>;
+  return <View style={[styles.panel, { backgroundColor: c.tint }]}>{children}</View>;
 }
 
 /**

@@ -61,7 +61,7 @@ export function MyRequirementCard({ requirement, all, isFirst, lift }: Props) {
   return (
     <View>
       {isFirst ? (
-        <OverlapCard lift={lift}>{body}</OverlapCard>
+        <OverlapCard>{body}</OverlapCard>
       ) : isClosed ? (
         <View style={[styles.card, styles.padded, { backgroundColor: c.surface }]}>{body}</View>
       ) : (
@@ -95,7 +95,7 @@ interface BodyProps {
 /** `isOnGrey` is the closed card further down the list: everywhere else the card behind is white. */
 function statusLooks(c: Palette, status: MyBuyerRequirement['status'], isOnGrey: boolean) {
   if (status === 'removed') return { backgroundColor: c.dangerPale, color: c.danger };
-  if (status === 'open') return { backgroundColor: c.propertiesPale, color: c.ink };
+  if (status === 'open') return { backgroundColor: c.tint, color: c.ink };
   return { backgroundColor: isOnGrey ? c.page : c.surface, color: c.ink };
 }
 
@@ -206,7 +206,7 @@ function ResponsesToggle({
       accessibilityState={{ expanded: isOpen }}
       style={({ pressed }) => [
         styles.toggle,
-        { backgroundColor: c.properties },
+        { backgroundColor: c.tint },
         pressed && styles.pressed,
       ]}
     >
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: radius.badge,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
   title: { marginTop: 12 },

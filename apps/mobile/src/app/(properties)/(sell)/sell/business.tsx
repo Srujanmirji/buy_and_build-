@@ -38,7 +38,6 @@ export default function YourBusiness() {
         <LoadFailed
           error={error}
           title="Couldn’t load your business"
-          tone="services"
           onRetry={() => void refetch()}
         />
       ) : (
@@ -51,7 +50,6 @@ export default function YourBusiness() {
       return (
         <ScreenState
           kind="empty"
-          tone="services"
           title="You have not listed a business"
           message="List it, and people looking for your kind of work can find you."
           action={{ label: 'List your business', onPress: listOne }}
@@ -78,7 +76,7 @@ export default function YourBusiness() {
       <Stack.Screen options={{ headerShown: false, title: 'Your business' }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={
           <RefreshControl
@@ -92,12 +90,10 @@ export default function YourBusiness() {
           leading="back"
           onLeading={() => (router.canGoBack() ? router.back() : router.replace('/sell'))}
           title="Your business"
-          tone="services"
-          overlap={hasOne ? LIFT - 6 : 0}
         />
         <View style={hasOne && { marginTop: -LIFT }}>{content()}</View>
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
     </>
   );
 }

@@ -19,7 +19,7 @@ export function PostAgainBanner({ notice }: { notice: PostAgainNotice }) {
         <Line icon="camera">The photos stay with the old listing, so add them again.</Line>
       </View>
       {notice.reason ? (
-        <View style={[styles.reason, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.reason, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.noteStrong, { color: c.ink }]}>Why it was taken down</Text>
           <Text style={[textStyles.body, { color: c.ink }]} selectable>
             {notice.reason}
@@ -34,7 +34,7 @@ function Line({ icon, children }: { icon: IconName; children: string }) {
   const c = useColors();
   return (
     <View style={styles.line}>
-      <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.plate, { backgroundColor: c.tint }]}>
         <Icon name={icon} size={22} color={c.ink} />
       </View>
       <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{children}</Text>

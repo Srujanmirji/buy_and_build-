@@ -78,13 +78,13 @@ export function BasicsFields({ draft, errors, update, isLocked = false, postAgai
   return (
     <>
       {postAgain ? (
-        <OverlapCard lift={lift}>
+        <OverlapCard>
           <PostAgainBanner notice={postAgain} />
         </OverlapCard>
       ) : null}
       {card ? (
         <View style={postAgain ? styles.afterBanner : undefined}>
-          <OverlapCard lift={postAgain ? 0 : lift}>{card}</OverlapCard>
+          <OverlapCard>{card}</OverlapCard>
         </View>
       ) : null}
       {isLocked && explainer ? <Explainer text={explainer} /> : null}

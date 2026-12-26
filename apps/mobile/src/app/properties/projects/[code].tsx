@@ -22,7 +22,7 @@ export default function ProjectPage() {
   const isNotFound = project.error instanceof ApiError && project.error.status === 404;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       {/* The photo runs under the status bar, and every state draws its own Back. */}
       <Stack.Screen options={{ headerShown: false }} />
       {project.data && !isNotFound ? (

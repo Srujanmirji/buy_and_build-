@@ -32,7 +32,7 @@ export function BuildingStage({ project }: { project: PublicProject }) {
   // Three blocks side by side cannot hold "Under construction" in large text or on a narrow phone.
   const isStacked = fontScale > stackFromScale || width < NARROW;
   const looks: Record<Stage['state'], { fill: ViewStyle; ink: ColorValue }> = {
-    past: { fill: { backgroundColor: c.properties }, ink: c.ink },
+    past: { fill: { backgroundColor: c.tint }, ink: c.ink },
     current: { fill: { backgroundColor: c.ink }, ink: c.onInk },
     next: {
       fill: {
@@ -100,7 +100,7 @@ export function Units({ units }: { units: PublicProject['configurations'] }) {
               </View>
               {unit.bar ? (
                 <View
-                  style={[styles.track, { backgroundColor: c.propertiesPale }]}
+                  style={[styles.track, { backgroundColor: c.tint }]}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
@@ -108,7 +108,7 @@ export function Units({ units }: { units: PublicProject['configurations'] }) {
                     style={[
                       styles.fill,
                       {
-                        backgroundColor: c.properties,
+                        backgroundColor: c.tint,
                         left: `${unit.bar.left * 100}%`,
                         width: `${unit.bar.width * 100}%`,
                       },

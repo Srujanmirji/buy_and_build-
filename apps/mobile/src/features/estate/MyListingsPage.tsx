@@ -94,7 +94,7 @@ export function MyListingsPage() {
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         data={shown}
         keyExtractor={(listing) => listing.id}
@@ -110,8 +110,6 @@ export function MyListingsPage() {
             <ScreenHeader
               leading="back"
               title="My listings"
-              tone="properties"
-              overlap={isNoneInFilter ? OVERLAP : 0}
             >
               {user ? (
                 <Segmented<ListingFilter>
@@ -172,7 +170,7 @@ export function MyListingsPage() {
           />
         }
       />
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </View>
   );
 }

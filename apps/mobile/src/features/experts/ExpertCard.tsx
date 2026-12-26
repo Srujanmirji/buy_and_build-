@@ -35,7 +35,7 @@ export function ExpertCard({ expert, interest }: { expert: Expert; interest: Sen
           .join(', ')}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
-        <View style={[styles.tile, { backgroundColor: c.services }]}>
+        <View style={[styles.tile, { backgroundColor: c.tint }]}>
           <Icon name={rolesOf(profile)[0]?.icon ?? 'briefcase'} size={44} color={c.ink} />
         </View>
         <View style={styles.words}>
@@ -43,7 +43,7 @@ export function ExpertCard({ expert, interest }: { expert: Expert; interest: Sen
           {role ? <Text style={[textStyles.body, { color: c.ink }]}>{role}</Text> : null}
           {place ? <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text> : null}
           {years > 0 || languages ? (
-            <View style={[styles.facts, { backgroundColor: c.servicesPale }]}>
+            <View style={[styles.facts, { backgroundColor: c.tint }]}>
               {years > 0 ? (
                 <Text style={[textStyles.note, { color: c.ink }]}>
                   <Text style={textStyles.noteStrong}>{years}</Text> {experience}
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   error: { textAlign: 'center' },

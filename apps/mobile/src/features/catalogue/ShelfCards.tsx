@@ -61,7 +61,7 @@ export function CardPhoto({ card, bag }: { card: ShelfCard; bag: keyof typeof BA
     const { width, sunk } = BAGS[bag];
     const column = (screenWidth - 2 * pageEdge) * SIDE_SHARE;
     return (
-      <View style={[styles.bagStand, isFoot && styles.bagLeft, { backgroundColor: c.materialsPale }]}>
+      <View style={[styles.bagStand, isFoot && styles.bagLeft, { backgroundColor: c.tint }]}>
         <View style={{ marginBottom: -sunk }}>
           <PlainBag width={bag === 'side' ? Math.min(width, column - SIDE_GAP) : width} />
         </View>
@@ -73,7 +73,7 @@ export function CardPhoto({ card, bag }: { card: ShelfCard; bag: keyof typeof BA
   const source = bag === 'tile' || bag === 'tallTile' ? smallCopy(uri) : uri;
   // Under that button "No photo" would be hidden, so there it stands at the top.
   const emptyTop = isFoot ? 8 : undefined;
-  return <Photo source={source} isOnPlate plateColor={c.materialsPale} emptyLabel="No photo" emptyTop={emptyTop} iconSize={28} />;
+  return <Photo source={source} isOnPlate plateColor={c.tint} emptyLabel="No photo" emptyTop={emptyTop} iconSize={28} />;
 }
 
 /** "Enquire", unless no seller near the buyer has it. */
@@ -146,7 +146,7 @@ export function ShelfLead({ card, pincode, onEnquire, isSearch }: ShelfCardProps
 
   if (isSearch) {
     return (
-      <View style={[styles.side, { backgroundColor: c.materialsPale }]}>
+      <View style={[styles.side, { backgroundColor: c.tint }]}>
         <Pressable onPress={() => openCard(card)} accessible={false} focusable={false} style={styles.sideColumn}>
           {picture}
         </Pressable>
@@ -158,7 +158,7 @@ export function ShelfLead({ card, pincode, onEnquire, isSearch }: ShelfCardProps
     );
   }
   return (
-    <View style={[styles.card, { backgroundColor: c.materialsPale }]}>
+    <View style={[styles.card, { backgroundColor: c.tint }]}>
       {target}
       <View style={styles.floating}>{enquire}</View>
     </View>
@@ -198,7 +198,7 @@ export function ShelfRow({ card, pincode, isSearch, onMore }: Omit<ShelfCardProp
   const price = shelfPrice(card, pincode).price ?? (isSearch && pincode !== null ? 'No price yet' : undefined);
   return (
     <View style={[styles.card, styles.row, isSearch && styles.rowInset, { backgroundColor: c.page, borderColor: c.line }]}>
-      <View style={[styles.thumb, isSearch && styles.thumbInset, { backgroundColor: c.materialsPale }]}>
+      <View style={[styles.thumb, isSearch && styles.thumbInset, { backgroundColor: c.tint }]}>
         <NoPhoto />
       </View>
       <View style={[styles.rowColumn, !isSearch && styles.rowPadded]}>

@@ -67,7 +67,7 @@ export default function Experts() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       {/* The iPhone's edge swipe would leave the page instead of closing "Interest sent". */}
       <Stack.Screen
         options={{ headerShown: false, title: 'Experts', gestureEnabled: !interest.sent }}
@@ -137,7 +137,6 @@ export default function Experts() {
               <LoadFailed
                 error={experts.error}
                 title="Couldn’t load experts"
-                tone="services"
                 onRetry={() => void experts.refetch()}
               />
             ) : experts.data === undefined || experts.hasNextPage ? (
@@ -148,7 +147,6 @@ export default function Experts() {
             ) : isNarrowed ? (
               <ScreenState
                 kind="empty"
-                tone="services"
                 icon="search"
                 title="No experts match"
                 message="Try another kind of expert or other words."
@@ -160,7 +158,6 @@ export default function Experts() {
             ) : (
               <ScreenState
                 kind="empty"
-                tone="services"
                 icon="briefcase"
                 title={
                   filters.city
@@ -197,7 +194,7 @@ export default function Experts() {
             ) : null
           }
         />
-        <StatusBarCover isShown={isScrolled} tone="services" />
+        <StatusBarCover isShown={isScrolled} />
       </WithSent>
 
       <CityPicker

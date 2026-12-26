@@ -393,3 +393,8 @@ export function postedLine(listing: Pick<PublicListing, 'listedBy' | 'publishedA
     .filter(Boolean)
     .join(' · ');
 }
+
+/** "Posted by owner": who put the home up, never whether anyone checked them. */
+export function postedBy(listing: Pick<PublicListing, 'listedBy'>): string {
+  return `Posted by ${listing.listedBy}`;
+}

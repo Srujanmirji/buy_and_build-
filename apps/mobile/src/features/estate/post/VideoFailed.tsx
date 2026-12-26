@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },

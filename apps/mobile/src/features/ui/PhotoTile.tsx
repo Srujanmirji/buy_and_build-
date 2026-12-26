@@ -28,7 +28,7 @@ export function PhotoTile({ photo, label, onPress, ratio = 1, icon, tone, crop }
       accessibilityLabel={label}
       style={({ pressed }) => [styles.tile, { aspectRatio: 1 / ratio }, pressed && styles.pressed]}
     >
-      <Photo source={photo} crop={crop} fallbackIcon={icon} iconSize={44} emptyColor={tone && toneColors(tone).pale} />
+      <Photo source={photo} crop={crop} fallbackIcon={icon} iconSize={44} emptyColor={tone && toneColors(tone).tint} />
       <View style={styles.label}>
         <PhotoLabel label={label} />
       </View>

@@ -13,7 +13,7 @@ export function SpaceSection({ space }: { space: OfficeSpace }) {
   const c = useColors();
   return (
     <Section title="About the space">
-      <View style={[styles.space, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.space, { backgroundColor: c.tint }]}>
         {space.seats ? (
           <View style={styles.seats}>
             <View style={styles.seatWords} accessible>
@@ -79,7 +79,7 @@ export function LandSection({ floors, rows }: { floors: number | null | undefine
     <Section title="The land">
       <View style={styles.land}>
         {floors ? (
-          <View style={[styles.floors, { flexBasis: 140 * wide, backgroundColor: c.propertiesPale }]} accessible accessibilityLabel={`${floors} floors allowed to build`}>
+          <View style={[styles.floors, { flexBasis: 140 * wide, backgroundColor: c.tint }]} accessible accessibilityLabel={`${floors} floors allowed to build`}>
             <Icon name="floors" size={34} color={c.ink} />
             <Text style={[textStyles.display, styles.count, { color: c.ink }]}>{floors}</Text>
             <Text style={[textStyles.labelSmall, { color: c.ink }]}>{floors === 1 ? 'Floor' : 'Floors'} allowed to build</Text>

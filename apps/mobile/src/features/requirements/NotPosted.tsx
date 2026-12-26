@@ -44,13 +44,13 @@ export function NotPosted({
   const bottomInset = useBottomInset();
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 40 + bottomInset }}
         refreshControl={refresh}
       >
-        <ScreenHeader tone="properties" leading="back" title="My requirements">
+        <ScreenHeader leading="back" title="My requirements">
           <View
             style={[styles.picture, { height: width * PICTURE_HEIGHT }]}
             accessibilityElementsHidden
@@ -62,7 +62,7 @@ export function NotPosted({
           </View>
         </ScreenHeader>
         <View style={styles.edges}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
                 You have not posted a requirement
@@ -102,7 +102,7 @@ export function NotPosted({
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </View>
   );
 }

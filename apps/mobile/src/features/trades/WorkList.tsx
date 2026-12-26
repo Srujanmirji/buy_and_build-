@@ -69,15 +69,13 @@ export function WorkList({ business }: { business: OwnProvider }) {
         onLeading={backToBusiness}
         title="Photos of your work"
         subtitle="Customers see these on your business page."
-        tone="services"
-        overlap={hasJobs ? LIFT : 0}
       />
       {hasJobs ? (
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               <View style={styles.count}>
-                <View style={[styles.mark, { backgroundColor: c.services }]}>
+                <View style={[styles.mark, { backgroundColor: c.tint }]}>
                   <Icon name="image" size={28} color={c.ink} />
                 </View>
                 <View style={styles.grow}>
@@ -111,7 +109,6 @@ export function WorkList({ business }: { business: OwnProvider }) {
     <LoadFailed
       error={error}
       title="Couldn’t load your work"
-      tone="services"
       onRetry={() => void refetch()}
     />
   ) : !data ? (
@@ -121,7 +118,6 @@ export function WorkList({ business }: { business: OwnProvider }) {
   ) : (
     <ScreenState
       kind="empty"
-      tone="services"
       title="No jobs added yet"
       message="Add a finished job, so customers can see your work on your business page."
       action={{ label: 'Add a finished job', onPress: add }}
@@ -129,7 +125,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: 24 + bottom }]}
@@ -157,7 +153,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
           </View>
         )}
       />
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
       {gate.sheet}
       <ConfirmSheet
         isVisible={isAsking}
@@ -204,7 +200,7 @@ function Job({
       onPress={onRemove}
     />
   );
-  const picture = <Photo source={photo} emptyColor={c.servicesPale} />;
+  const picture = <Photo source={photo} emptyColor={c.tint} />;
   const box = [styles.job, { backgroundColor: c.page, borderColor: c.line }];
 
   if (isLarge) {

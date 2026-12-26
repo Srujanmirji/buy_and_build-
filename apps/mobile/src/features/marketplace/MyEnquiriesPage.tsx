@@ -48,7 +48,6 @@ export function MyEnquiriesPage() {
       return (
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
-          tone="materials"
           title={isUnsent ? 'You seem to be offline' : 'Couldn’t load your enquiries'}
           message={isUnsent ? 'Check your connection and try again.' : enquiries.error.message}
           action={{ label: 'Try again', onPress: () => void enquiries.refetch() }}
@@ -58,7 +57,6 @@ export function MyEnquiriesPage() {
     return (
       <ScreenState
         kind="empty"
-        tone="materials"
         icon="shop"
         title="No enquiries yet"
         message="When you ask a shop for a price, it shows here."
@@ -90,7 +88,7 @@ export function MyEnquiriesPage() {
     <View style={styles.screen}>
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         data={rest}
         keyExtractor={(enquiry) => enquiry.id}
@@ -106,8 +104,6 @@ export function MyEnquiriesPage() {
               leading="back"
               title="My enquiries"
               subtitle="Shops call the number on your account."
-              tone="materials"
-              overlap={feature ? SENT_OVERLAP : 0}
             />
             {feature ? (
               <View style={styles.inset}>
@@ -149,7 +145,7 @@ export function MyEnquiriesPage() {
           />
         }
       />
-      <StatusBarCover tone="materials" />
+      <StatusBarCover />
     </View>
   );
 }

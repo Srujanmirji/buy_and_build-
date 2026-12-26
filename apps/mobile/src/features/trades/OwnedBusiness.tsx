@@ -46,7 +46,7 @@ export function OwnedBusiness({ code, title, children }: OwnedBusinessProps) {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       {screen}
       <ScreenHeader leading="back" onLeading={backToBusiness} isPinned />
       {/* The sign-in could not be checked, so there is nobody to ask for. */}
@@ -56,7 +56,6 @@ export function OwnedBusiness({ code, title, children }: OwnedBusinessProps) {
         <LoadFailed
           error={error}
           title="Couldn’t load your business"
-          tone="services"
           onRetry={() => void refetch()}
         />
       ) : !data ? (
@@ -66,7 +65,6 @@ export function OwnedBusiness({ code, title, children }: OwnedBusinessProps) {
       ) : (
         <ScreenState
           kind="empty"
-          tone="services"
           title="Not one of your businesses"
           message="It is unlisted, or it belongs to another account."
         />

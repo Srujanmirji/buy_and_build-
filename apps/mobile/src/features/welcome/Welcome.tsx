@@ -30,7 +30,7 @@ export function Welcome({ onBrowse }: { onBrowse: () => void }) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.page, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.page, { backgroundColor: c.tint }]}>
       <ScrollView contentContainerStyle={styles.content} bounces={false}>
         <View style={[sides, { paddingTop: insets.top + 20 }]}>
           <Text style={[textStyles.heading, { color: c.ink }]}>Buy N Build</Text>
@@ -86,7 +86,7 @@ function Materials({ width, k }: { width: number; k: number }) {
 
   return (
     <View style={{ width }}>
-      <HouseShape width={width} height={DRAWN.house.height * k} roof={DRAWN.house.roof * k} fill={c.materials} />
+      <HouseShape width={width} height={DRAWN.house.height * k} roof={DRAWN.house.roof * k} fill={c.tint} />
       <View style={[styles.cutOut, { left: (width - bagWidth) / 2, bottom: DRAWN.bag.bottom * k }]}>
         <PlainBag width={bagWidth} />
       </View>
@@ -101,7 +101,7 @@ function Services({ width, k }: { width: number; k: number }) {
 
   return (
     <View style={{ width }}>
-      <HouseShape width={width} height={DRAWN.house.height * k} roof={DRAWN.house.roof * k} fill={c.services} />
+      <HouseShape width={width} height={DRAWN.house.height * k} roof={DRAWN.house.roof * k} fill={c.tint} />
       {/* Wider than his house, as drawn: he leans over into the Materials one. */}
       <View style={[styles.cutOut, { width: workerWidth, left: (width - workerWidth) / 2, bottom: DRAWN.worker.bottom * k }]}>
         <CutOut name="electricianCut" height={DRAWN.worker.height * k} />

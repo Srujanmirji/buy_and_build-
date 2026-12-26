@@ -39,8 +39,8 @@ function SearchButton({ onPress, placeholder, value }: SearchButtonProps) {
       accessibilityLabel={value ? `Search, ${value}` : placeholder}
       style={({ pressed }) => [styles.pill, { backgroundColor: c.page, borderColor: c.controlLine }, pressed && styles.pressed]}
     >
-      <Icon name="search" size={22} color={c.ink} />
-      <Text style={[textStyles.body, styles.words, { color: value ? c.ink : c.muted }]}>{value || placeholder}</Text>
+      <Icon name="search" size={21} color={c.ink} />
+      <Text style={[textStyles.input, styles.words, { color: value ? c.ink : c.muted }]}>{value || placeholder}</Text>
     </Pressable>
   );
 }
@@ -57,7 +57,7 @@ function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBl
         isFocused && [styles.focused, { outlineColor: c.ink }],
       ]}
     >
-      <Icon name="search" size={22} color={c.ink} />
+      <Icon name="search" size={21} color={c.ink} />
       <TextInput
         {...input}
         value={value}
@@ -79,7 +79,7 @@ function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBl
         autoCorrect={false}
         cursorColor={c.ink}
         accessibilityLabel={placeholder}
-        style={[textStyles.body, styles.input, { color: c.ink }]}
+        style={[textStyles.input, styles.input, { color: c.ink }]}
       />
       {value !== '' ? (
         <RoundIconButton icon="close" label="Clear search" onPress={() => onChangeText('')} variant="plain" />

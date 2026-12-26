@@ -10,6 +10,7 @@ their source photo by eye.
 
 | File | Source | Changes | Licence |
 |---|---|---|---|
+| logo-white.png | the Buy N Build logo | white, no background | our own logo |
 | cut-house.webp | hd_architectural_villa.jpg | cut-out | unconfirmed by owner |
 | tab-house.webp | hd_architectural_villa.jpg | cut-out, small | unconfirmed by owner |
 | banner-house.webp | hd_architectural_villa.jpg | crop, as drawn on the Premium offer card | unconfirmed by owner |

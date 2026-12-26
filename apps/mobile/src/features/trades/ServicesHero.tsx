@@ -27,7 +27,7 @@ export function ServicesHero({ onSearch, onTrade }: ServicesHeroProps) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   return (
     <View>
-      <View style={[styles.green, { backgroundColor: c.services }]}>
+      <View style={[styles.green, { backgroundColor: c.tint }]}>
         <View style={sides}>
           <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
             Find the right person for the job
@@ -56,7 +56,7 @@ export function ServicesHero({ onSearch, onTrade }: ServicesHeroProps) {
               style={({ pressed }) => [
                 styles.link,
                 fit,
-                { backgroundColor: c.servicesPale },
+                { backgroundColor: c.tint },
                 pressed && styles.pressed,
               ]}
             >
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   linkWords: { flexShrink: 1 },

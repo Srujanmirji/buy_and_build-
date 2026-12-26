@@ -19,7 +19,7 @@ export interface SegmentedProps<T extends string> {
 /**
  * A segmented control: one of a few, all visible (Discover's deal switch, the
  * section switch). Drawn here for both phones, so they look the same. The
- * chosen one is filled navy and announced.
+ * chosen one is filled dark and announced.
  */
 export function Segmented<T extends string>({ options, selected, onSelect, accessibilityLabel }: SegmentedProps<T>) {
   const c = useColors();
@@ -28,7 +28,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.track, { backgroundColor: c.page, borderColor: c.controlLine }]}
+      style={[styles.track, { backgroundColor: c.page, borderColor: c.line }]}
     >
       {options.map((option) => {
         const isSelected = option.id === selected;
@@ -64,7 +64,7 @@ export function Segmented<T extends string>({ options, selected, onSelect, acces
 const styles = StyleSheet.create({
   // Each as wide as its word, then sharing what is left: equal quarters cut "Commercial" off on a 320 wide phone.
   // Large text takes a second line. Two are drawn as equal halves.
-  track: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderWidth: 1, borderRadius: radius.tile, borderCurve: 'continuous' },
+  track: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderWidth: 1, borderRadius: radius.pill, borderCurve: 'continuous' },
   segment: {
     flexGrow: 1,
     flexShrink: 1,
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.segment,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
   half: { flexBasis: 0 },

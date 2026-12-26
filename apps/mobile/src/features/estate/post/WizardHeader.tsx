@@ -28,10 +28,8 @@ export function WizardHeader({ title, lead, step, total, overlap, onBack, onClos
   const c = useColors();
   return (
     <ScreenHeader
-      tone="properties"
       leading="back"
       onLeading={onBack}
-      overlap={overlap}
       isPinned={isPinned}
       right={
         <>

@@ -43,7 +43,7 @@ interface TileProps {
 
 function Tile({ section, title, line, isPale, children }: TileProps) {
   const c = useColors();
-  const { fill, pale } = toneColors(section);
+  const { tintStrong: fill, tint: pale } = toneColors(section);
   return (
     <Pressable
       onPress={() => goToSection('properties', section)}

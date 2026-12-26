@@ -80,7 +80,6 @@ export function ResultsBar({
           {(Object.keys(SORT_LABELS) as MaterialSort[]).map((sort) => (
             <RadioRow
               key={sort}
-              tone="materials"
               label={SORT_LABELS[sort]}
               isSelected={sort === applied.sort}
               isDisabled={pincode === null && sort !== 'relevance'}

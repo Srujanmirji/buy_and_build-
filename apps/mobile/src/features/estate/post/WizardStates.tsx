@@ -11,7 +11,7 @@ export function WizardStates({ isEditing, failure, onRetry }: { isEditing: boole
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScreenHeader leading="close" isPinned />
       {failure === null ? (
         <View style={[styles.loading, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>

@@ -33,7 +33,7 @@ export function ProjectCardView({ project, isWide = false }: { project: ProjectC
       {photo ? (
         <Photo source={photo} fallbackIcon="floors" iconSize={72} />
       ) : (
-        <View style={[styles.pale, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.pale, { backgroundColor: c.tint }]}>
           <Icon name="floors" size={72} color={c.ink} />
         </View>
       )}
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: radius.badge,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
   // Stays on the floor when there is no RERA label above it.

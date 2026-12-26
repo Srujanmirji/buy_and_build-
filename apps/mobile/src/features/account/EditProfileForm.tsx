@@ -53,7 +53,7 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
   const set = (field: ProfileField) => (text: string) => editor.set(field, text);
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         style={styles.fill}
         contentContainerStyle={styles.page}
@@ -66,11 +66,9 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
         }}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           right={<TextLink label="Done" variant="strong" onPress={onDone} isAtEnd />}
           title="Your details"
-          overlap={LIFT}
         >
           {/* The account is the phone number: changing it takes a code, not a text field. */}
           <View accessible>
@@ -81,7 +79,7 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
         </ScreenHeader>
 
         <View style={styles.sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.pair}>
               <Field
                 label="Name"
@@ -143,7 +141,7 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
       {/* The answer sits by the button, or the keyboard and a long form would hide it. */}
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.answer}>

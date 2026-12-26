@@ -41,7 +41,7 @@ export function NewMessage() {
   if (send.data) {
     return (
       <ScrollView
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[
           styles.page,
           { paddingTop: insets.top + 16, paddingBottom: 24 + bottomInset },
@@ -85,7 +85,7 @@ function Sent({ reference }: { reference: string }) {
   );
   return (
     <View>
-      <HousePanel tone="properties" icon="mail" title="Message sent" message={message}>
+      <HousePanel icon="mail" title="Message sent" message={message}>
         <Button
           label="Done"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/support'))}

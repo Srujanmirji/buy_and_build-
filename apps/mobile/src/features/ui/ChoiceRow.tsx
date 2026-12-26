@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
-import { toneColors, type SectionTone } from '@/features/ui/tone';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -12,12 +11,10 @@ export interface ChoiceRowProps {
   onPress: () => void;
   isDisabled?: boolean;
   accessibilityLabel?: string;
-  /** The tint of a chosen row. */
-  tone?: SectionTone;
 }
 
 /** What `RadioRow` and `CheckboxRow` share (SPEC 4.10). Screens use those two, not this. */
-export function ChoiceRow({ kind, label, detail, isOn, onPress, isDisabled = false, accessibilityLabel, tone = 'properties' }: ChoiceRowProps) {
+export function ChoiceRow({ kind, label, detail, isOn, onPress, isDisabled = false, accessibilityLabel }: ChoiceRowProps) {
   const c = useColors();
 
   return (
@@ -29,7 +26,7 @@ export function ChoiceRow({ kind, label, detail, isOn, onPress, isDisabled = fal
       accessibilityState={{ checked: isOn, disabled: isDisabled }}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: isOn ? toneColors(tone).pale : c.page, borderColor: isOn ? c.ink : c.controlLine },
+        { backgroundColor: isOn ? c.tint : c.page, borderColor: isOn ? c.accent : c.controlLine },
         pressed && styles.pressed,
       ]}
     >
@@ -41,10 +38,10 @@ export function ChoiceRow({ kind, label, detail, isOn, onPress, isDisabled = fal
         style={[
           styles.mark,
           kind === 'checkbox' && styles.square,
-          { borderColor: isOn ? c.ink : c.muted, backgroundColor: isOn ? c.ink : undefined },
+          { borderColor: isOn ? c.action : c.ink, backgroundColor: isOn ? c.action : undefined },
         ]}
       >
-        {isOn ? <Icon name="check" size={18} color={c.onInk} /> : null}
+        {isOn ? <Icon name="check" size={16} color={c.onAction} /> : null}
       </View>
     </Pressable>
   );

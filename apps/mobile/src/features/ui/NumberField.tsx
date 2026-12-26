@@ -123,7 +123,7 @@ export function NumberField({
         ) : null}
       </View>
       {readable ? (
-        <View style={[styles.readable, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.readable, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.titleSmall, { color: c.ink }]}>{readable}</Text>
           {readableNote ? <Text style={[textStyles.bodySmall, { color: c.ink }]}>{readableNote}</Text> : null}
         </View>

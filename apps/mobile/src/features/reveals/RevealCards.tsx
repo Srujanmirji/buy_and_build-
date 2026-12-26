@@ -44,7 +44,7 @@ export function SignInPanel({
     <View style={styles.house} onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}>
       {size.height > 0 ? (
         <View style={styles.shape}>
-          <HouseShape width={size.width} height={size.height} roof={ROOF} fill={c.properties} />
+          <HouseShape width={size.width} height={size.height} roof={ROOF} fill={c.tint} />
         </View>
       ) : null}
       <View style={[styles.lock, { backgroundColor: c.page }]}>
@@ -96,7 +96,7 @@ export function RevealedCard({
   const second = revealed.secondaryPhone;
 
   return (
-    <Animated.View style={[styles.card, styles.revealed, { backgroundColor: toneColors(tone).pale, opacity: shown }]}>
+    <Animated.View style={[styles.card, styles.revealed, { backgroundColor: toneColors(tone).tint, opacity: shown }]}>
       {name ? (
         <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
           {name}
@@ -143,7 +143,7 @@ export function RevealLimitCard({
   const c = useColors();
   const lineScale = scale * useWindowDimensions().fontScale;
   return (
-    <View style={[styles.card, { backgroundColor: toneColors(tone).pale }]}>
+    <View style={[styles.card, { backgroundColor: toneColors(tone).tint }]}>
       <RevealMeter remaining={0} quota={quota} />
       <Text style={[textStyles.title, styles.cardTitle, { color: c.ink, maxWidth: LINE.limit * lineScale }]} accessibilityRole="header">
         {limitTitle(quota)}
@@ -165,7 +165,7 @@ export function RevealLimitCard({
 export function RefusedCard({ message }: { message: string }) {
   const c = useColors();
   return (
-    <View style={[styles.card, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.card, { backgroundColor: c.tint }]}>
       <View style={[styles.plate, { backgroundColor: c.ink }]}>
         <Icon name="phoneOff" size={30} color={c.onInk} />
       </View>
@@ -197,7 +197,7 @@ export function RevealMeter({
         <View key={bar} style={[
             styles.bar,
             { borderColor: c.ink },
-            isLeft && { backgroundColor: isSpending && bar === remaining - 1 ? c.services : c.ink },
+            isLeft && { backgroundColor: isSpending && bar === remaining - 1 ? c.accent : c.ink },
           ]} />
       ))}
     </View>
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   find: { alignSelf: 'flex-start' },
   cardTitle: { marginTop: 16 },
   date: { marginTop: 8, marginBottom: 2 },
-  cover: { marginTop: 14, paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.segment, overflow: 'hidden' },
+  cover: { marginTop: 14, paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.control, overflow: 'hidden' },
   plate: { width: 56, height: 56, borderRadius: radius.tile, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   meter: { flexDirection: 'row', gap: 6 },
   bar: { flex: 1, height: 12, borderRadius: radius.pill, borderWidth: 1.5 },

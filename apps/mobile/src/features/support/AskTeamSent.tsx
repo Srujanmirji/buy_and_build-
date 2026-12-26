@@ -34,7 +34,7 @@ export function AskTeamSent({ receipt, email, productName, pincode }: AskTeamSen
   return (
     <>
       <ScrollView
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[
           styles.page,
           {
@@ -54,7 +54,6 @@ export function AskTeamSent({ receipt, email, productName, pincode }: AskTeamSen
           />
         </View>
         <HousePanel
-          tone="materials"
           icon="mail"
           title={TITLE}
           message={message}
@@ -79,7 +78,7 @@ export function AskTeamSent({ receipt, email, productName, pincode }: AskTeamSen
                 {[styles.notchLeft, styles.notchRight].map((side, i) => (
                   <View
                     key={i}
-                    style={[styles.notch, side, { backgroundColor: c.materials }]}
+                    style={[styles.notch, side, { backgroundColor: c.tint }]}
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
                   />

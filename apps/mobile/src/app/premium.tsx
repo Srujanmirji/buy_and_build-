@@ -53,7 +53,7 @@ function Premium() {
     const isUnsent = isOffline(premium.error);
     return (
       <Page>
-        <ScreenHeader tone="properties" leading="back" title="Premium" />
+        <ScreenHeader leading="back" title="Premium" />
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
           title={isUnsent ? 'You’re offline' : 'Could not load Premium'}
@@ -92,15 +92,12 @@ function Premium() {
   return (
     <Page>
       {isFirstHeld ? (
-        <ScreenHeader tone="properties" leading="back" title="Premium" titleSize="display" overlap={HELD_OVERLAP} />
+        <ScreenHeader leading="back" title="Premium" />
       ) : (
         <ScreenHeader
-          tone="properties"
           leading="back"
           title={`Premium\nfor ${WHO[first]}`}
-          titleSize="display"
           subtitle={gain}
-          overlap={LIFT.offer}
         />
       )}
       <View style={styles.sides}>
@@ -165,7 +162,7 @@ function About({ members, free }: { members: number | null | undefined; free: nu
 function Loading() {
   return (
     <Page>
-      <ScreenHeader tone="properties" leading="back" title="Premium" />
+      <ScreenHeader leading="back" title="Premium" />
       <View style={styles.loading}>
         <LoadingSkeleton label="Loading Premium" variant="row" count={2} />
       </View>
@@ -179,7 +176,7 @@ function Page({ children }: { children: ReactNode }) {
   const { bottom } = useSafeAreaInsets();
   const { isScrolled, scrolling } = useScrolled();
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -189,7 +186,7 @@ function Page({ children }: { children: ReactNode }) {
       >
         {children}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

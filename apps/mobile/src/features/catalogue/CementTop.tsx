@@ -25,7 +25,7 @@ export function CementTop({ cards, pincode }: { cards: readonly ShelfCard[]; pin
 
   return (
     <View>
-      <View style={[styles.hero, sides, { backgroundColor: c.materials }]}>
+      <View style={[styles.hero, sides, { backgroundColor: c.tint }]}>
         <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
           Compare prices from shops near you
         </Text>

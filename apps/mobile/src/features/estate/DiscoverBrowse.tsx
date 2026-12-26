@@ -105,8 +105,6 @@ export function DiscoverBrowse({ deal, cityName, citySlug }: DiscoverBrowseProps
         <Title title={BUDGET_TITLE[deal]} />
         <View style={styles.bars}>
           <BudgetBars
-            sides={10}
-            step={28}
             bars={BUDGETS[base.purpose].map((band) => ({
               ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
               onPress: () => open({ budget: band.id }),
@@ -189,7 +187,7 @@ function IconBox({ way, onPress }: { way: Way; onPress: () => void }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={way.label}
-      style={({ pressed }) => [styles.box, { backgroundColor: c.propertiesPale, borderColor: c.line }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.box, { backgroundColor: c.tint, borderColor: c.line }, pressed && styles.pressed]}
     >
       <Icon name={way.icon ?? 'home'} size={40} color={c.ink} />
       <Text style={[textStyles.labelSmall, { color: c.ink }]}>{way.label}</Text>
@@ -222,7 +220,7 @@ function PopularLocalities({
   const rows = inPairs(boxes);
 
   return (
-    <View style={[styles.popular, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.popular, { backgroundColor: c.tint }]}>
       <Title title={`Popular in ${cityName}`} />
       {hasFailed ? (
         <View accessibilityRole="alert">

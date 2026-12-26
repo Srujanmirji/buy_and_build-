@@ -51,36 +51,6 @@ export function countWords(deal: ListingDeal, total: number): string {
   return `${total} ${total === 1 ? FOUND[deal].one : FOUND[deal].many}`;
 }
 
-/**
- * Card heights as each board draws them. Only Buy draws a second large card;
- * the others repeat the first. Rent's tall card stretches to the two beside it.
- */
-export const RESULT_HEIGHTS: Record<ListingDeal, { first: number; later: number; small: number; stacked: number }> = {
-  buy: { first: 336, later: 280, small: 252, stacked: 224 },
-  rent: { first: 312, later: 312, small: 252, stacked: 224 },
-  pg: { first: 308, later: 308, small: 252, stacked: 224 },
-  commercial: { first: 404, later: 404, small: 232, stacked: 224 },
-};
-
-export type ResultKind = 'large' | 'pair' | 'stack' | 'row';
-
-/**
- * Results in the shapes each board draws: a large card, then two side by side
- * (Buy, Commercial) or one tall beside two (Rent), and so on. PGs are one large
- * card and then rows. A short last group falls back to a shape it can fill.
- */
-export function resultRows<T>(deal: ListingDeal, items: readonly T[]): { kind: ResultKind; items: T[] }[] {
-  const rows: { kind: ResultKind; items: T[] }[] = [];
-  for (let at = 0; at < items.length; ) {
-    const isLead = deal === 'pg' || rows.length % 2 === 0;
-    const group = items.slice(at, at + (isLead ? 1 : deal === 'rent' ? 3 : 2));
-    const grouped = group.length === 3 ? 'stack' : group.length === 2 ? 'pair' : 'large';
-    rows.push({ kind: deal === 'pg' && at > 0 ? 'row' : grouped, items: group });
-    at += group.length;
-  }
-  return rows;
-}
-
 const POSTER = { owner: 'Owner', agent: 'Agent', builder: 'Builder' } as const;
 
 const joined = (separator: string, ...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(separator);

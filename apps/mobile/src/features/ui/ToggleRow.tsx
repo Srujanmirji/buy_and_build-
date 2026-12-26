@@ -46,10 +46,10 @@ export function ToggleRow({ label, detail, isOn, onChange, isDisabled = false, a
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.words}>
-        <Text style={[textStyles.body, { color: isDisabled ? c.muted : c.ink }]}>{label}</Text>
+        <Text style={[textStyles.rowTitle, { color: isDisabled ? c.muted : c.ink }]}>{label}</Text>
         {detail ? <Text style={[textStyles.caption, { color: c.muted }]}>{detail}</Text> : null}
       </View>
-      <View style={[styles.track, { backgroundColor: isOn ? c.ink : c.muted }, isDisabled && styles.off]}>
+      <View style={[styles.track, { backgroundColor: isOn ? c.accent : c.controlLine }, isDisabled && styles.off]}>
         <Animated.View style={[styles.thumb, { backgroundColor: c.page, transform: [{ translateX: offset }] }]} />
       </View>
     </Pressable>

@@ -25,14 +25,14 @@ export function CategoryTiles({ options, value, onChange, isFirst, isEditing }: 
   if (!large) return null;
   return (
     <View style={styles.tiles} accessibilityRole="radiogroup" accessibilityLabel="Property type">
-      <Tile label={large.label} isOn={large.id === value} onPress={() => onChange(large.id)} style={[styles.large, { backgroundColor: isFirst ? c.page : c.propertiesPale }]}>
+      <Tile label={large.label} isOn={large.id === value} onPress={() => onChange(large.id)} style={[styles.large, { backgroundColor: isFirst ? c.page : c.tint }]}>
         {isFirst || isEditing ? <Picture name="villaCut" width="76%" style={styles.villa} /> : <Picture name="houseCut" width="63%" style={styles.house} />}
         <Text style={[textStyles.heading, styles.largeLabel, { color: c.ink }]}>{large.label}</Text>
       </Tile>
       <View style={styles.row}>
         {rest.map((option) => (
           <Tile key={option.id} label={option.label} isOn={option.id === value} onPress={() => onChange(option.id)} style={[styles.small, { backgroundColor: c.page }]}>
-            <View style={[styles.picture, { backgroundColor: c.propertiesPale }]}>
+            <View style={[styles.picture, { backgroundColor: c.tint }]}>
               <SmallPicture id={option.id} isWide={rest.length === 2} />
             </View>
             <Text style={[textStyles.noteStrong, styles.smallLabel, { color: c.ink }]} maxFontSizeMultiplier={tileLabelMaxScale}>{option.label}</Text>

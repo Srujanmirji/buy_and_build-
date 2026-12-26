@@ -89,7 +89,7 @@ function WideCard(card: Card) {
   const c = useColors();
   const isBag = card.product.category === 'cement';
   return (
-    <View style={[styles.wide, { backgroundColor: c.materialsPale }]}>
+    <View style={[styles.wide, { backgroundColor: c.tint }]}>
       <Words {...card} style={styles.wideWords} />
       {/* A bag stands clear of the edge; a landscape photo starts at it. */}
       <Art {...card} height={isBag ? 200 : 178} bleed={14} style={isBag ? styles.wideBag : styles.widePhoto} />
@@ -103,7 +103,7 @@ function Tile(card: Card) {
   const isBag = card.product.category === 'cement';
   return (
     <View style={[styles.tile, { backgroundColor: c.page, borderColor: c.line }]}>
-      <Art {...card} height={isBag ? 163 : 158} bleed={18} style={[styles.tileArt, { backgroundColor: c.materialsPale }]} />
+      <Art {...card} height={isBag ? 163 : 158} bleed={18} style={[styles.tileArt, { backgroundColor: c.tint }]} />
       <Words {...card} isTile style={styles.tileWords} />
       <Enquire {...card} style={styles.tileAction} />
     </View>
@@ -114,7 +114,7 @@ function SideCard(card: Card) {
   const c = useColors();
   const isBag = card.product.category === 'cement';
   return (
-    <View style={[styles.side, { backgroundColor: c.materialsPale }]}>
+    <View style={[styles.side, { backgroundColor: c.tint }]}>
       <Art {...card} height={isBag ? 220 : 178} bleed={14} style={[styles.sideArt, !isBag && styles.sidePhoto]} />
       <View style={styles.sideWords}>
         <Words {...card} style={styles.target} />

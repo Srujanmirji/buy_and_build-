@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Chip } from '@/features/ui/Chip';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { Segmented } from '@/features/ui/Segmented';
 import { fonts, pageEdge, radius, scale, shadows, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
@@ -15,11 +15,6 @@ import { webSearchUrl } from './savedSearch';
 import { MAX_SEARCH_TEXT, type SearchFilters } from './searchFilters';
 import { SORT_LABELS, SORT_SHORT } from './SortSheet';
 
-/** The filter card sits this far up into the tint. */
-const LIFT = 28;
-/** Tint under the switch, so the card starts 22 below it, as drawn. */
-const UNDER = 26;
-
 export interface SearchHeaderProps {
   purpose: ListingPurpose;
   filters: SearchFilters;
@@ -27,9 +22,10 @@ export interface SearchHeaderProps {
   onOpenFilters: () => void;
 }
 
-/** The top of Search: the words and the deal on the tint, and the filter card over its foot. */
+/** The top of Search: the words, then the filters and the deal as pills. */
 export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: SearchHeaderProps) {
   const deal = dealOf(purpose, filters);
+  const count = filterLabels(purpose, filters).length;
   const [words, setWords] = useState(filters.q);
   const [shownWords, setShownWords] = useState(filters.q);
   // Back or a new link changes the search under the field: show its words.
@@ -51,44 +47,26 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
   };
 
   return (
-    <View style={styles.above}>
-      <ScreenHeader tone="properties" title="Search" top={12} overlap={UNDER}>
-        <SearchPill
-          value={words}
-          onChangeText={type}
-          onSubmit={(q) => onChange(purpose, { ...filters, q })}
-          placeholder="Locality, project or landmark"
-          maxLength={MAX_SEARCH_TEXT}
+    <ScreenHeader>
+      <SearchPill
+        value={words}
+        onChangeText={type}
+        onSubmit={(q) => onChange(purpose, { ...filters, q })}
+        placeholder="Area, project or landmark"
+        maxLength={MAX_SEARCH_TEXT}
+      />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.pills}>
+        <Chip
+          label={count > 0 ? `Filters (${count})` : 'Filters'}
+          accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
+          isSelected={count > 0}
+          onPress={onOpenFilters}
         />
-        <Segmented options={LISTING_DEALS} selected={deal} onSelect={chooseDeal} accessibilityLabel="Deal type" />
-      </ScreenHeader>
-      <FilterBar
-        count={filterLabels(purpose, filters).length}
-        hasBedrooms={deal === 'buy' || deal === 'rent'}
-        onOpen={onOpenFilters}
-      />
-    </View>
-  );
-}
-
-/** Filters, and the two most used of them by name; all three open the Filters page. */
-function FilterBar({ count, hasBedrooms, onOpen }: { count: number; hasBedrooms: boolean; onOpen: () => void }) {
-  const c = useColors();
-  const divider = [styles.divider, { borderColor: c.line }];
-  return (
-    <View style={[styles.bar, { backgroundColor: c.page }]}>
-      <BarButton
-        size="bar"
-        icon="filter"
-        label={count > 0 ? `Filters (${count})` : 'Filters'}
-        accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
-        onPress={onOpen}
-      />
-      <BarButton size="bar" label="Budget" trailingIcon="chevronDown" accessibilityHint="Opens all filters" onPress={onOpen} style={divider} />
-      {hasBedrooms ? (
-        <BarButton size="bar" label="Bedrooms" trailingIcon="chevronDown" accessibilityHint="Opens all filters" onPress={onOpen} style={divider} />
-      ) : null}
-    </View>
+        {LISTING_DEALS.map((option) => (
+          <Chip key={option.id} label={option.label} isSelected={option.id === deal} onPress={() => chooseDeal(option.id)} />
+        ))}
+      </ScrollView>
+    </ScreenHeader>
   );
 }
 
@@ -105,7 +83,7 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
   const c = useColors();
   // Commercial's count is drawn smaller, so that its longer words stay on the line.
   const isCommercial = dealOf(purpose, filters) === 'commercial';
-  const countStyle = isCommercial ? [textStyles.rowTitle, styles.longCount] : textStyles.price;
+  const countStyle = isCommercial ? [textStyles.rowTitle, styles.longCount] : textStyles.titleSmall;
   // Below the drawn width, the gaps close up too: "16 commercial spaces" is a few points short at 360.
   const isTight = isCommercial && scale < 1;
   // Kept with its search, so it goes when the search changes.
@@ -148,21 +126,12 @@ export function SearchSummary({ purpose, filters, status, onOpenSort }: SearchSu
 
 const styles = StyleSheet.create({
   // Over the results, so the card's shadow falls on them.
-  above: { zIndex: 1 },
-  bar: {
-    marginTop: -LIFT,
-    marginHorizontal: pageEdge,
-    padding: 2,
-    flexDirection: 'row',
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    boxShadow: shadows.card,
-  },
-  divider: { borderLeftWidth: 1 },
+  bleed: { marginHorizontal: -pageEdge },
+  pills: { gap: 8, paddingHorizontal: pageEdge },
   summary: { paddingTop: 16, paddingHorizontal: pageEdge, paddingBottom: 6 },
   line: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
   status: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
-  longCount: { fontFamily: fonts.headingBlack, letterSpacing: -0.48 },
+  longCount: { fontFamily: fonts.bold, letterSpacing: -0.48 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, maxWidth: '100%' },
   tightLine: { columnGap: 4 },
   tightLinks: { columnGap: 6 },

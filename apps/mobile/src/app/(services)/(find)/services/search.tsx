@@ -84,7 +84,6 @@ export default function ServiceSearch() {
         <LoadFailed
           error={error}
           title="Couldn’t load businesses"
-          tone="services"
           onRetry={refresh}
         />
       );
@@ -122,7 +121,7 @@ export default function ServiceSearch() {
 
   const header = (
     <View>
-      <ScreenHeader title="Search" tone="services" top={12}>
+      <ScreenHeader title="Search">
         <SearchPill
           value={words}
           onChangeText={(next) => {
@@ -178,7 +177,7 @@ export default function ServiceSearch() {
           // With nothing found, a pincode box sits low: scrolling to it must not put the keyboard away.
           keyboardDismissMode={data?.total === 0 ? 'interactive' : 'on-drag'}
           automaticallyAdjustKeyboardInsets
-          style={{ backgroundColor: c.page, marginBottom: keyboard }}
+          style={{ backgroundColor: c.surface, marginBottom: keyboard }}
           contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
           data={data?.items ?? []}
           keyExtractor={(provider) => provider.listingCode}
@@ -220,7 +219,7 @@ export default function ServiceSearch() {
             ) : null
           }
         />
-        <StatusBarCover tone="services" />
+        <StatusBarCover />
         <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />
       </WithSent>
     </>

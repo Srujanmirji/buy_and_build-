@@ -19,11 +19,11 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
   // Grey is unreadable on amber, so the best card keeps to navy.
   const quiet = isBest ? c.ink : c.muted;
   const openShop = () => router.push(`/shop/${seller.id}`);
-  const pill = isBest ? c.page : seller.inStock ? c.materialsPale : c.raised;
+  const pill = isBest ? c.page : seller.inStock ? c.tint : c.raised;
   const note = seller.inStock ? seller.dispatch : 'Ask the seller when';
 
   return (
-    <View style={[styles.card, { backgroundColor: isBest ? c.materials : c.page, borderColor: isBest ? c.materials : c.line }]}>
+    <View style={[styles.card, { backgroundColor: isBest ? c.tint : c.page, borderColor: isBest ? c.accent : c.line }]}>
       <View style={styles.head}>
         <View style={styles.who}>
           {isBest ? <Text style={[textStyles.noteStrong, { color: c.ink }]}>Cheapest near you</Text> : null}
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
   who: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   status: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  pill: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.badge, borderCurve: 'continuous' },
+  pill: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.pill, borderCurve: 'continuous' },
   price: { flexShrink: 0, marginLeft: 'auto', alignItems: 'flex-end' },
   actions: { marginTop: 14, flexDirection: 'row', gap: 8 },
   action: { flex: 1 },

@@ -42,19 +42,19 @@ export function ShopHeader({ name, total, pincode, onEnquire }: ShopHeaderProps)
       {/* The header pads itself for the sides, so it runs past the list's margin. */}
       <View style={styles.bleed}>
         {isBare ? (
-          <ScreenHeader leading="back" tone="materials" title={name} overlap={20}>
+          <ScreenHeader leading="back" title={name}>
             <View style={styles.front}>
               <ShopFront />
             </View>
           </ScreenHeader>
         ) : (
-          <ScreenHeader leading="back" tone="materials" overlap={OVERLAP}>
+          <ScreenHeader leading="back">
             <ShopName name={name} count={count} />
           </ScreenHeader>
         )}
       </View>
       <View style={{ marginLeft: insets.left, marginRight: insets.right }}>
-        <OverlapCard lift={LIFT}>
+        <OverlapCard>
           {isBare ? <Text style={[textStyles.bodySmall, styles.count, { color: c.ink }]}>{count}</Text> : null}
           <Button label="Enquire with this shop" onPress={onEnquire} />
         </OverlapCard>

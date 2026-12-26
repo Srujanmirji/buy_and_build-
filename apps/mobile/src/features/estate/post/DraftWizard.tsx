@@ -319,7 +319,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const fields = { draft, errors, update };
 
   return (
-    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
+    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.surface }]}>
       <OnAndroidBack onBack={pressBack} />
       <OnBackground run={saveQuietly} />
       <WizardScroll key={step} isWho={isWho} refusals={refusals} onScroll={scrolling.onScroll} contentContainerStyle={styles.page}>
@@ -360,7 +360,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
           ) : null}
         </View>
       </WizardScroll>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <WizardFooter
         saveError={saveError}

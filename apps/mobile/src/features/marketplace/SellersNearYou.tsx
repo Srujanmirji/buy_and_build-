@@ -63,7 +63,7 @@ export function SellersNearYou({ pincode, onEnquire, children }: SellersNearYouP
   return (
     <View style={styles.section}>
       {/* Behind the top half of the cards; behind the whole of a short error. */}
-      <View style={[styles.flood, state.kind === 'error' ? styles.floodAll : styles.floodTop, { backgroundColor: c.materials }]} />
+      <View style={[styles.flood, state.kind === 'error' ? styles.floodAll : styles.floodTop, { backgroundColor: c.tint }]} />
       <View style={[styles.head, sides]}>
         <Text accessibilityRole="header" style={[textStyles.pageTitle, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
           Sellers near you
@@ -91,7 +91,7 @@ export function SellersNearYou({ pincode, onEnquire, children }: SellersNearYouP
           style={styles.list}
           contentContainerStyle={[styles.row, sides]}
           renderItem={({ item }) => (
-            <View style={[styles.card, { width: cardWidth, backgroundColor: c.page }]}>
+            <View style={[styles.card, { width: cardWidth, backgroundColor: c.surface }]}>
               <SellerCardBody seller={item} k={cardWidth / DRAWN_WIDTH} onEnquire={onEnquire} />
             </View>
           )}
@@ -122,7 +122,7 @@ function SellerCardBody({ seller, k, onEnquire }: SellerCardBodyProps) {
         <Text style={[textStyles.note, styles.count, { color: c.muted }]}>{seller.countLabel}</Text>
         <View style={styles.badges}>
           {seller.categories.map((category) => (
-            <View key={category.slug} style={[styles.badge, { backgroundColor: c.materialsPale }]}>
+            <View key={category.slug} style={[styles.badge, { backgroundColor: c.tint }]}>
               <Text style={[textStyles.captionStrong, { color: c.ink }]}>{category.name}</Text>
             </View>
           ))}
@@ -176,7 +176,7 @@ function ShopFront({ seller, k }: { seller: NearbySellerCard; k: number }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {/* Clipped above the shelf, so that the bags stand a little into it, as drawn. */}
-      <View style={[styles.front, { height: 176 * k, backgroundColor: c.materialsPale }]}>
+      <View style={[styles.front, { height: 176 * k, backgroundColor: c.tint }]}>
         <Stock seller={seller} k={k} />
         <View style={styles.awning}>
           <Svg width="100%" height={38} viewBox="0 0 324 38" preserveAspectRatio="none">
@@ -228,7 +228,7 @@ function Stock({ seller, k }: { seller: NearbySellerCard; k: number }) {
     <View style={styles.photos}>
       {pictured.map((product) => (
         <View key={product.skuCode} style={styles.photo}>
-          <Photo source={sizeOf(imageUri(product.imageUrl, ASSET_BASE_URL))} isOnPlate plateColor={c.materialsPale} />
+          <Photo source={sizeOf(imageUri(product.imageUrl, ASSET_BASE_URL))} isOnPlate plateColor={c.tint} />
         </View>
       ))}
     </View>
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, padding: 16 },
   count: { marginTop: 2, marginBottom: 10 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  badge: { minHeight: 28, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.badge, justifyContent: 'center' },
+  badge: { minHeight: 28, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, justifyContent: 'center' },
   products: { marginTop: 8, marginBottom: 14 },
   // The price drops under the name when large text leaves no room for both.
   product: { minHeight: 58, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 2, paddingVertical: 6 },

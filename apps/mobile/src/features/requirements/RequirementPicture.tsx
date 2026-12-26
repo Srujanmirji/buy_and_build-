@@ -28,7 +28,7 @@ export function RequirementBanner({ kind, height, sunk = 0 }: BannerProps) {
 
   return (
     <View
-      style={[styles.banner, { height, backgroundColor: c.propertiesPale }]}
+      style={[styles.banner, { height, backgroundColor: c.tint }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -59,7 +59,7 @@ export function RequirementThumb({ kind }: { kind: string }) {
 
   return (
     <View
-      style={[styles.thumb, { backgroundColor: c.propertiesPale }]}
+      style={[styles.thumb, { backgroundColor: c.tint }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >

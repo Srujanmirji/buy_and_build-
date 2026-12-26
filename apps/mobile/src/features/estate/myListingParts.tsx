@@ -23,8 +23,8 @@ export interface MyListingRowProps {
 
 /** Taken down is navy, as drawn; anything else not listed here is grey. */
 const BADGES: Partial<Record<Listing['status'], BadgeProps['tone']>> = {
-  published: 'properties',
-  expired: 'materials',
+  published: 'tint',
+  expired: 'tint',
 };
 
 export const statusBadge = (status: Listing['status'], label: string) => (
@@ -93,7 +93,7 @@ export function AddPhotos({ listing, name, style }: { listing: Listing; name: st
       style={({ pressed }) => [
         style,
         styles.addPhotos,
-        { backgroundColor: c.propertiesPale },
+        { backgroundColor: c.tint },
         pressed && styles.pressed,
       ]}
     >

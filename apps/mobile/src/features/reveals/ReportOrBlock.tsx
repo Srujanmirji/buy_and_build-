@@ -51,7 +51,7 @@ export function ReportOrBlock({ subject, about, summary, onBlocked }: ReportOrBl
       <Sheet isVisible={isOpen} title="Report or block" onClose={() => setOpen(false)}>
         <View>
           {summary ? (
-            <View style={[styles.summary, { backgroundColor: c.propertiesPale }]} accessible>
+            <View style={[styles.summary, { backgroundColor: c.tint }]} accessible>
               <Text style={[textStyles.heading, { color: c.ink }]}>{summary.price}</Text>
               <Text style={[textStyles.bodySmall, { color: c.ink }]}>{summary.title}</Text>
             </View>

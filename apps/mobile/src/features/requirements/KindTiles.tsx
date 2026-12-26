@@ -63,14 +63,14 @@ function KindTile({
         styles.tile,
         {
           width,
-          backgroundColor: isOn ? c.propertiesPale : c.page,
+          backgroundColor: isOn ? c.tint : c.page,
           borderColor: isOn ? c.ink : c.controlLine,
         },
         isOn && styles.on,
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.picture, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.picture, { backgroundColor: c.tint }]}>
         {source === null ? (
           <Icon name={icon} size={32} color={c.ink} />
         ) : (
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderWidth: 2,
-    borderRadius: radius.badge,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',

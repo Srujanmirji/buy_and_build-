@@ -43,7 +43,7 @@ export function AreaPrices({ listing }: { listing: PublicListing }) {
   return (
     <Section title={`Prices in ${model.locality}`}>
       <View style={styles.stack}>
-        <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.panel, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.title, { color: c.ink }]}>{model.headline}</Text>
           <Text style={[textStyles.bodySmall, { color: c.ink }]}>{model.about}</Text>
           {model.own ? (
@@ -53,8 +53,8 @@ export function AreaPrices({ listing }: { listing: PublicListing }) {
               accessibilityLabel={`${model.middleLabel} ${model.middle.amount}, this home ${model.own.amount}`}
             >
               {[
-                { ...model.middle, label: model.middleLabel, color: c.propertiesStep2 },
-                { ...model.own, label: 'This home', color: c.properties },
+                { ...model.middle, label: model.middleLabel, color: c.tintStrong },
+                { ...model.own, label: 'This home', color: c.accent },
               ].map((bar) => (
                 <View key={bar.label} style={styles.column}>
                   <Text style={[textStyles.titleSmall, { color: c.ink }]}>{bar.amount}</Text>
@@ -96,5 +96,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
   },
   column: { flex: 1 },
-  bar: { marginTop: 8, borderTopLeftRadius: radius.segment, borderTopRightRadius: radius.segment },
+  bar: { marginTop: 8, borderTopLeftRadius: radius.control, borderTopRightRadius: radius.control },
 });

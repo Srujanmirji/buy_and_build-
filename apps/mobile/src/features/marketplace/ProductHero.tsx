@@ -90,7 +90,7 @@ export function useGroundTop() {
 export function BounceTint() {
   const c = useColors();
   if (process.env.EXPO_OS !== 'ios') return null;
-  return <View style={[styles.bounce, { backgroundColor: c.materialsPale }]} />;
+  return <View style={[styles.bounce, { backgroundColor: c.tint }]} />;
 }
 
 /** The top of a product's page: its picture on the materials tint, back and share over it. */
@@ -101,7 +101,7 @@ export function ProductGround({ product }: { product: Sku }) {
   const height = Math.round(width * groundOf(product.category).ratio);
 
   return (
-    <View style={[styles.ground, { marginTop, height, backgroundColor: c.materialsPale }]}>
+    <View style={[styles.ground, { marginTop, height, backgroundColor: c.tint }]}>
       <BounceTint />
       <View style={styles.standing}>
         <OpensPhotos product={product}>
@@ -124,7 +124,7 @@ export function ProductLead({ product, lift, children }: { product: Sku; lift: n
   const c = useColors();
   const { marginTop, inset } = useGroundTop();
   return (
-    <View style={[styles.ground, { marginTop, paddingTop: inset + 8, backgroundColor: c.materialsPale }]}>
+    <View style={[styles.ground, { marginTop, paddingTop: inset + 8, backgroundColor: c.tint }]}>
       <BounceTint />
       <View style={styles.buttons}>
         <Back />
@@ -177,8 +177,8 @@ const styles = StyleSheet.create({
   name: { flex: 1, textAlign: 'center' },
   leadPicture: { marginTop: 30, paddingHorizontal: 56 },
   blocks: { padding: pageEdge, gap: 14 },
-  title: { width: '70%', height: 24, borderRadius: radius.badge },
-  price: { width: '55%', height: 38, borderRadius: radius.badge },
+  title: { width: '70%', height: 24, borderRadius: radius.pill },
+  price: { width: '55%', height: 38, borderRadius: radius.pill },
   button: { height: 52, borderRadius: radius.control, marginTop: 8 },
   note: { textAlign: 'center' },
 });

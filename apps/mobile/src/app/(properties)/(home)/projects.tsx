@@ -84,7 +84,7 @@ export default function Projects() {
     show({ q: undefined, stage: undefined, bhk: undefined, builder: undefined });
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <FlatList
         {...scrolling}
@@ -189,7 +189,7 @@ export default function Projects() {
           )
         }
       />
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}

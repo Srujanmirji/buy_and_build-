@@ -23,5 +23,5 @@ export function PhotoLabel({ label, lead }: PhotoLabelProps) {
 
 const styles = StyleSheet.create({
   lead: { fontFamily: fonts.bold },
-  plate: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.segment, borderCurve: 'continuous' },
+  plate: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.control, borderCurve: 'continuous' },
 });

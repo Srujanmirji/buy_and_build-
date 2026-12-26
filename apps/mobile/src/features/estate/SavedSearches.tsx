@@ -111,8 +111,8 @@ export function SavedSearches() {
 function AlertNote() {
   const c = useColors();
   return (
-    <View style={[styles.note, { backgroundColor: c.propertiesPale }]}>
-      <View style={[styles.bell, { backgroundColor: c.properties }]}>
+    <View style={[styles.note, { backgroundColor: c.tint }]}>
+      <View style={[styles.bell, { backgroundColor: c.tint }]}>
         <Icon name="bell" size={24} color={c.ink} />
       </View>
       <Text style={[textStyles.bodySmall, styles.noteWords, { color: c.ink }]}>
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     boxShadow: shadows.card,
   },
-  mockButton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.segment },
+  mockButton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.control },
   emptyBody: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20 },
   emptyWords: { marginTop: 6, maxWidth: 300 },
   emptyButton: { marginTop: 20 },

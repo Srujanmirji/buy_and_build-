@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { toneColors, type SectionTone } from '@/features/ui/tone';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -11,7 +10,6 @@ export interface CountTile {
 
 export interface CountTilesProps {
   tiles: readonly CountTile[];
-  tone?: SectionTone;
   /** Which tile takes the section's strong colour. */
   highlight?: number;
   /** `large`: a home's or a business's own facts, in bigger type, the highlighted one wider. */
@@ -19,10 +17,10 @@ export interface CountTilesProps {
 }
 
 /** Tinted tiles, each a number over its word. Larger text wraps them on to more rows. */
-export function CountTiles({ tiles, tone = 'properties', highlight, size = 'standard' }: CountTilesProps) {
+export function CountTiles({ tiles, highlight, size = 'standard' }: CountTilesProps) {
   const c = useColors();
   const { fontScale } = useWindowDimensions();
-  const { fill, pale } = toneColors(tone);
+  const { tintStrong: fill, tint: pale } = c;
   const isLarge = size === 'large';
   return (
     <View style={styles.row}>

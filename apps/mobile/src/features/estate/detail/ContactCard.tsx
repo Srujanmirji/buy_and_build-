@@ -142,7 +142,7 @@ function OwnNotice() {
 
 function Card({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <View style={[styles.card, { backgroundColor: c.propertiesPale }]}>{children}</View>;
+  return <View style={[styles.card, { backgroundColor: c.tint }]}>{children}</View>;
 }
 
 function Title({ children }: { children: ReactNode }) {

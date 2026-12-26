@@ -33,7 +33,7 @@ export function AccountGuest({ title, message, onSignIn, isDeleted = false }: Ac
   if (isDeleted) return <Deleted title={title} message={message} onSignIn={onSignIn} />;
   return (
     <View>
-      <ScreenHeader tone="properties" top={12} title={title} subtitle={message}>
+      <ScreenHeader title={title} subtitle={message}>
         <View style={styles.villaGround}>
           <View style={styles.villa}>
             <CutOut name="villaCut" height={200 * scale} />
@@ -50,14 +50,14 @@ function Reasons({ onSignIn }: { onSignIn: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-      <OverlapCard lift={LIFT}>
+      <OverlapCard>
         <Button label="Sign in" onPress={onSignIn} />
         <Text style={[textStyles.heading, styles.heading, { color: c.ink }]} accessibilityRole="header">
           With an account you can
         </Text>
         {REASONS.map((reason, index) => (
           <View key={reason.label} style={[styles.reason, index > 0 && [styles.line, { borderTopColor: c.line }]]}>
-            <View style={[styles.plate, { backgroundColor: c.properties }]}>
+            <View style={[styles.plate, { backgroundColor: c.tint }]}>
               <Icon name={reason.icon} size={22} color={c.ink} />
             </View>
             <Text style={[textStyles.rowTitle, styles.label, { color: c.ink }]}>{reason.label}</Text>
@@ -74,7 +74,7 @@ function Deleted({ title, message, onSignIn }: Omit<AccountGuestProps, 'isDelete
   const underClock = process.env.EXPO_OS === 'ios' ? 0 : insets.top;
   return (
     <View style={[styles.deleted, { paddingTop: underClock + 20 }]}>
-      <HousePanel tone="properties" title={title} message={message} isAlert>
+      <HousePanel title={title} message={message} isAlert>
         <View style={styles.signIn}>
           <Button label="Sign in" onPress={onSignIn} />
         </View>

@@ -13,20 +13,20 @@ export function ServicesLoading() {
 
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading services">
-      <View style={[styles.green, { backgroundColor: c.services }]}>
+      <View style={[styles.green, { backgroundColor: c.tint }]}>
         <View style={sides}>
           <Text style={[textStyles.pageTitle, { color: c.ink }]}>Loading services</Text>
           <View style={[styles.search, { backgroundColor: c.page }]} />
         </View>
         <View style={styles.people}>
-          <View style={[styles.arch, styles.left, { backgroundColor: c.servicesPale }]} />
-          <View style={[styles.arch, styles.right, { backgroundColor: c.servicesPale }]} />
+          <View style={[styles.arch, styles.left, { backgroundColor: c.tint }]} />
+          <View style={[styles.arch, styles.right, { backgroundColor: c.tint }]} />
         </View>
       </View>
       <View style={sides}>
         <View style={[styles.card, { backgroundColor: c.page }]}>
-          <View style={[styles.link, { backgroundColor: c.servicesPale }]} />
-          <View style={[styles.link, { backgroundColor: c.servicesPale }]} />
+          <View style={[styles.link, { backgroundColor: c.tint }]} />
+          <View style={[styles.link, { backgroundColor: c.tint }]} />
         </View>
         <View style={[styles.title, tile]} />
         <View style={styles.columns}>
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     boxShadow: shadows.card,
   },
-  link: { flex: 1, height: 60, borderRadius: radius.segment, borderCurve: 'continuous' },
+  link: { flex: 1, height: 60, borderRadius: radius.control, borderCurve: 'continuous' },
   title: { width: 150, height: 24, marginTop: 44, borderRadius: radius.checkbox },
   columns: { marginTop: 20, flexDirection: 'row', gap: 12 },
   column: { flex: 1, gap: 12 },
@@ -79,5 +79,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
-  label: { width: 92, height: 34, borderRadius: radius.segment },
+  label: { width: 92, height: 34, borderRadius: radius.control },
 });

@@ -5,10 +5,7 @@ export function NoPincodePanel({ onSetPincode }: { onSetPincode: () => void }) {
   return (
     <ScreenState
       kind="empty"
-      tone="materials"
-      isOnColour
       icon="pin"
-      hasLargeIcon
       title="Set your pincode"
       message="To see the sellers near you and their prices."
       action={{ label: 'Set pincode', onPress: onSetPincode }}

@@ -35,7 +35,7 @@ export default function Categories() {
     }
     if (error && !data) return <LoadProblem error={error} title="Couldn’t load categories" onRetry={() => void refetch()} />;
     if (listed.length === 0) {
-      return <ScreenState kind="empty" tone="materials" title="Nothing here yet" message="No categories are listed yet." />;
+      return <ScreenState kind="empty" title="Nothing here yet" message="No categories are listed yet." />;
     }
     return (
       <View style={sides}>
@@ -52,10 +52,10 @@ export default function Categories() {
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
       >
         <Stack.Screen options={{ headerShown: false }} />
-        <ScreenHeader title="Categories" tone="materials" top={12} />
+        <ScreenHeader title="Categories" />
         {content()}
       </ScrollView>
-      <StatusBarCover tone="materials" />
+      <StatusBarCover />
     </>
   );
 }

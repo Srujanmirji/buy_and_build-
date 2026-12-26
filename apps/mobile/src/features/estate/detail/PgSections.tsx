@@ -15,7 +15,7 @@ export function PgRooms({ rooms }: { rooms: readonly PgRoomCard[] }) {
       <View style={styles.rooms}>
         {rooms.map((room, index) => (
           <View key={room.key} style={[styles.room, { backgroundColor: c.page, borderColor: c.line }]} accessible>
-            <View style={[styles.beds, { backgroundColor: index === 0 ? c.properties : c.propertiesPale }]}>
+            <View style={[styles.beds, { backgroundColor: index === 0 ? c.tintStrong : c.tint }]}>
               {/* Four stand two by two: in one line they do not fit a small phone. */}
               <View style={[styles.bedSet, room.sharing > 3 && styles.twoByTwo]}>
                 {Array.from({ length: room.sharing }, (_, bed) => (
@@ -72,7 +72,7 @@ export function RentIncludes({ includes, bleed }: { includes: readonly string[];
     <View
       style={[
         styles.band,
-        { backgroundColor: c.propertiesPale, marginLeft: -bleed.left, marginRight: -bleed.right, paddingLeft: bleed.left, paddingRight: bleed.right },
+        { backgroundColor: c.tint, marginLeft: -bleed.left, marginRight: -bleed.right, paddingLeft: bleed.left, paddingRight: bleed.right },
       ]}
     >
       <Section title="Rent includes" isFlush>

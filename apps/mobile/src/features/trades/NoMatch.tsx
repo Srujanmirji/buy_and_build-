@@ -45,8 +45,6 @@ export function NoMatchHeader({ title, trade }: { title: string; trade: string }
       <ScreenHeader
         leading="back"
         onLeading={() => (router.canGoBack() ? router.back() : router.replace('/services'))}
-        tone="services"
-        overlap={overlap}
       >
         <Text
           style={[titleStyle, { color: c.ink }, cut !== null && { width: TITLE_COLUMN }]}
@@ -99,7 +97,7 @@ export function NoMatchBody({ trade, area, onPick, onClear, lift = LIFT }: NoMat
 
   return (
     <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-      <OverlapCard lift={lift}>
+      <OverlapCard>
         <View style={styles.card}>
           <Text style={[textStyles.body, { color: c.ink }]}>
             New businesses appear here as soon as they are listed.

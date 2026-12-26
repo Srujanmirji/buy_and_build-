@@ -26,7 +26,6 @@ export function SessionCheck({ reason, isChecking, onTryAgain, onSignOut, onBack
         </View>
       ) : null}
       <HousePanel
-        tone="properties"
         isAlert
         title={'Couldn’t check\nyour sign-in'}
         message={`Your sign-in is still saved on this phone. ${reason ?? ''}`.trim()}
@@ -47,7 +46,7 @@ function Door() {
       <Svg width={180} height={214} viewBox="0 0 180 214">
         <Path d="M26 200V40a26 26 0 0 1 26-26h76a26 26 0 0 1 26 26v160z" fill={c.page} />
         <Path d="M38 200V42a16 16 0 0 1 16-16h72a16 16 0 0 1 16 16v158z" fill={c.ink} />
-        <Rect x={54} y={44} width={72} height={54} rx={8} fill={c.properties} />
+        <Rect x={54} y={44} width={72} height={54} rx={8} fill={c.tint} />
         <Path d="M90 44v54M54 71h72" stroke={c.ink} strokeWidth={4} />
         <Rect x={54} y={114} width={46} height={70} rx={8} fill={c.page} opacity={0.14} />
         <Circle cx={122} cy={134} r={9} fill={c.page} />

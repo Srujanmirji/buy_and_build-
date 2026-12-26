@@ -8,19 +8,14 @@ import { visibleTabs } from './tabs.ts';
 const APP = fileURLToPath(new URL('../../app', import.meta.url));
 const labels = (...args: Parameters<typeof visibleTabs>) => visibleTabs(...args).map((tab) => tab.label);
 
-test('each bar is in the drawn order, with the navy tile last', () => {
-  assert.deepEqual(labels('properties', { isOrdering: false }), ['Home', 'Search', 'Saved', 'Account', 'Sell']);
-  assert.deepEqual(labels('materials', { isOrdering: false }), ['Home', 'Categories', 'Account', 'Search']);
-  assert.deepEqual(labels('services', { isOrdering: false }), ['Home', 'Search', 'Account', 'Interests']);
-  for (const section of ['properties', 'materials', 'services'] as const) {
-    const tiles = visibleTabs(section, { isOrdering: false }).map((tab) => tab.isTile === true);
-    assert.equal(tiles.indexOf(true), tiles.length - 1, section);
-    assert.equal(tiles.filter(Boolean).length, 1, section);
-  }
+test('each bar is in the drawn order, with You last', () => {
+  assert.deepEqual(labels('properties', { isOrdering: false }), ['Home', 'Search', 'Sell', 'Saved', 'You']);
+  assert.deepEqual(labels('materials', { isOrdering: false }), ['Shop', 'Groups', 'Search', 'You']);
+  assert.deepEqual(labels('services', { isOrdering: false }), ['Services', 'Search', 'Interests', 'You']);
 });
 
-test('with ordering on, Materials has Cart and Orders and no sixth button', () => {
-  assert.deepEqual(labels('materials', { isOrdering: true }), ['Home', 'Categories', 'Cart', 'Orders', 'Account']);
+test('with ordering on, Materials has Basket and Orders and no sixth button', () => {
+  assert.deepEqual(labels('materials', { isOrdering: true }), ['Shop', 'Groups', 'Basket', 'Orders', 'You']);
 });
 
 test('every tab points at a screen that exists', () => {

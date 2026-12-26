@@ -51,11 +51,11 @@ export function BlockedPage({
     <View style={styles.screen}>
       <ScrollView
         {...scrolling}
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
       >
-        <View style={[styles.head, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.head, { backgroundColor: c.tint }]}>
           <Image
             source={PICTURES.houseCut ?? undefined}
             style={styles.house}
@@ -97,7 +97,7 @@ export function BlockedPage({
             { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right },
           ]}
         >
-          <OverlapCard lift={LIFT} padding={20}>
+          <OverlapCard padding={20}>
             <BlockedNotice block={block} isModal={leading === 'close'} />
             <View style={styles.browse}>
               <Button
@@ -109,11 +109,11 @@ export function BlockedPage({
           </OverlapCard>
           <View style={styles.columns}>
             <List title="You can’t" icon="close" items={CANNOT} fill={c.surface} />
-            <List title="You still can" icon="check" items={CAN} fill={c.propertiesPale} />
+            <List title="You still can" icon="check" items={CAN} fill={c.tint} />
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

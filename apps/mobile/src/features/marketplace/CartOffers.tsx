@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  price: { fontSize: 24, fontFamily: fonts.heading, color: colors.ink },
+  price: { fontSize: 24, fontFamily: fonts.bold, color: colors.ink },
   unit: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted },
   mrp: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted, textDecorationLine: 'line-through' },
   card: {
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: fonts.bold,
     color: colors.ink,
-    backgroundColor: colors.servicesPale,
+    backgroundColor: colors.tint,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.control,

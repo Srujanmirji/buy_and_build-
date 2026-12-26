@@ -108,7 +108,7 @@ function RoleChip({ role, isSelected, onPress }: TileProps) {
       accessibilityState={{ selected: isSelected }}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: isSelected ? c.ink : c.servicesPale },
+        { backgroundColor: isSelected ? c.ink : c.tint },
         pressed && styles.pressed,
       ]}
     >

@@ -35,21 +35,19 @@ export function SupportReply() {
   const answer = ticket ? answerWords(ticket) : null;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           right={
             <Text style={[textStyles.label, styles.fill, { color: c.ink }]}>
               {ticket?.category ?? 'Your message'}
             </Text>
           }
-          overlap={answer ? LIFT : 0}
         >
           {ticket ? <Question ticket={ticket} /> : null}
         </ScreenHeader>
@@ -59,9 +57,9 @@ export function SupportReply() {
           ) : ticket ? (
             <>
               {answer ? (
-                <OverlapCard lift={LIFT} padding={20}>
+                <OverlapCard padding={20}>
                   <View style={styles.from}>
-                    <View style={[styles.plate, { backgroundColor: c.properties }]}>
+                    <View style={[styles.plate, { backgroundColor: c.tint }]}>
                       <Icon name="message" size={28} color={c.ink} />
                     </View>
                     <View style={styles.fill}>
@@ -127,7 +125,7 @@ export function SupportReply() {
           )}
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

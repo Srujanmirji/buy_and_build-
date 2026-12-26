@@ -38,7 +38,7 @@ export function SpaceDetails({ onPick, ...fields }: BoardProps) {
   const ask = branchAsks(fields.draft);
   return (
     <>
-      <OverlapCard lift={SPACE_LIFT}>
+      <OverlapCard>
         <AreaField label="Built-up area" {...fields} />
       </OverlapCard>
       <View style={styles.sections}>

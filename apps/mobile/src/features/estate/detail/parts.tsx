@@ -18,7 +18,7 @@ export function Section({
   children,
 }: {
   title: string;
-  /** "See all", "All photos": at the right of the title, with its arrow. */
+  /** "See all", "All photos": at the right of the title. */
   link?: { label: string; accessibilityLabel: string; onPress: () => void };
   /** No space above: a tinted band brings its own. */
   isFlush?: boolean;
@@ -26,13 +26,14 @@ export function Section({
   gap?: number;
   children: ReactNode;
 }) {
+  const c = useColors();
   return (
-    <View style={!isFlush && styles.section}>
+    <View style={!isFlush && [styles.section, { backgroundColor: c.page }]}>
       <View style={styles.head}>
         <View style={styles.title}>
           <SectionTitle title={title} />
         </View>
-        {link ? <TextLink {...link} variant="section" trailingIcon="chevronRight" /> : null}
+        {link ? <TextLink {...link} variant="section" /> : null}
       </View>
       <View style={{ marginTop: gap }}>{children}</View>
     </View>
@@ -44,7 +45,7 @@ export function Chips({ names }: { names: readonly string[] }) {
   return (
     <View style={styles.chips}>
       {names.map((name) => (
-        <View key={name} style={[styles.chip, { backgroundColor: c.propertiesPale }]}>
+        <View key={name} style={[styles.chip, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.bodySmall, styles.chipWords, { color: c.ink }]}>{name}</Text>
         </View>
       ))}
@@ -94,7 +95,7 @@ export function IconTiles({ tiles, columns, isOnTint = false }: { tiles: readonl
       columns={isTight ? Math.min(columns, 2) : columns}
       gap={8}
       render={({ icon, label }) => (
-        <View style={[styles.tile, { backgroundColor: isOnTint ? c.page : c.propertiesPale }]}>
+        <View style={[styles.tile, { backgroundColor: isOnTint ? c.page : c.tint }]}>
           <Icon name={icon} size={26} color={c.ink} />
           <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
         </View>
@@ -115,11 +116,11 @@ export function NotedFacts({ note, rows }: { note?: string; rows: readonly Fact[
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 36 },
-  head: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  section: { marginTop: 12, padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  head: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 16 },
   title: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.segment, borderCurve: 'continuous' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.control, borderCurve: 'continuous' },
   chipWords: { fontFamily: fonts.medium },
   row: { flexDirection: 'row' },
   cell: { flex: 1 },

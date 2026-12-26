@@ -27,7 +27,7 @@ const openShop = (sellerId: string) => router.push(`/shop/${sellerId}`);
 function Message({ text }: { text: string }) {
   const c = useColors();
   return (
-    <View style={[styles.message, { backgroundColor: c.materialsPale }]}>
+    <View style={[styles.message, { backgroundColor: c.tint }]}>
       <Text style={[textStyles.bodySmall, { color: c.ink }]}>“{text}”</Text>
     </View>
   );
@@ -43,8 +43,8 @@ export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
   const { count, line } = featureAmount(enquiry);
   const photo = imageUri(enquiry.imageUrl, ASSET_BASE_URL);
   return (
-    <OverlapCard lift={SENT_OVERLAP} padding={0}>
-      <View style={[styles.top, { backgroundColor: c.materials }]}>
+    <OverlapCard padding={0}>
+      <View style={[styles.top, { backgroundColor: c.tint }]}>
         <View style={styles.grow}>
           <Text style={[textStyles.labelSmall, { color: c.ink }]}>
             {enquiryWhen(enquiry.createdAt, new Date())}
@@ -76,7 +76,7 @@ export function SentFeature({ enquiry }: { enquiry: MyMaterialEnquiry }) {
               fallbackIcon="shop"
               iconSize={40}
               isOnPlate
-              plateColor={c.materialsPale}
+              plateColor={c.tint}
             />
           )}
         </View>
@@ -115,7 +115,7 @@ export function SentRow({ enquiry }: { enquiry: MyMaterialEnquiry }) {
   const c = useColors();
   return (
     <View style={[styles.row, { borderColor: c.line }]}>
-      <View style={[styles.thumb, { backgroundColor: c.materialsPale }]}>
+      <View style={[styles.thumb, { backgroundColor: c.tint }]}>
         {isBaggedCement(enquiry) ? (
           <PlainBag width={BAG * 0.6} />
         ) : (
@@ -124,7 +124,7 @@ export function SentRow({ enquiry }: { enquiry: MyMaterialEnquiry }) {
             fallbackIcon="shop"
             iconSize={32}
             isOnPlate
-            plateColor={c.materialsPale}
+            plateColor={c.tint}
           />
         )}
       </View>

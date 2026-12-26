@@ -27,7 +27,7 @@ export function NothingPosted({ onPost }: { onPost: () => void }) {
             <G x={1} y={1}>
               <Path
                 d={housePath(size.width - 2, size.height - 2, Math.round(size.width * 0.27), 10)}
-                fill={c.propertiesPale}
+                fill={c.tint}
                 stroke={c.ink}
                 strokeWidth={2}
                 strokeDasharray="9 8"
@@ -37,7 +37,7 @@ export function NothingPosted({ onPost }: { onPost: () => void }) {
           </Svg>
         </View>
       ) : null}
-      <View style={[styles.plus, { backgroundColor: c.properties }]}>
+      <View style={[styles.plus, { backgroundColor: c.tint }]}>
         <Icon name="plus" size={48} color={c.ink} />
       </View>
       <Text
@@ -92,7 +92,7 @@ function KeyTag() {
   const c = useColors();
   return (
     <View
-      style={[styles.drawing, { backgroundColor: c.propertiesPale }]}
+      style={[styles.drawing, { backgroundColor: c.tint }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -101,13 +101,13 @@ function KeyTag() {
         <G transform="translate(167 80) rotate(26)">
           <Path
             d="M0 -18 L66 26 V104 Q66 114 56 114 H-56 Q-66 114 -66 104 V26 Z"
-            fill={c.properties}
+            fill={c.tint}
             stroke={c.ink}
             strokeWidth={2.5}
             strokeLinejoin="round"
           />
           <Path d="M-17 114V76H17V114" fill={c.page} stroke={c.ink} strokeWidth={2.5} />
-          <Circle cx={0} cy={4} r={7} fill={c.propertiesPale} stroke={c.ink} strokeWidth={2.5} />
+          <Circle cx={0} cy={4} r={7} fill={c.tint} stroke={c.ink} strokeWidth={2.5} />
         </G>
         <G transform="translate(206 78) rotate(-38)">
           <Path

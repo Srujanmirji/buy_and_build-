@@ -66,11 +66,11 @@ const styles = StyleSheet.create({
   button: {
     width: minTouch,
     height: minTouch,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  viewer: { width: 56, height: 56, borderRadius: radius.tile },
+  viewer: { width: 56, height: 56, borderRadius: radius.pill },
   pressed: { transform: [{ scale: 0.97 }] },
 });

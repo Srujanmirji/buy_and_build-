@@ -35,7 +35,7 @@ export function Recap({ draft, onEdit }: { draft: OwnerListingDraft; onEdit: (st
                 accessibilityLabel={`Edit ${name.toLowerCase()}, ${line}`}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
-                <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+                <View style={[styles.plate, { backgroundColor: c.tint }]}>
                   <Icon name={icon} size={22} color={c.ink} />
                 </View>
                 <View style={styles.words}>

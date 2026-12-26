@@ -149,7 +149,6 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         ) : (
           <ScreenState
             kind="empty"
-            tone="materials"
             title="Nothing here yet"
             message="This seller has nothing in this category for your pincode."
             action={{ label: 'Show everything', onPress: () => setCategory(null) }}
@@ -208,7 +207,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
           </View>
         )}
       />
-      <StatusBarCover tone="materials" />
+      <StatusBarCover />
       <EnquireSheet {...enquiry.sheet} />
     </>
   );
@@ -252,7 +251,7 @@ function StatePage({ children, tone }: { children: ReactNode; tone?: SectionTone
         <Stack.Screen options={{ headerShown: false }} />
         {children}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone={tone} />
+      <StatusBarCover isShown={isScrolled} />
     </>
   );
 }

@@ -115,7 +115,7 @@ export default function Account() {
             <View style={styles.sides}>
               {block ? (
                 <View style={styles.blocked}>
-                  <OverlapCard lift={CARD_LIFT} padding={20}>
+                  <OverlapCard padding={20}>
                     <BlockedNotice block={block} />
                   </OverlapCard>
                 </View>
@@ -159,7 +159,7 @@ export default function Account() {
           </>
         )}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

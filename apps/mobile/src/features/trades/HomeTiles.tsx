@@ -11,12 +11,12 @@ export function HomeTiles() {
   const c = useColors();
   return (
     <View style={styles.row}>
-      <Tile section="materials" title="Materials" line="Compare shop prices" color={c.materials}>
+      <Tile section="materials" title="Materials" line="Compare shop prices" color={c.accent}>
         <View style={styles.bag}>
           <PlainBag width={92 * scale} />
         </View>
       </Tile>
-      <Tile section="properties" title="Homes" line="Buy or rent nearby" color={c.properties}>
+      <Tile section="properties" title="Homes" line="Buy or rent nearby" color={c.accent}>
         <View style={styles.house}>
           <CutOut name="houseCut" height={95 * scale} />
         </View>

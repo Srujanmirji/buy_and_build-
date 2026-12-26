@@ -32,7 +32,7 @@ export function ProviderFeature({
 }: ProviderFeatureProps) {
   const c = useColors();
   const { fontScale } = useWindowDimensions();
-  const nameStyle = [textStyles.titleSmall, { fontFamily: fonts.heading }];
+  const nameStyle = [textStyles.titleSmall, { fontFamily: fonts.bold }];
   const { fits, probe } = useTitleFits(provider.businessName, NAME_COLUMN, nameStyle);
   // A long word in the name, or enlarged text, gets the photo layout.
   const cut = isCut && fits && fontScale <= 1.05 ? tradeCut(provider.category) : null;
@@ -50,7 +50,7 @@ export function ProviderFeature({
   const { error } = interest.of(provider.listingCode);
 
   return (
-    <View style={[styles.card, { backgroundColor: c.services }]}>
+    <View style={[styles.card, { backgroundColor: c.tint }]}>
       {isCut ? probe : null}
       <Pressable
         onPress={() => openBusiness(provider)}
@@ -68,7 +68,7 @@ export function ProviderFeature({
           <Text style={[textStyles.body, styles.place, { color: c.ink }]}>{place}</Text>
         </View>
         {cut ? null : (
-          <View style={[styles.photo, { backgroundColor: c.servicesPale }]}>
+          <View style={[styles.photo, { backgroundColor: c.tint }]}>
             {picture === null ? (
               <Icon name={tradeIcon(provider.category)} size={56} color={c.ink} />
             ) : (
@@ -78,7 +78,7 @@ export function ProviderFeature({
         )}
       </Pressable>
       <View style={[styles.panel, { backgroundColor: c.page }]}>
-        {figures.length > 0 ? <CountTiles tiles={figures} tone="services" size="large" /> : null}
+        {figures.length > 0 ? <CountTiles tiles={figures} size="large" /> : null}
         <InterestButton provider={provider} interest={interest} variant="secondary" />
         <SendError message={error} />
       </View>

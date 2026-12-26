@@ -60,14 +60,14 @@ export default function Answers() {
     <>
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
         data={answers.data ?? []}
         keyExtractor={(answer) => answer.responseId}
         renderItem={({ item }) => <Answer answer={item} />}
         ListHeaderComponent={
           <>
-            <ScreenHeader tone="properties" leading="back" title={TITLE} />
+            <ScreenHeader leading="back" title={TITLE} />
             {answers.error && answers.data ? (
               <View style={styles.edges}>
                 <RefreshError
@@ -87,7 +87,7 @@ export default function Answers() {
           />
         }
       />
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </>
   );
 }
@@ -106,7 +106,7 @@ function Answer({ answer }: { answer: RequirementAnswer }) {
         style={[textStyles.note, { color: c.muted }]}
       >{`Answered ${postedOn(answer.repliedAt)}`}</Text>
       {answer.message ? (
-        <View style={[styles.bubble, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.bubble, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.body, { color: c.ink }]}>{answer.message}</Text>
         </View>
       ) : null}

@@ -81,7 +81,7 @@ export function SellCounts({
             styles.count,
             {
               flex: tile.flex,
-              backgroundColor: isStrong && index === 0 ? c.properties : c.propertiesPale,
+              backgroundColor: isStrong && index === 0 ? c.tintStrong : c.tint,
             },
           ]}
         >
@@ -146,7 +146,7 @@ export function PromoTile(props: PromoTileProps) {
           padding,
           paddingBottom: 0,
           minHeight: props.minHeight * scale,
-          backgroundColor: toneColors(props.tone).pale,
+          backgroundColor: toneColors(props.tone).tint,
         },
         pressed && styles.pressed,
       ]}

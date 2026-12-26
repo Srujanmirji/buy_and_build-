@@ -33,7 +33,7 @@ export function CategoryPicture({ slug, crop = CROPS[slug] ?? CENTRE }: { slug: 
 
   if (source === null) {
     return (
-      <View style={[StyleSheet.absoluteFill, styles.empty, { backgroundColor: c.materialsPale }]}>
+      <View style={[StyleSheet.absoluteFill, styles.empty, { backgroundColor: c.tint }]}>
         <Icon name={icon} size={40} color={c.ink} />
       </View>
     );

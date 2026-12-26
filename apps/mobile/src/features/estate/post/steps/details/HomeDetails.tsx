@@ -35,7 +35,7 @@ export type BoardProps = FieldsProps & { onPick: () => void };
 export function HomeDetails({ onPick, ...fields }: BoardProps) {
   return (
     <>
-      <OverlapCard lift={HOME_LIFT}>
+      <OverlapCard>
         <AreaField label="Built-up area" {...fields} />
       </OverlapCard>
       <View style={styles.counts}>

@@ -48,7 +48,7 @@ export function SearchHeader(props: SearchHeaderProps) {
     ) : null;
 
   return (
-    <View style={[styles.header, { backgroundColor: c.materialsPale, marginTop: -bleed, paddingTop: bleed + (isIos ? 0 : insets.top) + 8 }]}>
+    <View style={[styles.header, { backgroundColor: c.tint, marginTop: -bleed, paddingTop: bleed + (isIos ? 0 : insets.top) + 8 }]}>
       <View style={sides}>
         <SearchRow {...props} />
         <Text accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale} style={[textStyles.pageTitle, { color: c.ink }]}>

@@ -11,5 +11,5 @@ export interface StatTrioProps {
 
 /** Large numbers with a word under each (SPEC 4.20). */
 export function StatTrio({ stats, tone, highlight = stats.length === 3 ? 2 : undefined }: StatTrioProps) {
-  return <CountTiles tiles={stats} tone={tone} highlight={highlight} size="large" />;
+  return <CountTiles tiles={stats} highlight={highlight} size="large" />;
 }

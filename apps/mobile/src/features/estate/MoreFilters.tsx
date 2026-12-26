@@ -203,7 +203,7 @@ export function MoreFilters({
 
       {offered.isMeasured ? (
         <Section title="Facing">
-          <View style={[styles.compass, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.compass, { backgroundColor: c.tint }]}>
             {facing(NORTH)}
             <View style={styles.middle}>
               <View style={styles.cell}>{facing(WEST)}</View>
@@ -212,7 +212,7 @@ export function MoreFilters({
                 importantForAccessibility="no-hide-descendants"
                 accessibilityElementsHidden
               >
-                <View style={[styles.hub, { backgroundColor: c.properties }]}>
+                <View style={[styles.hub, { backgroundColor: c.tint }]}>
                   <Icon name="home" size={28} color={c.ink} />
                 </View>
               </View>

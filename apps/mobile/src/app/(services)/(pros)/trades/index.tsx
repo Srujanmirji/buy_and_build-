@@ -72,14 +72,13 @@ export default function AllTrades() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
-        style={{ backgroundColor: c.page, marginBottom: keyboard }}
+        style={{ backgroundColor: c.surface, marginBottom: keyboard }}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
       >
         <ScreenHeader
           leading="back"
           onLeading={() => (router.canGoBack() ? router.back() : router.replace('/services'))}
           title="All trades"
-          tone="services"
         >
           <SearchPill
             value={words}
@@ -123,7 +122,7 @@ export default function AllTrades() {
           )}
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <Sheet
         isVisible={choosing?.isOpen ?? false}
         title={choosing?.group.name ?? ''}

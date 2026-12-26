@@ -100,7 +100,7 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
           </Text>
           <Text style={[textStyles.body, { color: c.ink }]}>{factsLine(project)}</Text>
           {project.isReraVerified ? (
-            <View style={[styles.rera, { backgroundColor: c.propertiesPale }]}>
+            <View style={[styles.rera, { backgroundColor: c.tint }]}>
               <Icon name="check" size={18} color={c.ink} />
               <Text style={[textStyles.noteStrong, styles.shrink, { color: c.ink }]}>
                 RERA registered
@@ -111,7 +111,7 @@ export function ProjectDetail({ project }: { project: PublicProject }) {
         <View style={sides}>
           <BuildingStage project={project} />
           <Units units={project.configurations} />
-          <View style={[styles.talk, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.talk, { backgroundColor: c.tint }]}>
             <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
               Talk to {builder}
             </Text>
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: radius.badge,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
   shrink: { flexShrink: 1 },

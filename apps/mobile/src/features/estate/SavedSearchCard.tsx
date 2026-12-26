@@ -31,7 +31,7 @@ export function SavedSearchCard({ shape, words, onOpen, onRemove, isRemoving }: 
   );
 
   return (
-    <View style={[styles.card, isRow && styles.rowCard, shape === 'half' && styles.fill, { backgroundColor: c.page, borderColor: c.line }]}>
+    <View style={[styles.card, isRow && styles.rowCard, shape === 'half' && styles.fill, { backgroundColor: c.surface, borderColor: c.line }]}>
       <Picture shape={shape} words={words} />
       {shape === 'large' ? (
         <View style={styles.largeBody}>
@@ -78,7 +78,7 @@ function Picture({ shape, words }: Pick<SavedSearchCardProps, 'shape' | 'words'>
   const frame = { large: styles.largePicture, half: styles.halfPicture, row: styles.rowPicture }[shape];
 
   return (
-    <View style={[frame, styles.picture, { backgroundColor: c.propertiesPale }]}>
+    <View style={[frame, styles.picture, { backgroundColor: c.tint }]}>
       {source === null ? (
         // Left of centre on the narrow card, clear of the cross.
         <View style={shape === 'half' && styles.besideCross}>

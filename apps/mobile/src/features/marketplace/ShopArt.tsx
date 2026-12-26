@@ -28,7 +28,7 @@ export function ShopFront() {
     <View {...HIDDEN}>
       <Svg width={252 * scale} height={206 * scale} viewBox="0 0 220 180">
         <Path d="M20 40H200V180H20Z" fill={c.page} />
-        <Path d="M34 70H186V180H34Z" fill={c.materialsPale} />
+        <Path d="M34 70H186V180H34Z" fill={c.tint} />
         <Path d="M34 96H186M34 126H186M34 156H186M34 70V180M186 70V180" stroke={c.ink} strokeWidth={4} />
         {SCALLOPS.slice(0, 8).map((_, index) => (
           <Path

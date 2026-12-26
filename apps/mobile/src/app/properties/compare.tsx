@@ -28,7 +28,7 @@ export default function Compare() {
     setPicks(picks.filter((code) => !codes.includes(code)));
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         {...scrolling}
@@ -36,10 +36,8 @@ export default function Compare() {
         contentContainerStyle={[styles.page, { paddingBottom: 32 + bottom }]}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           title={title}
-          overlap={hasColumns ? COMPARE_LIFT : 0}
           right={
             picks.length > 0 ? (
               <Pressable
@@ -97,7 +95,7 @@ export default function Compare() {
           )
         ) : null}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
       <CompareSheet
         isVisible={isChanging}
         title={title}

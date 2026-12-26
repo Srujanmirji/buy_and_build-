@@ -25,7 +25,7 @@ export function ChangeNumberDone({ phone }: { phone: string }) {
   // Both phones: the house panel is no live region, so TalkBack would say nothing.
   useEffect(() => AccessibilityInfo.announceForAccessibility(TITLE), []);
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <ScrollView
         contentContainerStyle={[
           styles.page,
@@ -38,7 +38,6 @@ export function ChangeNumberDone({ phone }: { phone: string }) {
         contentInsetAdjustmentBehavior="never"
       >
         <HousePanel
-          tone="properties"
           icon="check"
           title={TITLE}
           message="Your listings, leads and saved homes are still here."
@@ -46,7 +45,7 @@ export function ChangeNumberDone({ phone }: { phone: string }) {
             <View style={styles.art}>
               <View style={[styles.plate, { backgroundColor: c.ink }]} accessible>
                 {DOTS.map((at, index) => (
-                  <View key={index} style={[styles.dot, at, { backgroundColor: c.properties }]} />
+                  <View key={index} style={[styles.dot, at, { backgroundColor: c.tint }]} />
                 ))}
                 <Text style={[textStyles.bodySmall, styles.centre, { color: c.onInk }]}>
                   You sign in with

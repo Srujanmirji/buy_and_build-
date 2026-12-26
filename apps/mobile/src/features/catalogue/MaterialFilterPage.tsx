@@ -119,11 +119,10 @@ export function MaterialFilterPage({
     >
       <KeyboardAvoidingView
         behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}
-        style={[styles.page, { backgroundColor: c.page }]}
+        style={[styles.page, { backgroundColor: c.surface }]}
       >
         <ScreenHeader
           isPinned
-          tone="materials"
           leading="close"
           onLeading={onClose}
           title="Filters"

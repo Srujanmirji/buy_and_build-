@@ -29,10 +29,8 @@ export function DoneHouse({ title, message, cut, cutHeight, overlap, children }:
   const shown = room + UNDER_TRAY;
   return (
     <HousePanel
-      tone="services"
       icon="check"
       title={title}
-      isTitleWide
       message={message}
       art={
         <View style={[styles.art, { height: shown, marginBottom: room - shown }]}>

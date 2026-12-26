@@ -96,7 +96,7 @@ export default function TradePros() {
           <NoMatchHeader trade={param} title={noneListed({ trade, district })} />
           <NoMatchBody trade={param} area={area} onPick={pick} />
         </ScrollView>
-        <StatusBarCover isShown={isScrolled} tone="services" />
+        <StatusBarCover isShown={isScrolled} />
       </>
     );
   }
@@ -113,18 +113,9 @@ export default function TradePros() {
         onLeading={() => (router.canGoBack() ? router.back() : router.replace('/services'))}
         title={title}
         subtitle={area.city === null ? 'Businesses in all areas' : `Businesses${district}`}
-        tone="services"
-        overlap={LIFT + 24}
-        art={
-          cut ? (
-            <View style={styles.art}>
-              <CutOut name={cut} height={300 * scale} />
-            </View>
-          ) : undefined
-        }
       />
       <View style={sides}>
-        <OverlapCard lift={LIFT}>
+        <OverlapCard>
           <PincodeForm area={area} />
         </OverlapCard>
         <View style={styles.chips} accessibilityLabel="Trade">
@@ -166,7 +157,6 @@ export default function TradePros() {
               <LoadFailed
                 error={error}
                 title="Couldn’t load businesses"
-                tone="services"
                 onRetry={refresh}
               />
             ) : data?.total === 0 ? (
@@ -194,7 +184,7 @@ export default function TradePros() {
           )}
           ListFooterComponent={<DirectoryFooter list={list} onRetry={refresh} />}
         />
-        <StatusBarCover isShown={isScrolled} tone="services" />
+        <StatusBarCover isShown={isScrolled} />
       </WithSent>
     </>
   );

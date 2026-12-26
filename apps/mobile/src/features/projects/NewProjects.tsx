@@ -52,7 +52,6 @@ export function NewProjects({ cityName, onPickCity }: { cityName: string; onPick
       return (
         <ScreenState
           kind="empty"
-          isOnColour
           title="No new projects yet"
           message={`New projects in ${where} show here as soon as they are listed.`}
           action={{ label: 'Choose another city', onPress: onPickCity }}
@@ -76,7 +75,7 @@ export function NewProjects({ cityName, onPickCity }: { cityName: string; onPick
   return (
     <View style={[styles.section, hasFailed && styles.afterCard]}>
       {/* The empty house is taller than the drawn blue, so the blue goes to its foot. */}
-      <View style={[styles.blue, isEmpty && styles.whole, { backgroundColor: c.properties }]} />
+      <View style={[styles.blue, isEmpty && styles.whole, { backgroundColor: c.tint }]} />
       <View style={[styles.title, sides, items.length > 0 && styles.linked]}>
         <SectionTitle
           title={`New projects in ${where}`}

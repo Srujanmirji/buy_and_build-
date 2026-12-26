@@ -71,7 +71,7 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
   const isStacked = fontScale > stackFromScale;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
@@ -79,10 +79,8 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
         {...scrolling}
       >
         <ScreenHeader
-          tone="services"
           leading="back"
           onLeading={onBack}
-          overlap={LIFT}
           right={
             <RoundIconButton
               icon="share"
@@ -100,14 +98,14 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
             {isEngineer ? (
               <CutOut name="engineerCut" height={260 * scale} />
             ) : (
-              <View style={[styles.mark, { backgroundColor: c.services }]}>
+              <View style={[styles.mark, { backgroundColor: c.tint }]}>
                 <Icon name={icon} size={64} color={c.ink} />
               </View>
             )}
           </View>
         </ScreenHeader>
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
                 {provider.businessName}
@@ -119,12 +117,12 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
               ) : null}
               {provider.isVerified ? (
                 <View style={styles.badge}>
-                  <Badge label="Verified" tone="services" />
+                  <Badge label="Verified" tone="tint" />
                 </View>
               ) : null}
               {tiles.length > 0 ? (
                 <View style={styles.tiles}>
-                  <CountTiles tiles={tiles} tone="services" highlight={0} size="large" />
+                  <CountTiles tiles={tiles} highlight={0} size="large" />
                 </View>
               ) : null}
             </View>
@@ -145,7 +143,7 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
                     ]}
                     accessible
                   >
-                    <View style={[styles.tile, { backgroundColor: c.services }]}>
+                    <View style={[styles.tile, { backgroundColor: c.tint }]}>
                       <Icon name={icon} size={24} color={c.ink} />
                     </View>
                     <View style={styles.grow}>
@@ -178,7 +176,7 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
               {chips.length > 0 ? (
                 <View style={styles.chips}>
                   {chips.map((chip) => (
-                    <View key={chip} style={[styles.chip, { backgroundColor: c.servicesPale }]}>
+                    <View key={chip} style={[styles.chip, { backgroundColor: c.tint }]}>
                       <Text style={[textStyles.labelSmall, { color: c.ink }]}>{chip}</Text>
                     </View>
                   ))}
@@ -192,8 +190,8 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
               <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
                 Qualifications
               </Text>
-              <View style={[styles.panel, { backgroundColor: c.servicesPale }]}>
-                <View style={[styles.tile, { backgroundColor: c.services }]}>
+              <View style={[styles.panel, { backgroundColor: c.tint }]}>
+                <View style={[styles.tile, { backgroundColor: c.tint }]}>
                   <Icon name="book" size={24} color={c.ink} />
                 </View>
                 <View style={styles.grow}>
@@ -223,7 +221,7 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <WorkNeededSheet interest={interest} />
 
       <StickyAction>
@@ -302,7 +300,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   panel: {

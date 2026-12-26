@@ -142,7 +142,7 @@ function Viewer({ subtitle, shareLabel, message, photos, start, isPlans }: Viewe
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      <View style={{ height: mediaHeight, backgroundColor: isPlans ? colors.propertiesPale : colors.raised }}>
+      <View style={{ height: mediaHeight, backgroundColor: isPlans ? colors.tint : colors.raised }}>
         <FlatList
           ref={pages}
           data={photos}
@@ -176,7 +176,7 @@ function Viewer({ subtitle, shareLabel, message, photos, start, isPlans }: Viewe
           <>
             <View style={styles.lip} />
             <View style={[styles.count, { left: insets.left }]} accessibilityLiveRegion="polite">
-              <PeakedPhotoTab label={`${current + 1} of ${photos.length}`} dip={DIP} />
+              <PeakedPhotoTab label={`${current + 1} of ${photos.length}`} />
             </View>
           </>
         )}
@@ -276,7 +276,7 @@ function Step({ icon, label, onPress, isDisabled, isSmall }: StepProps) {
       style={({ pressed }) => [
         styles.step,
         isSmall && styles.stepSmall,
-        { backgroundColor: isDisabled ? colors.raised : colors.properties },
+        { backgroundColor: isDisabled ? colors.raised : colors.accent },
         pressed && styles.pressed,
       ]}
     >

@@ -11,11 +11,11 @@ export interface OverlapCardProps {
   children: ReactNode;
 }
 
-/** A white floating card that overlaps the tinted header above it. The page's side margin is the parent's. */
-export function OverlapCard({ lift = 28, padding = 16, children }: OverlapCardProps) {
+/** The white card everything sits in, 12 under the header or the card before it. The page's side margin is the parent's. */
+export function OverlapCard({ padding = 14, children }: OverlapCardProps) {
   const c = useColors();
   return (
-    <View style={[styles.card, { marginTop: -lift, padding, backgroundColor: c.page }]}>{children}</View>
+    <View style={[styles.card, { padding, backgroundColor: c.page }]}>{children}</View>
   );
 }
 
@@ -23,6 +23,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.card,
     borderCurve: 'continuous',
-    boxShadow: shadows.card,
+    marginTop: 12,
   },
 });

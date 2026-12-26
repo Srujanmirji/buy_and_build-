@@ -129,7 +129,7 @@ function ReportSent({ words, tone }: { words: string; tone: SectionTone }) {
   const c = useColors();
   useEffect(() => AccessibilityInfo.announceForAccessibility(words), [words]);
   return (
-    <View style={[styles.sent, { backgroundColor: toneColors(tone).pale }]}>
+    <View style={[styles.sent, { backgroundColor: toneColors(tone).tint }]}>
       <View style={[styles.tick, { backgroundColor: c.page }]}>
         <Icon name="check" size={32} color={c.ink} />
       </View>

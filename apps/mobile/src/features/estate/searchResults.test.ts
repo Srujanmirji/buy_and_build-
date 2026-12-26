@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
-import { countWords, foundNoun, keptFilters, leadPlace, postedLine, resultRows, resultWords } from './searchResults.ts';
+import { countWords, foundNoun, keptFilters, leadPlace, postedLine, resultWords } from './searchResults.ts';
 
 const NOW = new Date('2026-12-25T12:00:00Z');
 const home = (extra: Partial<PublicListing> = {}) =>
@@ -18,23 +18,6 @@ const home = (extra: Partial<PublicListing> = {}) =>
     publishedAt: '2026-12-21T12:00:00Z',
     ...extra,
   }) as PublicListing;
-
-const shape = (deal: Parameters<typeof resultRows>[0], count: number) =>
-  resultRows(deal, Array.from({ length: count }, (_, i) => i)).map((row) => `${row.kind}:${row.items.length}`);
-
-test('each deal lays its results out as its board draws them', () => {
-  assert.deepEqual(shape('buy', 4), ['large:1', 'pair:2', 'large:1']);
-  assert.deepEqual(shape('commercial', 3), ['large:1', 'pair:2']);
-  assert.deepEqual(shape('rent', 4), ['large:1', 'stack:3']);
-  assert.deepEqual(shape('pg', 3), ['large:1', 'row:1', 'row:1']);
-});
-
-test('a short last group never leaves half a row empty', () => {
-  assert.deepEqual(shape('buy', 2), ['large:1', 'large:1']);
-  assert.deepEqual(shape('rent', 3), ['large:1', 'pair:2']);
-  assert.deepEqual(shape('rent', 2), ['large:1', 'large:1']);
-  assert.deepEqual(shape('buy', 0), []);
-});
 
 test('a search card names who listed it, without the date', () => {
   const large = resultWords(home({ superBuiltUpAreaSqft: 2850 }), 'large', NOW);

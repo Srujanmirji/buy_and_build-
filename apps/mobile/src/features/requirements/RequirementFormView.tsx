@@ -115,7 +115,7 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
   const problem = Object.values(errors).find(Boolean) ?? failure;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         {...fieldInView}
         contentInsetAdjustmentBehavior="automatic"
@@ -123,7 +123,7 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.page}
       >
-        <ScreenHeader tone="properties" leading="back" title={title} subtitle="Describe the home once. Agents, builders and owners come to you.">
+        <ScreenHeader leading="back" title={title} subtitle="Describe the home once. Agents, builders and owners come to you.">
           <Segmented<Intent | ''>
             options={INTENTS}
             selected={draft.intent}
@@ -214,7 +214,7 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
 
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.send}>
@@ -250,8 +250,6 @@ function BudgetPicker({ draft, update }: { draft: RequirementDraft; update: Upda
   return (
     <View style={styles.budget}>
       <BudgetBars
-        shortest={84}
-        step={24}
         bars={bands.filter(isRange).map((band) => ({
           ...budgetBarWords(band.minPaise, band.maxPaise),
           isSelected: draft.budgetBand === band.id,

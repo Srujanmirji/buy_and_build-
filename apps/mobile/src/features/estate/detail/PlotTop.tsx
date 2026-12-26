@@ -42,7 +42,7 @@ export function PlotTop({
 
   return (
     <View style={{ marginTop: process.env.EXPO_OS === 'ios' ? -insets.top : 0 }}>
-      <View style={[styles.ground, { height: TALL * k + drop, backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.ground, { height: TALL * k + drop, backgroundColor: c.tint }]}>
         <View style={{ marginTop: drop }}>
           <Plan drawing={drawing} width={width} />
         </View>
@@ -66,7 +66,7 @@ export function PlotTop({
         <View style={[styles.top, { top: insets.top + 8, left: 16 + insets.left, right: 16 + insets.right }]}>{top}</View>
         <View style={[styles.lip, { backgroundColor: c.page }]} />
         <View style={[styles.status, { left: insets.left }]}>
-          <PeakedPhotoTab label={status} dip={DIP} />
+          <PeakedPhotoTab label={status} />
         </View>
       </View>
     </View>
@@ -87,7 +87,7 @@ function Plan({ drawing, width }: { drawing: PlotDrawing; width: number }) {
   ]
     .filter(Boolean)
     .join(', ');
-  const big = { fontFamily: fonts.headingBlack, fill: c.ink, textAnchor: 'middle' } as const;
+  const big = { fontFamily: fonts.bold, fill: c.ink, textAnchor: 'middle' } as const;
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={`Plan of the plot: ${said}`}>

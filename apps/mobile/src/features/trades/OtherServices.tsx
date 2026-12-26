@@ -103,7 +103,7 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]} accessibilityViewIsModal>
+    <View style={[styles.screen, { backgroundColor: c.surface }]} accessibilityViewIsModal>
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
@@ -116,11 +116,9 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
           onLeading={onClose}
           title="What else do you do?"
           subtitle={`Your main trade is ${tradeLabel(main)}. People also find you under each service you add.`}
-          tone="services"
-          overlap={LIFT}
         />
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               <View style={styles.count}>
                 <Text
@@ -179,7 +177,7 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
           ))}
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <StickyAction>
         <Button label="Done" onPress={onClose} />
       </StickyAction>

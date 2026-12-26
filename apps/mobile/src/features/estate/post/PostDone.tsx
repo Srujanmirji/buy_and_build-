@@ -49,14 +49,13 @@ export function PostDone({ listing, health, isVideoFailed, ...video }: PostDoneP
 
   return (
     // The inset sits outside the scroll, so nothing runs under the dark status bar text.
-    <View style={[styles.screen, { backgroundColor: c.page, paddingTop: insets.top }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.page, { paddingBottom: Math.max(32, insets.bottom + 16) }]}
       >
         <HousePanel
-          tone="properties"
           icon={isWaiting ? 'clock' : 'check'}
           title={title}
           titleRef={result}

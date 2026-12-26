@@ -38,7 +38,7 @@ export function CalcPage({
   const fieldInView = useFieldInView(keyboard > 0);
   const { isScrolled, scrolling } = useScrolled();
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: keyboard }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: keyboard }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -51,11 +51,9 @@ export function CalcPage({
         }}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           title={title}
           subtitle={subtitle}
-          overlap={overlap}
         >
           {picture ? (
             <View style={styles.room}>
@@ -68,7 +66,7 @@ export function CalcPage({
           <Text style={[textStyles.note, { color: c.muted }]}>{footnote}</Text>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

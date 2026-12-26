@@ -40,7 +40,7 @@ export function Stepper({ value, onChange, min, max = Number.MAX_SAFE_INTEGER, s
       accessibilityValue={{ text: valueText?.spoken ?? plain }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => (event.nativeEvent.actionName === 'increment' ? increase() : decrease())}
-      style={[styles.box, { backgroundColor: c.propertiesPale }]}
+      style={[styles.box, { backgroundColor: c.tint }]}
     >
       <StepButton icon="minus" isEnabled={canDecrease} onPress={decrease} />
       <Text style={[textStyles.heading, styles.value, { color: c.ink }]}>{valueText?.shown ?? plain}</Text>

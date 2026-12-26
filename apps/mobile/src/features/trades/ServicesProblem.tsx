@@ -32,7 +32,7 @@ export function ServicesProblem({ error, onRetry, bottom }: ServicesProblemProps
       style={[
         styles.ground,
         {
-          backgroundColor: c.services,
+          backgroundColor: c.tint,
           paddingBottom: bottom,
           paddingLeft: pageEdge + insets.left,
           paddingRight: pageEdge + insets.right,

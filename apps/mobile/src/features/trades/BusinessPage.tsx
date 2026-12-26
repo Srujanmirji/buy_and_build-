@@ -67,7 +67,7 @@ export function BusinessPage({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         {...scrolling}
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
       >
         <BusinessHero
@@ -77,7 +77,7 @@ export function BusinessPage({
           onBack={onBack}
         />
         <View style={sides}>
-          <OverlapCard lift={56}>
+          <OverlapCard>
             <BusinessCard provider={provider} interest={interest} viewer={viewer} />
           </OverlapCard>
           {viewer === 'owner' ? (
@@ -125,7 +125,7 @@ export function BusinessPage({
           ) : null}
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <WorkNeededSheet interest={interest} />
     </>
   );
@@ -165,7 +165,7 @@ function BusinessCard({
       </Text>
       <View style={styles.actions}>
         {tiles.length > 0 ? (
-          <CountTiles tiles={tiles} tone="services" highlight={0} size="large" />
+          <CountTiles tiles={tiles} highlight={0} size="large" />
         ) : null}
         {viewer === 'owner' ? (
           <OwnBusinessNote />

@@ -79,7 +79,6 @@ export function ListingGone({
       </View>
       <View style={{ paddingTop: isPaused ? 16 : 28 }}>
         <HousePanel
-          tone="properties"
           icon={isPaused ? undefined : 'home'}
           title={title}
           message={message}
@@ -112,8 +111,8 @@ const styles = StyleSheet.create({
   photo: { alignSelf: 'stretch' },
   floating: { position: 'absolute', left: 16 },
   words: { paddingHorizontal: pageEdge, paddingTop: 6 },
-  price: { width: 172, height: 46, borderRadius: radius.segment },
-  line: { width: 208, height: 18, borderRadius: radius.segment, marginTop: 12 },
+  price: { width: 172, height: 46, borderRadius: radius.control },
+  line: { width: 208, height: 18, borderRadius: radius.control, marginTop: 12 },
   tiles: { flexDirection: 'row', gap: 8, marginTop: 18 },
   tile: { flex: 1, height: 74, borderRadius: radius.tile },
   card: { height: 132, borderRadius: radius.card, marginTop: 20 },

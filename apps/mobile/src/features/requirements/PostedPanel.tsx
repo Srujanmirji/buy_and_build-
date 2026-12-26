@@ -31,7 +31,7 @@ export function PostedPanel({ onAnother }: { onAnother: () => void }) {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentContainerStyle={[
           styles.page,
@@ -42,7 +42,6 @@ export function PostedPanel({ onAnother }: { onAnother: () => void }) {
           <RoundIconButton icon="close" label="Close" variant="onPage" onPress={close} />
         </View>
         <HousePanel
-          tone="properties"
           icon="check"
           title="Your requirement is posted"
           message="Approved agents, builders and owners can see it and respond. We tell you when someone does."

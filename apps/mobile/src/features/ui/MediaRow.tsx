@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   action: { paddingHorizontal: 14, paddingBottom: 14 },
   top: { alignItems: 'flex-start' },
   photo: { width: 104, height: 116, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
-  tall: { width: 116, height: 124, borderRadius: radius.segment },
+  tall: { width: 116, height: 124, borderRadius: radius.control },
   tallRow: { alignItems: 'flex-start', padding: 12 },
   dimmed: { opacity: 0.45 },
   words: { flex: 1 },

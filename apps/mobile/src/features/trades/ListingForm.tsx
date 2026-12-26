@@ -66,7 +66,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       {/* The footer rides up on the keyboard, so what is left here is what can be seen. */}
       <ScrollView
         {...fieldInView}
@@ -82,12 +82,6 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
           title={isEdit ? 'Edit your business' : 'List your business'}
           subtitle={
             isEdit ? 'Change any detail, then save.' : 'It will show in the Services section.'
-          }
-          tone="services"
-          art={
-            <View style={styles.art}>
-              <CutOut name={tradeCut(draft.category) ?? 'electricianCut'} height={278 * scale} />
-            </View>
           }
         />
         <View style={[styles.main, sides]}>
@@ -129,7 +123,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
 
           <Where draft={draft} set={set} isDisabled={isPosting} onFocus={fieldInView.onLayout} />
 
-          <View style={[styles.experience, { backgroundColor: c.servicesPale }]}>
+          <View style={[styles.experience, { backgroundColor: c.tint }]}>
             <SectionTitle title="Your experience" variant="heading" note="Optional" />
             <View style={styles.pair}>
               <View style={styles.years}>
@@ -156,7 +150,7 @@ export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.footer}>
           {error ? (

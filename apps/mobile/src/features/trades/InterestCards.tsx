@@ -34,7 +34,7 @@ export function WeekCard({ interest, now }: { interest: MyInterest; now: Date })
             crop={tradeCrop(tradeWeekPhoto(interest.category))}
             fallbackIcon={tradeIcon(interest.category)}
             iconSize={44}
-            emptyColor={c.servicesPale}
+            emptyColor={c.tint}
           />
         </View>
         <View style={styles.weekWords}>
@@ -43,7 +43,7 @@ export function WeekCard({ interest, now }: { interest: MyInterest; now: Date })
             {shownService(interest.service, interest.category)}
           </Text>
           <View style={styles.whenSlot}>
-            <View style={[styles.when, { backgroundColor: c.services }]}>
+            <View style={[styles.when, { backgroundColor: c.tint }]}>
               <Text style={[textStyles.captionStrong, { color: c.ink }]}>{when}</Text>
             </View>
           </View>
@@ -78,14 +78,14 @@ export function EarlierRow({ interest, now }: { interest: MyInterest; now: Date 
         onPress={() => open(interest)}
         accessible={false}
         importantForAccessibility="no-hide-descendants"
-        style={[styles.rowPhoto, { backgroundColor: c.servicesPale }]}
+        style={[styles.rowPhoto, { backgroundColor: c.tint }]}
       >
         <Photo
           source={tradePortrait(interest.category)}
           crop={tradeCrop(tradePortrait(interest.category))}
           fallbackIcon={tradeIcon(interest.category)}
           iconSize={36}
-          emptyColor={c.servicesPale}
+          emptyColor={c.tint}
         />
       </Pressable>
       <View style={styles.fill}>
@@ -128,7 +128,7 @@ export function AccountOffers() {
             key={icon}
             style={[styles.offer, index > 0 && [styles.divided, { borderTopColor: c.line }]]}
           >
-            <View style={[styles.tile, { backgroundColor: c.services }]}>
+            <View style={[styles.tile, { backgroundColor: c.tint }]}>
               <Icon name={icon} size={22} color={c.ink} />
             </View>
             <Text style={[textStyles.rowTitle, styles.fill, { color: c.ink }]}>{words}</Text>
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     minHeight: 28,
     justifyContent: 'center',
     paddingHorizontal: 10,
-    borderRadius: radius.badge,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
   weekButton: {
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
-  weekButtonWords: { fontFamily: fonts.heading, textAlign: 'center' },
+  weekButtonWords: { fontFamily: fonts.bold, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 14, padding: 12 },
   rowPhoto: {
     width: 112 * scale,

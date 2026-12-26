@@ -21,13 +21,12 @@ export function HomeProblem({ error, onRetry, bottom }: HomeProblemProps) {
   const action = { label: 'Try again', onPress: onRetry };
 
   return (
-    <View style={[styles.ground, { backgroundColor: c.properties, paddingBottom: bottom }]}>
+    <View style={[styles.ground, { backgroundColor: c.tint, paddingBottom: bottom }]}>
       {/* The extra box keeps the house at the top: ScreenState centres itself in a column it can grow in. */}
       <View>
         {isOffline(error) ? (
           <ScreenState
             kind="offline"
-            isOnColour
             title="You seem to be offline"
             message="Check your connection and try again."
             art={<HouseOnGround />}
@@ -36,7 +35,6 @@ export function HomeProblem({ error, onRetry, bottom }: HomeProblemProps) {
         ) : (
           <ScreenState
             kind="error"
-            isOnColour
             title="Couldn’t load homes"
             message={error.message === TIMEOUT_MESSAGE ? TIMEOUT_MESSAGE : 'Something went wrong. Try again in a moment.'}
             action={action}

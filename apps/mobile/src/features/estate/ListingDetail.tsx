@@ -12,13 +12,14 @@ import { useContact } from '@/features/reveals/useContact';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
 import { PhotoMosaic } from '@/features/ui/PhotoMosaic';
+import { PHOTO_LAP } from '@/features/ui/PhotoTop';
 import { Sheet } from '@/features/ui/Sheet';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
 import { ApiError } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/config';
-import { displayMaxScale, fonts, pageEdge, textStyles } from '@/lib/theme';
+import { displayMaxScale, fonts, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { ContactCard } from './detail/ContactCard';
 import {
@@ -96,7 +97,8 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const hasOwnerCard = choice.kind === 'reveal' && lockedCard(listing, isOwn) !== null;
 
   // The answer lands in the card, but the tap may have come from far down the page.
-  const refusal = choice.kind === 'similar' && contact.error ? revealErrorMessage(contact.error) : undefined;
+  const refusal =
+    choice.kind === 'similar' && contact.error ? revealErrorMessage(contact.error) : undefined;
   const answer = shownPhone ? `${shownName}, phone number ${formatPhone(shownPhone)}` : refusal;
   useEffect(() => {
     if (!answer) return;
@@ -114,7 +116,9 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const searchHomes = () => router.dismissTo('/properties');
   const searchSimilar = () => {
     const params = Object.entries(toRouteParams(listing.purpose, similarFilters(listing)));
-    const given = Object.fromEntries(params.filter((entry): entry is [string, string] => entry[1] !== undefined));
+    const given = Object.fromEntries(
+      params.filter((entry): entry is [string, string] => entry[1] !== undefined),
+    );
     router.dismissTo({ pathname: '/properties', params: given });
   };
   // Off the market and not theirs to call, or signed out: the card holds the way on, so nothing is pinned.
@@ -126,7 +130,14 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
   const isMessageable = canMessage(listing.isAvailable, choice.kind);
   const contactCard = (
     <>
-      <ContactCard listing={listing} choice={choice} contact={contact} isOwn={isOwn} onSearch={searchHomes} onCall={call} />
+      <ContactCard
+        listing={listing}
+        choice={choice}
+        contact={contact}
+        isOwn={isOwn}
+        onSearch={searchHomes}
+        onCall={call}
+      />
       {isMessageable ? (
         <View style={styles.message}>
           <Button label="Send a message" variant="secondary" onPress={enquiry.open} />
@@ -146,8 +157,17 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
         contentContainerStyle={{ paddingBottom: hasFooter ? 12 : Math.max(32, insets.bottom + 16) }}
         {...scrolling}
       >
-        <DetailHero listing={listing} photos={photos.map((photo) => photo.uri)} contact={choice.kind} />
-        <Intro listing={listing} now={now} style={padded} signIn={isSignedOut ? contactCard : null} />
+        <DetailHero
+          listing={listing}
+          photos={photos.map((photo) => photo.uri)}
+          contact={choice.kind}
+        />
+        <Intro
+          listing={listing}
+          now={now}
+          style={padded}
+          signIn={isSignedOut ? contactCard : null}
+        />
         {isSignedOut ? null : (
           <View ref={card} style={[styles.card, padded]}>
             {contactCard}
@@ -155,26 +175,55 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
         )}
         <View style={padded}>
           <Body listing={listing} photos={photos} bleed={sides} />
-          <ListingExtras listing={listing} now={now} hasOwnerCard={hasOwnerCard} isSignedOut={isSignedOut} onSeeAll={searchSimilar} />
+          <ListingExtras
+            listing={listing}
+            now={now}
+            hasOwnerCard={hasOwnerCard}
+            isSignedOut={isSignedOut}
+            onSeeAll={searchSimilar}
+          />
           {isOwn ? null : (
             <View style={styles.report}>
-              <ReportOrBlock subject={{ kind: 'listing', code: listing.listingCode }} onBlocked={goBack} />
+              <ReportOrBlock
+                subject={{ kind: 'listing', code: listing.listingCode }}
+                onBlocked={goBack}
+              />
             </View>
           )}
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
       {isOwn ? null : (
-        <MessageOwnerSheet enquiry={enquiry} listing={listing} photo={photos[0]?.uri ?? null} onSimilar={searchSimilar} />
+        <MessageOwnerSheet
+          enquiry={enquiry}
+          listing={listing}
+          photo={photos[0]?.uri ?? null}
+          onSimilar={searchSimilar}
+        />
       )}
 
       {hasFooter ? (
-        <StickyAction price={priceParts(listing).amount} note={priceNote(listing, revealed !== undefined)}>
+        <StickyAction
+          price={priceParts(listing).amount}
+          note={priceNote(listing, revealed !== undefined)}
+        >
           <Button
             label={choice.kind === 'call' ? `Call ${ownerName}` : choice.label}
-            icon={choice.kind === 'reveal' || choice.kind === 'try' ? 'lock' : choice.kind === 'call' ? 'phone' : undefined}
+            icon={
+              choice.kind === 'reveal' || choice.kind === 'try'
+                ? 'lock'
+                : choice.kind === 'call'
+                  ? 'phone'
+                  : undefined
+            }
             isLoading={choice.kind === 'reveal' && (choice.isBusy || contact.isRevealing)}
-            onPress={revealed ? () => call(revealed.phone) : choice.kind === 'similar' ? searchSimilar : contact.open}
+            onPress={
+              revealed
+                ? () => call(revealed.phone)
+                : choice.kind === 'similar'
+                  ? searchSimilar
+                  : contact.open
+            }
           />
         </StickyAction>
       ) : null}
@@ -185,7 +234,10 @@ export function ListingDetail({ listing, isOwn, now }: ListingDetailProps) {
           onClose={close}
         >
           {/* A refusal is said by the page, as this sheet leaves. */}
-          <RevealSteps contact={refusal ? { ...contact, error: null } : contact} who={`the ${poster}`} />
+          <RevealSteps
+            contact={refusal ? { ...contact, error: null } : contact}
+            who={`the ${poster}`}
+          />
         </Sheet>
       )}
     </View>
@@ -213,19 +265,33 @@ function Intro({
   const isPg = listing.propertyType === 'pg';
   return (
     <View style={[styles.intro, style]}>
-      <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
-        {amount}
-        {per ? <Text style={[textStyles.label, styles.per, { color: c.muted }]}> {per}</Text> : null}
-      </Text>
-      {isPg ? (
-        <Text style={[textStyles.bodySmall, styles.under, { color: c.ink }]}>
-          {pgRoomCards(listing).length > 0 ? 'Rent per bed, in the cheapest room' : 'Rent per bed'}
+      <View style={[styles.price, { backgroundColor: c.page }]}>
+        <Text
+          style={[textStyles.display, { color: c.ink }]}
+          maxFontSizeMultiplier={displayMaxScale}
+        >
+          {amount}
+          {per ? (
+            <Text style={[textStyles.label, styles.per, { color: c.muted }]}> {per}</Text>
+          ) : null}
         </Text>
-      ) : null}
-      <Text style={[textStyles.heading, styles.name, { color: c.ink }]} accessibilityRole="header">
-        {pageTitle(listing)}
-      </Text>
-      {posted ? <Text style={[textStyles.bodySmall, styles.under, { color: c.muted }]}>{posted}</Text> : null}
+        {isPg ? (
+          <Text style={[textStyles.bodySmall, styles.under, { color: c.ink }]}>
+            {pgRoomCards(listing).length > 0
+              ? 'Rent per bed, in the cheapest room'
+              : 'Rent per bed'}
+          </Text>
+        ) : null}
+        <Text
+          style={[textStyles.heading, styles.name, { color: c.ink }]}
+          accessibilityRole="header"
+        >
+          {pageTitle(listing)}
+        </Text>
+        {posted ? (
+          <Text style={[textStyles.bodySmall, styles.under, { color: c.muted }]}>{posted}</Text>
+        ) : null}
+      </View>
       {signIn ? <View style={styles.signIn}>{signIn}</View> : null}
       <HeadlineTiles tiles={tiles} money={money} />
     </View>
@@ -233,7 +299,15 @@ function Intro({
 }
 
 /** The blocks between the card and "More details", in each kind's drawn order. */
-function Body({ listing, photos, bleed }: { listing: PublicListing; photos: readonly LabelledPhoto[]; bleed: { left: number; right: number } }) {
+function Body({
+  listing,
+  photos,
+  bleed,
+}: {
+  listing: PublicListing;
+  photos: readonly LabelledPhoto[];
+  bleed: { left: number; right: number };
+}) {
   const kind = pageKind(listing);
   const names = amenityNames(listing);
   const space = kind === 'commercial' ? officeSpace(listing) : null;
@@ -246,7 +320,9 @@ function Body({ listing, photos, bleed }: { listing: PublicListing; photos: read
       <RentIncludes includes={pgCharges(listing)?.includes ?? []} bleed={bleed} />
       {space ? <SpaceSection space={space} /> : null}
       <About listing={listing} chips={kind === 'sale' ? names : []} />
-      {kind === 'land' ? <LandSection floors={listing.floorsAllowed} rows={landRows(listing)} /> : null}
+      {kind === 'land' ? (
+        <LandSection floors={listing.floorsAllowed} rows={landRows(listing)} />
+      ) : null}
       <Rules listing={listing} />
       {kind !== 'sale' && names.length > 0 ? (
         <Section title={kind === 'land' ? 'Features' : 'Amenities'}>
@@ -281,7 +357,9 @@ function Inside({ listing, photos }: { listing: PublicListing; photos: readonly 
         labels={rest.map((photo) => photo.label)}
         before={1}
         lead={listing.isAvailable ? 'left' : 'right'}
-        onOpen={(index) => router.push({ pathname: '/photos/[code]', params: { code, index: String(index + 1) } })}
+        onOpen={(index) =>
+          router.push({ pathname: '/photos/[code]', params: { code, index: String(index + 1) } })
+        }
       />
     </Section>
   );
@@ -301,11 +379,18 @@ function About({ listing, chips }: { listing: PublicListing; chips: readonly str
             <Text
               style={[textStyles.body, styles.description, { color: c.ink }]}
               numberOfLines={isOpen ? undefined : ABOUT_LINES}
-              onTextLayout={(event) => !isOpen && setLong(event.nativeEvent.lines.length >= ABOUT_LINES)}
+              onTextLayout={(event) =>
+                !isOpen && setLong(event.nativeEvent.lines.length >= ABOUT_LINES)
+              }
             >
               {listing.description}
             </Text>
-            {isLong ? <TextLink label={isOpen ? 'Read less' : 'Read more'} onPress={() => setOpen((open) => !open)} /> : null}
+            {isLong ? (
+              <TextLink
+                label={isOpen ? 'Read less' : 'Read more'}
+                onPress={() => setOpen((open) => !open)}
+              />
+            ) : null}
           </View>
         ) : null}
         {chips.length > 0 ? <Chips names={chips} /> : null}
@@ -333,14 +418,14 @@ const styles = StyleSheet.create({
   // Text inside text keeps the large price's tight spacing unless told otherwise.
   per: { letterSpacing: 0 },
   screen: { flex: 1 },
-  intro: { paddingTop: 6 },
+  // Over the foot of the photo.
+  intro: { marginTop: -PHOTO_LAP },
+  price: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   under: { marginTop: 2 },
-  // Drawn a weight lighter than the price above it.
-  name: { marginTop: 6, fontFamily: fonts.heading },
-  card: { marginTop: 20 },
+  name: { marginTop: 6, fontFamily: fonts.bold },
+  card: { marginTop: 12 },
   message: { marginTop: 12 },
-  // The figures bring 18 above them; 16 is drawn under the house.
-  signIn: { marginTop: 14, marginBottom: -2 },
+  signIn: { marginTop: 12 },
   about: { gap: 16 },
   description: { lineHeight: textStyles.body.fontSize * 1.56 },
   report: { marginTop: 12, flexDirection: 'row', justifyContent: 'center' },

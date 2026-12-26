@@ -32,16 +32,14 @@ export function LimitPanel() {
   const height = rows * 141 - 10;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           right={<BackLabel words={FORM_LABEL} />}
-          overlap={LIFT + 12}
         >
           <View accessible accessibilityRole="header">
             <Text
@@ -70,13 +68,13 @@ export function LimitPanel() {
                 <Path key={`${x} ${y}`} d={HOUSE} x={x} y={y} fill={c.ink} />
               ))}
               {HOUSES.map(({ x, y }) => (
-                <Path key={`${x} ${y} openings`} d={OPENINGS} x={x} y={y} fill={c.properties} />
+                <Path key={`${x} ${y} openings`} d={OPENINGS} x={x} y={y} fill={c.tint} />
               ))}
             </Svg>
           </View>
         </ScreenHeader>
         <View style={styles.edges}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               <Text style={[textStyles.body, styles.message, { color: c.ink }]}>{CAP_MESSAGE}</Text>
               <Button label="My requirements" onPress={() => router.replace('/requirements')} />
@@ -84,7 +82,7 @@ export function LimitPanel() {
           </OverlapCard>
         </View>
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </View>
   );
 }

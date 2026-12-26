@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
   field: { marginTop: 4, gap: 8 },
   box: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 8, borderWidth: 1.5, borderRadius: radius.control, borderCurve: 'continuous' },
   input: { flex: 1, minHeight: 53, paddingVertical: 0, paddingHorizontal: 0 },
-  add: { minWidth: minTouch, minHeight: minTouch, paddingHorizontal: 12, borderRadius: radius.badge, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  add: { minWidth: minTouch, minHeight: minTouch, paddingHorizontal: 12, borderRadius: radius.pill, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.75 },
 });

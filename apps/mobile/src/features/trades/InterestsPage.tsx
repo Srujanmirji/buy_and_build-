@@ -62,9 +62,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
     <ScreenHeader
       leading={leading}
       title="Interests"
-      top={12}
       subtitle="They see that someone is interested, never who."
-      tone="services"
     />
   );
   const screen = <Stack.Screen options={{ headerShown: false, title: 'Interests' }} />;
@@ -86,7 +84,6 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
           <LoadFailed
             error={error}
             title="Couldn’t load your interests"
-            tone="services"
             onRetry={() => void refetch()}
           />
         </>
@@ -112,14 +109,14 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="automatic"
-          style={{ backgroundColor: c.page }}
+          style={{ backgroundColor: c.surface }}
           contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
           refreshControl={user ? refreshControl : undefined}
         >
           {state()}
         </ScrollView>
         {/* The empty board opens on a photo, which has its own fade under the clock. */}
-        {data && data.length === 0 ? null : <StatusBarCover tone="services" />}
+        {data && data.length === 0 ? null : <StatusBarCover />}
       </>
     );
   }
@@ -130,7 +127,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
       <SectionList
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         sections={sections}
         stickySectionHeadersEnabled={false}
@@ -187,7 +184,7 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
         )}
         refreshControl={refreshControl}
       />
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
     </>
   );
 }

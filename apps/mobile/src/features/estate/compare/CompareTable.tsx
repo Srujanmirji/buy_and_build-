@@ -92,7 +92,7 @@ function Column({ listing, onRemove }: { listing: PublicListing; onRemove: () =>
         <View style={styles.photo}>
           <Photo
             source={imageUri(listing.coverImageUrl, API_BASE_URL)}
-            emptyColor={c.propertiesPale}
+            emptyColor={c.tint}
             emptyLabel="No photo"
             iconSize={24}
           />
@@ -181,7 +181,7 @@ function Rates({ listings }: { listings: readonly PublicListing[] }) {
                     styles.fill,
                     {
                       minHeight: height,
-                      backgroundColor: bar.isLowest ? c.properties : c.propertiesStep2,
+                      backgroundColor: bar.isLowest ? c.tintStrong : c.tint,
                     },
                   ]}
                 >
@@ -228,7 +228,7 @@ function Sizes({ listings }: { listings: readonly PublicListing[] }) {
                   {
                     width: side,
                     minHeight: side,
-                    backgroundColor: block.isLargest ? c.properties : c.propertiesStep2,
+                    backgroundColor: block.isLargest ? c.tintStrong : c.tint,
                   },
                   !block.amount && { backgroundColor: c.surface },
                 ]}
@@ -313,10 +313,10 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'center',
     paddingBottom: 10,
-    borderTopLeftRadius: radius.segment,
-    borderTopRightRadius: radius.segment,
+    borderTopLeftRadius: radius.control,
+    borderTopRightRadius: radius.control,
   },
-  lowest: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.badge },
+  lowest: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill },
   centre: { textAlign: 'center' },
   above: { alignItems: 'center' },
   pressed: { opacity: 0.75 },

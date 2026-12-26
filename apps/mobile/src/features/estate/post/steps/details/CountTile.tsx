@@ -78,7 +78,7 @@ export function CountButton({ by, fill, ...count }: CountProps & { by: 1 | -1; f
 export function CountTile({ isThird = false, ...count }: CountProps & { isThird?: boolean }) {
   const c = useColors();
   return (
-    <View style={[styles.tile, isThird && styles.third, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.tile, isThird && styles.third, { backgroundColor: c.tint }]}>
       <CountValue {...count} style={[textStyles.display, styles.number, { color: c.ink }]} />
       <Text style={[textStyles.bodySmall, styles.label, { color: c.ink }]}>{count.label}</Text>
       <View style={[styles.buttons, isThird && styles.spread]}>

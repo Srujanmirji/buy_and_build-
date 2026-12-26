@@ -78,7 +78,7 @@ function Effect({ icon, words }: { icon: IconName; words: string }) {
   const c = useColors();
   return (
     <View style={styles.effect} accessible>
-      <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.plate, { backgroundColor: c.tint }]}>
         <Icon name={icon} size={24} color={c.ink} />
       </View>
       <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{words}</Text>

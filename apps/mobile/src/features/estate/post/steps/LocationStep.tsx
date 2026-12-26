@@ -33,7 +33,7 @@ export function LocationFields({ draft, errors, update, isLooking, localities, f
 
   return (
     <>
-      <OverlapCard lift={LOCATION_LIFT}>
+      <OverlapCard>
         <View style={styles.card}>
           <View style={styles.pincode}>
             <NumberField

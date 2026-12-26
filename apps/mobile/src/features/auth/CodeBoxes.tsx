@@ -29,7 +29,7 @@ export function CodeBoxes({ code, refused, onChange, onClearRefused }: CodeBoxes
     if (index === code.length)
       return { backgroundColor: c.page, borderColor: c.ink, borderWidth: 2 };
     return {
-      backgroundColor: index < code.length ? c.propertiesPale : c.surface,
+      backgroundColor: index < code.length ? c.tint : c.surface,
       borderColor: c.controlLine,
     };
   };

@@ -71,7 +71,7 @@ export function AnswerSheet({ requirementId, response, onClose, onStale }: Props
       }
     >
       <View style={styles.body}>
-        <View style={[styles.quote, { backgroundColor: c.propertiesPale }]}>
+        <View style={[styles.quote, { backgroundColor: c.tint }]}>
           <Text style={[textStyles.body, { color: c.ink }]}>{`“${response.message}”`}</Text>
           <Text style={[textStyles.note, { color: c.ink }]}>
             {`${responderKind === 'agent' ? 'Agent or builder' : 'Owner'}, ${postedOn(createdAt)}`}
@@ -87,7 +87,7 @@ export function AnswerSheet({ requirementId, response, onClose, onStale }: Props
           onChangeText={setMessage}
         />
         <View style={[styles.shared, { borderColor: c.ink }]} accessible>
-          <View style={[styles.tile, { backgroundColor: c.properties }]}>
+          <View style={[styles.tile, { backgroundColor: c.tint }]}>
             <Icon name="phone" size={22} color={c.ink} />
           </View>
           <View style={styles.words}>

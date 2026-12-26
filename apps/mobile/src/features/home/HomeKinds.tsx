@@ -56,7 +56,6 @@ export function HomeKinds({ cityName }: { cityName: string }) {
         </View>
         <View style={styles.bars}>
           <BudgetBars
-            sides={10}
             bars={BUDGETS[purpose].map((band) => ({
               ...(BUDGET_WORDS[band.id] ?? { label: band.label }),
               onPress: () => open({ budget: band.id }),

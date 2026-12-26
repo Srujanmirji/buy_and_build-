@@ -66,7 +66,6 @@ export function ProductPhotoViewer() {
       ) : (
         <ScreenState
           kind={error ? 'error' : 'empty'}
-          tone="materials"
           title={error ? 'Couldn’t load photos' : 'No photos yet'}
           message={error ? error.message : 'There is no photo of this product.'}
           action={error ? { label: 'Try again', onPress: () => void refetch() } : undefined}
@@ -111,7 +110,7 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      <View style={{ height: mediaHeight, backgroundColor: colors.productPlate }}>
+      <View style={{ height: mediaHeight, backgroundColor: colors.tint }}>
         <FlatList
           ref={pages}
           data={photos}
@@ -151,7 +150,7 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
         </View>
         <View style={styles.lip} />
         <View style={[styles.count, { left: insets.left }]} accessibilityLiveRegion="polite">
-          <PeakedPhotoTab label={`${current + 1} of ${photos.length}`} dip={DIP} />
+          <PeakedPhotoTab label={`${current + 1} of ${photos.length}`} />
         </View>
       </View>
 
@@ -259,7 +258,7 @@ function Step({ icon, label, onPress, isDisabled }: StepProps) {
       accessibilityState={{ disabled: isDisabled }}
       style={({ pressed }) => [
         styles.step,
-        { backgroundColor: isDisabled ? colors.raised : colors.materials },
+        { backgroundColor: isDisabled ? colors.raised : colors.accent },
         pressed && styles.pressed,
       ]}
     >

@@ -65,7 +65,7 @@ function PhotoTrade({ trade, height }: { trade: string; height: number }) {
         crop={tradeCrop(tradePicture(trade))}
         fallbackIcon={tradeIcon(trade)}
         iconSize={44}
-        emptyColor={c.servicesPale}
+        emptyColor={c.tint}
       />
       <View style={styles.plate}>
         <PhotoLabel label={tradeLabel(trade)} />
@@ -81,7 +81,7 @@ function PaleTrade({ trade, height }: { trade: string; height: number }) {
       style={[
         styles.tile,
         styles.pale,
-        { minHeight: height * scale, backgroundColor: c.servicesPale },
+        { minHeight: height * scale, backgroundColor: c.tint },
       ]}
       accessible
       accessibilityLabel={tradeLabel(trade)}

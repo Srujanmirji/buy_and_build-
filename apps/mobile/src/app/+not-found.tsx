@@ -26,7 +26,7 @@ export default function NotFound() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         keyboardShouldPersistTaps="handled"
         {...scrolling}
@@ -36,7 +36,7 @@ export default function NotFound() {
           style={{
             height: Math.max(DRAWN.header * k, top + minTouch + DRAWN.street * k),
             paddingTop: top,
-            backgroundColor: c.propertiesPale,
+            backgroundColor: c.tint,
           }}
         >
           <View style={[styles.back, sides]}>
@@ -68,7 +68,7 @@ export default function NotFound() {
           <SectionTiles isPale />
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }
@@ -102,7 +102,7 @@ function House({ x }: { x: number }) {
     <>
       <Path
         d={`M${x} 268V125Q${x} 116 ${x + 10} 109.1L${x + 58} 76.2Q${x + 67} 70 ${x + 76} 76.2L${x + 124} 109.1Q${x + 134} 116 ${x + 134} 125V268Z`}
-        fill={c.properties}
+        fill={c.tint}
       />
       <Rect x={x + 31} y={136} width={26} height={30} rx={4} fill={c.page} />
       <Rect x={x + 77} y={136} width={26} height={30} rx={4} fill={c.page} />

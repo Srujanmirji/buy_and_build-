@@ -23,7 +23,7 @@ export function ShopDetails({ onPick, ...fields }: BoardProps) {
   const { draft, update } = fields;
   return (
     <>
-      <OverlapCard lift={SHOP_LIFT}>
+      <OverlapCard>
         <AreaField label="Built-up area" {...fields} />
       </OverlapCard>
       <View style={styles.sections}>

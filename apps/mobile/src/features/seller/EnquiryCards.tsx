@@ -19,7 +19,7 @@ import { useSetEnquiryStatus } from './useSeller';
 /** New is navy, called is pale amber, closed is grey. */
 const TONES: Record<EnquiryStatus, BadgeProps['tone']> = {
   new: undefined,
-  called: 'materials',
+  called: 'tint',
   closed: 'neutral',
 };
 
@@ -47,7 +47,7 @@ const call = (enquiry: SellerEnquiry) => void Linking.openURL(`tel:${enquiry.buy
 function Message({ text }: { text: string }) {
   const c = useColors();
   return (
-    <View style={[styles.message, { backgroundColor: c.materialsPale }]}>
+    <View style={[styles.message, { backgroundColor: c.tint }]}>
       <Text style={[textStyles.bodySmall, { color: c.ink }]}>“{text}”</Text>
     </View>
   );

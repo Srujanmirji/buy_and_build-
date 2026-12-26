@@ -24,7 +24,7 @@ export function ReraAndBuilder({ project }: { project: PublicProject }) {
         {reraNumber ? (
           <View style={[styles.card, { borderColor: c.line }]}>
             <View style={styles.row}>
-              <View style={[styles.tile, { backgroundColor: c.properties }]}>
+              <View style={[styles.tile, { backgroundColor: c.tint }]}>
                 <Icon name="document" size={26} color={c.ink} />
               </View>
               <View style={styles.grow}>
@@ -56,7 +56,7 @@ export function ReraAndBuilder({ project }: { project: PublicProject }) {
             pressed && styles.pressed,
           ]}
         >
-          <BuilderMark name={builder.name} logoUrl={builder.logoUrl} size={56} fill={c.properties} />
+          <BuilderMark name={builder.name} logoUrl={builder.logoUrl} size={56} fill={c.tint} />
           <View style={styles.grow}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>{builder.name}</Text>
             {since ? <Text style={[textStyles.note, { color: c.muted }]}>{since}</Text> : null}
@@ -80,7 +80,7 @@ export function Location({ project }: { project: PublicProject }) {
     <Section title="Location">
       <View style={[styles.card, { borderColor: c.line }]}>
         <View style={styles.row}>
-          <View style={[styles.tile, { backgroundColor: c.properties }]}>
+          <View style={[styles.tile, { backgroundColor: c.tint }]}>
             <Icon name="pin" size={26} color={c.ink} />
           </View>
           <View style={styles.grow}>

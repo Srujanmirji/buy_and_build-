@@ -87,7 +87,7 @@ export function FurnishingPage({ isVisible, onClose, ...fields }: FurnishingPage
 
   return (
     <Modal visible={isVisible} animationType={isReduced ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={[styles.screen, { backgroundColor: c.page }]} accessibilityViewIsModal>
+      <View style={[styles.screen, { backgroundColor: c.surface }]} accessibilityViewIsModal>
         <ScrollView {...scrolling} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
           <WizardHeader
             title="What comes with it"
@@ -147,7 +147,7 @@ export function FurnishingPage({ isVisible, onClose, ...fields }: FurnishingPage
             </View>
           </View>
         </ScrollView>
-        <StatusBarCover isShown={isScrolled} tone="properties" />
+        <StatusBarCover isShown={isScrolled} />
         <StickyAction>
           <Button label="Done" onPress={onClose} />
         </StickyAction>
@@ -172,7 +172,7 @@ function ItemTile({ item, count, onChange, ref }: ItemTileProps) {
       disabled={count + by > FURNISHING_ITEM_MAX}
       accessibilityRole="button"
       accessibilityLabel={`${by > 0 ? 'More' : 'Fewer'}: ${item.label}, ${count} now`}
-      style={({ pressed }) => [styles.step, { backgroundColor: c.propertiesPale }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.step, { backgroundColor: c.tint }, pressed && styles.pressed]}
     >
       <Icon name={by > 0 ? 'plus' : 'minus'} size={24} color={count + by > FURNISHING_ITEM_MAX ? c.muted : c.ink} />
     </Pressable>

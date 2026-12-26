@@ -35,9 +35,9 @@ export function RequirementsPage({ title, label, children }: Props) {
   const bottomInset = useBottomInset();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/requirements'));
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       {title ? (
-        <ScreenHeader tone="properties" leading="back" title={title} isPinned />
+        <ScreenHeader leading="back" title={title} isPinned />
       ) : (
         <View style={[styles.row, { paddingTop: insets.top + 8 }]}>
           <RoundIconButton icon="chevronLeft" label="Back" variant="onPage" onPress={back} />

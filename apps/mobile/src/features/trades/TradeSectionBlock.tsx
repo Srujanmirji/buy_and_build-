@@ -114,7 +114,7 @@ function Tile({ group, onPress }: { group: TradeGroup; onPress: () => void }) {
       accessibilityLabel={count ? `${group.name}, ${count}` : group.name}
       style={({ pressed }) => [
         styles.tile,
-        !photo && { backgroundColor: c.servicesPale },
+        !photo && { backgroundColor: c.tint },
         pressed && styles.pressed,
       ]}
     >
@@ -138,7 +138,7 @@ function Featured({ group, onOpen }: { group: TradeGroup; onOpen: (trade: string
   const c = useColors();
   const photo = group.pictureName ? PICTURES[group.pictureName] : null;
   return (
-    <View style={[styles.featured, { backgroundColor: c.services }]}>
+    <View style={[styles.featured, { backgroundColor: c.tint }]}>
       <View style={styles.featuredTop}>
         <View style={styles.words}>
           <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
@@ -181,7 +181,7 @@ function Wide({ group, onPress }: { group: TradeGroup; onPress: () => void }) {
       accessibilityLabel={group.name}
       style={({ pressed }) => [
         styles.wide,
-        { backgroundColor: c.servicesPale },
+        { backgroundColor: c.tint },
         pressed && styles.pressed,
       ]}
     >
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   plain: { flexGrow: 1, justifyContent: 'space-between', gap: 16, padding: 14 },

@@ -29,7 +29,7 @@ export default function ServiceDetail() {
 
   const isGone = !error || (error instanceof ApiError && error.status === 404);
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Business' }} />
       <View
         style={[styles.back, { paddingTop: insets.top + 8, paddingLeft: pageEdge + insets.left }]}
@@ -47,7 +47,6 @@ export default function ServiceDetail() {
         ) : isGone ? (
           <View style={styles.sides}>
             <HousePanel
-              tone="services"
               title="This business is no longer listed"
               message="Search for another one by trade."
               art={
@@ -67,7 +66,6 @@ export default function ServiceDetail() {
           <LoadFailed
             error={error}
             title="Couldn’t load this business"
-            tone="services"
             onRetry={() => void refetch()}
           />
         )}

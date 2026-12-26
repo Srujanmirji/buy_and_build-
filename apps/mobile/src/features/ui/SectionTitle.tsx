@@ -18,7 +18,7 @@ export interface SectionTitleProps {
   detail?: string;
 }
 
-/** The title over a section of a page, read out as a heading. The gap above it is the screen's: 32 to 36. */
+/** The title over a section of a page, read out as a heading. The gap above it is the screen's: 20. */
 export function SectionTitle(props: SectionTitleProps) {
   const { title, variant = 'title', actionLabel, onAction, note, detail } = props;
   const action = props.action ?? (onAction && { label: actionLabel, onPress: onAction, accessibilityLabel: undefined });
@@ -39,7 +39,6 @@ export function SectionTitle(props: SectionTitleProps) {
             accessibilityLabel={action.accessibilityLabel ?? `${link}, ${title}`}
             onPress={action.onPress}
             variant="section"
-            trailingIcon={link === 'Manage' || link.startsWith('See') ? 'chevronRight' : undefined}
           />
         ) : null}
         {note ? <Text style={[textStyles.note, { color: c.muted }]}>{note}</Text> : null}

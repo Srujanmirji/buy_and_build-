@@ -67,7 +67,7 @@ export function BoardNothing({ kind, title, message, action }: Props) {
   const c = useColors();
   return (
     <View style={[styles.page, kind === 'empty' && styles.lower]}>
-      <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.panel, { backgroundColor: c.tint }]}>
         <View
           style={kind === 'empty' ? styles.street : styles.glass}
           accessibilityElementsHidden

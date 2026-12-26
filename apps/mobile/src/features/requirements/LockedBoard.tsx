@@ -31,18 +31,16 @@ export function LockedBoard() {
   const canApply = useCanApply();
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 32 + bottomInset }}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           right={<BackLabel words="Buyer requirements" />}
           title="Not open to you yet"
           subtitle="Requirements are for agents, builders and owners with a listing our team has checked."
-          overlap={LIFT}
         >
           <Text
             style={[textStyles.heading, styles.lead, { color: c.ink }]}
@@ -81,7 +79,7 @@ export function LockedBoard() {
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </View>
   );
 }

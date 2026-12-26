@@ -95,6 +95,6 @@ const styles = StyleSheet.create({
   },
   thumb: { width: 96, height: 96, borderRadius: radius.control, borderCurve: 'continuous' },
   lines: { flex: 1, gap: 10 },
-  title: { width: '55%', height: 22, borderRadius: radius.badge },
-  line: { width: '80%', height: 12, borderRadius: radius.badge },
+  title: { width: '55%', height: 22, borderRadius: radius.pill },
+  line: { width: '80%', height: 12, borderRadius: radius.pill },
 });

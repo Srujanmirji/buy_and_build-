@@ -42,7 +42,7 @@ export default function EditProfile() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic">
-      <ScreenHeader tone="properties" leading="back" title="Your details" />
+      <ScreenHeader leading="back" title="Your details" />
       {uncheckedReason !== null ? (
         <SessionUnchecked />
       ) : profile.error ? (

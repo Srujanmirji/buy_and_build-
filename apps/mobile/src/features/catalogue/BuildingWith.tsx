@@ -58,7 +58,7 @@ function Lead({ card, pincode, asksPincode, onEnquire }: Omit<BuildingWithProps,
   const enquire = () => onEnquire({ product: { skuCode: product.skuCode, name: product.name, unit: product.unit } });
 
   return (
-    <View style={[styles.lead, { backgroundColor: c.materialsPale }]}>
+    <View style={[styles.lead, { backgroundColor: c.tint }]}>
       <Pressable
         onPress={open}
         accessibilityRole="button"

@@ -63,7 +63,7 @@ export function BlockedPeople() {
   const barTop = tabSpace + (process.env.EXPO_OS === 'ios' ? insets.bottom : 0);
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace + (pending ? UNDO_ROOM : 0) }}
@@ -72,11 +72,9 @@ export function BlockedPeople() {
         {...scrolling}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           title="Blocked people"
           subtitle="They can’t reveal your number or send you enquiries. They are not told."
-          overlap={hasCard ? LIFT : 0}
         />
         {uncheckedReason !== null ? (
           <SessionUnchecked />
@@ -92,13 +90,13 @@ export function BlockedPeople() {
             ) : null}
             <View style={sides}>
               {hasCard ? (
-                <OverlapCard lift={LIFT}>
+                <OverlapCard>
                   <List list={list} />
                 </OverlapCard>
               ) : null}
               {list.state === 'empty' ? (
                 <View style={styles.none}>
-                  <HousePanel tone="properties" icon="block" title="No one blocked" message="You haven’t blocked anyone." />
+                  <HousePanel icon="block" title="No one blocked" message="You haven’t blocked anyone." />
                   {list.error ? <ReloadError message={list.error} onRetry={list.refetch} /> : null}
                 </View>
               ) : null}
@@ -108,7 +106,7 @@ export function BlockedPeople() {
           </>
         )}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
       {/* Outside the list: it stays while the last person's row is already gone. */}
       {pending ? (
         <View style={[styles.undo, { bottom: Math.max(barTop, insets.bottom) + 8 }]}>
@@ -158,7 +156,7 @@ function Person({ person, isFirst, onUnblock }: { person: BlockedPerson; isFirst
   return (
     <View style={[styles.row, !isFirst && [styles.rule, { borderTopColor: c.line }]]}>
       <View
-        style={[styles.initial, { backgroundColor: c.propertiesPale }]}
+        style={[styles.initial, { backgroundColor: c.tint }]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >

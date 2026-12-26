@@ -48,19 +48,12 @@ export function BuilderListHeader({ filters, onChange, onPickCity }: BuilderList
   return (
     <View>
       <ScreenHeader
-        tone="properties"
         leading="back"
         title="Builders"
         subtitle="Everyone here has a live project."
-        overlap={LIFT}
-        art={
-          <View style={styles.art}>
-            <CutOut name="officeCut" height={190 * scale} />
-          </View>
-        }
       />
       <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-        <OverlapCard lift={LIFT}>
+        <OverlapCard>
           <View style={isStacked ? styles.stacked : styles.fields}>
             <View style={!isStacked && styles.field}>
               <TextField

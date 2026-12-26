@@ -83,7 +83,7 @@ export function PgProfile({ draft, errors, update }: FieldsProps) {
 
   return (
     <>
-      <OverlapCard lift={PG_LIFT}>
+      <OverlapCard>
         <View style={styles.who}>
           <ChoiceGroup
             legend="The PG is for"

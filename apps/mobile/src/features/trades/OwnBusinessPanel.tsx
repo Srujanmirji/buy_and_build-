@@ -14,7 +14,7 @@ import { useInterestSummary, useMyWork } from './useOwnerPages';
 export function OwnBusinessNote() {
   const c = useColors();
   return (
-    <View style={[styles.note, { backgroundColor: c.servicesPale }]}>
+    <View style={[styles.note, { backgroundColor: c.tint }]}>
       <View style={[styles.icon, { backgroundColor: c.page }]}>
         <Icon name="eye" size={26} color={c.ink} />
       </View>

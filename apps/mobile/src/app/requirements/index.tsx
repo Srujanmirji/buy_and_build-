@@ -64,7 +64,7 @@ export default function MyRequirements() {
   const lift = mine.error ? 0 : LIFT;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
@@ -78,7 +78,7 @@ export default function MyRequirements() {
         )}
         ListHeaderComponent={
           <>
-            <ScreenHeader tone="properties" leading="back" title={TITLE} overlap={lift} />
+            <ScreenHeader leading="back" title={TITLE} />
             {mine.error ? (
               <View style={styles.edges}>
                 <RefreshError
@@ -101,7 +101,7 @@ export default function MyRequirements() {
         }
         refreshControl={refresh}
       />
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
       <StickyAction>
         <Button label="Post what you are looking for" icon="plus" onPress={post} />
       </StickyAction>

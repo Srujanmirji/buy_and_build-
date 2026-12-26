@@ -107,7 +107,7 @@ function Choice({
         !isSelected && styles.row,
         {
           borderColor: isSelected ? c.ink : c.controlLine,
-          backgroundColor: isSelected ? c.propertiesPale : c.page,
+          backgroundColor: isSelected ? c.tint : c.page,
         },
         pressed && styles.pressed,
       ]}

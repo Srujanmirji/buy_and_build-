@@ -20,12 +20,12 @@ export function PhonePicture() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={[styles.screen, { backgroundColor: c.page }]}>
+      <View style={[styles.screen, { backgroundColor: c.surface }]}>
         <Text style={[textStyles.titleSmall, styles.name, { color: c.ink }]} maxFontSizeMultiplier={1}>
           Buy N Build
         </Text>
         <View style={styles.house}>
-          <HouseShape width={s(212)} height={s(470)} roof={s(62)} fill={c.propertiesPale} />
+          <HouseShape width={s(212)} height={s(470)} roof={s(62)} fill={c.tint} />
         </View>
         <View style={[styles.download, { backgroundColor: c.ink }]}>
           <Icon name="download" size={s(52)} color={c.onInk} />

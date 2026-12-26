@@ -77,7 +77,7 @@ function Leads({ isHalf }: { isHalf: boolean }) {
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.plate, { backgroundColor: c.properties }]}>
+      <View style={[styles.plate, { backgroundColor: c.tint }]}>
         <Icon name="user" size={38} color={c.ink} />
       </View>
       <View style={styles.foot}>
@@ -99,7 +99,7 @@ interface TileProps {
 
 function Tile({ icon, title, detail, href, isHalf, isPale = false }: TileProps) {
   const c = useColors();
-  const fill = isPale ? c.propertiesPale : c.page;
+  const fill = isPale ? c.tint : c.page;
   return (
     <Pressable
       onPress={() => router.push(href)}

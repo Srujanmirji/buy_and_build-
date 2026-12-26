@@ -30,7 +30,7 @@ export function TodayRow({ item, isDivided, onPress }: NotificationRowProps) {
       accessibilityLabel={spoken(item, when)}
       style={({ pressed }) => [styles.today, isDivided && [styles.divided, { borderTopColor: c.line }], pressed && styles.pressed]}
     >
-      <View style={[styles.square, { backgroundColor: c.properties }]}>
+      <View style={[styles.square, { backgroundColor: c.tint }]}>
         <Icon name={iconForKind(item.kind)} size={32} color={c.ink} />
       </View>
       <View style={styles.words}>
@@ -56,7 +56,7 @@ export function EarlierRow({ item, isDivided, onPress }: NotificationRowProps) {
       accessibilityLabel={spoken(item, when)}
       style={({ pressed }) => [styles.earlier, isDivided && [styles.divided, { borderTopColor: c.line }], pressed && styles.pressed]}
     >
-      <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.plate, { backgroundColor: c.tint }]}>
         <Icon name={iconForKind(item.kind)} size={22} color={c.ink} />
       </View>
       <View style={styles.words}>

@@ -20,8 +20,8 @@ test('only digits are kept, and one point where parts are allowed', () => {
 });
 
 test('the drawn amount keeps the full size and longer ones shrink, never below 20', () => {
-  assert.equal(fitNumberSize('₹1,85,00,000', 332, 1), 34);
+  assert.equal(fitNumberSize('₹1,85,00,000', 332, 1), 28);
   const longer = fitNumberSize('₹1,85,00,00,000', 220, 1);
-  assert.ok(longer < 34 && longer > 20);
+  assert.ok(longer < 28 && longer > 20);
   assert.equal(fitNumberSize('₹1,85,00,00,000', 280, 3), 20);
 });

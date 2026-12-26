@@ -22,7 +22,7 @@ export function FreeDuringLaunch({ freeReveals }: { freeReveals: number }) {
   };
   return (
     <>
-      <ScreenHeader tone="properties" leading="back" title="Free during launch">
+      <ScreenHeader leading="back" title="Free during launch">
         <View
           accessible
           accessibilityLabel={`${freeReveals} owner numbers a month for every account`}
@@ -42,7 +42,7 @@ export function FreeDuringLaunch({ freeReveals }: { freeReveals: number }) {
         </View>
       </ScreenHeader>
       <View style={styles.sides}>
-        <OverlapCard lift={LIFT}>
+        <OverlapCard>
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             No charge
           </Text>

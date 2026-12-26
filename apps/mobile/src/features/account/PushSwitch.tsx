@@ -61,7 +61,7 @@ export function PushSwitch() {
         accessibilityValue={{ text: detail }}
         style={({ pressed }) => [
           styles.card,
-          { backgroundColor: c.properties },
+          { backgroundColor: c.tint },
           pressed && styles.pressed,
         ]}
       >

@@ -1,48 +1,40 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { HouseShape } from '@/features/ui/HouseShape';
+import { StyleSheet, Text, View } from 'react-native';
+import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface StepProgressProps {
   /** The step on screen, from 1. It counts as filled. */
   step: number;
   total: number;
+  /** What this step is about: "Photos". */
+  name?: string;
 }
 
-const GAP = 4;
-const HEIGHT = 32.5;
-
-/** A row of houses over a form in steps. Goes in `ScreenHeader`'s `below`; "3 of 7" goes in its `right`. */
-export function StepProgress({ step, total }: StepProgressProps) {
+/** Where a form in steps has got to: "Step 3 of 7", and a bar per step. Goes in `ScreenHeader`'s `below`. */
+export function StepProgress({ step, total, name }: StepProgressProps) {
   const c = useColors();
-  const [width, setWidth] = useState(0);
-  const each = (width - GAP * (total - 1)) / total;
   return (
     <View
-      style={styles.row}
-      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel="Progress"
+      accessibilityLabel={name ? `Progress, ${name}` : 'Progress'}
       accessibilityValue={{ min: 0, max: total, now: step, text: `Step ${step} of ${total}` }}
     >
-      {width > 0
-        ? Array.from({ length: total }, (_, index) => (
-            <HouseShape
-              key={index}
-              width={each}
-              height={HEIGHT}
-              roof={11}
-              radius={0}
-              fill={index < step ? c.ink : c.page}
-              stroke={c.ink}
-            />
-          ))
-        : null}
+      <View style={styles.words}>
+        <Text style={[textStyles.captionStrong, { color: c.ink }]}>{`Step ${step} of ${total}`}</Text>
+        {name ? <Text style={[textStyles.caption, { color: c.muted }]}>{name}</Text> : null}
+      </View>
+      <View style={styles.bars}>
+        {Array.from({ length: total }, (_, index) => (
+          <View key={index} style={[styles.bar, { backgroundColor: index < step ? c.action : c.raised }]} />
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { alignSelf: 'stretch', flexDirection: 'row', gap: GAP, minHeight: HEIGHT },
+  words: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 },
+  bars: { flexDirection: 'row', gap: 4, marginTop: 8 },
+  bar: { flex: 1, height: 6, borderRadius: radius.pill },
 });

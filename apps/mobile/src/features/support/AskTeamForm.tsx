@@ -76,7 +76,7 @@ export function AskTeamForm({
   useAnnounce(problem);
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         {...fieldInView}
         onScroll={(event) => {
@@ -89,15 +89,12 @@ export function AskTeamForm({
         contentContainerStyle={styles.page}
       >
         <ScreenHeader
-          tone={header.tone}
           leading="back"
           title={header.title}
           subtitle={header.subtitle}
-          overlap={LIFT}
-          art={header.art}
         />
         <View style={styles.sides}>
-          <OverlapCard lift={LIFT} padding={18}>
+          <OverlapCard padding={18}>
             <Field
               label="What do you need?"
               value={question.message}
@@ -156,7 +153,7 @@ export function AskTeamForm({
           <Button label={sendLabel} onPress={send} isLoading={isSending} />
         </View>
       </StickyAction>
-      <StatusBarCover isShown={isScrolled} tone={header.tone} />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

@@ -277,7 +277,7 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
         <View style={styles.reasons}>
           {ASKS_FOR.map(({ icon, words }, at) => (
             <View key={words} style={[styles.reason, at > 0 && [styles.divided, { borderTopColor: c.line }]]}>
-              <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+              <View style={[styles.plate, { backgroundColor: c.tint }]}>
                 <Icon name={icon} size={22} color={c.ink} />
               </View>
               <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{words}</Text>

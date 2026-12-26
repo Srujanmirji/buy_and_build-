@@ -39,7 +39,7 @@ export function VideoLink({
         accessibilityLabel="Video walkthrough, opens in YouTube"
         style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       >
-        <Photo source={photo} emptyColor={c.propertiesPale} fallbackIcon="video" emptyTop={40} />
+        <Photo source={photo} emptyColor={c.tint} fallbackIcon="video" emptyTop={40} />
         <View style={styles.middle}>
           <View style={[styles.play, { backgroundColor: c.overPhoto }]}>
             <Icon name="play" size={46} color={c.ink} />

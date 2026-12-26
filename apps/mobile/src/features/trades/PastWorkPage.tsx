@@ -112,7 +112,7 @@ export function PastWorkPage({ provider, work, onBack }: PastWorkPageProps) {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title }} />
       <FlatList
         {...scrolling}
@@ -129,7 +129,7 @@ export function PastWorkPage({ provider, work, onBack }: PastWorkPageProps) {
           </View>
         )}
       />
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       {viewer === 'owner' ? null : (
         <StickyAction>
           <View style={styles.action}>
@@ -157,7 +157,7 @@ function Featured({ job }: { job: PortfolioItem }) {
   const c = useColors();
   const words = jobWords(job);
   return (
-    <View style={[styles.featured, { backgroundColor: c.servicesPale }]}>
+    <View style={[styles.featured, { backgroundColor: c.tint }]}>
       <View style={styles.featuredTop}>
         <Text
           style={[textStyles.heading, styles.grow, { color: c.ink }]}
@@ -209,7 +209,7 @@ function JobTile({ job, onPress }: { job: PortfolioItem; onPress: () => void }) 
       accessibilityLabel={jobSaid(job)}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <Photo source={imageUri(job.imageUrl, API_BASE_URL)} emptyColor={c.servicesPale} />
+      <Photo source={imageUri(job.imageUrl, API_BASE_URL)} emptyColor={c.tint} />
       <View style={[styles.plate, { backgroundColor: c.overPhoto }]}>
         <Text style={[textStyles.labelSmall, { color: c.ink }]}>{job.title}</Text>
         <Text style={[textStyles.caption, { color: c.muted }]}>{jobPlace(job)}</Text>
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   plate: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   end: { paddingTop: 14, gap: 20 },

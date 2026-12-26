@@ -127,7 +127,7 @@ function Extras({ listing, actions }: CardProps) {
 function ReviewNote({ title, text }: { title: string; text: string }) {
   const c = useColors();
   return (
-    <View style={[styles.note, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.note, { backgroundColor: c.tint }]}>
       <Text style={[textStyles.noteStrong, { color: c.ink }]}>{title}</Text>
       <Text style={[textStyles.body, { color: c.ink }]} selectable>
         {text}
@@ -215,7 +215,7 @@ export function DraftCard(props: CardProps) {
   const { words, card } = props;
   return (
     <View>
-      <View style={[styles.draft, { borderColor: c.muted, backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.draft, { borderColor: c.muted, backgroundColor: c.tint }]}>
         <CardTap {...props} style={styles.tapShape} />
         <Quiet style={styles.draftWords}>
           <PhotoLabel label={words.status} />
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     paddingTop: 64,
   },
   largeStatus: { position: 'absolute', top: 10, left: 10 },
-  statusPlate: { borderRadius: radius.badge, borderCurve: 'continuous' },
+  statusPlate: { borderRadius: radius.pill, borderCurve: 'continuous' },
   // `box-none`: a tap between the things on a card reaches the card under them.
   plate: {
     flexDirection: 'row',
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   thumb: {
     width: 116 * scale,
     height: 124,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },

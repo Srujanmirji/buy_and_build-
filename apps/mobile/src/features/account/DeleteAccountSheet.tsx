@@ -145,7 +145,7 @@ export function DeleteAccountSheet({ isVisible, phone, onClose, onDeleted }: Del
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             You cannot delete your account yet
           </Text>
-          <View style={[styles.reasons, { backgroundColor: c.properties }]}>
+          <View style={[styles.reasons, { backgroundColor: c.tint }]}>
             {flow.blockers.map((blocker) => (
               <Text key={blocker.kind} style={[textStyles.body, { color: c.ink }]}>
                 {blocker.message}
@@ -171,7 +171,7 @@ function Explanation() {
       </Text>
       {DELETION_GROUPS.map((group, index) => (
         <View key={group.heading} style={[styles.group, index > 0 && [styles.line, { borderTopColor: c.line }]]}>
-          <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.plate, { backgroundColor: c.tint }]}>
             <Icon name={GROUP_ICONS[index] ?? 'document'} size={22} color={c.ink} />
           </View>
           <View style={styles.words}>
@@ -182,7 +182,7 @@ function Explanation() {
           </View>
         </View>
       ))}
-      <Text style={[textStyles.note, styles.final, { color: c.ink, backgroundColor: c.propertiesPale }]}>{DELETION_FINAL}</Text>
+      <Text style={[textStyles.note, styles.final, { color: c.ink, backgroundColor: c.tint }]}>{DELETION_FINAL}</Text>
     </View>
   );
 }

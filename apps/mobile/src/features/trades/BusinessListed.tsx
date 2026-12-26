@@ -20,7 +20,7 @@ export function BusinessListed({ code, category }: { code: string; category: str
   const goToSell = () => router.dismissTo('/sell');
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{

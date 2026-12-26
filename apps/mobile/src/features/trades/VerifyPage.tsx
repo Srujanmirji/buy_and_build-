@@ -91,7 +91,6 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
         <LoadFailed
           error={error}
           title="Couldn’t load your checks"
-          tone="services"
           onRetry={() => void refetch()}
         />
       ) : (
@@ -104,7 +103,7 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
     return (
       <View style={[styles.cards, sides]}>
         {first ? (
-          <OverlapCard key={first} lift={LIFT} padding={18}>
+          <OverlapCard key={first} padding={18}>
             {card(data, first)}
           </OverlapCard>
         ) : null}
@@ -126,7 +125,7 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: cover }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: cover }]}>
       <ScrollView
         {...fieldInView}
         contentInsetAdjustmentBehavior="automatic"
@@ -152,12 +151,10 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
                 ? `The Verified badge shows once our team approves ${badgeRule(data.kinds)}.`
                 : undefined
           }
-          tone="services"
-          overlap={data ? LIFT : 0}
         />
         {content()}
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
     </View>
   );
 }

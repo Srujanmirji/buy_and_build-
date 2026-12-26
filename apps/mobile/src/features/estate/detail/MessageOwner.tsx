@@ -86,7 +86,7 @@ function Sent({
   useAnnounce(`${title}. ${words}`);
   return (
     <View style={styles.sent}>
-      <View style={[styles.panel, { backgroundColor: c.properties }]}>
+      <View style={[styles.panel, { backgroundColor: c.tint }]}>
         <View style={[styles.bubble, { backgroundColor: c.ink }]}>
           <Text style={[textStyles.heading, { color: c.onInk }]} numberOfLines={4}>
             “{message}”

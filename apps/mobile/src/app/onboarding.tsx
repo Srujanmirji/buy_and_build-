@@ -96,7 +96,7 @@ export default function OnboardingScreen() {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <ScrollView
         style={{ marginBottom: keyboard }}
         contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
@@ -106,7 +106,6 @@ export default function OnboardingScreen() {
         {...scrolling}
       >
         <ScreenHeader
-          tone="properties"
           leading="close"
           onLeading={skip}
           title="A few details"
@@ -115,13 +114,12 @@ export default function OnboardingScreen() {
               ? 'So orders reach you. Sellers and owners see your name when you contact them. You can change these in Account any time.'
               : 'Sellers and owners see your name when you contact them. You can change these in Account any time.'
           }
-          overlap={LIFT}
         >
           <HeaderHouse space={90} width={268} />
         </ScreenHeader>
 
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.fields}>
               <TextField
                 label="Your name"
@@ -195,7 +193,7 @@ export default function OnboardingScreen() {
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }

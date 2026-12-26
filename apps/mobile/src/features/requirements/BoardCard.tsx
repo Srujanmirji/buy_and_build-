@@ -145,7 +145,7 @@ function LeadWords({ requirement, budget, isMonthly, isCityShown, answer, report
         {details.length > 0 ? (
           <View style={styles.details}>
             {details.map((detail) => (
-              <Badge key={detail} label={detail} tone="properties" />
+              <Badge key={detail} label={detail} tone="tint" />
             ))}
           </View>
         ) : null}

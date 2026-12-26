@@ -16,7 +16,7 @@ export function ShopShut() {
       importantForAccessibility="no-hide-descendants"
     >
       <Path d="M34 60h212v160H34z" fill={c.page} stroke={c.ink} strokeWidth={2.5} />
-      <Path d="M58 100h164v110H58z" fill={c.servicesPale} stroke={c.ink} strokeWidth={2.5} />
+      <Path d="M58 100h164v110H58z" fill={c.tint} stroke={c.ink} strokeWidth={2.5} />
       {SHUTTER.map((y) => (
         <Path key={y} d={`M58 ${y}h164`} stroke={c.ink} strokeOpacity={0.35} strokeWidth={2} />
       ))}
@@ -26,7 +26,7 @@ export function ShopShut() {
         <Path
           key={x}
           d={`M${x} 44h40v34a20 20 0 0 1-40 0z`}
-          fill={index % 2 ? c.page : c.services}
+          fill={index % 2 ? c.page : c.accent}
           stroke={c.ink}
           strokeWidth={2}
         />

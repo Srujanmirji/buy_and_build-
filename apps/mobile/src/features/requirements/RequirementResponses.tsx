@@ -131,7 +131,7 @@ function Response({ response, title, onAnswer }: ResponseProps) {
         </View>
         <Text style={[textStyles.note, { color: c.muted }]}>{postedOn(createdAt)}</Text>
       </View>
-      <View style={[styles.bubble, { backgroundColor: c.propertiesPale }]}>
+      <View style={[styles.bubble, { backgroundColor: c.tint }]}>
         <Text style={[textStyles.body, { color: c.ink }]}>{message}</Text>
       </View>
       {repliedAt ? (

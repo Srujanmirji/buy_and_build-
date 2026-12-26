@@ -51,7 +51,7 @@ export default function AffordabilityCalculator() {
       overlap={LIFT}
       footnote="Estimates to plan with, not offers. A lender’s own rate, fees and rules decide the real figures."
     >
-      <OverlapCard lift={LIFT} padding={18}>
+      <OverlapCard padding={18}>
         <View accessible accessibilityLiveRegion="polite">
           {answer.amount ? (
             <>
@@ -101,7 +101,7 @@ function PricePerSqft() {
   const [area, setArea] = useState('1200');
   const rate = rateWords(typedPaise(price), area);
   return (
-    <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.panel, { backgroundColor: c.tint }]}>
       <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
         Price per square foot
       </Text>

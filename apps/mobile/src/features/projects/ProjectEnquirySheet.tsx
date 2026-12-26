@@ -88,7 +88,7 @@ function Sent({
   );
   if (!cover) {
     return (
-      <HousePanel tone="properties" icon="check" title={title} message={words}>
+      <HousePanel icon="check" title={title} message={words}>
         {actions}
       </HousePanel>
     );
@@ -111,7 +111,7 @@ function Sent({
               </ClipPath>
             </Defs>
             {/* The pale house stays if the photo does not load. */}
-            <Path d={outline} fill={c.propertiesPale} />
+            <Path d={outline} fill={c.tint} />
             <SvgImage
               href={{ uri: cover }}
               width={width}

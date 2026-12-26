@@ -45,7 +45,7 @@ function PriceCard({ draft, errors, update }: FieldsProps) {
   const readable = price === null ? null : formatPropertyPrice(price);
 
   return (
-    <OverlapCard lift={PRICING_LIFT}>
+    <OverlapCard>
       <View style={styles.price}>
         <NumberField
           label={isSale ? 'Asking price' : 'Monthly rent'}

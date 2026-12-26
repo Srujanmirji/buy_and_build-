@@ -53,7 +53,7 @@ function RoomCard({ type, label, isOn, onPress }: { type: RoomType; label: strin
       accessibilityState={{ selected: isOn, checked: isOn }}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: isOn ? c.propertiesPale : c.page, borderColor: isOn ? c.ink : c.controlLine },
+        { backgroundColor: isOn ? c.tint : c.page, borderColor: isOn ? c.ink : c.controlLine },
         pressed && styles.pressed,
       ]}
     >
@@ -86,7 +86,7 @@ function Bed({ x }: { x: number }) {
   const c = useColors();
   return (
     <>
-      <Rect x={x} y={16} width={34} height={40} rx={5} fill={c.properties} />
+      <Rect x={x} y={16} width={34} height={40} rx={5} fill={c.tint} />
       <Rect x={x + 6} y={21} width={22} height={11} rx={3.5} fill={c.page} />
       <Path d={`M${x} 37h34`} />
     </>

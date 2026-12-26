@@ -66,7 +66,7 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 24 + bottom }}
@@ -76,24 +76,9 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
           leading="back"
           onLeading={backToBusiness}
           title={title}
-          tone="services"
-          overlap={LIFT}
-          art={
-            fits ? (
-              <View style={styles.art}>
-                <Photo
-                  source={picture}
-                  crop={tradeCrop(picture, 'own')}
-                  fallbackIcon={tradeIcon(business.category)}
-                  iconSize={40}
-                  emptyColor={c.page}
-                />
-              </View>
-            ) : undefined
-          }
         />
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               {isPaused && business.reviewerFeedback ? (
                 <View style={[styles.said, { backgroundColor: c.ink }]}>
@@ -141,7 +126,7 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
         </View>
       </ScrollView>
       {gate.sheet}
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
     </View>
   );
 }
@@ -179,7 +164,7 @@ function Step({
   return (
     <View style={[styles.step, isNext && styles.stepSpace]}>
       {isNext ? <View style={[styles.line, { backgroundColor: c.line }]} /> : null}
-      <View style={[styles.mark, { backgroundColor: isNext ? c.services : c.servicesPale }]}>
+      <View style={[styles.mark, { backgroundColor: isNext ? c.tint : c.tint }]}>
         <Icon name={icon} size={22} color={c.ink} />
       </View>
       <View style={styles.grow}>

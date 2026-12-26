@@ -46,19 +46,9 @@ export function ExpertListHeader({ filters, onChange }: ExpertListHeaderProps) {
   return (
     <View>
       <ScreenHeader
-        tone="services"
         leading="back"
         title="Expert consultants"
         subtitle="Advice before you buy or build."
-        overlap={LIFT}
-        artWords={`${TITLE_SHARE * 100}%`}
-        art={
-          hasArt ? (
-            <View style={styles.art}>
-              <CutOut name="engineerCut" height={230 * scale} />
-            </View>
-          ) : undefined
-        }
       />
       <View style={[styles.search, sides]}>
         <SearchPill

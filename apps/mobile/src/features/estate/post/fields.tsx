@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minHeight: minTouch,
     paddingHorizontal: 4,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',

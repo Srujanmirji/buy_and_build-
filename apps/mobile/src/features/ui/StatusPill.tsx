@@ -8,12 +8,11 @@ export interface StatusPillProps {
   tone: StatusTone;
 }
 
-/** "Live" on the owner's own listings is the pale badge; the navy one is for `Badge` on a business. */
 const BADGE_TONES: Record<StatusTone, BadgeProps['tone']> = {
   neutral: 'neutral',
-  progress: 'properties',
-  success: 'properties',
-  warning: 'materials',
+  progress: 'tint',
+  success: 'good',
+  warning: 'tint',
   error: 'danger',
 };
 

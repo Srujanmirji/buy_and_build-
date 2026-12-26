@@ -37,7 +37,7 @@ export default function Photos() {
     router.push({ pathname: '/photos/[code]', params: { code: code ?? '', index: String(index), ...(isPlans ? { plans: '1' } : {}) } });
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -46,8 +46,6 @@ export default function Photos() {
       >
         <ScreenHeader
           leading="back"
-          tone="properties"
-          overlap={lift}
           title={isPlans ? 'Floor plans' : 'Photos'}
           subtitle={listing.data ? pageTitle(listing.data) : undefined}
         />
@@ -69,7 +67,7 @@ export default function Photos() {
           />
         ) : null}
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </View>
   );
 }

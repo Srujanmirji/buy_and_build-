@@ -140,7 +140,7 @@ export default function Sell() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
         refreshControl={
           user ? (
@@ -152,7 +152,7 @@ export default function Sell() {
         {face()}
         {user && which === 'applying' ? shop : null}
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </>
   );
 }

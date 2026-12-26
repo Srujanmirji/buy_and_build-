@@ -22,7 +22,7 @@ export default function BuilderPage() {
   const isNotFound = builder.error instanceof ApiError && builder.error.status === 404;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       {/* The photo runs under the status bar, and every state draws its own Back. */}
       <Stack.Screen options={{ headerShown: false, title: 'Builder' }} />
       {builder.data && !isNotFound ? (
@@ -52,7 +52,6 @@ export default function BuilderPage() {
             <LoadFailed
               error={builder.error}
               title="Couldn’t load this builder"
-              tone="properties"
               onRetry={() => void builder.refetch()}
             />
           ) : null}

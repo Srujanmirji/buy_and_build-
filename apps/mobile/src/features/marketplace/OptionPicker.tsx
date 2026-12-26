@@ -135,7 +135,7 @@ function Size({ name, value, width, isSelected, onPress }: SizeProps) {
       ]}
     >
       <View style={styles.dotRoom}>
-        <View style={[styles.dot, { width: dot, height: dot, backgroundColor: isSelected ? c.materials : c.muted }]} />
+        <View style={[styles.dot, { width: dot, height: dot, backgroundColor: isSelected ? c.tint : c.muted }]} />
       </View>
       <Text style={[textStyles.captionStrong, { color: isSelected ? c.onInk : c.ink }]}>{value}</Text>
     </Pressable>

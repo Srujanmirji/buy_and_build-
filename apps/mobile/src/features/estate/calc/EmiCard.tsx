@@ -43,7 +43,7 @@ export function EmiCard({ listing }: { listing: PublicListing }) {
       accessibilityHint="Opens the loan calculator"
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: c.properties },
+        { backgroundColor: c.tint },
         pressed && styles.pressed,
       ]}
     >

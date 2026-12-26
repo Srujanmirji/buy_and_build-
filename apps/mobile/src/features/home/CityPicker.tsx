@@ -103,14 +103,14 @@ function CityTile({ city, isSelected, onPress }: { city: CityOption; isSelected:
         styles.tile,
         {
           width: Math.floor((width - pageEdge * 2 - TILE_GAP) / 2),
-          backgroundColor: isSelected ? c.properties : c.page,
+          backgroundColor: isSelected ? c.tint : c.page,
           borderColor: isSelected ? c.ink : c.controlLine,
         },
         pressed && styles.pressed,
       ]}
     >
       <View style={styles.marks}>
-        <View style={[styles.pin, { backgroundColor: isSelected ? c.page : c.properties }]}>
+        <View style={[styles.pin, { backgroundColor: isSelected ? c.page : c.accent }]}>
           <Icon name="pin" size={24} color={c.ink} />
         </View>
         <View

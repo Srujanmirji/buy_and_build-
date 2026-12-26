@@ -20,8 +20,8 @@ export function PausedDoor({ width }: { width: number }) {
       <Circle cx={176} cy={196} r={4.5} fill={c.ink} />
       <Circle cx={196} cy={196} r={4.5} fill={c.ink} />
       <Path d="M150 128L186 98L222 128" fill="none" stroke={c.ink} strokeWidth={3} />
-      <Rect x={122} y={126} width={128} height={46} rx={10} fill={c.propertiesPale} stroke={c.ink} strokeWidth={3} />
-      <SvgText x={186} y={156} textAnchor="middle" fontFamily={fonts.headingBlack} fontSize={21} fill={c.ink}>
+      <Rect x={122} y={126} width={128} height={46} rx={10} fill={c.tint} stroke={c.ink} strokeWidth={3} />
+      <SvgText x={186} y={156} textAnchor="middle" fontFamily={fonts.bold} fontSize={21} fill={c.ink}>
         Paused
       </SvgText>
       <Path d="M58 297V262H92V297ZM280 297V262H314V297Z" fill={c.page} stroke={c.ink} strokeWidth={3} />

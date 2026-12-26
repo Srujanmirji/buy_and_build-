@@ -75,7 +75,6 @@ export default function Board() {
   const header = (
     <>
       <ScreenHeader
-        tone="properties"
         leading="back"
         title={TITLE}
         subtitle={
@@ -84,7 +83,6 @@ export default function Board() {
             : 'What people want to buy or rent. A number shows only if they share it.'
         }
         // 4 less than the card climbs, so it sits 20 under the pills.
-        overlap={lift ? lift - 4 : 0}
       >
         <BoardFilterBar filters={filters} onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))} />
         <TextLink label="Buyers who answered you" variant="strong" onPress={() => router.push('/requirements/answers')} />
@@ -148,7 +146,7 @@ export default function Board() {
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + bottomInset }]}
         data={others}
         keyExtractor={(requirement) => requirement.id}
@@ -176,7 +174,7 @@ export default function Board() {
           />
         }
       />
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
       {answering ? (
         <RespondSheet
           key={answering.id}

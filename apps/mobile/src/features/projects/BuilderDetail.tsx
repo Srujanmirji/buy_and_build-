@@ -89,14 +89,14 @@ export function BuilderDetail({ builder, projects }: BuilderPage) {
           }
         />
         <View style={sides}>
-          <OverlapCard lift={56}>
+          <OverlapCard>
             <View style={styles.card}>
               <View style={styles.row}>
                 <BuilderMark
                   name={builder.name}
                   logoUrl={builder.logoUrl}
                   size={84}
-                  fill={c.properties}
+                  fill={c.tint}
                 />
                 <View style={styles.grow}>
                   <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
@@ -189,7 +189,7 @@ function Project({ project, onAsk }: { project: ProjectCard; onAsk?: () => void 
             fallbackIcon="floors"
             iconSize={36}
             emptyLabel="No photo yet"
-            emptyColor={c.propertiesPale}
+            emptyColor={c.tint}
           />
         </View>
         <View style={styles.grow}>

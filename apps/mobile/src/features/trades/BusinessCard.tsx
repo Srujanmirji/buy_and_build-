@@ -137,7 +137,7 @@ function TopPicture({ business, badge }: { business: OwnProvider; badge: ReactNo
   const c = useColors();
   const cut = tradeCut(business.category);
   return (
-    <View style={[styles.top, { backgroundColor: c.servicesPale }]}>
+    <View style={[styles.top, { backgroundColor: c.tint }]}>
       {cut ? (
         <View style={styles.cut}>
           <CutOut name={cut} height={292 * scale} />
@@ -148,7 +148,7 @@ function TopPicture({ business, badge }: { business: OwnProvider; badge: ReactNo
           crop={tradeCrop(tradePicture(business.category))}
           fallbackIcon={tradeIcon(business.category)}
           iconSize={56}
-          emptyColor={c.servicesPale}
+          emptyColor={c.tint}
         />
       )}
       <View style={styles.badge}>{badge}</View>
@@ -165,7 +165,7 @@ function SidePicture({ business }: { business: OwnProvider }) {
         crop={tradeCrop(tradePicture(business.category), 'own')}
         fallbackIcon={tradeIcon(business.category)}
         iconSize={36}
-        emptyColor={c.servicesPale}
+        emptyColor={c.tint}
       />
     </View>
   );
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   side: {
     width: 104 * scale,
     height: 112 * scale,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },

@@ -14,8 +14,8 @@ const CALL_WIDTH = 104;
 /** New is navy; where the owner is with it is pale blue; finished is grey. */
 const TONES: Record<ReceivedContactReveal['status'], BadgeProps['tone']> = {
   new: undefined,
-  called: 'properties',
-  visit_planned: 'properties',
+  called: 'tint',
+  visit_planned: 'tint',
   closed: 'neutral',
 };
 
@@ -51,7 +51,7 @@ const call = (lead: ReceivedContactReveal) => void Linking.openURL(`tel:${lead.b
 function Message({ text }: { text: string }) {
   const c = useColors();
   return (
-    <View style={[styles.message, { backgroundColor: c.propertiesPale }]}>
+    <View style={[styles.message, { backgroundColor: c.tint }]}>
       {/* Cut short here; the lead's sheet has all of it. */}
       <Text style={[textStyles.body, styles.quote, { color: c.ink }]} numberOfLines={2}>
         “{text}”

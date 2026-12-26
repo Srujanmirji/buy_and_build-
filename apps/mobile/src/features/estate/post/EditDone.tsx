@@ -44,7 +44,7 @@ export function EditDone({ headingRef, notice, badge, draft, photos, token, isVi
   const toListings = () => router.dismissTo('/sell/listings');
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         {...scrolling}
         keyboardShouldPersistTaps="handled"

@@ -25,7 +25,7 @@ import { useMyTickets } from './useMyTickets';
 
 /** How far the first card stands up over the header. */
 const LIFT = 76;
-const BADGE_TONES = { open: 'properties', answered: undefined, closed: 'neutral' } as const;
+const BADGE_TONES = { open: 'tint', answered: undefined, closed: 'neutral' } as const;
 
 const open = (ticket: MySupportTicket) => router.push(`/support/${ticket.ticketCode}`);
 const writeToUs = () => router.push('/support/new');
@@ -53,7 +53,7 @@ export function SupportMessages() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
@@ -65,11 +65,9 @@ export function SupportMessages() {
         }
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           title="Help and support"
           subtitle="Your questions, and our team’s answers."
-          overlap={lead ? LIFT : 0}
         />
         <View style={styles.sides}>
           {uncheckedReason !== null ? (
@@ -125,7 +123,7 @@ export function SupportMessages() {
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }
@@ -133,7 +131,7 @@ export function SupportMessages() {
 function Lead({ ticket }: { ticket: MySupportTicket }) {
   const c = useColors();
   return (
-    <OverlapCard lift={LIFT} padding={18}>
+    <OverlapCard padding={18}>
       <View style={styles.top}>
         <Badge label={STATUS_WORDS[ticket.status]} />
         <Text style={[textStyles.note, { color: c.muted }]}>{longDay(ticket.answeredAt)}</Text>

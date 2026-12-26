@@ -136,7 +136,7 @@ export function SavedHomes() {
             <LoadFailed error={query.error} title="Couldn’t load your saved homes" onRetry={() => void query.refetch()} />
           ) : (
             <View style={styles.edges}>
-              <ListingCardSkeleton label="Loading saved homes" height={LEAD_HEIGHT} />
+              <ListingCardSkeleton label="Loading saved homes" />
             </View>
           )}
         </ScrollView>
@@ -221,7 +221,6 @@ function NoSavedHomes() {
   const c = useColors();
   return (
     <HousePanel
-      tone="properties"
       icon="heart"
       title="No saved homes"
       message="Tap the heart on a home to keep it here. Saved homes are the same on the website."

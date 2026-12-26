@@ -53,11 +53,9 @@ export function ProjectListHeader({ filters, onChange, onPickCity }: ProjectList
   return (
     <View>
       <ScreenHeader
-        tone="properties"
         leading="back"
         title="New projects"
         subtitle="Unit types, prices and RERA details."
-        overlap={LIFT}
         right={<CityButton name={filters.city || 'All cities'} onPress={pickCity} />}
       >
         <SearchPill
@@ -69,7 +67,7 @@ export function ProjectListHeader({ filters, onChange, onPickCity }: ProjectList
         />
       </ScreenHeader>
       <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-        <OverlapCard lift={LIFT}>
+        <OverlapCard>
           <Choices
             label="Stage"
             choices={STAGES}

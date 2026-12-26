@@ -88,7 +88,7 @@ export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, o
         // The plate is in the flow, so large text makes the card taller instead of covering it.
         style={({ pressed }) => [styles.press, isSmall && styles.smallPress, isLead && styles.leadPress, clear, { minHeight: height * scale }, pressed && styles.pressed]}
       >
-        <Photo source={photo} emptyColor={c.propertiesPale} {...empty} onFail={() => setFailed(photo)} />
+        <Photo source={photo} emptyColor={c.tint} {...empty} onFail={() => setFailed(photo)} />
         <View style={[styles.plate, isSmall && styles.smallPlate, isLarge && styles.largePlate, isLead && styles.leadPlate, isRow && styles.oneRow, { backgroundColor: c.overPhoto }]}>
           <View style={[styles.words, isRow && styles.fill]}>
             <Text style={[isLead ? textStyles.pageTitle : PRICE[size], { color: c.ink }]}>
@@ -129,9 +129,9 @@ const styles = StyleSheet.create({
   smallPress: { padding: 8 },
   leadPress: { paddingHorizontal: 8, paddingBottom: 8 },
   plate: { padding: 14, borderRadius: radius.control, borderCurve: 'continuous' },
-  smallPlate: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.segment },
+  smallPlate: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.control },
   largePlate: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 12, paddingHorizontal: 16, paddingTop: 12 },
-  leadPlate: { paddingTop: 14, paddingHorizontal: 18, paddingBottom: 16, borderRadius: radius.segment },
+  leadPlate: { paddingTop: 14, paddingHorizontal: 18, paddingBottom: 16, borderRadius: radius.control },
   oneRow: { flexWrap: 'nowrap' },
   words: { flexShrink: 1 },
   fill: { flex: 1 },

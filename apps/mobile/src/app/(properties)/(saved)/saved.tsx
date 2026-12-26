@@ -35,7 +35,7 @@ export default function Saved() {
     return (
       <SavedPage>
         <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.waiting, { paddingBottom: PAGE_END + tabSpace }]}>
-          <ListingCardSkeleton label="Checking your sign-in" height={356} />
+          <ListingCardSkeleton label="Checking your sign-in" />
         </ScrollView>
       </SavedPage>
     );
@@ -80,9 +80,9 @@ export default function Saved() {
 function SavedPage({ parts, children }: { parts?: ReactNode; children: ReactNode }) {
   const c = useColors();
   return (
-    <View style={[styles.page, { backgroundColor: c.page }]}>
+    <View style={[styles.page, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ title: 'Saved', headerShown: false }} />
-      <ScreenHeader title="Saved" tone="properties" top={12} isPinned>
+      <ScreenHeader title="Saved" isPinned>
         {parts}
       </ScreenHeader>
       {children}

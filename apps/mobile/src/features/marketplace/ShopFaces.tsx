@@ -55,7 +55,7 @@ export function ShopAsk({ title, message, action }: ShopAskProps) {
         {/* The white body laps up over the picture, and the house stands on its edge. */}
         <View style={[styles.lip, { backgroundColor: c.page }]} />
         <View style={[styles.tab, { left: insets.left }]}>
-          <PeakedPhotoTab label="Seller" dip={DIP} />
+          <PeakedPhotoTab label="Seller" />
         </View>
       </View>
       <View style={[styles.words, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
@@ -80,7 +80,7 @@ export function ShopError({ error, onRetry }: { error: Error; onRetry: () => voi
   const isUnsent = isOffline(error);
 
   return (
-    <View style={[styles.street, { marginTop, paddingTop: inset + 8, backgroundColor: c.materialsPale }]}>
+    <View style={[styles.street, { marginTop, paddingTop: inset + 8, backgroundColor: c.tint }]}>
       <BounceTint />
       {/* In line with the shop's wall here. */}
       <View style={[styles.back, { paddingHorizontal: pageEdge }]}>
@@ -92,7 +92,7 @@ export function ShopError({ error, onRetry }: { error: Error; onRetry: () => voi
           <Awning width={396 * k} />
         </View>
         <View style={[styles.card, { marginHorizontal: 30 * k, backgroundColor: c.page }]}>
-          <View style={[styles.icon, { backgroundColor: c.materials }]}>
+          <View style={[styles.icon, { backgroundColor: c.tint }]}>
             <Icon name={isUnsent ? 'offline' : 'refresh'} size={32} color={c.ink} />
           </View>
           <View style={styles.reason} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
@@ -117,7 +117,7 @@ export function ShopError({ error, onRetry }: { error: Error; onRetry: () => voi
 function Shutter({ k }: { k: number }) {
   const c = useColors();
   return (
-    <View style={[styles.inside, { backgroundColor: c.materialsPale }]} {...HIDDEN}>
+    <View style={[styles.inside, { backgroundColor: c.tint }]} {...HIDDEN}>
       <View style={[styles.shutter, { backgroundColor: c.line, borderBottomColor: c.ink }]}>
         {SLATS.map((slat) => (
           <View key={slat} style={[styles.slat, { backgroundColor: c.muted }]} />

@@ -45,7 +45,7 @@ export default function LoanCalculator() {
       overlap={LIFT}
       footnote="An estimate to plan with, not an offer. A lender’s own rate, fees and rules decide the real figures."
     >
-      <OverlapCard lift={LIFT} padding={18}>
+      <OverlapCard padding={18}>
         <Answer
           loanPaise={typedPaise(loan)}
           figures={figures}
@@ -96,7 +96,7 @@ function Answer({
   }
   const parts = [
     { label: 'Loan', paise: loanPaise, color: c.ink },
-    { label: 'Total interest', paise: figures.interestPaise, color: c.properties },
+    { label: 'Total interest', paise: figures.interestPaise, color: c.accent },
   ];
   return (
     <View accessible accessibilityLiveRegion="polite">
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     flexDirection: 'row',
     gap: 4,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     overflow: 'hidden',
   },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 },

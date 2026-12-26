@@ -69,10 +69,8 @@ export function NotificationsInbox() {
   // The header scrolls with the page, so that Today's card can sit over it.
   const header = (
     <ScreenHeader
-      tone="properties"
       leading="back"
       title="Notifications"
-      overlap={today.length > 0 ? LIFT : 0}
       right={
         unreadCount > 0 ? (
           <TextLink
@@ -93,10 +91,10 @@ export function NotificationsInbox() {
   );
 
   const frame = (content: ReactNode) => (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       {content}
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
   const refresh = (
@@ -202,7 +200,7 @@ function TodayCard({ items, onOpen }: { items: Notification[]; onOpen: (item: No
   const c = useColors();
   return (
     <View style={styles.edges}>
-      <OverlapCard lift={LIFT}>
+      <OverlapCard>
         <View style={styles.today}>
           <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
             Today

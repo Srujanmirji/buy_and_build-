@@ -82,7 +82,7 @@ export function MyListingsCard({
                     styles.tile,
                     {
                       flexBasis: TILE_BASIS * fontScale,
-                      backgroundColor: index === 0 ? c.properties : c.propertiesPale,
+                      backgroundColor: index === 0 ? c.tintStrong : c.tint,
                     },
                   ]}
                 >

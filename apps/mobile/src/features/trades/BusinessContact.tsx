@@ -21,7 +21,7 @@ export function BusinessContact({ provider }: { provider: PublicProvider }) {
       isQuiet
       line={line}
       card={
-        <View style={[styles.card, { backgroundColor: c.servicesPale }]}>
+        <View style={[styles.card, { backgroundColor: c.tint }]}>
           <View style={styles.picture}>
             <Photo
               source={picture}
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   picture: {
     width: 76 * scale,
     height: 76 * scale,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },

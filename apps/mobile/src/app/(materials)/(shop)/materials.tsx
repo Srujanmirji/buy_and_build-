@@ -128,7 +128,7 @@ export default function Materials() {
         />
         {content()}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="neutral" />
+      <StatusBarCover isShown={isScrolled} />
       <EnquireSheet {...enquiry.sheet} />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </View>
