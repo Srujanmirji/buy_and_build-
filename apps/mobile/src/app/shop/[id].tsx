@@ -60,7 +60,7 @@ export default function SellerShop() {
           <ShopTop
             isPinned
             title="Which pincode is this for?"
-            note="This shop delivers only to some areas."
+            note="This shop serves only some areas."
           />
         }
       >

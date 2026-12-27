@@ -144,11 +144,15 @@ export const shadows = {
   stickyAction: '0 -4px 20px rgba(23, 23, 23, 0.10)',
 } as const;
 
-/** Android draws pull-to-refresh as a white disc unless told otherwise. Spread onto `RefreshControl`. */
+/**
+ * Android draws pull-to-refresh as a white disc unless told otherwise. On iPhone
+ * `zIndex` lifts it over a coloured header, which reaches up behind it. Spread onto `RefreshControl`.
+ */
 export const refreshColors = {
   colors: [colors.ink],
   progressBackgroundColor: colors.page,
   tintColor: colors.ink,
+  style: { zIndex: 1 },
 };
 
 /**

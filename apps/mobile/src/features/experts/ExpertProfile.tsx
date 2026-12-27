@@ -47,7 +47,10 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
   const contact = useContact('provider', provider.listingCode);
   const interest = useSendInterest();
 
-  if (interest.sent) return <InterestSent {...interest.sent} onClose={interest.close} />;
+  if (interest.sent)
+    return (
+      <InterestSent {...interest.sent} pageOf={provider.listingCode} onClose={interest.close} />
+    );
 
   const roles = rolesOf(profile);
   const icon: IconName = roles[0]?.icon ?? 'briefcase';

@@ -336,7 +336,8 @@ Decided while building, for the owner to confirm:
 18. Buy and Rent results are not called homes, because the lists hold shops, plots
     and PGs too: "16 for sale", and "properties for sale" in sentences.
 19. Without a pincode a material shows its name and no price; the page asks for the
-    pincode once.
+    pincode once, with a button that opens the pincode sheet: a field drawn in the
+    page sat behind the keyboard.
 20. A rent that is not the whole home says so in its title, so that a room's rent
     is not read as the flat's: "Room in 3 BHK flat" (the poster is looking for a
     flatmate) and "Shared 3 BHK flat" (let on sharing basis). Home, Search, Saved,

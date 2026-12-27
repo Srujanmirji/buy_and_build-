@@ -165,7 +165,7 @@ function Missing({ product, pincode, isNobody, onChangePincode }: MissingProps) 
   if (pincode === null) {
     return (
       <View style={styles.missing}>
-        <PincodeBox title="Tell us where you are building" note="To see the shops near you and their prices." action="Show prices" />
+        <PincodeBox title="Tell us where you are building" note="To see the shops near you and their prices." />
       </View>
     );
   }

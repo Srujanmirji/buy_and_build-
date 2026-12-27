@@ -69,7 +69,7 @@ export default function Materials() {
         {pincode ? (
           <YardCard cards={yardCards(cementCards, cards)} pincode={pincode} onEnquire={enquiry.enquire} />
         ) : (
-          <PincodeBox title="Tell us where you are building" note="Shops and prices change by pincode." action="Show prices" />
+          <PincodeBox title="Tell us where you are building" note="Shops and prices change by pincode." />
         )}
         <HomeGroups groups={homeTiles(categories.data ?? [])} />
         {pincode && featured ? <CementPrices card={featured} pincode={pincode} onEnquire={enquiry.enquire} /> : null}

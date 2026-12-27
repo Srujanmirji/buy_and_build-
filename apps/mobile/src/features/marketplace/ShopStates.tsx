@@ -15,7 +15,7 @@ const seeMaterials = () => router.dismissTo('/materials');
 export function ShopPincode() {
   return (
     <View style={styles.page}>
-      <PincodeBox note="We check if this shop comes there." action="Check my area" />
+      <PincodeBox note="We check if this shop comes there." />
       <OverlapCard>
         <SectionTitle title="Then you can see" variant="heading" />
         <IconRow icon="blocks" title="What this shop has for you" detail="Only things that reach your site" />

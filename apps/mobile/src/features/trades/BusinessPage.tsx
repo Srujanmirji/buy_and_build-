@@ -56,7 +56,7 @@ export function BusinessPage({
     return (
       <>
         <Stack.Screen options={{ headerShown: false, title: 'Interest sent' }} />
-        <InterestSent {...interest.sent} onClose={interest.close} />
+        <InterestSent {...interest.sent} pageOf={listed.listingCode} onClose={interest.close} />
       </>
     );
   }

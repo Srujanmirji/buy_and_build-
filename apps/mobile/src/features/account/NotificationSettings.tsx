@@ -2,6 +2,7 @@ import { Redirect, useSegments } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { accountPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { SessionGate } from '@/features/session/SessionGate';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
@@ -16,7 +17,8 @@ import { PushSwitch } from './PushSwitch';
 export function NotificationSettings() {
   const { user, isRestoring, uncheckedReason } = useSession();
   const segments = useSegments();
-  if (!isRestoring && !user && uncheckedReason === null) return <Redirect href={accountPath(segments)} />;
+  // Nothing here works without push, so a link to it goes to Account.
+  if (!isPushAvailable || (!isRestoring && !user && uncheckedReason === null)) return <Redirect href={accountPath(segments)} />;
   return (
     <SessionGate>
       <Page />
