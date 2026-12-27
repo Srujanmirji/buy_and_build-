@@ -679,7 +679,7 @@ const sentCounts = async (pg: Setup['pg']) =>
 /** What a blocked pair gets: word for word the answer for a seller who is not there. */
 const NOT_HERE = {
   code: 'SELLER_NOT_HERE',
-  message: 'One of these sellers no longer sells this to your pincode. Please pick again.',
+  message: 'One of these sellers can’t take this enquiry. Please pick again.',
 };
 
 for (const place of ['contact', 'board', 'board_phone', 'response']) {

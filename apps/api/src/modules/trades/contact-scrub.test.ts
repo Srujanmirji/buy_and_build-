@@ -227,6 +227,8 @@ test('a standard or a RERA number cannot front a phone number', () => {
     'P52100098450 12345',
     'P51900098450, 12345',
     'P5210001234 5',
+    'P52100098450 one two three four five',
+    'P02400098450 ONE-TWO-345',
     'rahul at buynbuild.in',
     'insta: buynbuild.in',
     'rahul@buynbuild.in',

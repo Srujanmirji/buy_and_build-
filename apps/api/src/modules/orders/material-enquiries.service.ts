@@ -56,7 +56,7 @@ function toSellerEnquiry(row: EnquiryRow): SellerEnquiry {
 function sellerNotHere(): NotFoundError {
   return new NotFoundError(
     'SELLER_NOT_HERE',
-    'One of these sellers no longer sells this to your pincode. Please pick again.',
+    'One of these sellers can’t take this enquiry. Please pick again.',
   );
 }
 

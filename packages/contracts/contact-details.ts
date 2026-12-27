@@ -202,8 +202,9 @@ const KEPT_NUMBERS = new RegExp(
     // 1200-1500 sq ft.
     String.raw`\b\d{3,5}\s{0,2}[-\/]\s{0,2}\d{3,5}\s{0,2}(?:sq\.?\s{0,2}(?:ft|feet|yd|yards|m)|sqft|sft|square|acres?|guntas?|cents?|yards?|yds|ft|feet|sqm|m2)\b`,
     // MahaRERA's P52100012345 (A for an agent) and Telangana's P02400001234 on
-    // their own: the fixed zeros leave no room for a phone number.
-    String.raw`\b(?:p0[1-5]|[pa]5[0-3])\d000\d{5}\b(?!${SEP}{0,4}\d)`,
+    // their own: the fixed zeros leave no room for a phone number, and digits
+    // or two spelled ones just after refuse it.
+    String.raw`\b(?:p0[1-5]|[pa]5[0-3])\d000\d{5}\b(?!${SEP}{0,4}(?:\d|${TOKEN}${SEP}{1,4}${TOKEN}))`,
     // PRM/KA/RERA/1251/309/PR/171015/000123, and MahaRERA P52100012345 named as one.
     String.raw`\b(?:[a-z]{1,10}\/){1,4}rera(?:\/[a-z0-9]{1,20}){1,8}`,
     String.raw`(?<=rera[\s:.#-]{0,6}(?:reg(?:istration)?\.?[\s:.#-]{0,6})?(?:no\.?|number)?[\s:.#-]{0,6})[a-z]{1,12}\d{10,14}\b`,
