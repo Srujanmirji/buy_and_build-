@@ -3,7 +3,6 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   FlatList,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -50,10 +49,11 @@ import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge, radius, refreshColors, scale, textStyles } from '@/lib/theme';
+import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const rowKey = (row: ShelfLayoutRow) =>
@@ -250,13 +250,7 @@ export default function MaterialSearch() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={shelf.isRefetching && !shelf.isFetchingNextPage}
-            onRefresh={() => void shelf.refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => shelf.refetch()} />}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (shelf.hasNextPage && !shelf.isFetchingNextPage && !shelf.isFetchNextPageError)

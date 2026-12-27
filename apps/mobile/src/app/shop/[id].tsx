@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,10 +27,11 @@ import { ReportShop } from '@/features/reveals/ReportShop';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 
@@ -232,10 +232,8 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         }}
         onEndReachedThreshold={0.5}
         refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={shelf.isRefetching && !shelf.isFetchingNextPage}
-            onRefresh={() => void shelf.refetch()}
+          <PullToRefresh
+            onRefresh={() => shelf.refetch()}
           />
         }
         ListHeaderComponent={

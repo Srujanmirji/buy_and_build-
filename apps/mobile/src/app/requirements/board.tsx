@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
 import { IconRow } from '@/features/estate/IconRow';
 import { NoteCard } from '@/features/estate/NoteCard';
@@ -24,11 +24,12 @@ import { boardFailure } from '@/features/requirements/requirementState';
 import { describeFailure, useBoard } from '@/features/requirements/useRequirements';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
@@ -213,10 +214,8 @@ export default function Board() {
           if (board.hasNextPage && !board.isFetchingNextPage && !board.isFetchNextPageError) void board.fetchNextPage();
         }}
         refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={board.isRefetching && !board.isFetchingNextPage}
-            onRefresh={() => void board.refetch()}
+          <PullToRefresh
+            onRefresh={() => board.refetch()}
           />
         }
       />

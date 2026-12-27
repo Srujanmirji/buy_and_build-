@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { CityPicker } from '@/features/home/CityPicker';
@@ -12,9 +12,10 @@ import { useBuilderPages } from '@/features/projects/useBuilders';
 import { Button } from '@/features/ui/Button';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const LOAD_MORE_ERROR = 'Couldn’t load more builders. Try again.';
@@ -62,13 +63,7 @@ export default function Builders() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={builders.isRefetching && !builders.isFetchingNextPage}
-            onRefresh={() => void builders.refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => builders.refetch()} />}
         ListHeaderComponent={
           <>
             <BuilderListHeader

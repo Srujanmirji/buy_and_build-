@@ -30,8 +30,7 @@ export function useRevealedList(userId: string | null) {
     page,
     /** Also set over old rows, when a reload failed. */
     error: query.error?.message ?? null,
-    isRefreshing: query.isRefetching,
-    refetch: () => void query.refetch(),
+    refetch: () => query.refetch(),
   };
 }
 

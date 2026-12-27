@@ -1,17 +1,18 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import {
   ENQUIRY_STATUSES,
@@ -163,13 +164,7 @@ export function EnquiriesPage() {
             loadMore();
           }
         }}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={enquiries.isRefetching && !enquiries.isFetchingNextPage}
-            onRefresh={() => void enquiries.refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => enquiries.refetch()} />}
       />
       <StatusBarCover />
     </View>

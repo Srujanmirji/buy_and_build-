@@ -5,6 +5,7 @@ import {
   amenityNames,
   aboutRows,
   contactPoster,
+  contactTitle,
   contactWords,
   isOwnerVerified,
   keyFacts,
@@ -128,6 +129,8 @@ test('the words name whoever posted it, and the owner when that is not said', ()
   assert.equal(contactPoster(home({ listedBy: 'builder' })), 'builder');
   assert.equal(contactPoster(home({ listedBy: undefined })), 'owner');
   assert.match(contactWords({ kind: 'loading' }, 'the agent'), /with the agent,/);
+  assert.equal(contactTitle({ kind: 'signed_out' }), 'The number is locked');
+  assert.equal(contactTitle({ kind: 'can_reveal', remaining: 0, quota: 5, isFree: true }), 'See the number again');
   assert.match(contactWords({ kind: 'signed_out' }, 'the builder'), /the builder's number/);
 });
 

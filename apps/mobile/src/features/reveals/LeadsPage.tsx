@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams, usePathname, useSegments } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import {
   asLeadStatus,
   leadsForListing,
@@ -21,13 +21,14 @@ import { NoOneAsked } from '@/features/reveals/NoOneAsked';
 import { LeadSheet } from '@/features/reveals/LeadSheet';
 import { useReceivedReveals } from '@/features/reveals/useReveals';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { returnPath } from '@/lib/routeGuard';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -204,14 +205,7 @@ export function LeadsPage() {
         }
         ListEmptyComponent={empty}
         refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={leads.isRefetching}
-            onRefresh={() => {
-              void leads.refetch();
-              if (code) home.refetch();
-            }}
-          />
+          <PullToRefresh onRefresh={() => Promise.all([leads.refetch(), code && home.refetch()])} />
         }
       />
       <StatusBarCover />

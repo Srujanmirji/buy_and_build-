@@ -1,4 +1,4 @@
-import { RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ScrollView, Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider } from '@buybuild/contracts/types';
@@ -6,11 +6,12 @@ import { RefreshError } from '@/features/estate/RefreshError';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors } from '@/lib/theme';
+import { pageEdge, radius } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { shareBusiness } from './BusinessHero';
@@ -27,7 +28,7 @@ export function InterestPage({ business }: { business: OwnProvider }) {
   const insets = useSafeAreaInsets();
   const bottom = useBottomInset();
   const { user } = useSession();
-  const { data, error, refetch, isRefetching } = useInterestSummary(
+  const { data, error, refetch } = useInterestSummary(
     user?.id ?? null,
     business.listingCode,
   );
@@ -71,13 +72,7 @@ export function InterestPage({ business }: { business: OwnProvider }) {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 24 + bottom }}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={isRefetching}
-            onRefresh={() => void refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => refetch()} />}
       >
         <ScreenHeader
           leading="back"

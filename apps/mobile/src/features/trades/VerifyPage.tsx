@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type {
@@ -13,11 +13,12 @@ import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
@@ -37,7 +38,7 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
   const queryClient = useQueryClient();
   const { user } = useSession();
   const userId = user?.id ?? null;
-  const { data, error, refetch, isRefetching } = useChecks(userId, business.id);
+  const { data, error, refetch } = useChecks(userId, business.id);
   // Null: the form that is owed opens by itself.
   const [chosen, setChosen] = useState<ProviderCheckKind | null>(null);
   const [justSent, setJustSent] = useState<ProviderCheckKind | null>(null);
@@ -127,13 +128,7 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentContainerStyle={{ paddingBottom: 24 + bottom }}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={isRefetching}
-            onRefresh={() => void refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => refetch()} />}
       >
         <ScreenHeader
           leading="back"

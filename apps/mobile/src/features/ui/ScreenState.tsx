@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useIsFetching } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
@@ -44,6 +45,9 @@ export function ScreenState({
   art,
   icon,
 }: ScreenStateProps) {
+  // Try again answers at once: its button is busy while anything is being asked for.
+  const [isTried, setTried] = useState(false);
+  const isAsking = useIsFetching() > 0;
   return (
     <View style={styles.box}>
       <HousePanel
@@ -56,7 +60,16 @@ export function ScreenState({
       >
         {action || secondaryAction ? (
           <>
-            {action ? <Button label={action.label} onPress={action.onPress} /> : null}
+            {action ? (
+              <Button
+                label={action.label}
+                isLoading={kind !== 'empty' && isTried && isAsking}
+                onPress={() => {
+                  setTried(true);
+                  action.onPress();
+                }}
+              />
+            ) : null}
             {secondaryAction ? (
               <Button
                 label={secondaryAction.label}

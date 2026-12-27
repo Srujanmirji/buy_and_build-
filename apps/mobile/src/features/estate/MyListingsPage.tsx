@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import type { Listing } from '@buybuild/contracts/types';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { NoneInFilter, NothingPosted } from '@/features/estate/ListingsEmptyHouses';
 import { MarkClosed, MyListingRow } from '@/features/estate/MyListingRow';
 import { RefreshError } from '@/features/estate/RefreshError';
@@ -18,13 +18,14 @@ import { useReceivedRevealCounts } from '@/features/reveals/useReveals';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 
 /**
  * My listings, pushed from Manage on Sell or from Account (`my-listings`). The filter lives in the URL
@@ -208,14 +209,7 @@ export function MyListingsPage() {
           ) : null
         }
         refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={listings.isRefetching || counts.isRefetching}
-            onRefresh={() => {
-              void listings.refetch();
-              void counts.refetch();
-            }}
-          />
+          <PullToRefresh onRefresh={() => Promise.all([listings.refetch(), counts.refetch()])} />
         }
       />
       <StatusBarCover />

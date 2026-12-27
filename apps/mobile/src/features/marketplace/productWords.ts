@@ -1,6 +1,7 @@
 import type { PriceRange } from '@buybuild/contracts/types';
 import { formatINR } from '@buybuild/utils/formatters';
 import type { GroupedProduct, ShelfCard } from '../catalogue/grouping.ts';
+import { productCount } from '../catalogue/materialFilters.ts';
 
 /** Units said as words take an s; kg, mt and sq ft stay as the catalogue writes them. */
 const COUNTED = new Set([
@@ -133,5 +134,5 @@ export function shopRows<T>(items: readonly T[]): T[][] {
 /** "4 products for 580020", under a shop's name. */
 export function shopCount(total: number, pincode: string): string {
   if (total === 0) return `No products for ${pincode} yet`;
-  return `${total} ${total === 1 ? 'product' : 'products'} for ${pincode}`;
+  return `${productCount(total)} for ${pincode}`;
 }

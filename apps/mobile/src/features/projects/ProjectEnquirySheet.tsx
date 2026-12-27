@@ -156,11 +156,6 @@ function Sent({
       </View>
       <View style={styles.actions}>
         <Button label="Done" onPress={onClose} />
-        <Button
-          label="My questions"
-          variant="secondary"
-          onPress={() => leave(() => router.dismissTo('/(properties)/(account)/my-enquiries', { withAnchor: true }))}
-        />
       </View>
     </View>
   );

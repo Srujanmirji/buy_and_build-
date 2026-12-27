@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { MyRequirementCard } from '@/features/requirements/MyRequirementCard';
 import { NotPosted } from '@/features/requirements/NotPosted';
@@ -10,12 +10,13 @@ import { describeFailure, useMyRequirements } from '@/features/requirements/useR
 import { Button } from '@/features/ui/Button';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const TITLE = 'My requirements';
@@ -51,13 +52,7 @@ export default function MyRequirements() {
     );
   }
 
-  const refresh = (
-    <RefreshControl
-      {...refreshColors}
-      refreshing={mine.isRefetching}
-      onRefresh={() => void mine.refetch()}
-    />
-  );
+  const refresh = <PullToRefresh onRefresh={() => mine.refetch()} />;
   if (list.length === 0) return <NotPosted refresh={refresh} />;
 
   const groups = [

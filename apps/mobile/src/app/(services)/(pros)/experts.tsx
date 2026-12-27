@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { ExpertCard } from '@/features/experts/ExpertCard';
@@ -15,11 +15,12 @@ import { useSendInterest } from '@/features/trades/useSendInterest';
 import { Button } from '@/features/ui/Button';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { useReduceMotion } from '@/lib/motion';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const LOAD_MORE_ERROR = 'Couldn’t load more experts. Try again.';
@@ -86,13 +87,7 @@ export default function Experts() {
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-          refreshControl={
-            <RefreshControl
-              {...refreshColors}
-              refreshing={experts.isRefetching && !experts.isFetchingNextPage}
-              onRefresh={() => void experts.refetch()}
-            />
-          }
+          refreshControl={<PullToRefresh onRefresh={() => experts.refetch()} />}
           ListHeaderComponent={
             <View>
               <ExpertListHeader filters={filters} onChange={show} />

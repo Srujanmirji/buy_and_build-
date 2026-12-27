@@ -1,12 +1,13 @@
 import { useMemo, type ReactNode } from 'react';
 import { Stack, router, type Href, useSegments } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Notification } from '@buybuild/contracts/types';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -15,7 +16,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { ownListPath } from '@/features/navigation/sections';
 import { destinationFor, reachable, sectionsByDay } from './inbox';
 import { NotificationRow } from './NotificationRow';
@@ -101,10 +102,8 @@ export function NotificationsInbox() {
     </View>
   );
   const refresh = (
-    <RefreshControl
-      {...refreshColors}
-      refreshing={inbox.isRefetching && !inbox.isFetchingNextPage}
-      onRefresh={() => void inbox.refetch()}
+    <PullToRefresh
+      onRefresh={() => inbox.refetch()}
       // Android draws under the status bar; iPhone insets the scroll view itself.
       progressViewOffset={process.env.EXPO_OS === 'android' ? insets.top : 0}
     />

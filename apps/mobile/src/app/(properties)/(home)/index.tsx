@@ -4,7 +4,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   AccessibilityInfo,
   BackHandler,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -30,11 +29,12 @@ import { useCity } from '@/features/home/useCity';
 import { useNewestHomes } from '@/features/home/useNewestHomes';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { usePageTop } from '@/lib/pageTop';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
@@ -74,7 +74,6 @@ export default function Home() {
 
   const [isPickingCity, setPickingCity] = useState(false);
   const [isScrolled, setScrolled] = useState(false);
-  const [isRefreshing, setRefreshing] = useState(false);
   const [below, setBelow] = useState(0);
   const keyboard = useKeyboardInset(below);
   const page = useRef<ScrollView>(null);
@@ -87,11 +86,9 @@ export default function Home() {
     if (places.isError) void places.refetch();
     void homes.refetch();
   };
-  const refresh = async () => {
-    setRefreshing(true);
+  const refresh = () => {
     const projects = queryClient.refetchQueries({ queryKey: ['projects'], type: 'active' });
-    await Promise.all([places.refetch(), homes.refetch(), projects]);
-    setRefreshing(false);
+    return Promise.all([places.refetch(), homes.refetch(), projects]);
   };
   const openDeal = (deal: HomeDeal) => {
     if (deal === 'projects') {
@@ -214,10 +211,8 @@ export default function Home() {
         contentInsetAdjustmentBehavior="automatic"
         scrollToOverflowEnabled
         refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={isRefreshing}
-            onRefresh={() => void refresh()}
+          <PullToRefresh
+            onRefresh={refresh}
             // Android draws under the status bar; iPhone insets the scroll view itself.
             progressViewOffset={process.env.EXPO_OS === 'android' ? insets.top : 0}
           />

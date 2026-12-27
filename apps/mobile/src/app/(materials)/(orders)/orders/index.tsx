@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
-import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { OrderCard } from '@/features/orders/OrderCard';
@@ -14,13 +14,14 @@ import { OrdersGuest } from '@/features/orders/OrdersGuest';
 import { useMyOrders } from '@/features/orders/useMyOrders';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
 
 /**
  * Every order this account has placed: the ones still coming, then earlier ones.
@@ -33,7 +34,7 @@ import { pageEdge, refreshColors } from '@/lib/theme';
  */
 function Orders({ userId }: { userId: string }) {
   const tabSpace = useTabBarSpace();
-  const { data, error, isPending, refetch, isRefetching } = useMyOrders(userId);
+  const { data, error, isPending, refetch } = useMyOrders(userId);
   const params = useLocalSearchParams<{ show?: string }>();
   const filter = asOrderFilter(params.show);
   const [words, setWords] = useState('');
@@ -129,13 +130,7 @@ function Orders({ userId }: { userId: string }) {
         keyExtractor={(order) => order.orderCode}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={isRefetching}
-            onRefresh={() => void refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => refetch()} />}
         ListEmptyComponent={empty}
         renderSectionHeader={({ section }) => (
           <View style={styles.heading}>

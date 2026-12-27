@@ -1,5 +1,5 @@
 import { Redirect, Stack, useSegments } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isCramped } from '@/features/account/layoutRules';
 import { NoteCard } from '@/features/estate/NoteCard';
@@ -10,6 +10,7 @@ import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import type { IconName } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -17,7 +18,7 @@ import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { UndoBar } from '@/features/ui/UndoBar';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { IconLine, InfoRow } from './CardParts';
 import { useBlockedList } from './useBlocks';
@@ -73,7 +74,7 @@ export function BlockedPeople() {
       <ScrollView
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace + (pending ? UNDO_ROOM : 0) }}
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={list.isRefreshing} onRefresh={list.refetch} {...refreshColors} />}
+        refreshControl={<PullToRefresh onRefresh={list.refetch} />}
         {...scrolling}
       >
         <ScreenHeader

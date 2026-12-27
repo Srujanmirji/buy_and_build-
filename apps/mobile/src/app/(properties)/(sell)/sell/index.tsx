@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { YourApplication } from '@/features/estate/ApplicationCard';
 import { MyListingRow } from '@/features/estate/MyListingRow';
 import {
@@ -36,11 +36,12 @@ import { MyBusinessRow } from '@/features/trades/MyBusinessRow';
 import { useMyProviders } from '@/features/trades/useProviders';
 import { Badge } from '@/features/ui/Badge';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { displayMaxScale, radius, refreshColors, textStyles } from '@/lib/theme';
+import { displayMaxScale, radius, textStyles } from '@/lib/theme';
 
 /** The hub shows the latest few; See all and Manage open the full lists. */
 const LEADS_SHOWN = 3;
@@ -69,12 +70,12 @@ export default function Sell() {
   if (isRestoring) return screen;
 
   const queries = [listings, leads, counts, providers, application];
-  const isRefreshing = queries.some((query) => query.isRefetching);
-  const refresh = () => {
-    queries.forEach((query) => void query.refetch());
-    // Whether there is a shop is asked by its own link.
-    void queryClient.invalidateQueries({ queryKey: ['seller-application'] });
-  };
+  const refresh = () =>
+    Promise.all([
+      ...queries.map((query) => query.refetch()),
+      // Whether there is a shop is asked by its own link.
+      queryClient.invalidateQueries({ queryKey: ['seller-application'] }),
+    ]);
 
   const liveCount = listings.data?.filter((listing) => listing.status === 'published').length;
   const asked = leads.data ? askedThisMonth(leads.data.items, new Date()) : null;
@@ -145,11 +146,7 @@ export default function Sell() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
-        refreshControl={
-          user ? (
-            <RefreshControl {...refreshColors} refreshing={isRefreshing} onRefresh={refresh} />
-          ) : undefined
-        }
+        refreshControl={user ? <PullToRefresh onRefresh={refresh} /> : undefined}
       >
         {screen}
         {face()}

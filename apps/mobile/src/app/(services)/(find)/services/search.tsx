@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { areaPlace } from '@/features/trades/areaFilter';
@@ -30,11 +30,12 @@ import { NeighbourhoodFilter, NoneInAreas } from '@/features/trades/Neighbourhoo
 import { Chip } from '@/features/ui/Chip';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
@@ -69,7 +70,7 @@ export default function ServiceSearch() {
     if (next !== q) router.setParams({ q: next });
   };
   const list = useProviders({ trade, city: area.city, areas: area.areas, q }, area.isReady);
-  const { data, error, refetch, isRefetching, isFetchingNextPage } = list;
+  const { data, error, refetch } = list;
   const clearSearch = () => {
     // Words not searched for yet leave `q` as it was, so clearing the route alone would keep them.
     setWords('');
@@ -79,7 +80,7 @@ export default function ServiceSearch() {
     search(words.trim());
     setPickingArea(true);
   };
-  const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
+  const refresh = () => (area.canRetry && !area.isAll ? area.retry() : refetch());
   const isFiltered = trade !== null || q !== '';
   const chosen = trade === null ? null : (findTrade(trade)?.code ?? trade);
   // Kinds of work the words name, to pick in one tap.
@@ -191,13 +192,7 @@ export default function ServiceSearch() {
           contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
           data={data?.items ?? []}
           keyExtractor={(provider) => provider.listingCode}
-          refreshControl={
-            <RefreshControl
-              {...refreshColors}
-              refreshing={isRefetching && !isFetchingNextPage}
-              onRefresh={refresh}
-            />
-          }
+          refreshControl={<PullToRefresh onRefresh={refresh} />}
           ListHeaderComponent={header}
           ListEmptyComponent={empty}
           renderItem={({ item, index }) => {

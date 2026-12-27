@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { SavedSearch } from '@buybuild/contracts/types';
 import { useCity } from '@/features/home/useCity';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -8,9 +8,10 @@ import { HousePanel } from '@/features/ui/HousePanel';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { dealSearch } from './deals';
 import { IconRow } from './IconRow';
@@ -36,13 +37,7 @@ export function SavedSearches() {
   const saved = useSavedSearches(userId);
   const { remove } = useSavedSearchActions(userId);
   const rows = saved.data ?? [];
-  const refresh = (
-    <RefreshControl
-      {...refreshColors}
-      refreshing={saved.isRefetching}
-      onRefresh={() => void saved.refetch()}
-    />
-  );
+  const refresh = <PullToRefresh onRefresh={() => saved.refetch()} />;
 
   const open = (search: SavedSearch) =>
     // A website URL this app cannot read still opens the plain list.
