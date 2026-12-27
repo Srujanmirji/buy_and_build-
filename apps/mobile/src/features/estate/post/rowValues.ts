@@ -1,7 +1,5 @@
 import { amenityGroups, groupTicks } from '@buybuild/utils/listing-form/amenities';
-import { PARKING_OPTIONS, isCalendarDate } from '@buybuild/utils/listing-form/post-inputs';
 import { PRICE_DISPLAY_OPTIONS } from '@buybuild/utils/listing-form/post-options';
-import { asksCarSpaces } from '@buybuild/utils/listing-form/post-terms';
 import {
   CATEGORIES,
   PG_FOR_OPTIONS,
@@ -22,6 +20,27 @@ interface Option<T extends string = string> {
 
 export const labelOf = (options: readonly Option[], value: string): string => options.find((option) => option.value === value)?.label ?? '';
 
+/** The same options in the design's shorter words; one it does not reword keeps its own. */
+export function named<T extends string>(options: readonly Option<T>[], names: Partial<Record<T, string>>): Option<T>[] {
+  return options.map((option) => ({ ...option, label: names[option.value] ?? option.label }));
+}
+
+/** The first few of a long list, and any chosen ones from the rest of it. */
+export function firstOptions<T extends string>(options: readonly Option<T>[], count: number, ...chosen: readonly string[]): Option<T>[] {
+  return options.filter((option, index) => index < count || chosen.includes(option.value));
+}
+
+/** A letter of a pill's label, a little generous, and what is around the pills: the page's edges, the card's and the gaps. */
+const LETTER = 8.2;
+const AROUND = 60;
+const PILL_GAP = 8;
+
+/** Whether these answers can share one row evenly with none of their words broken. */
+export function fitsOneRow(options: readonly Option[], width: number, fontScale: number): boolean {
+  const each = (width - AROUND - PILL_GAP * (options.length - 1)) / options.length;
+  return options.every((option) => option.label.length * LETTER * fontScale + PILL_GAP <= each);
+}
+
 /** "Sale deed", or "Sale deed + 2 more". */
 export function labelsOf(options: readonly Option[], values: readonly string[]): string {
   const [first, ...rest] = options.filter((option) => values.includes(option.value));
@@ -35,39 +54,7 @@ export function inOrder<T extends string>(options: readonly Option<T>[], first: 
   return [...drawn, ...options.filter((option) => !first.includes(option.value))];
 }
 
-/** "Added" once any of these questions has an answer. */
-export function addedValue(draft: OwnerListingDraft, keys: readonly (keyof OwnerListingDraft)[]): string {
-  const isAnswered = keys.some((key) => {
-    const value = draft[key];
-    return Array.isArray(value) ? value.length > 0 : typeof value === 'string' ? value.trim() !== '' : value === true;
-  });
-  return isAnswered ? 'Added' : '';
-}
-
-/** "2 cars" once the spaces are counted, otherwise what kind of parking it is. */
-export function parkingValue(draft: Pick<OwnerListingDraft, 'parking' | 'coveredParking' | 'openParking'>): string {
-  const cars = asksCarSpaces(draft) ? Number(draft.coveredParking || 0) + Number(draft.openParking || 0) : 0;
-  if (cars > 0) return cars === 1 ? '1 car' : `${cars} cars`;
-  return labelOf(PARKING_OPTIONS, draft.parking);
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "Now", "15 Jan 2027", or what was typed while it is not a date yet. Both dates are YYYY-MM-DD. */
-export function availableValue(date: string, today: string): string {
-  if (!isCalendarDate(date)) return date;
-  if (date <= today) return 'Now';
-  const [year, month, day] = date.split('-').map(Number);
-  return `${day} ${MONTHS[(month ?? 1) - 1]} ${year}`;
-}
-
-export function yearsValue(years: string): string {
-  if (years === '') return '';
-  const count = Number(years);
-  return count === 0 ? 'New' : count === 1 ? '1 year' : `${count} years`;
-}
-
-/** What the big field and the stepper can read: a typed "2,850" without its commas. */
+/** What a stepper can read: a typed "2,850" without its commas. */
 export const plainNumber = (text: string): string => text.replace(/,/g, '');
 
 /** No answer yet, below 0 so a stepper can count up from it. */
@@ -125,24 +112,31 @@ function amenityLabels(draft: OwnerListingDraft): string[] {
   return group.options.filter((option) => ticks.includes(option.value)).map((option) => option.label);
 }
 
-const LISTED_BY: Record<string, string> = { agent: 'Listed by an agent', builder: 'Listed by the builder' };
+/** "Lift, parking, park and 5 more": what is picked on step 6, for its rules page. */
+export function amenitiesLine(draft: OwnerListingDraft): string {
+  const labels = amenityGroups(draft.propertyType).flatMap((group) => group.options.filter((option) => draft.amenities.includes(option.value)).map((option) => option.label));
+  const shown = asPhrase(labels.slice(0, 3));
+  return labels.length > 3 ? `${shown} and ${labels.length - 3} more` : shown;
+}
 
-export const listedByLine = (role: OwnerListingDraft['role']): string => LISTED_BY[role] ?? 'Listed by the owner';
+export const postedByLine = (role: OwnerListingDraft['role']): string => `Posted by ${role || 'owner'}`;
 
-/** The large numbers under the review's photo; only what was answered. */
-export function reviewStats(draft: OwnerListingDraft): { value: string; label: string }[] {
+/** The short facts under the review's price; only what was answered. */
+export function reviewFacts(draft: OwnerListingDraft): { icon: 'user' | 'bed' | 'door' | 'bath' | 'area'; text: string }[] {
   if (draft.propertyType === 'pg') {
+    const kinds = draft.pgRooms.length;
     return [
-      { value: labelOf(PG_FOR_OPTIONS, draft.pgFor), label: 'The PG is for' },
-      { value: draft.pgRooms.length > 0 ? String(draft.pgRooms.length) : '', label: 'Kinds of room' },
-      { value: draft.pgTotalBeds, label: 'Beds' },
-    ].filter((stat) => stat.value !== '');
+      { icon: 'user' as const, text: labelOf(PG_FOR_OPTIONS, draft.pgFor) },
+      { icon: 'door' as const, text: kinds > 0 ? `${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of room` : '' },
+      { icon: 'bed' as const, text: draft.pgTotalBeds ? `${draft.pgTotalBeds} beds` : '' },
+    ].filter((fact) => fact.text !== '');
   }
   const isHome = draft.category === 'residential';
   const area = givenAreaSqft(draft);
+  const many = (count: string, one: string) => (isHome && count !== '' && count !== '0' ? `${bedroomsShown(count)} ${one}${count === '1' ? '' : 's'}` : '');
   return [
-    { value: isHome ? bedroomsShown(draft.bedrooms) : '', label: draft.bedrooms === '0' ? 'Home' : 'Bedrooms' },
-    { value: isHome ? draft.bathrooms : '', label: 'Bathrooms' },
-    { value: area === undefined ? '' : Math.round(area).toLocaleString('en-IN'), label: 'Square feet' },
-  ].filter((stat) => stat.value !== '');
+    { icon: 'bed' as const, text: isHome && draft.bedrooms === '0' ? bedroomsShown('0') : many(draft.bedrooms, 'bed') },
+    { icon: 'bath' as const, text: many(draft.bathrooms, 'bath') },
+    { icon: 'area' as const, text: area === undefined ? '' : `${Math.round(area).toLocaleString('en-IN')} sq ft` },
+  ].filter((fact) => fact.text !== '');
 }

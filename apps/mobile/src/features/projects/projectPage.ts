@@ -1,10 +1,12 @@
 import type { ProjectConfiguration, PublicProject } from '@buybuild/contracts/types';
-import { formatArea, formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatPropertyPrice } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { propertyTypeLabel } from '@buybuild/utils/listing-facts';
 import { imageUri } from '../../lib/images.ts';
 import { shortType } from '../estate/listingCard.ts';
 import type { LabelledPhoto } from '../estate/listingDisplay';
 import type { ContactState } from '../reveals/contactState';
+import type { IconName } from '../ui/Icon';
 import { monthYear, roomCounts } from './projectWords.ts';
 
 export interface Stage {
@@ -55,13 +57,9 @@ export function factsLine(
 export interface UnitRow {
   title: string;
   price: string;
-  /** Where its prices sit between the project's lowest and highest, each 0 to 1; null when there is nothing to compare. */
-  bar: { left: number; width: number } | null;
-  areas: { label: string; value: string }[];
+  /** "1,050 sq ft carpet, 1,480 built-up", or '' when neither was given. */
+  areas: string;
 }
-
-/** A bar thinner than this reads as a speck. */
-const MIN_BAR = 0.12;
 
 function unitTitle({ bedrooms, propertyType }: ProjectConfiguration): string {
   if (bedrooms == null) return propertyTypeLabel(propertyType);
@@ -76,48 +74,49 @@ function unitPrice({ pricePaiseFrom: from, pricePaiseTo: to }: ProjectConfigurat
     : `${formatPropertyPrice(from)} to ${formatPropertyPrice(to)}`;
 }
 
+const squareFeet = (sqft: number) => formatArea(sqft).replace(' sq ft', '');
+
 export function unitRows(units: readonly ProjectConfiguration[]): UnitRow[] {
-  const ends = units.flatMap((unit) =>
-    unit.pricePaiseFrom == null
-      ? []
-      : [unit.pricePaiseFrom, unit.pricePaiseTo ?? unit.pricePaiseFrom],
-  );
-  const low = Math.min(...ends);
-  const span = Math.max(...ends) - low;
-  return units.map((unit) => {
-    const from = unit.pricePaiseFrom;
-    const width = from == null ? 0 : Math.max(MIN_BAR, ((unit.pricePaiseTo ?? from) - from) / span);
-    const areas: [string, number | null | undefined][] = [
-      ['Carpet area', unit.carpetAreaSqft],
-      ['Built-up area', unit.builtUpAreaSqft],
-    ];
-    return {
-      title: unitTitle(unit),
-      price: unitPrice(unit),
-      bar:
-        from == null || !(span > 0)
-          ? null
-          : { left: Math.min((from - low) / span, 1 - width), width },
-      areas: areas.flatMap(([label, sqft]) => (sqft ? [{ label, value: formatArea(sqft) }] : [])),
-    };
-  });
+  return units.map((unit) => ({
+    title: unitTitle(unit),
+    price: unitPrice(unit),
+    areas: [
+      unit.carpetAreaSqft && `${squareFeet(unit.carpetAreaSqft)} sq ft carpet`,
+      unit.builtUpAreaSqft &&
+        `${squareFeet(unit.builtUpAreaSqft)} ${unit.carpetAreaSqft ? '' : 'sq ft '}built-up`,
+    ]
+      .filter(Boolean)
+      .join(', '),
+  }));
 }
 
-/** The large numbers under "About this project"; only what the builder gave. */
+/** The project's size in figures; only what the builder gave. */
 export function landAndUnits(
   project: Pick<PublicProject, 'totalUnits' | 'towerCount' | 'landAreaSqft'>,
-): { value: string; label: string }[] {
+): { icon: IconName; value: string; label: string }[] {
   const { totalUnits, towerCount, landAreaSqft } = project;
   return [
-    ...(totalUnits
-      ? [{ value: String(totalUnits), label: totalUnits === 1 ? 'Unit' : 'Units' }]
-      : []),
     ...(towerCount
-      ? [{ value: String(towerCount), label: towerCount === 1 ? 'Tower' : 'Towers' }]
+      ? [
+          {
+            icon: 'building' as const,
+            value: String(towerCount),
+            label: towerCount === 1 ? 'Tower' : 'Towers',
+          },
+        ]
+      : []),
+    ...(totalUnits
+      ? [
+          {
+            icon: 'home' as const,
+            value: String(totalUnits),
+            label: totalUnits === 1 ? 'Unit' : 'Units',
+          },
+        ]
       : []),
     // The unit is in the word under it.
     ...(landAreaSqft
-      ? [{ value: formatArea(landAreaSqft).replace(' sq.ft', ''), label: 'Sq ft of land' }]
+      ? [{ icon: 'area' as const, value: squareFeet(landAreaSqft), label: 'Sq ft of land' }]
       : []),
   ];
 }
@@ -147,7 +146,7 @@ export function projectShareMessage(
     : `${name} (${projectCode}) on Buy N Build`;
 }
 
-/** Under "Talk to the builder": what revealing shares and costs, said before the tap. */
+/** Under "Ask the builder": what revealing shares and costs, said before the tap. */
 export function talkWords(state: ContactState, isRevealed: boolean): string {
   const free = 'Asking a question is free.';
   if (isRevealed) return `You have this number. ${free}`;

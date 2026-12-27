@@ -3,8 +3,11 @@ import { test } from 'node:test';
 import { dealSearch } from '../estate/deals.ts';
 import { HOME_DEALS } from './homeDeals.ts';
 
-test('Home shows page 2\'s five chips in order', () => {
-  assert.deepEqual(HOME_DEALS.map((deal) => deal.label), ['Buy', 'Rent', 'PG', 'Projects', 'Commercial']);
+test('Home shows its five chips in order', () => {
+  assert.deepEqual(
+    HOME_DEALS.map((deal) => deal.label),
+    ['Buy', 'Rent', 'PG', 'Projects', 'Commercial'],
+  );
 });
 
 test('each deal asks the search the same question as the website', () => {

@@ -5,7 +5,7 @@ import type {
 } from '@buybuild/contracts/types';
 
 /**
- * "Get verified", by the website's rules and in its words (`VerificationChecks`).
+ * "Get your papers checked", by the website's rules and in its words (`VerificationChecks`).
  * The server works the badge out; nothing here decides it.
  */
 

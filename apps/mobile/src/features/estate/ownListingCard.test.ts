@@ -13,11 +13,17 @@ const listing = (status: Listing['status'], extra: Partial<Listing> = {}) => ({
   coverImageUrl: '/photo.webp',
   ...extra,
 });
-const card = (status: Listing['status'], extra: Partial<Listing> = {}) => ownListingCard(listing(status, extra), NOW);
+const card = (status: Listing['status'], extra: Partial<Listing> = {}) =>
+  ownListingCard(listing(status, extra), NOW);
 
 describe('a listing card’s actions', () => {
   test('a draft is continued', () => {
-    assert.deepEqual(card('draft'), { primary: 'continue', menu: ['delete'], note: 'Finish and post it', canAddPhotos: false });
+    assert.deepEqual(card('draft'), {
+      primary: 'continue',
+      menu: ['delete'],
+      note: 'Buyers cannot see this',
+      canAddPhotos: false,
+    });
   });
 
   test('live: nothing is urged until its last week', () => {
@@ -37,7 +43,12 @@ describe('a listing card’s actions', () => {
   });
 
   test('paused is resumed, expired is renewed', () => {
-    assert.deepEqual(card('paused'), { primary: 'resume', menu: ['edit', 'delete'], note: 'Hidden from buyers', canAddPhotos: false });
+    assert.deepEqual(card('paused'), {
+      primary: 'resume',
+      menu: ['edit', 'delete'],
+      note: 'Hidden from buyers',
+      canAddPhotos: false,
+    });
     const expired = card('expired');
     assert.equal(expired.primary, 'renew');
     assert.deepEqual(expired.menu, ['edit', 'delete']);
@@ -77,14 +88,22 @@ describe('a listing card’s actions', () => {
 
   test('names each action in the owner’s words', () => {
     assert.deepEqual(
-      (['continue', 'edit', 'post_again', 'renew', 'mark_unavailable'] as const).map((action) => cardActionLabel(action, 'rent')),
+      (['continue', 'edit', 'post_again', 'renew', 'mark_unavailable'] as const).map((action) =>
+        cardActionLabel(action, 'rent'),
+      ),
       ['Continue', 'Edit listing', 'Post again', 'Renew', 'Mark rented'],
     );
   });
 
   test('Add photos opens posting at the photo step', () => {
-    assert.equal(ownListingHref('id-1', 'published', 'photos'), '/sell/property?edit=id-1&step=photos');
-    assert.equal(ownListingHref('id-1', 'draft', 'photos'), '/sell/property?draft=id-1&step=photos');
+    assert.equal(
+      ownListingHref('id-1', 'published', 'photos'),
+      '/sell/property?edit=id-1&step=photos',
+    );
+    assert.equal(
+      ownListingHref('id-1', 'draft', 'photos'),
+      '/sell/property?draft=id-1&step=photos',
+    );
     assert.equal(ownListingHref('id-1', 'draft'), '/sell/property?draft=id-1');
   });
 });
@@ -115,12 +134,12 @@ describe('how a card on My listings reaches its actions', () => {
     }
   });
 
-  test('a card with a page buyers see opens it, or its sheet offers it', () => {
+  test('the sheet offers the page buyers see whenever there is one', () => {
     for (const [status, extra] of states) {
       const controls = cardControls(listing(status, extra), NOW);
       const hasPage = status === 'published' || status === 'unavailable';
-      assert.equal(controls.tap === 'page' || controls.canView, hasPage, status);
-      assert.equal(controls.tap === 'page' && controls.canView, false, status);
+      assert.equal(controls.canView, hasPage, status);
+      if (controls.tap === 'page') assert.equal(hasPage, true, status);
     }
   });
 

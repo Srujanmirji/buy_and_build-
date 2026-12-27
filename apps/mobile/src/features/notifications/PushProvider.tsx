@@ -15,11 +15,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { reachable } from './inbox';
+import { InfoRow } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
-import { useColors } from '@/lib/useColors';
+import { themeOfRoute } from '@/lib/sectionTheme';
+import { SectionTheme, useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { removePushDevice } from './notifications.client';
 import {
@@ -146,7 +148,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
   const [routeTap] = useState(() =>
     createTapRouter((tapped, from) => {
       const destination = reachable(tapped, MATERIALS_ORDERING);
-      if ('app' in destination) router[tapMethod(from, destination.app)](destination.app as Href, { withAnchor: true });
+      if ('app' in destination)
+        router[tapMethod(from, destination.app)](destination.app as Href, { withAnchor: true });
       else openSitePage(destination.site);
     }),
   );
@@ -154,14 +157,18 @@ export function PushProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     routeTap(
-      { id: response.notification.request.identifier, data: response.notification.request.content.data },
+      {
+        id: response.notification.request.identifier,
+        data: response.notification.request.content.data,
+      },
       segments,
     );
   }, [response, routeTap, segments]);
 
   const offerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offer = useCallback(() => {
-    if (prefs === null || permission === null || !shouldOffer(prefs, permission, isPushAvailable)) return;
+    if (prefs === null || permission === null || !shouldOffer(prefs, permission, isPushAvailable))
+      return;
     // An order and a saved search close together show one card, not two.
     if (offerTimer.current !== null) return;
     offerTimer.current = setTimeout(() => setIsOffering(true), OFFER_DELAY_MS);
@@ -232,7 +239,12 @@ export function PushProvider({ children }: { children: ReactNode }) {
   return (
     <PushContext.Provider value={value}>
       {children}
-      {isOffering ? <PushCard onAnswer={(isYes) => void answer(isYes)} /> : null}
+      {isOffering ? (
+        // Drawn above the screens, so it asks which section is open for its colours.
+        <SectionTheme.Provider value={themeOfRoute(segments.join('/')) ?? 'neutral'}>
+          <PushCard onAnswer={(isYes) => void answer(isYes)} />
+        </SectionTheme.Provider>
+      ) : null}
     </PushContext.Provider>
   );
 }
@@ -243,11 +255,19 @@ export function usePush(): PushValue {
   return value;
 }
 
-const ASKS_FOR: readonly { icon: IconName; words: string }[] = [
-  ...(MATERIALS_ORDERING ? [{ icon: 'box' as const, words: 'When an order is out for delivery or delivered' }] : []),
-  { icon: 'search', words: 'When new listings match a saved search' },
-  { icon: 'tag', words: 'When your listing is approved' },
-  { icon: 'message', words: 'When support replies' },
+const ASKS_FOR: readonly { icon: IconName; title: string; note: string }[] = [
+  { icon: 'search', title: 'A new home fits your search', note: 'When you have saved one' },
+  { icon: 'help', title: 'Our team writes back', note: 'When you have asked for help' },
+  ...(MATERIALS_ORDERING
+    ? [
+        {
+          icon: 'lorry' as const,
+          title: 'Your order is on the way',
+          note: 'And when it reaches you',
+        },
+      ]
+    : []),
+  { icon: 'check', title: 'Your listing goes live', note: 'When our team has checked it' },
 ];
 
 /**
@@ -261,7 +281,7 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
   return (
     <Sheet
       isVisible
-      title="Notifications"
+      title="Want to hear from us?"
       onClose={() => onAnswer(false)}
       footer={
         <View style={styles.footer}>
@@ -270,36 +290,41 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
         </View>
       }
     >
-      <View style={styles.ask}>
-        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-          Hear about it on this phone
-        </Text>
-        <View style={styles.reasons}>
-          {ASKS_FOR.map(({ icon, words }, at) => (
-            <View key={words} style={[styles.reason, at > 0 && [styles.divided, { borderTopColor: c.line }]]}>
-              <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
-                <Icon name={icon} size={22} color={c.ink} />
-              </View>
-              <Text style={[textStyles.label, styles.words, { color: c.ink }]}>{words}</Text>
-            </View>
-          ))}
+      <View style={styles.lead}>
+        <View style={[styles.bell, { backgroundColor: c.tint }]}>
+          <Icon name="bell" size={32} color={c.ink} />
         </View>
-        <Text style={[textStyles.note, styles.after, { color: c.muted }]}>
-          Your phone asks next. You can turn these off any time in Account.
+        <Text style={[textStyles.body, styles.words, { color: c.ink }]}>
+          Get a message on this phone when something needs you.
         </Text>
       </View>
+      <View style={[styles.reasons, { backgroundColor: c.page }]}>
+        {ASKS_FOR.map((reason) => (
+          <InfoRow key={reason.title} {...reason} />
+        ))}
+      </View>
+      <Text style={[textStyles.note, { color: c.muted }]}>
+        Your phone asks next. You can turn these off any time in Account.
+      </Text>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   footer: { gap: 10 },
-  // The heading sits close under the sheet's title, as drawn.
-  ask: { marginTop: -10 },
-  reasons: { marginTop: 8 },
-  reason: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
-  divided: { borderTopWidth: 1 },
-  plate: { width: 44, height: 44, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  lead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  bell: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   words: { flex: 1 },
-  after: { marginTop: 8 },
+  reasons: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
 });

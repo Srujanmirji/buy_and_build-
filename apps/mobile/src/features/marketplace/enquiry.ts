@@ -66,7 +66,7 @@ export function parseQuantity(text: string): QuantityResult {
 /** What an enquiry is about: a product, one seller, or one product from one seller. */
 export interface EnquireTarget {
   /** A product: the buyer picks among the sellers near them who sell it. */
-  product?: { skuCode: string; name: string; unit: string };
+  product?: { skuCode: string; name: string; unit: string; category?: string; imageUrl?: string | null };
   /** With a product: one seller the buyer chose on its page, ticked alone to start with. */
   preselect?: string;
   /** A seller: a general enquiry to that one shop, or about one of its products. */
@@ -96,10 +96,10 @@ export function buildEnquiry(draft: EnquiryDraft): BuiltEnquiry {
   if (draft.pincode === null || !/^[1-9][0-9]{5}$/.test(draft.pincode)) {
     return {
       ok: false,
-      error: 'Set your pincode on the Materials home first, so we know which sellers serve it.',
+      error: 'Set your pincode on the Materials home first, so we know which shops serve it.',
     };
   }
-  if (draft.sellerIds.length === 0) return { ok: false, error: 'Pick at least one seller.' };
+  if (draft.sellerIds.length === 0) return { ok: false, error: 'Pick at least one shop.' };
 
   const quantity = parseQuantity(draft.quantityText);
   if (!quantity.ok) return quantity;
@@ -138,7 +138,7 @@ export function enquiryOutcome({ sentTo, alreadySent }: MaterialEnquiryResult): 
 
   const sent = `Sent to ${names(sentTo)}. They will use the number on your account.`;
   return {
-    title: `${count} ${count === 1 ? 'seller' : 'sellers'} will call you`,
+    title: `${count} ${count === 1 ? 'shop' : 'shops'} will call you`,
     message: already ? `${sent} ${already}` : sent,
   };
 }

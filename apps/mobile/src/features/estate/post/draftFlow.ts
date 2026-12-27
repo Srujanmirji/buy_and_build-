@@ -1,7 +1,20 @@
-import type { Listing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
+import type {
+  Listing,
+  StartListingDraftRequest,
+  UpdateListingRequest,
+} from '@buybuild/contracts/types';
 import { draftKey, startRequest, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
-import { LISTING_TEXT_FIELDS, listingFieldProblem, listingTextProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
-import { stepErrors, type OwnerListingDraft, type PostStep } from '@buybuild/utils/listing-form/post-property';
+import {
+  LISTING_TEXT_FIELDS,
+  listingFieldProblem,
+  listingTextProblem,
+  type ListingTextField,
+} from '@buybuild/contracts/contact-details';
+import {
+  stepErrors,
+  type OwnerListingDraft,
+  type PostStep,
+} from '@buybuild/utils/listing-form/post-property';
 
 /**
  * The app's server-draft posting flow (mobile posting M1): which step is
@@ -11,7 +24,15 @@ import { stepErrors, type OwnerListingDraft, type PostStep } from '@buybuild/uti
  */
 
 /** Every step the website asks, the review last. */
-export const DRAFT_STEPS = ['basics', 'location', 'details', 'pricing', 'photos', 'amenities', 'review'] as const satisfies readonly PostStep[];
+export const DRAFT_STEPS = [
+  'basics',
+  'location',
+  'details',
+  'pricing',
+  'photos',
+  'amenities',
+  'review',
+] as const satisfies readonly PostStep[];
 export type DraftStep = (typeof DRAFT_STEPS)[number];
 /** Where the wizard is: one of its steps, or 'done' once the listing is posted. */
 export type WizardStep = DraftStep | 'done';
@@ -19,12 +40,20 @@ export type WizardStep = DraftStep | 'done';
 export type StepErrors = Partial<Record<keyof OwnerListingDraft, string>>;
 
 /** `accountPhone` is the signed-in number: the review's second number may not be the same one. */
-export function errorsFor(step: DraftStep, draft: OwnerListingDraft, accountPhone?: string): StepErrors {
+export function errorsFor(
+  step: DraftStep,
+  draft: OwnerListingDraft,
+  accountPhone?: string,
+): StepErrors {
   return stepErrors(step, draft, accountPhone);
 }
 
 /** Next is allowed only once the shared rules find nothing to say about this step. */
-export function canLeave(step: DraftStep, draft: OwnerListingDraft, accountPhone?: string): boolean {
+export function canLeave(
+  step: DraftStep,
+  draft: OwnerListingDraft,
+  accountPhone?: string,
+): boolean {
   return Object.keys(errorsFor(step, draft, accountPhone)).length === 0;
 }
 
@@ -50,6 +79,11 @@ export function resumeStep(draft: OwnerListingDraft, accountPhone?: string): Dra
 }
 
 /** A step named in a link (`?step=photos`), which anybody can type. */
+/** What a link says a new listing is; anything else in it is ignored. A PG is not offered this way. */
+export function asDraftKind(value: unknown): 'residential' | 'commercial' | 'plot' | undefined {
+  return value === 'residential' || value === 'commercial' || value === 'plot' ? value : undefined;
+}
+
 export function asDraftStep(value: unknown): DraftStep | undefined {
   return DRAFT_STEPS.find((step) => step === value);
 }
@@ -60,7 +94,11 @@ export function asDraftStep(value: unknown): DraftStep | undefined {
  */
 export function openingStep(
   draft: OwnerListingDraft,
-  { wanted, isEditing, accountPhone }: { wanted?: DraftStep; isEditing: boolean; accountPhone?: string },
+  {
+    wanted,
+    isEditing,
+    accountPhone,
+  }: { wanted?: DraftStep; isEditing: boolean; accountPhone?: string },
 ): DraftStep {
   if (isEditing) return wanted ?? 'basics';
   const resumeAt = resumeStep(draft, accountPhone);
@@ -73,7 +111,10 @@ export function openingStep(
  * newest one still a draft. The server copy is the truth on every device, so
  * nothing is kept on the phone.
  */
-export function pickDraft(listings: readonly Pick<Listing, 'id' | 'status' | 'createdAt'>[], wantedId?: string): string | null {
+export function pickDraft(
+  listings: readonly Pick<Listing, 'id' | 'status' | 'createdAt'>[],
+  wantedId?: string,
+): string | null {
   const drafts = listings.filter((listing) => listing.status === 'draft');
   if (wantedId && drafts.some((listing) => listing.id === wantedId)) return wantedId;
   const newest = drafts.reduce<(typeof drafts)[number] | null>(
@@ -87,7 +128,8 @@ export function pickDraft(listings: readonly Pick<Listing, 'id' | 'status' | 'cr
  * What a save must do first. Purpose and who is posting are fixed when a
  * draft starts, so a change to either replaces the draft (as on the website).
  */
-export type SavePlan = { kind: 'start' } | { kind: 'restart'; deleteId: string } | { kind: 'patch'; id: string };
+export type SavePlan =
+  { kind: 'start' } | { kind: 'restart'; deleteId: string } | { kind: 'patch'; id: string };
 
 export function savePlan(draft: OwnerListingDraft): SavePlan {
   if (!draft.serverId) return { kind: 'start' };
@@ -99,7 +141,11 @@ export function savePlan(draft: OwnerListingDraft): SavePlan {
  * What "Keep it as it was" goes back to: the answers just before the change
  * that would replace the draft. `held` is what was noted before, if anything.
  */
-export function beforeRestart(held: OwnerListingDraft | null, current: OwnerListingDraft, next: OwnerListingDraft): OwnerListingDraft | null {
+export function beforeRestart(
+  held: OwnerListingDraft | null,
+  current: OwnerListingDraft,
+  next: OwnerListingDraft,
+): OwnerListingDraft | null {
   return savePlan(current).kind === 'patch' && savePlan(next).kind === 'restart' ? current : held;
 }
 
@@ -107,7 +153,12 @@ export function beforeRestart(held: OwnerListingDraft | null, current: OwnerList
  * Whether a step can be saved without being asked anything more: it is
  * finished, and saving it would not replace the draft.
  */
-export function canSaveStep(step: DraftStep, draft: OwnerListingDraft, isEditing: boolean, accountPhone?: string): boolean {
+export function canSaveStep(
+  step: DraftStep,
+  draft: OwnerListingDraft,
+  isEditing: boolean,
+  accountPhone?: string,
+): boolean {
   return canLeave(step, draft, accountPhone) && (isEditing || savePlan(draft).kind === 'patch');
 }
 
@@ -130,7 +181,10 @@ const asksText = (from: DraftStep) => DRAFT_STEPS.indexOf(from) >= DRAFT_STEPS.i
  * From the photos step on they are sent, as the website does, unless the
  * server would refuse them (the step says why before it can be left).
  */
-export function draftPatch(draft: OwnerListingDraft, from: DraftStep = 'basics'): UpdateListingRequest {
+export function draftPatch(
+  draft: OwnerListingDraft,
+  from: DraftStep = 'basics',
+): UpdateListingRequest {
   const patch: UpdateListingRequest = { ...toDraftPatch(draft) };
   delete patch.title;
   delete patch.description;
@@ -140,7 +194,8 @@ export function draftPatch(draft: OwnerListingDraft, from: DraftStep = 'basics')
   }
   if (!asksText(from)) return patch;
   const title = draft.title.trim();
-  if (title.length >= 3 && title.length <= 200 && !listingTextProblem('title', title)) patch.title = title;
+  if (title.length >= 3 && title.length <= 200 && !listingTextProblem('title', title))
+    patch.title = title;
   // Emptied is sent as empty, so an old description can be cleared.
   const description = draft.description.trim();
   if (!listingTextProblem('description', description)) patch.description = description;
@@ -152,8 +207,15 @@ export function draftPatch(draft: OwnerListingDraft, from: DraftStep = 'basics')
  * ones `draftPatch` held back are still as they were `before`, so closing the
  * form can say they would be lost.
  */
-export function answersHeld(before: OwnerListingDraft, draft: OwnerListingDraft, from: DraftStep, accountPhone?: string): OwnerListingDraft {
-  const refused = DRAFT_STEPS.flatMap((step) => Object.keys(errorsFor(step, draft, accountPhone)) as (keyof OwnerListingDraft)[]);
+export function answersHeld(
+  before: OwnerListingDraft,
+  draft: OwnerListingDraft,
+  from: DraftStep,
+  accountPhone?: string,
+): OwnerListingDraft {
+  const refused = DRAFT_STEPS.flatMap(
+    (step) => Object.keys(errorsFor(step, draft, accountPhone)) as (keyof OwnerListingDraft)[],
+  );
   const unsent = asksText(from) ? refused : [...refused, 'title' as const, 'description' as const];
   return { ...draft, ...Object.fromEntries(unsent.map((field) => [field, before[field]])) };
 }

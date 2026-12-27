@@ -1,15 +1,14 @@
 import type { Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { PHOTO_TAG_LABELS } from '@buybuild/utils/listing-form/photo-tags';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
 import { PhotoLabel } from '@/features/ui/PhotoLabel';
-import { radius, shadows, textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { QueuedPhoto } from '../../photoQueue';
 import { photoTile } from '../../photoTile';
-import { sourceOf } from './photoSource';
+import { PHOTO_TAG_NAMES, sourceOf } from './photoSource';
 
 interface FailedPhotoProps {
   photo: QueuedPhoto;
@@ -28,9 +27,9 @@ export function FailedPhoto({ photo, name, isBusy, token, onRetry, onRemove, ref
   const c = useColors();
   const { source, headers } = sourceOf(photo, token);
   const upload = photoTile(photo);
-  const tag = photo.tag ? PHOTO_TAG_LABELS[photo.tag].toLowerCase() : '';
+  const tag = photo.tag ? PHOTO_TAG_NAMES[photo.tag].toLowerCase() : '';
   const noun = photo.kind === 'photo' ? 'photo' : 'floor plan';
-  const heading = `This ${noun} ${upload.state === 'too_large' ? 'is too large' : 'did not upload'}`;
+  const heading = `This ${noun} ${upload.state === 'too_large' ? 'is too large' : 'did not go up'}`;
 
   return (
     <View style={[styles.card, { borderColor: c.danger, backgroundColor: c.page }]}>
@@ -46,12 +45,12 @@ export function FailedPhoto({ photo, name, isBusy, token, onRetry, onRemove, ref
             <Icon name="warning" size={24} color={c.danger} />
             <Text style={[textStyles.heading, styles.grow, { color: c.danger }]}>{heading}</Text>
           </View>
-          {upload.reason ? <Text style={[textStyles.note, { color: c.ink }]}>{upload.reason}</Text> : null}
+          {upload.reason ? <Text style={[textStyles.bodySmall, { color: c.ink }]}>{upload.reason}</Text> : null}
         </View>
         <View style={styles.actions}>
           {upload.canRetry ? (
             <View style={styles.grow}>
-              <Button label="Retry" variant="secondary" icon="refresh" onPress={onRetry} disabled={isBusy} accessibilityHint={`Uploads ${name.toLowerCase()} again`} />
+              <Button label="Try again" variant="dark" onPress={onRetry} disabled={isBusy} accessibilityHint={`Uploads ${name.toLowerCase()} again`} />
             </View>
           ) : null}
           <View style={styles.grow}>
@@ -64,12 +63,12 @@ export function FailedPhoto({ photo, name, isBusy, token, onRetry, onRemove, ref
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 2, borderRadius: radius.card, borderCurve: 'continuous', boxShadow: shadows.card, overflow: 'hidden' },
+  card: { borderWidth: 1.5, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   photo: { height: 204 },
   label: { position: 'absolute', top: 10, left: 10, right: 10 },
-  body: { paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16, gap: 14 },
+  body: { padding: 14, gap: 14 },
   words: { gap: 6 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   grow: { flex: 1 },
-  actions: { flexDirection: 'row', gap: 12 },
+  actions: { flexDirection: 'row', gap: 10 },
 });

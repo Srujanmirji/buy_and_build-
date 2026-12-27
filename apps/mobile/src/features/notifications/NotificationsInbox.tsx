@@ -7,9 +7,9 @@ import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { isOffline } from '@/lib/network';
@@ -18,15 +18,12 @@ import { useColors } from '@/lib/useColors';
 import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { ownListPath } from '@/features/navigation/sections';
 import { destinationFor, reachable, sectionsByDay } from './inbox';
-import { EarlierRow, TodayRow } from './NotificationRows';
+import { NotificationRow } from './NotificationRow';
 import { NotificationsEmpty } from './NotificationsEmpty';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './useNotifications';
 
-/** How far Today's card reaches up into the header. */
-const LIFT = 96;
-
 /**
- * Notifications: Today on a card over the header, then Earlier, newest first,
+ * Notifications: a white card for Today, then one for Earlier, newest first,
  * the unread ones marked New. Tapping marks one read and opens what it is
  * about; Mark all read sits beside Back. New ones join the list on the next
  * refresh instead of interrupting (HIG: Notifications, app in the foreground).
@@ -49,8 +46,18 @@ export function NotificationsInbox() {
   // Pages can overlap when new notifications arrive between loads; one row per id.
   const unique = useMemo(() => items.filter((item, index) => items.findIndex((other) => other.id === item.id) === index), [items]);
   const sections = useMemo(() => sectionsByDay(unique, new Date()), [unique]);
-  const today = sections.find((section) => section.title === 'Today')?.data ?? [];
-  const earlier = sections.find((section) => section.title === 'Earlier')?.data ?? [];
+  // Drawn a row at a time, so a long history stays virtualised; the first and last round off their card.
+  const rows = useMemo(
+    () =>
+      sections.flatMap(({ title, data }) =>
+        data.map((item, index) => ({
+          item,
+          heading: index === 0 ? title : null,
+          isLast: index === data.length - 1,
+        })),
+      ),
+    [sections],
+  );
   const unreadCount = inbox.data?.pages[0]?.unreadCount ?? 0;
 
   const open = (item: Notification) => {
@@ -66,13 +73,11 @@ export function NotificationsInbox() {
     else openSitePage(destination.site);
   };
 
-  // The header scrolls with the page, so that Today's card can sit over it.
   const header = (
     <ScreenHeader
-      tone="properties"
       leading="back"
       title="Notifications"
-      overlap={today.length > 0 ? LIFT : 0}
+      subtitle={unreadCount > 0 ? `${unreadCount} new` : undefined}
       right={
         unreadCount > 0 ? (
           <TextLink
@@ -80,23 +85,19 @@ export function NotificationsInbox() {
             accessibilityLabel={`Mark all ${unreadCount} read`}
             onPress={() => markAll.mutate()}
             isDisabled={markAll.isPending}
+            isOnHeader
+            isAtEnd
           />
         ) : undefined
       }
-    >
-      {markAll.error ? (
-        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-          {markAll.error.message}
-        </Text>
-      ) : undefined}
-    </ScreenHeader>
+    />
   );
 
   const frame = (content: ReactNode) => (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       {content}
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
   const refresh = (
@@ -144,8 +145,8 @@ export function NotificationsInbox() {
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
-      data={earlier}
-      keyExtractor={(item) => item.id}
+      data={rows}
+      keyExtractor={(row) => row.item.id}
       refreshControl={refresh}
       onEndReached={() => {
         if (inbox.hasNextPage && !inbox.isFetchingNextPage) void inbox.fetchNextPage();
@@ -154,10 +155,9 @@ export function NotificationsInbox() {
       ListHeaderComponent={
         <>
           {header}
-          {today.length > 0 ? <TodayCard items={today} onOpen={open} /> : null}
-          {earlier.length > 0 ? (
-            <Text style={[textStyles.titleSmall, styles.earlierTitle, { color: c.ink }]} accessibilityRole="header">
-              Earlier
+          {markAll.error ? (
+            <Text style={[textStyles.body, styles.problem, { color: c.danger }]} accessibilityRole="alert">
+              {markAll.error.message}
             </Text>
           ) : null}
         </>
@@ -174,45 +174,33 @@ export function NotificationsInbox() {
           <View style={styles.footer}>
             <TextLink label="Couldn’t refresh. Try again" variant="danger" onPress={() => void inbox.refetch()} />
           </View>
-        ) : earlier.length === 0 && inbox.hasNextPage ? (
-          // With no Earlier rows yet there may be nothing to scroll to the end of.
+        ) : inbox.hasNextPage ? (
+          // A short first page leaves nothing to scroll to the end of.
           <View style={styles.footer}>
-            <TextLink label="Load older" onPress={() => void inbox.fetchNextPage()} />
+            <TextLink label="Show older" onPress={() => void inbox.fetchNextPage()} />
           </View>
         ) : null
       }
-      // One bordered card, drawn a row at a time so a long history stays virtualised.
-      renderItem={({ item, index }) => (
-        <View
-          style={[
-            styles.segment,
-            { borderColor: c.line },
-            index === 0 && styles.firstSegment,
-            index === earlier.length - 1 && styles.lastSegment,
-          ]}
-        >
-          <EarlierRow item={item} isDivided={index > 0} onPress={() => open(item)} />
+      renderItem={({ item: { item, heading, isLast } }) => (
+        <View style={styles.edges}>
+          {heading ? (
+            <View style={styles.heading}>
+              <SectionTitle title={heading} />
+            </View>
+          ) : null}
+          <View
+            style={[
+              styles.segment,
+              { backgroundColor: c.page },
+              heading !== null && styles.firstSegment,
+              isLast && styles.lastSegment,
+            ]}
+          >
+            <NotificationRow item={item} isDivided={heading === null} onPress={() => open(item)} />
+          </View>
         </View>
       )}
     />,
-  );
-}
-
-function TodayCard({ items, onOpen }: { items: Notification[]; onOpen: (item: Notification) => void }) {
-  const c = useColors();
-  return (
-    <View style={styles.edges}>
-      <OverlapCard lift={LIFT}>
-        <View style={styles.today}>
-          <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
-            Today
-          </Text>
-          {items.map((item, index) => (
-            <TodayRow key={item.id} item={item} isDivided={index > 0} onPress={() => onOpen(item)} />
-          ))}
-        </View>
-      </OverlapCard>
-    </View>
   );
 }
 
@@ -220,12 +208,11 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   state: { flexGrow: 1 },
   edges: { paddingHorizontal: pageEdge },
-  loading: { paddingTop: 20, paddingHorizontal: pageEdge },
-  // The card pads 16 all round; this one is drawn with 18, 18 and 4.
-  today: { marginTop: 2, marginHorizontal: 2, marginBottom: -12 },
-  earlierTitle: { paddingTop: 36, paddingBottom: 14, paddingHorizontal: pageEdge },
-  segment: { marginHorizontal: pageEdge, paddingHorizontal: 16, borderLeftWidth: 1, borderRightWidth: 1 },
-  firstSegment: { borderTopWidth: 1, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  lastSegment: { borderBottomWidth: 1, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  footer: { paddingTop: 32, alignItems: 'center' },
+  loading: { paddingTop: 16, paddingHorizontal: pageEdge },
+  problem: { marginTop: 12, marginHorizontal: pageEdge },
+  heading: { marginTop: 20, marginBottom: 12 },
+  segment: { paddingHorizontal: 14 },
+  firstSegment: { paddingTop: 2, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, borderCurve: 'continuous' },
+  lastSegment: { paddingBottom: 2, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card, borderCurve: 'continuous' },
+  footer: { paddingTop: 16, alignItems: 'center' },
 });

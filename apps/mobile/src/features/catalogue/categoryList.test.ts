@@ -18,7 +18,7 @@ test('categories read as designed, and one staff added follows under its own nam
 
 test('a category the API does not list is never shown', () => {
   assert.deepEqual(orderCategories([]), []);
-  assert.deepEqual(names(homeTiles(listed)), ['Tiles', 'Paint']);
+  assert.deepEqual(names(homeTiles(listed)), ['Cement', 'Steel and metal', 'Tiles', 'Paint']);
 });
 
 test('the chips are cement, steel and tiles, then the chosen category when it is another one', () => {

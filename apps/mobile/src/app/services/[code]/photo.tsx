@@ -56,13 +56,11 @@ export default function WorkViewer() {
         <LoadFailed
           error={work.error}
           title="Couldn’t load their work"
-          tone="services"
           onRetry={() => void work.refetch()}
         />
       ) : work.data ? (
         <ScreenState
           kind="empty"
-          tone="services"
           title="No past work yet"
           message="This business has not added any photos of its work."
         />
@@ -157,7 +155,7 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
             <Text style={[textStyles.titleSmall, { color: colors.ink }]} accessibilityRole="header">
               {job.title}
             </Text>
-            <Badge label={String(job.year)} />
+            <Badge label={String(job.year)} tone="tint" />
             {words ? (
               <Text style={[textStyles.bodySmall, { color: colors.muted }]}>{words}</Text>
             ) : null}

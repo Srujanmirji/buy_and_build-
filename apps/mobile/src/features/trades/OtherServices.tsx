@@ -1,34 +1,22 @@
 import { useState } from 'react';
-import {
-  AccessibilityInfo,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
-import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
-import { Photo } from '@/features/ui/Photo';
-import { PhotoLabel } from '@/features/ui/PhotoLabel';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { useReduceMotion } from '@/lib/motion';
-import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { MAX_OTHER, toggleOther } from './businessForm';
 import { otherKinds, type Kind } from './catalogue';
+import { KindChips } from './KindChips';
 import { tradeLabel } from './providerDisplay';
-import { tradeCrop, tradePicture } from './tradePhotos';
 
-const LIFT = 40;
 const FULL = `You have added all ${MAX_OTHER}. Remove one to add another.`;
 
 interface OtherServicesProps {
@@ -61,7 +49,7 @@ export function OtherServices(props: OtherServicesProps) {
   const close = () => setOpen(false);
 
   return (
-    <View style={[styles.row, { borderColor: c.line }]}>
+    <View style={[styles.row, { backgroundColor: c.page }]}>
       <DisclosureRow
         title="Other services you also do"
         subtitle={
@@ -103,7 +91,7 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]} accessibilityViewIsModal>
+    <View style={[styles.screen, { backgroundColor: c.surface }]} accessibilityViewIsModal>
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
@@ -116,15 +104,13 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
           onLeading={onClose}
           title="What else do you do?"
           subtitle={`Your main trade is ${tradeLabel(main)}. People also find you under each service you add.`}
-          tone="services"
-          overlap={LIFT}
         />
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               <View style={styles.count}>
                 <Text
-                  style={[textStyles.display, { color: c.ink }]}
+                  style={[textStyles.title, { color: c.ink }]}
                   maxFontSizeMultiplier={displayMaxScale}
                 >
                   {value.length} of {MAX_OTHER}
@@ -142,10 +128,7 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
                     key={index}
                     style={[
                       styles.pip,
-                      {
-                        borderColor: c.ink,
-                        backgroundColor: index < value.length ? c.ink : c.page,
-                      },
+                      { backgroundColor: index < value.length ? c.accent : c.tint },
                     ]}
                   />
                 ))}
@@ -179,7 +162,7 @@ function Page({ main, value, onChange, groups, nameOf, onClose }: PageProps) {
           ))}
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <StickyAction>
         <Button label="Done" onPress={onClose} />
       </StickyAction>
@@ -194,74 +177,24 @@ interface AddProps {
   onToggle: (slug: string) => void;
 }
 
-/** One group's other kinds: those with a picture as tiles, the rest as chips. */
+/** One group's other kinds. */
 function Add({ name, kinds, value, onToggle }: AddProps) {
-  const pictured = kinds.filter((kind) => tradePicture(kind.slug) !== null);
-  const plain = kinds.filter((kind) => tradePicture(kind.slug) === null);
   return (
     <View style={styles.add}>
       <SectionTitle title={`Add more from ${name.toLowerCase()}`} />
-      {pictured.length > 0 ? (
-        <View style={styles.tiles}>
-          {pictured.map((kind) => (
-            <Tile
-              key={kind.slug}
-              kind={kind}
-              isOn={value.includes(kind.slug)}
-              onPress={() => onToggle(kind.slug)}
-            />
-          ))}
-        </View>
-      ) : null}
-      <View style={styles.chips}>
-        {plain.map((kind) => (
-          <Chip
-            key={kind.slug}
-            label={kind.label}
-            role="checkbox"
-            isSelected={value.includes(kind.slug)}
-            onPress={() => onToggle(kind.slug)}
-          />
-        ))}
-      </View>
+      <KindChips
+        kinds={kinds}
+        role="checkbox"
+        isOn={(slug) => value.includes(slug)}
+        onPress={onToggle}
+      />
     </View>
-  );
-}
-
-function Tile({ kind, isOn, onPress }: { kind: Kind; isOn: boolean; onPress: () => void }) {
-  const c = useColors();
-  const picture = tradePicture(kind.slug);
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="checkbox"
-      accessibilityLabel={kind.label}
-      accessibilityState={{ checked: isOn }}
-      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-    >
-      <Photo source={picture} crop={tradeCrop(picture)} />
-      <View
-        style={[
-          styles.box,
-          {
-            backgroundColor: isOn ? c.ink : c.overPhoto,
-            borderColor: isOn ? c.ink : c.controlLine,
-          },
-        ]}
-      >
-        {isOn ? <Icon name="check" size={18} color={c.onInk} /> : null}
-      </View>
-      <View style={styles.plate}>
-        <PhotoLabel label={kind.label} />
-      </View>
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
     paddingHorizontal: 14,
-    borderWidth: 1,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
@@ -276,32 +209,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pips: { flexDirection: 'row', gap: 6 },
-  pip: { flex: 1, height: 10, borderWidth: 1.5, borderRadius: radius.pill },
+  pip: { flex: 1, height: 8, borderRadius: radius.pill },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  add: { marginTop: 32, gap: 12 },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: {
-    flexGrow: 1,
-    flexBasis: '47%',
-    // A tile left alone on its row is not stretched across it.
-    maxWidth: '50%',
-    height: 138 * scale,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
-  box: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 30,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderRadius: radius.checkbox,
-    borderCurve: 'continuous',
-  },
-  plate: { position: 'absolute', left: 8, right: 8, bottom: 8 },
-  pressed: { opacity: 0.75 },
+  add: { marginTop: 20, gap: 12 },
 });

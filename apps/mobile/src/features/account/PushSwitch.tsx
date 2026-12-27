@@ -14,7 +14,7 @@ const MOVE_MS = 200;
  * The in-app opt-out (App Review 4.5.4; HIG, Managing notifications). Off tells
  * the server first, so a switch that says off never still gets pushes. When
  * the phone has refused, turning it on can only open Settings, and says so.
- * Drawn as one blue card that is the switch.
+ * Drawn as one tinted card that is the switch.
  */
 export function PushSwitch() {
   const c = useColors();
@@ -24,7 +24,7 @@ export function PushSwitch() {
   const [pending, setPending] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const detail = push.isEnabled
-    ? 'On for this phone'
+    ? 'On'
     : push.isBlocked
       ? 'Off in your phone’s Settings'
       : 'Off';
@@ -61,16 +61,16 @@ export function PushSwitch() {
         accessibilityValue={{ text: detail }}
         style={({ pressed }) => [
           styles.card,
-          { backgroundColor: c.properties },
+          { backgroundColor: c.tintStrong },
           pressed && styles.pressed,
         ]}
       >
         <View style={[styles.plate, { backgroundColor: c.page }]}>
-          <Icon name="bell" size={30} color={c.ink} />
+          <Icon name="bell" color={c.ink} />
         </View>
         <View style={styles.words}>
-          <Text style={[textStyles.heading, { color: c.ink }]}>Push notifications</Text>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>{detail}</Text>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>Messages on this phone</Text>
+          <Text style={[textStyles.note, { color: c.ink }]}>{detail}</Text>
         </View>
         <Track isOn={isOn} />
       </Pressable>
@@ -83,7 +83,7 @@ export function PushSwitch() {
   );
 }
 
-/** Outlined in navy: grey alone is under 3:1 on the blue card. */
+/** Outlined in ink: grey alone is under 3:1 on the tinted card. */
 function Track({ isOn }: { isOn: boolean }) {
   const c = useColors();
   const isReduced = useReduceMotion();
@@ -101,7 +101,7 @@ function Track({ isOn }: { isOn: boolean }) {
   }, [offset, isOn, isReduced]);
 
   return (
-    <View style={[styles.track, { backgroundColor: isOn ? c.ink : c.muted, outlineColor: c.ink }]}>
+    <View style={[styles.track, { backgroundColor: isOn ? c.accent : c.muted, outlineColor: c.ink }]}>
       <Animated.View
         style={[styles.knob, { backgroundColor: c.page, transform: [{ translateX: offset }] }]}
       />
@@ -113,22 +113,20 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 18,
-    paddingHorizontal: 16,
+    gap: 12,
+    padding: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
   plate: {
-    width: 56,
-    height: 56,
+    width: 42,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
+    borderRadius: radius.pill,
   },
   words: { flex: 1 },
-  track: { width: 60, height: 36, padding: 4, borderRadius: radius.pill, outlineWidth: 1.5 },
-  knob: { width: 28, height: 28, borderRadius: radius.pill },
+  track: { width: 56, height: 32, padding: 4, borderRadius: radius.pill, outlineWidth: 1.5 },
+  knob: { width: 24, height: 24, borderRadius: radius.pill },
   pressed: { transform: [{ scale: 0.98 }] },
 });

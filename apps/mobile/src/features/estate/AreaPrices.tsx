@@ -4,16 +4,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { CountTiles } from '@/features/ui/CountTiles';
-import { radius, scale, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { areaAsk, areaModel } from './areaModel';
 import { Section } from './detail/parts';
 import { getLocalityPlace } from './estate.client';
+import { PriceBars } from './PriceBars';
 import { EMPTY_FILTERS } from './searchFilters';
 import { toRouteParams } from './searchRoute';
-
-/** The taller of the two bars, as drawn. */
-const BAR = 150;
 
 /**
  * "Prices in Keshwapur" on a home's page. Extra, not the point of the page: it
@@ -43,40 +41,20 @@ export function AreaPrices({ listing }: { listing: PublicListing }) {
   return (
     <Section title={`Prices in ${model.locality}`}>
       <View style={styles.stack}>
-        <View style={[styles.panel, { backgroundColor: c.propertiesPale }]}>
-          <Text style={[textStyles.title, { color: c.ink }]}>{model.headline}</Text>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>{model.about}</Text>
-          {model.own ? (
-            <View
-              style={[styles.bars, { borderColor: c.ink }]}
-              accessible
-              accessibilityLabel={`${model.middleLabel} ${model.middle.amount}, this home ${model.own.amount}`}
-            >
-              {[
-                { ...model.middle, label: model.middleLabel, color: c.propertiesStep2 },
-                { ...model.own, label: 'This home', color: c.properties },
-              ].map((bar) => (
-                <View key={bar.label} style={styles.column}>
-                  <Text style={[textStyles.titleSmall, { color: c.ink }]}>{bar.amount}</Text>
-                  <Text style={[textStyles.note, { color: c.ink }]}>{bar.label}</Text>
-                  <View
-                    style={[
-                      styles.bar,
-                      {
-                        backgroundColor: bar.color,
-                        height:
-                          (BAR * scale * bar.paise) /
-                          Math.max(model.middle.paise, model.own?.paise ?? 0),
-                      },
-                    ]}
-                  />
-                </View>
-              ))}
-            </View>
-          ) : (
-            <Text style={[textStyles.pageTitle, { color: c.ink }]}>{model.middle.amount}</Text>
-          )}
+        <View style={styles.words}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{model.headline}</Text>
+          <Text style={[textStyles.bodySmall, { color: c.muted }]}>{model.about}</Text>
         </View>
+        {model.own ? (
+          <PriceBars
+            bars={[
+              { ...model.middle, label: model.middleLabel },
+              { ...model.own, label: 'This home' },
+            ]}
+          />
+        ) : (
+          <Text style={[textStyles.pageTitle, { color: c.ink }]}>{model.middle.amount}</Text>
+        )}
         <CountTiles tiles={model.counts} />
         <Text style={[textStyles.note, { color: c.muted }]}>{model.footnote}</Text>
         <Button label={`See all in ${model.locality}`} variant="secondary" onPress={seeAll} />
@@ -87,14 +65,5 @@ export function AreaPrices({ listing }: { listing: PublicListing }) {
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
-  panel: { padding: 18, gap: 8, borderRadius: radius.card, borderCurve: 'continuous' },
-  bars: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 12,
-    marginTop: 10,
-    borderBottomWidth: 2,
-  },
-  column: { flex: 1 },
-  bar: { marginTop: 8, borderTopLeftRadius: radius.segment, borderTopRightRadius: radius.segment },
+  words: { gap: 4 },
 });

@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
-import { countWords, foundNoun, keptFilters, leadPlace, postedLine, resultRows, resultWords } from './searchResults.ts';
+import { COMMERCIAL_TYPES, EMPTY_FILTERS, type SearchFilters } from './searchFilters.ts';
+import {
+  appliedFilters,
+  countWords,
+  foundNoun,
+  keptFilters,
+  postedLine,
+  relaxations,
+  resultWords,
+} from './searchResults.ts';
 
 const NOW = new Date('2026-12-25T12:00:00Z');
 const home = (extra: Partial<PublicListing> = {}) =>
@@ -19,23 +27,6 @@ const home = (extra: Partial<PublicListing> = {}) =>
     ...extra,
   }) as PublicListing;
 
-const shape = (deal: Parameters<typeof resultRows>[0], count: number) =>
-  resultRows(deal, Array.from({ length: count }, (_, i) => i)).map((row) => `${row.kind}:${row.items.length}`);
-
-test('each deal lays its results out as its board draws them', () => {
-  assert.deepEqual(shape('buy', 4), ['large:1', 'pair:2', 'large:1']);
-  assert.deepEqual(shape('commercial', 3), ['large:1', 'pair:2']);
-  assert.deepEqual(shape('rent', 4), ['large:1', 'stack:3']);
-  assert.deepEqual(shape('pg', 3), ['large:1', 'row:1', 'row:1']);
-});
-
-test('a short last group never leaves half a row empty', () => {
-  assert.deepEqual(shape('buy', 2), ['large:1', 'large:1']);
-  assert.deepEqual(shape('rent', 3), ['large:1', 'pair:2']);
-  assert.deepEqual(shape('rent', 2), ['large:1', 'large:1']);
-  assert.deepEqual(shape('buy', 0), []);
-});
-
 test('a search card names who listed it, without the date', () => {
   const large = resultWords(home({ superBuiltUpAreaSqft: 2850 }), 'large', NOW);
   assert.equal(large.title, '4 BHK villa, Keshwapur');
@@ -47,12 +38,52 @@ test('a search card names who listed it, without the date', () => {
 });
 
 test('rent is a month, and a PG says meals only when the rent covers food', () => {
-  const pg = home({ purpose: 'rent', propertyType: 'pg', pgFor: 'women', monthlyRentPaise: 650_000 });
-  assert.equal(resultWords(pg, 'large', NOW).priceUnit, '/ month');
-  assert.equal(resultWords({ ...pg, foodCharges: 'included' }, 'large', NOW).meta, 'Meals included\nOwner');
-  assert.equal(resultWords({ ...pg, meals: ['dinner'] }, 'large', NOW).meta, 'Meals available\nOwner');
+  const pg = home({
+    purpose: 'rent',
+    propertyType: 'pg',
+    pgFor: 'women',
+    monthlyRentPaise: 650_000,
+  });
+  assert.equal(resultWords(pg, 'large', NOW).priceUnit, 'a month');
+  assert.equal(
+    resultWords({ ...pg, foodCharges: 'included' }, 'large', NOW).meta,
+    'Meals included\nOwner',
+  );
+  assert.equal(
+    resultWords({ ...pg, meals: ['dinner'] }, 'large', NOW).meta,
+    'Meals available\nOwner',
+  );
   assert.equal(resultWords(pg, 'large', NOW).meta, 'Owner');
   assert.equal(postedLine(pg, NOW), 'Owner, 4 days ago');
+});
+
+test('each filter that is on can be taken off by itself', () => {
+  const filters: SearchFilters = {
+    ...EMPTY_FILTERS,
+    q: 'Unkal',
+    budget: '50l-1cr',
+    bedrooms: ['3', '4'],
+    isOwnerOnly: true,
+    isVerifiedOnly: true,
+  };
+  const applied = appliedFilters('sale', filters);
+  assert.deepEqual(
+    applied.map(({ label }) => label),
+    ['₹50 L to ₹1 Cr', '3 BHK, 4+ BHK', 'Owners only', 'Checked by us'],
+  );
+  const without = applied.reduce<SearchFilters>(
+    (left, { patch }) => ({ ...left, ...patch }),
+    filters,
+  );
+  assert.deepEqual(appliedFilters('sale', without), []);
+  assert.equal(without.q, 'Unkal');
+});
+
+test('the types that make a search Commercial are not a filter to take off', () => {
+  const all = { ...EMPTY_FILTERS, propertyTypes: COMMERCIAL_TYPES };
+  assert.deepEqual(appliedFilters('sale', all), []);
+  const [office] = appliedFilters('sale', { ...all, propertyTypes: ['commercial_office'] });
+  assert.deepEqual(office?.patch, { propertyTypes: COMMERCIAL_TYPES });
 });
 
 test('the count never calls shops, plots and PGs homes', () => {
@@ -68,15 +99,33 @@ test('the count never calls shops, plots and PGs homes', () => {
 });
 
 test('the kept filters read as the budget bars do', () => {
-  assert.deepEqual(keptFilters('sale', { ...EMPTY_FILTERS, budget: '1cr-2.5cr', bedrooms: ['3'], q: ' park ' }), [
-    '“park”',
-    '₹1 Cr to ₹2.5 Cr',
-    '3 BHK',
-  ]);
+  assert.deepEqual(
+    keptFilters('sale', { ...EMPTY_FILTERS, budget: '1cr-2.5cr', bedrooms: ['3'], q: ' park ' }),
+    ['“park”', '₹1 Cr to ₹2.5 Cr', '3 BHK'],
+  );
   assert.deepEqual(keptFilters('sale', { ...EMPTY_FILTERS, propertyTypes: COMMERCIAL_TYPES }), []);
 });
 
-test('the newest viewed home says its place and size on one line', () => {
-  assert.equal(leadPlace(home({ localityPublic: 'Keshwapur', superBuiltUpAreaSqft: 2850 })), 'Keshwapur, 2,850 sq ft');
-  assert.equal(leadPlace(home({ localityPublic: ' ', city: 'Hubballi', superBuiltUpAreaSqft: null, builtUpAreaSqft: null, carpetAreaSqft: null, plotAreaSqft: null })), 'Hubballi');
+test('no results offers to drop one filter at a time, and never the deal itself', () => {
+  const villas = {
+    ...EMPTY_FILTERS,
+    city: 'Hubli',
+    q: 'Unkal',
+    bedrooms: ['4'],
+    propertyTypes: ['villa' as const],
+  };
+  assert.deepEqual(
+    relaxations('sale', villas).map(({ title, note }) => [title, note]),
+    [
+      ['Any number of bedrooms', 'Now: 4+ BHK'],
+      ['Any type', 'Now: Villa or independent house'],
+      ['Look in all of Hubli', 'Now: “Unkal”'],
+    ],
+  );
+  const shops = relaxations('sale', { ...EMPTY_FILTERS, propertyTypes: ['commercial_shop'] });
+  assert.deepEqual(
+    shops.map(({ patch }) => patch),
+    [{ propertyTypes: COMMERCIAL_TYPES }],
+  );
+  assert.deepEqual(relaxations('rent', { ...EMPTY_FILTERS, propertyTypes: ['pg'] }), []);
 });

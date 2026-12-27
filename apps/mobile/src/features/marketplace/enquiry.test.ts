@@ -96,7 +96,7 @@ test('the outcome names who will call, and who already had it', () => {
       alreadySent: [],
     }),
     {
-      title: '2 sellers will call you',
+      title: '2 shops will call you',
       message: 'Sent to Sri Basaveshwar Traders and Hubli Building Mart. They will use the number on your account.',
     },
   );
@@ -124,7 +124,7 @@ test('a guest is only ever sent to sign in, however complete the form is', () =>
   assert.deepEqual(enquiryStep(false, draft), { kind: 'sign-in' });
   assert.deepEqual(enquiryStep(false, { ...draft, sellerIds: [] }), { kind: 'sign-in' });
   assert.equal(enquiryStep(true, draft).kind, 'send');
-  assert.deepEqual(enquiryStep(true, { ...draft, sellerIds: [] }), { kind: 'fix', error: 'Pick at least one seller.' });
+  assert.deepEqual(enquiryStep(true, { ...draft, sellerIds: [] }), { kind: 'fix', error: 'Pick at least one shop.' });
 });
 
 test('ticks kept through sign-in drop any seller no longer listed', () => {

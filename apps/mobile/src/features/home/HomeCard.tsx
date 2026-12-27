@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { SaveHeart } from '@/features/estate/SaveHeart';
+import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
@@ -9,31 +10,35 @@ import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { homeWords } from './homeListings';
 
-export const HOME_CARD_WIDTH = 282 * scale;
-export const HOME_CARD_HEIGHT = 324 * scale;
+const HOME_CARD_WIDTH = 196 * scale;
 
-/** A home under "New near you": its photo, the words on a white plate over the foot, Save at the top. */
+/** A home under "New near you": a white card with its photo, the words under it, Save at the top. */
 export function HomeCard({ listing }: { listing: PublicListing }) {
   const c = useColors();
   const photo = imageUri(listing.coverImageUrl, API_BASE_URL);
   const { price, home, place } = homeWords(listing, new Date());
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: c.page }]}>
       <Pressable
         onPress={() => router.push(`/properties/${listing.listingCode}`)}
         accessibilityRole="button"
-        accessibilityLabel={[price, home, place, photo ? null : 'No photo yet'].filter(Boolean).join(', ')}
-        style={({ pressed }) => [styles.press, { backgroundColor: c.raised }, pressed && styles.pressed]}
+        accessibilityLabel={[price, home, place, photo ? null : 'No photo yet']
+          .filter(Boolean)
+          .join(', ')}
+        style={({ pressed }) => pressed && styles.pressed}
       >
-        <Photo source={photo} emptyLabel="No photo yet" emptyTop={34} emptyColor={c.propertiesPale} iconSize={28} />
-        <View style={[styles.plate, { backgroundColor: c.overPhoto }]}>
-          <Text style={[textStyles.titleSmall, { color: c.ink }]}>{price}</Text>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>{home}</Text>
-          <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text>
+        <View style={styles.photo}>
+          <Photo source={photo} fallbackIcon="home" emptyColor={c.tint} iconSize={32} />
+        </View>
+        <Text style={[textStyles.price, styles.price, { color: c.ink }]}>{price}</Text>
+        <Text style={[textStyles.label, { color: c.ink }]}>{home}</Text>
+        <View style={styles.place}>
+          <Icon name="pin" size={15} color={c.ink} />
+          <Text style={[textStyles.note, styles.fill, { color: c.muted }]}>{place}</Text>
         </View>
       </Pressable>
-      <View style={styles.heart}>
+      <View style={styles.save}>
         <SaveHeart listing={listing} />
       </View>
     </View>
@@ -41,19 +46,22 @@ export function HomeCard({ listing }: { listing: PublicListing }) {
 }
 
 const styles = StyleSheet.create({
-  card: { width: HOME_CARD_WIDTH },
-  // A minimum, so large text makes the card taller instead of covering the photo's Save button.
-  press: {
-    flexGrow: 1,
-    minHeight: HOME_CARD_HEIGHT,
-    justifyContent: 'flex-end',
-    padding: 10,
-    paddingTop: 68,
+  card: {
+    width: HOME_CARD_WIDTH,
+    padding: 8,
+    paddingBottom: 12,
     borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  photo: {
+    height: 120 * scale,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  plate: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: radius.control, borderCurve: 'continuous' },
-  heart: { position: 'absolute', top: 10, right: 10 },
+  price: { marginTop: 8 },
+  place: { flexDirection: 'row', gap: 4, marginTop: 2 },
+  fill: { flex: 1 },
+  save: { position: 'absolute', top: 12, right: 12 },
   pressed: { opacity: 0.75 },
 });

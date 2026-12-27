@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import type { RequirementResponse } from '@buybuild/contracts/types';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { Field } from '@/features/estate/post/fields';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
@@ -66,14 +66,14 @@ export function AnswerSheet({ requirementId, response, onClose, onStale }: Props
       footer={
         <View style={styles.footer}>
           <Button label="Send and share my number" isLoading={reply.isPending} onPress={send} />
-          <Button label="Not now" variant="quiet" onPress={close} />
+          <Button label="Not now" variant="secondary" onPress={close} />
         </View>
       }
     >
       <View style={styles.body}>
-        <View style={[styles.quote, { backgroundColor: c.propertiesPale }]}>
-          <Text style={[textStyles.body, { color: c.ink }]}>{`“${response.message}”`}</Text>
-          <Text style={[textStyles.note, { color: c.ink }]}>
+        <View style={[styles.card, { backgroundColor: c.page }]}>
+          <Text style={[textStyles.body, { color: c.ink }]}>{response.message}</Text>
+          <Text style={[textStyles.note, { color: c.muted }]}>
             {`${responderKind === 'agent' ? 'Agent or builder' : 'Owner'}, ${postedOn(createdAt)}`}
           </Text>
         </View>
@@ -86,22 +86,11 @@ export function AnswerSheet({ requirementId, response, onClose, onStale }: Props
           value={message}
           onChangeText={setMessage}
         />
-        <View style={[styles.shared, { borderColor: c.ink }]} accessible>
-          <View style={[styles.tile, { backgroundColor: c.properties }]}>
-            <Icon name="phone" size={22} color={c.ink} />
-          </View>
-          <View style={styles.words}>
-            <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-              {shareLine(responderName, Boolean(user?.fullName))}
-            </Text>
-            {user ? (
-              <Text style={[textStyles.heading, { color: c.ink }]}>{formatPhone(user.phone)}</Text>
-            ) : null}
-          </View>
-        </View>
-        <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-          They can call you back. This answer goes to nobody else.
-        </Text>
+        <NoteCard
+          icon="phone"
+          title={`${shareLine(responderName, Boolean(user?.fullName))}${user ? `: ${formatPhone(user.phone)}` : ''}`}
+          message="They can call you back. This answer goes to nobody else."
+        />
         {failure ? (
           <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
             {failure}
@@ -113,33 +102,7 @@ export function AnswerSheet({ requirementId, response, onClose, onStale }: Props
 }
 
 const styles = StyleSheet.create({
-  // Up by 6 of the sheet's own 12, as drawn under the title.
-  body: { gap: 16, marginTop: -6 },
-  quote: {
-    padding: 14,
-    gap: 6,
-    borderRadius: radius.card,
-    borderTopLeftRadius: 4,
-    borderCurve: 'continuous',
-  },
-  shared: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderWidth: 1.5,
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
-  },
-  tile: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  words: { flex: 1 },
+  body: { gap: 16 },
+  card: { padding: 14, gap: 6, borderRadius: radius.card, borderCurve: 'continuous' },
   footer: { gap: 10 },
 });

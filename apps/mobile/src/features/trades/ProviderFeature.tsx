@@ -1,122 +1,127 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { CountTiles } from '@/features/ui/CountTiles';
+import { Button } from '@/features/ui/Button';
 import { CutOut } from '@/features/ui/CutOut';
-import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
-import { fonts, radius, scale, textStyles } from '@/lib/theme';
+import { radius, scale, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { providerPlace } from './providerDisplay';
+import { providerFacts, tradeLabel } from './providerDisplay';
 import { InterestButton, SendError, openBusiness, providerSpoken } from './ProviderRow';
 import { tradeCrop, tradeCut, tradeIcon, tradePicture } from './tradePhotos';
 import type { SendInterest } from './useSendInterest';
-import { useTitleFits } from './useTitleFits';
 
-/** The drawn name column beside the cut-out. */
-const NAME_COLUMN = 170 * scale;
+/** The other services named on the card; its page has them all. */
+const ALSO_SHOWN = 3;
 
 interface ProviderFeatureProps {
   provider: PublicProvider;
-  place?: string;
+  place: string;
   interest: SendInterest;
-  /** Search draws the person cut out on the green; a trade's page, which has one above, draws a photo. */
-  isCut?: boolean;
 }
 
-/** The first business of a list, on the section's green. */
-export function ProviderFeature({
-  provider,
-  place = providerPlace(provider),
-  interest,
-  isCut = false,
-}: ProviderFeatureProps) {
+/** The first business of a trade: a big picture of the trade, who they are, and both ways on. */
+export function ProviderFeature({ provider, place, interest }: ProviderFeatureProps) {
   const c = useColors();
   const { fontScale } = useWindowDimensions();
-  const nameStyle = [textStyles.titleSmall, { fontFamily: fonts.heading }];
-  const { fits, probe } = useTitleFits(provider.businessName, NAME_COLUMN, nameStyle);
-  // A long word in the name, or enlarged text, gets the photo layout.
-  const cut = isCut && fits && fontScale <= 1.05 ? tradeCut(provider.category) : null;
+  const cut = tradeCut(provider.category);
   const picture = tradePicture(provider.category);
-  const figures = [
-    {
-      value: provider.experienceYears,
-      label: provider.experienceYears === 1 ? 'year in business' : 'years in business',
-    },
-    {
-      value: provider.projectsCompleted,
-      label: provider.projectsCompleted === 1 ? 'project' : 'projects',
-    },
-  ].filter((figure) => figure.value > 0);
-  const { error } = interest.of(provider.listingCode);
+  const facts = providerFacts(provider);
+  const also = (provider.alsoCategories ?? [])
+    .filter((trade) => trade !== provider.category)
+    .slice(0, ALSO_SHOWN);
+  const { isOwn, error } = interest.of(provider.listingCode);
 
   return (
-    <View style={[styles.card, { backgroundColor: c.services }]}>
-      {isCut ? probe : null}
+    <View style={[styles.card, { backgroundColor: c.page }]}>
       <Pressable
         onPress={() => openBusiness(provider)}
         accessibilityRole="button"
         accessibilityLabel={providerSpoken(provider)}
-        style={({ pressed }) => [cut ? styles.cutTop : styles.photoTop, pressed && styles.pressed]}
+        style={({ pressed }) => pressed && styles.pressed}
       >
-        {cut ? (
-          <View style={styles.cut}>
-            <CutOut name={cut} height={268 * scale} />
-          </View>
-        ) : null}
-        <View style={cut ? styles.cutWords : styles.words}>
-          <Text style={[nameStyle, { color: c.ink }]}>{provider.businessName}</Text>
-          <Text style={[textStyles.body, styles.place, { color: c.ink }]}>{place}</Text>
+        <View
+          style={[
+            styles.picture,
+            !cut && picture === null && styles.iconOnly,
+            { backgroundColor: c.tint },
+          ]}
+        >
+          {cut ? (
+            <CutOut name={cut} height={212 * scale} />
+          ) : (
+            <Photo
+              source={picture}
+              crop={tradeCrop(picture)}
+              fallbackIcon={tradeIcon(provider.category)}
+              iconSize={64}
+              emptyColor={c.tint}
+            />
+          )}
         </View>
-        {cut ? null : (
-          <View style={[styles.photo, { backgroundColor: c.servicesPale }]}>
-            {picture === null ? (
-              <Icon name={tradeIcon(provider.category)} size={56} color={c.ink} />
-            ) : (
-              <Photo source={picture} crop={tradeCrop(picture)} />
-            )}
+        <View style={styles.words}>
+          <Text style={[textStyles.heading, { color: c.ink }]}>{provider.businessName}</Text>
+          <Text style={[textStyles.body, { color: c.muted }]}>{place}</Text>
+          {facts.length > 0 ? (
+            <Text style={[textStyles.noteStrong, { color: c.ink }]}>{facts.join(', ')}</Text>
+          ) : null}
+          {also.length > 0 ? (
+            <View style={styles.tags}>
+              {also.map((trade) => (
+                <View key={trade} style={[styles.tag, { backgroundColor: c.surface }]}>
+                  <Text style={[textStyles.captionStrong, { color: c.ink }]}>
+                    {tradeLabel(trade)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
+      <View style={[styles.buttons, fontScale >= stackFromScale && styles.stacked]}>
+        {isOwn ? null : (
+          <View style={styles.see}>
+            <Button
+              label="See details"
+              accessibilityLabel={`See details, ${provider.businessName}`}
+              variant="soft"
+              onPress={() => openBusiness(provider)}
+            />
           </View>
         )}
-      </Pressable>
-      <View style={[styles.panel, { backgroundColor: c.page }]}>
-        {figures.length > 0 ? <CountTiles tiles={figures} tone="services" size="large" /> : null}
-        <InterestButton provider={provider} interest={interest} variant="secondary" />
-        <SendError message={error} />
+        <View style={styles.ask}>
+          <InterestButton provider={provider} interest={interest} />
+        </View>
       </View>
+      <SendError message={error} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 8, borderRadius: radius.sheet, borderCurve: 'continuous', overflow: 'hidden' },
-  photoTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  words: { flex: 1, paddingTop: 12, paddingLeft: 10 },
-  place: { marginTop: 4 },
-  photo: {
-    width: 176 * scale,
-    height: 168 * scale,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.tile,
+  card: { padding: 8, borderRadius: radius.card, borderCurve: 'continuous' },
+  picture: {
+    height: 220 * scale,
+    justifyContent: 'flex-end',
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  // Out to the card's own edges, so the person stands on the white panel.
-  // The person stands past the foot of this area, which cuts them off at the waist.
-  cutTop: {
-    minHeight: 232 * scale,
-    marginTop: -8,
-    marginHorizontal: -8,
-    marginBottom: -8,
-    overflow: 'hidden',
+  // A trade with no picture has only its icon, which needs no tall block of colour.
+  iconOnly: { height: 120 },
+  words: { gap: 4, paddingHorizontal: 6, paddingTop: 10 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  tag: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
+  // Wraps where large words would push the second past the card.
+  buttons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+    paddingHorizontal: 6,
+    paddingBottom: 6,
   },
-  cut: { position: 'absolute', top: 14 * scale, right: 8 * scale },
-  cutWords: { width: NAME_COLUMN + 18, paddingTop: 20, paddingLeft: 18, paddingBottom: 16 },
-  panel: {
-    marginTop: 8,
-    padding: 14,
-    gap: 12,
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
-  },
+  stacked: { flexDirection: 'column' },
+  see: { flexGrow: 1 },
+  ask: { flexGrow: 1.4 },
   pressed: { opacity: 0.75 },
 });

@@ -5,9 +5,11 @@ import {
   answeredLine,
   boardFailure,
   canOpenAnother,
+  deleteWarning,
   failureMessage,
   isStale,
   openCount,
+  quietest,
   requirementActions,
   respondProblem,
   responseCountText,
@@ -66,7 +68,7 @@ test('ten open requirements is the cap, and closed or removed ones do not count'
 
 test('what a buyer can do depends on the status', () => {
   assert.deepEqual(requirementActions('open').toggle, { label: 'Close', next: 'closed' });
-  assert.deepEqual(requirementActions('closed').toggle, { label: 'Reopen', next: 'open' });
+  assert.deepEqual(requirementActions('closed').toggle, { label: 'Open again', next: 'open' });
   assert.deepEqual(requirementActions('removed'), { canChange: false, toggle: null, canDelete: true });
 });
 
@@ -115,4 +117,34 @@ test('the responses note says only what holds after the choice has been changed'
     responsesNote('share_phone'),
     'People who respond while your number is shared get it. Answer someone to be sure they have your number.',
   );
+});
+
+test('a delete says what goes, and offers closing only while it is open', () => {
+  const flat = { intent: 'buy', propertyTypes: ['villa'], responseCount: 3, status: 'open' } as const;
+  assert.equal(
+    deleteWarning({ ...flat, propertyTypes: ['villa'] }),
+    'Villa to buy, with 3 responses. You cannot get them back. To hide it and keep the responses, close it instead.',
+  );
+  assert.equal(
+    deleteWarning({ ...flat, propertyTypes: ['villa'], responseCount: 0, status: 'removed' }),
+    'Villa to buy. You cannot get it back.',
+  );
+});
+
+test('at the cap, the oldest open ones with no response are offered for closing', () => {
+  const one = (id: string, createdAt: string, responseCount = 0, status: 'open' | 'closed' = 'open') => ({
+    id,
+    createdAt,
+    responseCount,
+    status,
+  });
+  const list = [
+    one('d', '2026-12-04T00:00:00Z'),
+    one('a', '2026-10-02T00:00:00Z'),
+    one('answered', '2026-10-01T00:00:00Z', 2),
+    one('closed', '2026-09-01T00:00:00Z', 0, 'closed'),
+    one('b', '2026-10-09T00:00:00Z'),
+    one('c', '2026-10-14T00:00:00Z'),
+  ];
+  assert.deepEqual(quietest(list).map(({ id }) => id), ['a', 'b', 'c']);
 });

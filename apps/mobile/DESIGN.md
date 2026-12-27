@@ -1,7 +1,7 @@
 # DESIGN — Mobile App
 
-The app's design system and every design decision. The approved design is page 2,
-the light one of 2026-12-25 (see the log), which replaces the dark one.
+The app's design system and every design decision. The approved design is page 4
+(see the log, 2026-12-26), which replaces page 2.
 
 **How this file is kept.** Every approved screen and every design decision gets a
 dated line in the [Decision log](#decision-log) the same day, newest first,
@@ -9,10 +9,12 @@ including what was rejected and why. A decision that reverses an earlier one say
 so and leaves the earlier entry in place. If the design and this file disagree,
 this file wins and the drawing gets fixed.
 
-**Where the drawings are.** The page 2 boards, `Brand<Name>`, drawn 412 wide.
+**Where the drawings are.** The page 4 boards, `P4<Name>`, drawn 412 wide.
 Take sizes, colours, words and icon paths from them, except where
 [Where the drawing is not followed](#where-the-drawing-is-not-followed) says
 otherwise. Names, prices and counts on a board are examples.
+Most boards are drawn in orange; in the app each section wears its own colour, as
+the `P4Theme` boards draw it.
 
 **Nothing is removed because it is not drawn.** Every feature, field, message,
 retry, undo, "Load more", video, RERA number, floor plan, resend code, clear
@@ -21,12 +23,14 @@ neighbour.
 
 ## Principles
 
-- **Light only.** A white or off-white ground, whatever the phone is set to.
-  System alerts, pickers and keyboards are light too.
-- **One orange action.** Orange is the main button's fill, with navy words. It is
-  never text, an icon, a chip or a badge.
-- **Selected is navy** with white words.
-- **The house is the signature**, and only where [listed](#the-house-shape).
+- **Light only.** A tinted ground with flat white cards on it, whatever the phone is
+  set to. System alerts, pickers and keyboards are light too.
+- **One colour per section.** Properties is blue, Materials orange, Services green:
+  the top bar, the main button, the chosen tab and the ground. Screens outside the
+  three are white with an orange button.
+- **Chosen is the section's tint** with a dark outline in its colour, and a tick in a form.
+- **Each section has its own drawing:** arched windows and a street for Properties,
+  bricks for Materials, tools on a rope and round faces for Services. Nowhere else.
 - **Photos keep their words underneath** or on a solid white plate. No dark washes
   or fades over a photo.
 - **Show only what the API gives.**
@@ -40,68 +44,53 @@ neighbour.
 a `fontSize` or a `fontFamily` of their own. If this file and `theme.ts`
 disagree, this file wins and the code is the bug.
 
+The same on every screen:
+
 | Token | Value | Use |
 | --- | --- | --- |
-| `page` | `#FFFFFF` | Screen, card, sheet, tab bar, unselected chip |
-| `surface` | `#F5F6F8` | A section home's ground, a field's fill, a loading block |
-| `raised` | `#E5E7EB` | Selected tab, close button in a sheet, disabled button, quiet button |
-| `line` | `#E5E7EB` | Card borders and dividers. Decoration only |
-| `controlLine` | `#868F9E` | Outline of anything typed in or chosen |
-| `ink` | `#0B2533` | Words, icons, the fill of anything that is on, the detached tab tile |
-| `onInk` | `#FFFFFF` | Words on `ink` |
-| `muted` | `#667085` | Secondary lines, captions, placeholders |
-| `action` | `#FF5A00` | The main button's fill, nothing else |
-| `onAction` | `#0B2533` | Words on `action` |
-| `danger` / `dangerPale` | `#B3261E` / `#FCEDEB` | Destructive and error words, an error's outline and ground |
-| `properties` / `propertiesPale` | `#0EA5E9` / `#EDF8FF` | Properties; the tint is the default page header |
-| `propertiesStep1` / `propertiesStep2` | `#CFEBFB` / `#9FDBF6` | The two middle budget bars |
-| `materials` / `materialsPale` | `#F5B82E` / `#FEF6E3` | Materials |
-| `services` / `servicesPale` | `#10B981` / `#EAF7F1` | Services |
-| `productPlate` | `#F5F6F8` | Behind product cut-outs |
-| `overPhoto` | `#FFFFFF` | Buttons and labels on a photo |
-| `sheetScrim` | `rgba(11, 37, 51, 0.52)` | Behind a sheet |
+| `page` | `#FFFFFF` | Cards, sheets, the tab bar, fields, a chip that is off |
+| `raised` | grey | A loading block, a disabled button |
+| `line` / `controlLine` | `#E4E4E0` / `#868680` | Dividers, decoration only / the outline of anything typed in or chosen |
+| `ink` / `onInk` | `#171717` / `#FFFFFF` | Words, icons, the `dark` button / words on it |
+| `muted` | `#5F5F5A` | Secondary lines, captions, hints |
+| `danger` / `dangerPale` | `#A61B1B` / `#FCE9E9` | Destructive and error words, an error's outline and ground |
+| `good` / `goodPale` | `#0B6B43` / `#DDF1E6` | Done, live, and "Verified by Buy N Build" |
+| `overPhoto`, `sheetScrim` | `#FFFFFF`, `rgba(23, 23, 23, 0.55)` | Buttons on a photo, behind a sheet |
 
-`features/ui/tone.ts` gives a shared part its section: `toneColors(tone)` returns
-the strong `fill` and the `pale` tint for `properties`, `materials`, `services`
-or `neutral`.
+The section's own, which `useColors()` picks by itself:
+
+| Token | Neutral | Properties | Materials | Services | Use |
+| --- | --- | --- | --- | --- | --- |
+| `action` / `onAction` | `#FF5A00` / `#171717` | `#0F5F94` / white | `#FF5A00` / `#171717` | `#0B6B4F` / white | The main button |
+| `header` / `onHeader` | white / `#171717` | `#0F5F94` / white | `#FF5A00` / `#171717` | `#0B6B4F` / white | The top bar |
+| `headerTab` | `#EDEDE9` | `#3175A3` | `#E35203` | `#2D8068` | A picture tab that is not chosen |
+| `surface` | `#F4F4F2` | `#EFF5FA` | `#F6F3F0` | `#F0F6F2` | The ground |
+| `tint` | `#FFE3D3` | `#D2E7F5` | `#FFE3D3` | `#D3EEDF` | A chosen chip, a soft button, behind an icon |
+| `tintStrong` | `#FFC4A1` | `#9FC9E6` | `#FFC4A1` | `#A3D6BC` | The strongest ground that still carries `ink` |
+| `accent` | `#C24400` | `#0F5F94` | `#C24400` | `#0B6B4F` | Icons and outlines. Never under `ink` words |
+
+The section comes from the route: `themeOfRoute()` in `lib/sectionTheme.ts`, set once
+for each root screen. A part that must wear another section's colours, like a door
+to Materials on Home, uses `toneColors(tone)` from `features/ui/tone.ts`.
 
 ### Contrast rules
 
 WCAG 2.2 AA is the floor. `src/lib/theme.test.ts` checks the pairs.
 
-| Pair | Ratio | Rule |
-| --- | --- | --- |
-| `ink` on white / `surface` / `raised` | 15.8 / 14.6 / 12.8 | Always fine |
-| `ink` on blue / amber / green / orange | 5.7 / 8.9 / 6.2 / 5.1 | The only words on these fills |
-| `muted` on white / `surface` | 5.0 / 4.6 | Fine |
-| `muted` on the three pale tints | 4.5 to 4.6 | Fine, with no margin |
-| `muted` on `raised` or a budget step | 4.0 or less | **Never** |
-| Any grey on a section `fill` | 2.8 or less | **Never**: a section colour carries no small grey text |
-| White on orange / blue / green | 3.1 / 2.8 / 2.5 | **Never** for words |
-| `danger` on white / `dangerPale` | 6.5 / 5.7 | Fine |
-| `controlLine` on white / `surface` / blue tint | 3.3 / 3.0 / 3.0 | Enough for a control's edge |
-| `line` on white | 1.2 | Never the only mark of a control |
+- `ink` and `muted` read on white, every `surface` and every `tint`.
+- Words on `action` and `header` are always `onAction` and `onHeader`. White on orange
+  is 3.1 and never used.
+- `ink` on `accent` fails: use `tintStrong` when a tile must be stronger.
+- `controlLine` is 3:1 on white and on every ground. `line` never marks a control alone.
+- `headerTab` on Properties and Services is darker than drawn, so its white words pass.
 
 ### Type
 
-**Manrope** 800 and 700 for headings, prices and buttons; **Inter** 400, 500, 600
-and 700 for everything else. Twelve sizes only. A face carries its weight in its
-name, so no style sets `fontWeight`.
+**Onest** 400, 500, 600 and 700 for everything. A face carries its weight in its name,
+so no style sets `fontWeight`. Sizes: 28, 24, 21, 19, 18, 17, 16, 15, 14 and 12, each a
+name in `textStyles`; a screen uses the name.
 
-| Size / line | Styles in `textStyles` | For |
-| --- | --- | --- |
-| 76 / 84 | `bigNumber`, letter spacing -0.055em | The huge count at the top of Sell, and the reveals left ("4 of 5") on Numbers you have revealed. Nothing else |
-| 46 / 50 | `display` | A property's own price, one big number, the welcome headline |
-| 40 / 44 | `headline` | The line that asks a guest to sign in, on Saved and Sell, and the quantity on a shop's newest enquiry ("50 bags") |
-| 34 / 38 | `pageTitle` | A page's title in its tinted header |
-| 28 / 34 | `title` | Large card price, state panel title, stat numbers |
-| 24 / 30 | `titleSmall` | Section title, sheet title |
-| 21 / 28 | `heading` | Card title, form group title |
-| 19 / 25 | `price` | The price on a small card, and how many results a search found. Nothing else |
-| 16 / 22 | `rowTitle` (Manrope 700), `body`, `label` (600); `button` is 16 / 20 | Rows, paragraphs, field labels, chips, links |
-| 15 / 21 | `bodySmall`, `labelSmall` | Dense lines |
-| 14 / 20 | `note`, `noteStrong` | Notes under a field or button |
-| 13 / 18 | `caption`, `captionStrong`; `tab` is 13 / 16 | Small print, dates, tab labels |
+Onest has no rupee sign, so the phone draws ₹ in its own font beside the figures.
 
 - All text grows with the phone's text size. No `allowFontScaling={false}` and no
   fixed height around words: use `minHeight`, and let rows wrap.
@@ -120,49 +109,32 @@ name, so no style sets `fontWeight`.
 
 | `radius` | Value | For |
 | --- | --- | --- |
-| `card` | 18 | Card, photo, panel |
-| `sheet` | 26 | The top corners of a sheet |
-| `bar` | 20 | Floating tab bar and its tile |
-| `tile` | 16 | Selected tab, the search field on a home |
-| `control` | 14 | Button, chip, field, icon button, choice row, thumbnail |
-| `segment` | 12 | Item in a segmented track, label on a photo |
-| `badge` | 10 | Badge |
-| `checkbox` | 8 | Tick box |
-| `pill` | 999 | Round things only: switch, dot, count |
+| `card` | 18 | Card, panel, large photo |
+| `sheet` | 28 | The top corners of a sheet, the foot of a coloured top |
+| `bar` | 24 | Floating tab bar |
+| `tile` | 18 | A picture tab, a tile |
+| `control` | 14 | Field, choice row, thumbnail |
+| `checkbox` | 7 | Tick box |
+| `pill` | 999 | Button, chip, badge, search field, round button |
 
-- Side margin `pageEdge` (20). Gaps are mostly 8, 10, 12 and 14; a new section
-  starts 32 to 36 below the last.
+- Side margin `pageEdge` (16). Cards are 12 apart with 14 inside; a new section starts
+  20 below the last.
 - Touch targets are 48 or more on both phones (`minTouch`).
 
 ### Borders and shadows
 
-An ordinary card is flat: white with a 1 px `line` border. Only things that float
-have a shadow, all navy tinted.
-
-| `shadows` | Value | For |
-| --- | --- | --- |
-| `card` | `0 10px 28px` at 16% | A card that overlaps the header |
-| `search` | `0 6px 18px` at 14% | The search field on a home |
-| `tabBar` | `0 8px 24px` at 14% | The floating bar |
-| `tabTile` | `0 8px 24px` at 22% | The detached tile |
-| `stickyAction` | `0 -8px 24px` at 12% | The bottom action bar |
+An ordinary card is flat white on the tinted ground, with no border, and no card stands
+inside another. Only what floats has a shadow (`shadows`): a card over a photo, the
+search field on a home, the tab bar, the bottom action bar.
 
 No blur and no glass of our own. One exception: the floating tab bar is Apple's
 Liquid Glass on iOS 26 and later (see Navigation). Never glass on cards or content.
 
-## The house shape
+## The arch
 
-A rounded peak. It is drawn from one path, `housePath()` in `ui/housePath.ts`,
-through `<HouseShape>`. It appears in:
-
-1. the three section tabs, each with a cut-out picture,
-2. step progress (one house per step),
-3. the status tab on a property photo ("For sale", "Sold"),
-4. empty, error and success panels, the blocked account page's picket fence included,
-5. the welcome screen,
-6. the sign-in card on a listing's contact panel.
-
-Nowhere else. Cards, buttons and chips stay rounded rectangles.
+`ArchPhoto`: a home seen through an arched window. On Properties only: the first home,
+the doors under "Pick your door", and every home in a list. `SectionStrip` is the
+drawing under each home's search field. Page 2's house shapes are gone.
 
 ## Shared parts
 
@@ -171,58 +143,50 @@ given; each file says what its props do.
 
 | Part | What it is |
 | --- | --- |
-| `Button` | 52 high. `primary` orange; `secondary` white with a navy outline; `destructive` white with a red outline and red words; `dark` navy; `quiet` grey. Busy keeps its words and adds a spinner. `small` and `pill` are 48 high and hug their words unless `isStretched`. |
-| `RoundIconButton` | 48 square with 14 corners, white; grey in a sheet. Always has a spoken label. |
-| `TextLink` | Underlined navy words. The `section` link is not underlined, and sits 2 from its arrow. |
-| `TextField`, `NumberField`, `SearchPill` | `surface` fill, `controlLine` outline. Error: a `danger` outline and the message under it. A real label on every one. A number's unit is small and grey; one that opens a choice of units is navy with a chevron. |
-| `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | White with a `controlLine` outline; chosen is navy (chips) or a navy outline, blue tint and navy tick (rows). |
-| `Segmented` | A white outlined track, the chosen part navy. Two choices are equal halves; more are sized by their words. |
-| `ToggleRow` | 52 × 32 switch: navy on, slate off, white thumb. |
-| `Stepper`, `DisclosureRow`, `MediaRow`, `FactRows` | Rows in bordered white cards. |
-| `SectionTitle` | Title with an optional link: "See all" and "Manage" have an arrow. |
-| `ScreenHeader` | Page title on a tinted band that fills behind the status bar (`tone`, `art`, `overlap`, `titleSize`). |
-| `OverlapCard` | White floating card that overlaps the header above. 16 inside, or the board's own `padding`. |
-| `PhotoTop` | The photo that opens a page, with the white body's lip and the status tab. |
-| `PhotoCard` | `large`, `carousel` (a home), `project` or `small` card: a photo with a white words plate over its bottom. `height`, `cornerInset` and `emptyIcon` are for boards that draw their own. `isLead` is the one large card at the top of Saved, with a bigger price. |
-| `PhotoLabel`, `PhotoTile`, `PeakedPhotoTab` | A label on a photo, its `lead` part bold ("Cover"); a category tile; the peaked status tab. |
-| `Photo`, `PhotoMosaic` | Photo and placeholder; the "Inside" grid. |
-| `CutOut`, `pictures.ts`, `PlainBag` | Bundled cut-out pictures, by name; the unbranded cement bag, drawn in SVG. |
-| `CroppedPicture` | A bundled picture cut where the board cuts it. Use it through `crop` on `Photo` or `PhotoTile`. |
-| `useFieldInView` | iPhone: keeps the field being typed in above the keyboard, on a sheet or a page that pads itself. |
-| `HousePanel`, `ScreenState` | The tall house for empty, error and done states. The icon tile is 64, 72 (`hasLargeIcon`) or 112 (`hasHugeIcon`, `HousePanel` only). |
-| `InfoPanel` | A tinted panel with 18 corners. |
-| `CountTiles`, `StatTrio`, `BudgetBars` | Numbers in tiles; budget choices as rising bars. |
-| `Badge`, `StatusPill` | Status in words, 10 corners: navy, pale tint, grey, red outline or full blue (`solid`). Never colour alone. |
-| `StepProgress` | A row of houses, filled up to the current step. |
-| `Sheet`, `ConfirmSheet` | See [Sheets](#sheets). Wrap what opens below the fold in `ShowInSheet`. A confirm sheet's two buttons sit side by side from 320 wide, and stack with large text. |
+| `Button` | A pill. `primary` the section's colour; `secondary` white with an outline; `soft` the tint; `dark` ink; `destructive` solid red with white words. Busy keeps its words and adds a spinner. `size="small"` hugs its words. |
+| `RoundIconButton`, `HeaderButton` | A white circle over a photo; an icon on the top bar. Both have a spoken label. |
+| `TextLink` | Underlined words, no arrow. `isOnHeader` on the coloured bar. |
+| `TextField`, `NumberField`, `SearchPill` | White with a `controlLine` outline and a real label. An error has a `danger` outline and its message under it. |
+| `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | Outlined; chosen is the tint with the section's outline. A form answer, and a filter in a page's header (`isOnHeader`), has a tick too. |
+| `Segmented`, `ToggleRow`, `Stepper` | Two or three choices in one track; a switch; a number with minus and plus. |
+| `SectionTitle` | Title with an optional link or grey note at the right. |
+| `ScreenHeader` | Back, the title and one thing at the end, on the section's colour. `children` sit on the colour (search, pills) and round its foot; `below` is a white strip for `StepProgress`. |
+| `OverlapCard` | The flat white card. |
+| `FactRows`, `DisclosureRow` | Lines inside a white card. `FactRows` has no box of its own. |
+| `PhotoTop` | The photo that opens a page. The first card laps `PHOTO_LAP` over its foot. |
+| `ArchPhoto`, `estate/ListingRowCard` | The arched photo; a home in any list. |
+| `Photo`, `PhotoMosaic`, `PhotoLabel`, `PeakedPhotoTab` | Photo and placeholder; the "Inside" grid; labels on a photo. |
+| `CutOut`, `pictures.ts`, `PlainBag` | Bundled pictures by name; the unbranded cement bag, drawn in SVG. |
+| `ScreenState`, `HousePanel` | Empty, error and done: a round tinted icon, a title, one sentence, one button. |
+| `CountTiles`, `BudgetBars` | Numbers in tiles; budget choices as boxes. |
+| `Badge`, `StatusPill` | Status in words. Never colour alone. Amber (`wait`) is for something on hold. |
+| `StepProgress` | Bars, and "Step 2 of 7" in words. |
+| `Sheet`, `ConfirmSheet`, `AskDialog` | See [Sheets](#sheets). Wrap what opens below the fold in `ShowInSheet`. |
 | `UndoBar` | A message with Undo. Announced; stays until used or replaced, never on a timer. |
-| `StickyAction` | The bottom bar: price and a note, an optional second action, the one main button. |
-| `PhotoSourceSheet` | "Add photos": take a photo or choose from the phone, as two icon tiles. Used by listings, past work and verification papers. |
-| `ActionMenu` | The ⋯ menu: the system menu on iPhone, a sheet on Android. |
-| `Icon` | Every page 2 icon by a plain name. No emoji. |
-| `LoadingSkeleton` | Still blocks shaped like what will arrive. No shimmer. |
-| `navigation/SectionSwitch`, `navigation/SectionHeader` | The house tabs, and the section home's top with its colour flooding below. |
+| `StickyAction` | The bottom bar: price and a note, an optional second action, the one main button. The two stack with large text. |
+| `PhotoSourceSheet`, `ActionMenu` | Camera or phone; the ⋯ menu (the system's on iPhone, a sheet on Android). |
+| `useFieldInView` | iPhone: keeps the field being typed in above the keyboard. |
+| `Icon` | Every icon by a plain name. No emoji. |
+| `LoadingSkeleton`, `estate/ListingCardSkeleton` | Still blocks shaped like what will arrive. No shimmer. |
+| `navigation/SectionHeader`, `SectionSwitch`, `SectionStrip` | A home's coloured top, its three picture tabs, and the drawing under the search field. |
 | `navigation/SectionTabs`, `navigation/tabBarSpace.ts` | The floating bar; `useTabBarSpace()` is the bottom padding every tab screen's scroll needs. |
 
 ## Navigation
 
 ### The three sections
 
-Properties, Materials and Services, changed with the house tabs at the top of a
+Properties, Materials and Services, changed with the picture tabs at the top of a
 section's home. Properties is the root: the others open over it, so Back returns
 there, and moving between Materials and Services replaces.
 
 ### The floating tab bar
 
-A white rounded bar holding the ordinary tabs, and a **detached navy tile** to its
-right for the section's one special place. 14 from the sides, 16 from the bottom,
-66 high. The same shape on iPhone and Android. The selected item has a `raised`
-pill, navy icon and navy label; the others are `muted`. Labels always show.
+One white rounded bar, the same on iPhone and Android. The selected item has a pill in
+the section's colour behind its icon, and a bold label. Labels always show.
 
 **On iOS 26 and later the bar is Liquid Glass** (`expo-glass-effect`), tinted with
-14% `page`. Every label is `ink`, because `muted` is too faint over a photo, and
-the selected pill is 8% `ink`. The tile stays solid navy. Older iPhones and
-Android keep the white bar. With Reduce Transparency on, iOS itself turns the
+14% `page`. Every label is `ink`, because `muted` is too faint over a photo. Older
+iPhones and Android keep the white bar. With Reduce Transparency on, iOS itself turns the
 glass solid white; no code of ours does it. Each person's own Liquid Glass setting
 (Settings, Appearance) also changes how clear it looks: check at 0%, 50% and 100%.
 
@@ -230,17 +194,18 @@ glass solid white; no code of ours does it. Each person's own Liquid Glass setti
 place it is over opens when it lets go. On glass the pill becomes a drop of clear
 glass that stands taller than the bar, grows the icon and name it is over by 14%, and
 pulls longer and thinner the faster it goes. It is drawn under the labels so they stay
-sharp. Past either end it stays on the end place; the tile is only for tapping. Sliding
+sharp. Past either end it stays on the end place. Sliding
 back to the open tab changes nothing. A tapped tab slides the pill over in 260 ms, with
 the same drop. With Reduce Motion on, the pill jumps instead and the drop stays flat.
 
-| Section | In the bar, in order | The tile |
-| --- | --- | --- |
-| Properties | Home, Search, Saved, Account | **Sell** |
-| Materials | Home, Categories, Account | **Search** |
-| Services | Home, Search, Account | **Interests** |
+| Section | In the bar, in order |
+| --- | --- |
+| Properties | Home, Search, Sell, Saved, You |
+| Materials | Shop, Groups, Search, You |
+| Services | Services, Search, Interests, You |
 
-- Cart and Orders are hidden while materials ordering is off.
+- Basket and Orders take Search's place once materials ordering is on; they are hidden
+  while it is off.
 - **Sell** is the seller hub (post, my listings, leads): a place, not an action.
 - The bar is ours, so it carries what a system bar would: tab roles, the selected
   state, the safe area, and it must never cover content or a focused field.
@@ -269,15 +234,16 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
 
 ## Sheets
 
-- White, 26 top corners, a handle, over `sheetScrim`. The same on both phones,
+- The tinted ground, 28 top corners, a handle, over `sheetScrim`. The same on both phones,
   and only as tall as its content.
 - Title on the left (`titleSmall`), then Clear all or Reset where there is one,
-  then a grey square cross read out as "Close".
+  then a white round cross read out as "Close".
 - Back, a tap on the scrim and the cross all close it. The main button stays above
   the keyboard.
-- **Confirm sheets** (`ConfirmSheet`): a question as the title, what happens in one
-  or two sentences, a grey Cancel and the action. Destructive actions are a red
-  outline, never a red fill. A failure shows inside the sheet.
+- **Confirm sheets** (`ConfirmSheet`): a white card in the middle of the screen. A
+  question as the title, what happens in one or two sentences, then the action above
+  Cancel. A destructive action is solid red. A failure shows inside the card, and it
+  cannot be closed while it is working.
 - **Reveal number always opens a confirm sheet first**, saying that the person's
   name and number are shared and how many free reveals are left.
 
@@ -290,10 +256,12 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
   faster than opening. Anything that moves can be interrupted.
 - With Reduce Motion on, movement becomes a short fade or nothing.
 - Every `Pressable` shows that it was pressed.
-- Section change: a crossfade, the house tabs staying put. Loading to content: one
+- Section change: a crossfade, the picture tabs staying put. Loading to content: one
   short fade on first load. A saved heart pops once; unsaving does not. A wrong
   code shakes its message. A revealed number fades in where the lock was, and
   screen-reader focus moves to it.
+- The loading logo is the one long movement: small drawings gather into the BNB logo
+  once and then hold still. With Reduce Motion on, the finished logo shows at once.
 - Never animate prices, counts or text. No shimmer, no confetti, no looping
   decoration.
 - No new motion library or haptics without asking.
@@ -302,7 +270,7 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
 
 - **Every list has four:** loading (still skeleton), empty, error with "Try
   again", and filled. Offline keeps the old data.
-- Empty, error and done use the house panel: a picture or icon, a title, one
+- Empty, error and done use one panel: a round icon, a title, one
   sentence, at most one main button.
 - "You're offline" is only for a request that never left the phone; one that timed
   out says it is taking too long. A server's own refusal is shown in its words.
@@ -350,12 +318,11 @@ Agreed with the owner.
 4. "Reveal number" always opens a confirm sheet first.
 5. No drawn number pad: the phone's keyboard, keeping SMS autofill.
 6. iPhone says "App Store", never "Google Play".
-7. Fields, chips and choices are outlined in `controlLine`, not `line`.
+7. Touch targets are 48, where page 4 draws some at 44.
 8. Rental and PG step 6 keeps amenities and rules.
 9. Furnishing states the real minimum: 1 item semi-furnished, 3 fully furnished.
 10. No tab bar on pages of one thing (home, product, shop, business, photo).
-11. Home's top property uses the listing's own photo, not a cut-out house, beside
-    a real price.
+11. The iPhone keeps its glass tab bar; page 4 draws only the white one.
 12. No brand cement bags. Plain bags only.
 13. City search offers any city in India and says honestly when it has no homes.
 14. The business page keeps the number reveal as well as "I'm interested".
@@ -404,6 +371,18 @@ Decided while building the added screens (2026-12-25), for the owner to confirm:
 35. The location step of an edit says that changing the place removes the Verified badge.
 36. A blocked account keeps every button. Any that would send or change something opens
     the notice that says why it cannot (`BlockedNotice`), in the same sheet.
+
+Decided while building page 4 (2026-12-27), for the owner to confirm:
+
+37. The home filter reads "Checked by Buy N Build", because the server's answer to it
+    includes agents, and only an owner's home may be called verified. An agent's home says the
+    same words under More details. The website still says "Verified Agent".
+38. Send code and Sign in stay pressable and say what is wrong; page 4 greys them out.
+39. Dates and visit times are typed, with no picker.
+40. A Yes or No question in the post form is a switch, as drawn. After a No it also says
+    "Your answer: No", because a stored No shows on the listing.
+41. An application to be an agent shows the general steps. The server sends one status,
+    not one for each paper.
 
 ## Content rules
 
@@ -455,6 +434,55 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-27, every page 4 board compared with the app.** What was decided on the way:
+
+- **Three new pages from boards**, all on requests the server already answers: `/areas`
+  (prices by area; the first five areas are asked for one at a time), a material's shops
+  side by side, and the offline help on Home.
+- **Search has its filter pills in the coloured header**, and "Show more" with "N of
+  total". A home card is photo, price, type, place, facts, who posted it, then Visit.
+- **The photo viewer is dark.** Contact from it opens the same confirm sheet, and the
+  sheet stays open to show the number or the reason it was refused.
+- **Red buttons are solid** and confirm sheets are a centred card. Reverses "a red outline,
+  never a red fill". Cancel order and Start over use it, not the phone's alert.
+- **Sell:** a pale header while something waits for our team; "Add your papers" and
+  "Papers checked" in place of "Get verified", because papers alone do not give the mark.
+  The website still says it the old way.
+- **Services:** jobs two to a row, no "Verified" on a tradesperson or an expert.
+- **Materials:** the seller is a "shop"; orders have a search; a placed order says so in
+  green on its own page; the order page never says it is paid before the provider does.
+- **"sq ft" everywhere**, through `src/lib/area.ts`. `packages/utils`, which the website
+  shares, still writes its own form.
+- **The opening splash is orange with the white logo.** It needs a new build to show.
+- **A chosen filter pill in a header has a tick**, because a coloured header hides its
+  outline. Page 4 ticks only form answers. Other filter pills have none.
+- **Confirm cards put the action first**, as most boards do. Cancel order puts "Keep
+  order" first, as its board does (`isKeepFirst`).
+- **Orders has its own signed-out page**, like Sell. It asks the server for nothing.
+- **The basket has Clear**, behind a confirm question, and hidden while an order is still
+  waiting for an answer.
+- **Edit profile shows an error when a field is left**, and the button says what to fix.
+- **An office for sale has a "What it costs" card.** No loan rows: rule 27 still holds.
+- **A sold home's photo is grey** on iPhone and on Android 12 or newer; older Android keeps
+  the colour.
+- **Sign-in, support, Premium and profile stay orange**, the colour outside the sections.
+- **Removed as unused:** `HouseShape`, `InfoPanel`, `MediaRow`, `StatTrio`, `BarButton`
+  and the trade photos.
+
+**2026-12-26, page 4 replaces page 2, asked for by Satvik.** Every screen takes its look
+from the page 4 boards. No feature or rule went.
+
+- **Reverses the page 2 look:** house shapes, tinted headers with cards lifted over them,
+  cut-out pictures standing on a line, navy for whatever is chosen, and the detached tile
+  in the tab bar.
+- **One colour per section** (blue, orange, green), chosen over page 4's orange everywhere.
+  Inner screens keep their board's layout and wear their section's colour.
+- **Onest replaces Inter and Manrope.** It has no rupee sign, so the phone draws ₹.
+- **Left out because the server cannot say it:** star ratings, discounts, delivery times,
+  distances, free days, fixed prices for small jobs, booking a visit, a shared lorry.
+- **Rejected: drawing those with sample values.** A screen that looks finished and is not
+  true is worse than one that says less.
 
 **2026-12-25, the added screens, approved by the owner on page 2 and built the same day.**
 Page 2 gained boards for what the website had and the app did not. All are built

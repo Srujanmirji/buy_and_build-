@@ -10,16 +10,18 @@ export function meterBars(remaining: number, quota: number | null): boolean[] {
 }
 
 export function revealsLeft(remaining: number): string {
-  return `${remaining} free ${remaining === 1 ? 'reveal' : 'reveals'} left this month`;
+  return `${remaining} free ${remaining === 1 ? 'number' : 'numbers'} left this month`;
 }
 
 export function limitTitle(quota: number): string {
-  return `You have used your ${quota === 1 ? 'free reveal' : `${quota} free reveals`} this month`;
+  return quota === 1 ? 'You opened your free number this month' : `You opened all ${quota} this month`;
 }
 
-export function seenLine(wasAlreadyRevealed: boolean, who: string): string {
-  if (wasAlreadyRevealed) return 'You had this number already, so no reveal was used.';
-  return `${who.charAt(0).toUpperCase()}${who.slice(1)} can see your name and number.`;
+export const ALREADY_YOURS = 'You had this number already, so no free number was used.';
+
+/** Under a new number, who has the person's own: "The owner can see you too". */
+export function canSeeYou(who: string): string {
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} can see you too`;
 }
 
 /** "Thanks — our team…" as page 2 draws it: two sentences, since the app's words carry no dashes. */

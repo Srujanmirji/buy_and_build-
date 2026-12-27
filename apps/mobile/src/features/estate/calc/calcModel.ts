@@ -1,5 +1,6 @@
 import { formatINR } from '@buybuild/utils/formatters';
 import {
+  AFFORDABLE_SHARE_OF_INCOME,
   affordability,
   loanToValue,
   monthlyEmiPaise,
@@ -53,6 +54,50 @@ export function loanFigures(loanPaise: number, rate: number | null, years: numbe
   const emiPaise = monthlyEmiPaise(loanPaise, rate, years);
   const months = Math.round(years * 12);
   return { emiPaise, months, interestPaise: Math.max(0, emiPaise * months - loanPaise) };
+}
+
+/** The lengths of loan set beside each other. */
+const TENURES = [15, 20, 25];
+
+/** What other lengths of loan would cost, the chosen one among them. */
+export function tenureChoices(loanPaise: number, rate: number | null, years: number | null) {
+  const lengths =
+    years === null || TENURES.includes(years) ? TENURES : [...TENURES, years].sort((a, b) => a - b);
+  return lengths.flatMap((length) => {
+    const figures = loanFigures(loanPaise, rate, length);
+    return figures ? [{ years: length, isPick: length === years, ...figures }] : [];
+  });
+}
+
+/** Whether a payment fits an income, by the limit the affordability sum uses. Null until there is an income. */
+export function fitWords(emiPaise: number, existingPaise: number, incomePaise: number) {
+  if (incomePaise <= 0) return null;
+  const share = (emiPaise + existingPaise) / incomePaise;
+  const limit = Math.round(AFFORDABLE_SHARE_OF_INCOME * 100);
+  const isFit = share <= AFFORDABLE_SHARE_OF_INCOME;
+  // Rounded up past the limit, or 50.2% would read as "50%" beside "too much".
+  const percent = isFit ? Math.floor(share * 100) : Math.ceil(share * 100);
+  const loans = existingPaise > 0 ? 'With your other loans, it takes' : 'It takes';
+  return {
+    isFit,
+    title: isFit ? 'Yes, this fits' : 'This may be too much',
+    line: `${loans} ${percent}% of your income. Banks usually stop near ${limit}%.`,
+  };
+}
+
+/** How far along a slider a value sits, 0 to 1. */
+export const shareAlong = (value: number, min: number, max: number): number =>
+  Number.isFinite(value) ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
+
+/** One step up or down a slider, for a screen reader. To two places, as below. */
+export const stepBy = (value: number, by: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, Number((value + by).toFixed(2))));
+
+/** The value at a place along a slider, on its nearest step. */
+export function valueAlong(share: number, min: number, max: number, step: number): number {
+  const at = min + Math.min(1, Math.max(0, share)) * (max - min);
+  // To two places: a 0.1 step otherwise gives 8.700000000000001.
+  return Math.min(max, Number((Math.round(at / step) * step).toFixed(2)));
 }
 
 /** `amount` is null when there is no price to show, and `line` then says why. */

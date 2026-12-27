@@ -35,9 +35,13 @@ export function dealSearch(
 }
 
 /** Which deal a search is, for marking the chip: PG and Commercial are told by their types. */
-export function dealOf(purpose: PublicListing['purpose'], filters: Pick<SearchFilters, 'propertyTypes'>): ListingDeal {
+export function dealOf(
+  purpose: PublicListing['purpose'],
+  filters: Pick<SearchFilters, 'propertyTypes'>,
+): ListingDeal {
   const types = filters.propertyTypes;
   if (types.length > 0 && types.every((type) => type === 'pg')) return 'pg';
-  if (types.length > 0 && types.every((type) => COMMERCIAL_TYPES.includes(type))) return 'commercial';
+  if (types.length > 0 && types.every((type) => COMMERCIAL_TYPES.includes(type)))
+    return 'commercial';
   return purpose === 'rent' ? 'rent' : 'buy';
 }

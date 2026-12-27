@@ -36,7 +36,11 @@ export function businessStatus(business: Pick<OwnProvider, 'status' | 'reviewerF
     case 'published':
       return { label: 'Live', tone: 'success', note: 'People can find it in search.' };
     case 'unavailable':
-      return { label: 'Paused by you', tone: 'neutral', note: 'Hidden from search until you resume it.' };
+      return {
+        label: 'Paused by you',
+        tone: 'neutral',
+        note: 'Hidden from search until you resume it.',
+      };
     case 'paused':
       return {
         label: 'Paused by our team',
@@ -45,7 +49,11 @@ export function businessStatus(business: Pick<OwnProvider, 'status' | 'reviewerF
         note: `${business.reviewerFeedback ? `Hidden from search. Our team says: ${business.reviewerFeedback}` : 'Hidden from search.'} Fix it, then send it for review.`,
       };
     case 'pending_review':
-      return { label: 'Under review', tone: 'progress', note: 'Hidden from search until our team publishes it.' };
+      return {
+        label: 'Under review',
+        tone: 'progress',
+        note: 'Hidden from search until our team publishes it.',
+      };
     case 'archived':
       return { label: 'Unlisted', tone: 'neutral', note: 'Its quotes and bookings were closed.' };
     default:
@@ -55,7 +63,10 @@ export function businessStatus(business: Pick<OwnProvider, 'status' | 'reviewerF
 
 /** The API edits these only; on any other it answers "no such provider". */
 export const canEditBusiness = (status: Status) =>
-  status === 'published' || status === 'unavailable' || status === 'paused' || status === 'pending_review';
+  status === 'published' ||
+  status === 'unavailable' ||
+  status === 'paused' ||
+  status === 'pending_review';
 
 /** Only a live business has a public page; any other would 404. */
 export const canOpenProfile = (status: Status) => status === 'published';
@@ -82,13 +93,13 @@ export type BusinessPage = 'review' | 'interest' | 'verification' | 'work';
 export const BUSINESS_PAGE_LABEL: Record<BusinessPage, string> = {
   review: 'Send for review',
   interest: 'Interest in your business',
-  verification: 'Get verified',
+  verification: 'Get your papers checked',
   work: 'Photos of your work',
 };
 
-/** A verified business is not told to get verified; the page stays for its checks. */
+/** Once they are checked it is not told to send them; the page stays. Only an owner's home is ever called verified. */
 export const businessPageLabel = (page: BusinessPage, isVerified: boolean): string =>
-  page === 'verification' && isVerified ? 'Verification' : BUSINESS_PAGE_LABEL[page];
+  page === 'verification' && isVerified ? 'Papers checked' : BUSINESS_PAGE_LABEL[page];
 
 export function businessPages(status: Status): BusinessPage[] {
   if (!canEditBusiness(status)) return [];
@@ -112,7 +123,8 @@ export interface AlertButton {
 const DONE: Record<BusinessAction, string> = {
   pause: 'Paused. It’s hidden from search until you resume it.',
   resume: 'Live again. People can find it in search.',
-  unlist: 'Unlisted. Its quotes were withdrawn, unfinished bookings cancelled, and each customer told.',
+  unlist:
+    'Unlisted. Its quotes were withdrawn, unfinished bookings cancelled, and each customer told.',
 };
 
 interface ActionDeps {
@@ -131,12 +143,19 @@ interface ActionDeps {
  * as destructive, because the owner chose it on purpose (HIG Alerts, the
  * Empty Trash example). Android shows the same two buttons as a dialog.
  */
-export function chooseBusinessAction(action: BusinessAction, business: OwnProvider, deps: ActionDeps): void {
+export function chooseBusinessAction(
+  action: BusinessAction,
+  business: OwnProvider,
+  deps: ActionDeps,
+): void {
   const run = () =>
     void deps.change(action).then(
       () => deps.announce(DONE[action]),
       (error: unknown) =>
-        deps.alert('That didn’t work', error instanceof Error ? error.message : 'Could not change your business.'),
+        deps.alert(
+          'That didn’t work',
+          error instanceof Error ? error.message : 'Could not change your business.',
+        ),
     );
   if (action !== 'unlist') return run();
   deps.alert(
@@ -167,6 +186,7 @@ export function businessViewer({
   listingCode: string;
 }): 'owner' | 'customer' | 'unknown' {
   if (!isSignedIn) return 'customer';
-  if (mine) return mine.some((business) => business.listingCode === listingCode) ? 'owner' : 'customer';
+  if (mine)
+    return mine.some((business) => business.listingCode === listingCode) ? 'owner' : 'customer';
   return isStuck ? 'customer' : 'unknown';
 }

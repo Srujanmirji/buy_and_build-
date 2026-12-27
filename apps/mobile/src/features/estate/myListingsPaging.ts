@@ -50,7 +50,11 @@ export function nextOffset(pages: readonly ListingsPage[]): number | undefined {
  * newest page's last row onto the next page, so a row already shown is not
  * shown again.
  */
-export function mergePages(pages: readonly ListingsPage[]): { items: Listing[]; total: number; hasMore: boolean } {
+export function mergePages(pages: readonly ListingsPage[]): {
+  items: Listing[];
+  total: number;
+  hasMore: boolean;
+} {
   const seen = new Set<string>();
   const items: Listing[] = [];
   for (const page of pages) {
@@ -65,7 +69,9 @@ export function mergePages(pages: readonly ListingsPage[]): { items: Listing[]; 
 }
 
 /** Every listing, page by page: for ownership checks and counts that must see past the first page. */
-export async function walkAll(fetchPage: (offset: number) => Promise<ListingsPage>): Promise<Listing[]> {
+export async function walkAll(
+  fetchPage: (offset: number) => Promise<ListingsPage>,
+): Promise<Listing[]> {
   const pages: ListingsPage[] = [];
   for (;;) {
     pages.push(await fetchPage(fetched(pages)));

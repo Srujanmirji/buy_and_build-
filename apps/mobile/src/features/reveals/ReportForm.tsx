@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
-import { ChoiceBoxes } from '@/features/estate/ChoiceBoxes';
-import { Chip } from '@/features/ui/Chip';
-import { Icon } from '@/features/ui/Icon';
+import { Button } from '@/features/ui/Button';
+import { HousePanel } from '@/features/ui/HousePanel';
 import { TextField } from '@/features/ui/TextField';
-import { toneColors, type SectionTone } from '@/features/ui/tone';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
+import { InfoRow, RadioList } from './CardParts';
 import { REPORT_COPY, type ReportBody, type ReportSubject } from './reportSubjects';
 import { receiptWords } from './revealWords';
 import { useReport } from './useBlocks';
@@ -17,8 +16,6 @@ import { useReport } from './useBlocks';
 const NOTE_MAX = 500;
 /** Two lines, as drawn. */
 const NOTE_HEIGHT = 80;
-/** Three reasons share one row, the longest given the most of it. */
-const THIRDS = [1, 0.94, 1.22];
 
 /** One report's draft and request, so the caller can put "Send report" where its own layout wants it. */
 export function useReportForm(subject: ReportSubject) {
@@ -26,8 +23,6 @@ export function useReportForm(subject: ReportSubject) {
   const [note, setNote] = useState('');
   const report = useReport(subject);
   const block = useAccountBlock();
-  // The section it is made from: a business's page, a product's page, or Properties for the rest.
-  const tone: SectionTone = subject.kind === 'provider' ? 'services' : subject.kind === 'material' || subject.kind === 'seller' ? 'materials' : 'properties';
 
   const send = () => {
     if (reason === null) return;
@@ -36,7 +31,6 @@ export function useReportForm(subject: ReportSubject) {
 
   return {
     copy: REPORT_COPY[subject.kind],
-    tone,
     reason,
     setReason,
     note,
@@ -64,60 +58,35 @@ export function ReportFields({
   const c = useColors();
   const { copy, receipt } = form;
   useAnnounce(form.error?.message ?? '');
-  // Enlarged text needs whole chips that wrap, not a third of the row each.
-  const isRow = useWindowDimensions().fontScale <= 1.15 && copy.reasons.length === THIRDS.length;
 
   if (form.block) return <BlockedNotice block={form.block} onLeave={onLeave} />;
+  if (receipt) return <ReportSent form={form} onLeave={onLeave} />;
 
   return (
-    <View>
-      {receipt ? (
-        <ReportSent words={receiptWords(receipt === 'received' ? copy.received : copy.alreadyReported)} tone={form.tone} />
-      ) : (
-        <>
-          <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-            {copy.question}
-          </Text>
-          {isRow ? (
-            <View style={styles.row}>
-              <ChoiceBoxes
-                question={copy.question}
-                role="radio"
-                height={48}
-                textStyle={textStyles.noteStrong}
-                options={copy.reasons.map((entry, index) => ({ ...entry, weight: THIRDS[index] }))}
-                isOn={(id) => form.reason === id}
-                onPress={form.setReason}
-              />
-            </View>
-          ) : (
-            <View style={styles.reasons} accessibilityRole="radiogroup" accessibilityLabel={copy.question}>
-              {copy.reasons.map((entry) => (
-                <Chip
-                  key={entry.id}
-                  label={entry.label}
-                  role="radio"
-                  isSelected={form.reason === entry.id}
-                  onPress={() => form.setReason(entry.id)}
-                />
-              ))}
-            </View>
-          )}
-          <View style={styles.note}>
-            <TextField
-              label="Anything our team should know? (optional)"
-              value={form.note}
-              onChangeText={form.setNote}
-              multiline
-              multilineHeight={NOTE_HEIGHT}
-              maxLength={NOTE_MAX}
-              hint={copy.hint}
-            />
-          </View>
-        </>
-      )}
+    <View style={styles.form}>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
+        {copy.question}
+      </Text>
+      <View style={[styles.card, { backgroundColor: c.page }]}>
+        <RadioList<ReportBody['reason']>
+          question={copy.question}
+          options={copy.reasons}
+          selected={form.reason}
+          onSelect={form.setReason}
+        />
+      </View>
+      <TextField
+        label="Tell us more, if you like"
+        placeholder="What did you notice?"
+        value={form.note}
+        onChangeText={form.setNote}
+        multiline
+        multilineHeight={NOTE_HEIGHT}
+        maxLength={NOTE_MAX}
+        hint={`${form.note.length} of ${NOTE_MAX} letters. ${copy.hint}`}
+      />
       {form.error ? (
-        <Text style={[textStyles.body, styles.error, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {form.error.message}
         </Text>
       ) : null}
@@ -125,27 +94,31 @@ export function ReportFields({
   );
 }
 
-function ReportSent({ words, tone }: { words: string; tone: SectionTone }) {
+function ReportSent({ form, onLeave }: { form: ReturnType<typeof useReportForm>; onLeave?: () => void }) {
   const c = useColors();
+  const { copy, receipt } = form;
+  const words = receiptWords(receipt === 'received' ? copy.received : copy.alreadyReported);
+  const told = copy.reasons.find((entry) => entry.id === form.reason)?.label;
   useEffect(() => AccessibilityInfo.announceForAccessibility(words), [words]);
   return (
-    <View style={[styles.sent, { backgroundColor: toneColors(tone).pale }]}>
-      <View style={[styles.tick, { backgroundColor: c.page }]}>
-        <Icon name="check" size={32} color={c.ink} />
-      </View>
-      <Text style={[textStyles.title, styles.thanks, { color: c.ink }]} accessibilityRole="header">
-        {words}
-      </Text>
+    <View style={styles.form}>
+      <HousePanel
+        look="good"
+        icon="check"
+        title={receipt === 'received' ? 'Thank you, we have it' : 'We have it already'}
+        message={words}
+      />
+      {told ? (
+        <View style={[styles.card, { backgroundColor: c.page }]}>
+          <InfoRow icon="flag" title={told} note="What you told us" />
+        </View>
+      ) : null}
+      {onLeave ? <Button label="Keep looking" onPress={onLeave} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { marginTop: 12 },
-  reasons: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  note: { marginTop: 22 },
-  error: { marginTop: 12 },
-  sent: { padding: 20, borderRadius: radius.card, borderCurve: 'continuous' },
-  tick: { width: 56, height: 56, borderRadius: radius.card, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  thanks: { marginTop: 16 },
+  form: { gap: 12 },
+  card: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
 });

@@ -12,10 +12,10 @@ export function useStackScreenOptions() {
   const c = useColors();
   return {
     headerTintColor: c.ink,
-    headerTitleStyle: { fontFamily: fonts.heading, color: c.ink },
-    headerLargeTitleStyle: { fontFamily: fonts.headingBlack, color: c.ink },
+    headerTitleStyle: { fontFamily: fonts.bold, color: c.ink },
+    headerLargeTitleStyle: { fontFamily: fonts.bold, color: c.ink },
     headerStyle: process.env.EXPO_OS === 'android' ? { backgroundColor: c.page } : undefined,
     headerShadowVisible: false,
-    contentStyle: { backgroundColor: c.page },
+    contentStyle: { backgroundColor: c.surface },
   };
 }

@@ -36,7 +36,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * well-formed value or nothing, never an empty one. Emptying a field that had
  * a value says so, rather than quietly not saving the change the person made.
  */
-export function validateProfile(draft: ProfileDraft, original: ProfileDraft): Partial<Record<Field, string>> {
+export function validateProfile(
+  draft: ProfileDraft,
+  original: ProfileDraft,
+): Partial<Record<Field, string>> {
   const errors: Partial<Record<Field, string>> = {};
   const value = (field: Field) => draft[field].trim();
   const removed = (field: Field) => value(field) === '' && original[field].trim() !== '';
@@ -44,12 +47,14 @@ export function validateProfile(draft: ProfileDraft, original: ProfileDraft): Pa
   if (value('fullName').length < 2) errors.fullName = 'Enter your name.';
 
   if (removed('email')) errors.email = 'Your email can be changed here, not removed.';
-  else if (value('email') !== '' && !EMAIL.test(value('email'))) errors.email = 'That does not look like an email address.';
+  else if (value('email') !== '' && !EMAIL.test(value('email')))
+    errors.email = 'This email is not complete. It should look like name@example.com.';
 
   if (removed('city')) errors.city = 'Your city can be changed here, not removed.';
 
   if (removed('pincode')) errors.pincode = 'Your pincode can be changed here, not removed.';
-  else if (value('pincode') !== '' && !PINCODE.test(value('pincode'))) errors.pincode = 'Enter a 6-digit pincode.';
+  else if (value('pincode') !== '' && !PINCODE.test(value('pincode')))
+    errors.pincode = 'Enter a 6-digit pincode.';
 
   if (removed('gstin')) errors.gstin = 'Your GSTIN can be changed here, not removed.';
   else if (value('gstin') !== '' && !GSTIN.test(value('gstin').toUpperCase())) {
@@ -61,8 +66,14 @@ export function validateProfile(draft: ProfileDraft, original: ProfileDraft): Pa
 
 const FIELDS = ['fullName', 'email', 'city', 'pincode', 'gstin'] as const;
 
+/** The first field with an error, top to bottom: the one to go to. */
+export function firstInvalid(errors: Partial<Record<Field, string>>): Field | undefined {
+  return FIELDS.find((field) => errors[field] !== undefined);
+}
+
 /** A field as it would be saved. */
-const normalised = (field: Field, text: string) => (field === 'gstin' ? text.trim().toUpperCase() : text.trim());
+const normalised = (field: Field, text: string) =>
+  field === 'gstin' ? text.trim().toUpperCase() : text.trim();
 
 /**
  * Whether leaving would lose something. Not the patch and not the errors: an
@@ -70,7 +81,14 @@ const normalised = (field: Field, text: string) => (field === 'gstin' ? text.tri
  * an error before anyone has typed.
  */
 export function hasUnsavedProfile(draft: ProfileDraft, original: ProfileDraft): boolean {
-  return FIELDS.some((field) => normalised(field, draft[field]) !== normalised(field, original[field]));
+  return unsavedCount(draft, original) > 0;
+}
+
+/** How many fields differ from what is saved. */
+export function unsavedCount(draft: ProfileDraft, original: ProfileDraft): number {
+  return FIELDS.filter(
+    (field) => normalised(field, draft[field]) !== normalised(field, original[field]),
+  ).length;
 }
 
 /** A draft belongs to the account it was opened for, and the session can change under an open form. */
@@ -79,7 +97,13 @@ export function canSaveProfile(sessionUserId: string | undefined, profileId: str
 }
 
 /** Back or Done: go, ask "discard your changes?", or stay until the save answers. */
-export function leaveDecision({ isDirty, isSaving }: { isDirty: boolean; isSaving: boolean }): 'leave' | 'ask' | 'wait' {
+export function leaveDecision({
+  isDirty,
+  isSaving,
+}: {
+  isDirty: boolean;
+  isSaving: boolean;
+}): 'leave' | 'ask' | 'wait' {
   if (isSaving) return 'wait';
   return isDirty ? 'ask' : 'leave';
 }
@@ -111,7 +135,9 @@ export function cleanProfileField(field: Field, text: string): string {
 }
 
 /** A failed save, and the field it is about. Read by shape: node tests cannot load ApiError. */
-export function profileSaveProblem(error: Error | null): { field: Field | null; message: string } | null {
+export function profileSaveProblem(
+  error: Error | null,
+): { field: Field | null; message: string } | null {
   if (error === null) return null;
   const isEmailTaken = (error as { code?: unknown }).code === 'EMAIL_TAKEN';
   return { field: isEmailTaken ? 'email' : null, message: error.message };

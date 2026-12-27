@@ -44,11 +44,15 @@ export async function listBasketSkus(
 export function getShelfPage(filters: ShelfFilters, offset: number): Promise<SkuPage> {
   return apiRequest(
     `/v1/catalogue/skus?${shelfQuery(filters, offset)}`,
-    (json, response) => ({
-      rows: listOf(parseSku)(json),
-      total: Number(response.headers.get('X-Total-Count')) || 0,
-      cards: Number(response.headers.get('X-Card-Count') ?? Number.NaN),
-    }),
+    (json, response) => {
+      const cards = response.headers.get('X-Card-Count');
+      return {
+        rows: listOf(parseSku)(json),
+        total: Number(response.headers.get('X-Total-Count')) || 0,
+        // Never NaN: it is not equal to itself, so a query answering it redraws its screen without end.
+        cards: cards === null ? undefined : Number(cards),
+      };
+    },
     { anonymous: true, fallbackError: 'Could not load the catalogue.' },
   );
 }

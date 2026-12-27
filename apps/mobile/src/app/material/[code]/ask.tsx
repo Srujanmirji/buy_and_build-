@@ -83,7 +83,7 @@ function Ask({ product }: { product: Sku }) {
         subtitle:
           pincode === null
             ? 'Tell us what you need. We can help you find it.'
-            : `No seller near ${pincode} has this yet. We can help you find it.`,
+            : `No shop near ${pincode} has this yet. We can help you find it.`,
         art: (
           <View style={styles.picture}>
             <ProductPicture product={product} height={Math.round(200 * scale)} />

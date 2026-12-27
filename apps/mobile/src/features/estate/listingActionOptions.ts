@@ -7,7 +7,10 @@ import type { QueryClient } from '@tanstack/react-query';
  * it still shows the old listing. Search and the public page change too, but
  * nothing here waits for them.
  */
-export function listingActionOptions(queryClient: Pick<QueryClient, 'invalidateQueries'>, onDone: () => void) {
+export function listingActionOptions(
+  queryClient: Pick<QueryClient, 'invalidateQueries'>,
+  onDone: () => void,
+) {
   return {
     onSuccess: () => onDone(),
     // Success or not: a 409 means what the screen showed was stale.

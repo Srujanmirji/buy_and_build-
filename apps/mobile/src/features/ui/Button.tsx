@@ -7,11 +7,11 @@ export interface ButtonProps {
   label: string;
   onPress: () => void;
   /**
-   * Primary: the orange fill, one per screen. Secondary: white with a navy
-   * outline. Destructive: the same in red, for what cannot be undone. Dark:
-   * a navy fill. Quiet: a grey fill.
+   * Primary: the section's fill, one per screen. Soft: its tint, for the button
+   * on a card in a list. Secondary: white with a dark outline. Destructive: solid red, for what cannot be undone. Dark:
+   * a near-black fill, on a tinted card. Dashed: an outline in dashes, for a file not added yet. Quiet: a grey fill.
    */
-  variant?: 'primary' | 'secondary' | 'destructive' | 'dark' | 'quiet';
+  variant?: 'primary' | 'soft' | 'secondary' | 'destructive' | 'dark' | 'dashed' | 'quiet';
   /** Before the words: a phone on "Call Imran S." */
   icon?: IconName;
   /**
@@ -35,15 +35,17 @@ export interface ButtonProps {
 }
 
 const HEIGHT = 52;
-/** Navy at this strength on the grey fill is still 4.5:1 or better. */
+/** Ink at this strength on the grey fill is still 4.5:1 or better. */
 const OFF_OPACITY = 0.7;
 
 function looks(c: Palette, variant: NonNullable<ButtonProps['variant']>) {
   return {
     primary: { fill: c.action, ink: c.onAction, outline: c.action },
+    soft: { fill: c.tint, ink: c.ink, outline: c.tint },
     secondary: { fill: c.page, ink: c.ink, outline: c.ink },
-    destructive: { fill: c.page, ink: c.danger, outline: c.danger },
+    destructive: { fill: c.danger, ink: c.page, outline: c.danger },
     dark: { fill: c.ink, ink: c.onInk, outline: c.ink },
+    dashed: { fill: c.page, ink: c.ink, outline: c.controlLine },
     quiet: { fill: c.raised, ink: c.ink, outline: c.raised },
   }[variant];
 }
@@ -88,13 +90,26 @@ export function Button({
         size === 'pill' && styles.pill,
         isStretched && styles.stretched,
         { backgroundColor: fill, borderColor: outline },
+        variant === 'dashed' && !isOff && styles.dashed,
         pressed && styles.pressed,
       ]}
     >
       {/* Always its own native view: Android crashes moving the icon out of it when the fade goes on or off. */}
       <View collapsable={false} style={[styles.content, isOff && styles.off]}>
-        {isLoading ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
-        <Text style={[textStyles.button, styles.label, { color: ink }]}>{label}</Text>
+        {isLoading ? (
+          <ActivityIndicator size="small" color={ink} />
+        ) : icon ? (
+          <Icon name={icon} size={20} color={ink} />
+        ) : null}
+        <Text
+          style={[
+            size === 'regular' ? textStyles.button : textStyles.buttonSmall,
+            styles.label,
+            { color: ink },
+          ]}
+        >
+          {label}
+        </Text>
       </View>
     </Pressable>
   );
@@ -103,16 +118,22 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     minHeight: HEIGHT,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingVertical: 8,
     borderWidth: 1.5,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  small: { minHeight: minTouch, paddingVertical: 6, alignSelf: 'flex-start' },
+  small: {
+    minHeight: minTouch,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    alignSelf: 'flex-start',
+  },
   pill: { paddingHorizontal: 14 },
+  dashed: { borderWidth: 2, borderStyle: 'dashed' },
   stretched: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   off: { opacity: OFF_OPACITY },

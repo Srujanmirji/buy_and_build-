@@ -3,6 +3,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { AskUsCard } from '@/features/trades/TintCard';
 import { TradeSectionBlock } from '@/features/trades/TradeSectionBlock';
 import {
   TRADE_SECTIONS,
@@ -65,26 +66,25 @@ export default function AllTrades() {
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: false, title: 'All trades' }} />
+      <Stack.Screen options={{ headerShown: false, title: 'All services' }} />
       <ScrollView
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
-        style={{ backgroundColor: c.page, marginBottom: keyboard }}
+        style={{ backgroundColor: c.surface, marginBottom: keyboard }}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
       >
         <ScreenHeader
           leading="back"
           onLeading={() => (router.canGoBack() ? router.back() : router.replace('/services'))}
-          title="All trades"
-          tone="services"
+          title="All services"
         >
           <SearchPill
             value={words}
             onChangeText={type}
-            placeholder="Search every kind of work"
+            placeholder="Mason, plumber, architect"
             maxLength={SEARCH_WORDS_MAX}
           />
           {isSearching ? null : (
@@ -101,6 +101,7 @@ export default function AllTrades() {
                   key={name}
                   label={name}
                   isSelected={name === section}
+                  isOnHeader
                   // Tapping the chosen section again shows every section.
                   onPress={() => router.setParams({ section: name === section ? '' : name })}
                 />
@@ -121,9 +122,12 @@ export default function AllTrades() {
               />
             ))
           )}
+          <View style={styles.ask}>
+            <AskUsCard />
+          </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <Sheet
         isVisible={choosing?.isOpen ?? false}
         title={choosing?.group.name ?? ''}
@@ -199,5 +203,6 @@ const styles = StyleSheet.create({
   chips: { marginHorizontal: -pageEdge, flexGrow: 0 },
   chipRow: { gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  found: { marginTop: 24, gap: 14 },
+  found: { marginTop: 20, gap: 14 },
+  ask: { marginTop: 20 },
 });

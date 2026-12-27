@@ -1,74 +1,54 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { minTouch, radius, textStyles } from '@/lib/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/features/ui/Button';
+import { TextField } from '@/features/ui/TextField';
+import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useLocation } from './locationStore';
 
-/** Six digits and their spacing at normal text size. */
-const INPUT_WIDTH = 110;
+interface PincodeBoxProps {
+  /** Left out where the page's own header asks: the box is then white. */
+  title?: string;
+  /** What the pincode decides here. */
+  note: string;
+  /** "Show prices". */
+  action: string;
+}
 
-/** The buyer's pincode, shown and changed in place, with what it decides on this screen (`note`). */
-export function PincodeBox({ label, inputLabel, note }: { label: string; inputLabel: string; note: string }) {
-  const { pincode, setPincode } = useLocation();
-  const { fontScale } = useWindowDimensions();
+/** Asks for the pincode in the page itself, where there is none yet. */
+export function PincodeBox({ title, note, action }: PincodeBoxProps) {
+  const { setPincode } = useLocation();
   const c = useColors();
-  const [draft, setDraft] = useState(pincode ?? '');
-
+  const [draft, setDraft] = useState('');
   const isReady = /^[1-9][0-9]{5}$/.test(draft);
+  const save = () => isReady && setPincode(draft);
 
   return (
-    <View style={[styles.box, { backgroundColor: c.page, borderColor: c.line }]}>
-      {/* With large text the input moves to its own line rather than hiding half the pincode. */}
-      <View style={styles.row}>
-        <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
-        <TextInput
-          style={[
-            textStyles.body,
-            styles.input,
-            { minWidth: INPUT_WIDTH * fontScale, color: c.ink, backgroundColor: c.surface, borderColor: c.controlLine },
-          ]}
-          value={draft}
-          onChangeText={(text) => setDraft(text.replace(/\D/g, '').slice(0, 6))}
-          onBlur={() => isReady && setPincode(draft)}
-          placeholderTextColor={c.muted}
-          placeholder="580020"
-          keyboardType="number-pad"
-          maxLength={6}
-          accessibilityLabel={inputLabel}
-        />
-        <Pressable
-          onPress={() => setPincode(isReady ? draft : null)}
-          disabled={!isReady && pincode === null}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        >
-          <Text style={[textStyles.labelSmall, { color: c.ink }]}>{isReady ? 'Show' : 'Clear'}</Text>
-        </Pressable>
+    <View style={[styles.box, { backgroundColor: title ? c.tint : c.page }]}>
+      <View style={styles.words}>
+        {title ? (
+          <Text accessibilityRole="header" style={[textStyles.heading, { color: c.ink }]}>
+            {title}
+          </Text>
+        ) : null}
+        <Text style={[textStyles.body, { color: c.ink }]}>{note}</Text>
       </View>
-      <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text>
+      <TextField
+        label="Pincode"
+        value={draft}
+        onChangeText={(text) => setDraft(text.replace(/\D/g, ''))}
+        keyboardType="number-pad"
+        maxLength={6}
+        placeholder="6 numbers"
+        returnKeyType="done"
+        onSubmitEditing={save}
+      />
+      <Button label={action} onPress={save} disabled={!isReady} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    padding: 16,
-    gap: 8,
-  },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  input: {
-    flex: 1,
-    minHeight: minTouch,
-    borderWidth: 1.5,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    letterSpacing: 2,
-  },
-  action: { minHeight: minTouch, minWidth: minTouch, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.75 },
+  box: { padding: 14, gap: 12, borderRadius: radius.card, borderCurve: 'continuous' },
+  words: { gap: 4 },
 });

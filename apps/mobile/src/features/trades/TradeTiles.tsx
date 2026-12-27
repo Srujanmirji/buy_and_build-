@@ -1,91 +1,118 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Icon } from '@/features/ui/Icon';
-import { Photo } from '@/features/ui/Photo';
-import { PhotoTile } from '@/features/ui/PhotoTile';
-import { radius, scale, textStyles } from '@/lib/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, type IconName } from '@/features/ui/Icon';
+import { Photo, type PhotoSource } from '@/features/ui/Photo';
+import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { tradePlural } from './providerDisplay';
-import { HOME_SMALL, HOME_TILES } from './tradeLayout';
 import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 
-/** A column of the two is this wide on the 412 frame. */
-const COLUMN = 180;
+const GAP = 10;
 
-/** "Find by trade" on Services' Home: four large pictures, then six small ones. */
-export function TradeTiles({ onOpen }: { onOpen: (trade: string) => void }) {
+export interface PictureTile {
+  key: string;
+  label: string;
+  photo: PhotoSource;
+  icon: IconName;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  /** For tiles that are a choice; left out where they open something. */
+  isSelected?: boolean;
+}
+
+/** Four to a row, fewer when the words need the room. */
+function perRow(width: number, fontScale: number): number {
+  if (fontScale > 1.3) return 2;
+  return fontScale > 1.1 || width < 340 ? 3 : 4;
+}
+
+/** Small pictures of kinds of work, the name under each. Sits between the page's margins. */
+export function PictureTiles({ tiles }: { tiles: readonly PictureTile[] }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
-  // Grows with the text, so three to a row becomes two before a word is broken.
-  const basis = 96 * scale * fontScale;
-  const side = width < 340 ? 4 : 8;
+  const count = perRow(width, fontScale);
+  const room = width - insets.left - insets.right - 2 * pageEdge - GAP * (count - 1);
+  // Rounded down, or a fraction of a pixel sends the last one to the next row.
+  const side = Math.floor(room / count);
   return (
-    <View style={styles.all}>
-      <View style={styles.columns}>
-        {HOME_TILES.map((column) => (
-          <View key={column[0].trade} style={styles.column}>
-            {column.map(({ trade, height }) => (
-              <PhotoTile
-                key={trade}
-                photo={tradePicture(trade)}
-                crop={tradeCrop(tradePicture(trade))}
-                label={tradePlural(trade)}
-                icon={tradeIcon(trade)}
-                tone="services"
-                ratio={height / COLUMN}
-                onPress={() => onOpen(trade)}
-              />
-            ))}
+    <View style={styles.grid}>
+      {tiles.map(({ key, label, photo, icon, onPress, accessibilityLabel = label, isSelected }) => (
+        <Pressable
+          key={key}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
+          style={({ pressed }) => [{ width: side }, pressed && styles.pressed]}
+        >
+          <View style={styles.photo}>
+            <Photo
+              source={photo}
+              crop={tradeCrop(photo)}
+              fallbackIcon={icon}
+              iconSize={32}
+              emptyColor={c.tint}
+            />
+            {isSelected ? (
+              <View style={[StyleSheet.absoluteFill, styles.chosen, { borderColor: c.accent }]}>
+                <View style={[styles.tick, { backgroundColor: c.accent }]}>
+                  <Icon name="check" size={16} color={c.onAction} />
+                </View>
+              </View>
+            ) : null}
           </View>
-        ))}
-      </View>
-      <View style={styles.grid}>
-        {HOME_SMALL.map((trade) => (
-          <Pressable
-            key={trade}
-            onPress={() => onOpen(trade)}
-            accessibilityRole="button"
-            accessibilityLabel={tradePlural(trade)}
-            style={({ pressed }) => [
-              styles.small,
-              { flexBasis: basis, backgroundColor: c.page, borderColor: c.line },
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.photo}>
-              {tradePicture(trade) === null ? (
-                <Icon name={tradeIcon(trade)} size={32} color={c.ink} />
-              ) : (
-                <Photo source={tradePicture(trade)} crop={tradeCrop(tradePicture(trade))} />
-              )}
-            </View>
-            <View style={[styles.label, { paddingHorizontal: side }]}>
-              <Text style={[textStyles.noteStrong, { color: c.ink }]}>{tradePlural(trade)}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
+          <Text style={[textStyles.noteStrong, styles.label, { color: c.ink }]}>{label}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
 
+/** Trades to pick from. */
+export function TradeTiles({
+  trades,
+  onOpen,
+}: {
+  trades: readonly string[];
+  onOpen: (trade: string) => void;
+}) {
+  return (
+    <PictureTiles
+      tiles={trades.map((trade) => ({
+        key: trade,
+        label: tradePlural(trade),
+        photo: tradePicture(trade),
+        icon: tradeIcon(trade),
+        onPress: () => onOpen(trade),
+      }))}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
-  all: { gap: 12 },
-  columns: { flexDirection: 'row', gap: 12 },
-  column: { flex: 1, gap: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  small: {
-    flexGrow: 1,
-    borderWidth: 1,
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 14 },
+  photo: {
+    height: 78 * scale,
     borderRadius: radius.card,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  photo: { height: 78 * scale, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  label: {
-    flexGrow: 1,
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingVertical: 6,
+  chosen: {
+    borderWidth: 3,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
   },
+  tick: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+  },
+  label: { marginTop: 6, textAlign: 'center' },
   pressed: { opacity: 0.75 },
 });

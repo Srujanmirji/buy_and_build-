@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     minHeight: minTouch,
     minWidth: minTouch,
     paddingHorizontal: 14,
-    borderRadius: radius.segment,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },

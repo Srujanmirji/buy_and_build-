@@ -1,68 +1,56 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { IconRow } from '@/features/account/IconRow';
+import { NoteCard } from '@/features/account/NoteCard';
+import { RowCard } from '@/features/account/RowCard';
+import { ColourTop } from '@/features/auth/ColourTop';
 import { Button } from '@/features/ui/Button';
-import { CutOut } from '@/features/ui/CutOut';
 import { OverlapCard } from '@/features/ui/OverlapCard';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { pageEdge, scale, textStyles } from '@/lib/theme';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-
-/** How far the card reaches up over the villa. */
-const LIFT = 48;
-/** The month's count is drawn about this many times the display size. */
-const COUNT_SCALE = 5;
+import { NumbersLeft } from './NumbersLeft';
 
 /** Nothing on sale: what every account gets, and back to looking for a home. */
-export function FreeDuringLaunch({ freeReveals }: { freeReveals: number }) {
+export function FreeDuringLaunch({ freeReveals, userId }: { freeReveals: number; userId: string | null }) {
   const c = useColors();
-  const { display } = textStyles;
-  const size = {
-    fontSize: display.fontSize * COUNT_SCALE,
-    lineHeight: display.fontSize * COUNT_SCALE,
-  };
   return (
     <>
-      <ScreenHeader tone="properties" leading="back" title="Free during launch">
-        <View
-          accessible
-          accessibilityLabel={`${freeReveals} owner numbers a month for every account`}
-          style={styles.count}
-        >
-          <Text style={[display, size, { color: c.ink }]} maxFontSizeMultiplier={1}>
-            {freeReveals}
-          </Text>
-          <Text style={[textStyles.heading, styles.words, { color: c.ink }]}>
-            {'owner numbers\na month for\nevery account'}
-          </Text>
-        </View>
-        <View style={styles.villaGround}>
-          <View style={styles.villa}>
-            <CutOut name="villaCut" height={200 * scale} />
-          </View>
-        </View>
-      </ScreenHeader>
+      <ColourTop leading="back" title="Nothing to pay right now" message="We have just opened, so Premium is not on sale yet." picture="engineerCut" />
       <View style={styles.sides}>
-        <OverlapCard lift={LIFT}>
-          <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-            No charge
-          </Text>
-          <Text style={[textStyles.body, styles.note, { color: c.muted }]}>
-            Premium is not on sale yet.
-          </Text>
-          <Button label="Search homes" onPress={() => router.dismissTo('/properties')} />
-        </OverlapCard>
+        {userId === null ? (
+          <OverlapCard padding={16}>
+            <Text style={[textStyles.note, { color: c.muted }]}>Everyone gets</Text>
+            <Text style={[textStyles.heading, styles.count, { color: c.ink }]}>{`${freeReveals} owner numbers a month`}</Text>
+            <Button label="Search homes" onPress={() => router.dismissTo('/properties')} />
+          </OverlapCard>
+        ) : (
+          <NumbersLeft userId={userId} />
+        )}
+        <View style={styles.section}>
+          <SectionTitle title="Also free" />
+          <RowCard>
+            <IconRow icon="heart" title="Save homes and searches" detail="As many as you like" />
+            <IconRow icon="plus" title="Post your property" detail="Sell or rent it out" />
+            <IconRow icon="pencil" title="Tell owners what you need" detail="And read their replies" />
+            <IconRow icon="phone" title="Call a number again" detail="Any time" />
+          </RowCard>
+        </View>
+        <View style={styles.note}>
+          <NoteCard
+            icon="bell"
+            title="When Premium starts"
+            message="You will see the price first. Nothing is ever charged unless you buy it."
+          />
+        </View>
       </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  count: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  words: { flex: 1 },
-  // Cancels the tint's own foot, so the villa stands on the edge of it.
-  // 210 of villa, and the 48 of open tint drawn above it.
-  villaGround: { height: 258 * scale, marginBottom: -24 },
-  villa: { position: 'absolute', bottom: 0, right: -34 * scale, width: 390 * scale },
   sides: { paddingHorizontal: pageEdge },
-  note: { marginTop: 2, marginBottom: 14 },
+  count: { marginBottom: 14 },
+  section: { marginTop: 20, gap: 10 },
+  note: { marginTop: 12 },
 });

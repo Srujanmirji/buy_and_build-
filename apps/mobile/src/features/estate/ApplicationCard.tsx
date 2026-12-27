@@ -1,14 +1,24 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { AgentApplicationStatus } from '@buybuild/contracts/types';
 import { openSitePage, OPENS_IN_BROWSER } from '@/features/account/legalLinks';
-import { applicationState } from '@/features/professional/applicationState';
+import { applicationState, type ApplicationTone } from '@/features/professional/applicationState';
 import type { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
-import { Badge } from '@/features/ui/Badge';
+import { Badge, type BadgeProps } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { formatShortDate } from '@/lib/dates';
+import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { Block } from './post/parts';
 import { Loaded } from './SellLoaded';
+
+const TONES: Record<ApplicationTone, BadgeProps['tone']> = {
+  neutral: 'neutral',
+  progress: 'tint',
+  success: 'good',
+  warning: 'wait',
+  error: 'danger',
+};
 
 /**
  * Where the account's agent or builder application stands, in the website's
@@ -28,28 +38,28 @@ export function ApplicationCard({
   const { action } = state;
 
   return (
-    <View accessibilityRole="summary">
-      {isTitleShown ? (
-        <Text
-          style={[textStyles.heading, styles.title, { color: c.ink }]}
-          accessibilityRole="header"
-        >
-          {state.title}
-        </Text>
-      ) : null}
-      <View style={styles.head}>
-        <Text style={[textStyles.bodySmall, styles.name, { color: c.ink }]}>
-          {`Your application, ${application.referenceNumber}`}
-        </Text>
-        <View>
-          <Badge label={state.pill} tone={state.tone === 'error' ? 'danger' : undefined} />
+    <Block>
+      <View style={styles.head} accessibilityRole="summary">
+        <View style={styles.name}>
+          <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+            {isTitleShown ? state.title : 'Your application'}
+          </Text>
+          <Text style={[textStyles.caption, { color: c.muted }]}>
+            {[
+              application.referenceNumber,
+              application.submittedAt ? `sent on ${formatShortDate(application.submittedAt)}` : '',
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </Text>
         </View>
+        <Badge label={state.pill} tone={TONES[state.tone]} />
       </View>
-      <Text style={[textStyles.body, styles.copy, { color: c.ink }]}>{state.copy}</Text>
+      <Text style={[textStyles.bodySmall, { color: c.ink }]}>{state.copy}</Text>
       {application.reviewerFeedback ? (
-        <View style={[styles.note, { backgroundColor: c.propertiesPale }]}>
-          <Text style={[textStyles.noteStrong, { color: c.ink }]}>Note from our team</Text>
-          <Text style={[textStyles.body, { color: c.ink }]} selectable>
+        <View style={[styles.note, { backgroundColor: c.tint }]}>
+          <Text style={[textStyles.captionStrong, { color: c.ink }]}>Note from our team</Text>
+          <Text style={[textStyles.bodySmall, { color: c.ink }]} selectable>
             {application.reviewerFeedback}
           </Text>
         </View>
@@ -58,13 +68,11 @@ export function ApplicationCard({
         <View style={styles.action}>
           <Button
             label={action.label}
-            icon="external"
-            variant="secondary"
             onPress={() => openSitePage(action.path)}
             accessibilityHint={OPENS_IN_BROWSER}
           />
           <Text
-            style={[textStyles.note, styles.browser, { color: c.muted }]}
+            style={[textStyles.caption, styles.browser, { color: c.muted }]}
             // The button's hint already says it.
             accessibilityElementsHidden
             importantForAccessibility="no"
@@ -73,7 +81,7 @@ export function ApplicationCard({
           </Text>
         </View>
       ) : null}
-    </View>
+    </Block>
   );
 }
 
@@ -91,19 +99,16 @@ export function YourApplication({ query }: { query: ReturnType<typeof useMyAgent
 }
 
 const styles = StyleSheet.create({
-  title: { marginBottom: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  name: { flex: 1 },
-  copy: { marginTop: 12 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
+  name: { flex: 1, minWidth: 160 },
   note: {
-    marginTop: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    gap: 2,
+    gap: 4,
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
-  action: { marginTop: 14 },
-  browser: { marginTop: 8, textAlign: 'center' },
-  section: { paddingTop: 52, paddingHorizontal: pageEdge },
+  action: { gap: 8 },
+  browser: { textAlign: 'center' },
+  section: { marginTop: 8 },
 });

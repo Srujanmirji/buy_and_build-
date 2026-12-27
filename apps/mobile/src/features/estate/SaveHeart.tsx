@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { signInReturn } from '@/features/trades/providerSearch';
@@ -12,21 +12,22 @@ const POP = 1.2;
 const UP_MS = 110;
 const SETTLE_MS = 170;
 
+/** Saved removes through its own path, so it can offer Undo. A card in between need not know. */
+export const UnsaveContext = createContext<((listing: PublicListing) => void) | null>(null);
+
 /**
- * Save to shortlist (screen 4). Over a photo it sits on a white square so it
- * reads on any picture; saved, the heart is filled and pops once. Saving needs an account and browsing doesn't, so
+ * Save to shortlist (screen 4). Over a photo it sits on a white circle so it
+ * reads on any picture; saved, the bookmark is filled and pops once. Saving needs an account and browsing doesn't, so
  * signed out it opens sign-in and comes back here, to the same filters (App Review 5.1.1(v)).
  */
 export function SaveHeart({
   listing,
   isOnPhoto = true,
-  onUnsave,
 }: {
   listing: PublicListing;
   isOnPhoto?: boolean;
-  /** Saved (screen 12) removes through its own path, so it can offer Undo. */
-  onUnsave?: () => void;
 }) {
+  const onUnsave = useContext(UnsaveContext);
   const path = usePathname();
   const params = useLocalSearchParams();
   const { isSignedIn, isSaved, toggle } = useShortlist();
@@ -45,8 +46,9 @@ export function SaveHeart({
   };
 
   const press = () => {
-    if (!isSignedIn) return router.push(`/auth?next=${encodeURIComponent(signInReturn(path, params))}`);
-    if (isOn && onUnsave) return onUnsave();
+    if (!isSignedIn)
+      return router.push(`/auth?next=${encodeURIComponent(signInReturn(path, params))}`);
+    if (isOn && onUnsave) return onUnsave(listing);
     if (!isOn) void pop();
     toggle(listing);
   };

@@ -1,28 +1,67 @@
 import { useEffect, useRef } from 'react';
 import { Stack, router } from 'expo-router';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View, findNodeHandle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  AccessibilityInfo,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+  findNodeHandle,
+} from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 import { nextActions } from '@buybuild/utils/listing-form/post-health';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { HousePanel } from '@/features/ui/HousePanel';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
-import { SectionTitle } from '@/features/ui/SectionTitle';
+import { Icon } from '@/features/ui/Icon';
+import { Photo } from '@/features/ui/Photo';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { TextLink } from '@/features/ui/TextLink';
+import { ASSET_BASE_URL } from '@/lib/config';
+import type { PrivateImage } from '@/lib/images';
 import { useColors } from '@/lib/useColors';
-import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
+import { shareMessage } from '../listingPage';
 import { ownListingName, ownListingPrice } from '../myListings';
-import { Picture } from './Picture';
-import { StrengthCard } from './steps/review/StrengthCard';
+import { ownListingHref } from '../ownListingCard';
+import { Block, Section } from './parts';
+import { StrengthCard, TipRow, type StrengthTipRow } from './steps/review/StrengthCard';
+import { StepRow } from '../SellParts';
 import { VideoFailed, type VideoFailedProps } from './VideoFailed';
 
 interface PostDoneProps extends VideoFailedProps {
   listing: Listing;
+  /** Its first photo, as the form holds it. */
+  cover: PrivateImage | null;
   /** How strong it is now, with the next things worth adding (photos counted as they went up). */
   health: ListingHealth;
   /** The video did not go up with the listing. */
   isVideoFailed: boolean;
+}
+
+const toListings = () => router.dismissTo('/sell/listings');
+
+function copyOf(isWaiting: boolean, isVideoFailed: boolean): { title: string; message: string } {
+  if (isWaiting) {
+    return {
+      title: 'We are checking it',
+      message:
+        'Our team looks at some listings before buyers see them. We will tell you when yours is live.',
+    };
+  }
+  return isVideoFailed
+    ? {
+        title: 'Live, but without the video',
+        message: 'Buyers can find your listing now. Only the video did not go through.',
+      }
+    : {
+        title: 'Your listing is live',
+        message:
+          'Buyers can find it now. If something needs a change, you will see a note in your account.',
+      };
 }
 
 /**
@@ -31,14 +70,11 @@ interface PostDoneProps extends VideoFailedProps {
  * cannot see yet. Under it: a video that did not go up, and what would make
  * the listing stronger.
  */
-export function PostDone({ listing, health, isVideoFailed, ...video }: PostDoneProps) {
+export function PostDone({ listing, cover, health, isVideoFailed, ...video }: PostDoneProps) {
   const c = useColors();
-  const insets = useSafeAreaInsets();
+  const { isScrolled, scrolling } = useScrolled();
   const isWaiting = listing.status === 'pending_review';
-  const title = isWaiting ? 'We are checking your listing' : 'Your listing is live';
-  const message = isWaiting
-    ? 'Our team checks some listings before buyers see them. We will tell you when yours is live.'
-    : 'Buyers can find it now. If anything needs changing, you will see a note in your account.';
+  const { title, message } = copyOf(isWaiting, isVideoFailed);
 
   // The form's last button is gone, so the screen reader is moved to the result.
   const result = useRef<Text>(null);
@@ -48,99 +84,231 @@ export function PostDone({ listing, health, isVideoFailed, ...video }: PostDoneP
   }, []);
 
   return (
-    // The inset sits outside the scroll, so nothing runs under the dark status bar text.
-    <View style={[styles.screen, { backgroundColor: c.page, paddingTop: insets.top }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
+        {...scrolling}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.page, { paddingBottom: Math.max(32, insets.bottom + 16) }]}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.page}
       >
-        <HousePanel
-          tone="properties"
-          icon={isWaiting ? 'clock' : 'check'}
-          title={title}
-          titleRef={result}
-          message={message}
-          art={
-            <View style={styles.art}>
-              <Picture name="villaCut" width="100%" />
+        <ScreenHeader
+          isPale={isWaiting}
+          leading="close"
+          onLeading={() => router.dismissTo('/sell')}
+        >
+          <View style={styles.result}>
+            <View style={[styles.circle, { backgroundColor: c.page }]}>
+              <Icon name={isWaiting ? 'clock' : 'check'} size={36} color={c.ink} />
             </View>
-          }
-        />
-        {/* Over the house's corner, as drawn; after it, so it takes the touch. */}
-        <View style={styles.close}>
-          <RoundIconButton icon="close" label="Close" variant="onPage" onPress={() => router.dismissTo('/sell')} />
-        </View>
-        <View style={[styles.card, { backgroundColor: c.page }]}>
-          {isVideoFailed ? (
-            <View style={styles.video}>
-              <VideoFailed {...video} />
-            </View>
-          ) : null}
-          <View style={styles.what}>
-            <View style={styles.name}>
-              <Text style={[textStyles.title, { color: c.ink }]}>{ownListingPrice(listing)}</Text>
-              <Text style={[textStyles.bodySmall, { color: c.ink }]}>{ownListingName(listing)}</Text>
-            </View>
-            <Badge tone="solid" label={isWaiting ? 'Waiting for approval' : 'Live'} />
+            <Text
+              ref={result}
+              style={[textStyles.display, styles.centre, { color: isWaiting ? c.ink : c.onHeader }]}
+              accessibilityRole="header"
+              maxFontSizeMultiplier={displayMaxScale}
+            >
+              {title}
+            </Text>
+            <Text
+              style={[
+                textStyles.bodySmall,
+                styles.centre,
+                { color: isWaiting ? c.ink : c.onHeader },
+              ]}
+            >
+              {message}
+            </Text>
           </View>
-          <View style={styles.buttons}>
-            {isWaiting ? null : <Button label="See your listing" onPress={() => router.dismissTo(`/properties/${listing.listingCode}`)} />}
-            <Button
-              label={isWaiting ? 'See your listings' : 'Manage your listings'}
-              variant={isWaiting ? 'primary' : 'secondary'}
-              onPress={() => router.dismissTo('/sell/listings')}
-            />
+        </ScreenHeader>
+        <View style={styles.cards}>
+          {isVideoFailed ? <VideoFailed {...video} /> : null}
+          <Summary
+            listing={listing}
+            cover={cover}
+            isWaiting={isWaiting}
+            isSmall={isWaiting || isVideoFailed}
+          />
+          {isVideoFailed ? <IfItFails /> : null}
+          {isWaiting ? <WhatHappens /> : null}
+          <NextSteps listing={listing} health={health} isWaiting={isWaiting} />
+          <View style={styles.another}>
+            <TextLink label="Post another property" onPress={() => router.push('/sell/property')} />
           </View>
         </View>
-        <NextSteps listing={listing} health={health} isWaiting={isWaiting} />
       </ScrollView>
+      <StatusBarCover isShown={isScrolled} isPale={isWaiting} />
+      <StickyAction
+        secondary={
+          isWaiting ? null : <Button label="My listings" variant="secondary" onPress={toListings} />
+        }
+      >
+        {isWaiting ? (
+          <Button label="See my listings" onPress={toListings} />
+        ) : (
+          <Button
+            label="See your listing"
+            onPress={() => router.dismissTo(`/properties/${listing.listingCode}`)}
+          />
+        )}
+      </StickyAction>
     </View>
   );
 }
 
-function NextSteps({ listing, health, isWaiting }: { listing: Listing; health: ListingHealth; isWaiting: boolean }) {
+/** What was posted: its photo, price and name, and whether buyers can see it. */
+function Summary({
+  listing,
+  cover,
+  isWaiting,
+  isSmall,
+}: {
+  listing: Listing;
+  cover: PrivateImage | null;
+  isWaiting: boolean;
+  isSmall: boolean;
+}) {
   const c = useColors();
-  const actions = nextActions(health, listing);
-  // While it waits, one thing to do is one line: its heading would only repeat it.
-  const isOne = isWaiting && actions.length === 1;
-  const line = { borderTopColor: c.line };
+  const share = () =>
+    void Share.share({ message: shareMessage(listing, ASSET_BASE_URL) }).catch(() => undefined);
   return (
-    <View style={styles.next}>
-      <SectionTitle title="Next steps" variant="heading" />
-      <StrengthCard percent={health.percent}>
-        {actions.map((action, index) => (
-          <View key={action.text} style={isOne ? undefined : [styles.action, index === 0 && styles.first, line]}>
-            {isOne ? null : <Text style={[textStyles.rowTitle, { color: c.ink }]}>{action.label}</Text>}
-            <Text style={[textStyles.bodySmall, { color: isOne ? c.muted : c.ink }]}>{action.text}</Text>
+    <Block>
+      <View style={isSmall ? styles.small : styles.large}>
+        {cover ? (
+          <View style={isSmall ? styles.thumb : styles.photo}>
+            <Photo source={cover.source} headers={cover.headers} />
           </View>
-        ))}
-        <View style={[styles.reminder, !isOne && actions.length > 0 && styles.afterList, line]}>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-            {`Mark it ${listing.purpose === 'rent' ? 'rented' : 'sold'} when it is, so nobody calls about it.`}
-          </Text>
+        ) : null}
+        <View style={isWaiting ? styles.whatDown : styles.what}>
+          <View style={isWaiting ? null : styles.name}>
+            <Text style={[textStyles.price, { color: c.ink }]}>{ownListingPrice(listing)}</Text>
+            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{ownListingName(listing)}</Text>
+          </View>
+          <Badge tone={isWaiting ? 'wait' : 'good'} label={isWaiting ? 'Waiting' : 'Live'} />
+          {isWaiting ? null : (
+            <Button label="Share it" size="small" variant="soft" onPress={share} />
+          )}
         </View>
-      </StrengthCard>
-    </View>
+      </View>
+      {isWaiting ? (
+        <Text style={[textStyles.caption, { color: c.muted }]}>Buyers cannot see it yet.</Text>
+      ) : null}
+    </Block>
+  );
+}
+
+function WhatHappens() {
+  return (
+    <Section title="What happens now">
+      <Block>
+        <StepRow title="You posted it" note="Today" state="done" />
+        <StepRow icon="eye" title="We check it" note="Our team looks at it first" state="now" />
+        <StepRow
+          icon="bell"
+          title="We tell you"
+          note="When it is live, or what to fix"
+          state="later"
+        />
+      </Block>
+    </Section>
+  );
+}
+
+function IfItFails() {
+  return (
+    <Section title="If it fails again">
+      <Block>
+        <TipRow icon="wifi" title="Move to Wi-Fi" detail="Videos are heavy on mobile data" />
+        <TipRow icon="video" title="Send a shorter one" detail="Up to 50MB" />
+        <TipRow
+          icon="clock"
+          title="Leave it for later"
+          detail="Add it from Edit listing any time"
+        />
+      </Block>
+    </Section>
+  );
+}
+
+function NextSteps({
+  listing,
+  health,
+  isWaiting,
+}: {
+  listing: Listing;
+  health: ListingHealth;
+  isWaiting: boolean;
+}) {
+  const tips = nextActions(health, listing).map(({ label, text, step }): StrengthTipRow => ({
+    icon: label === 'Add photos' ? 'camera' : label === 'Get verified' ? 'shield' : 'pencil',
+    // Papers alone do not earn the mark, so the row does not promise it.
+    title: label === 'Get verified' ? 'Add your papers' : label,
+    detail: text,
+    // The review step holds the proof of ownership.
+    link: {
+      label: 'Add',
+      onPress: () => router.push(ownListingHref(listing.id, listing.status, step ?? 'review')),
+    },
+  }));
+  return (
+    <Section title={isWaiting ? 'While you wait' : 'What to do next'}>
+      <StrengthCard percent={health.percent} tips={tips} />
+      {isWaiting ? null : (
+        <Block>
+          <TipRow
+            icon="phone"
+            title="Watch for calls"
+            detail="Each buyer who asks shows in Leads, with their number"
+            link={{ label: 'Leads', onPress: () => router.dismissTo('/sell/leads') }}
+          />
+          <TipRow
+            icon="check"
+            title={`Mark it ${listing.purpose === 'rent' ? 'rented' : 'sold'} when it is`}
+            detail="So nobody calls about it after that"
+          />
+        </Block>
+      )}
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  page: { paddingHorizontal: pageEdge, paddingTop: 22 },
-  close: { position: 'absolute', top: 8, left: pageEdge },
-  // Down to the house's floor and nearly to its walls.
-  art: { alignSelf: 'stretch', marginHorizontal: -18, marginBottom: -24 },
-  card: { marginTop: -40, marginHorizontal: 8, padding: 16, borderRadius: radius.card, borderCurve: 'continuous', boxShadow: shadows.card },
-  // The video block stands 4 wider than the card's words on each side.
-  video: { marginTop: -4, marginHorizontal: -4, marginBottom: 18 },
-  what: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 14 },
-  name: { flex: 1, minWidth: 160 },
-  buttons: { gap: 10 },
-  next: { marginTop: 32, gap: 12 },
-  action: { borderTopWidth: 1, paddingTop: 12, marginTop: 12 },
-  first: { marginTop: 4 },
-  reminder: { borderTopWidth: 1, paddingTop: 14, marginTop: 14 },
-  // Under a list, the last row's own 12 comes first.
-  afterList: { marginTop: 26 },
+  page: { paddingBottom: 24 },
+  result: { alignItems: 'center', gap: 8, paddingBottom: 8 },
+  circle: {
+    width: 76,
+    height: 76,
+    marginBottom: 6,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centre: { textAlign: 'center' },
+  cards: { paddingHorizontal: pageEdge, paddingTop: 12, gap: 12 },
+  large: { gap: 12 },
+  small: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  photo: {
+    height: 180,
+    overflow: 'hidden',
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  thumb: {
+    width: 84,
+    height: 76,
+    overflow: 'hidden',
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  what: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  whatDown: { flexShrink: 1, gap: 6 },
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
+  another: { alignItems: 'center' },
 });

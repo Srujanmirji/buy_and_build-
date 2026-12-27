@@ -3,15 +3,18 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PublicProject } from '@buybuild/contracts/types';
 import { Section } from '@/features/estate/detail/parts';
 import { mapsUrl } from '@/features/estate/listingDisplay';
-import { Button } from '@/features/ui/Button';
+import { ListingRowCard } from '@/features/estate/ListingRowCard';
+import { useListing } from '@/features/estate/useListings';
 import { DisclosureRow } from '@/features/ui/DisclosureRow';
 import { Icon } from '@/features/ui/Icon';
-import { radius, textStyles } from '@/lib/theme';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { BuilderMark } from './BuilderMark';
 import { builderPath } from './builderSearch';
 
-/** The lower blocks of a project's page: who builds it, where it is and the homes listed in it. */
+/** The lower cards of a project's page: its registration, who builds it, where it is and the homes listed in it. */
 
 export function ReraAndBuilder({ project }: { project: PublicProject }) {
   const c = useColors();
@@ -19,122 +22,111 @@ export function ReraAndBuilder({ project }: { project: PublicProject }) {
   const state = project.reraState ?? 'the state';
   const since = builder.establishedYear ? `Building since ${builder.establishedYear}` : null;
   return (
-    <Section title={reraNumber ? 'RERA and builder' : 'Builder'}>
-      <View style={styles.cards}>
-        {reraNumber ? (
-          <View style={[styles.card, { borderColor: c.line }]}>
-            <View style={styles.row}>
-              <View style={[styles.tile, { backgroundColor: c.properties }]}>
-                <Icon name="document" size={26} color={c.ink} />
-              </View>
-              <View style={styles.grow}>
-                <Text style={[textStyles.note, { color: c.muted }]}>
-                  Registered with {state} RERA as
-                </Text>
-                <Text style={[textStyles.rowTitle, { color: c.ink }]} selectable>
-                  {reraNumber}
-                </Text>
-              </View>
-            </View>
-            {project.isReraVerified ? null : (
-              <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-                Not yet checked by our team. Confirm it on the state RERA website.
-              </Text>
-            )}
-          </View>
-        ) : null}
+    <>
+      {reraNumber ? (
+        <Section title="RERA number" gap={2}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]} selectable>
+            {reraNumber}
+          </Text>
+          <Text style={[textStyles.note, styles.under, { color: c.muted }]}>
+            {`Registered with ${state} RERA, as given by the builder.`}
+            {project.isReraVerified ? '' : ' Our team has not checked it yet. Confirm it on the state RERA website before you pay.'}
+          </Text>
+        </Section>
+      ) : null}
+      <Section title="The builder">
         <Pressable
           onPress={() => router.push(builderPath(builder.slug))}
           accessibilityRole="button"
           accessibilityLabel={[builder.name, since, 'All projects by this builder']
             .filter(Boolean)
             .join(', ')}
-          style={({ pressed }) => [
-            styles.card,
-            styles.row,
-            { borderColor: c.line },
-            pressed && styles.pressed,
-          ]}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
-          <BuilderMark name={builder.name} logoUrl={builder.logoUrl} size={56} fill={c.properties} />
+          <BuilderMark name={builder.name} logoUrl={builder.logoUrl} size={48} fill={c.tint} />
           <View style={styles.grow}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>{builder.name}</Text>
             {since ? <Text style={[textStyles.note, { color: c.muted }]}>{since}</Text> : null}
             <Text style={[textStyles.note, { color: c.muted }]}>All projects by this builder</Text>
           </View>
-          <Icon name="chevronRight" size={20} color={c.ink} />
+          <Icon name="chevronRight" size={18} color={c.muted} />
         </Pressable>
-      </View>
-    </Section>
+      </Section>
+    </>
   );
 }
 
 export function Location({ project }: { project: PublicProject }) {
   const c = useColors();
   const url = mapsUrl(project);
-  const place = [project.localityPublic, project.city]
+  const place = [project.localityPublic, project.city, [project.state, project.pincode].filter(Boolean).join(' ')]
     .filter((part) => part.trim() !== '')
     .join(', ');
-  const state = [project.state, project.pincode].filter(Boolean).join(' ');
   return (
-    <Section title="Location">
-      <View style={[styles.card, { borderColor: c.line }]}>
-        <View style={styles.row}>
-          <View style={[styles.tile, { backgroundColor: c.properties }]}>
-            <Icon name="pin" size={26} color={c.ink} />
-          </View>
-          <View style={styles.grow}>
-            <Text style={[textStyles.rowTitle, { color: c.ink }]}>{place}</Text>
-            {state ? <Text style={[textStyles.bodySmall, { color: c.muted }]}>{state}</Text> : null}
-          </View>
-        </View>
-        {url ? (
-          <Button
-            label="Open in Maps"
-            variant="secondary"
-            icon="external"
-            onPress={() => void Linking.openURL(url)}
-          />
-        ) : null}
+    <Section
+      title="Where it is"
+      link={url ? { label: 'Open map', accessibilityLabel: 'Open the map', onPress: () => void Linking.openURL(url) } : undefined}
+    >
+      <View style={styles.place}>
+        <Icon name="pin" size={20} color={c.accent} />
+        <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>{place}</Text>
       </View>
     </Section>
   );
 }
 
-export function ListedHomes({ codes }: { codes: readonly string[] }) {
+/** Each card is a request of its own, since a project names its homes by code only. */
+const CARDS = 3;
+
+export function ListedHomes({ codes, now }: { codes: readonly string[]; now: Date }) {
   if (codes.length === 0) return null;
+  const rest = codes.slice(CARDS);
   return (
-    <Section title="Homes listed in this project">
-      {codes.map((code) => (
-        <DisclosureRow
-          key={code}
-          title={code}
-          accessibilityLabel={`Open property ${code}`}
-          onPress={() => router.push(`/properties/${code}`)}
-        />
-      ))}
-    </Section>
+    <>
+      <View style={styles.homes}>
+        <SectionTitle title="On sale in this project" />
+        {codes.slice(0, CARDS).map((code) => (
+          <ListedHome key={code} code={code} now={now} />
+        ))}
+      </View>
+      {rest.length > 0 ? (
+        <OverlapCard>
+          {rest.map((code) => (
+            <HomeByCode key={code} code={code} />
+          ))}
+        </OverlapCard>
+      ) : null}
+    </>
+  );
+}
+
+/** The home's own card, or its code alone until it loads and when it cannot. */
+function ListedHome({ code, now }: { code: string; now: Date }) {
+  const listing = useListing(code);
+  return listing.data ? (
+    <ListingRowCard listing={listing.data} now={now} />
+  ) : (
+    <OverlapCard>
+      <HomeByCode code={code} />
+    </OverlapCard>
+  );
+}
+
+function HomeByCode({ code }: { code: string }) {
+  return (
+    <DisclosureRow
+      title={code}
+      accessibilityLabel={`Open property ${code}`}
+      onPress={() => router.push(`/properties/${code}`)}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  cards: { gap: 12 },
-  card: {
-    padding: 16,
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
+  under: { marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  place: { flexDirection: 'row', gap: 10 },
   grow: { flex: 1 },
-  tile: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  homes: { marginTop: 20, gap: 10 },
   pressed: { opacity: 0.75 },
 });

@@ -1,16 +1,18 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BusinessPage } from '@/features/trades/BusinessPage';
-import { ShopShut } from '@/features/trades/ShopShut';
+import { NearYou } from '@/features/trades/NearYou';
+import { TradeTiles } from '@/features/trades/TradeTiles';
+import { FIRST_TRADES } from '@/features/trades/tradeLayout';
 import { useProvider } from '@/features/trades/useProviders';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { ApiError } from '@/lib/api';
-import { pageEdge, scale } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 
@@ -20,7 +22,6 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/serv
 export default function ServiceDetail() {
   const c = useColors();
   const bottomInset = useBottomInset();
-  const insets = useSafeAreaInsets();
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data: provider, error, isPending, refetch } = useProvider(code ?? '');
 
@@ -29,13 +30,9 @@ export default function ServiceDetail() {
 
   const isGone = !error || (error instanceof ApiError && error.status === 404);
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Business' }} />
-      <View
-        style={[styles.back, { paddingTop: insets.top + 8, paddingLeft: pageEdge + insets.left }]}
-      >
-        <RoundIconButton icon="chevronLeft" label="Back" onPress={goBack} variant="onPage" />
-      </View>
+      <ScreenHeader isPinned leading="back" onLeading={goBack} title="Business" />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.state, { paddingBottom: 24 + bottomInset }]}
@@ -47,14 +44,9 @@ export default function ServiceDetail() {
         ) : isGone ? (
           <View style={styles.sides}>
             <HousePanel
-              tone="services"
+              icon="shop"
               title="This business is no longer listed"
-              message="Search for another one by trade."
-              art={
-                <View style={styles.shop}>
-                  <ShopShut />
-                </View>
-              }
+              message="It may have closed or taken a break."
               isAlert
             >
               <Button
@@ -62,12 +54,27 @@ export default function ServiceDetail() {
                 onPress={() => router.dismissTo('/services/search')}
               />
             </HousePanel>
+            <View style={styles.near}>
+              <NearYou count={2} />
+            </View>
+            <View style={styles.trades}>
+              <SectionTitle
+                title="Find another by trade"
+                action={{
+                  onPress: () => router.push('/trades'),
+                  accessibilityLabel: 'See all trades',
+                }}
+              />
+              <TradeTiles
+                trades={FIRST_TRADES}
+                onOpen={(trade) => router.push({ pathname: '/trades/[trade]', params: { trade } })}
+              />
+            </View>
           </View>
         ) : (
           <LoadFailed
             error={error}
             title="Couldn’t load this business"
-            tone="services"
             onRetry={() => void refetch()}
           />
         )}
@@ -78,9 +85,9 @@ export default function ServiceDetail() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  back: { alignItems: 'flex-start' },
   state: { flexGrow: 1, paddingTop: 20 },
   // Not on `state`: `LoadFailed` keeps its own margins.
   sides: { paddingHorizontal: pageEdge },
-  shop: { alignSelf: 'stretch', paddingTop: 68 * scale },
+  near: { marginTop: 20 },
+  trades: { marginTop: 20, gap: 12 },
 });

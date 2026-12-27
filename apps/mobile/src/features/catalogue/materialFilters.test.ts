@@ -122,7 +122,7 @@ test('signing in from a filtered search comes back to the same filters', () => {
   );
 });
 
-test('a bag shows the short name in brackets, and a count reads as words', () => {
+test('a cement type shows the short name in brackets, and a count reads as words', () => {
   assert.equal(bagName('Ordinary Portland Cement (OPC)'), 'OPC');
   assert.equal(bagName('White Cement'), 'White');
   assert.equal(productCount(1), '1 product');

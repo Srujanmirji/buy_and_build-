@@ -19,7 +19,7 @@ export function PastWorkRow({
   const c = useColors();
   const photo = imageUri(work[0]?.imageUrl, API_BASE_URL);
   return (
-    <View style={[styles.card, { backgroundColor: c.page, borderColor: c.line }]}>
+    <View style={[styles.card, { backgroundColor: c.page }]}>
       <DisclosureRow
         title="Past work"
         subtitle={jobCount(work.length)}
@@ -33,9 +33,8 @@ export function PastWorkRow({
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 16,
-    paddingHorizontal: 16,
-    borderWidth: 1,
+    marginTop: 12,
+    paddingHorizontal: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },

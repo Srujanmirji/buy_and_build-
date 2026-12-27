@@ -13,7 +13,7 @@ export interface NearbySellerCard {
   productCount: number;
   countLabel: string;
   categories: ShownCategory[];
-  products: { skuCode: string; name: string; imageUrl: string | null; price: string; caption?: string }[];
+  products: { skuCode: string; name: string; category: string; imageUrl: string | null; price: string; caption?: string }[];
 }
 
 export function nearbySellerCards(sellers: readonly NearbySeller[]): NearbySellerCard[] {
@@ -27,6 +27,7 @@ export function nearbySellerCards(sellers: readonly NearbySeller[]): NearbySelle
     products: products.map(({ skuCode, name, category, imageUrl, priceRange, unit }) => ({
       skuCode,
       name,
+      category,
       // A cement bag's photo carries its maker's brand, which we do not show.
       imageUrl: category === 'cement' ? null : imageUrl,
       ...priceWords(priceRange, unit),

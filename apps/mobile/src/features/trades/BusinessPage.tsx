@@ -4,19 +4,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
-import { CountTiles } from '@/features/ui/CountTiles';
 import { FactRows } from '@/features/ui/FactRows';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { Photo } from '@/features/ui/Photo';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { pageEdge, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { BusinessHero } from './BusinessHero';
+import { Figures } from './Figures';
 import { InterestSent } from './InterestSent';
-import type { businessViewer } from './myBusinesses';
 import { OwnBusinessNote, OwnBusinessRows } from './OwnBusinessPanel';
 import { tradeAndPlace } from './providerDisplay';
+import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
+import { OthersInTrade } from './OthersInTrade';
 import { PastWorkRow } from './PastWorkRow';
+import { SendError } from './ProviderRow';
 import { BusinessContact } from './BusinessContact';
 import { useBusinessViewer, useOwnBusiness, usePastWork } from './useProviders';
 import { useSendInterest, type SendInterest } from './useSendInterest';
@@ -67,7 +70,7 @@ export function BusinessPage({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         {...scrolling}
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: PAGE_END + bottomInset }}
       >
         <BusinessHero
@@ -77,20 +80,30 @@ export function BusinessPage({
           onBack={onBack}
         />
         <View style={sides}>
-          <OverlapCard lift={56}>
-            <BusinessCard provider={provider} interest={interest} viewer={viewer} />
+          <OverlapCard>
+            <Who provider={provider} />
           </OverlapCard>
           {viewer === 'owner' ? (
-            <OwnBusinessRows business={provider} />
-          ) : work.length > 0 ? (
+            <>
+              <OverlapCard>
+                <OwnBusinessNote />
+              </OverlapCard>
+              <OwnBusinessRows business={provider} />
+            </>
+          ) : (
+            <OverlapCard>
+              <Ask provider={provider} interest={interest} isChecking={viewer === 'unknown'} />
+            </OverlapCard>
+          )}
+          {viewer !== 'owner' && work.length > 0 ? (
             <PastWorkRow listingCode={provider.listingCode} work={work} />
           ) : null}
           {also.length > 0 ? (
-            <View style={styles.block}>
-              <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
-                What they do
-              </Text>
-              <View style={styles.under}>
+            <OverlapCard>
+              <View style={styles.block}>
+                <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+                  What they do
+                </Text>
                 <WhatTheyDo
                   trades={[
                     provider.category,
@@ -98,114 +111,139 @@ export function BusinessPage({
                   ]}
                 />
               </View>
-            </View>
+            </OverlapCard>
           ) : null}
           {provider.about ? (
-            <View style={styles.block}>
-              <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
-                About
-              </Text>
-              <Text style={[textStyles.body, styles.about, { color: c.ink }]} selectable>
-                {provider.about}
-              </Text>
-            </View>
+            <OverlapCard>
+              <View style={styles.block}>
+                <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+                  About
+                </Text>
+                <Text style={[textStyles.body, { color: c.ink }]} selectable>
+                  {provider.about}
+                </Text>
+              </View>
+            </OverlapCard>
           ) : null}
-          <View style={styles.listing}>
-            <FactRows
-              facts={[
-                ...(provider.isVerified ? [{ label: 'Status', value: 'Verified' }] : []),
-                { label: 'Listing', value: provider.listingCode },
-              ]}
-            />
-          </View>
-          {viewer === 'customer' ? (
-            <View style={styles.report}>
-              <ReportOrBlock subject={{ kind: 'provider', code: provider.listingCode }} onBlocked={onBack} />
-            </View>
-          ) : null}
+          <OverlapCard>
+            {/* The number is asked for through its own confirm step; no part of it is here. */}
+            {viewer === 'customer' ? <BusinessContact provider={provider} /> : null}
+            <FactRows facts={[{ label: 'Listing', value: provider.listingCode }]} />
+            {viewer === 'customer' ? (
+              <View style={styles.report}>
+                <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>
+                  Something not right?
+                </Text>
+                <ReportOrBlock
+                  subject={{ kind: 'provider', code: provider.listingCode }}
+                  head={<Reported provider={provider} />}
+                  onBlocked={onBack}
+                />
+              </View>
+            ) : null}
+          </OverlapCard>
+          {viewer === 'owner' ? null : <OthersInTrade provider={provider} interest={interest} />}
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <WorkNeededSheet interest={interest} />
     </>
   );
 }
 
-/**
- * The card over the picture: who they are, their figures, and the two ways to
- * reach them. Its owner is told it is theirs instead.
- */
-function BusinessCard({
-  provider,
-  interest,
-  viewer,
-}: {
-  provider: PublicProvider;
-  interest: SendInterest;
-  viewer: ReturnType<typeof businessViewer>;
-}) {
+/** At the top of the report sheet, so it is plain who it is about. */
+function Reported({ provider }: { provider: PublicProvider }) {
   const c = useColors();
-  const { experienceYears: years, projectsCompleted: projects } = provider;
-  const tiles = [
-    { value: years, label: years === 1 ? 'Year in business' : 'Years in business' },
-    { value: projects, label: projects === 1 ? 'Project' : 'Projects' },
-  ].filter((tile) => tile.value > 0);
-  const { isSending, error } = interest.of(provider.listingCode);
-
+  const picture = tradePicture(provider.category);
   return (
-    <View style={styles.card}>
-      <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-        {provider.businessName}
-      </Text>
-      <Text style={[textStyles.label, styles.trade, { color: c.ink }]}>
-        {tradeAndPlace(provider)}
-      </Text>
-      <Text style={[textStyles.bodySmall, { color: c.muted }]}>
-        {[provider.city, provider.pincode].filter(Boolean).join(' ')}
-      </Text>
-      <View style={styles.actions}>
-        {tiles.length > 0 ? (
-          <CountTiles tiles={tiles} tone="services" highlight={0} size="large" />
-        ) : null}
-        {viewer === 'owner' ? (
-          <OwnBusinessNote />
-        ) : (
-          <>
-            <Button
-              label="I’m interested"
-              onPress={() => interest.send(provider)}
-              isLoading={isSending || viewer === 'unknown'}
-            />
-            <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
-              They see that someone is interested, never who
-            </Text>
-            {error ? (
-              <Text
-                style={[textStyles.note, styles.note, { color: c.danger }]}
-                accessibilityRole="alert"
-              >
-                {error}
-              </Text>
-            ) : null}
-            {/* Not drawn, and kept: the number, asked for through its own confirm step. */}
-            {viewer === 'customer' ? (
-              <BusinessContact provider={provider} />
-            ) : null}
-          </>
-        )}
+    <View style={styles.reported} accessible>
+      <View style={styles.reportedPhoto}>
+        <Photo
+          source={picture}
+          crop={tradeCrop(picture)}
+          fallbackIcon={tradeIcon(provider.category)}
+          iconSize={24}
+          emptyColor={c.tint}
+        />
+      </View>
+      <View style={styles.grow}>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{provider.businessName}</Text>
+        <Text style={[textStyles.note, { color: c.muted }]}>{tradeAndPlace(provider)}</Text>
       </View>
     </View>
   );
 }
 
+/** Who they are, and their figures. */
+function Who({ provider }: { provider: PublicProvider }) {
+  const c = useColors();
+  const { experienceYears: years, projectsCompleted: projects } = provider;
+  const figures = [
+    { value: years, label: years === 1 ? 'Year in business' : 'Years in business' },
+    { value: projects, label: projects === 1 ? 'Project' : 'Projects' },
+  ].filter((figure) => figure.value > 0);
+  return (
+    <View style={styles.who}>
+      <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
+        {provider.businessName}
+      </Text>
+      <Text style={[textStyles.body, { color: c.muted }]}>
+        {tradeAndPlace(provider)}
+        {'\n'}
+        {[provider.city, provider.pincode].filter(Boolean).join(' ')}
+      </Text>
+      {figures.length > 0 ? (
+        <View style={[styles.figures, { borderColor: c.line }]}>
+          <Figures figures={figures} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** "I'm interested", and what the business is told. */
+function Ask({
+  provider,
+  interest,
+  isChecking,
+}: {
+  provider: PublicProvider;
+  interest: SendInterest;
+  /** Not known yet whether it is their own. */
+  isChecking: boolean;
+}) {
+  const c = useColors();
+  const { isSending, error } = interest.of(provider.listingCode);
+  return (
+    <View style={styles.block}>
+      <View>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>Like the look of them?</Text>
+        <Text style={[textStyles.note, { color: c.muted }]}>
+          They see that someone is interested, never who.
+        </Text>
+      </View>
+      <Button
+        label="I’m interested"
+        onPress={() => interest.send(provider)}
+        isLoading={isSending || isChecking}
+      />
+      <SendError message={error} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { padding: 2 },
-  trade: { marginTop: 4 },
-  actions: { marginTop: 14, gap: 12 },
-  note: { textAlign: 'center' },
-  block: { marginTop: 36 },
-  under: { marginTop: 14 },
-  about: { marginTop: 10 },
-  listing: { marginTop: 24 },
-  report: { marginTop: 16, alignSelf: 'center' },
+  who: { gap: 4 },
+  figures: { marginTop: 10, paddingTop: 12, borderTopWidth: 1 },
+  block: { gap: 10 },
+  reported: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reportedPhoto: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  report: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  grow: { flexGrow: 1 },
 });

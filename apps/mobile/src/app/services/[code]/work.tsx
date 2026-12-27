@@ -32,7 +32,7 @@ export default function PastWork() {
     return <Redirect href={`/services/${code}`} />;
   }
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Past work' }} />
       <View
         style={[styles.back, { paddingTop: insets.top + 8, paddingLeft: pageEdge + insets.left }]}
@@ -47,13 +47,11 @@ export default function PastWork() {
           <LoadFailed
             error={error}
             title="Couldn’t load their work"
-            tone="services"
             onRetry={() => void Promise.all([provider.refetch(), work.refetch()])}
           />
         ) : work.data?.length === 0 ? (
           <ScreenState
             kind="empty"
-            tone="services"
             title="No past work yet"
             message="This business has not added any photos of its work."
           />

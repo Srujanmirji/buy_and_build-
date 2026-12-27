@@ -1,9 +1,18 @@
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useRef, type ReactNode } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type TextInput,
+} from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField, type TextFieldProps } from '@/features/ui/TextField';
@@ -14,14 +23,23 @@ import { pageEdge, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
+import { IconRow } from './IconRow';
+import { Initial } from './Initial';
 import { isCramped } from './layoutRules';
 import type { ProfileField } from './profileForm';
+import { RowCard } from './RowCard';
 import { useUnsavedChangesGuard } from './unsavedChanges';
 import { useProfileEditor } from './useProfileEditor';
 
-/** How far the card with the name reaches up into the header. */
-const LIFT = 84;
 const SAVED = 'Saved.';
+/** For the button: "Fix the email first". */
+const FIELD_NAMES: Record<ProfileField, string> = {
+  fullName: 'name',
+  email: 'email',
+  city: 'city',
+  pincode: 'pincode',
+  gstin: 'GSTIN',
+};
 const SIGNED_OUT = 'You’re signed out. Sign in again to save.';
 
 export interface EditProfileFormProps {
@@ -33,7 +51,12 @@ export interface EditProfileFormProps {
 }
 
 /** Edit profile, a full page. It stays mounted if the session ends, so nothing typed is lost. */
-export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: EditProfileFormProps) {
+export function EditProfileForm({
+  profile,
+  onDone,
+  onSignIn,
+  onChangeNumber,
+}: EditProfileFormProps) {
   const c = useColors();
   // The form keeps the profile it started with; a changed number is on the session.
   const { user } = useSession();
@@ -48,12 +71,39 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
   const { width, fontScale } = useWindowDimensions();
   // Stacked when one label would wrap before the other and the boxes stop lining up.
   const isStacked = isCramped(width, fontScale);
-  const { draft, errors, problem } = editor;
-  useAnnounce(editor.isSignedOut ? SIGNED_OUT : problem || (editor.isSaved ? SAVED : ''));
-  const set = (field: ProfileField) => (text: string) => editor.set(field, text);
+  const { draft, errors, problem, toFix, invalid, unsaved: changes } = editor;
+  const nameInput = useRef<TextInput>(null);
+  const emailInput = useRef<TextInput>(null);
+  const cityInput = useRef<TextInput>(null);
+  const pincodeInput = useRef<TextInput>(null);
+  const gstinInput = useRef<TextInput>(null);
+  useAnnounce(
+    editor.isSignedOut
+      ? SIGNED_OUT
+      : problem || (toFix && errors[toFix]) || (editor.isSaved ? SAVED : ''),
+  );
+  const bind = (field: ProfileField) => ({
+    value: draft[field],
+    onChangeText: (text: string) => editor.set(field, text),
+    onFocus: showField,
+    onBlur: () => editor.leave(field),
+    error: errors[field],
+  });
+  const save = () => {
+    editor.save();
+    if (!invalid) return;
+    const input = {
+      fullName: nameInput,
+      email: emailInput,
+      city: cityInput,
+      pincode: pincodeInput,
+      gstin: gstinInput,
+    }[invalid];
+    input.current?.focus();
+  };
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         style={styles.fill}
         contentContainerStyle={styles.page}
@@ -65,63 +115,51 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
           scrolling.onScroll(event);
         }}
       >
-        <ScreenHeader
-          tone="properties"
-          leading="back"
-          right={<TextLink label="Done" variant="strong" onPress={onDone} isAtEnd />}
-          title="Your details"
-          overlap={LIFT}
-        >
-          {/* The account is the phone number: changing it takes a code, not a text field. */}
-          <View accessible>
-            <Text style={[textStyles.bodySmall, { color: c.ink }]}>Phone</Text>
-            <Text style={[textStyles.title, { color: c.ink }]}>{formatPhone(user?.phone ?? profile.phone)}</Text>
-          </View>
-          {user ? <TextLink label="Change number" onPress={onChangeNumber} /> : null}
-        </ScreenHeader>
-
+        <ScreenHeader leading="back" title="Edit profile" onLeading={onDone} />
         <View style={styles.sides}>
-          <OverlapCard lift={LIFT}>
-            <View style={styles.pair}>
-              <Field
-                label="Name"
-                onFocus={showField}
-                value={draft.fullName}
-                onChangeText={set('fullName')}
-                error={errors.fullName}
-                autoComplete="name"
-              />
-              <Field
-                label="Email (optional)"
-                onFocus={showField}
-                value={draft.email}
-                onChangeText={set('email')}
-                error={errors.email}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-              />
+          {/* The account is the phone number: changing it takes a code, not a text field. */}
+          <OverlapCard>
+            <View style={styles.number}>
+              <Initial name={draft.fullName} fill={c.tint} />
+              <View accessible style={styles.fill}>
+                <Text style={[textStyles.note, { color: c.muted }]}>Your number</Text>
+                <Text style={[textStyles.button, { color: c.ink }]}>
+                  {formatPhone(user?.phone ?? profile.phone)}
+                </Text>
+              </View>
+              {user ? (
+                <TextLink
+                  label="Change"
+                  accessibilityLabel="Change number"
+                  onPress={onChangeNumber}
+                  isAtEnd
+                />
+              ) : null}
             </View>
           </OverlapCard>
 
-          <View style={styles.rest}>
+          <Group title="About you">
+            <Field label="Name" ref={nameInput} {...bind('fullName')} autoComplete="name" />
+            <Field
+              label="Email, if you like"
+              ref={emailInput}
+              {...bind('email')}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+            />
+          </Group>
+
+          <Group title="Where you are">
             <View style={isStacked ? styles.cityStack : styles.cityRow}>
               <View style={!isStacked && styles.city}>
-                <Field
-                  label="City (optional)"
-                  onFocus={showField}
-                  value={draft.city}
-                  onChangeText={set('city')}
-                  error={errors.city}
-                />
+                <Field label="City" ref={cityInput} {...bind('city')} />
               </View>
               <View style={!isStacked && styles.pincode}>
                 <Field
-                  label="Pincode (optional)"
-                  onFocus={showField}
-                  value={draft.pincode}
-                  onChangeText={set('pincode')}
-                  error={errors.pincode}
+                  label="Pincode"
+                  ref={pincodeInput}
+                  {...bind('pincode')}
                   keyboardType="number-pad"
                 />
               </View>
@@ -129,21 +167,28 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
             <Text style={[textStyles.note, styles.hint, { color: c.muted }]}>
               Which sellers serve you depends on your pincode.
             </Text>
-            <View style={styles.gstin}>
-              <Field
-                label="GSTIN (optional)"
-                onFocus={showField}
-                hint="For GST invoices on business purchases."
-                value={draft.gstin}
-                onChangeText={set('gstin')}
-                error={errors.gstin}
-                autoCapitalize="characters"
-              />
-            </View>
+          </Group>
+
+          <Group title="For business">
+            <Field
+              label="GSTIN, if you have one"
+              hint="15 letters and numbers. It goes on GST invoices for business purchases."
+              ref={gstinInput}
+              {...bind('gstin')}
+              autoCapitalize="characters"
+            />
+          </Group>
+
+          <View style={[styles.group, styles.who]}>
+            <SectionTitle title="Who sees this" />
+            <RowCard>
+              <IconRow icon="eye" title="Owners you contact" detail="Your name and number" />
+              <IconRow icon="shop" title="Shops you ask" detail="Your name and number" />
+            </RowCard>
           </View>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
       {/* The answer sits by the button, or the keyboard and a long form would hide it. */}
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.answer}>
@@ -169,15 +214,41 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
               <Button label="Sign in" onPress={onSignIn} />
             </>
           ) : (
-            <Button
-              label="Save changes"
-              onPress={editor.save}
-              disabled={!editor.isDirty}
-              isLoading={editor.isSaving}
-            />
+            <View style={isStacked ? styles.saveStack : styles.save}>
+              {changes > 0 ? (
+                <Text
+                  style={[textStyles.labelSmall, !isStacked && styles.unsaved, { color: c.ink }]}
+                >
+                  {changes === 1 ? '1 change not saved' : `${changes} changes not saved`}
+                </Text>
+              ) : null}
+              <View style={!isStacked && styles.fill}>
+                <Button
+                  label={toFix ? `Fix the ${FIELD_NAMES[toFix]} first` : 'Save'}
+                  accessibilityLabel={toFix ? undefined : 'Save changes'}
+                  onPress={save}
+                  disabled={!editor.isDirty && !toFix}
+                  isLoading={editor.isSaving}
+                />
+              </View>
+            </View>
           )}
         </View>
       </StickyAction>
+    </View>
+  );
+}
+
+/** A titled white card of fields. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.group}>
+      <SectionTitle title={title} />
+      <View>
+        <OverlapCard>
+          <View style={styles.pair}>{children}</View>
+        </OverlapCard>
+      </View>
     </View>
   );
 }
@@ -205,14 +276,18 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { paddingBottom: 24 },
   sides: { paddingHorizontal: pageEdge },
-  pair: { gap: 18 },
-  rest: { paddingTop: 28 },
-  cityRow: { flexDirection: 'row', gap: 12 },
-  cityStack: { gap: 18 },
-  city: { flex: 1.15 },
-  pincode: { flex: 1 },
-  hint: { marginTop: 8 },
-  gstin: { marginTop: 24 },
+  number: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  group: { marginTop: 20 },
+  save: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  saveStack: { gap: 8 },
+  unsaved: { flex: 0.8 },
+  who: { gap: 10 },
+  pair: { gap: 16 },
+  cityRow: { flexDirection: 'row', gap: 10 },
+  cityStack: { gap: 16 },
+  city: { flex: 1.15, minWidth: 0 },
+  pincode: { flex: 1, minWidth: 0 },
+  hint: { marginTop: -8 },
   field: { gap: 8 },
   answer: { gap: 8 },
 });

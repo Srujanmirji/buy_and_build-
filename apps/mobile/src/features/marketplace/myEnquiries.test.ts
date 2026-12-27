@@ -4,7 +4,6 @@ import type { MyMaterialEnquiry, MyMaterialEnquiryPage } from '@buybuild/contrac
 import {
   askedLine,
   enquiryName,
-  featureAmount,
   isBaggedCement,
   nextSentPage,
   sentEnquiries,
@@ -74,23 +73,4 @@ test('cement is drawn as a plain bag, never as a maker’s photo', () => {
 test('a maker’s cement is caught by its short name and by a longer unit too', () => {
   assert.equal(isBaggedCement(enquiry({ productName: 'OPC 53 Grade', unit: 'bag' })), true);
   assert.equal(isBaggedCement(enquiry({ productName: 'PPC 50kg', unit: '50 kg bag' })), true);
-});
-
-test('the newest card sets the count apart from its unit and pincode', () => {
-  assert.deepEqual(featureAmount(enquiry({ quantity: 1500, unit: 'bag' })), {
-    count: '1,500',
-    line: 'bags for 580021',
-  });
-  assert.deepEqual(featureAmount(enquiry({ quantity: 1, unit: 'bag' })), {
-    count: '1',
-    line: 'bag for 580021',
-  });
-  assert.deepEqual(featureAmount(enquiry({ unit: null })), {
-    count: '500',
-    line: 'For 580021',
-  });
-  assert.deepEqual(featureAmount(enquiry({ quantity: null })), {
-    count: null,
-    line: 'For 580021',
-  });
 });

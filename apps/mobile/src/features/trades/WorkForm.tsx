@@ -24,8 +24,6 @@ import { pickPhoto } from './pickPhoto';
 import { useReloadWork } from './useOwnerPages';
 import { buildWork, photoProblem, sendWork, workKinds, type WorkDraft } from './jobForm';
 
-const LIFT = 70;
-
 /** One finished job: a photo and a few words about it. */
 export function WorkForm({ business }: { business: OwnProvider }) {
   const c = useColors();
@@ -107,7 +105,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         {...fieldInView}
         contentInsetAdjustmentBehavior="automatic"
@@ -116,22 +114,16 @@ export function WorkForm({ business }: { business: OwnProvider }) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
-        <ScreenHeader
-          leading="close"
-          onLeading={close}
-          title="Add a finished job"
-          tone="services"
-          overlap={LIFT}
-        />
+        <ScreenHeader leading="close" onLeading={close} title="Add a finished job" />
         <View style={sides}>
-          <OverlapCard lift={LIFT} padding={12}>
+          <OverlapCard>
             <View style={styles.photoRow}>
               <View
                 style={[styles.preview, { backgroundColor: c.raised }]}
                 accessible={photo !== null}
                 accessibilityLabel={photo ? 'The photo you chose' : undefined}
               >
-                <Photo source={photo?.uri ?? null} emptyColor={c.servicesPale} />
+                <Photo source={photo?.uri ?? null} emptyColor={c.tint} />
               </View>
               <View style={styles.photoWords}>
                 <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
@@ -143,7 +135,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
                 <View style={styles.choose}>
                   <Button
                     label={photo ? 'Change photo' : 'Choose photo'}
-                    variant="quiet"
+                    variant="soft"
                     icon="image"
                     disabled={isSending}
                     onPress={() => setChoosing(true)}
@@ -214,7 +206,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
           />
         </View>
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
       <PhotoSourceSheet
         isVisible={isChoosing}
         title="Add a photo"
@@ -245,15 +237,15 @@ const styles = StyleSheet.create({
   page: { paddingBottom: 24 },
   photoRow: { flexDirection: 'row', gap: 14 },
   preview: {
-    width: 140 * scale,
-    minHeight: 180 * scale,
+    width: 120 * scale,
+    minHeight: 140 * scale,
     borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
   photoWords: { flex: 1, gap: 8 },
   choose: { marginTop: 'auto' },
-  fields: { paddingTop: 28, gap: 26 },
+  fields: { paddingTop: 20, gap: 20 },
   group: { gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },

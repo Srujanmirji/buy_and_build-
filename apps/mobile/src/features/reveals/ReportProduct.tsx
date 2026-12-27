@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
-import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 import { ReportFields, useReportForm } from './ReportForm';
+import { ReportRow } from './ReportRow';
 
 /** "Report this product" at the foot of its page. Report only: many shops sell it, so there is no one person to block. */
 export function ReportProduct({ code }: { code: string }) {
@@ -17,8 +17,8 @@ export function ReportProduct({ code }: { code: string }) {
   const open = () => (user === null ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true));
 
   return (
-    <View style={styles.link}>
-      <TextLink label="Report this product" variant="low" onPress={open} />
+    <View>
+      <ReportRow question="Something wrong on this page?" label="Report this product" onPress={open} />
       <Sheet
         isVisible={isOpen}
         title="Report this product"
@@ -34,7 +34,3 @@ export function ReportProduct({ code }: { code: string }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  link: { marginTop: 16, alignSelf: 'center' },
-});

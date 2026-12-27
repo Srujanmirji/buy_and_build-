@@ -12,10 +12,12 @@ const CLEAR = 72;
 export function CrashPanel({ onRetry, onHome }: { onRetry: () => void; onHome?: () => void }) {
   const c = useColors();
   return (
-    <ScrollView style={{ backgroundColor: c.page }} contentContainerStyle={styles.screen}>
+    <ScrollView style={{ backgroundColor: c.surface }} contentContainerStyle={styles.screen}>
       <StatusBar style="dark" />
       <HousePanel
         isAlert
+        look="danger"
+        icon="warning"
         title="This page stopped working"
         message={`It isn’t anything you did. Try again${onHome ? ', or start from Home' : ' in a moment'}.`}
       >

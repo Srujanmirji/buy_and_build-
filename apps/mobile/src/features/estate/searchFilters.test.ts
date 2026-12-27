@@ -59,7 +59,10 @@ test('a later page asks from its offset; the first page sends none', () => {
 });
 
 test('a budget from the other purpose is ignored, not misapplied', () => {
-  assert.equal(searchQuery('sale', { ...EMPTY_FILTERS, budget: '10k-25k' }), 'purpose=sale&limit=60');
+  assert.equal(
+    searchQuery('sale', { ...EMPTY_FILTERS, budget: '10k-25k' }),
+    'purpose=sale&limit=60',
+  );
 });
 
 test('open-ended budgets send one bound', () => {
@@ -101,5 +104,8 @@ test('PG, meals and photos-only filters become the API parameters', () => {
   assert.match(query, /pgFor=women/);
   assert.match(query, /food=true/);
   assert.match(query, /hasPhotos=true/);
-  assert.equal(activeFilterCount({ ...EMPTY_FILTERS, pgFor: 'men', hasMeals: true, hasPhotosOnly: true }), 3);
+  assert.equal(
+    activeFilterCount({ ...EMPTY_FILTERS, pgFor: 'men', hasMeals: true, hasPhotosOnly: true }),
+    3,
+  );
 });

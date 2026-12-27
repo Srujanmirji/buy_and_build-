@@ -1,11 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from '@expo-google-fonts/inter';
-import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from '@expo-google-fonts/onest';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Appearance } from 'react-native';
@@ -23,12 +17,14 @@ import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { UpdateRequired } from '@/features/update/UpdateRequired';
+import { LogoLoader } from '@/features/welcome/LogoLoader';
 import { Welcome } from '@/features/welcome/Welcome';
 import { createFirstOpen } from '@/features/welcome/firstOpen';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
 import { readSessionToken } from '@/lib/session';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
-import { colors } from '@/lib/theme';
+import { themeOfRoute } from '@/lib/sectionTheme';
+import { colors, palettes } from '@/lib/theme';
 import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
 
 /**
@@ -41,6 +37,9 @@ Appearance.setColorScheme('light');
 // Kept up until the fonts are ready, or the phone shows an empty screen between the two.
 void SplashScreen.preventAutoHideAsync();
 
+/** A quick start goes straight from the phone's own opening picture to the app; a slower one shows ours meanwhile. */
+const SLOW_START_MS = 400;
+
 const firstOpen = createFirstOpen(SecureStore, readSessionToken);
 
 /** The tab bars paint the router's background behind a screen that has not drawn yet, so it wears our colours. */
@@ -49,7 +48,7 @@ const routerTheme = {
   colors: {
     ...DefaultTheme.colors,
     primary: colors.ink,
-    background: colors.page,
+    background: colors.surface,
     card: colors.page,
     text: colors.ink,
     border: colors.line,
@@ -70,6 +69,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+/** The ground behind a screen that has not drawn yet, in the colour it is about to be. */
+const groundOf = (name: string) => ({ backgroundColor: palettes[themeOfRoute(name) ?? 'neutral'].surface });
 
 /**
  * One place decides where a person may be.
@@ -138,21 +140,30 @@ export default function RootLayout() {
   useEffect(() => {
     if (isPlainLaunch) void firstOpen.isFirstOpen().then(setWelcome);
   }, [isPlainLaunch]);
-  // The website's faces. Nothing draws until they load, so no screen flashes
+  // Nothing draws until they load, so no screen flashes
   // in the system font first; if they fail, the app still opens in it.
   const [isFontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Manrope_700Bold,
-    Manrope_800ExtraBold,
+    Onest_400Regular,
+    Onest_500Medium,
+    Onest_600SemiBold,
+    Onest_700Bold,
   });
   const isReady = (isFontsLoaded || fontError !== null) && isWelcome !== null;
+  const [isSlow, setSlow] = useState(false);
   useEffect(() => {
-    if (isReady) SplashScreen.hide();
+    if (isReady) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
+    return () => clearTimeout(timer);
   }, [isReady]);
-  if (!isReady) return null;
+  useEffect(() => {
+    if (isReady || isSlow) SplashScreen.hide();
+  }, [isReady, isSlow]);
+  // Chosen on the welcome page, before there was a router to open it with.
+  const [wantsSignIn, setWantsSignIn] = useState(false);
+  useEffect(() => {
+    if (wantsSignIn) router.push('/auth');
+  }, [wantsSignIn]);
+  if (!isReady) return isSlow ? <LogoLoader isOpening hasWords={isFontsLoaded} /> : null;
   if (isOutdated) {
     return (
       <>
@@ -171,6 +182,11 @@ export default function RootLayout() {
             void firstOpen.markSeen();
             setWelcome(false);
           }}
+          onSignIn={() => {
+            void firstOpen.markSeen();
+            setWelcome(false);
+            setWantsSignIn(true);
+          }}
         />
       </SafeAreaProvider>
     );
@@ -188,7 +204,7 @@ export default function RootLayout() {
                 <PushProvider>
                 <PremiumPurchaseProvider>
                 <ThemeProvider value={routerTheme}>
-                <Stack screenOptions={{ ...stackOptions, headerShown: false }} screenLayout={sideSafeScreenLayout}>
+                <Stack screenOptions={({ route }) => ({ ...stackOptions, headerShown: false, contentStyle: groundOf(route.name) })} screenLayout={sideSafeScreenLayout}>
                   {/* Each section is its own tab bar; switching fades rather than slides. */}
                   <Stack.Screen name="(properties)" />
                   <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />
@@ -200,6 +216,7 @@ export default function RootLayout() {
                   <Stack.Screen name="properties/builders/[slug]" />
                   <Stack.Screen name="material/[code]" />
                   <Stack.Screen name="material/[code]/ask" />
+                  <Stack.Screen name="material/[code]/shops" />
                   <Stack.Screen name="material/[code]/photos" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
                   <Stack.Screen name="shop/[id]" />
                   <Stack.Screen name="services/[code]" />

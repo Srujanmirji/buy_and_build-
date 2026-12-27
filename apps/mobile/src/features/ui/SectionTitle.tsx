@@ -18,18 +18,27 @@ export interface SectionTitleProps {
   detail?: string;
 }
 
-/** The title over a section of a page, read out as a heading. The gap above it is the screen's: 32 to 36. */
+/** The title over a section of a page, read out as a heading. The gap above it is the screen's: 20. */
 export function SectionTitle(props: SectionTitleProps) {
   const { title, variant = 'title', actionLabel, onAction, note, detail } = props;
-  const action = props.action ?? (onAction && { label: actionLabel, onPress: onAction, accessibilityLabel: undefined });
+  const action =
+    props.action ??
+    (onAction && { label: actionLabel, onPress: onAction, accessibilityLabel: undefined });
   const c = useColors();
-  const style = { title: textStyles.titleSmall, heading: textStyles.heading, group: textStyles.label }[variant];
+  const style = {
+    title: textStyles.titleSmall,
+    heading: textStyles.heading,
+    group: textStyles.label,
+  }[variant];
   const link = action?.label ?? 'See all';
 
   return (
     <View>
       <View style={[styles.row, action && styles.withLink]}>
-        <Text style={[style, styles.title, { color: variant === 'group' ? c.muted : c.ink }]} accessibilityRole="header">
+        <Text
+          style={[style, styles.title, { color: variant === 'group' ? c.muted : c.ink }]}
+          accessibilityRole="header"
+        >
           {title}
         </Text>
         {action ? (
@@ -39,12 +48,13 @@ export function SectionTitle(props: SectionTitleProps) {
             accessibilityLabel={action.accessibilityLabel ?? `${link}, ${title}`}
             onPress={action.onPress}
             variant="section"
-            trailingIcon={link === 'Manage' || link.startsWith('See') ? 'chevronRight' : undefined}
           />
         ) : null}
         {note ? <Text style={[textStyles.note, { color: c.muted }]}>{note}</Text> : null}
       </View>
-      {detail ? <Text style={[textStyles.caption, styles.detail, { color: c.muted }]}>{detail}</Text> : null}
+      {detail ? (
+        <Text style={[textStyles.caption, styles.detail, { color: c.muted }]}>{detail}</Text>
+      ) : null}
     </View>
   );
 }

@@ -1,9 +1,20 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Keyboard,
+  KeyboardAvoidingView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
-import { EMPTY_DRAFT, postSteps, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import {
+  EMPTY_DRAFT,
+  postSteps,
+  type OwnerListingDraft,
+} from '@buybuild/utils/listing-form/post-property';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
@@ -24,12 +35,21 @@ import {
   type WizardStep,
 } from './draftFlow';
 import { publishDraft, sendVideo, type PickedVideo } from './publishFlow';
-import { editBadge, editedNotice, editExplainer, placeNote, saveEdit, type EditBaseline, type PostAgainNotice } from './editFlow';
+import {
+  editBadge,
+  editedNotice,
+  editExplainer,
+  placeNote,
+  saveEdit,
+  type EditBaseline,
+  type PostAgainNotice,
+} from './editFlow';
 import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
 import { backAction, createQuietSaves } from './wizardLeave';
-import { stepCopy } from './stepPlan';
+import { draftCard, draftLine } from './draftCard';
+import { fixLine, hasRules, isOnRules, stepCopy, stepName } from './stepPlan';
 import { usePincodeLookup } from './usePincodeLookup';
 import { advisedRefusal } from './postingErrors';
 import { isWhoFirst } from './steps/BasicsStep';
@@ -41,7 +61,7 @@ import { WizardDone, type Outcome } from './WizardDone';
 import { WizardHeader } from './WizardHeader';
 import { WizardScroll } from './WizardScroll';
 import { WizardStates } from './WizardStates';
-import { WizardSteps, stepOverlap } from './WizardSteps';
+import { WizardSteps } from './WizardSteps';
 
 const closeForm = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -52,6 +72,8 @@ interface DraftWizardProps {
   editId?: string;
   /** The step to open at ("Add photos"); a draft never opens past a step it has not answered. */
   startStep?: DraftStep;
+  /** What a new listing is, from the tile tapped on My listings; a saved draft keeps its own. */
+  startKind?: OwnerListingDraft['category'];
   /** Set when this draft was started from a taken-down listing: shown above the form. */
   postAgain?: PostAgainNotice | null;
   /** The signed-in number: the review's second number may not be the same one. */
@@ -63,7 +85,14 @@ interface DraftWizardProps {
  * kind, saved to the account as they are left and carried on from any device,
  * then posted from the review, with a picked video sent after (as the website does).
  */
-export function DraftWizard({ draftId, editId, startStep, postAgain = null, accountPhone }: DraftWizardProps) {
+export function DraftWizard({
+  draftId,
+  editId,
+  startStep,
+  startKind,
+  postAgain = null,
+  accountPhone,
+}: DraftWizardProps) {
   const isEditing = editId !== undefined;
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -91,7 +120,11 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   const isAwaitingCheck = useRef(false);
   /** The server's refusal of an answer, shown on it until it is changed. */
   const [serverErrors, setServerErrors] = useState<HeldRefusal | null>(null);
+  /** Step 6 is two pages where the owner sets rules; this is the second. */
+  const [isRulesPage, setRulesPage] = useState(false);
   const [isAskingRestart, setAskingRestart] = useState(false);
+  /** What the saved draft said, for the question to name what changed. */
+  const [beforeAsking, setBeforeAsking] = useState<OwnerListingDraft | null>(null);
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
   /** The answers from before a change that would replace the draft, for "Keep it as it was". */
@@ -105,22 +138,46 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
       asItWas.current = beforeRestart(asItWas.current, current, changed);
       return changed;
     });
-    setServerErrors((current) =>
-      current && { ...current, errors: Object.fromEntries(Object.entries(current.errors).filter(([field]) => !(field in patch))) },
+    setServerErrors(
+      (current) =>
+        current && {
+          ...current,
+          errors: Object.fromEntries(
+            Object.entries(current.errors).filter(([field]) => !(field in patch)),
+          ),
+        },
     );
   }, []);
 
-  const { load, retry } = useDraftLoad({ draftId, editId, startStep, accountPhone, markSaved, setDraft, setStep, setEditStatus, baseline });
+  const { load, retry } = useDraftLoad({
+    draftId,
+    editId,
+    startStep,
+    startKind,
+    accountPhone,
+    markSaved,
+    setDraft,
+    setStep,
+    setEditStatus,
+    baseline,
+  });
 
   const place = usePincodeLookup(draft, step === 'location', update);
 
   const isWho = isWhoFirst(draft.role);
-  const heading = useStepVoice(load, step, isWho);
+  const isRules = step === 'amenities' && isRulesPage && hasRules(draft);
+  const heading = useStepVoice(load, step, `${isWho} ${isRules}`);
 
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   if (load.state !== 'ready') {
-    return <WizardStates isEditing={isEditing} failure={load.state === 'failed' ? load.message : null} onRetry={retry} />;
+    return (
+      <WizardStates
+        isEditing={isEditing}
+        failure={load.state === 'failed' ? load.message : null}
+        onRetry={retry}
+      />
+    );
   }
 
   // Only the server's ids are taken from a save: answers changed while it was in flight are kept.
@@ -146,6 +203,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     const named = refusal.step ? DRAFT_STEPS.find((each) => each === refusal.step) : undefined;
     if (!refusal.field || !named) return;
     setServerErrors({ step: named, errors: { [refusal.field]: refusal.message } });
+    setRulesPage(isOnRules(refusal.field, draft));
     setStep(named);
     setShowErrors(true);
     setRefusals((count) => count + 1);
@@ -198,7 +256,12 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     void queryClient.invalidateQueries({ queryKey: ['listing'] });
     setVideo(null);
     const badge = editBadge(editStatus, isAwaitingCheck.current);
-    setOutcome({ kind: 'edited', notice: editedNotice(isAwaitingCheck.current), badge, failedVideo });
+    setOutcome({
+      kind: 'edited',
+      notice: editedNotice(isAwaitingCheck.current, badge === 'Live'),
+      badge,
+      failedVideo,
+    });
     setStep('done');
   };
 
@@ -212,7 +275,12 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
     try {
       await quietSaves.settled();
       if (isEditing) return await finishEdit();
-      const result = await publishDraft(draft, video, API, keepStarted(savePlan(draft).kind === 'restart'));
+      const result = await publishDraft(
+        draft,
+        video,
+        API,
+        keepStarted(savePlan(draft).kind === 'restart'),
+      );
       keepIds(result.saved);
       void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
       if (result.kind === 'failed') {
@@ -230,11 +298,14 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
 
   const advance = (from: DraftStep) => {
     const to = nextStep(from);
+    if (to === 'amenities') setRulesPage(false);
     void (to === null ? post() : save(to, from));
   };
 
   const next = (from: DraftStep) => {
     if (inFlight.current) return;
+    // Step 6 is checked and saved from its last page.
+    if (from === 'amenities' && !isRules && hasRules(draft)) return setRulesPage(true);
     const errors = Object.values(errorsFor(from, draft, accountPhone));
     if (errors.length > 0) {
       setShowErrors(true);
@@ -242,7 +313,8 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
-    const notOwner = from === 'basics' ? ownerRoleProblem(draft.role, application.data, user?.role) : null;
+    const notOwner =
+      from === 'basics' ? ownerRoleProblem(draft.role, application.data, user?.role) : null;
     if (notOwner) {
       setSaveError(notOwner);
       AccessibilityInfo.announceForAccessibility(notOwner);
@@ -255,7 +327,11 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
       return;
     }
     // Purpose and who is posting are fixed on a draft: changing them replaces it, photos and all.
-    if (!isEditing && savePlan(draft).kind === 'restart') return setAskingRestart(true);
+    if (!isEditing && savePlan(draft).kind === 'restart') {
+      setBeforeAsking(asItWas.current);
+      setAskingRestart(true);
+      return;
+    }
     advance(from);
   };
 
@@ -268,37 +344,83 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   };
 
   if (step === 'done' && outcome) {
-    return <WizardDone outcome={outcome} draft={draft} photos={photos.photos} token={photos.token} headingRef={heading} />;
+    return (
+      <WizardDone
+        outcome={outcome}
+        draft={draft}
+        photos={photos.photos}
+        token={photos.token}
+        headingRef={heading}
+        listingCode={load.listingCode}
+      />
+    );
   }
   // 'done' is reached only by posting; anything else is the review again.
   if (step === 'done') return null;
 
-  const errors: StepErrors = { ...refusalErrorsOn(serverErrors, step), ...(showErrors ? errorsFor(step, draft, accountPhone) : {}) };
+  const errors: StepErrors = {
+    ...refusalErrorsOn(serverErrors, step),
+    ...(showErrors ? errorsFor(step, draft, accountPhone) : {}),
+  };
   const isLooking = step === 'location' && place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
-  const copy = step === 'review' ? { title: 'Review and post', lead: 'This is how buyers will see it.' } : stepCopy(step, draft, photos.photos.some((photo) => photo.status === 'failed'));
+  const failedPhotos = photos.photos.flatMap((photo, index) =>
+    photo.status === 'failed' ? [index + 1] : [],
+  );
+  const isPhotos = step === 'photos';
+  const copy = stepCopy(step, draft, {
+    isRules,
+    isWho,
+    isEditing,
+    isPostAgain: postAgain !== null,
+    listingCode: load.listingCode,
+    summary: draftLine(draft),
+    problems: failedPhotos.length > 0 ? failedPhotos.length + Object.keys(errors).length : 0,
+  });
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
-  const firstError = Object.values(errors)[0] ?? (isHoldShown && (step === 'photos' || step === 'review') ? photos.hold : '');
-  const gone = load.isMissing ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.` : '';
+  const hold = isHoldShown && (isPhotos || step === 'review') ? photos.hold : '';
+  const fixes = isPhotos
+    ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors)
+    : '';
+  const firstError = fixes || (Object.values(errors)[0] ?? hold);
+  const gone = load.isMissing
+    ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.`
+    : '';
   // What an edit does, said where the owner starts and where they save.
-  const explainer = isEditing && (step === 'basics' || step === 'review' || step === load.openedAt) ? editExplainer(draft.role, editStatus) : '';
+  const explainer =
+    isEditing && (step === 'basics' || step === 'review' || step === load.openedAt)
+      ? editExplainer(draft.role, editStatus)
+      : '';
 
   // Both ways out of the form ask first when something would be lost.
   const close = () => {
-    const unsentPhotos = [...photos.photos, ...photos.floorPlans].filter((photo) => photo.status !== 'uploaded').length;
-    leave({ draft, unsentPhotos, hasVideo: video !== null || photos.isVideoPreparing, isEditing }, () => {
-      // Photos go up without a step save, so the screens behind are told on the way out.
-      void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
-      void queryClient.invalidateQueries({ queryKey: ['listing'] });
-      closeForm();
-    });
+    const unsentPhotos = [...photos.photos, ...photos.floorPlans].filter(
+      (photo) => photo.status !== 'uploaded',
+    ).length;
+    leave(
+      { draft, unsentPhotos, hasVideo: video !== null || photos.isVideoPreparing, isEditing },
+      () => {
+        // Photos go up without a step save, so the screens behind are told on the way out.
+        void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
+        void queryClient.invalidateQueries({ queryKey: ['listing'] });
+        closeForm();
+      },
+    );
   };
 
   // The Back button and Android's Back: one step, and out from the first.
   const pressBack = () => {
+    if (isRules && !isSaving) {
+      setRulesPage(false);
+      return true;
+    }
     const action = backAction(step, isSaving);
-    if (action.kind === 'step') goBack(step, action.to);
+    if (action.kind === 'step') {
+      // Back from the review is to step 6's last page, not its first.
+      setRulesPage(true);
+      goBack(step, action.to);
+    }
     if (action.kind === 'leave') close();
     return true;
   };
@@ -315,36 +437,50 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
   };
 
   // On the first step the explainer sits under the answers that are fixed; elsewhere it is in the header.
-  const notes = [step === 'basics' ? '' : explainer, placeNote(isEditing, step), step === load.openedAt ? gone : ''].filter(Boolean);
+  const notes = [
+    step === 'basics' ? '' : explainer,
+    placeNote(isEditing, step),
+    step === load.openedAt ? gone : '',
+  ].filter(Boolean);
   const fields = { draft, errors, update };
 
   return (
-    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.screen, { backgroundColor: c.page }]}>
+    <KeyboardAvoidingView
+      behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined}
+      style={[styles.screen, { backgroundColor: c.surface }]}
+    >
       <OnAndroidBack onBack={pressBack} />
       <OnBackground run={saveQuietly} />
-      <WizardScroll key={step} isWho={isWho} refusals={refusals} onScroll={scrolling.onScroll} contentContainerStyle={styles.page}>
+      <WizardScroll
+        key={`${step} ${isRules}`}
+        isWho={isWho}
+        refusals={refusals}
+        onScroll={scrolling.onScroll}
+        contentContainerStyle={styles.page}
+      >
         <WizardHeader
+          bar={isEditing ? 'Edit listing' : 'Post a property'}
+          barNote={isEditing ? draftCard(draft).name : 'Saved as you go'}
+          onClose={close}
+          progress={{ step: stepNumber, total: steps.length, name: stepName(step, draft, isRules) }}
           title={copy.title}
           lead={copy.lead}
-          step={stepNumber}
-          total={steps.length}
-          overlap={stepOverlap(step, draft, isEditing, postAgain !== null)}
-          onBack={pressBack}
-          onClose={close}
+          isSmallTitle={step === 'review'}
           headingRef={heading}
-          isEditing={isEditing}
         >
           {notes.map((note) => (
-            <Text key={note} style={[textStyles.bodySmall, { color: c.ink }]}>
+            <Text key={note} style={[textStyles.bodySmall, styles.note, { color: c.ink }]}>
               {note}
             </Text>
           ))}
         </WizardHeader>
 
-        <View collapsable={false} style={[sides, isSaving && styles.locked]}>
+        <View collapsable={false} style={[sides, styles.cards, isSaving && styles.locked]}>
           <WizardSteps
             {...fields}
             step={step}
+            isRules={isRules}
+            onAmenities={() => setRulesPage(false)}
             isEditing={isEditing}
             postAgain={postAgain}
             explainer={explainer}
@@ -352,15 +488,18 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
             photos={photos}
             video={video}
             onVideo={setVideo}
-            onEdit={(to) => goBack('review', to)}
+            onEdit={(to) => {
+              setRulesPage(false);
+              goBack(step, to);
+            }}
             onClose={close}
           />
           {load.isResumed && !load.isMissing && step === load.openedAt ? (
-            <Text style={[textStyles.body, styles.resumed, { color: c.ink }]}>{RESUMED_NOTE}</Text>
+            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{RESUMED_NOTE}</Text>
           ) : null}
         </View>
       </WizardScroll>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <WizardFooter
         saveError={saveError}
@@ -370,10 +509,14 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
         isSaving={isSaving}
         isWaiting={isLooking}
         onNext={() => next(step)}
+        onBack={step === 'basics' ? undefined : pressBack}
       />
       <StartNewDraftSheet
         isVisible={isAskingRestart}
+        draft={draft}
+        before={beforeAsking}
         photos={photos.photos}
+        floorPlans={photos.floorPlans.length}
         token={photos.token}
         onKeep={() => {
           if (asItWas.current) setDraft(asItWas.current);
@@ -392,6 +535,7 @@ export function DraftWizard({ draftId, editId, startStep, postAgain = null, acco
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 40 },
-  resumed: { marginTop: 32 },
+  note: { marginTop: 6 },
+  cards: { gap: 12 },
   locked: { pointerEvents: 'none' },
 });

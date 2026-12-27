@@ -2,15 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   affordabilityWords,
+  fitWords,
   lendingNote,
   loanFigures,
   loanFromPrice,
   paiseParam,
   rateLimit,
   rateWords,
+  shareAlong,
+  stepBy,
+  tenureChoices,
   typedPaise,
   typedRate,
   typedYears,
+  valueAlong,
   yearsLimit,
 } from './calcModel.ts';
 
@@ -100,4 +105,47 @@ test('a figure past the limit says what the limit is', () => {
   assert.equal(rateLimit('40'), 'Rate can be up to 36%.');
   for (const fine of ['', '.', '20', '36']) assert.equal(rateLimit(fine), null);
   for (const fine of ['', '0', '40']) assert.equal(yearsLimit(fine), null);
+});
+
+test('other lengths of loan, with an unusual pick set among them', () => {
+  const at20 = tenureChoices(1_480_000_000, 8.5, 20);
+  assert.deepEqual(
+    at20.map(({ years, isPick }) => [years, isPick]),
+    [
+      [15, false],
+      [20, true],
+      [25, false],
+    ],
+  );
+  assert.ok((at20[0]?.emiPaise ?? 0) > (at20[2]?.emiPaise ?? 0));
+  assert.deepEqual(
+    tenureChoices(1_480_000_000, 8.5, 18).map(({ years }) => years),
+    [15, 18, 20, 25],
+  );
+  assert.deepEqual(tenureChoices(0, 8.5, 20), []);
+});
+
+test('a payment fits up to half the income, other loans included', () => {
+  assert.equal(fitWords(12_843_800, 0, 0), null);
+  assert.deepEqual(fitWords(12_843_800, 0, 26_000_000), {
+    isFit: true,
+    title: 'Yes, this fits',
+    line: 'It takes 49% of your income. Banks usually stop near 50%.',
+  });
+  assert.equal(fitWords(5_000_000, 0, 10_000_000)?.isFit, true);
+  assert.equal(
+    fitWords(5_010_000, 0, 10_000_000)?.line,
+    'It takes 51% of your income. Banks usually stop near 50%.',
+  );
+  assert.equal(fitWords(4_000_000, 2_000_000, 10_000_000)?.isFit, false);
+});
+
+test('a slider lands on its steps and never leaves its ends', () => {
+  assert.equal(valueAlong(0.37, 5, 15, 0.1), 8.7);
+  assert.equal(valueAlong(-1, 1, 30, 1), 1);
+  assert.equal(valueAlong(2, 1, 30, 1), 30);
+  assert.equal(stepBy(8.7, 0.1, 5, 15), 8.8);
+  assert.equal(stepBy(1, -1, 1, 30), 1);
+  assert.equal(shareAlong(60, 0, 50), 1);
+  assert.equal(shareAlong(25, 0, 50), 0.5);
 });

@@ -1,42 +1,55 @@
 import { useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
+import { NewNearYou } from '@/features/home/NewNearYou';
+import { useCity } from '@/features/home/useCity';
+import { useNewestHomes } from '@/features/home/useNewestHomes';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { CutOut } from '@/features/ui/CutOut';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
-import { PhotoCard } from '@/features/ui/PhotoCard';
+import { Photo } from '@/features/ui/Photo';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { UndoBar } from '@/features/ui/UndoBar';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { pageEdge, radius, refreshColors, scale, textStyles } from '@/lib/theme';
+import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { fullCardWords } from './fullCardWords';
-import { cardPrice, cardTitle, homeName } from './listingCard';
+import { cardTitle, homeName } from './listingCard';
 import { ListingCardSkeleton } from './ListingCardSkeleton';
-import { listingPlace, unavailableLabel } from './listingDisplay';
+import { listingPlace, priceParts, unavailableLabel } from './listingDisplay';
 import { goneBadge, goneLabel, savedRows, type SavedRow } from './listingPage';
+import { ListingRowCard } from './ListingRowCard';
+import { NoteCard } from './NoteCard';
 import { RefreshError } from './RefreshError';
-import { SaveHeart } from './SaveHeart';
-import { cardRows, isCramped, type CardRow } from './savedCards';
+import { UnsaveContext } from './SaveHeart';
 import { useShortlist } from './useShortlist';
 
-/** The large card, and a two-up card with the grey one beside it, as drawn. */
-const LEAD_HEIGHT = 356;
-const PAIR_HEIGHT = 268;
-/** The cut-out house, 340 wide on the drawn frame. */
-const HOUSE_HEIGHT = 188;
+/** What the list draws: a section's title, or a home. */
+type Item = { kind: 'title'; title: string } | SavedRow;
 
 const isLive = (row: SavedRow) => row.kind === 'live' && row.listing.isAvailable;
-const keyOf = (row: SavedRow) => (row.kind === 'live' ? row.listing.listingCode : `gone-${row.stub.listingCode}`);
+const keyOf = (row: Item) =>
+  row.kind === 'title'
+    ? row.title
+    : row.kind === 'live'
+      ? row.listing.listingCode
+      : `gone-${row.stub.listingCode}`;
 
 /**
- * Saved homes: the shortlist, newest saved first, the newest one large and the
- * rest two up. A home that was sold, rented or taken down stays, on a grey
- * card, so the buyer sees what happened.
+ * Saved homes: the shortlist, newest saved first. A home that was sold, rented
+ * or taken down stays, under its own title, so the buyer sees what happened.
  *
  * Removing one shows Undo, naming the home (HIG: help people predict what
  * Undo does). The bar stays until Undo, the next removal or leaving the tab:
@@ -46,17 +59,26 @@ const keyOf = (row: SavedRow) => (row.kind === 'live' ? row.listing.listingCode 
 export function SavedHomes() {
   const tabSpace = useTabBarSpace();
   const c = useColors();
-  const { width, fontScale } = useWindowDimensions();
   const { query, setSaved, removeGone, error } = useShortlist();
   const [removed, setRemoved] = useState<PublicListing | null>(null);
-  const list = useRef<FlatList<CardRow<SavedRow>>>(null);
+  const list = useRef<FlatList<Item>>(null);
   // One clock per render, so every card agrees.
   const now = new Date();
   const saved = savedRows(query.data);
-  const newest = saved[0];
-  const rows = cardRows(saved, newest !== undefined && isLive(newest), isCramped(width, fontScale));
+  const live = saved.filter(isLive);
+  const gone = saved.filter((row) => !isLive(row));
+  const rows: Item[] = [
+    ...(live.length > 0
+      ? [{ kind: 'title' as const, title: `${live.length} you can visit` }, ...live]
+      : []),
+    ...(gone.length > 0 ? [{ kind: 'title' as const, title: 'Not available now' }, ...gone] : []),
+  ];
   const refresh = (
-    <RefreshControl {...refreshColors} refreshing={query.isRefetching} onRefresh={() => void query.refetch()} />
+    <RefreshControl
+      {...refreshColors}
+      refreshing={query.isRefetching}
+      onRefresh={() => void query.refetch()}
+    />
   );
 
   const remove = (listing: PublicListing) => {
@@ -71,7 +93,14 @@ export function SavedHomes() {
     list.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
-  const card = (row: SavedRow, size: 'large' | 'small') => {
+  const renderRow = ({ item: row, index }: { item: Item; index: number }) => {
+    if (row.kind === 'title') {
+      return (
+        <View style={index > 0 && styles.laterTitle}>
+          <SectionTitle title={row.title} />
+        </View>
+      );
+    }
     if (row.kind === 'gone') {
       const { stub } = row;
       return (
@@ -86,41 +115,44 @@ export function SavedHomes() {
       );
     }
     const { listing } = row;
-    if (listing.isAvailable) return <LiveCard listing={listing} size={size} now={now} onUnsave={() => remove(listing)} />;
+    if (listing.isAvailable) return <ListingRowCard listing={listing} now={now} />;
     // Sold or rented out: it has no page to open any more.
     const status = unavailableLabel(listing);
     const name = homeName(listing);
     const place = listingPlace(listing);
-    return <GoneCard status={status} name={name} place={place} label={`${status}. ${name}, ${place}`} onRemove={() => remove(listing)} />;
-  };
-
-  const renderRow = ({ item }: { item: CardRow<SavedRow> }) => {
-    // A live home left alone has no neighbour to sit beside, so it is drawn large, like the first.
-    if (item.shape === 'lead' || (item.shape === 'tail' && isLive(item.items[0]))) return card(item.items[0], 'large');
     return (
-      <View style={[styles.pair, item.shape === 'pair' && styles.pairHeight]}>
-        {item.items.map((row, at) => (
-          <View key={keyOf(row)} style={item.shape === 'pair' && at === 0 ? styles.wide : styles.narrow}>
-            {card(row, 'small')}
-          </View>
-        ))}
-      </View>
+      <GoneCard
+        status={status}
+        name={name}
+        place={place}
+        price={priceParts(listing).amount}
+        photo={imageUri(listing.coverImageUrl, API_BASE_URL)}
+        label={`${status}. ${priceParts(listing).amount}, ${name}, ${place}`}
+        onRemove={() => remove(listing)}
+      />
     );
   };
 
   return (
-    <>
+    <UnsaveContext value={remove}>
       <View style={styles.notices}>
         {removed ? (
           <View style={styles.undo}>
-            <UndoBar key={removed.listingCode} message={`Removed ${cardTitle(removed)}`} onAction={undo} />
+            <UndoBar
+              key={removed.listingCode}
+              message={`Removed ${cardTitle(removed)}`}
+              onAction={undo}
+            />
           </View>
         ) : null}
         {query.error && query.data ? (
           <RefreshError message={query.error.message} onRetry={() => void query.refetch()} />
         ) : null}
         {error ? (
-          <Text style={[textStyles.caption, styles.error, { color: c.danger }]} accessibilityRole="alert">
+          <Text
+            style={[textStyles.caption, styles.error, { color: c.danger }]}
+            accessibilityRole="alert"
+          >
             {error.message}
           </Text>
         ) : null}
@@ -133,10 +165,14 @@ export function SavedHomes() {
           refreshControl={query.error ? refresh : undefined}
         >
           {query.error ? (
-            <LoadFailed error={query.error} title="Couldn’t load your saved homes" onRetry={() => void query.refetch()} />
+            <LoadFailed
+              error={query.error}
+              title="Couldn’t load your saved homes"
+              onRetry={() => void query.refetch()}
+            />
           ) : (
             <View style={styles.edges}>
-              <ListingCardSkeleton label="Loading saved homes" height={LEAD_HEIGHT} />
+              <ListingCardSkeleton label="Loading saved homes" />
             </View>
           )}
         </ScrollView>
@@ -146,38 +182,17 @@ export function SavedHomes() {
           contentInsetAdjustmentBehavior="automatic"
           ref={list}
           style={styles.list}
-          contentContainerStyle={[styles.content, rows.length === 0 && styles.emptyContent, { paddingBottom: PAGE_END + tabSpace }]}
+          contentContainerStyle={[styles.content, { paddingBottom: PAGE_END + tabSpace }]}
           data={rows}
-          keyExtractor={(item) => item.items.map(keyOf).join('+')}
+          keyExtractor={keyOf}
           renderItem={renderRow}
           ItemSeparatorComponent={Gap}
           ListEmptyComponent={NoSavedHomes}
+          ListFooterComponent={rows.length > 0 ? PostYourNeed : null}
           refreshControl={refresh}
         />
       )}
-    </>
-  );
-}
-
-function LiveCard({ listing, size, now, onUnsave }: { listing: PublicListing; size: 'large' | 'small'; now: Date; onUnsave: () => void }) {
-  const photo = imageUri(listing.coverImageUrl, API_BASE_URL);
-  // Both sizes say the place, area and readiness on one line, so both ask for the large card's words.
-  const { title, place } = fullCardWords(listing, 'possession', 'large', now);
-  const { amount, unit } = cardPrice(listing);
-  return (
-    <PhotoCard
-      size={size}
-      isLead={size === 'large'}
-      height={size === 'large' ? LEAD_HEIGHT : PAIR_HEIGHT}
-      photo={photo}
-      price={amount}
-      priceUnit={unit ?? undefined}
-      title={title}
-      place={place}
-      accessibilityLabel={[unit ? `${amount} ${unit}` : amount, title, place, photo ? null : 'No photo yet'].filter(Boolean).join(', ')}
-      onPress={() => router.push(`/properties/${listing.listingCode}`)}
-      corner={<SaveHeart listing={listing} onUnsave={onUnsave} />}
-    />
+    </UnsaveContext>
   );
 }
 
@@ -186,6 +201,9 @@ interface GoneCardProps {
   status: string;
   name: string;
   place: string;
+  /** Only a sold or rented home still comes with these. */
+  price?: string;
+  photo?: string | null;
   /** What a screen reader hears for the three lines. */
   label: string;
   /** Left out when there is no page to open. */
@@ -194,47 +212,85 @@ interface GoneCardProps {
 }
 
 /** A saved home that left the market: kept, so the buyer sees what happened rather than a silent gap. */
-function GoneCard({ status, name, place, label, onOpen, onRemove }: GoneCardProps) {
+function GoneCard({ status, name, place, price, photo, label, onOpen, onRemove }: GoneCardProps) {
   const c = useColors();
   return (
-    <View style={[styles.gone, { backgroundColor: c.surface }]}>
+    <View style={[styles.gone, { backgroundColor: c.page }]}>
       <Pressable
         onPress={onOpen}
         disabled={!onOpen}
         accessibilityRole={onOpen ? 'link' : 'text'}
         accessibilityLabel={label}
-        style={({ pressed }) => pressed && styles.pressed}
+        style={({ pressed }) => [styles.goneWords, pressed && styles.pressed]}
       >
-        <Icon name="home" size={30} color={c.ink} />
-        <Text style={[textStyles.heading, styles.status, { color: c.ink }]}>{status}</Text>
-        <Text style={[textStyles.noteStrong, styles.name, { color: c.ink }]}>{name}</Text>
-        <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text>
+        <View style={[styles.goneIcon, { backgroundColor: c.raised }]}>
+          {photo ? (
+            <View style={[StyleSheet.absoluteFill, styles.grey]}>
+              <Photo source={photo} />
+            </View>
+          ) : (
+            <Icon name="home" size={26} color={c.muted} />
+          )}
+        </View>
+        <View style={styles.fill}>
+          <Badge label={status} tone={status === 'Paused' ? 'wait' : 'neutral'} />
+          {price ? (
+            <Text style={[textStyles.price, styles.name, { color: c.ink }]}>{price}</Text>
+          ) : null}
+          <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{name}</Text>
+          <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text>
+        </View>
       </Pressable>
-      <View style={styles.remove}>
-        <Button label="Remove" variant="secondary" accessibilityLabel={`Remove ${name} from saved`} onPress={onRemove} />
-      </View>
+      <Button
+        label="Remove"
+        variant="soft"
+        size="small"
+        accessibilityLabel={`Remove ${name} from saved`}
+        onPress={onRemove}
+      />
+    </View>
+  );
+}
+
+/** The other way round: say what is wanted, and owners answer. */
+function PostYourNeed() {
+  return (
+    <View style={styles.foot}>
+      <NoteCard
+        icon="pencil"
+        title="Not found the right one?"
+        message="Say what you want once. Owners and agents will write to you."
+        action={
+          <Button
+            label="Post your need"
+            size="small"
+            onPress={() => router.push('/requirements/form')}
+          />
+        }
+      />
     </View>
   );
 }
 
 function NoSavedHomes() {
-  const c = useColors();
+  const { city, isReady } = useCity();
+  // An extra: while it loads, or if it fails, the page does without it.
+  const { featured, others } = useNewestHomes(city.name, isReady);
   return (
-    <HousePanel
-      tone="properties"
-      icon="heart"
-      title="No saved homes"
-      message="Tap the heart on a home to keep it here. Saved homes are the same on the website."
-      art={
-        // The house stands on a navy line that runs from wall to wall.
-        <View style={styles.art}>
-          <CutOut name="houseCut" height={HOUSE_HEIGHT} />
-          <View style={[styles.ground, { backgroundColor: c.ink }]} />
+    <View>
+      <HousePanel
+        icon="heart"
+        title="Nothing saved yet"
+        message="Tap the bookmark on any home you like. It waits for you here and on our website."
+      >
+        <Button label="Browse homes" onPress={() => router.push('/discover')} />
+      </HousePanel>
+      {featured ? (
+        <View style={styles.bleed}>
+          <NewNearYou homes={[featured, ...others]} />
         </View>
-      }
-    >
-      <Button label="Browse homes" onPress={() => router.push('/discover')} />
-    </HousePanel>
+      ) : null}
+    </View>
   );
 }
 
@@ -250,18 +306,39 @@ const styles = StyleSheet.create({
   waiting: { flexGrow: 1, paddingTop: 20 },
   list: { flex: 1 },
   content: { flexGrow: 1, paddingTop: 20, paddingHorizontal: pageEdge },
-  emptyContent: { paddingTop: 24 },
   gap: { height: 12 },
-  pair: { flexDirection: 'row', gap: 12 },
-  pairHeight: { minHeight: PAIR_HEIGHT * scale },
-  wide: { flex: 1.3 },
-  narrow: { flex: 1 },
-  gone: { flexGrow: 1, padding: 16, borderRadius: radius.card, borderCurve: 'continuous' },
-  status: { marginTop: 14 },
-  name: { marginTop: 6 },
-  remove: { marginTop: 'auto', paddingTop: 16 },
-  // Pulled to the panel's walls, and in by the drawn amount from the words above and the button below.
-  art: { alignSelf: 'stretch', marginHorizontal: -24, marginTop: -12, marginBottom: -16 },
-  ground: { height: 3 },
+  laterTitle: { marginTop: 8 },
+  bleed: { marginHorizontal: -pageEdge },
+  gone: {
+    padding: 14,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
+  goneWords: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 200,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  // iPhone has no such filter, and keeps the colour.
+  grey: { filter: [{ grayscale: 1 }] },
+  goneIcon: {
+    width: 72,
+    height: 72,
+    overflow: 'hidden',
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fill: { flex: 1 },
+  name: { marginTop: 4 },
+  foot: { marginTop: 12 },
   pressed: { opacity: 0.75 },
 });

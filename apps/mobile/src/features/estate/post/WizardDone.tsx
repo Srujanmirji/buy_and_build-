@@ -7,6 +7,7 @@ import { EditDone } from './EditDone';
 import { PostDone } from './PostDone';
 import { sendVideo, type FailedVideo } from './publishFlow';
 import type { QueuedPhoto } from './photoQueue';
+import { sourceOf } from './steps/photos/photoSource';
 import { API } from './wizardData';
 
 /** How the form ended: the listing now posted, or an edit saved. A picked video may still have to go up. */
@@ -21,10 +22,12 @@ interface WizardDoneProps {
   photos: readonly QueuedPhoto[];
   token: string | null;
   headingRef: RefObject<Text | null>;
+  /** The edited listing's public code. */
+  listingCode?: string;
 }
 
 /** After the last step. The listing is live (or waiting) already, so only a video that did not go up is sent again. */
-export function WizardDone({ outcome, draft, photos, token, headingRef }: WizardDoneProps) {
+export function WizardDone({ outcome, draft, photos, token, headingRef, listingCode }: WizardDoneProps) {
   const [failedVideo, setFailedVideo] = useState(outcome.failedVideo);
   const [isRetrying, setRetrying] = useState(false);
   const inFlight = useRef(false);
@@ -47,10 +50,13 @@ export function WizardDone({ outcome, draft, photos, token, headingRef }: Wizard
     onRetry: () => void retry(),
   };
 
+  const first = photos.find((photo) => photo.status === 'uploaded');
+  const cover = first ? sourceOf(first, token) : null;
+
   if (outcome.kind === 'posted') {
     // Counted live: photos sent again to a replaced draft may still be going up.
     const uploaded = photos.filter((photo) => photo.status === 'uploaded').length;
-    return <PostDone listing={outcome.listing} health={postedHealth(draft, uploaded)} {...video} />;
+    return <PostDone listing={outcome.listing} cover={cover} health={postedHealth(draft, uploaded)} {...video} />;
   }
-  return <EditDone headingRef={headingRef} notice={outcome.notice} badge={outcome.badge} draft={draft} photos={photos} token={token} {...video} />;
+  return <EditDone headingRef={headingRef} listingCode={listingCode} notice={outcome.notice} badge={outcome.badge} draft={draft} cover={cover} {...video} />;
 }

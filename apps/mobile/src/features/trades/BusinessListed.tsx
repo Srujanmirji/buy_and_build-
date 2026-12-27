@@ -1,57 +1,92 @@
 import { useEffect } from 'react';
 import { router } from 'expo-router';
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { PublicProvider } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { HousePanel } from '@/features/ui/HousePanel';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge } from '@/lib/theme';
-import { useBottomInset } from '@/lib/useBottomInset';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { DoneHouse } from './DoneHouse';
-import { tradeCut } from './tradePhotos';
+import { shareBusiness } from './BusinessHero';
+import { IconRow, RowsCard } from './IconRow';
+import { providerPlace } from './providerDisplay';
+import { ProviderSummary } from './ProviderRow';
 
 /** After listing, once the server has taken it. Stands in for the form, so no link can show it unearned. */
-export function BusinessListed({ code, category }: { code: string; category: string }) {
+export function BusinessListed({ business }: { business: PublicProvider }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const bottomInset = useBottomInset();
   useEffect(() => AccessibilityInfo.announceForAccessibility('Your business is listed'), []);
   const goToSell = () => router.dismissTo('/sell');
+  const { businessName, listingCode } = business;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{
-          paddingTop: (process.env.EXPO_OS === 'ios' ? 0 : insets.top) + 8,
-          paddingHorizontal: pageEdge,
-          paddingBottom: 24 + bottomInset,
-        }}
+        style={styles.screen}
+        contentContainerStyle={styles.page}
       >
-        <RoundIconButton icon="close" label="Close" onPress={goToSell} variant="onPage" />
-        <View style={styles.house}>
-          <DoneHouse
-            title="Your business is listed"
-            message="People looking for your kind of work can find it now. We review every listing and tell you if anything needs changing."
-            cut={tradeCut(category) ?? 'electricianCut'}
-            cutHeight={370}
-            overlap={-160}
-          >
-            <Button
-              label="View your business"
-              onPress={() => router.replace(`/services/${code}`)}
-            />
-            <Button label="Go to Sell" variant="secondary" onPress={goToSell} />
-          </DoneHouse>
+        <ScreenHeader leading="close" onLeading={goToSell} title="Business listed" />
+        <HousePanel
+          look="good"
+          icon="check"
+          title={`${businessName} is live`}
+          message="People looking for your kind of work can find it now."
+        />
+        <View
+          style={[
+            styles.sections,
+            { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right },
+          ]}
+        >
+          <View style={styles.group}>
+            <SectionTitle title="How people see you" />
+            <ProviderSummary provider={business} index={0} detail={providerPlace(business)} />
+          </View>
+          <View style={styles.group}>
+            <SectionTitle title="Get your first customer" />
+            <RowsCard>
+              <IconRow
+                icon="share"
+                title="Share your page"
+                subtitle="Send it to people you know"
+                onPress={() =>
+                  void Share.share({ message: shareBusiness(businessName, listingCode) }).catch(
+                    () => undefined,
+                  )
+                }
+              />
+              <IconRow
+                icon="image"
+                title="Add photos of your work"
+                subtitle="Customers see them on your page"
+                onPress={() => router.push(`/sell/work/${listingCode}`)}
+              />
+            </RowsCard>
+          </View>
+          <Text style={[textStyles.note, { color: c.muted }]}>
+            We review every listing and tell you if anything needs changing.
+          </Text>
         </View>
       </ScrollView>
       <StatusBarCover />
+      <StickyAction
+        secondary={<Button label="Go to Sell" variant="secondary" onPress={goToSell} />}
+      >
+        <Button label="See my page" onPress={() => router.replace(`/services/${listingCode}`)} />
+      </StickyAction>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  house: { marginTop: 6 },
+  page: { paddingBottom: 24 },
+  sections: { gap: 20 },
+  group: { gap: 12 },
 });

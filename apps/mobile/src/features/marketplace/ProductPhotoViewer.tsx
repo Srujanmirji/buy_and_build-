@@ -17,21 +17,21 @@ import type { Sku } from '@buybuild/contracts/types';
 import { groupByProduct } from '@/features/catalogue/grouping';
 import { useProduct } from '@/features/catalogue/useCatalogue';
 import { PhotoThumbs } from '@/features/estate/ViewerThumbs';
-import { Icon, type IconName } from '@/features/ui/Icon';
+import { Badge } from '@/features/ui/Badge';
+import { Icon } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { PeakedPhotoTab } from '@/features/ui/PeakedPhotoTab';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { useReduceMotion } from '@/lib/motion';
-import { colors, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { pageEdge, scale, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 import { productPhotos } from './productPhotos';
 import { packOf, priceWords, productShareMessage } from './productWords';
 
 const MAX_ZOOM = 3;
-/** The white foot under the photo and how far the count's house dips into it, as the property viewer. */
-const LIP = 40;
-const DIP = 14;
+/** Room under a whole photo for the count. */
+const COUNT_ROOM = 44;
 /** The photo area as drawn on a 412 by 915 frame. */
 const MEDIA = { width: 412, height: 915, photo: 594 };
 const THUMB = { width: 98 * scale, chosen: 156 * scale, height: 132 };
@@ -43,6 +43,7 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/mater
  * Swipe between them, pinch to zoom, tap to fill, or use Previous and Next.
  */
 export function ProductPhotoViewer() {
+  const c = useColors();
   const insets = useSafeAreaInsets();
   const { code, index } = useLocalSearchParams<{ code: string; index?: string }>();
   const { data, error, isPending, refetch } = useProduct(code);
@@ -54,7 +55,7 @@ export function ProductPhotoViewer() {
     return <Viewer product={product} photos={photos} start={Number(index) || 0} />;
   }
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
       <StatusBar style="dark" />
       <View style={[styles.emptyBar, { paddingLeft: 8 + insets.left }]}>
         <RoundIconButton icon="close" label="Close photos" onPress={close} variant="plain" />
@@ -66,7 +67,6 @@ export function ProductPhotoViewer() {
       ) : (
         <ScreenState
           kind={error ? 'error' : 'empty'}
-          tone="materials"
           title={error ? 'Couldn’t load photos' : 'No photos yet'}
           message={error ? error.message : 'There is no photo of this product.'}
           action={error ? { label: 'Try again', onPress: () => void refetch() } : undefined}
@@ -77,6 +77,7 @@ export function ProductPhotoViewer() {
 }
 
 function Viewer({ product, photos, start }: { product: Sku; photos: string[]; start: number }) {
+  const c = useColors();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isReduced = useReduceMotion();
@@ -109,9 +110,9 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
     : null;
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <StatusBar style="dark" />
-      <View style={{ height: mediaHeight, backgroundColor: colors.productPlate }}>
+      <View style={{ height: mediaHeight, backgroundColor: c.tint }}>
         <FlatList
           ref={pages}
           data={photos}
@@ -149,9 +150,8 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
           <RoundIconButton icon="close" label="Close photos" onPress={close} />
           <RoundIconButton icon="share" label="Share this product" onPress={share} />
         </View>
-        <View style={styles.lip} />
-        <View style={[styles.count, { left: insets.left }]} accessibilityLiveRegion="polite">
-          <PeakedPhotoTab label={`${current + 1} of ${photos.length}`} dip={DIP} />
+        <View style={[styles.count, { left: pageEdge + insets.left }]} accessibilityLiveRegion="polite">
+          <Badge label={`${current + 1} of ${photos.length}`} tone="solid" />
         </View>
       </View>
 
@@ -163,22 +163,24 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
           ]}
         >
           <View style={styles.words}>
-            <Text style={[textStyles.title, { color: colors.ink }]} accessibilityRole="header">
+            <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
               {product.name}
             </Text>
             {price ? (
-              <Text style={[textStyles.note, { color: colors.muted }]}>
+              <Text style={[textStyles.note, { color: c.muted }]}>
                 {[price.price, price.caption].filter(Boolean).join(' ')}
               </Text>
             ) : null}
           </View>
-          <Step
+          <RoundIconButton
+            variant="viewer"
             icon="chevronLeft"
             label="Previous photo"
             onPress={() => go(current - 1)}
             isDisabled={current === 0}
           />
-          <Step
+          <RoundIconButton
+            variant="viewer"
             icon="chevronRight"
             label="Next photo"
             onPress={() => go(current + 1)}
@@ -210,6 +212,7 @@ function FullPhoto({
   width: number;
   height: number;
 }) {
+  const c = useColors();
   const [isFilled, setFilled] = useState(false);
   const [hasFailed, setFailed] = useState(false);
   return (
@@ -222,12 +225,12 @@ function FullPhoto({
     >
       {hasFailed ? (
         <>
-          <Icon name="camera" size={48} color={colors.ink} />
-          <Text style={[textStyles.note, { color: colors.ink }]}>This photo did not load</Text>
+          <Icon name="camera" size={48} color={c.ink} />
+          <Text style={[textStyles.note, { color: c.ink }]}>This photo did not load</Text>
         </>
       ) : (
         // Multiply drops a catalogue photo's white ground onto the plate.
-        <View style={[styles.blend, { width, height: isFilled ? height : height - LIP }]}>
+        <View style={[styles.blend, { width, height: isFilled ? height : height - COUNT_ROOM }]}>
           <Image
             source={{ uri }}
             onError={() => setFailed(true)}
@@ -241,35 +244,8 @@ function FullPhoto({
   );
 }
 
-interface StepProps {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  isDisabled: boolean;
-}
-
-/** Previous or Next: a large amber square, grey at an end. */
-function Step({ icon, label, onPress, isDisabled }: StepProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={isDisabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: isDisabled }}
-      style={({ pressed }) => [
-        styles.step,
-        { backgroundColor: isDisabled ? colors.raised : colors.materials },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Icon name={icon} size={28} color={isDisabled ? colors.muted : colors.ink} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.page },
+  screen: { flex: 1 },
   emptyBar: { alignItems: 'flex-start' },
   loading: { padding: pageEdge },
   top: {
@@ -278,36 +254,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     pointerEvents: 'box-none',
   },
-  lip: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: -1,
-    height: LIP,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
-    backgroundColor: colors.page,
-    pointerEvents: 'none',
-  },
-  count: {
-    position: 'absolute',
-    right: 0,
-    bottom: LIP - DIP - 1,
-    height: 0,
-    pointerEvents: 'none',
-  },
+  count: { position: 'absolute', bottom: 12, pointerEvents: 'none' },
   photo: { alignItems: 'center', justifyContent: 'flex-start', gap: 6 },
   blend: { mixBlendMode: 'multiply' },
   image: { width: '100%', height: '100%' },
   about: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   words: { flex: 1 },
-  step: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { transform: [{ scale: 0.97 }] },
 });

@@ -50,7 +50,9 @@ test('a response that is not a list, or a row without its status, is refused wit
 });
 
 test('a business our team paused is never "Live", even though it was published once', () => {
-  const status = businessStatus(business({ status: 'paused', reviewerFeedback: 'Fix the photos.' }));
+  const status = businessStatus(
+    business({ status: 'paused', reviewerFeedback: 'Fix the photos.' }),
+  );
   assert.equal(status.label, 'Paused by our team');
   assert.match(status.note, /Fix the photos\./);
   assert.notEqual(status.tone, 'success');
@@ -74,9 +76,17 @@ test('only a business our team paused can be sent for review, and never an unlis
 
 test('every owner status has its own label, and anything else is "Not live"', () => {
   const labels = Object.fromEntries(
-    (['published', 'unavailable', 'paused', 'pending_review', 'archived', 'draft', 'expired'] as const).map(
-      (status) => [status, businessStatus(business({ status })).label],
-    ),
+    (
+      [
+        'published',
+        'unavailable',
+        'paused',
+        'pending_review',
+        'archived',
+        'draft',
+        'expired',
+      ] as const
+    ).map((status) => [status, businessStatus(business({ status })).label]),
   );
   assert.deepEqual(labels, {
     published: 'Live',
@@ -121,7 +131,11 @@ function fakeAlerts() {
   const alert = (title: string, message?: string, buttons?: AlertButton[]) => {
     shown.push({ title, message, buttons });
   };
-  const press = (label: string) => shown.at(-1)!.buttons!.find((button) => button.text === label)!.onPress?.();
+  const press = (label: string) =>
+    shown
+      .at(-1)!
+      .buttons!.find((button) => button.text === label)!
+      .onPress?.();
   return { shown, spoken, alert, announce, press };
 }
 
@@ -131,7 +145,11 @@ test('unlisting asks first, and Cancel leaves the business alone', async () => {
   const change = async (action: string) => {
     calls.push(action);
   };
-  chooseBusinessAction('unlist', business(), { alert: alerts.alert, announce: alerts.announce, change });
+  chooseBusinessAction('unlist', business(), {
+    alert: alerts.alert,
+    announce: alerts.announce,
+    change,
+  });
 
   assert.equal(calls.length, 0);
   assert.equal(alerts.shown[0]!.title, 'Unlist Hubli Plumbing Works?');
@@ -146,7 +164,11 @@ test('unlisting asks first, and Cancel leaves the business alone', async () => {
   alerts.press('Cancel');
   assert.equal(calls.length, 0);
 
-  chooseBusinessAction('unlist', business(), { alert: alerts.alert, announce: alerts.announce, change });
+  chooseBusinessAction('unlist', business(), {
+    alert: alerts.alert,
+    announce: alerts.announce,
+    change,
+  });
   alerts.press('Unlist');
   await Promise.resolve();
   assert.deepEqual(calls, ['unlist']);
@@ -158,8 +180,16 @@ test('pause and resume can be undone, so they go straight through', () => {
   const change = async (action: string) => {
     calls.push(action);
   };
-  chooseBusinessAction('pause', business(), { alert: alerts.alert, announce: alerts.announce, change });
-  chooseBusinessAction('resume', business({ status: 'unavailable' }), { alert: alerts.alert, announce: alerts.announce, change });
+  chooseBusinessAction('pause', business(), {
+    alert: alerts.alert,
+    announce: alerts.announce,
+    change,
+  });
+  chooseBusinessAction('resume', business({ status: 'unavailable' }), {
+    alert: alerts.alert,
+    announce: alerts.announce,
+    change,
+  });
   assert.deepEqual(calls, ['pause', 'resume']);
   assert.equal(alerts.shown.length, 0);
 });
@@ -169,18 +199,33 @@ test('a refused change shows the server’s reason', async () => {
   const change = async () => {
     throw new Error('Our team paused this business, so it can’t be unlisted.');
   };
-  chooseBusinessAction('unlist', business(), { alert: alerts.alert, announce: alerts.announce, change });
+  chooseBusinessAction('unlist', business(), {
+    alert: alerts.alert,
+    announce: alerts.announce,
+    change,
+  });
   alerts.press('Unlist');
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(alerts.shown.at(-1)!.title, 'That didn’t work');
-  assert.equal(alerts.shown.at(-1)!.message, 'Our team paused this business, so it can’t be unlisted.');
+  assert.equal(
+    alerts.shown.at(-1)!.message,
+    'Our team paused this business, so it can’t be unlisted.',
+  );
 });
 
 test('a change that worked is said out loud, so a screen reader hears it', async () => {
   const alerts = fakeAlerts();
   const change = async () => {};
-  chooseBusinessAction('pause', business(), { alert: alerts.alert, announce: alerts.announce, change });
-  chooseBusinessAction('unlist', business(), { alert: alerts.alert, announce: alerts.announce, change });
+  chooseBusinessAction('pause', business(), {
+    alert: alerts.alert,
+    announce: alerts.announce,
+    change,
+  });
+  chooseBusinessAction('unlist', business(), {
+    alert: alerts.alert,
+    announce: alerts.announce,
+    change,
+  });
   alerts.press('Unlist');
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(alerts.spoken, [
@@ -204,7 +249,7 @@ test('until the own list arrives nobody is offered the number; a guest or a fail
 });
 
 test('a verified business is not told to get verified', () => {
-  assert.equal(businessPageLabel('verification', false), 'Get verified');
-  assert.equal(businessPageLabel('verification', true), 'Verification');
+  assert.equal(businessPageLabel('verification', false), 'Get your papers checked');
+  assert.equal(businessPageLabel('verification', true), 'Papers checked');
   assert.equal(businessPageLabel('work', true), 'Photos of your work');
 });

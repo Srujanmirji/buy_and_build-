@@ -10,7 +10,7 @@ export default function Verification() {
   const block = useAccountBlock();
   if (block) return <BlockedPage block={block} leading="back" />;
   return (
-    <OwnedBusiness code={code} title="Get verified">
+    <OwnedBusiness code={code} title="Get your papers checked">
       {(business) => <VerifyPage business={business} />}
     </OwnedBusiness>
   );

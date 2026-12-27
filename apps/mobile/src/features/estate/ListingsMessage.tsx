@@ -18,19 +18,17 @@ interface ListingsMessageProps {
   isAlert?: boolean;
 }
 
-/** Nothing to list (NoResults, SavedEmpty), in a house. */
+/** Nothing to list, said in the middle of the page. */
 export function ListingsMessage({ top, icon, title, line, message, action, isAlert = false }: ListingsMessageProps) {
   const c = useColors();
   return (
     <View style={{ marginTop: top }}>
       <HousePanel
-        tone="properties"
         icon={icon}
         title={title}
         message={line ? undefined : message}
         isAlert={isAlert}
-        // The panel has no slot for a bold line, and its floor, where its buttons go, is behind
-        // the tab bar under the search header: so all of it goes where a picture would.
+        // The panel has no slot for a bold line, so it goes where a picture would.
         art={
           <View style={styles.art}>
             {line ? (

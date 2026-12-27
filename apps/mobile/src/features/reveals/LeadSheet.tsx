@@ -4,12 +4,13 @@ import type { LeadStatus, ReceivedContactReveal } from '@buybuild/contracts/type
 import { LEAD_NOTE_MAX, LEAD_STATUSES, shortTitle } from '@/features/estate/myListings';
 import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { Button } from '@/features/ui/Button';
+import { Icon } from '@/features/ui/Icon';
 import { Sheet, ShowInSheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
-import { fonts, minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
+import { minTouch, radius, textStyles } from '@/lib/theme';
 import { BlockSheet } from './BlockSheet';
 import { formatPhone, isLeadEdited, leadSubjectLine } from './contactState';
 import { ReportFields, useReportForm } from './ReportForm';
@@ -96,7 +97,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   );
 
   const sendFooter = (
-    <View style={[styles.send, { backgroundColor: c.propertiesPale }]}>
+    <View style={styles.footer}>
       {saveError}
       <Button
         label="Send report"
@@ -114,46 +115,36 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
       onClose={onClose}
       footer={isReporting && !report.isClosed ? sendFooter : saveFooter}
     >
-      <View style={[styles.lead, isReporting && styles.reportingLead]}>
+      <View>
         <View style={styles.number}>
-          <Text
-            style={[isReporting ? textStyles.titleSmall : textStyles.title, { color: c.ink }]}
-            selectable
-          >
+          <Text style={[textStyles.title, { color: c.ink }]} selectable>
             {phone}
           </Text>
-          {isReporting ? (
-            <Button
-              label="Call"
-              icon="phone"
-              size="pill"
-              variant="secondary"
-              accessibilityLabel={`Call ${who}`}
-              onPress={dial}
-            />
-          ) : null}
+          <Button
+            label="Call"
+            icon="phone"
+            size="pill"
+            variant="dark"
+            accessibilityLabel={`Call ${who}`}
+            onPress={dial}
+          />
         </View>
         <Text style={[textStyles.bodySmall, { color: c.muted }]}>
           {leadSubjectLine({ ...lead, subjectName: shortTitle(lead.subjectName) })}
         </Text>
         {lead.kind === 'enquiry' && lead.message ? (
-          <View style={[styles.message, { backgroundColor: c.propertiesPale }]}>
-            <Text style={[textStyles.body, styles.quote, { color: c.ink }]} selectable>
-              “{lead.message}”
+          <View style={[styles.message, { backgroundColor: c.page }]}>
+            <Text style={[textStyles.body, { color: c.ink }]} selectable>
+              {lead.message}
             </Text>
           </View>
         ) : null}
-        {isReporting ? null : (
-          <View style={styles.call}>
-            <Button label={`Call ${who}`} icon="phone" variant="secondary" onPress={dial} />
-          </View>
-        )}
 
         <Text
           style={[textStyles.heading, styles.group, { color: c.ink }]}
           accessibilityRole="header"
         >
-          Status
+          Where are you with this buyer?
         </Text>
         <StatusChips selected={status} onSelect={setStatus} />
 
@@ -167,7 +158,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
             maxLength={LEAD_NOTE_MAX}
             hint={
               note.length < NOTE_NEARLY_FULL
-                ? 'Only you see this'
+                ? `Only you see this. Up to ${LEAD_NOTE_MAX} letters.`
                 : `Only you see this. ${note.length} of ${LEAD_NOTE_MAX}.`
             }
           />
@@ -178,7 +169,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
         // It opens under the status and note, so the sheet scrolls to it.
         <ShowInSheet>
           {links}
-          <View style={[styles.report, { backgroundColor: c.propertiesPale }]}>
+          <View style={styles.report}>
             <View
               ref={focusOnMount}
               accessible
@@ -205,7 +196,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   );
 }
 
-/** Four chips that share the row, unlike a filter's. */
+/** Four chips, two to a row, unlike a filter's. */
 function StatusChips({
   selected,
   onSelect,
@@ -215,7 +206,11 @@ function StatusChips({
 }) {
   const c = useColors();
   return (
-    <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Status">
+    <View
+      style={styles.chips}
+      accessibilityRole="radiogroup"
+      accessibilityLabel="Where are you with this buyer?"
+    >
       {LEAD_STATUSES.map((entry) => {
         const isSelected = entry.id === selected;
         return (
@@ -227,15 +222,14 @@ function StatusChips({
             style={({ pressed }) => [
               styles.chip,
               {
-                backgroundColor: isSelected ? c.ink : c.page,
-                borderColor: isSelected ? c.ink : c.controlLine,
+                backgroundColor: isSelected ? c.tint : c.page,
+                borderColor: isSelected ? c.accent : c.controlLine,
               },
               pressed && styles.pressed,
             ]}
           >
-            <Text style={[textStyles.labelSmall, { color: isSelected ? c.onInk : c.ink }]}>
-              {entry.label}
-            </Text>
+            {isSelected ? <Icon name="check" size={18} color={c.ink} /> : null}
+            <Text style={[textStyles.labelSmall, { color: c.ink }]}>{entry.label}</Text>
           </Pressable>
         );
       })}
@@ -244,10 +238,6 @@ function StatusChips({
 }
 
 const styles = StyleSheet.create({
-  // The design starts the number right under the title, 10 under it beside the report's Call; the sheet leaves 12.
-  lead: { marginTop: -12 },
-  reportingLead: { marginTop: -2 },
-  quote: { fontFamily: fonts.medium },
   formStart: { height: 1 },
   number: {
     flexDirection: 'row',
@@ -265,30 +255,24 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: radius.control,
     borderBottomRightRadius: radius.control,
   },
-  call: { marginTop: 12 },
   group: { marginTop: 18 },
   chips: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     flexGrow: 1,
+    flexBasis: '45%',
+    flexDirection: 'row',
+    gap: 6,
     minHeight: minTouch,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderWidth: 1.5,
-    borderRadius: radius.control,
+    borderWidth: 1,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
   footer: { gap: 8 },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24 },
-  // Both reach the sheet's sides, so the form and its button read as one panel.
-  report: { marginTop: 4, marginHorizontal: -pageEdge, marginBottom: -4, padding: pageEdge },
-  send: {
-    gap: 8,
-    marginHorizontal: -pageEdge,
-    marginTop: -12,
-    paddingHorizontal: pageEdge,
-    paddingVertical: 12,
-  },
+  report: { marginTop: 12 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

@@ -4,21 +4,20 @@ import type { ProfessionalDetail, ProfessionalProfile } from '@buybuild/contract
 import { ProjectRevealSheet } from '@/features/projects/ProjectRevealSheet';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { useContact } from '@/features/reveals/useContact';
+import { Figures } from '@/features/trades/Figures';
 import { InterestSent } from '@/features/trades/InterestSent';
 import { WorkNeededSheet } from '@/features/trades/WorkNeededSheet';
 import { useSendInterest } from '@/features/trades/useSendInterest';
-import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { CountTiles } from '@/features/ui/CountTiles';
 import { CutOut } from '@/features/ui/CutOut';
+import { FactRows } from '@/features/ui/FactRows';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { ASSET_BASE_URL } from '@/lib/config';
-import { pageEdge, radius, scale, stackFromScale, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, scale, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import {
   expertPath,
@@ -28,9 +27,6 @@ import {
   rolesOf,
   spoken,
 } from './expertSearch';
-
-/** The card sits this far up into the tint. */
-const LIFT = 56;
 
 interface ExpertProfileProps extends ProfessionalDetail {
   profile: ProfessionalProfile;
@@ -55,119 +51,108 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
 
   const roles = rolesOf(profile);
   const icon: IconName = roles[0]?.icon ?? 'briefcase';
-  // The cut-out is an engineer, so it stands only behind one.
-  const isEngineer = roles.some((role) => role.id === 'civil' || role.id === 'structural');
+  // The cut-out is somebody with a helmet and plans, so it stands only beside those who draw them.
+  const isPlanner = roles.some((role) => ['civil', 'structural', 'architects'].includes(role.id));
   const names = roleNames(profile).join(', ');
   const place = expertPlace(provider);
   const { experienceYears: years, projectsCompleted: projects } = provider;
-  const tiles = [
+  const figures = [
     { value: years, label: years === 1 ? 'Year’s experience' : 'Years’ experience' },
     { value: projects, label: projects === 1 ? 'Project' : 'Projects' },
-  ].filter((tile) => tile.value > 0);
+  ].filter((figure) => figure.value > 0);
   const chips = otherSpecializations(profile);
   const languages = spoken(profile.languages);
   const { isSending, error } = interest.of(provider.listingCode);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const isStacked = fontScale > stackFromScale;
+  const share = () =>
+    void Share.share({
+      message: `${provider.businessName} on Buy N Build: ${ASSET_BASE_URL}${expertPath(provider.listingCode)}`,
+    });
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.page}
         {...scrolling}
       >
-        <ScreenHeader
-          tone="services"
-          leading="back"
-          onLeading={onBack}
-          overlap={LIFT}
-          right={
-            <RoundIconButton
-              icon="share"
-              label="Share this expert"
-              variant="onPhoto"
-              onPress={() =>
-                void Share.share({
-                  message: `${provider.businessName} on Buy N Build: ${ASSET_BASE_URL}${expertPath(provider.listingCode)}`,
-                })
-              }
-            />
-          }
+        <View
+          style={[
+            styles.hero,
+            sides,
+            {
+              backgroundColor: c.tint,
+              // iPhone insets the scroll view below the status bar already.
+              paddingTop: (process.env.EXPO_OS === 'ios' ? 0 : insets.top) + 8,
+            },
+          ]}
         >
-          <View style={styles.hero}>
-            {isEngineer ? (
-              <CutOut name="engineerCut" height={260 * scale} />
+          <View style={styles.bar}>
+            <RoundIconButton icon="chevronLeft" label="Back" onPress={onBack} />
+            <RoundIconButton icon="share" label="Share this expert" onPress={share} />
+          </View>
+          <View style={styles.heroRow}>
+            <View style={styles.heroWords}>
+              {names ? (
+                <Text style={[textStyles.noteStrong, { color: c.ink }]}>{names}</Text>
+              ) : null}
+              <Text
+                style={[textStyles.display, { color: c.ink }]}
+                accessibilityRole="header"
+                maxFontSizeMultiplier={displayMaxScale}
+              >
+                {provider.businessName}
+              </Text>
+              <Text style={[textStyles.body, { color: c.ink }]}>{profile.headline}</Text>
+              {place ? <Text style={[textStyles.body, { color: c.ink }]}>{place}</Text> : null}
+            </View>
+            {isStacked ? null : isPlanner ? (
+              <View style={styles.person}>
+                <CutOut name="engineerCut" height={256 * scale} />
+              </View>
             ) : (
-              <View style={[styles.mark, { backgroundColor: c.services }]}>
-                <Icon name={icon} size={64} color={c.ink} />
+              <View style={[styles.mark, { backgroundColor: c.page }]}>
+                <Icon name={icon} size={52} color={c.accent} />
               </View>
             )}
           </View>
-        </ScreenHeader>
+        </View>
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
-            <View style={styles.card}>
-              <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-                {provider.businessName}
-              </Text>
-              <Text style={[textStyles.label, { color: c.ink }]}>{profile.headline}</Text>
-              {names ? <Text style={[textStyles.body, { color: c.ink }]}>{names}</Text> : null}
-              {place ? (
-                <Text style={[textStyles.bodySmall, { color: c.muted }]}>{place}</Text>
-              ) : null}
-              {provider.isVerified ? (
-                <View style={styles.badge}>
-                  <Badge label="Verified" tone="services" />
-                </View>
-              ) : null}
-              {tiles.length > 0 ? (
-                <View style={styles.tiles}>
-                  <CountTiles tiles={tiles} tone="services" highlight={0} size="large" />
-                </View>
-              ) : null}
-            </View>
-          </OverlapCard>
+          {figures.length > 0 ? (
+            <OverlapCard>
+              <Figures figures={figures} />
+            </OverlapCard>
+          ) : null}
 
           {offerings.length > 0 ? (
-            <View style={styles.block}>
-              <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+            <OverlapCard>
+              <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
                 How they can help
               </Text>
-              <View style={[styles.offerings, { borderColor: c.line }]}>
-                {offerings.map((offering, index) => (
-                  <View
-                    key={offering.id}
-                    style={[
-                      styles.offering,
-                      index > 0 && [styles.divided, { borderColor: c.line }],
-                    ]}
-                    accessible
-                  >
-                    <View style={[styles.tile, { backgroundColor: c.services }]}>
-                      <Icon name={icon} size={24} color={c.ink} />
-                    </View>
-                    <View style={styles.grow}>
-                      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{offering.title}</Text>
-                      {offering.inclusions ? (
-                        <Text style={[textStyles.note, { color: c.muted }]}>
-                          {offering.inclusions}
-                        </Text>
-                      ) : null}
-                    </View>
+              {offerings.map((offering) => (
+                <View key={offering.id} style={styles.offering} accessible>
+                  <Icon name={icon} size={21} color={c.accent} />
+                  <View style={styles.grow}>
+                    <Text style={[textStyles.rowTitle, { color: c.ink }]}>{offering.title}</Text>
+                    {offering.inclusions ? (
+                      <Text style={[textStyles.note, { color: c.muted }]}>
+                        {offering.inclusions}
+                      </Text>
+                    ) : null}
                   </View>
-                ))}
-              </View>
+                </View>
+              ))}
               <Text style={[textStyles.note, styles.under, { color: c.muted }]}>
                 Prices are agreed directly with the professional.
               </Text>
-            </View>
+            </OverlapCard>
           ) : null}
 
           {provider.about || chips.length > 0 ? (
-            <View style={styles.block}>
-              <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+            <OverlapCard>
+              <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
                 About
               </Text>
               {provider.about ? (
@@ -178,52 +163,51 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
               {chips.length > 0 ? (
                 <View style={styles.chips}>
                   {chips.map((chip) => (
-                    <View key={chip} style={[styles.chip, { backgroundColor: c.servicesPale }]}>
-                      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{chip}</Text>
+                    <View key={chip} style={[styles.chip, { backgroundColor: c.surface }]}>
+                      <Text style={[textStyles.captionStrong, { color: c.ink }]}>{chip}</Text>
                     </View>
                   ))}
                 </View>
               ) : null}
-            </View>
+            </OverlapCard>
           ) : null}
 
           {profile.credentials || languages ? (
-            <View style={styles.block}>
-              <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+            <OverlapCard>
+              <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
                 Qualifications
               </Text>
-              <View style={[styles.panel, { backgroundColor: c.servicesPale }]}>
-                <View style={[styles.tile, { backgroundColor: c.services }]}>
-                  <Icon name="book" size={24} color={c.ink} />
-                </View>
-                <View style={styles.grow}>
-                  {profile.credentials ? (
-                    <Text style={[textStyles.rowTitle, { color: c.ink }]} selectable>
-                      {profile.credentials}
-                    </Text>
-                  ) : null}
-                  <Text style={[textStyles.note, { color: c.ink }]}>
-                    As stated by the professional
-                  </Text>
-                  {languages ? (
-                    <Text style={[textStyles.note, styles.under, { color: c.ink }]}>
-                      <Text style={textStyles.noteStrong}>Speaks</Text> {languages}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-            </View>
+              {profile.credentials ? (
+                <Text style={[textStyles.body, styles.under, { color: c.ink }]} selectable>
+                  {profile.credentials}
+                </Text>
+              ) : null}
+              <Text style={[textStyles.note, { color: c.muted }]}>
+                As stated by the professional
+              </Text>
+              {languages ? (
+                <Text style={[textStyles.body, styles.under, { color: c.ink }]}>
+                  <Text style={textStyles.label}>Speaks</Text> {languages}
+                </Text>
+              ) : null}
+            </OverlapCard>
           ) : null}
 
-          <View style={styles.report}>
-            <ReportOrBlock
-              subject={{ kind: 'provider', code: provider.listingCode }}
-              onBlocked={onBack}
-            />
-          </View>
+          <OverlapCard>
+            <FactRows facts={[{ label: 'Listing', value: provider.listingCode }]} />
+            <View style={styles.report}>
+              <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>
+                Something not right?
+              </Text>
+              <ReportOrBlock
+                subject={{ kind: 'provider', code: provider.listingCode }}
+                onBlocked={onBack}
+              />
+            </View>
+          </OverlapCard>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       <WorkNeededSheet interest={interest} />
 
       <StickyAction>
@@ -266,54 +250,34 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 24 },
   grow: { flex: 1 },
-  hero: { alignItems: 'center', marginBottom: -24 },
+  hero: {
+    overflow: 'hidden',
+    borderBottomLeftRadius: radius.sheet,
+    borderBottomRightRadius: radius.sheet,
+    borderCurve: 'continuous',
+  },
+  bar: { flexDirection: 'row', justifyContent: 'space-between' },
+  heroRow: { minHeight: 236 * scale, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heroWords: { flex: 1, gap: 4, paddingVertical: 20 },
+  person: { width: 176 * scale, alignSelf: 'flex-end', marginRight: -10, marginTop: -30 },
   mark: {
-    width: 128,
-    height: 128,
-    marginBottom: 32,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
+    width: 112 * scale,
+    height: 112 * scale,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: { padding: 2, gap: 4 },
-  badge: { alignSelf: 'flex-start', marginTop: 6 },
-  tiles: { marginTop: 12 },
-  block: { marginTop: 32 },
   under: { marginTop: 8 },
-  offerings: {
-    marginTop: 14,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  offering: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 },
-  divided: { borderTopWidth: 1 },
-  tile: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chips: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: radius.segment,
-    borderCurve: 'continuous',
-  },
-  panel: {
-    marginTop: 14,
+  offering: {
+    minHeight: 48,
     flexDirection: 'row',
-    gap: 14,
-    padding: 16,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
   },
-  report: { marginTop: 24, flexDirection: 'row', justifyContent: 'center' },
+  chips: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
+  report: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   buttons: { flexDirection: 'row', gap: 12 },
   stacked: { gap: 8 },
   note: { marginTop: 8, textAlign: 'center' },

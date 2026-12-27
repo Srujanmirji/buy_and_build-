@@ -13,8 +13,10 @@ interface SearchButtonProps {
   value?: string;
 }
 
-interface SearchInputProps
-  extends Pick<TextInputProps, 'autoFocus' | 'onBlur' | 'onFocus' | 'maxLength'> {
+interface SearchInputProps extends Pick<
+  TextInputProps,
+  'autoFocus' | 'onBlur' | 'onFocus' | 'maxLength'
+> {
   onPress?: undefined;
   placeholder: string;
   value: string;
@@ -37,15 +39,29 @@ function SearchButton({ onPress, placeholder, value }: SearchButtonProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={value ? `Search, ${value}` : placeholder}
-      style={({ pressed }) => [styles.pill, { backgroundColor: c.page, borderColor: c.controlLine }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.pill,
+        { backgroundColor: c.page, borderColor: c.controlLine },
+        pressed && styles.pressed,
+      ]}
     >
-      <Icon name="search" size={22} color={c.ink} />
-      <Text style={[textStyles.body, styles.words, { color: value ? c.ink : c.muted }]}>{value || placeholder}</Text>
+      <Icon name="search" size={21} color={c.ink} />
+      <Text style={[textStyles.input, styles.words, { color: value ? c.ink : c.muted }]}>
+        {value || placeholder}
+      </Text>
     </Pressable>
   );
 }
 
-function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBlur, ...input }: SearchInputProps) {
+function SearchInput({
+  placeholder,
+  value,
+  onChangeText,
+  onSubmit,
+  onFocus,
+  onBlur,
+  ...input
+}: SearchInputProps) {
   const c = useColors();
   const [isFocused, setFocused] = useState(false);
   return (
@@ -57,7 +73,7 @@ function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBl
         isFocused && [styles.focused, { outlineColor: c.ink }],
       ]}
     >
-      <Icon name="search" size={22} color={c.ink} />
+      <Icon name="search" size={21} color={c.ink} />
       <TextInput
         {...input}
         value={value}
@@ -79,10 +95,15 @@ function SearchInput({ placeholder, value, onChangeText, onSubmit, onFocus, onBl
         autoCorrect={false}
         cursorColor={c.ink}
         accessibilityLabel={placeholder}
-        style={[textStyles.body, styles.input, { color: c.ink }]}
+        style={[textStyles.input, styles.input, { color: c.ink }]}
       />
       {value !== '' ? (
-        <RoundIconButton icon="close" label="Clear search" onPress={() => onChangeText('')} variant="plain" />
+        <RoundIconButton
+          icon="close"
+          label="Clear search"
+          onPress={() => onChangeText('')}
+          variant="plain"
+        />
       ) : null}
     </View>
   );
@@ -103,7 +124,7 @@ const styles = StyleSheet.create({
   },
   withClear: { paddingRight: 4 },
   words: { flex: 1, paddingVertical: 12 },
-  input: { flex: 1, minHeight: 54, paddingVertical: 0, paddingHorizontal: 0 },
+  input: { flex: 1, minWidth: 0, minHeight: 54, paddingVertical: 0, paddingHorizontal: 0 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

@@ -36,7 +36,7 @@ const TENANT_ICONS = {
   company: 'briefcase',
 } as const;
 
-/** The compass rows, as drawn: north at the top. */
+/** The compass rows: north at the top. */
 const facingRow = (...directions: string[]) =>
   directions.flatMap((direction) =>
     FACING_OPTIONS.filter((option) => option.value === direction).map(({ value, label }) => ({
@@ -151,7 +151,7 @@ export function MoreFilters({
             />
           </Section>
           <Section title="House rules">
-            <View style={[styles.card, { borderColor: c.line }]}>
+            <View style={[styles.card, { backgroundColor: c.page }]}>
               <ToggleRow
                 label="Pets allowed"
                 isOn={draft.hasPets}
@@ -203,7 +203,7 @@ export function MoreFilters({
 
       {offered.isMeasured ? (
         <Section title="Facing">
-          <View style={[styles.compass, { backgroundColor: c.propertiesPale }]}>
+          <View style={[styles.compass, { backgroundColor: c.page }]}>
             {facing(NORTH)}
             <View style={styles.middle}>
               <View style={styles.cell}>{facing(WEST)}</View>
@@ -212,7 +212,7 @@ export function MoreFilters({
                 importantForAccessibility="no-hide-descendants"
                 accessibilityElementsHidden
               >
-                <View style={[styles.hub, { backgroundColor: c.properties }]}>
+                <View style={[styles.hub, { backgroundColor: c.tint }]}>
                   <Icon name="home" size={28} color={c.ink} />
                 </View>
               </View>
@@ -268,11 +268,10 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { marginBottom: 12 },
+  sectionTitle: { marginBottom: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: {
-    paddingHorizontal: 16,
-    borderWidth: 1,
+    paddingHorizontal: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
@@ -288,5 +287,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  note: { marginTop: -6, marginBottom: 12 },
+  note: { marginTop: -6, marginBottom: 10 },
 });

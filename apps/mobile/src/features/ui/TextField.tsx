@@ -23,19 +23,30 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' |
  * A labelled text field: the label is visible and is also what a screen
  * reader announces. Minimum height, so it grows with larger text.
  */
-export function TextField({ label, value, onChangeText, hint, prefix, suffix, hasError = false, multiline, multilineHeight, ...input }: TextFieldProps) {
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  hint,
+  prefix,
+  suffix,
+  hasError = false,
+  multiline,
+  multilineHeight,
+  ...input
+}: TextFieldProps) {
   const c = useColors();
   const [isFocused, setFocused] = useState(false);
   const isOff = input.editable === false;
   // Grey on the grey of a field that is off would be 4.0:1.
-  const affix = [textStyles.body, { color: isOff ? c.ink : c.muted }];
+  const affix = [textStyles.input, { color: isOff ? c.ink : c.muted }];
   return (
     <View style={styles.field}>
-      <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{label}</Text>
       <View
         style={[
           styles.box,
-          { backgroundColor: isOff ? c.raised : c.surface, borderColor: c.controlLine },
+          { backgroundColor: isOff ? c.raised : c.page, borderColor: c.controlLine },
           multiline && styles.multiline,
           multilineHeight !== undefined && [styles.tall, { minHeight: multilineHeight }],
           hasError && { backgroundColor: c.page, borderColor: c.danger },
@@ -62,7 +73,16 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
           accessibilityHint={hint}
           accessibilityState={{ ...input.accessibilityState, disabled: isOff }}
           placeholderTextColor={c.muted}
-          style={[textStyles.body, styles.input, !multiline && styles.oneLine, { color: c.ink }, multilineHeight !== undefined && [styles.tallInput, { minHeight: multilineHeight - 12 }]]}
+          style={[
+            textStyles.input,
+            styles.input,
+            !multiline && styles.oneLine,
+            { color: c.ink },
+            multilineHeight !== undefined && [
+              styles.tallInput,
+              { minHeight: multilineHeight - 12 },
+            ],
+          ]}
         />
         {suffix ? <Text style={affix}>{suffix}</Text> : null}
       </View>
@@ -72,9 +92,9 @@ export function TextField({ label, value, onChangeText, hint, prefix, suffix, ha
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 8 },
+  field: { gap: 6 },
   box: {
-    minHeight: 56,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -86,7 +106,7 @@ const styles = StyleSheet.create({
   multiline: { alignItems: 'flex-start', paddingVertical: 4 },
   tall: { paddingVertical: 6 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
-  input: { flex: 1, paddingVertical: 10, paddingHorizontal: 0 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 0 },
   // Fills the box, so a tap anywhere in it starts typing and the keyboard never cuts the box off.
   // 56 less the box's two 1.5 borders.
   oneLine: { minHeight: 53 },

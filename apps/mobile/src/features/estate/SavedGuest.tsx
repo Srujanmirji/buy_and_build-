@@ -2,102 +2,90 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
+import { Icon, type IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { Photo } from '@/features/ui/Photo';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { pageEdge, radius, shadows, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const APARTMENTS = require('../../../assets/home/type-apartments.jpg') as number;
 const VILLA = require('../../../assets/home/type-villas.jpg') as number;
 const HOUSE = require('../../../assets/pictures/kind-villa.webp') as number;
 
-/** The drawn header ends 70 under the photos, and the card reaches 104 back up over it. */
-const OVERLAP = 46;
-const LIFT = 104;
+const REASONS: readonly { icon: IconName; words: string }[] = [
+  { icon: 'heart', words: 'Find a home again in one tap' },
+  { icon: 'bell', words: 'Hear when a new home fits your search' },
+  { icon: 'home', words: 'See if a saved home is sold or paused' },
+];
 
-/** Saved, signed out: what signing in keeps, and the one button that does it. */
+/** Saved, signed out: what signing in keeps, and the button that does it. Browsing needs no account. */
 export function SavedGuest() {
   const c = useColors();
   const tabSpace = useTabBarSpace();
-  const { isScrolled, scrolling } = useScrolled();
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
-      <ScrollView
-        {...scrolling}
-        keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
+    >
+      <Mosaic />
+      <Text
+        style={[textStyles.display, styles.title, { color: c.ink }]}
+        accessibilityRole="header"
+        maxFontSizeMultiplier={displayMaxScale}
       >
-        <ScreenHeader tone="properties" title="Sign in to see what you saved" titleSize="headline" top={12} overlap={OVERLAP}>
-          <Mosaic />
-        </ScreenHeader>
-        <View style={styles.edges}>
-          <OverlapCard lift={LIFT}>
-            <View style={styles.words}>
-              <Text style={[textStyles.body, { color: c.ink }]}>
-                Saved homes and searches live on your account, so they are the same here and on the website.
-              </Text>
-              <View style={styles.button}>
-                <Button label="Sign in" onPress={() => router.push('/auth?next=%2Fsaved')} />
-              </View>
-            </View>
-          </OverlapCard>
-        </View>
-      </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
-    </View>
+        Keep the homes you like in one place
+      </Text>
+      <Text style={[textStyles.body, { color: c.muted }]}>
+        Sign in and your saved homes and searches follow you on every phone and on our website.
+      </Text>
+      <View style={styles.buttons}>
+        <Button label="Sign in" onPress={() => router.push('/auth?next=%2Fsaved')} />
+        <Button label="Browse homes" variant="secondary" onPress={() => router.push('/discover')} />
+      </View>
+      <OverlapCard>
+        {REASONS.map(({ icon, words }) => (
+          <View key={words} style={styles.reason}>
+            <Icon name={icon} size={21} color={c.accent} />
+            <Text style={[textStyles.body, styles.reasonWords, { color: c.ink }]}>{words}</Text>
+          </View>
+        ))}
+      </OverlapCard>
+    </ScrollView>
   );
 }
 
-/** Three kinds of home with a heart over where they meet. Decoration: nothing here is a listing. */
+/** Three kinds of home. Decoration: nothing here is a listing. */
 function Mosaic() {
-  const c = useColors();
   return (
-    <View style={styles.mosaic} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.tile, styles.tall]}>
-        <Photo source={APARTMENTS} />
+    <View
+      style={styles.mosaic}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={styles.tile}>
+        <Photo source={VILLA} />
       </View>
       <View style={styles.column}>
-        <View style={[styles.tile, styles.upper]}>
-          <Photo source={VILLA} />
+        <View style={styles.tile}>
+          <Photo source={APARTMENTS} />
         </View>
-        <View style={[styles.tile, styles.lower]}>
+        <View style={styles.tile}>
           <Photo source={HOUSE} />
         </View>
-      </View>
-      <View style={[styles.heart, { backgroundColor: c.page }]}>
-        <Icon name="heartFilled" size={44} color={c.ink} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  edges: { paddingHorizontal: pageEdge },
-  // The card pads 16; this one is drawn with 18.
-  words: { margin: 2 },
-  button: { marginTop: 16 },
-  mosaic: { flexDirection: 'row', gap: 10, aspectRatio: 372 / 430, marginTop: 4 },
-  tile: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
-  tall: { flex: 1.25 },
+  page: { paddingTop: 20, paddingHorizontal: pageEdge },
+  mosaic: { height: 150 * scale, flexDirection: 'row', gap: 10 },
   column: { flex: 1, gap: 10 },
-  upper: { flex: 1 },
-  lower: { flex: 1.3 },
-  heart: {
-    position: 'absolute',
-    left: '42%',
-    top: '31%',
-    width: 84,
-    height: 84,
-    borderRadius: radius.sheet,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: shadows.card,
-  },
+  tile: { flex: 1, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  title: { marginTop: 20, marginBottom: 8 },
+  buttons: { marginTop: 16, marginBottom: 4, gap: 10 },
+  reason: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reasonWords: { flex: 1 },
 });

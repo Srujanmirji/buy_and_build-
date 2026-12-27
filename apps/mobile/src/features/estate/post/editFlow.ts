@@ -23,7 +23,8 @@ const NOT_EDITABLE = new Set(['draft', 'rejected', 'archived']);
 export const canEdit = (status: string): boolean => !NOT_EDITABLE.has(status);
 
 /** A taken-down or archived listing cannot be edited: it is posted again, as a new listing. */
-export const canPostAgain = (status: string): boolean => status === 'rejected' || status === 'archived';
+export const canPostAgain = (status: string): boolean =>
+  status === 'rejected' || status === 'archived';
 
 /** What the server holds for each answer, as of the last load or save: an edit sends only what differs from it. */
 export interface EditBaseline {
@@ -39,8 +40,14 @@ export interface EditSession {
 /** A posted listing as the form holds it. The confirmation was given when it was posted, so it is not asked again. */
 export function openForEdit(owned: OwnedListing): EditSession {
   const loaded = fromOwnedListing(owned);
-  const sent: SentText = { title: owned.listing.title, description: owned.listing.description ?? '' };
-  return { draft: { ...loaded, isOwner: true }, baseline: { patch: stepPatch(loaded, sent), sent } };
+  const sent: SentText = {
+    title: owned.listing.title,
+    description: owned.listing.description ?? '',
+  };
+  return {
+    draft: { ...loaded, isOwner: true },
+    baseline: { patch: stepPatch(loaded, sent), sent },
+  };
 }
 
 /**
@@ -48,11 +55,15 @@ export function openForEdit(owned: OwnedListing): EditSession {
  * still in, so text left alone is not mistaken for text rubbed out; text the
  * server would refuse is left out, and its step says why.
  */
-export function editChanges(draft: OwnerListingDraft, baseline: EditBaseline): UpdateListingRequest {
+export function editChanges(
+  draft: OwnerListingDraft,
+  baseline: EditBaseline,
+): UpdateListingRequest {
   return withoutRefusedText(changedFields(baseline.patch, stepPatch(draft, baseline.sent)));
 }
 
-export const FIXED_ANSWERS_MESSAGE = 'Who is posting and rent or sale cannot change on a posted listing.';
+export const FIXED_ANSWERS_MESSAGE =
+  'Who is posting and rent or sale cannot change on a posted listing.';
 
 export interface EditSave {
   baseline: EditBaseline;
@@ -71,7 +82,8 @@ export async function saveEdit(
   baseline: EditBaseline,
   api: { update: (id: string, patch: UpdateListingRequest) => Promise<Pick<Listing, 'status'>> },
 ): Promise<EditSave> {
-  if (!draft.serverId || draft.serverKey !== draftKey(draft)) throw new Error(FIXED_ANSWERS_MESSAGE);
+  if (!draft.serverId || draft.serverKey !== draftKey(draft))
+    throw new Error(FIXED_ANSWERS_MESSAGE);
   const changed = editChanges(draft, baseline);
   if (Object.keys(changed).length === 0) return { baseline, isAwaitingCheck: false };
   const saved = await api.update(draft.serverId, changed);
@@ -89,7 +101,8 @@ export async function saveEdit(
 
 /** What editing does for this listing, said before the owner saves (the website's wording and the API's rule). */
 export function editExplainer(role: OwnerListingDraft['role'], status: string): string {
-  if (status === 'pending_review') return 'Your listing is waiting for our team. Your changes are saved as you go.';
+  if (status === 'pending_review')
+    return 'Your listing is waiting for our team. Your changes are saved as you go.';
   if (role === 'agent' || role === 'builder') {
     return 'Changes are saved as you go. Changing what buyers decide on, such as the price, area, location, title or description, sends a live listing back to our team to check before it shows again.';
   }
@@ -111,9 +124,15 @@ const SAVED_AS_YOU_GO = 'Changes are saved as you go.';
 
 /** `editExplainer`'s words as the card draws them: the first sentence as its heading, saving said last. */
 export function explainerParts(text: string): { title: string; body: string; saved: string } {
-  const [first = '', ...rest] = text.split('. ').map((sentence) => (sentence.endsWith('.') ? sentence : `${sentence}.`));
+  const [first = '', ...rest] = text
+    .split('. ')
+    .map((sentence) => (sentence.endsWith('.') ? sentence : `${sentence}.`));
   const isSavedLast = rest.at(-1) === SAVED_AS_YOU_GO;
-  return { title: first.slice(0, -1), body: (isSavedLast ? rest.slice(0, -1) : rest).join(' '), saved: isSavedLast ? SAVED_AS_YOU_GO : '' };
+  return {
+    title: first.slice(0, -1),
+    body: (isSavedLast ? rest.slice(0, -1) : rest).join(' '),
+    saved: isSavedLast ? SAVED_AS_YOU_GO : '',
+  };
 }
 
 /** The word beside the price once an edit is saved; none where no plain word fits. */
@@ -124,10 +143,10 @@ export function editBadge(status: string, isAwaitingCheck: boolean): string | nu
 }
 
 /** The line after the last save. */
-export function editedNotice(isAwaitingCheck: boolean): string {
-  return isAwaitingCheck
-    ? 'Your changes are saved. Our team checks them before your listing shows again.'
-    : 'Your changes are saved.';
+export function editedNotice(isAwaitingCheck: boolean, isLive: boolean): string {
+  if (isAwaitingCheck)
+    return 'Your changes are saved. Our team checks them before your listing shows again.';
+  return isLive ? 'Buyers see the new version now.' : 'Your changes are saved.';
 }
 
 export interface PostAgainApi {
@@ -169,7 +188,10 @@ const MAX_REASON = 1000;
 /** The notice from the screen's link parameters, which anybody can type: a code that is not a listing code shows nothing. */
 export function readPostAgainNotice(code: unknown, reason: unknown): PostAgainNotice | null {
   if (typeof code !== 'string' || !LISTING_CODE.test(code)) return null;
-  return { listingCode: code, reason: typeof reason === 'string' ? reason.slice(0, MAX_REASON) : '' };
+  return {
+    listingCode: code,
+    reason: typeof reason === 'string' ? reason.slice(0, MAX_REASON) : '',
+  };
 }
 
 /**
@@ -178,7 +200,8 @@ export function readPostAgainNotice(code: unknown, reason: unknown): PostAgainNo
  * photos are not copied.
  */
 export function postAgainNote(status: string): string {
-  const photos = 'Starts a new listing with these answers. The photos stay with this one, so add them again.';
+  const photos =
+    'Starts a new listing with these answers. The photos stay with this one, so add them again.';
   return status === 'rejected'
     ? `${photos} For 30 days after a take-down, a new listing is checked by our team before it goes live.`
     : photos;

@@ -1,41 +1,83 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Badge } from '@/features/ui/Badge';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
+import { API_BASE_URL } from '@/lib/config';
+import { imageUri } from '@/lib/images';
+import { useSession } from '@/lib/sessionContext';
+import { OwnPhoto } from '../OwnPhoto';
+import { useMyListings } from '../useListings';
 import type { PostAgainNotice } from './editFlow';
+import { TipCard } from './parts';
+
+interface PostAgainBannerProps {
+  notice: PostAgainNotice;
+  /** The property, from the copied answers. */
+  name: string;
+}
 
 /**
  * The first card of a draft started by Post again: which listing the answers
  * came from, that its photos are not copied, and why our team took it down when
  * it did.
  */
-export function PostAgainBanner({ notice }: { notice: PostAgainNotice }) {
+export function PostAgainBanner({ notice, name }: PostAgainBannerProps) {
   const c = useColors();
+  const { user } = useSession();
+  const old = useMyListings(user?.id ?? null).data?.find(
+    (row) => row.listingCode === notice.listingCode,
+  );
+  const photo = imageUri(old?.coverImageUrl, API_BASE_URL);
   return (
-    <View style={styles.box} accessible accessibilityRole="summary">
-      <Text style={[textStyles.titleSmall, { color: c.ink }]}>You are posting {notice.listingCode} again</Text>
-      <View style={styles.lines}>
-        <Line icon="check">Your answers are copied.</Line>
-        <Line icon="camera">The photos stay with the old listing, so add them again.</Line>
+    <>
+      <View
+        style={[styles.card, { backgroundColor: c.page }]}
+        accessible
+        accessibilityRole="summary"
+      >
+        <View style={[styles.what, { borderBottomColor: c.line }]}>
+          {photo ? (
+            <View style={styles.photo}>
+              <OwnPhoto url={photo} isThumb />
+            </View>
+          ) : null}
+          <View style={styles.name}>
+            <Text style={[textStyles.rowTitle, { color: c.ink }]}>{name}</Text>
+            <Text style={[textStyles.caption, { color: c.muted }]}>
+              Old listing {notice.listingCode}
+            </Text>
+            {notice.reason ? <Badge label="Taken down" tone="danger" /> : null}
+          </View>
+        </View>
+        <Line icon="check" isDone>
+          Your answers are copied here
+        </Line>
+        <Line icon="camera">Photos stay with the old listing, so please add them again</Line>
       </View>
       {notice.reason ? (
-        <View style={[styles.reason, { backgroundColor: c.propertiesPale }]}>
-          <Text style={[textStyles.noteStrong, { color: c.ink }]}>Why it was taken down</Text>
-          <Text style={[textStyles.body, { color: c.ink }]} selectable>
-            {notice.reason}
-          </Text>
-        </View>
+        <TipCard icon="warning" tone="danger" title="Why it was taken down">
+          {notice.reason}
+        </TipCard>
       ) : null}
-    </View>
+    </>
   );
 }
 
-function Line({ icon, children }: { icon: IconName; children: string }) {
+function Line({
+  icon,
+  isDone = false,
+  children,
+}: {
+  icon: IconName;
+  isDone?: boolean;
+  children: string;
+}) {
   const c = useColors();
   return (
     <View style={styles.line}>
-      <View style={[styles.plate, { backgroundColor: c.propertiesPale }]}>
-        <Icon name={icon} size={22} color={c.ink} />
+      <View style={[styles.plate, { backgroundColor: isDone ? c.goodPale : c.tint }]}>
+        <Icon name={icon} size={20} color={isDone ? c.good : c.ink} />
       </View>
       <Text style={[textStyles.body, styles.words, { color: c.ink }]}>{children}</Text>
     </View>
@@ -43,10 +85,29 @@ function Line({ icon, children }: { icon: IconName; children: string }) {
 }
 
 const styles = StyleSheet.create({
-  box: { padding: 2 },
-  lines: { gap: 12, marginTop: 14, marginBottom: 2 },
+  card: { padding: 14, gap: 12, borderRadius: radius.card, borderCurve: 'continuous' },
+  what: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+  },
+  photo: {
+    width: 84,
+    height: 84,
+    overflow: 'hidden',
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  name: { flex: 1, gap: 4, alignItems: 'flex-start' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  plate: { width: 44, height: 44, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  plate: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   words: { flex: 1 },
-  reason: { marginTop: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 2, borderRadius: radius.control, borderCurve: 'continuous' },
 });

@@ -2,10 +2,18 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chip } from '@/features/ui/Chip';
-import { Segmented } from '@/features/ui/Segmented';
+import { OverlapCard } from '@/features/ui/OverlapCard';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { SIZE_GAP, SIZE_MIN, millimetres, optionChoices, optionFor, optionStyle, sizeColumns } from './sellerOffers';
+import {
+  SIZE_GAP,
+  SIZE_MIN,
+  areSizes,
+  millimetres,
+  optionChoices,
+  optionFor,
+  sizeColumns,
+} from './sellerOffers';
 import { useProductOptions } from './useMarketplace';
 
 /** A bar's dot, drawn a little over one point to the millimetre. */
@@ -26,21 +34,23 @@ export function OptionPicker({ skuCode }: { skuCode: string }) {
   const current = group?.options.find((option) => option.skuCode === skuCode);
   if (!group || !current || group.options.length < 2) return null;
   const choices = optionChoices(group);
-  // As drawn, one short choice sits beside its name; anything longer is stacked under it, with more room.
-  const isInline = choices.length === 1 && optionStyle(choices[0]?.values ?? []) === 'segmented';
+  if (choices.length === 0) return null;
 
   return (
-    <View style={[styles.all, !isInline && styles.allStacked]}>
-      {choices.map(({ name, values }) => {
-        const chosen = current.values[name] ?? '';
-        const choose = (value: string) => {
-          if (value !== chosen) router.replace(`/material/${optionFor(group, current.values, name, value)}`);
-        };
-        return (
-          <Choice key={name} name={name} values={values} chosen={chosen} style={optionStyle(values)} isInline={isInline} onChoose={choose} />
-        );
-      })}
-    </View>
+    <OverlapCard>
+      <View style={styles.all}>
+        {choices.map(({ name, values }) => {
+          const chosen = current.values[name] ?? '';
+          const choose = (value: string) => {
+            if (value !== chosen)
+              router.replace(`/material/${optionFor(group, current.values, name, value)}`);
+          };
+          return (
+            <Choice key={name} name={name} values={values} chosen={chosen} onChoose={choose} />
+          );
+        })}
+      </View>
+    </OverlapCard>
   );
 }
 
@@ -48,53 +58,39 @@ interface ChoiceProps {
   name: string;
   values: string[];
   chosen: string;
-  style: ReturnType<typeof optionStyle>;
-  isInline: boolean;
   onChoose: (value: string) => void;
 }
 
-function Choice({ name, values, chosen, style, isInline, onChoose }: ChoiceProps) {
+function Choice(props: ChoiceProps) {
   const c = useColors();
-
-  const control = () => {
-    if (style === 'segmented') {
-      return (
-        <Segmented
-          accessibilityLabel={name}
-          options={values.map((value) => ({ id: value, label: value }))}
-          selected={chosen}
-          onSelect={onChoose}
-        />
-      );
-    }
-    if (style === 'sizes') return <Sizes name={name} values={values} chosen={chosen} onChoose={onChoose} />;
-    return (
-      <View style={styles.chips} role="group" accessibilityLabel={name}>
-        {values.map((value) => (
-          <Chip
-            key={value}
-            label={value}
-            accessibilityLabel={`${name} ${value}`}
-            isSelected={value === chosen}
-            onPress={() => onChoose(value)}
-          />
-        ))}
-      </View>
-    );
-  };
-
+  const { name, values, chosen, onChoose } = props;
   return (
-    <View style={isInline ? styles.inline : styles.stacked}>
-      <Text style={[textStyles.labelSmall, { color: c.ink }]} accessibilityRole="header">
-        {isInline ? name : `${name}: ${chosen}`}
+    <View style={styles.choice}>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
+        {`${name}: ${chosen}`}
       </Text>
-      <View style={isInline && styles.beside}>{control()}</View>
+      {areSizes(values) ? (
+        <Sizes {...props} />
+      ) : (
+        <View style={styles.chips} role="group" accessibilityLabel={name}>
+          {values.map((value) => (
+            <Chip
+              key={value}
+              role="radio"
+              label={value}
+              accessibilityLabel={`${name} ${value}`}
+              isSelected={value === chosen}
+              onPress={() => onChoose(value)}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
 /** A tile per size, all of one width however many rows they take. */
-function Sizes({ name, values, chosen, onChoose }: Pick<ChoiceProps, 'name' | 'values' | 'chosen' | 'onChoose'>) {
+function Sizes({ name, values, chosen, onChoose }: ChoiceProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const width = rowWidth > 0 ? sizeColumns(rowWidth, values.length).width : SIZE_MIN;
   return (
@@ -105,7 +101,14 @@ function Sizes({ name, values, chosen, onChoose }: Pick<ChoiceProps, 'name' | 'v
       onLayout={({ nativeEvent }) => setRowWidth(nativeEvent.layout.width)}
     >
       {values.map((value) => (
-        <Size key={value} name={name} value={value} width={width} isSelected={value === chosen} onPress={() => onChoose(value)} />
+        <Size
+          key={value}
+          name={name}
+          value={value}
+          width={width}
+          isSelected={value === chosen}
+          onPress={() => onChoose(value)}
+        />
       ))}
     </View>
   );
@@ -130,33 +133,33 @@ function Size({ name, value, width, isSelected, onPress }: SizeProps) {
       accessibilityState={{ selected: isSelected }}
       style={({ pressed }) => [
         styles.size,
-        { width, backgroundColor: isSelected ? c.ink : c.page, borderColor: isSelected ? c.ink : c.controlLine },
+        {
+          width,
+          backgroundColor: isSelected ? c.tint : c.page,
+          borderColor: isSelected ? c.accent : c.controlLine,
+        },
         pressed && styles.pressed,
       ]}
     >
       <View style={styles.dotRoom}>
-        <View style={[styles.dot, { width: dot, height: dot, backgroundColor: isSelected ? c.materials : c.muted }]} />
+        <View style={[styles.dot, { width: dot, height: dot, backgroundColor: c.ink }]} />
       </View>
-      <Text style={[textStyles.captionStrong, { color: isSelected ? c.onInk : c.ink }]}>{value}</Text>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{value}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  all: { marginTop: 16, gap: 18 },
-  // As drawn: 20 above the first group, and 18 between the last and the button under it.
-  allStacked: { marginTop: 20, marginBottom: 2 },
-  stacked: { gap: 10 },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  beside: { flex: 1 },
+  all: { gap: 18 },
+  choice: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sizes: { flexDirection: 'row', flexWrap: 'wrap', gap: SIZE_GAP },
   size: {
-    minHeight: 84,
+    minHeight: 92,
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 8,
-    paddingBottom: 10,
+    paddingBottom: 14,
     borderWidth: 1.5,
     borderRadius: radius.control,
     borderCurve: 'continuous',

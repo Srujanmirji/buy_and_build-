@@ -9,7 +9,9 @@ import type { ContactState } from '../reveals/contactState.ts';
 /** Sold and rented stay readable; paused, expired and gone only have their notice. */
 export type ListingStanding = 'live' | 'sold' | 'rented' | 'paused' | 'expired' | 'gone';
 
-export function listingStanding(listing: Pick<PublicListing, 'isAvailable' | 'purpose'>): ListingStanding {
+export function listingStanding(
+  listing: Pick<PublicListing, 'isAvailable' | 'purpose'>,
+): ListingStanding {
   if (listing.isAvailable) return 'live';
   return listing.purpose === 'rent' ? 'rented' : 'sold';
 }
@@ -36,7 +38,8 @@ export function stickyAction(input: {
   // Theirs already, so it can still be called after the home leaves the market.
   if (input.isRevealed) return { kind: 'call', label: 'Call' };
   if (input.standing !== 'live') return { kind: 'search', label: 'Search homes' };
-  if (input.errorCode === 'OWNER_PREFERS_NO_AGENTS') return { kind: 'similar', label: 'See similar homes' };
+  if (input.errorCode === 'OWNER_PREFERS_NO_AGENTS')
+    return { kind: 'similar', label: 'See similar homes' };
   if (input.contact.kind === 'signed_out') return { kind: 'sign_in', label: 'Contact owner' };
   // An owner with a paid plan gives the number free; only the server knows.
   if (input.contact.kind === 'quota_reached') return { kind: 'try', label: 'Try this number' };

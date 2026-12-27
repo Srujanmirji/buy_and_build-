@@ -1,5 +1,5 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { AMENITIES } from '@buybuild/utils/listing-form/amenities';
 import { FACING_OPTIONS, TENANT_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 
@@ -82,7 +82,7 @@ export const AVAILABLE = [
 /** The API counts no more than this many. */
 export const MAX_AMENITIES = 8;
 
-export const areaWords = (sqft: string) => formatArea(Number(sqft)).replace('sq.ft', 'sq ft');
+export const areaWords = (sqft: string) => formatArea(Number(sqft));
 export const floorWords = (floor: string) => (floor === '0' ? 'Ground floor' : `Floor ${floor}`);
 export const amenityLabel = (key: string) => AMENITIES[key]?.label ?? key;
 

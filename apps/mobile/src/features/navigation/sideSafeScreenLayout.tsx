@@ -1,14 +1,22 @@
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
-import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { ScreenGuard } from '@/features/errors/ScreenGuard';
 import { SessionGate } from '@/features/session/SessionGate';
 import { FreshOnTextSize } from '@/features/ui/FreshOnTextSize';
 import { needsAccount } from '@/lib/routeGuard';
-import { useColors } from '@/lib/useColors';
+import { themeOfRoute } from '@/lib/sectionTheme';
+import { SectionTheme, useColors } from '@/lib/useColors';
 
 /** Screens whose photo runs edge to edge; they inset their own words and buttons. */
 const FULL_BLEED = new Set(['index', 'properties/[code]']);
+/** Tabs' first screens that need an account; they have nothing to go back to. */
+const TAB_SCREENS = new Set(['sell/index', 'orders/index']);
 /** These hold a stack of screens of their own. */
 const isStack = (name: string) => name.startsWith('(') || name === 'requirements';
 /** The photo viewer draws its own chrome. */
@@ -22,7 +30,7 @@ function SideSafeArea({ children }: { children: ReactNode }) {
   // header options would otherwise draw this again, get new insets, and never stop.
   const inner = useMemo(() => ({ top, bottom, left: 0, right: 0 }), [top, bottom]);
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: c.page }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: c.surface }]}>
       <SafeAreaInsetsContext.Provider value={inner}>{children}</SafeAreaInsetsContext.Provider>
     </SafeAreaView>
   );
@@ -33,11 +41,30 @@ function SideSafeArea({ children }: { children: ReactNode }) {
  * bar and the status bar down one side of the screen, so content has to keep
  * clear of the left and right safe area. Both are zero on an upright iPhone.
  * A screen that needs an account also waits here for an unchecked sign-in, and
- * one that breaks is caught here.
+ * one that breaks is caught here. Its section's colours start here too.
  */
-export function sideSafeScreenLayout({ children: screen, route }: { children: ReactElement; route: { name: string } }) {
+export function sideSafeScreenLayout(props: { children: ReactElement; route: { name: string } }) {
+  const theme = themeOfRoute(props.route.name);
+  const page = safeScreen(props);
+  // A screen that belongs to no section wears what is around it.
+  return theme ? <SectionTheme.Provider value={theme}>{page}</SectionTheme.Provider> : page;
+}
+
+function safeScreen({
+  children: screen,
+  route,
+}: {
+  children: ReactElement;
+  route: { name: string };
+}) {
   const children = (
-    <ScreenGuard path={route.name}>{needsAccount(route.name) ? <SessionGate isTab={route.name === 'sell/index'}>{screen}</SessionGate> : screen}</ScreenGuard>
+    <ScreenGuard path={route.name}>
+      {needsAccount(route.name) ? (
+        <SessionGate isTab={TAB_SCREENS.has(route.name)}>{screen}</SessionGate>
+      ) : (
+        screen
+      )}
+    </ScreenGuard>
   );
   if (process.env.EXPO_OS !== 'ios') return children;
   // Never fresh around a stack: that would throw away the screens open inside it.

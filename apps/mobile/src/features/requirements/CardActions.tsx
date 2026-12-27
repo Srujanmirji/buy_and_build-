@@ -1,27 +1,23 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
-import { radius, textStyles } from '@/lib/theme';
+import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { DeleteSheet } from './DeleteSheet';
 import { CAP_MESSAGE, canOpenAnother, requirementActions } from './requirementState';
 import { describeFailure, useUpdateRequirement } from './useRequirements';
 
-/** Change, Close or Reopen, and Delete: a row of three, or Delete alone on a removed one. */
+/** Change, Close or Open again, and Delete: a row of three, or Delete alone on a removed one. */
 export function CardActions({
   requirement,
   all,
   title,
-  fill,
-  isClose,
 }: {
   requirement: MyBuyerRequirement;
   all: readonly MyBuyerRequirement[];
   title: string;
-  fill: string;
-  isClose: boolean;
 }) {
   const c = useColors();
   const [problem, setProblem] = useState('');
@@ -44,12 +40,11 @@ export function CardActions({
 
   return (
     <>
-      <View style={[styles.actions, isClose && styles.closer]}>
+      <View style={styles.actions}>
         {actions.canChange ? (
           <CardAction
             label="Change"
             title={title}
-            fill={fill}
             isDisabled={update.isPending}
             onPress={() =>
               router.push({ pathname: '/requirements/form', params: { id: requirement.id } })
@@ -60,21 +55,17 @@ export function CardActions({
           <CardAction
             label={actions.toggle.label}
             title={title}
-            fill={fill}
             isDisabled={update.isPending}
             onPress={toggle}
           />
         ) : null}
         {actions.canDelete ? (
-          <View style={styles.action}>
-            <Button
-              label="Delete"
-              variant="destructive"
-              accessibilityHint={title}
-              disabled={update.isPending}
-              onPress={() => setDeleting(true)}
-            />
-          </View>
+          <CardAction
+            label="Delete"
+            title={title}
+            isDisabled={update.isPending}
+            onPress={() => setDeleting(true)}
+          />
         ) : null}
       </View>
       {problem ? (
@@ -91,53 +82,30 @@ export function CardActions({
   );
 }
 
-/** A filled button with no outline, white on the grey closed card: `Button` has no such look. */
 function CardAction(props: {
   label: string;
   title: string;
-  fill: string;
   isDisabled: boolean;
   onPress: () => void;
 }) {
-  const c = useColors();
   return (
-    <Pressable
-      onPress={props.onPress}
-      disabled={props.isDisabled}
-      accessibilityRole="button"
-      accessibilityHint={props.title}
-      accessibilityState={{ disabled: props.isDisabled }}
-      style={({ pressed }) => [
-        styles.action,
-        styles.filled,
-        { backgroundColor: props.fill },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text
-        style={[textStyles.button, styles.centre, { color: props.isDisabled ? c.muted : c.ink }]}
-      >
-        {props.label}
-      </Text>
-    </Pressable>
+    <View style={styles.action}>
+      <Button
+        label={props.label}
+        variant="secondary"
+        size="small"
+        isStretched
+        accessibilityHint={props.title}
+        disabled={props.isDisabled}
+        onPress={props.onPress}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  closer: { marginTop: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // A third each; large text drops one under the others.
-  action: { flexGrow: 1, flexBasis: 84 },
-  filled: {
-    minHeight: 52,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centre: { textAlign: 'center' },
+  action: { flexGrow: 1, flexBasis: 'auto' },
   note: { marginTop: 8 },
-  pressed: { opacity: 0.75 },
 });

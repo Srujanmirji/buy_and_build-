@@ -2,32 +2,26 @@ import { tradeLabel as catalogueLabel, tradeTerms } from '@buybuild/contracts/tr
 import { interestService, tradeLabel, tradePlural } from './providerDisplay.ts';
 import { TRADES, findTrade } from './tradeList.ts';
 
-/** Where page 2 puts the trades. Pure, so "each trade once" is tested. */
+/** Where the screens put the trades. Pure, so "each trade once" is tested. */
 
-/** The two links on the card under Services Home's pictures. */
-export const HOME_LINKS = ['electricians', 'architects'] as const;
-
-/** "Find by trade": two columns of photo tiles, heights as drawn on a 180 wide column. */
-export const HOME_TILES = [
-  [
-    { trade: 'plumbers', height: 188 },
-    { trade: 'carpenters', height: 148 },
-  ],
-  [
-    { trade: 'masonry', height: 148 },
-    { trade: 'hvac', height: 188 },
-  ],
-] as const;
-
-/** The six small tiles under them, three to a row. */
-export const HOME_SMALL = [
+/** "Find by trade" on Services' Home: all twelve, four to a row. */
+export const HOME_TRADES: readonly string[] = [
+  'plumbers',
+  'electricians',
+  'masonry',
+  'carpenters',
   'painting',
+  'hvac',
   'flooring',
-  'fabrication',
-  'all_packers_and_movers',
+  'architects',
   'contractors',
+  'fabrication',
   'interiors',
-] as const;
+  'all_packers_and_movers',
+];
+
+/** The first row of those, for somebody who has asked nobody yet. */
+export const FIRST_TRADES = HOME_TRADES.slice(0, 4);
 
 const SEARCH_FIRST = ['contractors', 'electricians', 'plumbers', 'architects'];
 
@@ -39,23 +33,25 @@ export const SEARCH_CHIPS: readonly string[] = [
 
 /** Search's chips with `chosen`: a trade outside the twelve gets its own, first, so it can be seen and cleared. */
 export function searchChips(chosen: string | null): readonly string[] {
-  return chosen === null || SEARCH_CHIPS.includes(chosen) ? SEARCH_CHIPS : [chosen, ...SEARCH_CHIPS];
+  return chosen === null || SEARCH_CHIPS.includes(chosen)
+    ? SEARCH_CHIPS
+    : [chosen, ...SEARCH_CHIPS];
 }
 
 const PAGE_CHIPS = ['all', 'architects', 'plumbers', 'electricians', 'contractors'];
 
-/** A trade page's chips; `current` is added when it is not one of the drawn ones. */
+/** A trade page's chips, `current` first so it is seen without swiping; it is added when it is not one of the drawn ones. */
 export function tradeChips(current: string): string[] {
   const code = findTrade(current)?.code ?? current;
-  return PAGE_CHIPS.includes(code) ? PAGE_CHIPS : [...PAGE_CHIPS, code];
+  return [code, ...PAGE_CHIPS.filter((chip) => chip !== code)];
 }
 
-/** Three trades to try when `current` has no business yet. */
-export function otherTrades(current: string): string[] {
+/** Other trades to try beside `current`: four when it has no business yet, fewer under a list. */
+export function otherTrades(current: string, count = 4): string[] {
   const code = findTrade(current)?.code;
-  return ['contractors', 'plumbers', 'electricians', 'architects']
+  return ['contractors', 'plumbers', 'electricians', 'architects', 'carpenters']
     .filter((trade) => trade !== code)
-    .slice(0, 3);
+    .slice(0, count);
 }
 
 /** The service kept on an interest, as it is read: the app and the website send "Hvac" for AC repair. */

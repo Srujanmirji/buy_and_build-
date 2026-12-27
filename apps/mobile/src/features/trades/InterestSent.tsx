@@ -13,12 +13,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
-import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
-import { pageEdge, textStyles } from '@/lib/theme';
-import { useBottomInset } from '@/lib/useBottomInset';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { DoneHouse } from './DoneHouse';
+import { IconRow, RowsCard } from './IconRow';
+import { PersonBanner } from './PersonBanner';
 import { tradeCut } from './tradePhotos';
 import type { SendInterest, SentInterest } from './useSendInterest';
 import { WorkNeededSheet } from './WorkNeededSheet';
@@ -34,10 +36,15 @@ interface InterestSentProps extends SentInterest {
  * business was told. It stands in for the screen it was sent from, so no link
  * can open it without anything having been sent.
  */
-export function InterestSent({ provider, area, work, onClose, isInTab = false }: InterestSentProps) {
+export function InterestSent({
+  provider,
+  area,
+  work,
+  onClose,
+  isInTab = false,
+}: InterestSentProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const bottomInset = useBottomInset();
   const tabSpace = useTabBarSpace();
 
   useEffect(() => {
@@ -62,45 +69,59 @@ export function InterestSent({ provider, area, work, onClose, isInTab = false }:
     else router.dismissTo('/interests');
   };
 
+  const seeBusiness = () => {
+    onClose();
+    // From its own page or its photos, closing is already the way back to it.
+    if (isInTab) router.push(`/services/${provider.listingCode}`);
+  };
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{
-          paddingTop: (process.env.EXPO_OS === 'ios' ? 0 : insets.top) + 8,
-          paddingHorizontal: pageEdge,
-          paddingBottom: isInTab ? PAGE_END + tabSpace : 24 + bottomInset,
-        }}
+        contentContainerStyle={{ paddingBottom: isInTab ? PAGE_END + tabSpace : 24 }}
       >
-        <RoundIconButton icon="close" label="Close" onPress={onClose} variant="onPage" />
-        <View style={styles.house}>
-          <DoneHouse
+        <ScreenHeader leading="close" onLeading={onClose} title={provider.businessName} />
+        <View style={[styles.page, sides]}>
+          <PersonBanner
             title="Interest sent"
-            message={`${provider.businessName} does not see your name or number.`}
+            message="They do not see your name or number."
             cut={tradeCut(provider.category) ?? 'contractorCut'}
-            cutHeight={310}
-            overlap={-122}
-          >
-            <Button label="See my interests" onPress={seeAll} />
-          </DoneHouse>
+          />
+          <View style={[styles.card, { backgroundColor: c.page }]}>
+            <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+              All they see
+            </Text>
+            <FactRows
+              facts={[
+                // The design says "City"; what is sent is the district of the buyer's pincode.
+                ...(area === null ? [] : [{ label: 'District', value: area }]),
+                { label: 'Sent', value: 'Today' },
+                { label: 'Work needed', value: work },
+              ]}
+            />
+          </View>
+          <SectionTitle title="Want an answer?" />
+          <RowsCard>
+            <IconRow
+              icon="phone"
+              title="See the number"
+              subtitle="On their page. You make the first call."
+              onPress={seeBusiness}
+            />
+          </RowsCard>
+          <Button label="Keep looking" variant="secondary" onPress={onClose} />
+          {isInTab ? <Button label="See my interests" onPress={seeAll} /> : null}
         </View>
-        <Text
-          style={[textStyles.heading, styles.heading, { color: c.ink }]}
-          accessibilityRole="header"
-        >
-          All they see
-        </Text>
-        <FactRows
-          facts={[
-            // The design says "City"; what is sent is the district of the buyer's pincode.
-            ...(area === null ? [] : [{ label: 'District', value: area }]),
-            { label: 'Sent', value: 'Today' },
-            { label: 'Work needed', value: work },
-          ]}
-        />
       </ScrollView>
       <StatusBarCover />
+      {isInTab ? null : (
+        <StickyAction>
+          <Button label="See my interests" onPress={seeAll} />
+        </StickyAction>
+      )}
     </View>
   );
 }
@@ -110,13 +131,7 @@ export function InterestSent({ provider, area, work, onClose, isInTab = false }:
  * sending. The screen stays mounted, so closing returns to the business that
  * was tapped, not to the top of the list.
  */
-export function WithSent({
-  interest,
-  children,
-}: {
-  interest: SendInterest;
-  children: ReactNode;
-}) {
+export function WithSent({ interest, children }: { interest: SendInterest; children: ReactNode }) {
   const { sent, close } = interest;
   return (
     <View style={styles.screen}>
@@ -140,6 +155,6 @@ export function WithSent({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  house: { marginTop: 6 },
-  heading: { marginTop: 28, marginBottom: 10 },
+  page: { gap: 12 },
+  card: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
 });

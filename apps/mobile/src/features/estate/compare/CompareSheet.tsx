@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '@/lib/area';
 import { Grid } from '@/features/estate/detail/parts';
 import { homeName } from '@/features/estate/listingCard';
 import { priceParts, unavailableLabel } from '@/features/estate/listingDisplay';
@@ -189,7 +190,7 @@ function Title({ children }: { children: string }) {
   );
 }
 
-/** A photo that is a tick box: a navy edge and a tick when picked, and announced as ticked or not. */
+/** A photo that is a tick box: a dark edge and a tick when picked, and announced as ticked or not. */
 function PickCard({
   listing,
   noun,
@@ -206,12 +207,12 @@ function PickCard({
   const c = useColors();
   const { amount, per } = priceParts(listing);
   const area = listedAreaSqft(listing) ?? listing.plotAreaSqft;
-  const size = area ? formatArea(area).replace('sq.ft', 'sq ft') : null;
+  const size = area ? formatArea(area) : null;
   const place = listing.localityPublic.trim() || listing.city;
   const name = homeName(listing);
   const off = listing.isAvailable ? null : unavailableLabel(listing);
   return (
-    <View style={[styles.pick, { borderColor: isPicked ? c.ink : c.page }]}>
+    <View style={[styles.pick, { borderColor: isPicked ? c.accent : 'transparent' }]}>
       <PhotoCard
         size={isThis ? 'large' : 'small'}
         height={200}

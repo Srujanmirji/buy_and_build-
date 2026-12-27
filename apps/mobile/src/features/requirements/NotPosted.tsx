@@ -6,141 +6,122 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
   type RefreshControlProps,
 } from 'react-native';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { OverlapCard } from '@/features/ui/OverlapCard';
 import { PICTURES } from '@/features/ui/pictures';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { StickyAction } from '@/features/ui/StickyAction';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
-import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 
-const LIFT = 30;
-const VILLA_SHAPE = 818 / 419;
-/** The tint under the title, as drawn on a 412 wide screen: the villa stands on its floor. */
-const PICTURE_HEIGHT = 342 / 412;
+const HOUSE_SHAPE = 900 / 499;
 
-const ASKED: { icon: IconName; words: string }[] = [
-  { icon: 'home', words: 'Kind of property' },
-  { icon: 'pin', words: 'City and localities' },
-  { icon: 'tag', words: 'Budget' },
-  { icon: 'bed', words: 'Bedrooms' },
+const ASKED: { icon: IconName; title: string; note: string }[] = [
+  { icon: 'home', title: 'What kind', note: 'Flat, house, plot' },
+  { icon: 'pin', title: 'Where', note: 'City and areas' },
+  { icon: 'rupee', title: 'How much', note: 'Your budget' },
+  { icon: 'bed', title: 'How big', note: 'Bedrooms and size' },
 ];
 
-/** Nothing posted yet: the villa, what it is for, and the four things it asks. */
+/** Nothing posted yet (board RequirementsEmpty): what it is for, and the four things it asks. */
 export function NotPosted({
   refresh,
 }: {
   refresh: React.ReactElement<RefreshControlProps, typeof RefreshControl>;
 }) {
   const c = useColors();
-  const { width, fontScale } = useWindowDimensions();
-  // Four across breaks "Bedrooms" in the middle on a narrow phone or with larger text.
-  const isTwoByTwo = width < 340 || fontScale > 1.15;
-  const bottomInset = useBottomInset();
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScrollView
+        style={styles.screen}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: 40 + bottomInset }}
+        contentContainerStyle={styles.page}
         refreshControl={refresh}
       >
-        <ScreenHeader tone="properties" leading="back" title="My requirements">
-          <View
-            style={[styles.picture, { height: width * PICTURE_HEIGHT }]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            {PICTURES.villaCut === null ? null : (
-              <Image source={PICTURES.villaCut} style={styles.villa} />
+        <ScreenHeader leading="back" title="My requirements" />
+        <View style={styles.edges}>
+          <View style={[styles.hero, { backgroundColor: c.tintStrong }]}>
+            <Text style={[textStyles.headline, { color: c.ink }]} accessibilityRole="header">
+              Tell us once, let homes come to you
+            </Text>
+            <Text style={[textStyles.body, { color: c.ink }]}>
+              Owners, agents and builders will write to you.
+            </Text>
+            {PICTURES.houseCut === null ? null : (
+              <Image
+                source={PICTURES.houseCut}
+                style={styles.house}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
             )}
           </View>
-        </ScreenHeader>
-        <View style={styles.edges}>
-          <OverlapCard lift={LIFT}>
-            <View style={styles.card}>
-              <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-                You have not posted a requirement
-              </Text>
-              <Text style={[textStyles.body, styles.message, { color: c.ink }]}>
-                Describe the home you want once, and approved agents, builders and owners answer you
-                here.
-              </Text>
-              <Button
-                label="Post what you are looking for"
-                onPress={() => router.push('/requirements/form')}
-              />
-            </View>
-          </OverlapCard>
-          <View
-            style={[styles.strip, isTwoByTwo && styles.wrapped, { borderColor: c.line }]}
-            accessibilityLabel="What you describe"
-          >
-            {ASKED.map(({ icon, words }, index) => (
-              <View
-                key={words}
-                style={[
-                  styles.asked,
-                  isTwoByTwo && styles.half,
-                  (isTwoByTwo ? index % 2 === 1 : index > 0) && styles.ruled,
-                  isTwoByTwo && index > 1 && styles.under,
-                  { borderColor: c.line },
-                ]}
-                accessible
-              >
-                <Icon name={icon} size={26} color={c.ink} />
-                <Text style={[textStyles.noteStrong, styles.centre, { color: c.ink }]}>
-                  {words}
-                </Text>
+          <SectionTitle title="What we ask you" />
+          <View style={styles.grid}>
+            {ASKED.map(({ icon, title, note }) => (
+              <View key={title} style={[styles.tile, { backgroundColor: c.page }]} accessible>
+                <View style={[styles.circle, { backgroundColor: c.tint }]}>
+                  <Icon name={icon} size={22} color={c.ink} />
+                </View>
+                <View>
+                  <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
+                  <Text style={[textStyles.note, { color: c.muted }]}>{note}</Text>
+                </View>
               </View>
             ))}
           </View>
+          <NoteCard
+            icon="lock"
+            title="Your number stays private"
+            message="They see it only if you choose to share it, or when you answer them."
+          />
         </View>
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
+      <StickyAction>
+        <Button label="Post your need" onPress={() => router.push('/requirements/form')} />
+      </StickyAction>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // Out to the sides of the header, and down to its floor.
-  picture: { marginHorizontal: -pageEdge, marginBottom: -24, overflow: 'hidden' },
-  // height: undefined, or Image keeps the file's own height and ignores the ratio.
-  villa: {
-    position: 'absolute',
-    bottom: 0,
-    right: -10,
-    width: '95%',
-    height: undefined,
-    aspectRatio: VILLA_SHAPE,
+  page: { paddingBottom: 24 },
+  edges: { paddingTop: 12, paddingHorizontal: pageEdge, gap: 12 },
+  hero: {
+    padding: 20,
+    paddingBottom: 0,
+    gap: 8,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
-  edges: { paddingHorizontal: pageEdge },
-  card: { padding: 4 },
-  message: { marginTop: 8, marginBottom: 18 },
-  strip: {
-    marginTop: 20,
-    flexDirection: 'row',
-    borderWidth: 1,
+  // height: undefined, or Image keeps the file's own height and ignores the ratio.
+  house: { alignSelf: 'center', width: '96%', height: undefined, aspectRatio: HOUSE_SHAPE },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  // Two across; large text lets one take the row.
+  tile: {
+    flexGrow: 1,
+    flexBasis: 140,
+    minHeight: 104,
+    justifyContent: 'space-between',
+    gap: 10,
+    padding: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
-  asked: {
-    flex: 1,
+  circle: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 6,
-    paddingTop: 14,
-    paddingBottom: 12,
+    justifyContent: 'center',
   },
-  wrapped: { flexWrap: 'wrap' },
-  half: { flexBasis: '50%', flexGrow: 0 },
-  ruled: { borderLeftWidth: 1 },
-  under: { borderTopWidth: 1 },
-  centre: { textAlign: 'center' },
 });

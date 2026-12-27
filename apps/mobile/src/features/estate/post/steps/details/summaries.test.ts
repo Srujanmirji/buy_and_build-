@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { includedValue, openedRooms, roomLine } from './summaries.ts';
+import { bedsLine, includedValue, openedRooms, roomLine } from './summaries.ts';
 
 test('what is included names what was counted, in the list order, plural past one', () => {
   assert.equal(includedValue({ light: 14, wardrobe: 4 }), 'Lights, wardrobes');
@@ -46,4 +46,10 @@ test('a refused Save opens every room, and nothing to add gives the same set bac
   const refused = openedRooms(first, rooms, true);
   assert.deepEqual([...refused], ['a', 'b']);
   assert.equal(openedRooms(refused, rooms, false), refused);
+});
+
+test('the beds are added up only when every room has said them', () => {
+  assert.equal(bedsLine([{ totalBeds: '8', beds: '3' }, { totalBeds: '14', beds: '2' }]), '22 beds in all, 5 free');
+  assert.equal(bedsLine([{ totalBeds: '1', beds: '' }]), '1 bed in all');
+  assert.equal(bedsLine([{ totalBeds: '8', beds: '3' }, { totalBeds: '', beds: '' }]), '');
 });

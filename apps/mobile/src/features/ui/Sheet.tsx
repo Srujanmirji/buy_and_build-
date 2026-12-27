@@ -23,7 +23,6 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FullWindowOverlay } from 'react-native-screens';
 import { Icon } from '@/features/ui/Icon';
 import { InsideSheet } from '@/features/ui/insideSheet';
 import { useScrollIntoView } from '@/features/ui/useFieldInView';
@@ -45,8 +44,6 @@ export interface SheetProps {
   children: ReactNode;
   /** A pinned main action under the content ("Show 24 homes"). */
   footer?: ReactNode;
-  /** For `ConfirmSheet`: on iPhone, sits over whatever is up, another sheet included. */
-  isOverlay?: boolean;
 }
 
 const isIos = process.env.EXPO_OS === 'ios';
@@ -66,11 +63,11 @@ const LEAVE_MS = 100;
  * anywhere. Any other sheet shown over a sheet must be rendered inside it;
  * a sheet rendered outside waits for the one before it to close.
  */
-export function Sheet({ isVisible, isOverlay = false, ...body }: SheetProps) {
+export function Sheet({ isVisible, ...body }: SheetProps) {
   const isInside = useContext(InsideSheet);
   const [isMounted, setMounted] = useState(isVisible);
   if (isVisible && !isMounted) setMounted(true);
-  const isUp = useTurn(isMounted, isIos && !isInside && !isOverlay);
+  const isUp = useTurn(isMounted, isIos && !isInside);
   // Closed while still waiting for its turn: there is nothing to slide away.
   if (!isVisible && isMounted && !isUp) setMounted(false);
 
@@ -81,11 +78,6 @@ export function Sheet({ isVisible, isOverlay = false, ...body }: SheetProps) {
 
   const sheet = <SheetBody {...body} isOpen={isVisible} setMounted={setMounted} />;
 
-  if (isIos && isOverlay) {
-    return isMounted ? (
-      <FullWindowOverlay unstable_accessibilityContainerViewIsModal>{sheet}</FullWindowOverlay>
-    ) : null;
-  }
   return (
     <Modal
       visible={isUp}
@@ -140,7 +132,7 @@ export function ShowInSheet({ children }: { children: ReactNode }) {
   );
 }
 
-type SheetBodyProps = Omit<SheetProps, 'isVisible' | 'isOverlay'> & {
+type SheetBodyProps = Omit<SheetProps, 'isVisible'> & {
   isOpen: boolean;
   setMounted: (isMounted: boolean) => void;
 };
@@ -198,7 +190,7 @@ function SheetBody({
         style={[
           styles.panel,
           {
-            backgroundColor: c.page,
+            backgroundColor: c.surface,
             paddingBottom: keyboard > 0 ? 16 : Math.max(24, insets.bottom + 8),
           },
           isReduced
@@ -219,7 +211,9 @@ function SheetBody({
             keyboardShouldPersistTaps="handled"
             {...scrollProps}
           >
-            <ShowView.Provider value={(view) => showView(view, !isReduced)}>{children}</ShowView.Provider>
+            <ShowView.Provider value={(view) => showView(view, !isReduced)}>
+              {children}
+            </ShowView.Provider>
           </ScrollView>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </InsideSheet.Provider>
@@ -237,7 +231,7 @@ function SheetBody({
  */
 function useKeyboardForAutoFocus() {
   useEffect(() => {
-    if (isIos) return;
+    if (process.env.EXPO_OS !== 'android') return;
     let wait: ReturnType<typeof setTimeout> | undefined;
     const windowChange = AppState.addEventListener('blur', () => {
       windowChange.remove();
@@ -286,7 +280,7 @@ function SheetHeader({
         accessibilityLabel="Close"
         style={({ pressed }) => [
           styles.close,
-          { backgroundColor: c.raised },
+          { backgroundColor: c.page },
           pressed && styles.pressed,
         ]}
       >
@@ -339,7 +333,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
   },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: radius.pill, marginBottom: 2 },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: radius.pill, marginBottom: 2 },
   header: {
     minHeight: minTouch,
     flexDirection: 'row',
@@ -359,7 +353,7 @@ const styles = StyleSheet.create({
   close: {
     width: minTouch,
     height: minTouch,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',

@@ -20,7 +20,7 @@ export function ExpertCard({ expert, interest }: { expert: Expert; interest: Sen
   const { isSending, error } = interest.of(provider.listingCode);
 
   return (
-    <View style={[styles.card, { borderColor: c.line, backgroundColor: c.page }]}>
+    <View style={[styles.card, { backgroundColor: c.page }]}>
       <Pressable
         onPress={() => router.push(expertPath(provider.listingCode))}
         accessibilityRole="button"
@@ -35,30 +35,28 @@ export function ExpertCard({ expert, interest }: { expert: Expert; interest: Sen
           .join(', ')}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
-        <View style={[styles.tile, { backgroundColor: c.services }]}>
-          <Icon name={rolesOf(profile)[0]?.icon ?? 'briefcase'} size={44} color={c.ink} />
+        <View style={[styles.tile, { backgroundColor: c.tint }]}>
+          <Icon name={rolesOf(profile)[0]?.icon ?? 'briefcase'} size={36} color={c.ink} />
         </View>
         <View style={styles.words}>
-          <Text style={[textStyles.heading, { color: c.ink }]}>{provider.businessName}</Text>
-          {role ? <Text style={[textStyles.body, { color: c.ink }]}>{role}</Text> : null}
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{provider.businessName}</Text>
+          {role ? <Text style={[textStyles.note, { color: c.muted }]}>{role}</Text> : null}
           {place ? <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text> : null}
-          {years > 0 || languages ? (
-            <View style={[styles.facts, { backgroundColor: c.servicesPale }]}>
-              {years > 0 ? (
-                <Text style={[textStyles.note, { color: c.ink }]}>
-                  <Text style={textStyles.noteStrong}>{years}</Text> {experience}
-                </Text>
-              ) : null}
-              {languages ? (
-                <Text style={[textStyles.note, { color: c.ink }]}>{languages}</Text>
-              ) : null}
-            </View>
+          {years > 0 ? (
+            <Text style={[textStyles.noteStrong, styles.facts, { color: c.ink }]}>
+              {years} {experience}
+            </Text>
+          ) : null}
+          {languages ? (
+            <Text style={[textStyles.note, { color: c.muted }]}>{languages}</Text>
           ) : null}
         </View>
       </Pressable>
       <Button
         label="I’m interested"
-        variant="secondary"
+        variant="soft"
+        size="small"
+        isStretched
         accessibilityLabel={`I’m interested in ${provider.businessName}`}
         isLoading={isSending}
         onPress={() => interest.send(provider)}
@@ -76,30 +74,19 @@ export function ExpertCard({ expert, interest }: { expert: Expert; interest: Sen
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 12,
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-  },
-  row: { flexDirection: 'row', gap: 14 },
+  card: { padding: 14, gap: 12, borderRadius: radius.card, borderCurve: 'continuous' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tile: {
-    width: 112 * scale,
-    minHeight: 128 * scale,
+    width: 84 * scale,
+    minHeight: 84 * scale,
+    alignSelf: 'stretch',
     borderRadius: radius.control,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  words: { flex: 1 },
-  facts: {
-    marginTop: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.segment,
-    borderCurve: 'continuous',
-  },
+  words: { flex: 1, gap: 2, paddingVertical: 4 },
+  facts: { marginTop: 4 },
   error: { textAlign: 'center' },
   pressed: { opacity: 0.75 },
 });

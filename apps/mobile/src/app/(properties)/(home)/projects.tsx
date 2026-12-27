@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import {
-  AccessibilityInfo,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { CityPicker } from '@/features/home/CityPicker';
@@ -16,7 +8,6 @@ import { useCity } from '@/features/home/useCity';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { BrowseBuilders } from '@/features/projects/BrowseBuilders';
 import { ProjectCardView } from '@/features/projects/ProjectCardView';
-import { ProjectHalfCard } from '@/features/projects/ProjectHalfCard';
 import { ProjectListHeader } from '@/features/projects/ProjectListHeader';
 import {
   countTitle,
@@ -31,7 +22,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
-import { pageEdge, refreshColors, stackFromScale, textStyles } from '@/lib/theme';
+import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const LOAD_MORE_ERROR = 'Couldn’t load more projects. Try again.';
@@ -45,7 +36,6 @@ export default function Projects() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
-  const { fontScale } = useWindowDimensions();
   const params = useLocalSearchParams();
   // Not handed the address's city: looking at a list must not change the city Home is about.
   const { city, isReady, choose } = useCity();
@@ -60,12 +50,8 @@ export default function Projects() {
   const items = projects.data?.items ?? [];
   const total = projects.data?.total ?? 0;
   const builderName = filters.builder ? items[0]?.builderName : undefined;
-  // One large card, then two to a row; large text gets a card to itself.
-  const perRow = fontScale > stackFromScale ? 1 : 2;
-  const rows = [items.slice(0, 1), ...chunk(items.slice(1), perRow)].filter(
-    (row) => row.length > 0,
-  );
-  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
+  const bleed = { left: pageEdge + insets.left, right: pageEdge + insets.right };
+  const sides = { paddingLeft: bleed.left, paddingRight: bleed.right };
   const isNarrowed = Boolean(filters.q || filters.stage || filters.bedrooms || filters.builder);
 
   const { isFetchNextPageError, errorUpdateCount } = projects;
@@ -84,25 +70,15 @@ export default function Projects() {
     show({ q: undefined, stage: undefined, bhk: undefined, builder: undefined });
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <FlatList
         {...scrolling}
-        data={rows}
-        keyExtractor={(row) => row.map((project) => project.projectCode).join()}
-        renderItem={({ item, index }) => (
-          <View style={[styles.row, sides]}>
-            {index === 0 ? (
-              <View style={styles.cell}>
-                {item[0] ? <ProjectCardView project={item[0]} isWide /> : null}
-              </View>
-            ) : (
-              Array.from({ length: perRow }, (_, column) => (
-                <View key={column} style={styles.cell}>
-                  {item[column] ? <ProjectHalfCard project={item[column]} /> : null}
-                </View>
-              ))
-            )}
+        data={items}
+        keyExtractor={(project) => project.projectCode}
+        renderItem={({ item }) => (
+          <View style={sides}>
+            <ProjectCardView project={item} />
           </View>
         )}
         ItemSeparatorComponent={Gap}
@@ -126,7 +102,7 @@ export default function Projects() {
             <View style={[styles.summary, sides]}>
               {total > 0 ? (
                 <Text
-                  style={[textStyles.titleSmall, { color: c.ink }]}
+                  style={[textStyles.title, { color: c.ink }]}
                   accessibilityRole="header"
                   accessibilityLiveRegion="polite"
                 >
@@ -177,19 +153,26 @@ export default function Projects() {
                     </Text>
                   ) : null}
                   <Button
-                    label="Load more"
+                    label="Show more"
                     variant="secondary"
                     isLoading={projects.isFetchingNextPage}
                     onPress={() => void projects.fetchNextPage()}
                   />
                 </>
               ) : null}
-              <BrowseBuilders />
+              {items.length > 0 ? (
+                <Text style={[textStyles.note, styles.footerError, { color: c.muted }]}>
+                  {`${items.length} of ${total} ${total === 1 ? 'project' : 'projects'}`}
+                </Text>
+              ) : null}
+              <View style={styles.builders}>
+                <BrowseBuilders city={filters.city} bleed={bleed} />
+              </View>
             </View>
           )
         }
       />
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}
@@ -248,12 +231,6 @@ function NoProjects({
   );
 }
 
-function chunk<T>(items: readonly T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, (index + 1) * size),
-  );
-}
-
 function Gap() {
   return <View style={styles.gap} />;
 }
@@ -261,10 +238,9 @@ function Gap() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
-  summary: { paddingTop: 24, paddingBottom: 12, gap: 4 },
-  row: { flexDirection: 'row', gap: 10 },
-  cell: { flex: 1 },
-  gap: { height: 10 },
+  summary: { paddingTop: 16, paddingBottom: 10, gap: 4 },
+  gap: { height: 12 },
   footer: { gap: 8, marginTop: 12 },
   footerError: { textAlign: 'center' },
+  builders: { marginTop: 12 },
 });

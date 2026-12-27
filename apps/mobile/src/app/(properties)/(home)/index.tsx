@@ -1,17 +1,27 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, BackHandler, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  AccessibilityInfo,
+  BackHandler,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dealSearch } from '@/features/estate/deals';
 import { openSearch } from '@/features/estate/openSearch';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { BlueHero } from '@/features/home/BlueHero';
 import { CityPicker } from '@/features/home/CityPicker';
-import { FeaturedPhoto, FeaturedPrice } from '@/features/home/FeaturedHome';
+import { FeaturedHome } from '@/features/home/FeaturedHome';
 import type { HomeDeal } from '@/features/home/homeDeals';
+import { HomeDoors } from '@/features/home/HomeDoors';
 import { HomeKinds } from '@/features/home/HomeKinds';
 import { HomeLoading } from '@/features/home/HomeLoading';
+import { HomeProjects } from '@/features/home/HomeProjects';
 import { HomeProblem } from '@/features/home/HomeProblem';
 import { NewNearYou } from '@/features/home/NewNearYou';
 import { SectionTiles } from '@/features/home/SectionTiles';
@@ -20,12 +30,11 @@ import { useCity } from '@/features/home/useCity';
 import { useNewestHomes } from '@/features/home/useNewestHomes';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
-import { NewProjects } from '@/features/projects/NewProjects';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { usePageTop } from '@/lib/pageTop';
-import { minTouch, pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
@@ -99,14 +108,16 @@ export default function Home() {
     openSearch(purpose, filters);
   };
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  const hero = { title: `Find your home in ${cityName}`, onDeal: openDeal, onSearch: searchFor };
+  const hero = {
+    title: 'Come and see it',
+    detail: `The newest homes in ${cityName}`,
+    onDeal: openDeal,
+    onSearch: searchFor,
+  };
   const elsewhere = (
     <>
-      <SellCard />
       <View style={[styles.building, sides]}>
-        <View style={styles.titleRow}>
-          <SectionTitle title="Building or repairing?" />
-        </View>
+        <SectionTitle title="Building or repairing?" />
         <View style={styles.tiles}>
           <SectionTiles />
         </View>
@@ -116,10 +127,17 @@ export default function Home() {
 
   const content = () => {
     if (isLoading) return <HomeLoading />;
-    if (error) return <HomeProblem error={error} onRetry={retry} bottom={tabSpace} />;
+    if (error) {
+      // Search asks the server itself, so it stays.
+      return (
+        <BlueHero {...hero} title={undefined} detail={undefined} selected="buy">
+          <HomeDoors onDeal={openDeal} />
+          <HomeProblem error={error} onRetry={retry} bottom={tabSpace} />
+        </BlueHero>
+      );
+    }
 
     const { featured, others, refreshError } = homes;
-    // Inside the blue, so the house tab still joins the block below it.
     const stale =
       !isProjects && refreshError ? (
         <View style={sides}>
@@ -133,13 +151,17 @@ export default function Home() {
             {stale}
             <ScreenState
               kind="empty"
-              isOnColour
               title={`No homes in ${cityName} yet`}
               message="New homes show here as soon as they are listed."
               action={{ label: 'Browse properties', onPress: () => router.push('/discover') }}
-              secondaryAction={{ label: 'Choose another city', onPress: () => setPickingCity(true) }}
+              secondaryAction={{
+                label: 'Choose another city',
+                onPress: () => setPickingCity(true),
+              }}
             />
           </BlueHero>
+          <HomeDoors onDeal={openDeal} />
+          <SellCard />
           {elsewhere}
         </>
       );
@@ -149,17 +171,24 @@ export default function Home() {
     const shown = featured?.purpose === 'rent' ? 'rent' : 'buy';
     return (
       <>
-        <BlueHero {...hero} selected={isProjects ? 'projects' : shown}>
+        <BlueHero
+          {...hero}
+          {...(isProjects ? { title: undefined, detail: undefined } : null)}
+          selected={isProjects ? 'projects' : shown}
+        >
           {stale}
-          {!isProjects && featured ? <FeaturedPhoto listing={featured} /> : null}
+          {!isProjects && featured ? <FeaturedHome listing={featured} /> : null}
         </BlueHero>
-        {isProjects ? <NewProjects cityName={cityName} onPickCity={() => setPickingCity(true)} /> : null}
+        {isProjects ? (
+          <HomeProjects cityName={cityName} onPickCity={() => setPickingCity(true)} />
+        ) : null}
         {!isProjects && featured ? (
           <>
-            <FeaturedPrice listing={featured} />
+            <HomeDoors onDeal={openDeal} />
             <NewNearYou homes={others} />
           </>
         ) : null}
+        <SellCard />
         <HomeKinds cityName={cityName} />
         {elsewhere}
       </>
@@ -174,7 +203,9 @@ export default function Home() {
         onLayout={(event) => {
           // The height comes from the event: the measured one can be a layout behind.
           const end = event.nativeEvent.layout.height + keyboard;
-          event.currentTarget.measureInWindow((_x, y) => setBelow(Math.max(0, windowHeight - y - end)));
+          event.currentTarget.measureInWindow((_x, y) =>
+            setBelow(Math.max(0, windowHeight - y - end)),
+          );
         }}
         onScroll={(event) => setScrolled(event.nativeEvent.contentOffset.y > 8)}
         scrollEventThrottle={32}
@@ -192,10 +223,14 @@ export default function Home() {
           />
         }
       >
-        <SectionHeader section="properties" place={isReady ? cityName : null} onPickPlace={() => setPickingCity(true)} />
+        <SectionHeader
+          section="properties"
+          place={isReady ? cityName : null}
+          onPickPlace={() => setPickingCity(true)}
+        />
         {content()}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="neutral" />
+      <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}
@@ -213,7 +248,6 @@ export default function Home() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
-  building: { paddingTop: 36 },
-  titleRow: { minHeight: minTouch, justifyContent: 'center' },
-  tiles: { marginTop: 8 },
+  building: { paddingTop: 20 },
+  tiles: { marginTop: 10 },
 });

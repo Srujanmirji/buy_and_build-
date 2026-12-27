@@ -15,23 +15,21 @@ import {
   WEEKEND_MEAL_OPTIONS,
   livingAsks,
 } from '@buybuild/utils/listing-form/post-living';
-import { FURNISHING_OPTIONS, PARKING_OPTIONS, YES_NO, digits } from '@buybuild/utils/listing-form/post-inputs';
+import { PARKING_OPTIONS, digits } from '@buybuild/utils/listing-form/post-inputs';
 import { Button } from '@/features/ui/Button';
-import { OverlapCard } from '@/features/ui/OverlapCard';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
-import { CheckGroup, ChoiceGroup, Field, FieldError, type FieldsProps } from '../../fields';
-import { Block, SubLegend } from '../../parts';
-import { labelOf, labelsOf } from '../../rowValues';
-import { MoneyRow, RowGroup, SheetRow } from '../../SheetRow';
-import { OutlinedCard } from './OutlinedCard';
+import { CheckGroup, ChoiceGroup, Field, FieldError, MoneyField, Note, YesToggle, type FieldsProps } from '../../fields';
+import { Block } from '../../parts';
+import { named } from '../../rowValues';
+import { Furnishing } from './FurnishingField';
 import { PgRoomCard } from './PgRoomCard';
-import { openedRooms } from './summaries';
+import { bedsLine, openedRooms } from './summaries';
 
 /** Where a screen reader goes after the rooms change: a room just added, or the list when one is removed. */
 const ROOM_LIST = 'room-list';
 
-export const PG_LIFT = 64;
+const MANAGERS = named(MANAGED_BY_OPTIONS, { professional: 'A company' });
 
 /**
  * A PG's profile (PostPg, the website's PgProfile): who it takes and its beds.
@@ -39,7 +37,8 @@ export const PG_LIFT = 64;
  * shows. The first room starts open; one tapped, added or in trouble opens
  * too, and none closes by itself.
  */
-export function PgProfile({ draft, errors, update }: FieldsProps) {
+export function PgProfile(fields: FieldsProps) {
+  const { draft, errors, update } = fields;
   const c = useColors();
   const ask = livingAsks(draft);
   const rooms = draft.pgRooms;
@@ -81,137 +80,93 @@ export function PgProfile({ draft, errors, update }: FieldsProps) {
     update({ pgRooms: rooms.filter((room) => room.id !== id) });
   };
 
+  const beds = bedsLine(rooms);
   return (
     <>
-      <OverlapCard lift={PG_LIFT}>
-        <View style={styles.who}>
-          <ChoiceGroup
-            legend="The PG is for"
-            isSubLegend
-            isSegmented
-            options={PG_FOR_OPTIONS}
-            value={draft.pgFor}
-            onChange={(pgFor) => update({ pgFor })}
-            error={errors.pgFor}
-          />
-          <Field
-            label="Name of the PG"
-            maxLength={120}
-            placeholder="e.g. Sri Sai Ladies PG"
-            value={draft.pgName}
-            onChangeText={(pgName) => update({ pgName })}
-            error={errors.pgName}
-            isOptional
-          />
-        </View>
-      </OverlapCard>
-
-      <View style={styles.sections}>
-        <View style={styles.rooms}>
-          <View style={styles.roomsHead}>
-            <Text ref={listHeading} style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-              Rooms and rent per bed
-            </Text>
-            <Text style={[textStyles.bodySmall, { color: c.muted }]}>Search shows the rent of your cheapest bed.</Text>
-          </View>
-          {rooms.map((room, index) => (
-            <PgRoomCard
-              key={room.id}
-              room={room}
-              index={index}
-              isOpen={opened.has(room.id)}
-              onOpen={() => openRoom(room.id)}
-              headingRef={(node) => {
-                if (node) headings.current.set(room.id, node);
-                else headings.current.delete(room.id);
-              }}
-              onChange={(patch) => setRoom(room.id, patch)}
-              onRemove={() => removeRoom(room.id)}
-            />
-          ))}
-          {rooms.length < MAX_PG_ROOMS ? (
-            <Button label={rooms.length === 0 ? 'Add a kind of room' : 'Add another kind of room'} variant="secondary" icon="plus" onPress={addRoom} />
-          ) : null}
-          <FieldError message={errors.pgRooms} />
-        </View>
-
-        <Block title="Meals provided" isOptional>
-          <OutlinedCard>
-            <CheckGroup
-              legend="Meals provided"
-              isLegendHidden
-              options={MEAL_OPTIONS}
-              values={draft.meals}
-              onChange={(meals) => update({ meals })}
-              hint="Leave all unticked if food is not provided."
-            />
-            {ask.weekendMeals ? (
-              <View style={styles.weekend}>
-                <SubLegend>Weekend meals</SubLegend>
-                <CheckGroup
-                  legend="Weekend meals"
-                  isLegendHidden
-                  options={WEEKEND_MEAL_OPTIONS}
-                  values={draft.weekendMeals}
-                  onChange={(weekendMeals) => update({ weekendMeals })}
-                />
-              </View>
-            ) : null}
-          </OutlinedCard>
-        </Block>
-
+      <Block>
+        <Field
+          label="Name of the PG"
+          maxLength={120}
+          placeholder="e.g. Sri Sai Ladies PG"
+          value={draft.pgName}
+          onChangeText={(pgName) => update({ pgName })}
+          error={errors.pgName}
+          isOptional
+        />
+        <ChoiceGroup legend="Who is it for?" isSegmented options={PG_FOR_OPTIONS} value={draft.pgFor} onChange={(pgFor) => update({ pgFor })} error={errors.pgFor} />
         <CheckGroup
-          legend="Suitable for"
+          legend="Good for"
           options={PG_SUITABLE_OPTIONS}
           values={draft.pgSuitableFor}
           onChange={(pgSuitableFor) => update({ pgSuitableFor })}
           hint="Leave both unticked if either is welcome."
         />
-        <ChoiceGroup legend="Furnishing" isSegmented options={FURNISHING_OPTIONS} value={draft.furnishing} onChange={(furnishing) => update({ furnishing })} isOptional />
+      </Block>
 
-        <RowGroup title="More about the PG">
-          <SheetRow title="Total beds in the PG" value={draft.pgTotalBeds} error={errors.pgTotalBeds}>
-            <Field
-              label="Total beds in the PG"
-              keyboardType="number-pad"
-              value={draft.pgTotalBeds}
-              onChangeText={(text) => update({ pgTotalBeds: digits(text, 4) })}
-              error={errors.pgTotalBeds}
-              isOptional
-            />
-          </SheetRow>
-          <MoneyRow title="Security deposit" value={draft.deposit} onChange={(deposit) => update({ deposit })} error={errors.deposit} />
-          <SheetRow title="Parking" value={labelOf(PARKING_OPTIONS, draft.parking)}>
-            <ChoiceGroup legend="Parking" options={PARKING_OPTIONS} value={draft.parking} onChange={(parking) => update({ parking })} isOptional />
-          </SheetRow>
-          <SheetRow title="Common areas" value={labelsOf(COMMON_AREA_OPTIONS, draft.commonAreas)}>
-            <CheckGroup legend="Common areas" options={COMMON_AREA_OPTIONS} values={draft.commonAreas} onChange={(commonAreas) => update({ commonAreas })} />
-          </SheetRow>
-          <SheetRow title="Services" value={labelsOf(PG_SERVICE_OPTIONS, draft.pgServices)}>
-            <CheckGroup legend="Services" options={PG_SERVICE_OPTIONS} values={draft.pgServices} onChange={(pgServices) => update({ pgServices })} />
-          </SheetRow>
-          <SheetRow title="The PG is run by" value={labelOf(MANAGED_BY_OPTIONS, draft.pgManagedBy)}>
-            <ChoiceGroup legend="The PG is run by" options={MANAGED_BY_OPTIONS} value={draft.pgManagedBy} onChange={(pgManagedBy) => update({ pgManagedBy })} isOptional />
-          </SheetRow>
-          <SheetRow title="Manager lives on site" value={labelOf(YES_NO, draft.isManagerOnSite)}>
-            <ChoiceGroup
-              legend="Manager lives on site"
-              options={YES_NO}
-              value={draft.isManagerOnSite}
-              onChange={(isManagerOnSite) => update({ isManagerOnSite })}
-              isOptional
-            />
-          </SheetRow>
-        </RowGroup>
+      <View style={styles.roomsHead}>
+        <Text ref={listHeading} style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
+          Rooms
+        </Text>
+        {beds ? <Text style={[textStyles.bodySmall, { color: c.muted }]}>{beds}</Text> : null}
       </View>
+      {rooms.map((room, index) => (
+        <PgRoomCard
+          key={room.id}
+          room={room}
+          index={index}
+          isOpen={opened.has(room.id)}
+          onOpen={() => openRoom(room.id)}
+          headingRef={(node) => {
+            if (node) headings.current.set(room.id, node);
+            else headings.current.delete(room.id);
+          }}
+          onChange={(patch) => setRoom(room.id, patch)}
+          onRemove={() => removeRoom(room.id)}
+        />
+      ))}
+      {rooms.length < MAX_PG_ROOMS ? <Button label="Add room type" variant="secondary" onPress={addRoom} /> : null}
+      <FieldError message={errors.pgRooms} />
+      <Text style={[textStyles.caption, styles.centre, { color: c.muted }]}>
+        You can add up to {MAX_PG_ROOMS} kinds of rooms. Search shows the rent of your cheapest bed.
+      </Text>
+
+      <Block title="Meals">
+        <CheckGroup
+          legend={ask.weekendMeals ? 'Monday to Friday' : 'Meals you serve'}
+          options={MEAL_OPTIONS}
+          values={draft.meals}
+          onChange={(meals) => update({ meals })}
+        />
+        {ask.weekendMeals ? (
+          <CheckGroup legend="Saturday and Sunday" options={WEEKEND_MEAL_OPTIONS} values={draft.weekendMeals} onChange={(weekendMeals) => update({ weekendMeals })} />
+        ) : null}
+        <Note>Leave all empty if you do not serve food.</Note>
+      </Block>
+
+      <Block title="Money and comfort">
+        <MoneyField label="Deposit" value={draft.deposit} onChangeText={(deposit) => update({ deposit })} error={errors.deposit} hint="Given back when they leave" />
+        <Furnishing {...fields} />
+        <ChoiceGroup legend="Parking" options={PARKING_OPTIONS} value={draft.parking} onChange={(parking) => update({ parking })} />
+        <Field
+          label="Beds in the whole PG"
+          keyboardType="number-pad"
+          value={draft.pgTotalBeds}
+          onChangeText={(text) => update({ pgTotalBeds: digits(text, 4) })}
+          error={errors.pgTotalBeds}
+        />
+      </Block>
+
+      <Block title="Shared space and help" isOptional>
+        <CheckGroup legend="Shared areas" options={COMMON_AREA_OPTIONS} values={draft.commonAreas} onChange={(commonAreas) => update({ commonAreas })} />
+        <CheckGroup legend="Services" options={PG_SERVICE_OPTIONS} values={draft.pgServices} onChange={(pgServices) => update({ pgServices })} />
+        <ChoiceGroup legend="Who runs it?" options={MANAGERS} value={draft.pgManagedBy} onChange={(pgManagedBy) => update({ pgManagedBy })} />
+        <YesToggle label="Manager lives here" value={draft.isManagerOnSite} onChange={(isManagerOnSite) => update({ isManagerOnSite })} />
+      </Block>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  who: { gap: 18 },
-  sections: { marginTop: 32, gap: 28 },
-  rooms: { gap: 12 },
-  roomsHead: { gap: 6 },
-  weekend: { gap: 10 },
+  roomsHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, marginTop: 8 },
+  centre: { textAlign: 'center' },
 });

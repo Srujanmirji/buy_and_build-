@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { router, useSegments } from 'expo-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { useBlockedGate } from '@/features/account/BlockedSheet';
+import { ownListPath } from '@/features/navigation/sections';
 import type { SheetChoice } from './ListingActionsSheet';
 import type { ListingAction } from './myListings';
 import { pageOf } from './myListingParts';
@@ -16,6 +17,7 @@ const SHEET_GONE_MS = 320;
 export function useCardActions(listing: Listing) {
   const postAgain = usePostAgain();
   const gate = useBlockedGate();
+  const segments = useSegments();
   const [isManaging, setManaging] = useState(false);
   const [isDeleting, setDeleting] = useState(false);
   const action = useListingAction(() => {
@@ -60,6 +62,14 @@ export function useCardActions(listing: Listing) {
   };
   const perform = (chosen: SheetChoice) => {
     if (chosen === 'view') return leave(() => pageOf(listing)?.());
+    if (chosen === 'leads') {
+      return leave(() =>
+        router.push({
+          pathname: ownListPath(segments, '/sell/leads'),
+          params: { listing: listing.listingCode },
+        }),
+      );
+    }
     // Everything else writes. The notice waits for the manage sheet to go.
     if (gate.stop()) return setManaging(false);
     if (chosen === 'continue' || chosen === 'edit') {
@@ -77,7 +87,11 @@ export function useCardActions(listing: Listing) {
     askDelete,
     isBusy: action.isPending || postAgain.isPending,
     /** The choice being carried out, for its tile's spinner. */
-    busyChoice: postAgain.isPending ? ('post_again' as const) : action.isPending ? action.variables.action : null,
+    busyChoice: postAgain.isPending
+      ? ('post_again' as const)
+      : action.isPending
+        ? action.variables.action
+        : null,
     /** What the sheet draws from. */
     sheetListing: before ?? listing,
     isManaging,

@@ -51,31 +51,84 @@ const MAX_ROW_SCALE = 1.2;
 const NARROW_WIDTH = 350;
 /** Narrower than this, or with larger text, "No photos yet" takes two lines on half a row. */
 const TWO_LINE_WIDTH = 360;
-const PRICE = { large: textStyles.title, carousel: textStyles.titleSmall, project: textStyles.titleSmall, small: textStyles.price };
-const TITLE = { large: textStyles.labelSmall, carousel: textStyles.labelSmall, project: textStyles.rowTitle, small: textStyles.noteStrong };
+const PRICE = {
+  large: textStyles.title,
+  carousel: textStyles.titleSmall,
+  project: textStyles.titleSmall,
+  small: textStyles.price,
+};
+const TITLE = {
+  large: textStyles.labelSmall,
+  carousel: textStyles.labelSmall,
+  project: textStyles.rowTitle,
+  small: textStyles.noteStrong,
+};
 
 /** A home or project: its photo, with price and name on a white plate over the foot. */
-export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, onPress, accessibilityLabel, corner, status, height = CARD_HEIGHT[size], emptyIcon, cornerInset = 8, isLead = false, isChecked }: PhotoCardProps) {
+export function PhotoCard({
+  size,
+  photo,
+  price,
+  priceUnit,
+  title,
+  place,
+  meta,
+  onPress,
+  accessibilityLabel,
+  corner,
+  status,
+  height = CARD_HEIGHT[size],
+  emptyIcon,
+  cornerInset = 8,
+  isLead = false,
+  isChecked,
+}: PhotoCardProps) {
   const c = useColors();
   const window = useWindowDimensions();
   const isLarge = size === 'large';
   const isSmall = size === 'small';
-  const spoken = [priceUnit ? `${price} ${priceUnit}` : price, title, place, meta?.replaceAll('\n', ', '), status].filter(Boolean).join(', ');
+  const spoken = [
+    priceUnit ? `${price} ${priceUnit}` : price,
+    title,
+    place,
+    meta?.replaceAll('\n', ', '),
+    status,
+  ]
+    .filter(Boolean)
+    .join(', ');
   // A carousel card leaves the next one peeking in, however narrow the phone.
-  const width = isLarge || isSmall ? undefined : Math.min(ROW_CARD_WIDTH[size] * scale, window.width - pageEdge * 2 - 32);
+  const width =
+    isLarge || isSmall
+      ? undefined
+      : Math.min(ROW_CARD_WIDTH[size] * scale, window.width - pageEdge * 2 - 32);
   // A lead card's price is too big to hold on one line with the facts: they wrap under it when they must.
-  const isRow = isLarge && !isLead && window.fontScale <= (window.width < NARROW_WIDTH ? 1 : MAX_ROW_SCALE);
+  const isRow =
+    isLarge && !isLead && window.fontScale <= (window.width < NARROW_WIDTH ? 1 : MAX_ROW_SCALE);
   // The photo that would not load, which draws the same words as none.
   const [failed, setFailed] = useState<PhotoSource>(null);
   const isEmpty = !photo || photo === failed;
   const empty = emptyIcon
-    ? { emptyLabel: 'No photos yet', emptyTop: 14 * scale, emptyRight: 44, emptyGap: 10, fallbackIcon: emptyIcon, iconSize: 46 }
+    ? {
+        emptyLabel: 'No photos yet',
+        emptyTop: 14 * scale,
+        emptyRight: 44,
+        emptyGap: 10,
+        fallbackIcon: emptyIcon,
+        iconSize: 46,
+      }
     : { emptyLabel: 'No photo yet', emptyTop: EMPTY_TOP, emptyGap: 6, iconSize: 28 };
   const small = isSmall ? textStyles.caption : textStyles.note;
   // With no photo, the plate starts below the icon and its words, so the card grows before it covers them.
   const lines = !isLarge && (window.width < TWO_LINE_WIDTH || window.fontScale > 1) ? 2 : 1;
   const clear = isEmpty
-    ? { paddingTop: empty.emptyTop + empty.iconSize + empty.emptyGap + lines * textStyles.note.lineHeight * window.fontScale + 4 }
+    ? {
+        paddingTop:
+          empty.emptyTop +
+          empty.iconSize +
+          empty.emptyGap +
+          lines * textStyles.note.lineHeight * window.fontScale +
+          4,
+      }
     : null;
 
   return (
@@ -86,38 +139,79 @@ export function PhotoCard({ size, photo, price, priceUnit, title, place, meta, o
         accessibilityState={isChecked === undefined ? undefined : { checked: isChecked }}
         accessibilityLabel={accessibilityLabel ?? spoken}
         // The plate is in the flow, so large text makes the card taller instead of covering it.
-        style={({ pressed }) => [styles.press, isSmall && styles.smallPress, isLead && styles.leadPress, clear, { minHeight: height * scale }, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.press,
+          isSmall && styles.smallPress,
+          isLead && styles.leadPress,
+          clear,
+          { minHeight: height * scale },
+          pressed && styles.pressed,
+        ]}
       >
-        <Photo source={photo} emptyColor={c.propertiesPale} {...empty} onFail={() => setFailed(photo)} />
-        <View style={[styles.plate, isSmall && styles.smallPlate, isLarge && styles.largePlate, isLead && styles.leadPlate, isRow && styles.oneRow, { backgroundColor: c.overPhoto }]}>
+        <Photo source={photo} emptyColor={c.tint} {...empty} onFail={() => setFailed(photo)} />
+        <View
+          style={[
+            styles.plate,
+            isSmall && styles.smallPlate,
+            isLarge && styles.largePlate,
+            isLead && styles.leadPlate,
+            isRow && styles.oneRow,
+            { backgroundColor: c.overPhoto },
+          ]}
+        >
           <View style={[styles.words, isRow && styles.fill]}>
             <Text style={[isLead ? textStyles.pageTitle : PRICE[size], { color: c.ink }]}>
               {price}
               {/* "/ month" moves to a second line whole, never cut after the slash. */}
               {priceUnit ? (
-                <Text style={[isLarge ? textStyles.note : textStyles.caption, styles.unit, { color: c.muted }]}> {priceUnit.replaceAll(' ', '\u00A0')}</Text>
+                <Text
+                  style={[
+                    isLarge ? textStyles.note : textStyles.caption,
+                    styles.unit,
+                    { color: c.muted },
+                  ]}
+                >
+                  {' '}
+                  {priceUnit.replaceAll(' ', '\u00A0')}
+                </Text>
               ) : null}
             </Text>
             <Text style={[isLead ? textStyles.label : TITLE[size], { color: c.ink }]}>{title}</Text>
-            {!isLarge && !isSmall && meta ? <Text style={[small, { color: c.ink }]}>{meta}</Text> : null}
-            {place ? <Text style={[isLead ? textStyles.bodySmall : small, { color: c.muted }]}>{place}</Text> : null}
+            {!isLarge && !isSmall && meta ? (
+              <Text style={[small, { color: c.ink }]}>{meta}</Text>
+            ) : null}
+            {place ? (
+              <Text style={[isLead ? textStyles.bodySmall : small, { color: c.muted }]}>
+                {place}
+              </Text>
+            ) : null}
             {isSmall && meta ? (
               <View style={styles.facts}>
                 {meta.split('\n').map((fact) => (
-                  <Text key={fact} style={[small, { color: c.muted }]}>{fact}</Text>
+                  <Text key={fact} style={[small, { color: c.muted }]}>
+                    {fact}
+                  </Text>
                 ))}
               </View>
             ) : null}
           </View>
-          {isLarge && meta ? <Text style={[textStyles.note, styles.meta, { color: c.muted }]}>{meta}</Text> : null}
+          {isLarge && meta ? (
+            <Text style={[textStyles.note, styles.meta, { color: c.muted }]}>{meta}</Text>
+          ) : null}
         </View>
       </Pressable>
       {status ? (
-        <View style={styles.status} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View
+          style={styles.status}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           <PhotoLabel label={status} />
         </View>
       ) : null}
-      {corner ? <View style={[styles.corner, { top: cornerInset, right: cornerInset }]}>{corner}</View> : null}
+      {corner ? (
+        <View style={[styles.corner, { top: cornerInset, right: cornerInset }]}>{corner}</View>
+      ) : null}
     </View>
   );
 }
@@ -129,9 +223,22 @@ const styles = StyleSheet.create({
   smallPress: { padding: 8 },
   leadPress: { paddingHorizontal: 8, paddingBottom: 8 },
   plate: { padding: 14, borderRadius: radius.control, borderCurve: 'continuous' },
-  smallPlate: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.segment },
-  largePlate: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 12, paddingHorizontal: 16, paddingTop: 12 },
-  leadPlate: { paddingTop: 14, paddingHorizontal: 18, paddingBottom: 16, borderRadius: radius.segment },
+  smallPlate: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.control },
+  largePlate: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    columnGap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  leadPlate: {
+    paddingTop: 14,
+    paddingHorizontal: 18,
+    paddingBottom: 16,
+    borderRadius: radius.control,
+  },
   oneRow: { flexWrap: 'nowrap' },
   words: { flexShrink: 1 },
   fill: { flex: 1 },

@@ -1,56 +1,60 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, useSegments, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { AccessibilityInfo, Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccountGuest } from '@/features/account/AccountGuest';
-import { AccountHeader, CARD_LIFT } from '@/features/account/AccountHeader';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
+import { AccountGuest, CityRow } from '@/features/account/AccountGuest';
+import { AccountHeader } from '@/features/account/AccountHeader';
 import { ActivityGrid } from '@/features/account/ActivityGrid';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { BlockedRow } from '@/features/account/BlockedRow';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
-import { LEGAL_PAGES, OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
+import { IconRow } from '@/features/account/IconRow';
+import { OPENS_IN_BROWSER, openSitePage } from '@/features/account/legalLinks';
 import { MyListingsCard } from '@/features/account/MyListingsCard';
-import { PushSwitch } from '@/features/account/PushSwitch';
-import { CardLine, RowCard } from '@/features/account/RowCard';
+import { PremiumStrip } from '@/features/account/PremiumStrip';
+import { RowCard } from '@/features/account/RowCard';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { accountPath, isTabShown, ownListPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
+import { usePush } from '@/features/notifications/PushProvider';
 import { useUnreadCount } from '@/features/notifications/useNotifications';
-import { usePremiumAccess } from '@/features/premium/useMembership';
 import { useCanApply } from '@/features/professional/useCanApply';
 import { useHasShop } from '@/features/seller/useSeller';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
-import { DisclosureRow } from '@/features/ui/DisclosureRow';
-import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
+import type { IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
+import { LogoLoader } from '@/features/welcome/LogoLoader';
 import { useSession } from '@/lib/sessionContext';
-import { colors, pageEdge } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 
 /**
  * Account, the same screen in every section's Account tab.
  *
- * Signed out it stays a tab: a Sign in button and the legal links, never a
- * redirect, so Close on sign-in has somewhere to come back to and the privacy
- * policy is one tap away for anyone (App Review 5.1.1(i) and (v)).
+ * Signed out it stays a tab: a Sign in button and the rows open to everyone,
+ * never a redirect, so Close on sign-in has somewhere to come back to and the
+ * privacy policy stays in reach of anyone (App Review 5.1.1(i) and (v)).
  *
  * Signed in: the header with the name, My listings, the activity tiles, then
- * the rows and settings. Edit profile, revealed numbers and blocked people are
- * pages of their own.
+ * the rows and settings. Edit profile, revealed numbers, blocked people and
+ * notification settings are pages of their own; the policies are on About.
  *
  * No WhatsApp toggle, on purpose: nothing sends WhatsApp yet, so the app does
  * not repeat a promise the product does not keep.
  */
 export default function Account() {
+  const c = useColors();
   const tabSpace = useTabBarSpace();
   const { user, isRestoring, uncheckedReason, signOut } = useSession();
-  const { top } = useSafeAreaInsets();
   const segments = useSegments();
   const block = useAccountBlock();
   // Said until the person leaves this tab, so a later sign-out does not say it again.
@@ -63,87 +67,60 @@ export default function Account() {
   );
 
   const { isScrolled, scrolling } = useScrolled();
-  const page = {
-    contentInsetAdjustmentBehavior: 'automatic' as const,
-    contentContainerStyle: [styles.page, { paddingBottom: PAGE_END + tabSpace }],
-  };
-  // Without a tinted header nothing else keeps the page clear of the clock.
-  const underClock = { marginTop: top };
+  if (isRestoring) return <LogoLoader label="Loading your account" />;
 
-  if (isRestoring) {
-    return (
-      <ScrollView keyboardShouldPersistTaps="handled" style={underClock} {...page}>
-        <View style={styles.sides}>
-          <LoadingSkeleton label="Loading your account" variant="row" count={2} />
-        </View>
-      </ScrollView>
-    );
-  }
-
-  if (uncheckedReason !== null) {
-    return (
-      <ScrollView keyboardShouldPersistTaps="handled" style={underClock} {...page}>
-        <SessionUnchecked />
-        <Legal />
-      </ScrollView>
-    );
-  }
-
+  const isUnchecked = uncheckedReason !== null;
   // Sign out leaves the person on this tab, now signed out: browsing goes on.
   const leave = () => void signOut();
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.page }]}>
-      <ScrollView keyboardShouldPersistTaps="handled" {...page} {...scrolling}>
-        {!user ? (
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
+        {...scrolling}
+      >
+        {isUnchecked ? (
+          <>
+            <ScreenHeader title="You" />
+            <SessionUnchecked />
+            <Open title="Still open to you" canPickCity={false} />
+          </>
+        ) : !user ? (
           <>
             <AccountGuest
-              title={isDeleted ? 'Your account\nhas been deleted' : 'Sign in to your account'}
+              title={isDeleted ? 'Your account is deleted' : 'Hello'}
               message={
                 isDeleted
-                  ? 'You are signed out. You can still browse homes, materials and services.'
-                  : 'Browse homes, materials and services without one. Sign in to contact owners, save homes or post a property.'
+                  ? 'You are signed out, and your listings are off the app. Thank you for being with us.'
+                  : 'Look around as long as you like. Sign in when you find something.'
               }
               isDeleted={isDeleted}
               onSignIn={() => router.push(`/auth?next=${encodeURIComponent(accountPath(segments))}`)}
             />
-            <Legal />
+            {isDeleted ? null : <Open title="Open to everyone" canPickCity />}
           </>
         ) : (
           <>
             <AccountHeader user={user} />
             <View style={styles.sides}>
               {block ? (
-                <View style={styles.blocked}>
-                  <OverlapCard lift={CARD_LIFT} padding={20}>
-                    <BlockedNotice block={block} />
-                  </OverlapCard>
-                </View>
+                <OverlapCard padding={16}>
+                  <BlockedNotice block={block} />
+                </OverlapCard>
               ) : null}
-              <MyListingsCard title="My listings" userId={user.id} lift={block ? 0 : CARD_LIFT} />
-              <ActivityGrid userId={user.id} hasInterests={isTabShown('(interests)', { isOrdering: MATERIALS_ORDERING })} />
-
-              {/* Not on the first drawing: the inbox and what else the app opens. */}
-              <View style={styles.extras}>
-                <RowCard>
-                  <InboxRow userId={user.id} />
-                  <Row label="Recently viewed" href="/recently-viewed" />
-                  <PremiumRow userId={user.id} />
-                  {isTabShown('(orders)', { isOrdering: MATERIALS_ORDERING }) ? (
-                    <Row label="Orders" detail="Building materials" href="/orders" />
-                  ) : null}
-                  <Row label="My enquiries" detail="Shops you asked about materials" href="/my-material-enquiries" />
-                  <ShopEnquiriesRow userId={user.id} />
-                  <BecomeProRow />
-                  <Row label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
-                </RowCard>
+              <View style={styles.cards}>
+                <MyListingsCard title="My listings" userId={user.id} />
+                <ActivityGrid userId={user.id} />
               </View>
 
+              <Orders userId={user.id} />
+              <PremiumStrip userId={user.id} />
               <Settings userId={user.id} />
+              <Offers />
 
-              <View style={styles.signOut}>
-                <Button label="Sign out" variant="secondary" onPress={leave} />
-              </View>
+              <SignOut phone={user.phone} onSignOut={leave} />
 
               {/* Every session is already revoked on the server; `leave` forgets the
                   token and everything cached on the phone. */}
@@ -159,7 +136,28 @@ export default function Account() {
           </>
         )}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
+    </View>
+  );
+}
+
+/** Asks first: coming back takes a new code. */
+function SignOut({ phone, onSignOut }: { phone: string; onSignOut: () => void }) {
+  const [isAsking, setAsking] = useState(false);
+  return (
+    <View style={styles.signOut}>
+      <Button label="Sign out" variant="secondary" onPress={() => setAsking(true)} />
+      {isAsking ? (
+        <ConfirmSheet
+          isVisible
+          title="Sign out of this phone?"
+          message={`Your saved homes and listings stay in your account. To come back, sign in with ${formatPhone(phone)}.`}
+          confirmLabel="Sign out"
+          cancelLabel="Stay signed in"
+          onConfirm={onSignOut}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -187,125 +185,138 @@ function DeleteAccount({ phone, onDeleted }: { phone: string; onDeleted: () => v
   );
 }
 
-/** With push on, the switch leads and the legal pages get their own card; without it, one card. */
-function Settings({ userId }: { userId: string }) {
+/** What this account asked for, bought or was told. */
+function Orders({ userId }: { userId: string }) {
   const segments = useSegments();
-  const help = <Row label="Help and support" href={ownListPath(segments, '/support')} />;
-  const legal = (
-    <>
-      <Row label="About us" href="/about" />
-      <LegalRows />
-      <Row label="What deleting your account does" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/delete-account')} />
-    </>
-  );
-
+  const shown = { isOrdering: MATERIALS_ORDERING };
   return (
-    <View style={styles.settings}>
-      <View style={styles.title}>
-        <SectionTitle title={isPushAvailable ? 'Settings' : 'Help and settings'} variant="heading" />
-      </View>
-      {isPushAvailable ? (
-        <View style={styles.cards}>
-          <PushSwitch />
-          <RowCard>
-            {/* No in-app preferences API: the phone's own settings hold them. */}
-            <Row label="Notification settings" detail="Opens Settings" onPress={() => void Linking.openSettings()} />
-            {help}
-            <BlockedRow userId={userId} />
-          </RowCard>
-          <RowCard>{legal}</RowCard>
-        </View>
-      ) : (
-        <RowCard>
-          {help}
-          <BlockedRow userId={userId} />
-          {legal}
-        </RowCard>
-      )}
-    </View>
-  );
-}
-
-/** Premium, only while something is on sale or the account already pays (see showsPremium). */
-function PremiumRow({ userId }: { userId: string }) {
-  const { isVisible } = usePremiumAccess(userId);
-  return isVisible ? <Row label="Premium" detail="More owner numbers each month" href="/premium" /> : null;
-}
-
-/** The way into an agent or builder application, for an account that never made one. */
-function BecomeProRow() {
-  return useCanApply() ? <Row label="Become an agent or builder" href="/become-pro" /> : null;
-}
-
-/** Buyers' enquiries to this account's shop, only when it has one. */
-function ShopEnquiriesRow({ userId }: { userId: string }) {
-  const segments = useSegments();
-  return useHasShop(userId) ? <Row label="Enquiries to your shop" href={ownListPath(segments, '/sell/enquiries')} /> : null;
-}
-
-/** The inbox and how much of it is new, inside this section's Account so Back returns here. */
-function InboxRow({ userId }: { userId: string }) {
-  const unreadCount = useUnreadCount(userId);
-  return <Row label="Notifications" detail={unreadCount > 0 ? `${unreadCount} unread` : undefined} href="/inbox" isDetailAtEnd />;
-}
-
-/** One row: a screen in the app (`href`) or something outside it (`onPress`). */
-function Row({
-  label,
-  detail,
-  isDetailAtEnd = false,
-  href,
-  onPress,
-}: {
-  label: string;
-  detail?: string;
-  /** A count beside the arrow in place of a line under the label. */
-  isDetailAtEnd?: boolean;
-  href?: Href;
-  onPress?: () => void;
-}) {
-  return (
-    <CardLine>
-      <DisclosureRow
-        title={label}
-        subtitle={isDetailAtEnd ? undefined : detail}
-        value={isDetailAtEnd ? detail : undefined}
-        role={href ? 'button' : 'link'}
-        accessibilityHint={href || detail ? undefined : OPENS_IN_BROWSER}
-        onPress={() => (href ? router.push(href) : onPress?.())}
-      />
-    </CardLine>
-  );
-}
-
-/** Signed out, or unchecked: help, for a code that never arrives or a complaint, and the two pages anyone may read. */
-function Legal() {
-  return (
-    <View style={styles.legal}>
+    <View style={styles.section}>
+      <SectionTitle title="Orders and work" />
       <RowCard>
-        <Row label="Recently viewed" href="/recently-viewed" />
-        <Row label="Help and support" onPress={() => openSitePage('/support')} />
-        <Row label="About us" href="/about" />
-        <LegalRows />
+        {isTabShown('(orders)', shown) ? (
+          <Row icon="receipt" label="My orders" detail="Building materials" href="/orders" />
+        ) : null}
+        <Row icon="shop" label="My enquiries" detail="Shops you asked about materials" href="/my-material-enquiries" />
+        <ShopEnquiriesRow userId={userId} />
+        {isTabShown('(interests)', shown) ? (
+          <Row icon="message" label="Service interests" detail="Workers you liked" href={ownListPath(segments, '/interests')} />
+        ) : null}
+        <InboxRow userId={userId} />
+        <Row icon="clock" label="Recently viewed" href="/recently-viewed" />
       </RowCard>
     </View>
   );
 }
 
-function LegalRows() {
-  return LEGAL_PAGES.map((each) => <Row key={each.path} label={each.label} onPress={() => openSitePage(each.path)} />);
+function Settings({ userId }: { userId: string }) {
+  const segments = useSegments();
+  return (
+    <View style={styles.section}>
+      <SectionTitle title="Settings" />
+      <RowCard>
+        {isPushAvailable ? <PushRow /> : null}
+        <BlockedRow userId={userId} />
+        <Row icon="help" label="Help" detail="Ask us anything" href={ownListPath(segments, '/support')} />
+        <Row icon="document" label="About and policies" href="/about" />
+      </RowCard>
+    </View>
+  );
+}
+
+function PushRow() {
+  const { isEnabled } = usePush();
+  return (
+    <Row icon="bell" label="Notification settings" detail={isEnabled ? 'On for this phone' : 'Off for this phone'} href="/notification-settings" />
+  );
+}
+
+/** What else an account can become. */
+function Offers() {
+  const canApply = useCanApply();
+  return (
+    <View style={styles.offers}>
+      <RowCard>
+        <Row icon="shop" label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
+        <Row icon="wrench" label="List your service" detail="For masons, plumbers and more" href="/sell/service" />
+        {canApply ? <Row icon="idCard" label="Become an agent or builder" href="/become-pro" /> : null}
+      </RowCard>
+    </View>
+  );
+}
+
+/** Buyers' enquiries to this account's shop, only when it has one. */
+function ShopEnquiriesRow({ userId }: { userId: string }) {
+  const segments = useSegments();
+  return useHasShop(userId) ? <Row icon="people" label="Enquiries to your shop" href={ownListPath(segments, '/sell/enquiries')} /> : null;
+}
+
+/** The inbox and how much of it is new, inside this section's Account so Back returns here. */
+function InboxRow({ userId }: { userId: string }) {
+  const unreadCount = useUnreadCount(userId);
+  const isNew = unreadCount > 0;
+  return (
+    <Row
+      icon="bell"
+      label="Notifications"
+      detail={isNew ? `${unreadCount} unread` : undefined}
+      isMarked={isNew}
+      href="/inbox"
+    />
+  );
+}
+
+/** One row: a screen in the app (`href`) or something outside it (`onPress`). */
+function Row({
+  icon,
+  label,
+  detail,
+  isMarked = false,
+  href,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  detail?: string;
+  /** Something new behind it: its icon stands on the section's tint. */
+  isMarked?: boolean;
+  href?: Href;
+  onPress?: () => void;
+}) {
+  return (
+    <IconRow
+      icon={icon}
+      title={label}
+      detail={detail}
+      look={isMarked ? 'tint' : 'plain'}
+      role={href ? 'button' : 'link'}
+      accessibilityHint={href || detail ? undefined : OPENS_IN_BROWSER}
+      onPress={() => (href ? router.push(href) : onPress?.())}
+    />
+  );
+}
+
+/** Signed out, or unchecked: what needs no account, with help for a code that never arrives and the policies anyone may read. */
+function Open({ title, canPickCity }: { title: string; canPickCity: boolean }) {
+  return (
+    <View style={[styles.section, styles.sides]}>
+      <SectionTitle title={title} />
+      <RowCard>
+        {canPickCity ? <CityRow /> : <Row icon="home" label="Browse homes" href="/" />}
+        <Row icon="clock" label="Recently viewed" href="/recently-viewed" />
+        <Row icon="help" label="Help" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
+        <Row icon="document" label="About and policies" href="/about" />
+      </RowCard>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { flexGrow: 1 },
   sides: { paddingHorizontal: pageEdge },
-  extras: { marginTop: 12 },
-  blocked: { marginBottom: 12 },
-  settings: { marginTop: 32 },
-  title: { marginBottom: 12 },
-  cards: { gap: 10 },
-  signOut: { marginTop: 24 },
+  cards: { marginTop: 12, gap: 12 },
+  section: { marginTop: 20, gap: 10 },
+  offers: { marginTop: 12 },
+  signOut: { marginTop: 16 },
   remove: { marginTop: 8, alignItems: 'center' },
-  legal: { paddingTop: 16, paddingHorizontal: pageEdge },
 });

@@ -1,103 +1,101 @@
+import { useState } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ColourTop } from '@/features/auth/ColourTop';
+import { CityPicker } from '@/features/home/CityPicker';
+import { useCity } from '@/features/home/useCity';
 import { Button } from '@/features/ui/Button';
-import { CutOut } from '@/features/ui/CutOut';
 import { HousePanel } from '@/features/ui/HousePanel';
-import { Icon, type IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-
-const REASONS: readonly { icon: IconName; label: string }[] = [
-  { icon: 'phone', label: 'Contact owners' },
-  { icon: 'heart', label: 'Save homes' },
-  { icon: 'tag', label: 'Post a property' },
-];
-/** How far the card reaches up over the villa. */
-const LIFT = 30;
-/** Drawn space above the deleted panel's button (beyond the panel's own) and above its house. */
-const ABOVE_BUTTON = 20;
-const ABOVE_HOUSE = 67;
+import { AccountPerks } from './AccountPerks';
+import { IconRow } from './IconRow';
+import { OPENS_IN_BROWSER, openSitePage } from './legalLinks';
+import { NoteCard } from './NoteCard';
+import { RowCard } from './RowCard';
 
 export interface AccountGuestProps {
   title: string;
   message: string;
   onSignIn: () => void;
-  /** Just after deleting the account: the same words in a blue house. */
+  /** Just after deleting the account. */
   isDeleted?: boolean;
 }
 
 /** Account, signed out: what an account is for, and the way in. */
 export function AccountGuest({ title, message, onSignIn, isDeleted = false }: AccountGuestProps) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   if (isDeleted) return <Deleted title={title} message={message} onSignIn={onSignIn} />;
   return (
     <View>
-      <ScreenHeader tone="properties" top={12} title={title} subtitle={message}>
-        <View style={styles.villaGround}>
-          <View style={styles.villa}>
-            <CutOut name="villaCut" height={200 * scale} />
-          </View>
+      <ColourTop title={title} message={message} picture="houseCut" />
+      <View style={sides}>
+        <OverlapCard>
+          <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+            Sign in or join
+          </Text>
+          <Text style={[textStyles.body, styles.line, { color: c.muted }]}>Only your mobile number is needed.</Text>
+          <Button label="Sign in" onPress={onSignIn} />
+        </OverlapCard>
+        <View style={styles.section}>
+          <AccountPerks title="With an account you can" />
         </View>
-      </ScreenHeader>
-      <Reasons onSignIn={onSignIn} />
+      </View>
     </View>
   );
 }
 
-function Reasons({ onSignIn }: { onSignIn: () => void }) {
-  const c = useColors();
-  const insets = useSafeAreaInsets();
+/** The city Home is about, changed from here. */
+export function CityRow() {
+  const { city, choose } = useCity();
+  const [isPicking, setIsPicking] = useState(false);
   return (
-    <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
-      <OverlapCard lift={LIFT}>
-        <Button label="Sign in" onPress={onSignIn} />
-        <Text style={[textStyles.heading, styles.heading, { color: c.ink }]} accessibilityRole="header">
-          With an account you can
-        </Text>
-        {REASONS.map((reason, index) => (
-          <View key={reason.label} style={[styles.reason, index > 0 && [styles.line, { borderTopColor: c.line }]]}>
-            <View style={[styles.plate, { backgroundColor: c.properties }]}>
-              <Icon name={reason.icon} size={22} color={c.ink} />
-            </View>
-            <Text style={[textStyles.rowTitle, styles.label, { color: c.ink }]}>{reason.label}</Text>
-          </View>
-        ))}
-      </OverlapCard>
-    </View>
+    <>
+      <IconRow icon="pin" title="City" detail={city.name} onPress={() => setIsPicking(true)} />
+      <CityPicker
+        isVisible={isPicking}
+        chosen={city}
+        onChoose={(next) => {
+          setIsPicking(false);
+          choose(next);
+        }}
+        onClose={() => setIsPicking(false)}
+      />
+    </>
   );
 }
 
 function Deleted({ title, message, onSignIn }: Omit<AccountGuestProps, 'isDeleted'>) {
-  const insets = useSafeAreaInsets();
-  // iPhone's scroll view already starts below the status bar.
-  const underClock = process.env.EXPO_OS === 'ios' ? 0 : insets.top;
   return (
-    <View style={[styles.deleted, { paddingTop: underClock + 20 }]}>
-      <HousePanel tone="properties" title={title} message={message} isAlert>
-        <View style={styles.signIn}>
-          <Button label="Sign in" onPress={onSignIn} />
-        </View>
-        <View style={styles.house}>
-          <CutOut name="houseCut" height={215 * scale} />
-        </View>
-      </HousePanel>
+    <View>
+      <ScreenHeader title="You" />
+      <View style={styles.deleted}>
+        <HousePanel look="good" icon="check" title={title} message={message} isAlert>
+          <Button label="Browse homes" onPress={() => router.push('/')} />
+        </HousePanel>
+        <SectionTitle title="Good to know" />
+        <RowCard>
+          <IconRow icon="home" title="You can still look around" detail="Homes, materials and workers are open to all" />
+          <IconRow icon="user" title="Want to come back?" detail="Sign in with any number to start a new account" onPress={onSignIn} />
+          <IconRow icon="receipt" title="Old bills" detail="Kept for tax, without your name" />
+        </RowCard>
+        <NoteCard icon="help" message="Something not right?" tone="plain">
+          <TextLink label="Write to us" role="link" accessibilityHint={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} isAtEnd />
+        </NoteCard>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Cancels the tint's own foot, so the villa stands on the edge of it.
-  villaGround: { height: 210 * scale, marginBottom: -24 },
-  villa: { position: 'absolute', bottom: 0, right: -34 * scale, width: 390 * scale },
-  heading: { marginTop: 20, marginBottom: 4 },
-  reason: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  line: { borderTopWidth: 1 },
-  plate: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderCurve: 'continuous' },
-  label: { flex: 1 },
-  // The legal card below adds 16 of the drawn 20.
-  deleted: { paddingHorizontal: pageEdge, paddingBottom: 4 },
-  signIn: { marginTop: ABOVE_BUTTON * scale },
-  // Wider than the panel's words and past its foot, as drawn; the panel cuts it off.
-  house: { marginTop: ABOVE_HOUSE * scale, marginHorizontal: -32, marginBottom: -46 },
+  line: { marginTop: 2, marginBottom: 14 },
+  section: { marginTop: 20 },
+  deleted: { paddingHorizontal: pageEdge, gap: 12 },
 });

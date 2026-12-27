@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Stack, router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,6 +6,8 @@ import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { BusinessCard } from '@/features/trades/BusinessCard';
+import { BusinessWeek } from '@/features/trades/BusinessWeek';
+import { canOpenProfile } from '@/features/trades/myBusinesses';
 import { useMyProviders } from '@/features/trades/useProviders';
 import { Button } from '@/features/ui/Button';
 import { LoadFailed } from '@/features/ui/LoadFailed';
@@ -16,9 +19,6 @@ import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-/** How far the first card reaches up over the header. */
-const LIFT = 172;
-
 const listOne = () => router.push('/sell/service');
 
 /** The businesses this account has listed, and what can be done with each. */
@@ -29,7 +29,6 @@ export default function YourBusiness() {
   const { user, uncheckedReason } = useSession();
   const { data, error, refetch, isRefetching } = useMyProviders(user?.id ?? null);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  const hasOne = data !== undefined && data.length > 0;
 
   const content = () => {
     if (uncheckedReason !== null) return <SessionUnchecked />;
@@ -38,7 +37,6 @@ export default function YourBusiness() {
         <LoadFailed
           error={error}
           title="Couldn’t load your business"
-          tone="services"
           onRetry={() => void refetch()}
         />
       ) : (
@@ -51,23 +49,25 @@ export default function YourBusiness() {
       return (
         <ScreenState
           kind="empty"
-          tone="services"
           title="You have not listed a business"
           message="List it, and people looking for your kind of work can find you."
           action={{ label: 'List your business', onPress: listOne }}
         />
       );
     }
+    const live = data.find((business) => canOpenProfile(business.status));
     return (
       <View style={[styles.cards, sides]}>
         {data.map((business, index) => (
-          <BusinessCard key={business.listingCode} business={business} isFirst={index === 0} />
+          <Fragment key={business.listingCode}>
+            <BusinessCard business={business} isFirst={index === 0} />
+            {business === live ? <BusinessWeek business={live} /> : null}
+          </Fragment>
         ))}
         {error ? <RefreshError message={error.message} onRetry={() => void refetch()} /> : null}
-        <Button label="List your business" icon="plus" onPress={listOne} />
+        <Button label="List another business" icon="plus" onPress={listOne} />
         <Text style={[textStyles.note, { color: c.muted }]}>
-          Being listed is not being verified. A verified badge is something our team adds after
-          checking.
+          Being listed does not mean our team has checked your business.
         </Text>
       </View>
     );
@@ -78,7 +78,7 @@ export default function YourBusiness() {
       <Stack.Screen options={{ headerShown: false, title: 'Your business' }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={
           <RefreshControl
@@ -92,12 +92,10 @@ export default function YourBusiness() {
           leading="back"
           onLeading={() => (router.canGoBack() ? router.back() : router.replace('/sell'))}
           title="Your business"
-          tone="services"
-          overlap={hasOne ? LIFT - 6 : 0}
         />
-        <View style={hasOne && { marginTop: -LIFT }}>{content()}</View>
+        {content()}
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
     </>
   );
 }
@@ -105,5 +103,5 @@ export default function YourBusiness() {
 const styles = StyleSheet.create({
   page: { flexGrow: 1 },
   loading: { paddingTop: 24 },
-  cards: { gap: 14 },
+  cards: { paddingTop: 12, gap: 12 },
 });

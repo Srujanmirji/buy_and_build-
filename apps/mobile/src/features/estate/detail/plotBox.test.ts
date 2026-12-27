@@ -12,10 +12,10 @@ test('a plot is drawn to its own shape, wide ones included', () => {
   assert.equal(ratio(60, 40), 60 / 40);
 });
 
-test('every plot stands on the road, and even the widest has room for its area', () => {
+test('every plot has room around it for its sides, and in it for its area', () => {
   for (const ratio of [0.2, 2 / 3, 1.5, 8]) {
     const box = plotBox(ratio);
-    assert.equal(box.y + box.height, 344);
-    assert.ok(box.height >= 88 && box.height <= 216 && box.width >= 96 && box.width <= 144);
+    assert.ok(box.x >= 72 && box.y >= 28);
+    assert.ok(box.height >= 72 && box.width >= 116);
   }
 });

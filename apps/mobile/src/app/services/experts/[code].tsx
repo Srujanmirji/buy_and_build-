@@ -49,13 +49,13 @@ export default function ExpertPage() {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Expert' }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.state, { paddingBottom: PAGE_END + bottomInset }]}
       >
-        <ScreenHeader leading="back" onLeading={goBack} />
+        <ScreenHeader leading="back" onLeading={goBack} title="Expert" />
         {expert.isPending ? (
           <View style={styles.loading}>
             <LoadingSkeleton label="Loading this expert" variant="full" count={2} />
@@ -63,7 +63,6 @@ export default function ExpertPage() {
         ) : isNotFound ? (
           <ScreenState
             kind="empty"
-            tone="services"
             icon="briefcase"
             title="This expert is no longer listed"
             message="Search for another one by kind of expert."
@@ -76,7 +75,6 @@ export default function ExpertPage() {
           <LoadFailed
             error={expert.error}
             title="Couldn’t load this expert"
-            tone="services"
             onRetry={() => void expert.refetch()}
           />
         ) : null}
@@ -88,5 +86,5 @@ export default function ExpertPage() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   state: { flexGrow: 1 },
-  loading: { paddingHorizontal: pageEdge },
+  loading: { paddingTop: 12, paddingHorizontal: pageEdge },
 });

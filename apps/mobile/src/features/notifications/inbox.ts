@@ -1,6 +1,6 @@
 import { accountPath } from '../navigation/sections.ts';
 import type { IconName } from '../ui/Icon';
-import { formatShortDate } from '../../lib/dates.ts';
+import { dayMonth } from '../../lib/dayWords.ts';
 
 /**
  * Where a notification leads, and how the inbox groups them. Plain functions,
@@ -119,11 +119,11 @@ function startOfDay(now: Date): number {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 }
 
-/** "3:05 pm" for today, "5 Dec 2026" before. By hand, like `formatShortDate`. */
+/** "3:05 pm" for today, "5 December" before, with its year once that is over. */
 export function whenLabel(iso: string, now: Date): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return '';
-  if (at.getTime() < startOfDay(now)) return formatShortDate(iso) ?? '';
+  if (at.getTime() < startOfDay(now)) return dayMonth(iso, now);
   const hour = at.getHours() % 12 || 12;
   return `${hour}:${String(at.getMinutes()).padStart(2, '0')} ${at.getHours() < 12 ? 'am' : 'pm'}`;
 }

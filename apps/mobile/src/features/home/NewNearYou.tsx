@@ -37,8 +37,8 @@ export function NewNearYou({ homes }: { homes: readonly PublicListing[] }) {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingTop: 36 },
+  section: { paddingTop: 20 },
   none: { marginTop: 8 },
   row: { marginTop: 8 },
-  cards: { gap: 12 },
+  cards: { gap: 10 },
 });

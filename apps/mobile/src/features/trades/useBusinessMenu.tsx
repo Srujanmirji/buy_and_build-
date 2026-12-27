@@ -3,7 +3,12 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, Alert } from 'react-native';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import { useBlockedGate } from '@/features/account/BlockedSheet';
-import { businessPages, chooseBusinessAction, type BusinessAction, type BusinessPage } from './myBusinesses';
+import {
+  businessPages,
+  chooseBusinessAction,
+  type BusinessAction,
+  type BusinessPage,
+} from './myBusinesses';
 import { UnlistSheet } from './UnlistSheet';
 import { useBusinessAction } from './useProviders';
 
@@ -51,6 +56,7 @@ export function useBusinessMenu(business: OwnProvider) {
           if (!action.isPending) setUnlist(null);
         }}
         onUnlist={() => unlist?.()}
+        onPause={business.status === 'published' ? () => run('pause') : undefined}
         isBusy={action.isPending}
         error={failure}
       />

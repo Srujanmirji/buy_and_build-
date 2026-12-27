@@ -6,8 +6,8 @@ import { OPENS_IN_BROWSER, openSitePage } from './legalLinks';
 export function TermsAndPrivacy() {
   return (
     <View style={styles.row}>
-      <TextLink label="Terms of use" variant="low" role="link" accessibilityHint={OPENS_IN_BROWSER} onPress={() => openSitePage('/terms')} />
-      <TextLink label="Privacy policy" variant="low" role="link" accessibilityHint={OPENS_IN_BROWSER} onPress={() => openSitePage('/privacy')} />
+      <TextLink label="Terms of use" role="link" accessibilityHint={OPENS_IN_BROWSER} onPress={() => openSitePage('/terms')} />
+      <TextLink label="Privacy policy" role="link" accessibilityHint={OPENS_IN_BROWSER} onPress={() => openSitePage('/privacy')} />
     </View>
   );
 }

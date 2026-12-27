@@ -7,7 +7,7 @@ export interface TextLinkProps {
   label: string;
   onPress: () => void;
   /**
-   * `section`: "See all" beside a title. `quiet`: underlined, "Edit profile".
+   * `section`: "See all" beside a title, underlined. `quiet`: underlined, "Edit profile".
    * `low`: underlined and greyer, "Report or block". `strong`: underlined in ink.
    * `danger`: underlined, "Delete account". `toolbar`: no underline, "Filters", "Buy".
    */
@@ -24,6 +24,8 @@ export interface TextLinkProps {
   isDisabled?: boolean;
   /** At the right edge: a word narrower than 48 still ends on the margin. `section` always does. */
   isAtEnd?: boolean;
+  /** On a `ScreenHeader`'s bar, in its own colour. */
+  isOnHeader?: boolean;
 }
 
 /** Words that act (SPEC 4.5), 48 dp high whatever their size on screen. */
@@ -38,12 +40,22 @@ export function TextLink({
   role = 'button',
   isDisabled = false,
   isAtEnd = variant === 'section',
+  isOnHeader = false,
 }: TextLinkProps) {
   const c = useColors();
-  const color = isDisabled
-    ? c.muted
-    : { section: c.ink, quiet: c.ink, low: c.muted, strong: c.ink, danger: c.danger, toolbar: c.ink }[variant];
-  const isUnderlined = variant !== 'section' && variant !== 'toolbar';
+  const color = isOnHeader
+    ? c.onHeader
+    : isDisabled
+      ? c.muted
+      : {
+          section: c.ink,
+          quiet: c.ink,
+          low: c.muted,
+          strong: c.ink,
+          danger: c.danger,
+          toolbar: c.ink,
+        }[variant];
+  const isUnderlined = variant !== 'toolbar';
 
   return (
     <Pressable
@@ -54,16 +66,16 @@ export function TextLink({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled }}
       // "See all" and its arrow are drawn close together.
-      style={({ pressed }) => [styles.link, variant === 'section' && styles.tight, isAtEnd && styles.end, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.link,
+        variant === 'section' && styles.tight,
+        isAtEnd && styles.end,
+        pressed && styles.pressed,
+      ]}
     >
       {icon ? <Icon name={icon} size={22} color={color} /> : null}
       <Text
-        style={[
-          textStyles.labelSmall,
-          styles.label,
-          { color },
-          isUnderlined && styles.underlined,
-        ]}
+        style={[textStyles.buttonSmall, styles.label, { color }, isUnderlined && styles.underlined]}
       >
         {label}
       </Text>
@@ -73,7 +85,13 @@ export function TextLink({
 }
 
 const styles = StyleSheet.create({
-  link: { minHeight: minTouch, minWidth: minTouch, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  link: {
+    minHeight: minTouch,
+    minWidth: minTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   tight: { gap: 2 },
   end: { justifyContent: 'flex-end' },
   label: { flexShrink: 1 },

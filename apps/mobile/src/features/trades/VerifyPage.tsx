@@ -23,12 +23,11 @@ import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { CheckCard } from './CheckCard';
 import { badgeRule, leadKind, orderedKinds } from './checkRules';
+import { businessPageLabel } from './myBusinesses';
 import { backToBusiness } from './OwnedBusiness';
 import { useChecks } from './useOwnerPages';
 
-const LIFT = 70;
-
-/** The evidence behind the Verified badge: what each piece is, and where it stands. */
+/** The papers our team checks: what each piece is, and where it stands. No badge is promised: the app shows none on a tradesperson. */
 export function VerifyPage({ business }: { business: OwnProvider }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -91,7 +90,6 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
         <LoadFailed
           error={error}
           title="Couldn’t load your checks"
-          tone="services"
           onRetry={() => void refetch()}
         />
       ) : (
@@ -103,18 +101,14 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
     const [first, ...rest] = orderedKinds(data);
     return (
       <View style={[styles.cards, sides]}>
-        {first ? (
-          <OverlapCard key={first} lift={LIFT} padding={18}>
-            {card(data, first)}
-          </OverlapCard>
-        ) : null}
+        {first ? <OverlapCard key={first}>{card(data, first)}</OverlapCard> : null}
         {rest.map((kind) => (
-          <View key={kind} style={[styles.card, { borderColor: c.line }]}>
+          <View key={kind} style={[styles.card, { backgroundColor: c.page }]}>
             {card(data, kind)}
           </View>
         ))}
         {error ? <RefreshError message={error.message} onRetry={() => void refetch()} /> : null}
-        <View style={styles.private}>
+        <View style={[styles.private, { backgroundColor: c.tint }]}>
           <Icon name="lock" size={24} color={c.ink} />
           <Text style={[textStyles.bodySmall, styles.grow, { color: c.ink }]}>
             Only you and our team can open these files. A new file puts that check back with our
@@ -126,7 +120,7 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: cover }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: cover }]}>
       <ScrollView
         {...fieldInView}
         contentInsetAdjustmentBehavior="automatic"
@@ -144,20 +138,18 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
         <ScreenHeader
           leading="back"
           onLeading={backToBusiness}
-          title="Get verified"
+          title={businessPageLabel('verification', data?.isVerified ?? false)}
           subtitle={
             data?.isVerified
-              ? 'Verified. The badge shows on your listing.'
+              ? 'Our team has checked your papers.'
               : data
-                ? `The Verified badge shows once our team approves ${badgeRule(data.kinds)}.`
+                ? `Our team checks ${badgeRule(data.kinds)}.`
                 : undefined
           }
-          tone="services"
-          overlap={data ? LIFT : 0}
         />
         {content()}
       </ScrollView>
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
     </View>
   );
 }
@@ -166,7 +158,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   loading: { paddingTop: 24 },
   cards: { gap: 12 },
-  card: { padding: 16, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
-  private: { flexDirection: 'row', gap: 14, paddingTop: 8, paddingHorizontal: 8 },
+  card: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  private: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+  },
   grow: { flex: 1 },
 });

@@ -1,14 +1,29 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import type { OwnedListing, PublicListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
+import type {
+  OwnedListing,
+  PublicListing,
+  StartListingDraftRequest,
+  UpdateListingRequest,
+} from '@buybuild/contracts/types';
 import { draftKey, fromOwnedListing } from '@buybuild/utils/listing-form/post-draft';
-import { EMPTY_DRAFT, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import {
+  EMPTY_DRAFT,
+  toFields,
+  type OwnerListingDraft,
+} from '@buybuild/utils/listing-form/post-property';
 import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import { purposePatch } from '@buybuild/utils/listing-form/post-basics';
 import { areaUnitPatch } from '@buybuild/utils/listing-form/post-inputs';
 import { MAX_TAGS, withTickedTags } from '@buybuild/utils/listing-form/post-branches';
-import { CATEGORIES, MAX_PG_ROOMS, SUBTYPE_OPTIONS, addPgRoom } from '@buybuild/utils/listing-form/post-property';
 import {
+  CATEGORIES,
+  MAX_PG_ROOMS,
+  SUBTYPE_OPTIONS,
+  addPgRoom,
+} from '@buybuild/utils/listing-form/post-property';
+import {
+  asDraftKind,
   DRAFT_STEPS,
   LAST_STEP,
   beforeRestart,
@@ -25,12 +40,28 @@ import {
   type DraftApi,
 } from './draftFlow.ts';
 
-const BASICS: OwnerListingDraft = { ...EMPTY_DRAFT, role: 'owner', purpose: 'rent', category: 'residential', propertyType: 'apartment' };
-const LOCATED: OwnerListingDraft = { ...BASICS, pincode: '580020', city: 'Dharwad', state: 'Karnataka', locality: 'Vidyanagar' };
+const BASICS: OwnerListingDraft = {
+  ...EMPTY_DRAFT,
+  role: 'owner',
+  purpose: 'rent',
+  category: 'residential',
+  propertyType: 'apartment',
+};
+const LOCATED: OwnerListingDraft = {
+  ...BASICS,
+  pincode: '580020',
+  city: 'Dharwad',
+  state: 'Karnataka',
+  locality: 'Vidyanagar',
+};
 
 /** A fake server that records what it was sent. */
 function fakeApi(fail?: 'update') {
-  const calls: { start: StartListingDraftRequest[]; update: [string, UpdateListingRequest][]; remove: string[] } = {
+  const calls: {
+    start: StartListingDraftRequest[];
+    update: [string, UpdateListingRequest][];
+    remove: string[];
+  } = {
     start: [],
     update: [],
     remove: [],
@@ -55,9 +86,25 @@ function fakeApi(fail?: 'update') {
 /** The draft read back the way the server returns it (as the website's round-trip test does). */
 function asOwned(draft: OwnerListingDraft, id = 'listing-1'): OwnedListing {
   const sent = toListingRequest(toFields(draft));
-  const { relationship, unitNoPrivate, exactAddressPrivate, noBrokerResponses, isExclusive, shownBy, secondaryPhone, ...shown } = sent;
+  const {
+    relationship,
+    unitNoPrivate,
+    exactAddressPrivate,
+    noBrokerResponses,
+    isExclusive,
+    shownBy,
+    secondaryPhone,
+    ...shown
+  } = sent;
   return {
-    listing: { ...shown, id, listingCode: 'PROP-2026-000001', isVerified: false, isAvailable: false, publishedAt: null } as PublicListing,
+    listing: {
+      ...shown,
+      id,
+      listingCode: 'PROP-2026-000001',
+      isVerified: false,
+      isAvailable: false,
+      publishedAt: null,
+    } as PublicListing,
     status: 'draft',
     relationship,
     unitNoPrivate,
@@ -79,7 +126,10 @@ describe('step errors gate Next', () => {
 
   test('an agent must say how they were authorised', () => {
     assert.ok(errorsFor('basics', { ...BASICS, role: 'agent' }).agentMandate);
-    assert.equal(canLeave('basics', { ...BASICS, role: 'agent', agentMandate: 'exclusive_agent' }), true);
+    assert.equal(
+      canLeave('basics', { ...BASICS, role: 'agent', agentMandate: 'exclusive_agent' }),
+      true,
+    );
   });
 
   test('location needs a pincode the lookup recognised, and a locality', () => {
@@ -111,7 +161,9 @@ describe('step errors gate Next', () => {
   test('photos needs a title the server takes; amenities needs the ownership tick', () => {
     assert.ok(errorsFor('photos', LOCATED).title);
     assert.ok(errorsFor('photos', { ...LOCATED, title: 'Call 9876543210 now' }).title);
-    assert.ok(errorsFor('photos', { ...LOCATED, title: 'Sunny flat', videoUrl: 'not a link' }).videoUrl);
+    assert.ok(
+      errorsFor('photos', { ...LOCATED, title: 'Sunny flat', videoUrl: 'not a link' }).videoUrl,
+    );
     assert.equal(canLeave('photos', { ...LOCATED, title: 'Sunny flat' }), true);
     assert.ok(errorsFor('amenities', LOCATED).isOwner);
     assert.equal(canLeave('amenities', { ...LOCATED, isOwner: true }), true);
@@ -121,23 +173,45 @@ describe('step errors gate Next', () => {
 describe('saving', () => {
   test('leaving step 1 starts the draft, then sends the answers to it', async () => {
     const { api, calls } = fakeApi();
-    const draft = { ...BASICS, propertyType: 'commercial_office' as const, category: 'commercial' as const, propertySubtype: 'ready_to_move' };
+    const draft = {
+      ...BASICS,
+      propertyType: 'commercial_office' as const,
+      category: 'commercial' as const,
+      propertySubtype: 'ready_to_move',
+    };
     const started: OwnerListingDraft[] = [];
     const saved = await saveDraft(draft, api, (s) => started.push(s));
 
-    assert.deepEqual(calls.start, [{ purpose: 'rent', propertyType: 'commercial_office', relationship: 'owner', city: undefined, state: undefined }]);
+    assert.deepEqual(calls.start, [
+      {
+        purpose: 'rent',
+        propertyType: 'commercial_office',
+        relationship: 'owner',
+        city: undefined,
+        state: undefined,
+      },
+    ]);
     assert.equal(saved.serverId, 'draft-1');
     assert.equal(started[0]?.serverId, 'draft-1');
     assert.equal(calls.update.length, 1);
     const [id, patch] = calls.update[0]!;
     assert.equal(id, 'draft-1');
     // Never the fields a draft fixes for life, nor text these steps do not ask.
-    for (const key of ['purpose', 'relationship', 'referralCode', 'title', 'description']) assert.equal(key in patch, false, key);
+    for (const key of ['purpose', 'relationship', 'referralCode', 'title', 'description'])
+      assert.equal(key in patch, false, key);
     assert.equal(patch.propertySubtype, 'ready_to_move');
   });
 
   test('a landmark with a phone number is held back from the save, and the location step says why', () => {
-    const draft = { ...BASICS, pincode: '580020', city: 'Dharwad', state: 'Karnataka', locality: 'Vidyanagar', landmark: 'Call 98450 12345', towerName: 'Tower B' };
+    const draft = {
+      ...BASICS,
+      pincode: '580020',
+      city: 'Dharwad',
+      state: 'Karnataka',
+      locality: 'Vidyanagar',
+      landmark: 'Call 98450 12345',
+      towerName: 'Tower B',
+    };
     const patch = draftPatch(draft, 'location');
     assert.equal(patch.landmark, undefined);
     assert.equal(patch.towerName, 'Tower B');
@@ -147,7 +221,10 @@ describe('saving', () => {
   test('leaving step 2 only patches the same draft, with the place', async () => {
     const { api, calls } = fakeApi();
     const first = await saveDraft(BASICS, api);
-    await saveDraft({ ...first, pincode: '580020', city: 'Dharwad', state: 'Karnataka', locality: 'Vidyanagar' }, api);
+    await saveDraft(
+      { ...first, pincode: '580020', city: 'Dharwad', state: 'Karnataka', locality: 'Vidyanagar' },
+      api,
+    );
 
     assert.equal(calls.start.length, 1);
     const [id, patch] = calls.update[1]!;
@@ -176,25 +253,44 @@ describe('saving', () => {
   });
 
   test('the patch carries no title even when a resumed draft has one', () => {
-    assert.equal('title' in draftPatch({ ...LOCATED, title: 'Old title with 9876543210', serverId: 'x' }), false);
-    assert.equal('title' in draftPatch({ ...LOCATED, title: 'Sunny flat', serverId: 'x' }, 'pricing'), false);
+    assert.equal(
+      'title' in draftPatch({ ...LOCATED, title: 'Old title with 9876543210', serverId: 'x' }),
+      false,
+    );
+    assert.equal(
+      'title' in draftPatch({ ...LOCATED, title: 'Sunny flat', serverId: 'x' }, 'pricing'),
+      false,
+    );
   });
 
   test('from the photos step on, the title and description go, unless the server would refuse them', () => {
-    const asked = { ...LOCATED, title: '  Sunny flat ', description: ' Near the park. ', serverId: 'x' };
+    const asked = {
+      ...LOCATED,
+      title: '  Sunny flat ',
+      description: ' Near the park. ',
+      serverId: 'x',
+    };
     const patch = draftPatch(asked, 'photos');
     assert.equal(patch.title, 'Sunny flat');
     assert.equal(patch.description, 'Near the park.');
     // Emptied is sent as empty, so an old description is cleared.
     assert.equal(draftPatch({ ...asked, description: '' }, 'amenities').description, '');
-    const refused = draftPatch({ ...asked, title: 'Call 9876543210', description: 'mail me@example.com' }, 'photos');
+    const refused = draftPatch(
+      { ...asked, title: 'Call 9876543210', description: 'mail me@example.com' },
+      'photos',
+    );
     assert.equal('title' in refused, false);
     assert.equal('description' in refused, false);
   });
 
   test('saving from the photos step sends the title', async () => {
     const { api, calls } = fakeApi();
-    await saveDraft({ ...LOCATED, title: 'Sunny flat', serverId: 'draft-1', serverKey: draftKey(LOCATED) }, api, undefined, 'photos');
+    await saveDraft(
+      { ...LOCATED, title: 'Sunny flat', serverId: 'draft-1', serverKey: draftKey(LOCATED) },
+      api,
+      undefined,
+      'photos',
+    );
     assert.equal(calls.update.at(-1)?.[1].title, 'Sunny flat');
   });
 });
@@ -223,7 +319,9 @@ describe('resuming', () => {
   });
 
   test('a server draft comes back as the form, keyed so the next save only patches it', () => {
-    const draft = fromOwnedListing(asOwned({ ...LOCATED, role: 'agent', agentMandate: 'authorized_agent' }, 'draft-9'));
+    const draft = fromOwnedListing(
+      asOwned({ ...LOCATED, role: 'agent', agentMandate: 'authorized_agent' }, 'draft-9'),
+    );
     assert.equal(draft.serverId, 'draft-9');
     assert.equal(draft.role, 'agent');
     assert.equal(draft.agentMandate, 'authorized_agent');
@@ -252,7 +350,13 @@ describe('the details step (M2)', () => {
   });
 
   test('every home kind leaves details on the same answers, for rent and sale', () => {
-    for (const propertyType of ['villa', 'independent_house', 'farmhouse', 'builder_floor', 'other_residential'] as const) {
+    for (const propertyType of [
+      'villa',
+      'independent_house',
+      'farmhouse',
+      'builder_floor',
+      'other_residential',
+    ] as const) {
       for (const purpose of ['rent', 'sale'] as const) {
         const home = { ...PROFILED, propertyType, purpose };
         assert.deepEqual(errorsFor('details', home), {}, `${propertyType} for ${purpose}`);
@@ -262,19 +366,35 @@ describe('the details step (M2)', () => {
   });
 
   test('carpet area above built-up, and a floor above the building, are refused', () => {
-    const errors = errorsFor('details', { ...PROFILED, carpetArea: '2000', floor: '9', totalFloors: '4' });
+    const errors = errorsFor('details', {
+      ...PROFILED,
+      carpetArea: '2000',
+      floor: '9',
+      totalFloors: '4',
+    });
     assert.ok(errors.carpetArea);
     assert.ok(errors.floor);
   });
 
   test('a fully furnished home lists at least three items', () => {
-    const furnished = { ...PROFILED, furnishing: 'fully_furnished' as const, furnishingItems: { fan: 2 } };
+    const furnished = {
+      ...PROFILED,
+      furnishing: 'fully_furnished' as const,
+      furnishingItems: { fan: 2 },
+    };
     assert.ok(errorsFor('details', furnished).furnishingItems);
-    assert.equal(canLeave('details', { ...furnished, furnishingItems: { fan: 2, ac: 1, bed: 1 } }), true);
+    assert.equal(
+      canLeave('details', { ...furnished, furnishingItems: { fan: 2, ac: 1, bed: 1 } }),
+      true,
+    );
   });
 
   test('a home under construction for sale needs its RERA number; for rent it is not asked', () => {
-    const building = { ...PROFILED, purpose: 'sale' as const, possession: 'under_construction' as const };
+    const building = {
+      ...PROFILED,
+      purpose: 'sale' as const,
+      possession: 'under_construction' as const,
+    };
     assert.ok(errorsFor('details', building).reraNumber);
     assert.equal(canLeave('details', { ...building, reraNumber: 'PRM/KA/RERA/1251' }), true);
   });
@@ -285,7 +405,13 @@ describe('the details step (M2)', () => {
   });
 
   test('the patch sends the profile in sq ft, with the bedrooms and furnishing items', () => {
-    const patch = draftPatch({ ...PROFILED, areaUnit: 'sqyd', area: '100', furnishing: 'semi_furnished', furnishingItems: { fan: 3 } });
+    const patch = draftPatch({
+      ...PROFILED,
+      areaUnit: 'sqyd',
+      area: '100',
+      furnishing: 'semi_furnished',
+      furnishingItems: { fan: 3 },
+    });
     assert.equal(patch.bedrooms, 2);
     assert.equal(patch.builtUpAreaSqft, 900);
     assert.equal(patch.areaUnit, 'sqyd');
@@ -309,14 +435,24 @@ describe('the pricing step (M2)', () => {
   });
 
   test('money goes as whole paise: rent, deposit and maintenance', () => {
-    const patch = draftPatch({ ...PROFILED, deposit: '30,000', maintenanceIncluded: 'no', maintenance: '2,500.50' });
+    const patch = draftPatch({
+      ...PROFILED,
+      deposit: '30,000',
+      maintenanceIncluded: 'no',
+      maintenance: '2,500.50',
+    });
     assert.equal(patch.monthlyRentPaise, 1_500_000);
     assert.equal(patch.securityDepositPaise, 3_000_000);
     assert.equal(patch.maintenancePaise, 250_050);
   });
 
   test("a sale's asking price and booking amount go as paise too", () => {
-    const patch = draftPatch({ ...PROFILED, purpose: 'sale', price: '45,00,000', bookingAmount: '1,00,000' });
+    const patch = draftPatch({
+      ...PROFILED,
+      purpose: 'sale',
+      price: '45,00,000',
+      bookingAmount: '1,00,000',
+    });
     assert.equal(patch.salePricePaise, 450_000_000);
     assert.equal(patch.monthlyRentPaise, undefined);
     assert.equal(patch.bookingAmountPaise, 10_000_000);
@@ -349,11 +485,38 @@ describe('resuming across the seven steps', () => {
 });
 
 const RENT = { ...LOCATED };
-const OFFICE: OwnerListingDraft = { ...RENT, category: 'commercial', propertyType: 'commercial_office', propertySubtype: 'ready_to_move', area: '2,000', price: '1,20,000' };
-const SHOP: OwnerListingDraft = { ...RENT, purpose: 'sale', category: 'commercial', propertyType: 'commercial_shop', propertySubtype: 'shop', area: '400', price: '85,00,000' };
-const PLOT_BASE: OwnerListingDraft = { ...RENT, purpose: 'sale', category: 'plot', propertyType: 'plot', state: 'Rajasthan', price: '30,00,000' };
+const OFFICE: OwnerListingDraft = {
+  ...RENT,
+  category: 'commercial',
+  propertyType: 'commercial_office',
+  propertySubtype: 'ready_to_move',
+  area: '2,000',
+  price: '1,20,000',
+};
+const SHOP: OwnerListingDraft = {
+  ...RENT,
+  purpose: 'sale',
+  category: 'commercial',
+  propertyType: 'commercial_shop',
+  propertySubtype: 'shop',
+  area: '400',
+  price: '85,00,000',
+};
+const PLOT_BASE: OwnerListingDraft = {
+  ...RENT,
+  purpose: 'sale',
+  category: 'plot',
+  propertyType: 'plot',
+  state: 'Rajasthan',
+  price: '30,00,000',
+};
 /** Two bigha in Rajasthan, where a bigha is usually 27,225 sq ft. */
-const PLOT: OwnerListingDraft = { ...PLOT_BASE, ...areaUnitPatch(PLOT_BASE, 'bigha'), area: '2', propertySubtype: 'residential' };
+const PLOT: OwnerListingDraft = {
+  ...PLOT_BASE,
+  ...areaUnitPatch(PLOT_BASE, 'bigha'),
+  area: '2',
+  propertySubtype: 'residential',
+};
 const PG_BASE: OwnerListingDraft = { ...RENT, category: 'pg', propertyType: 'pg' };
 const [ROOM_A, ROOM_B] = addPgRoom(addPgRoom([]));
 const PG: OwnerListingDraft = {
@@ -364,16 +527,34 @@ const PG: OwnerListingDraft = {
     { ...ROOM_B!, rent: '12,500.50', hasAc: true },
   ],
 };
-const FLATMATES: OwnerListingDraft = { ...PROFILED, occupancy: 'flatmates', flatmateRoomType: 'private_room', flatmateRoomFeatures: ['attached_bathroom'] };
+const FLATMATES: OwnerListingDraft = {
+  ...PROFILED,
+  occupancy: 'flatmates',
+  flatmateRoomType: 'private_room',
+  flatmateRoomFeatures: ['attached_bathroom'],
+};
 
 describe('every kind reaches its profile and price (M3)', () => {
   test('every property kind of every category, flatmates too, goes on from the location to details', () => {
-    assert.deepEqual(DRAFT_STEPS, ['basics', 'location', 'details', 'pricing', 'photos', 'amenities', 'review']);
+    assert.deepEqual(DRAFT_STEPS, [
+      'basics',
+      'location',
+      'details',
+      'pricing',
+      'photos',
+      'amenities',
+      'review',
+    ]);
     assert.equal(nextStep('location'), 'details');
     for (const category of CATEGORIES) {
       for (const type of category.types) {
         const propertySubtype = SUBTYPE_OPTIONS[type.value]?.options[0]?.value ?? '';
-        const draft = { ...LOCATED, category: category.id, propertyType: type.value, propertySubtype };
+        const draft = {
+          ...LOCATED,
+          category: category.id,
+          propertyType: type.value,
+          propertySubtype,
+        };
         assert.equal(resumeStep(draft), 'details', type.value);
       }
     }
@@ -421,7 +602,13 @@ describe('every kind reaches its profile and price (M3)', () => {
     assert.equal(canLeave('details', SHOP), true);
     assert.equal(canLeave('pricing', SHOP), true);
     assert.ok(errorsFor('pricing', { ...SHOP, isPreLeased: 'no', expectedRoi: '45' }).expectedRoi);
-    const patch = draftPatch({ ...SHOP, isPreLeased: 'yes', currentLeaseRent: '60,000', leaseYearsRemaining: '3', entranceWidthFt: '12' });
+    const patch = draftPatch({
+      ...SHOP,
+      isPreLeased: 'yes',
+      currentLeaseRent: '60,000',
+      leaseYearsRemaining: '3',
+      entranceWidthFt: '12',
+    });
     assert.equal(patch.salePricePaise, 850_000_000);
     assert.equal(patch.currentLeaseRentPaise, 6_000_000);
     assert.equal(patch.entranceWidthFt, 12);
@@ -445,7 +632,10 @@ describe('every kind reaches its profile and price (M3)', () => {
     assert.ok(errors.pgFor);
     assert.ok(errors.pgRooms);
     assert.ok(errorsFor('details', { ...PG, pgRooms: [{ ...ROOM_A!, rent: '' }] }).pgRooms);
-    assert.ok(errorsFor('details', { ...PG, pgRooms: [{ ...ROOM_A!, rent: '9000', totalBeds: '0' }] }).pgRooms);
+    assert.ok(
+      errorsFor('details', { ...PG, pgRooms: [{ ...ROOM_A!, rent: '9000', totalBeds: '0' }] })
+        .pgRooms,
+    );
     assert.equal(canLeave('details', PG), true);
     assert.equal(canLeave('pricing', PG), true);
     assert.ok(errorsFor('pricing', { ...PG, moveInCharge: 'some' }).moveInCharge);
@@ -480,11 +670,21 @@ describe('every kind reaches its profile and price (M3)', () => {
 });
 
 describe('resuming every kind across the four steps (M3)', () => {
-  const cases: [string, OwnerListingDraft, Partial<OwnerListingDraft>, Partial<OwnerListingDraft>][] = [
+  const cases: [
+    string,
+    OwnerListingDraft,
+    Partial<OwnerListingDraft>,
+    Partial<OwnerListingDraft>,
+  ][] = [
     ['office for rent', OFFICE, { area: '' }, { price: '' }],
     ['shop for sale', SHOP, { area: '' }, { price: '' }],
     ['plot for sale', PLOT, { area: '' }, { price: '' }],
-    ['PG', PG, { pgFor: '' }, { foodCharge: 'x', meals: ['breakfast'], foodCharges: 'fixed_monthly' }],
+    [
+      'PG',
+      PG,
+      { pgFor: '' },
+      { foodCharge: 'x', meals: ['breakfast'], foodCharges: 'fixed_monthly' },
+    ],
     ['flatmates room', FLATMATES, { bedrooms: '' }, { price: '' }],
   ];
   for (const [name, priced, noDetails, noPricing] of cases) {
@@ -509,7 +709,13 @@ describe('the review step (M5)', () => {
   const READY = { ...PROFILED, ...FINISHED };
 
   test('a draft with bad visit times or second number resumes at the review, which says why', () => {
-    const badTimes = { ...READY, visitDays: 'weekdays' as const, visitAllDay: false, visitFrom: '18:00', visitTo: '10:00' };
+    const badTimes = {
+      ...READY,
+      visitDays: 'weekdays' as const,
+      visitAllDay: false,
+      visitFrom: '18:00',
+      visitTo: '10:00',
+    };
     assert.equal(resumeStep(badTimes), 'review');
     assert.ok(errorsFor('review', badTimes).visitTo);
     assert.equal(canLeave('review', { ...badTimes, visitFrom: '10:00', visitTo: '18:00' }), true);
@@ -521,9 +727,16 @@ describe('the review step (M5)', () => {
     assert.ok(errorsFor('review', second, '+919845012345').secondaryPhone);
   });
 
-  test("leaving the review sends its answers: visits, who shows it, the second number, agents", () => {
+  test('leaving the review sends its answers: visits, who shows it, the second number, agents', () => {
     const patch = draftPatch(
-      { ...READY, visitDays: 'weekends', visitAllDay: true, shownBy: 'tenant', secondaryPhone: '9845012345', noBrokerResponses: true },
+      {
+        ...READY,
+        visitDays: 'weekends',
+        visitAllDay: true,
+        shownBy: 'tenant',
+        secondaryPhone: '9845012345',
+        noBrokerResponses: true,
+      },
       'review',
     );
     assert.deepEqual(patch.visitAvailability, { days: 'weekends', allDay: true });
@@ -534,7 +747,11 @@ describe('the review step (M5)', () => {
 });
 
 describe('keeping the draft as it was', () => {
-  const saved: OwnerListingDraft = { ...LOCATED, serverId: 'draft-1', serverKey: draftKey(LOCATED) };
+  const saved: OwnerListingDraft = {
+    ...LOCATED,
+    serverId: 'draft-1',
+    serverKey: draftKey(LOCATED),
+  };
   const selling = { ...saved, ...purposePatch(saved, 'sale') };
 
   test('the answers before the change that would replace the draft are noted', () => {
@@ -559,11 +776,24 @@ test('a location answer saved, then rubbed out, is cleared on the draft', async 
   const api = {
     start: async () => ({ id: 'draft-1' }),
     // As the server does: a field left out keeps what it had.
-    update: async (_id: string, patch: UpdateListingRequest) => Object.assign(held, JSON.parse(JSON.stringify(patch))),
+    update: async (_id: string, patch: UpdateListingRequest) =>
+      Object.assign(held, JSON.parse(JSON.stringify(patch))),
     remove: async () => undefined,
   };
   const typed = { directions: 'Flat 404, second left', towerName: 'Tower B', unitNoPrivate: '12' };
   const saved = await saveDraft({ ...LOCATED, ...typed }, api, undefined, 'location');
-  await saveDraft({ ...saved, directions: '', towerName: '', unitNoPrivate: '' }, api, undefined, 'review');
+  await saveDraft(
+    { ...saved, directions: '', towerName: '', unitNoPrivate: '' },
+    api,
+    undefined,
+    'review',
+  );
   for (const key of Object.keys(typed)) assert.equal(held[key], '', key);
+});
+
+test('a link may name the kind a new listing starts as, and nothing else', () => {
+  assert.equal(asDraftKind('plot'), 'plot');
+  assert.equal(asDraftKind('pg'), undefined);
+  assert.equal(asDraftKind(['plot']), undefined);
+  assert.equal(asDraftKind(undefined), undefined);
 });

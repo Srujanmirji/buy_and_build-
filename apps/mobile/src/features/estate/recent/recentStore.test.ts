@@ -5,7 +5,6 @@ import {
   createRecentStore,
   parseRecent,
   isStillWaiting,
-  recentRows,
 } from './recentStore.ts';
 
 const phone = () => {
@@ -54,23 +53,6 @@ test('junk, or a phone that cannot read, counts as nothing viewed', async () => 
     'recent',
   );
   assert.deepEqual(await store.read(), []);
-});
-
-test('one large card, one pair, then rows; large cards only when two columns would break words', () => {
-  assert.deepEqual(recentRows([1, 2, 3, 4, 5], false), [
-    { kind: 'large', items: [1] },
-    { kind: 'pair', items: [2, 3] },
-    { kind: 'row', items: [4] },
-    { kind: 'row', items: [5] },
-  ]);
-  assert.deepEqual(recentRows([1, 2], false), [
-    { kind: 'large', items: [1] },
-    { kind: 'row', items: [2] },
-  ]);
-  assert.deepEqual(
-    recentRows([1, 2, 3], true).map((row) => row.kind),
-    ['large', 'row', 'row'],
-  );
 });
 
 test('the list waits only while it has nothing to show', () => {

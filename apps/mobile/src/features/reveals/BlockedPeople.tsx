@@ -2,36 +2,43 @@ import { Redirect, Stack, useSegments } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isCramped } from '@/features/account/layoutRules';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { accountPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
-import { Icon, type IconName } from '@/features/ui/Icon';
+import type { IconName } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { OverlapCard } from '@/features/ui/OverlapCard';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { UndoBar } from '@/features/ui/UndoBar';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { IconLine, InfoRow } from './CardParts';
 import { useBlockedList } from './useBlocks';
 
-/** How far the list's card reaches up into the header. */
-const LIFT = 72;
 /** Kept free under the last thing while the Undo bar is up. */
 const UNDO_ROOM = 72;
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-const PLACES: readonly { icon: IconName; text: string }[] = [
-  { icon: 'user', text: 'A buyer, from a lead or the requirements board' },
-  { icon: 'home', text: 'The person behind a listing, from its page' },
-  { icon: 'message', text: 'Someone who responded to your requirement' },
+const EFFECTS: readonly { icon: IconName; words: string }[] = [
+  { icon: 'phone', words: 'They cannot see your number or write to you' },
+  { icon: 'home', words: 'Their homes and businesses leave your app' },
+  { icon: 'people', words: 'They leave your Leads' },
+  { icon: 'bellOff', words: 'They are not told' },
+];
+const PLACES: readonly { icon: IconName; title: string; note: string }[] = [
+  { icon: 'home', title: 'On a home', note: 'Tap Report, then Block' },
+  { icon: 'people', title: 'In your Leads', note: 'Open the buyer, then Block' },
+  { icon: 'pencil', title: 'In buyer requirements', note: 'Tap Report or block on the post' },
+  { icon: 'message', title: 'On an answer to your requirement', note: 'Tap Report or block' },
 ];
 
 /** By hand: an engine without full locale data quietly prints another format. */
@@ -57,13 +64,11 @@ export function BlockedPeople() {
   if (!isRestoring && !user && uncheckedReason === null) return <Redirect href={accountPath(segments)} />;
 
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  // Nobody to list, or a first load that failed: a house takes the card's place.
-  const hasCard = list.state === 'loading' || list.state === 'ready';
   // iPhone's scroll views add the bottom inset back to `tabSpace`; this bar is outside them.
   const barTop = tabSpace + (process.env.EXPO_OS === 'ios' ? insets.bottom : 0);
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.page }]}>
+    <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace + (pending ? UNDO_ROOM : 0) }}
@@ -72,11 +77,9 @@ export function BlockedPeople() {
         {...scrolling}
       >
         <ScreenHeader
-          tone="properties"
           leading="back"
           title="Blocked people"
-          subtitle="They can’t reveal your number or send you enquiries. They are not told."
-          overlap={hasCard ? LIFT : 0}
+          subtitle={list.people.length > 0 ? `${list.people.length} ${list.people.length === 1 ? 'person' : 'people'}` : undefined}
         />
         {uncheckedReason !== null ? (
           <SessionUnchecked />
@@ -90,15 +93,18 @@ export function BlockedPeople() {
                 action={{ label: 'Try again', onPress: list.refetch }}
               />
             ) : null}
-            <View style={sides}>
-              {hasCard ? (
-                <OverlapCard lift={LIFT}>
+            <View style={[sides, styles.stack]}>
+              {list.state === 'loading' ? (
+                <LoadingSkeleton label="Loading blocked people" variant="row" count={2} />
+              ) : null}
+              {list.state === 'ready' ? (
+                <View style={[styles.card, { backgroundColor: c.page }]}>
                   <List list={list} />
-                </OverlapCard>
+                </View>
               ) : null}
               {list.state === 'empty' ? (
-                <View style={styles.none}>
-                  <HousePanel tone="properties" icon="block" title="No one blocked" message="You haven’t blocked anyone." />
+                <View>
+                  <HousePanel icon="block" title="No one blocked" message="You haven’t blocked anyone." />
                   {list.error ? <ReloadError message={list.error} onRetry={list.refetch} /> : null}
                 </View>
               ) : null}
@@ -108,7 +114,7 @@ export function BlockedPeople() {
           </>
         )}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
       {/* Outside the list: it stays while the last person's row is already gone. */}
       {pending ? (
         <View style={[styles.undo, { bottom: Math.max(barTop, insets.bottom) + 8 }]}>
@@ -121,14 +127,13 @@ export function BlockedPeople() {
 
 function List({ list }: { list: ReturnType<typeof useBlockedList> }) {
   return (
-    <View style={styles.list}>
-      {list.state === 'loading' ? <LoadingSkeleton label="Loading blocked people" variant="row" count={2} /> : null}
+    <>
       {list.error ? <ReloadError message={list.error} onRetry={list.refetch} /> : null}
       {list.people.map((person, index) => (
         <Person key={person.id} person={person} isFirst={index === 0} onUnblock={() => list.unblock(person)} />
       ))}
       {list.unblockError ? <UnblockError message={list.unblockError} /> : null}
-    </View>
+    </>
   );
 }
 
@@ -153,20 +158,20 @@ function Person({ person, isFirst, onUnblock }: { person: BlockedPerson; isFirst
   // With large text the button beside the name leaves it a few letters wide.
   const isStacked = isCramped(width, fontScale);
   const unblock = (
-    <Button label="Unblock" variant="secondary" size="pill" accessibilityLabel={`Unblock ${person.label}`} onPress={onUnblock} />
+    <Button label="Unblock" variant="soft" size="small" accessibilityLabel={`Unblock ${person.label}`} onPress={onUnblock} />
   );
   return (
     <View style={[styles.row, !isFirst && [styles.rule, { borderTopColor: c.line }]]}>
       <View
-        style={[styles.initial, { backgroundColor: c.propertiesPale }]}
+        style={[styles.initial, { backgroundColor: c.tint }]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Text style={[textStyles.heading, { color: c.ink }]}>{person.label.charAt(0).toUpperCase()}</Text>
+        <Text style={[textStyles.price, { color: c.ink }]} maxFontSizeMultiplier={1.4}>{person.label.charAt(0).toUpperCase()}</Text>
       </View>
       <View style={styles.words}>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{person.label}</Text>
-        <Text style={[textStyles.note, { color: c.muted }]}>{`Blocked on\n${blockedOn(person.blockedAt)}`}</Text>
+        <Text style={[textStyles.note, { color: c.muted }]}>{`Blocked on ${blockedOn(person.blockedAt)}`}</Text>
         {isStacked ? <View style={styles.under}>{unblock}</View> : null}
       </View>
       {isStacked ? null : unblock}
@@ -185,33 +190,44 @@ function UnblockError({ message }: { message: string }) {
 
 function Places() {
   const c = useColors();
+  const card = [styles.card, { backgroundColor: c.page }];
   return (
-    <View style={[styles.places, { backgroundColor: c.surface }]}>
-      <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-        Where you can block someone
+    <>
+      <SectionTitle title="What blocking does" />
+      <View style={card}>
+        {EFFECTS.map((effect) => (
+          <IconLine key={effect.words} {...effect} />
+        ))}
+      </View>
+      {/* A block made on a post or an answer is narrower. */}
+      <Text style={[textStyles.note, { color: c.muted }]}>
+        Blocked from a requirement or an answer to one, they stay in your Leads and their homes still show.
       </Text>
-      {PLACES.map((place) => (
-        <View key={place.text} style={styles.place}>
-          <Icon name={place.icon} size={22} color={c.ink} />
-          <Text style={[textStyles.bodySmall, styles.words, { color: c.ink }]}>{place.text}</Text>
-        </View>
-      ))}
-    </View>
+      <SectionTitle title="Where you can block someone" />
+      <View style={card}>
+        {PLACES.map((place) => (
+          <InfoRow key={place.title} {...place} />
+        ))}
+      </View>
+      <NoteCard
+        isPlain
+        icon="refresh"
+        title="Unblocked by mistake?"
+        message="Tap Undo at the bottom of the page. It stays there for a few seconds."
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  // The drawn card pads 2 above and below; the rows carry their own room.
-  list: { marginVertical: -14 },
-  notice: { paddingVertical: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 },
+  stack: { paddingTop: 16, gap: 12 },
+  card: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.card, borderCurve: 'continuous' },
+  notice: { paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rule: { borderTopWidth: 1 },
-  initial: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radius.tile, borderCurve: 'continuous' },
+  initial: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   words: { flex: 1 },
   under: { marginTop: 10 },
-  none: { marginTop: 24 },
-  places: { marginTop: 24, padding: 18, gap: 12, borderRadius: radius.card, borderCurve: 'continuous' },
-  place: { flexDirection: 'row', gap: 12 },
   undo: { position: 'absolute', left: pageEdge, right: pageEdge },
 });

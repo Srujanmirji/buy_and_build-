@@ -4,13 +4,10 @@ import {
   asSentence,
   askingPrice,
   boardPlaces,
-  budgetBarWords,
   budgetText,
-  detailsLine,
   postedOn,
   priceLine,
   requirementKind,
-  requirementLine,
   requirementRows,
   requirementTitle,
 } from './requirementDisplay.ts';
@@ -57,34 +54,11 @@ test('an area given both ways reads as one range', () => {
   assert.equal(rows.find((row) => row.label === 'Area')?.value, '1,200 to 2,400 sq ft');
 });
 
-test('one line says the details, then where', () => {
-  assert.equal(requirementLine(facts), '1 BHK, 3 BHK, semi-furnished in Baner, Aundh');
-  assert.equal(requirementLine({ ...facts, bedrooms: [], furnishing: [] }), 'Baner, Aundh');
-  assert.equal(requirementLine({ ...facts, localities: [] }), '1 BHK, 3 BHK, semi-furnished');
-});
-
-test('details after the first start small, but BHK stays as it is', () => {
-  assert.equal(detailsLine({ ...facts, bedrooms: [2], possession: 'ready' }), '2 BHK, semi-furnished, ready to move');
-  assert.equal(detailsLine({ ...facts, bedrooms: [] }), 'Semi-furnished');
-});
-
 test('a card on the board names the kind, and the city only when the board is not filtered to one', () => {
   assert.equal(requirementKind(facts), 'Flat to rent');
   assert.equal(boardPlaces(facts, false), 'Baner, Aundh');
   assert.equal(boardPlaces(facts, true), 'Baner, Aundh, Pune');
   assert.equal(boardPlaces({ city: 'Pune', localities: [] }, false), 'Pune');
-});
-
-test('a budget bar says the range in two lines', () => {
-  assert.deepEqual(budgetBarWords(undefined, 5_000_000_00), { top: 'Under', label: '₹50 L' });
-  assert.deepEqual(budgetBarWords(5_000_000_00, 10_000_000_00), { top: '₹50 L to', label: '₹1 Cr' });
-  assert.deepEqual(budgetBarWords(25_000_000_00, undefined), { top: 'Over', label: '₹2.5 Cr' });
-});
-
-test('rent bars write thousands short, so an amount never breaks inside a narrow bar', () => {
-  assert.deepEqual(budgetBarWords(undefined, 10_000_00), { top: 'Under', label: '₹10k' });
-  assert.deepEqual(budgetBarWords(10_000_00, 25_000_00), { top: '₹10k to', label: '₹25k' });
-  assert.deepEqual(budgetBarWords(50_000_00, undefined), { top: 'Over', label: '₹50k' });
 });
 
 test('what is being answered says any budget, and a month only for a rent with a figure', () => {

@@ -1,69 +1,36 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Linking, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { IconRow } from '@/features/estate/IconRow';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { Button } from '@/features/ui/Button';
-import { HouseShape } from '@/features/ui/HouseShape';
 import { Icon } from '@/features/ui/Icon';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
 import { toneColors, type SectionTone } from '@/features/ui/tone';
 import { standardEase } from '@/lib/motion';
-import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { displayMaxScale, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { allowanceResetsOn, formatPhone, formatPhoneShort } from './contactState';
-import { limitTitle, meterBars, revealsLeft, seenLine } from './revealWords';
+import { InfoRow, RedNote } from './CardParts';
+import {
+  allowanceResetsOn,
+  formatPhone,
+  formatPhoneShort,
+  revealErrorMessage,
+} from './contactState';
+import { ALREADY_YOURS, canSeeYou, limitTitle, meterBars, revealsLeft } from './revealWords';
 import type { Contact } from './useContact';
 
 /**
- * The drawn cards of a number's four states: signed out, shown, none left and
- * refused. Only `RevealedCard` is ever given a number, and only the answer to a
- * reveal (contact-gating rule).
+ * The cards of a number's states: shown, none left and refused. Only
+ * `RevealedCard` is ever given a number, and only the answer to a reveal
+ * (contact-gating rule).
  */
 
-/** From the peak to the walls, and to the lock, of the sign-in house. */
-const ROOF = 64;
-const LOCK_TOP = 43;
 const FADE_MS = 200;
-/** The widest these lines run at the drawn text size, so they break where the boards balance them. */
-const LINE = { house: 300, limit: 312, stay: 240 };
+const NO_AGENTS = revealErrorMessage({ message: '', code: 'OWNER_PREFERS_NO_AGENTS' });
 
-/** Signed out: the house that asks them to sign in (board OwnerSignIn). */
-export function SignInPanel({
-  poster,
-  place,
-  onPress,
-}: {
-  /** Who posted it: "owner", "agent", "builder". */
-  poster: string;
-  /** What they come back to: a plot or a shop is not a "home". */
-  place: 'home' | 'page';
-  onPress: () => void;
-}) {
-  const c = useColors();
-  const window = useWindowDimensions();
-  const [size, setSize] = useState({ width: window.width - pageEdge * 2, height: 0 });
-  return (
-    <View style={styles.house} onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}>
-      {size.height > 0 ? (
-        <View style={styles.shape}>
-          <HouseShape width={size.width} height={size.height} roof={ROOF} fill={c.properties} />
-        </View>
-      ) : null}
-      <View style={[styles.lock, { backgroundColor: c.page }]}>
-        <Icon name="lock" size={28} color={c.ink} />
-      </View>
-      <Text style={[textStyles.title, styles.centre, styles.houseTitle, { color: c.ink, maxWidth: LINE.house * scale * window.fontScale }]} accessibilityRole="header">
-        Sign in to see the {poster}’s number
-      </Text>
-      <Text style={[textStyles.body, styles.centre, styles.houseWords, { color: c.ink }]}>
-        It is free. You come back to this {place} after.
-      </Text>
-      <View style={styles.houseAction}>
-        <Button label={`Contact ${poster}`} icon="phone" onPress={onPress} />
-      </View>
-    </View>
-  );
-}
-
-/** The number, once it has been asked for (board Revealed). It fades in where the lock was. */
+/** The number, once it has been asked for (board Revealed). */
 export function RevealedCard({
   name,
   line,
@@ -91,88 +58,141 @@ export function RevealedCard({
   const c = useColors();
   const [shown] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(shown, { toValue: 1, duration: FADE_MS, easing: standardEase, useNativeDriver: true }).start();
+    Animated.timing(shown, {
+      toValue: 1,
+      duration: FADE_MS,
+      easing: standardEase,
+      useNativeDriver: true,
+    }).start();
   }, [shown]);
   const second = revealed.secondaryPhone;
+  const card = [styles.card, { backgroundColor: c.page }];
 
   return (
-    <Animated.View style={[styles.card, styles.revealed, { backgroundColor: toneColors(tone).pale, opacity: shown }]}>
-      {name ? (
-        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-          {name}
+    <Animated.View style={[styles.stack, { opacity: shown }]}>
+      <View style={card}>
+        {name ? <InfoRow letter={name.charAt(0).toUpperCase()} title={name} note={line} /> : null}
+        {!name && line ? <Text style={[textStyles.note, { color: c.muted }]}>{line}</Text> : null}
+        <Text
+          style={[textStyles.display, { color: c.ink }]}
+          selectable
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={displayMaxScale}
+          accessibilityLabel={`Phone number ${formatPhone(revealed.phone)}`}
+        >
+          {formatPhoneShort(revealed.phone)}
         </Text>
-      ) : null}
-      {line ? <Text style={[textStyles.bodySmall, { color: c.ink }]}>{line}</Text> : null}
-      <Text
-        style={[textStyles.display, styles.number, { color: c.ink }]}
-        selectable
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        accessibilityLabel={`Phone number ${formatPhone(revealed.phone)}`}
-      >
-        {formatPhoneShort(revealed.phone)}
-      </Text>
-      <Text style={[textStyles.bodySmall, styles.seen, { color: c.ink }]}>{seenLine(revealed.wasAlreadyRevealed, who)}</Text>
-      {/* A second number comes only with the first. */}
-      {second ? (
-        <View style={styles.second}>
-          <Button label={`Also ${formatPhone(second)}`} variant="secondary" onPress={() => onCall(second)} />
+        {revealed.wasAlreadyRevealed ? (
+          <Text style={[textStyles.note, { color: c.muted }]}>{ALREADY_YOURS}</Text>
+        ) : null}
+        <View style={styles.actions}>
+          <Button
+            label="Message"
+            variant="soft"
+            onPress={() => void Linking.openURL(`sms:${revealed.phone}`)}
+          />
+          {/* A second number comes only with the first. */}
+          {second ? (
+            <Button
+              label={`Also ${formatPhone(second)}`}
+              variant="secondary"
+              onPress={() => onCall(second)}
+            />
+          ) : null}
         </View>
-      ) : null}
-      <RevealMeter remaining={revealed.revealsRemaining} quota={quota} />
-      <Text style={[textStyles.label, styles.left, { color: c.ink }]}>{revealsLeft(revealed.revealsRemaining)}</Text>
-      <View style={styles.find}>
-        <TextLink label="Find it again in Account" onPress={onFind} />
       </View>
+      <View style={[card, styles.linkLast]}>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>
+          {revealsLeft(revealed.revealsRemaining)}
+        </Text>
+        <RevealMeter remaining={revealed.revealsRemaining} quota={quota} tone={tone} />
+        <Text style={[textStyles.note, { color: c.muted }]}>
+          Opening this number again is always free.
+        </Text>
+        <View style={styles.find}>
+          <TextLink label="Find it again in Account" onPress={onFind} />
+        </View>
+      </View>
+      <NoteCard
+        icon="people"
+        title={canSeeYou(who)}
+        message="They get your name and number, so they may call you first."
+      />
     </Animated.View>
   );
 }
 
-/** None left this month (board RevealLimit). `children` are what can still be done. */
+/** None left this month (board RevealLimit). */
 export function RevealLimitCard({
   quota,
   resetsAt,
   tone = 'properties',
-  children,
 }: {
   quota: number;
   resetsAt?: string;
   tone?: SectionTone;
-  children?: ReactNode;
 }) {
   const c = useColors();
-  const lineScale = scale * useWindowDimensions().fontScale;
   return (
-    <View style={[styles.card, { backgroundColor: toneColors(tone).pale }]}>
-      <RevealMeter remaining={0} quota={quota} />
-      <Text style={[textStyles.title, styles.cardTitle, { color: c.ink, maxWidth: LINE.limit * lineScale }]} accessibilityRole="header">
+    <View style={[styles.card, { backgroundColor: c.page }]}>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
         {limitTitle(quota)}
       </Text>
-      <Text style={[textStyles.label, styles.date, { color: c.ink }]}>
-        They come back on {allowanceResetsOn(resetsAt, new Date())}.
-      </Text>
-      <Text style={[textStyles.bodySmall, { color: c.ink, maxWidth: LINE.stay * lineScale }]}>Numbers you have already revealed stay in Account.</Text>
+      <RevealMeter remaining={0} quota={quota} tone={tone} />
+      <View style={styles.date}>
+        <Icon name="calendar" size={20} color={c.accent} />
+        <Text style={[textStyles.rowTitle, styles.fill, { color: c.ink }]}>
+          They come back on {allowanceResetsOn(resetsAt, new Date())}
+        </Text>
+      </View>
       {/* An owner with a paid plan gives this number free. Only the server knows. */}
-      <Text style={[textStyles.bodySmall, styles.cover, { color: c.ink, backgroundColor: c.page }]}>
-        Some owners cover this for you. If this one does not, we will tell you.
+      <Text style={[textStyles.body, { color: c.muted }]}>
+        Some owners let you see their number even now. If this one does not, we will tell you.
       </Text>
-      {children}
     </View>
   );
 }
 
-/** The server said no to this number (board RevealRefused): its reason, large. */
-export function RefusedCard({ message }: { message: string }) {
+/** The server said no to this number (board RevealRefused): its reason, and what is left to do. */
+export function RefusedCard({
+  message,
+  onLeave,
+  onSimilar,
+}: {
+  message: string;
+  /** Closes the sheet this stands in, before another page opens. */
+  onLeave?: () => void;
+  onSimilar?: () => void;
+}) {
   const c = useColors();
+  if (message !== NO_AGENTS) return <RedNote title={message} />;
   return (
-    <View style={[styles.card, { backgroundColor: c.propertiesPale }]}>
-      <View style={[styles.plate, { backgroundColor: c.ink }]}>
-        <Icon name="phoneOff" size={30} color={c.onInk} />
+    <View style={styles.stack}>
+      <RedNote title="This owner deals only with buyers" message={message} />
+      <SectionTitle title="What you can do instead" />
+      <View style={[styles.rows, { backgroundColor: c.page }]}>
+        <IconRow
+          icon="people"
+          title="Answer a buyer"
+          note="See what buyers are looking for"
+          onPress={() => {
+            onLeave?.();
+            router.push('/requirements/board');
+          }}
+        />
+        {onSimilar ? (
+          <IconRow
+            icon="search"
+            title="See other homes"
+            note="Look at more like this one"
+            onPress={() => {
+              onLeave?.();
+              onSimilar();
+            }}
+          />
+        ) : null}
       </View>
-      <Text style={[textStyles.title, styles.cardTitle, { color: c.ink }]} accessibilityRole="alert">
-        {/* Held together, the drawn sentence breaks into its three drawn lines. */}
-        {message.replace('asked not', 'asked\u00A0not')}
-      </Text>
     </View>
   );
 }
@@ -181,59 +201,56 @@ export function RefusedCard({ message }: { message: string }) {
 export function RevealMeter({
   remaining,
   quota,
+  tone,
   isSpending = false,
 }: {
   remaining: number;
   quota: number | null;
-  /** Before a reveal: the bar about to be spent is green, as drawn. */
+  tone?: SectionTone;
+  /** Before a reveal: the bar about to be spent is paler. */
   isSpending?: boolean;
 }) {
-  const c = useColors();
+  const own = useColors();
+  const c = tone ? toneColors(tone) : own;
   const bars = meterBars(remaining, quota);
   if (bars.length === 0) return null;
   return (
-    <View style={styles.meter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {bars.map((isLeft, bar) => (
-        <View key={bar} style={[
-            styles.bar,
-            { borderColor: c.ink },
-            isLeft && { backgroundColor: isSpending && bar === remaining - 1 ? c.services : c.ink },
-          ]} />
-      ))}
+    <View
+      style={styles.meter}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {bars.map((isLeft, bar) => {
+        const isNext = isSpending && bar === remaining - 1;
+        return (
+          <View
+            key={bar}
+            style={[
+              styles.bar,
+              { backgroundColor: isNext ? c.tintStrong : isLeft ? c.action : c.raised },
+            ]}
+          />
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  house: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    paddingTop: LOCK_TOP,
-    paddingHorizontal: 22,
-    paddingBottom: 20,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-    overflow: 'hidden',
+  stack: { gap: 12 },
+  card: { padding: 14, gap: 8, borderRadius: radius.card, borderCurve: 'continuous' },
+  rows: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
   },
-  shape: { position: 'absolute', top: 0, left: 0 },
-  lock: { width: 60, height: 60, borderRadius: radius.card, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  centre: { textAlign: 'center' },
-  houseTitle: { marginTop: 14 },
-  // Drawn on one line that fills the house's inside; a phone's letters run a touch wider.
-  houseWords: { marginTop: 6, marginHorizontal: -12 },
-  houseAction: { alignSelf: 'stretch', marginTop: 16 },
-  card: { padding: 20, borderRadius: radius.card, borderCurve: 'continuous' },
+  actions: { marginTop: 4, gap: 10 },
   // The link at the foot brings its own space.
-  revealed: { paddingBottom: 8 },
-  number: { marginTop: 10 },
-  seen: { marginTop: 8, marginBottom: 18 },
-  second: { marginBottom: 18 },
-  left: { marginTop: 10 },
+  linkLast: { paddingBottom: 2 },
   find: { alignSelf: 'flex-start' },
-  cardTitle: { marginTop: 16 },
-  date: { marginTop: 8, marginBottom: 2 },
-  cover: { marginTop: 14, paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.segment, overflow: 'hidden' },
-  plate: { width: 56, height: 56, borderRadius: radius.tile, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  meter: { flexDirection: 'row', gap: 6 },
-  bar: { flex: 1, height: 12, borderRadius: radius.pill, borderWidth: 1.5 },
+  date: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fill: { flex: 1 },
+  meter: { flexDirection: 'row', gap: 6, marginVertical: 4 },
+  bar: { flex: 1, height: 10, borderRadius: radius.pill },
 });

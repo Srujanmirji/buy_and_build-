@@ -1,24 +1,26 @@
 import type { PublicListing } from '@buybuild/contracts/types';
-import { formatArea, listedAreaSqft } from '@buybuild/utils/formatters';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { postedAgo } from '../../lib/dates.ts';
-import type { ListingDeal } from './deals.ts';
+import { dealOf, type ListingDeal } from './deals.ts';
+import { NO_MORE } from './filterChoices.ts';
 import { filterLabels } from './filterLabels.ts';
 import { cardTitle, homeName } from './listingCard.ts';
 import { priceParts } from './listingDisplay.ts';
-import { BUDGETS, type SearchFilters } from './searchFilters.ts';
+import { BUDGETS, COMMERCIAL_TYPES, type SearchFilters } from './searchFilters.ts';
 
 type Purpose = PublicListing['purpose'];
 
-/** Each price band in page 2's two lines, for the bars and for the chips that repeat them. */
-export const BUDGET_WORDS: Record<string, { top: string; label: string }> = {
-  'under-50l': { top: 'Under', label: '₹50 L' },
-  '50l-1cr': { top: '₹50 L to', label: '₹1 Cr' },
-  '1cr-2.5cr': { top: '₹1 Cr to', label: '₹2.5 Cr' },
-  '2.5cr-plus': { top: 'Over', label: '₹2.5 Cr' },
-  'under-10k': { top: 'Under', label: '₹10k' },
-  '10k-25k': { top: '₹10k to', label: '₹25k' },
-  '25k-50k': { top: '₹25k to', label: '₹50k' },
-  '50k-plus': { top: 'Over', label: '₹50k' },
+/** Each price band as the boxes and the chips that repeat them word it. */
+export const BUDGET_WORDS: Record<string, { label: string; note?: string }> = {
+  'under-50l': { label: 'Under ₹50 L' },
+  '50l-1cr': { label: '₹50 L to ₹1 Cr' },
+  '1cr-2.5cr': { label: '₹1 Cr to ₹2.5 Cr' },
+  '2.5cr-plus': { label: 'Over ₹2.5 Cr' },
+  'under-10k': { label: 'Under ₹10k', note: 'a month' },
+  '10k-25k': { label: '₹10k to ₹25k', note: 'a month' },
+  '25k-50k': { label: '₹25k to ₹50k', note: 'a month' },
+  '50k-plus': { label: 'Over ₹50k', note: 'a month' },
 };
 
 /** What narrows this search, as short words: the typed words first, then the Filters page. */
@@ -26,10 +28,72 @@ export function keptFilters(purpose: Purpose, filters: SearchFilters): string[] 
   const band = BUDGETS[purpose].find((option) => option.id === filters.budget);
   const words = band && BUDGET_WORDS[band.id];
   const labels = filterLabels(purpose, filters).map((label) =>
-    words && label === band.label ? `${words.top} ${words.label}` : label,
+    words && label === band.label ? words.label : label,
   );
   const typed = filters.q.trim();
   return typed ? [`“${typed}”`, ...labels] : labels;
+}
+
+/** What a change to this search would take away, in the words of `keptFilters`. */
+function goneWith(purpose: Purpose, filters: SearchFilters, patch: Partial<SearchFilters>): string {
+  const after = new Set(keptFilters(purpose, { ...filters, ...patch }));
+  return keptFilters(purpose, filters)
+    .filter((label) => !after.has(label))
+    .join(', ');
+}
+
+/** The types that stand for "any" in this deal: Commercial and PG are searches by type. */
+const anyTypes = (purpose: Purpose, filters: SearchFilters) =>
+  dealOf(purpose, filters) === 'commercial' ? COMMERCIAL_TYPES : [];
+
+/** Each filter that is on, and the change that takes it off: the pills over the results. */
+export function appliedFilters(
+  purpose: Purpose,
+  filters: SearchFilters,
+): { label: string; patch: Partial<SearchFilters> }[] {
+  const patches: Partial<SearchFilters>[] = [
+    { budget: '' },
+    { bedrooms: [] },
+    { propertyTypes: anyTypes(purpose, filters) },
+    { furnishing: [] },
+    { isOwnerOnly: false },
+    { hasPhotosOnly: false },
+    { isVerifiedOnly: false },
+    { pgFor: '' },
+    { hasMeals: false },
+    NO_MORE,
+  ];
+  return patches
+    .map((patch) => ({ label: goneWith(purpose, filters, patch), patch }))
+    .filter(({ label }) => label !== '');
+}
+
+export interface Relaxation {
+  title: string;
+  /** What it takes away: "Now: 4+ BHK". */
+  note: string;
+  patch: Partial<SearchFilters>;
+}
+
+/** One change each that could turn no results into some, the narrowest filters first. */
+export function relaxations(purpose: Purpose, filters: SearchFilters): Relaxation[] {
+  const offer = (title: string, patch: Partial<SearchFilters>): Relaxation | null => {
+    const gone = goneWith(purpose, filters, patch);
+    return gone ? { title, note: `Now: ${gone}`, patch } : null;
+  };
+  return [
+    offer('Any price', { budget: '' }),
+    offer('Any number of bedrooms', { bedrooms: [] }),
+    offer('Any type', { propertyTypes: anyTypes(purpose, filters) }),
+    offer('Any furnishing', { furnishing: [] }),
+    offer(filters.city.trim() ? `Look in all of ${filters.city.trim()}` : 'Look everywhere', {
+      q: '',
+    }),
+    offer('Posted by anyone', { isOwnerOnly: false, isVerifiedOnly: false }),
+    offer('With or without photos', { hasPhotosOnly: false }),
+    offer('For anyone, with or without meals', { pgFor: '', hasMeals: false }),
+    offer('Without the extra filters', NO_MORE),
+  ].filter((option): option is Relaxation => option !== null);
 }
 
 /**
@@ -51,39 +115,10 @@ export function countWords(deal: ListingDeal, total: number): string {
   return `${total} ${total === 1 ? FOUND[deal].one : FOUND[deal].many}`;
 }
 
-/**
- * Card heights as each board draws them. Only Buy draws a second large card;
- * the others repeat the first. Rent's tall card stretches to the two beside it.
- */
-export const RESULT_HEIGHTS: Record<ListingDeal, { first: number; later: number; small: number; stacked: number }> = {
-  buy: { first: 336, later: 280, small: 252, stacked: 224 },
-  rent: { first: 312, later: 312, small: 252, stacked: 224 },
-  pg: { first: 308, later: 308, small: 252, stacked: 224 },
-  commercial: { first: 404, later: 404, small: 232, stacked: 224 },
-};
-
-export type ResultKind = 'large' | 'pair' | 'stack' | 'row';
-
-/**
- * Results in the shapes each board draws: a large card, then two side by side
- * (Buy, Commercial) or one tall beside two (Rent), and so on. PGs are one large
- * card and then rows. A short last group falls back to a shape it can fill.
- */
-export function resultRows<T>(deal: ListingDeal, items: readonly T[]): { kind: ResultKind; items: T[] }[] {
-  const rows: { kind: ResultKind; items: T[] }[] = [];
-  for (let at = 0; at < items.length; ) {
-    const isLead = deal === 'pg' || rows.length % 2 === 0;
-    const group = items.slice(at, at + (isLead ? 1 : deal === 'rent' ? 3 : 2));
-    const grouped = group.length === 3 ? 'stack' : group.length === 2 ? 'pair' : 'large';
-    rows.push({ kind: deal === 'pg' && at > 0 ? 'row' : grouped, items: group });
-    at += group.length;
-  }
-  return rows;
-}
-
 const POSTER = { owner: 'Owner', agent: 'Agent', builder: 'Builder' } as const;
 
-const joined = (separator: string, ...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(separator);
+const joined = (separator: string, ...parts: (string | null | undefined)[]) =>
+  parts.filter(Boolean).join(separator);
 
 /** "Included" only when the rent covers food: a PG that lists meals may still charge for them. */
 export function mealsWords(listing: PublicListing): string | null {
@@ -93,21 +128,18 @@ export function mealsWords(listing: PublicListing): string | null {
 
 /** "Owner, 4 days ago", under a PG row. */
 export function postedLine(listing: PublicListing, now: Date): string {
-  return joined(', ', listing.listedBy ? POSTER[listing.listedBy] : null, postedAgo(listing.publishedAt, now));
-}
-
-/** "Keshwapur, 2,850 sq ft", under the newest card in Recently viewed. */
-export function leadPlace(listing: PublicListing): string {
-  const sqft = listedAreaSqft(listing) ?? listing.plotAreaSqft;
-  const area = sqft ? formatArea(sqft).replace('sq.ft', 'sq ft') : null;
-  return joined(', ', listing.localityPublic.trim() || listing.city.trim(), area);
+  return joined(
+    ', ',
+    listing.listedBy ? POSTER[listing.listedBy] : null,
+    postedAgo(listing.publishedAt, now),
+  );
 }
 
 /** A search card's words. The large card puts area and poster at the right, the small one under the place. */
 export function resultWords(listing: PublicListing, size: 'large' | 'small', now: Date) {
   const { amount, per } = priceParts(listing);
   const sqft = listedAreaSqft(listing);
-  const area = sqft ? formatArea(sqft).replace('sq.ft', 'sq ft') : null;
+  const area = sqft ? formatArea(sqft) : null;
   const poster = listing.listedBy ? POSTER[listing.listedBy] : null;
   const isPg = listing.propertyType === 'pg';
   const fact = size === 'large' && isPg ? (mealsWords(listing) ?? area) : area;

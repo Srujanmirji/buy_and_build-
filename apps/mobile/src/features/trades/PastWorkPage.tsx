@@ -15,14 +15,14 @@ import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { shareBusiness } from './BusinessHero';
 import { InterestSent } from './InterestSent';
-import { jobPlace, jobSaid, jobWords, mosaicRows } from './pastWork';
+import { jobPlace, jobSaid, jobWords, workRows } from './pastWork';
 import { tradeAndPlace } from './providerDisplay';
 import { BusinessContact } from './BusinessContact';
 import { useBusinessViewer } from './useProviders';
 import { useSendInterest } from './useSendInterest';
 import { WorkNeededSheet } from './WorkNeededSheet';
 
-const TILE = 168;
+const TILE = 118;
 
 const openJob = (listingCode: string, index: number) =>
   router.push({ pathname: '/services/[code]/photo', params: { code: listingCode, index } });
@@ -104,7 +104,7 @@ export function PastWorkPage({ provider, work, onBack }: PastWorkPageProps) {
         The business added these photos. Our team has not checked them.
       </Text>
       {viewer === 'customer' ? (
-        <View style={[styles.number, { borderColor: c.line }]}>
+        <View style={[styles.number, { backgroundColor: c.page }]}>
           <BusinessContact provider={provider} />
         </View>
       ) : null}
@@ -112,24 +112,32 @@ export function PastWorkPage({ provider, work, onBack }: PastWorkPageProps) {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title }} />
       <FlatList
         {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.page}
-        data={mosaicRows(work)}
+        data={workRows(work)}
         keyExtractor={(row) => row[0]?.item.id ?? ''}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         renderItem={({ item: row }) => (
           <View style={[styles.row, sides]}>
-            <Mosaic row={row} listingCode={provider.listingCode} />
+            {row.map(({ item, index }) => (
+              <JobTile
+                key={item.id}
+                job={item}
+                onPress={() => openJob(provider.listingCode, index)}
+              />
+            ))}
+            {/* Keeps a lone tile at half width. */}
+            {row.length === 1 ? <View style={styles.grow} /> : null}
           </View>
         )}
       />
-      <StatusBarCover isShown={isScrolled} tone="services" />
+      <StatusBarCover isShown={isScrolled} />
       {viewer === 'owner' ? null : (
         <StickyAction>
           <View style={styles.action}>
@@ -157,7 +165,7 @@ function Featured({ job }: { job: PortfolioItem }) {
   const c = useColors();
   const words = jobWords(job);
   return (
-    <View style={[styles.featured, { backgroundColor: c.servicesPale }]}>
+    <View style={[styles.featured, { backgroundColor: c.page }]}>
       <View style={styles.featuredTop}>
         <Text
           style={[textStyles.heading, styles.grow, { color: c.ink }]}
@@ -165,7 +173,7 @@ function Featured({ job }: { job: PortfolioItem }) {
         >
           {job.title}
         </Text>
-        <Badge label={String(job.year)} />
+        <Badge label={String(job.year)} tone="tint" />
       </View>
       {words ? <Text style={[textStyles.note, { color: c.ink }]}>{words}</Text> : null}
       {job.description ? (
@@ -177,29 +185,6 @@ function Featured({ job }: { job: PortfolioItem }) {
   );
 }
 
-type Row = ReturnType<typeof mosaicRows<PortfolioItem>>[number];
-
-/** As drawn: one tall on the left and two stacked beside it; one or two stand side by side. */
-function Mosaic({ row, listingCode }: { row: Row; listingCode: string }) {
-  const tile = ({ item, index }: Row[number]) => (
-    <JobTile key={item.id} job={item} onPress={() => openJob(listingCode, index)} />
-  );
-  const [first, ...others] = row;
-  // Each stands in a column of its own, so it can still grow with its words.
-  const column = (each: Row[number]) => (
-    <View key={each.item.id} style={styles.column}>
-      {tile(each)}
-    </View>
-  );
-  if (row.length < 3) return <View style={styles.columns}>{row.map(column)}</View>;
-  return (
-    <View style={styles.columns}>
-      {first ? column(first) : null}
-      <View style={styles.stack}>{others.map(tile)}</View>
-    </View>
-  );
-}
-
 function JobTile({ job, onPress }: { job: PortfolioItem; onPress: () => void }) {
   const c = useColors();
   return (
@@ -207,10 +192,12 @@ function JobTile({ job, onPress }: { job: PortfolioItem; onPress: () => void }) 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={jobSaid(job)}
-      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, { backgroundColor: c.page }, pressed && styles.pressed]}
     >
-      <Photo source={imageUri(job.imageUrl, API_BASE_URL)} emptyColor={c.servicesPale} />
-      <View style={[styles.plate, { backgroundColor: c.overPhoto }]}>
+      <View style={styles.tilePhoto}>
+        <Photo source={imageUri(job.imageUrl, API_BASE_URL)} emptyColor={c.tint} />
+      </View>
+      <View style={styles.tileWords}>
         <Text style={[textStyles.labelSmall, { color: c.ink }]}>{job.title}</Text>
         <Text style={[textStyles.caption, { color: c.muted }]}>{jobPlace(job)}</Text>
       </View>
@@ -225,38 +212,21 @@ const styles = StyleSheet.create({
   intro: { paddingTop: 14, gap: 6 },
   featured: {
     marginTop: 12,
-    padding: 16,
+    padding: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
   featuredTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   grow: { flex: 1 },
   description: { marginTop: 8 },
-  more: { marginTop: 26, marginBottom: 6 },
-  row: { paddingTop: 12 },
-  columns: { flexDirection: 'row', gap: 12 },
-  column: { flex: 1 },
-  stack: { flex: 1, gap: 12 },
-  // Grows with its words: the plate stands in the flow, the photo behind it.
-  tile: {
-    flexGrow: 1,
-    minHeight: TILE * scale,
-    justifyContent: 'flex-end',
-    padding: 8,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
-  plate: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.segment,
-    borderCurve: 'continuous',
-  },
+  more: { marginTop: 20 },
+  row: { paddingTop: 12, flexDirection: 'row', gap: 12 },
+  tile: { flex: 1, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  tilePhoto: { height: TILE * scale },
+  tileWords: { padding: 12, gap: 2 },
   end: { paddingTop: 14, gap: 20 },
   number: {
-    paddingHorizontal: 16,
-    borderWidth: 1,
+    paddingHorizontal: 14,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },

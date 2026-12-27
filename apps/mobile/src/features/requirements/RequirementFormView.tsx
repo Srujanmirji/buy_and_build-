@@ -1,15 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
-import { Field, FieldError } from '@/features/estate/post/fields';
-import { BudgetBars } from '@/features/ui/BudgetBars';
+import { Field } from '@/features/estate/post/fields';
+import { RadioList } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
-import { Chip } from '@/features/ui/Chip';
-import { DisclosureRow } from '@/features/ui/DisclosureRow';
-import { RadioRow } from '@/features/ui/RadioRow';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
-import { Segmented } from '@/features/ui/Segmented';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
@@ -17,11 +14,14 @@ import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
-import { BedroomTrack } from './BedroomTrack';
-import { DetailsSheet, detailsSummary } from './DetailsSheet';
+import { ChipGroup } from './ChipGroup';
 import {
+  FURNISHING_OPTIONS,
+  MAX_PROPERTY_TYPES,
   NOTE_MAX,
+  POSSESSION_OPTIONS,
   REQUIREMENT_TYPE_OPTIONS,
+  SEARCH_BEDROOM_OPTIONS,
   bandsFor,
   hasDraftChanges,
   intentPatch,
@@ -31,29 +31,27 @@ import {
   type RequirementErrors,
   type RequirementPropertyType,
 } from './requirementForm';
-import { KindTiles } from './KindTiles';
-import { budgetBarWords } from './requirementDisplay';
 
-const INTENTS: readonly { id: Intent; label: string }[] = [
-  { id: 'buy', label: 'Buy' },
-  { id: 'rent', label: 'Rent' },
+const INTENTS: readonly { value: Intent; label: string }[] = [
+  { value: 'buy', label: 'Buy' },
+  { value: 'rent', label: 'Rent' },
 ];
 
 /** The kinds drawn first, in their order. The rest wait behind "Show all kinds". */
 const FIRST_KINDS: readonly RequirementPropertyType[] = [
   'apartment',
+  'independent_house',
   'villa',
   'plot',
-  'independent_house',
   'commercial_office',
   'commercial_shop',
 ];
 const FIRST_OPTIONS = FIRST_KINDS.flatMap((kind) => REQUIREMENT_TYPE_OPTIONS.filter((option) => option.value === kind));
 const ALL_OPTIONS = [...FIRST_OPTIONS, ...REQUIREMENT_TYPE_OPTIONS.filter((option) => !FIRST_KINDS.includes(option.value))];
 
-const CONTACT: readonly { value: RequirementDraft['contactPreference']; label: string; detail: string }[] = [
-  { value: 'in_app', label: 'Keep my number private', detail: 'They answer you in the app' },
-  { value: 'share_phone', label: 'Share my number with responders', detail: 'They can call you' },
+const CONTACT: readonly { id: RequirementDraft['contactPreference']; label: string; detail: string }[] = [
+  { id: 'in_app', label: 'In the app only', detail: 'Your number stays private' },
+  { id: 'share_phone', label: 'Share my number', detail: 'People who respond can call you' },
 ];
 
 type Update = (patch: Partial<RequirementDraft>) => void;
@@ -75,7 +73,7 @@ interface Props {
   canLeaveFreely: boolean;
 }
 
-/** "Post what you are looking for", and the same form to change one. Every rule is in requirementForm.ts. */
+/** "What do you want?" (board RequirementForm), and the same form to change one. Every rule is in requirementForm.ts. */
 export function RequirementFormView({ initial, saved, title, submitLabel, onSubmit, failure, isSending, canLeaveFreely }: Props) {
   const c = useColors();
   // Kept, because the page makes a new `initial` each time it draws.
@@ -88,12 +86,10 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
   const [errors, setErrors] = useState<RequirementErrors>({});
   // A saved kind that is not among the first six must not be hidden.
   const [isShowingAll, setShowingAll] = useState(() => initial.propertyTypes.some((kind) => !FIRST_KINDS.includes(kind)));
-  const [isAddingDetails, setAddingDetails] = useState(false);
   // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
   const cover = useKeyboardCover();
   const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
-  // The details sheet has its own fields, which this page must not chase.
-  const fieldInView = useFieldInView(lifted > 0 && !isAddingDetails);
+  const fieldInView = useFieldInView(lifted > 0);
   const update: Update = (patch) => {
     setDraft((current) => ({ ...current, ...patch }));
     // A fixed answer stops being flagged at once; a new problem waits for Send.
@@ -108,14 +104,13 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
     const found = requirementErrors(draft, saved);
     setErrors(found);
     if (Object.keys(found).length === 0) void onSubmit(draft);
-    else if (found.areaMin || found.areaMax) setAddingDetails(true);
   };
 
   // The button stays on screen while the answer it is about may not be, so the reason is said beside it too.
   const problem = Object.values(errors).find(Boolean) ?? failure;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         {...fieldInView}
         contentInsetAdjustmentBehavior="automatic"
@@ -123,98 +118,127 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.page}
       >
-        <ScreenHeader tone="properties" leading="back" title={title} subtitle="Describe the home once. Agents, builders and owners come to you.">
-          <Segmented<Intent | ''>
-            options={INTENTS}
-            selected={draft.intent}
-            onSelect={(intent) => {
-              if (intent !== '' && intent !== draft.intent) update(intentPatch(intent));
-            }}
-            accessibilityLabel="Buy or rent"
-          />
-        </ScreenHeader>
+        <ScreenHeader leading="close" title={title} subtitle="Fill it once. Homes come to you." />
         <View style={styles.form}>
-          <FieldError message={errors.intent} />
-
-          <View>
-            <Legend words="Kind of property" />
-            <KindTiles
+          <Card title="The home">
+            <ChipGroup
+              legend="Buy or rent"
+              role="radio"
+              options={INTENTS}
+              values={[draft.intent]}
+              onToggle={(intent) => {
+                if (intent !== draft.intent) update(intentPatch(intent));
+              }}
+              error={errors.intent}
+            />
+            <ChipGroup
+              legend="Kind of property"
+              role="checkbox"
               options={isShowingAll ? ALL_OPTIONS : FIRST_OPTIONS}
               values={draft.propertyTypes}
               onToggle={(kind) => update({ propertyTypes: toggled(draft.propertyTypes, kind) })}
+              hint={`Pick up to ${MAX_PROPERTY_TYPES}.`}
+              error={errors.propertyTypes}
             />
-            <FieldError message={errors.propertyTypes} />
             {isShowingAll ? null : (
               <View style={styles.showAll}>
                 <TextLink label="Show all kinds" onPress={() => setShowingAll(true)} />
               </View>
             )}
-          </View>
+            <ChipGroup
+              legend="Bedrooms"
+              role="checkbox"
+              options={SEARCH_BEDROOM_OPTIONS}
+              values={draft.bedrooms}
+              onToggle={(bedroom) => update({ bedrooms: toggled(draft.bedrooms, bedroom) })}
+            />
+          </Card>
 
-          <View style={styles.fields}>
+          <Card title="Where">
             <Field label="City" value={draft.city} onChangeText={(city) => update({ city })} error={errors.city} autoCapitalize="words" />
             <Field
-              label="Localities"
+              label="Areas you like"
               isOptional
               value={draft.localities}
               onChangeText={(localities) => update({ localities })}
               error={errors.localities}
               autoCapitalize="words"
-              hint="Separate with commas, up to 10."
+              hint="Up to 10 areas, with a comma between them."
             />
-          </View>
+          </Card>
 
-          <View>
-            <Legend words="Budget" />
-            <BudgetPicker draft={draft} update={update} />
-            <FieldError message={errors.budgetBand} />
-          </View>
+          <Card title="Budget">
+            <ChipGroup
+              legend={draft.intent === 'rent' ? 'Rent a month' : 'Total price'}
+              role="radio"
+              options={bandsFor(draft).map((band) => ({ value: band.id, label: band.label }))}
+              values={[draft.budgetBand]}
+              onToggle={(budgetBand) => update({ budgetBand })}
+              error={errors.budgetBand}
+            />
+          </Card>
 
-          <View>
-            <Legend words="Bedrooms" />
-            <BedroomTrack values={draft.bedrooms} onToggle={(bedroom) => update({ bedrooms: toggled(draft.bedrooms, bedroom) })} />
-          </View>
-
-          <View>
-            <View style={[styles.details, { borderColor: c.line }]}>
-              <DisclosureRow
-                title="Add size, furnishing and possession"
-                subtitle={detailsSummary(draft) ?? 'Optional'}
-                onPress={() => setAddingDetails(true)}
-              />
+          <Card title="More details" note="Optional">
+            <View style={styles.areas}>
+              <View style={styles.area}>
+                <Field
+                  label="Smallest size, sq ft"
+                  keyboardType="number-pad"
+                  value={draft.areaMin}
+                  onChangeText={(areaMin) => update({ areaMin })}
+                  error={errors.areaMin}
+                />
+              </View>
+              <View style={styles.area}>
+                <Field
+                  label="Largest size, sq ft"
+                  keyboardType="number-pad"
+                  value={draft.areaMax}
+                  onChangeText={(areaMax) => update({ areaMax })}
+                  error={errors.areaMax}
+                />
+              </View>
             </View>
-            <FieldError message={errors.areaMin ?? errors.areaMax} />
-          </View>
-
-          <View>
+            <ChipGroup
+              legend="Furnishing"
+              role="checkbox"
+              options={FURNISHING_OPTIONS}
+              values={draft.furnishing}
+              onToggle={(value) => update({ furnishing: toggled(draft.furnishing, value) })}
+            />
+            {draft.intent === 'buy' ? (
+              <ChipGroup
+                legend="Ready when"
+                role="radio"
+                options={POSSESSION_OPTIONS}
+                values={[draft.possession]}
+                onToggle={(possession) => update({ possession: draft.possession === possession ? '' : possession })}
+              />
+            ) : null}
             <Field
               label="Anything else"
-              isOptional
               multiline
               multilineHeight={104}
               maxLength={NOTE_MAX}
               value={draft.note}
               onChangeText={(note) => update({ note })}
               error={errors.note}
-              hint="Phone numbers, emails and links are removed."
+              hint="Phone numbers, emails and links are taken out."
             />
-          </View>
+          </Card>
 
-          <View accessibilityRole="radiogroup" accessibilityLabel="How they reach you">
-            <Legend words="How they reach you" />
-            {CONTACT.map((option) => (
-              <RadioRow
-                key={option.value}
-                label={option.label}
-                detail={option.detail}
-                isSelected={draft.contactPreference === option.value}
-                onSelect={() => update({ contactPreference: option.value })}
-              />
-            ))}
-          </View>
+          <Card title="How should they reach you?">
+            <RadioList
+              question="How should they reach you?"
+              options={CONTACT}
+              selected={draft.contactPreference}
+              onSelect={(contactPreference) => update({ contactPreference })}
+              isRuled
+            />
+          </Card>
         </View>
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
 
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.send}>
@@ -226,51 +250,17 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
           <Button label={isSending ? 'Sending…' : submitLabel} isLoading={isSending} onPress={send} />
         </View>
       </StickyAction>
-
-      <DetailsSheet isVisible={isAddingDetails} onClose={() => setAddingDetails(false)} draft={draft} errors={errors} update={update} />
     </View>
   );
 }
 
-function Legend({ words }: { words: string }) {
+/** One group of questions. */
+function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   const c = useColors();
   return (
-    <Text style={[textStyles.heading, styles.legend, { color: c.ink }]} accessibilityRole="header">
-      {words}
-    </Text>
-  );
-}
-
-/** The price ranges as rising bars, with "Any budget" (and a saved budget the bars do not name) under them. */
-function BudgetPicker({ draft, update }: { draft: RequirementDraft; update: Update }) {
-  const bands = bandsFor(draft);
-  const isRange = (band: (typeof bands)[number]) =>
-    band.id !== 'saved' && (band.minPaise !== undefined || band.maxPaise !== undefined);
-  const choose = (budgetBand: string) => update({ budgetBand });
-  return (
-    <View style={styles.budget}>
-      <BudgetBars
-        shortest={84}
-        step={24}
-        bars={bands.filter(isRange).map((band) => ({
-          ...budgetBarWords(band.minPaise, band.maxPaise),
-          isSelected: draft.budgetBand === band.id,
-          onPress: () => choose(band.id),
-        }))}
-      />
-      <View style={styles.chips}>
-        {bands
-          .filter((band) => !isRange(band))
-          .map((band) => (
-            <Chip
-              key={band.id}
-              role="radio"
-              label={band.label}
-              isSelected={draft.budgetBand === band.id}
-              onPress={() => choose(band.id)}
-            />
-          ))}
-      </View>
+    <View style={[styles.card, { backgroundColor: c.page }]}>
+      <SectionTitle title={title} note={note} />
+      {children}
     </View>
   );
 }
@@ -278,12 +268,12 @@ function BudgetPicker({ draft, update }: { draft: RequirementDraft; update: Upda
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingBottom: 24 },
-  form: { paddingHorizontal: pageEdge, paddingTop: 24, gap: 30 },
-  showAll: { marginTop: 4, alignItems: 'flex-start' },
-  fields: { gap: 18 },
-  budget: { gap: 10 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  details: { paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
-  legend: { marginBottom: 12 },
+  form: { paddingHorizontal: pageEdge, paddingTop: 12, gap: 12 },
+  card: { padding: 14, gap: 16, borderRadius: radius.card, borderCurve: 'continuous' },
+  // The link's own height is room enough.
+  showAll: { marginVertical: -12, alignItems: 'flex-start' },
+  areas: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  // Side by side, and one under the other when large text leaves no room.
+  area: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
   send: { gap: 12 },
 });

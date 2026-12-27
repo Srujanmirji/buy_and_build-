@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  areSizes,
   dispatchText,
   optionChoices,
   optionFor,
@@ -12,7 +13,6 @@ import {
   withGstPaise,
   type StockingSeller,
   millimetres,
-  optionStyle,
   sizeColumns,
 } from './sellerOffers.ts';
 
@@ -131,25 +131,24 @@ test('who sells it: no pincode, loading, could not load, nobody, or the cards', 
   assert.equal(productSellersState('580020', { data, error: failed }, PRICING).kind, 'ready');
 });
 
-test('sizes in millimetres are drawn as dots, a few words as one control, many as chips', () => {
+test('sizes in millimetres are drawn as dots, anything else is not', () => {
   assert.equal(millimetres('12 mm'), 12);
   assert.equal(millimetres('Fe 500D'), null);
-  assert.equal(optionStyle(['8 mm', '10 mm', '12 mm']), 'sizes');
-  assert.equal(optionStyle(['OPC 53', 'OPC 43']), 'segmented');
-  assert.equal(optionStyle(['20 kg', '10 mm']), 'segmented');
-  assert.equal(optionStyle(['Red', 'Blue', 'Green', 'White']), 'chips');
+  assert.equal(areSizes(['8 mm', '10 mm', '12 mm']), true);
+  assert.equal(areSizes(['20 kg', '10 mm']), false);
+  assert.equal(areSizes(['10 mm']), false);
 });
 
 test('size tiles keep one width, and split evenly when a phone cannot take them in one row', () => {
   // The card's inside is 292, 307 and 340 on phones 360, 375 and 412 wide.
   const columns = (row: number, count: number) => sizeColumns(row, count).columns;
 
-  assert.deepEqual([292, 307, 340].map((row) => columns(row, 6)), [3, 3, 6]);
-  assert.deepEqual([292, 307, 340].map((row) => columns(row, 7)), [4, 4, 4]);
+  assert.deepEqual([292, 307, 340].map((row) => columns(row, 6)), [3, 3, 3]);
+  assert.deepEqual([292, 307, 340].map((row) => columns(row, 7)), [3, 3, 3]);
   for (const row of [292, 307, 340]) {
     for (const count of [6, 7]) {
       const { columns: across, width } = sizeColumns(row, count);
-      assert.ok(width >= 48 && across * width + (across - 1) * 6 <= row);
+      assert.ok(width >= 84 && across * width + (across - 1) * 10 <= row);
     }
   }
 });

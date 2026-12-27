@@ -1,196 +1,187 @@
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions, type DimensionValue } from 'react-native';
-import { CutOut } from '@/features/ui/CutOut';
-import { Icon } from '@/features/ui/Icon';
-import { PICTURES, type PictureName } from '@/features/ui/pictures';
-import { toneColors, type SectionTone } from '@/features/ui/tone';
-import { fonts, minTouch, radius, scale, textStyles } from '@/lib/theme';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Button } from '@/features/ui/Button';
+import { Icon, type IconName } from '@/features/ui/Icon';
+import { toneColors } from '@/features/ui/tone';
+import { PICTURES } from '@/features/ui/pictures';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { IconRow } from './IconRow';
 
-/** The pieces page 2 repeats across the Sell, Leads and listings pages. Widths are as drawn at 412. */
-
-/** A cut-out at its drawn width. `crop` is how much of its foot the drawing leaves off. */
-export function Art({ name, width, crop = 0 }: { name: PictureName; width: number; crop?: number }) {
-  const source = PICTURES[name];
-  const size = source === null ? null : Image.resolveAssetSource(source);
-  const height = (width * scale) / (size ? size.width / size.height : 1);
-  return (
-    <View style={[styles.art, { width: width * scale, height: height - crop * scale }]}>
-      <CutOut name={name} height={height} />
-    </View>
-  );
-}
+/** The pieces the Sell tab's faces share. */
 
 export interface LinkRow {
   title: string;
-  /** The grey word before the arrow: "See all". */
+  /** The grey line under it: "See everyone who asked". */
   value: string;
+  icon?: IconName;
+  /** A word at the end in place of the arrow: "Add". */
+  action?: string;
   onPress: () => void;
 }
 
-/** A bordered card of rows that open the seller's other pages. */
+/** A white card of rows that open the seller's other pages. */
 export function LinkRows({ rows }: { rows: readonly LinkRow[] }) {
   const c = useColors();
   return (
-    <View style={[styles.rows, { borderColor: c.line, backgroundColor: c.page }]}>
-      {rows.map((row, index) => (
-        <Pressable
-          key={row.title}
-          onPress={row.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`${row.title}, ${row.value}`}
-          style={({ pressed }) => [
-            styles.row,
-            index > 0 && [styles.rule, { borderColor: c.line }],
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={[textStyles.body, styles.rowTitle, { color: c.ink }]}>{row.title}</Text>
-          <Text style={[textStyles.bodySmall, styles.rowValue, { color: c.muted }]}>
-            {row.value}
-          </Text>
-          <Icon name="chevronRight" size={18} color={c.ink} />
-        </Pressable>
+    <View style={[styles.rows, { backgroundColor: c.page }]}>
+      {rows.map(({ title, value, icon = 'document', action, onPress }) => (
+        <IconRow
+          key={title}
+          icon={icon}
+          title={title}
+          note={value}
+          action={action}
+          onPress={onPress}
+        />
       ))}
     </View>
   );
 }
 
-/** How many asked and how many are live: the first tile is wider, and blue on the agent's page. */
-export function SellCounts({
-  asked,
-  live,
-  isStrong = false,
+/** A line in a white card that only tells: an icon in a grey circle, or a step's number in a tinted one. */
+export function FactRow({
+  icon,
+  number,
+  title,
+  note,
 }: {
-  asked: string;
-  live: number;
-  isStrong?: boolean;
+  icon?: IconName;
+  number?: number;
+  title: string;
+  note?: string;
 }) {
   const c = useColors();
+  return (
+    <View style={styles.fact} accessible>
+      <View
+        style={[
+          number ? styles.number : styles.circle,
+          { backgroundColor: number ? c.tint : c.surface },
+        ]}
+      >
+        {number ? <Text style={[textStyles.rowTitle, { color: c.ink }]}>{number}</Text> : null}
+        {icon ? <Icon name={icon} size={21} color={c.ink} /> : null}
+      </View>
+      <View style={styles.words}>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
+        {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const STEP_ICONS = { done: 'check', now: 'clock', stuck: 'warning', later: 'clock' } as const;
+
+/** A step on the way to an answer: done, under way, held up, or still to come. The note says which. */
+export function StepRow({
+  title,
+  note,
+  state,
+  icon = STEP_ICONS[state],
+}: {
+  title: string;
+  note: string | null;
+  state: keyof typeof STEP_ICONS;
+  icon?: IconName;
+}) {
+  const c = useColors();
+  const fill = state === 'done' ? c.action : state === 'later' ? c.raised : c.waitPale;
+  return (
+    <View style={styles.fact} accessible>
+      <View style={[styles.number, { backgroundColor: fill }]}>
+        <Icon name={icon} size={18} color={state === 'done' ? c.onAction : c.ink} />
+      </View>
+      <View style={styles.words}>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
+        {note ? <Text style={[textStyles.caption, { color: c.muted }]}>{note}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+/** How many asked and how many are live, each on its card. */
+export function SellCounts({ asked, live }: { asked: string; live: number }) {
+  const c = useColors();
   const tiles = [
-    { value: asked, label: 'people contacted you this month', flex: 1.7 },
-    { value: String(live), label: 'listings live', flex: 1 },
+    { value: asked, label: asked === '1' ? 'person asked this month' : 'people asked this month' },
+    { value: String(live), label: live === 1 ? 'listing live' : 'listings live' },
   ];
   return (
     <View style={styles.counts}>
-      {tiles.map((tile, index) => (
+      {tiles.map((tile) => (
         <View
           key={tile.label}
           accessible
           accessibilityLabel={`${tile.value} ${tile.label}`}
-          style={[
-            styles.count,
-            {
-              flex: tile.flex,
-              backgroundColor: isStrong && index === 0 ? c.properties : c.propertiesPale,
-            },
-          ]}
+          style={[styles.count, { backgroundColor: c.page }]}
         >
-          <Text style={[textStyles.titleSmall, { color: c.ink }]}>{tile.value}</Text>
-          <Text style={[textStyles.note, { color: c.ink }]}>{tile.label}</Text>
+          <Text style={[textStyles.display, { color: c.ink }]}>{tile.value}</Text>
+          <Text style={[textStyles.caption, { color: c.muted }]}>{tile.label}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-export interface PromoTileProps {
-  title: string;
-  message: string;
-  tone: SectionTone;
-  art: PictureName;
-  artWidth: number;
-  /** Which side the picture stands at, and how far in from it. */
-  artSide: 'left' | 'right';
-  artInset: number;
-  /** How much of the picture's foot runs off the tile. */
-  artCrop: number;
-  minHeight: number;
-  /** `half`: two up on Sell. `full`: one across, with bigger words. */
-  size: 'half' | 'full';
-  messageWidth?: DimensionValue;
-  /** The picture stands beside the words, not under them. */
-  isArtBeside?: boolean;
-  onPress: () => void;
-}
-
-/** "requirements", the longest word on a half tile, in heading ems. */
-const TITLE_WORD_EMS = 6.5;
-
-/** A tinted tile with a cut-out: "Buyer requirements", "List your business". */
-export function PromoTile(props: PromoTileProps) {
+/** The way to a business page, on the services' own tint. */
+export function BusinessOffer({ onPress }: { onPress: () => void }) {
   const c = useColors();
-  const isFull = props.size === 'full';
-  const padding = isFull ? 18 : 16;
-  const { fontScale } = useWindowDimensions();
-  // Half tiles share a row only while the longest title word fits; then each takes a row.
-  const halfBasis = TITLE_WORD_EMS * textStyles.heading.fontSize * fontScale + 2 * padding;
-  const inset = props.artInset * scale;
-  // A picture beside the words is placed from the tile's edge; one in the flow, from inside its padding.
-  const artPlace = props.isArtBeside
-    ? [styles.beside, { [props.artSide]: inset }]
-    : [
-        styles.foot,
-        props.artSide === 'left'
-          ? { alignSelf: 'flex-start' as const, marginLeft: inset - padding }
-          : { alignSelf: 'flex-end' as const, marginRight: inset - padding },
-      ];
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
-    <Pressable
-      onPress={props.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${props.title}, ${props.message}`}
-      style={({ pressed }) => [
-        styles.promo,
-        !isFull && [styles.half, { flexBasis: halfBasis }],
-        {
-          padding,
-          paddingBottom: 0,
-          minHeight: props.minHeight * scale,
-          backgroundColor: toneColors(props.tone).pale,
-        },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[isFull ? textStyles.titleSmall : textStyles.heading, { color: c.ink }]}>
-        {props.title}
-      </Text>
-      <Text
-        style={[
-          isFull ? textStyles.bodySmall : textStyles.note,
-          isFull ? styles.fullMessage : styles.halfMessage,
-          { color: c.ink, maxWidth: props.messageWidth },
-        ]}
-      >
-        {props.message}
-      </Text>
-      {/* In the flow, so large text makes the tile taller instead of running under the picture. */}
-      <View style={artPlace}>
-        <Art name={props.art} width={props.artWidth} crop={props.artCrop} />
+    <View style={[styles.offer, { backgroundColor: toneColors('services').tint }]}>
+      <View style={styles.offerWords}>
+        <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
+          Do building work too?
+        </Text>
+        <Text style={[textStyles.bodySmall, { color: c.ink }]}>
+          List your business so people nearby can find you.
+        </Text>
+        <View style={styles.offerButton}>
+          <Button
+            label="List it"
+            size="small"
+            variant="dark"
+            accessibilityLabel="List your business"
+            onPress={onPress}
+          />
+        </View>
       </View>
-    </Pressable>
+      {isStacked ? null : (
+        <Image
+          source={PICTURES.contractorCut ?? undefined}
+          style={styles.offerPicture}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
+      )}
+    </View>
   );
 }
 
+const card = { borderRadius: radius.card, borderCurve: 'continuous' } as const;
+
 const styles = StyleSheet.create({
-  art: { overflow: 'hidden' },
-  rows: { paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
-  row: { minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rule: { borderTopWidth: 1 },
-  rowTitle: { flex: 1, fontFamily: fonts.medium },
-  rowValue: { maxWidth: '50%', textAlign: 'right' },
-  counts: { flexDirection: 'row', gap: 8 },
-  count: {
-    minHeight: minTouch,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
+  rows: { ...card, paddingVertical: 6, paddingHorizontal: 14 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  circle: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  promo: { overflow: 'hidden', borderRadius: radius.card, borderCurve: 'continuous' },
-  half: { flexGrow: 1 },
-  halfMessage: { marginTop: 4 },
-  fullMessage: { marginTop: 6 },
-  foot: { marginTop: 'auto' },
-  beside: { position: 'absolute', bottom: 0 },
-  pressed: { opacity: 0.75 },
+  number: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  words: { flex: 1 },
+  counts: { flexDirection: 'row', gap: 10 },
+  count: { ...card, flex: 1, padding: 14 },
+  offer: { ...card, flexDirection: 'row', alignItems: 'flex-end', overflow: 'hidden' },
+  offerWords: { flex: 1, gap: 4, padding: 18 },
+  offerPicture: { width: 124, height: 150, marginRight: 8 },
+  offerButton: { marginTop: 8, alignSelf: 'flex-start' },
 });

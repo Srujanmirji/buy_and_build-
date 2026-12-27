@@ -31,7 +31,15 @@ interface ContactPanelProps {
  * The sheet says what it costs, then shows the number. A property shows the
  * number on its page instead (`ListingDetail`); both ask through `useContact`.
  */
-export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = false, line, card }: ContactPanelProps) {
+export function ContactPanel({
+  subjectType,
+  subjectCode,
+  who,
+  name,
+  isQuiet = false,
+  line,
+  card,
+}: ContactPanelProps) {
   const c = useColors();
   const contact = useContact(subjectType, subjectCode);
   const { state, revealed } = contact;
@@ -41,13 +49,21 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
   const findInAccount = () => {
     contact.close();
     // Account in this page's own section: a bare `/revealed` opens Materials' copy, and `push` would stack a second set of tabs.
-    router.dismissTo(subjectType === 'provider' ? '/(services)/(account)/revealed' : '/(properties)/(account)/revealed', { withAnchor: true });
+    router.dismissTo(
+      subjectType === 'provider'
+        ? '/(services)/(account)/revealed'
+        : '/(properties)/(account)/revealed',
+      { withAnchor: true },
+    );
   };
   // The button a screen reader was on goes away with the number's arrival, so say it.
   const shownPhone = revealed?.phone;
   const shownName = revealed?.name;
   useEffect(() => {
-    if (shownPhone) AccessibilityInfo.announceForAccessibility(`${shownName}, phone number ${formatPhone(shownPhone)}`);
+    if (shownPhone)
+      AccessibilityInfo.announceForAccessibility(
+        `${shownName}, phone number ${formatPhone(shownPhone)}`,
+      );
   }, [shownPhone, shownName]);
 
   return (
@@ -55,17 +71,31 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
       {isQuiet ? (
         <DisclosureRow
           title="Show number"
-          subtitle={state.kind === 'loading' ? 'Checking your free reveals…' : inlineNote(state, who, Boolean(revealed))}
+          subtitle={
+            state.kind === 'loading'
+              ? 'Checking your free reveals…'
+              : inlineNote(state, who, Boolean(revealed))
+          }
           onPress={() => (state.kind === 'loading' ? undefined : contact.open())}
         />
       ) : (
         <>
-          <Button label={revealed ? 'Show number' : 'Reveal number'} onPress={contact.open} isLoading={state.kind === 'loading'} />
-          <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>{inlineNote(state, who, Boolean(revealed))}</Text>
+          <Button
+            label={revealed ? 'Show number' : 'Reveal number'}
+            onPress={contact.open}
+            isLoading={state.kind === 'loading'}
+          />
+          <Text style={[textStyles.caption, styles.note, { color: c.muted }]}>
+            {inlineNote(state, who, Boolean(revealed))}
+          </Text>
         </>
       )}
 
-      <Sheet isVisible={contact.isOpen && state.kind !== 'signed_out'} title={revealed ? revealed.name : `Contact ${name ?? who}`} onClose={contact.close}>
+      <Sheet
+        isVisible={contact.isOpen}
+        title={revealed ? revealed.name : `Contact ${name ?? who}`}
+        onClose={contact.close}
+      >
         {revealed ? (
           <View style={styles.block}>
             <RevealedCard
@@ -77,7 +107,11 @@ export function ContactPanel({ subjectType, subjectCode, who, name, isQuiet = fa
               onCall={call}
               onFind={findInAccount}
             />
-            <Button label={`Call ${revealed.name}`} icon="phone" onPress={() => call(revealed.phone)} />
+            <Button
+              label={`Call ${revealed.name}`}
+              icon="phone"
+              onPress={() => call(revealed.phone)}
+            />
           </View>
         ) : (
           <RevealSteps contact={contact} who={who} tone={tone} card={card} />

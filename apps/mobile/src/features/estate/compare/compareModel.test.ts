@@ -3,14 +3,12 @@ import { test } from 'node:test';
 import type { PublicListing } from '@buybuild/contracts/types';
 import {
   compareNoun,
-  compareRows,
+  compareGroups,
   compareTitle,
-  isPlateInBar,
+  inShort,
   otherPicks,
   seeLabel,
   parsePicks,
-  priceBars,
-  sizeBlocks,
   togglePick,
   withPick,
 } from './compareModel.ts';
@@ -46,77 +44,6 @@ test('the picks are kept between launches, and a phone that cannot read has none
   assert.deepEqual(await createPicksStore(broken, 'picks').read(), []);
 });
 
-test('price per sq ft bars, the lowest picked out', () => {
-  const bars = priceBars([
-    home('A', { salePricePaise: 1_850_000_000, builtUpAreaSqft: 2850 }),
-    home('B', { salePricePaise: 1_240_000_000, builtUpAreaSqft: 1640 }),
-    home('C', { salePricePaise: 960_000_000, builtUpAreaSqft: 1800 }),
-  ]);
-  assert.deepEqual(
-    bars.map((bar) => [bar.amount, bar.isLowest]),
-    [
-      ['₹6,491', false],
-      ['₹7,561', false],
-      ['₹5,333', true],
-    ],
-  );
-  assert.equal(bars[1]?.share, 1);
-});
-
-test('no bars for rents, and nothing is lowest alone or in a tie', () => {
-  assert.deepEqual(
-    priceBars([home('A', { purpose: 'rent', monthlyRentPaise: 100, builtUpAreaSqft: 900 })]),
-    [],
-  );
-  const sold = { salePricePaise: 100_000_000, builtUpAreaSqft: 1000 };
-  const tied = priceBars([home('A', sold), home('B', sold), home('C')]);
-  assert.deepEqual(
-    tied.map((bar) => bar.isLowest),
-    [false, false, false],
-  );
-  assert.equal(tied[2]?.amount, null);
-});
-
-test('sizes, the largest picked out; a plot by its land', () => {
-  const blocks = sizeBlocks([
-    home('A', { builtUpAreaSqft: 2850 }),
-    home('B', { propertyType: 'plot', plotAreaSqft: 1200 }),
-    home('C'),
-  ]);
-  assert.deepEqual(
-    blocks.map((block) => [block.amount, block.isLargest]),
-    [
-      ['2,850', true],
-      ['1,200', false],
-      [null, false],
-    ],
-  );
-});
-
-test('a row shows only when some home states it, and says so where one does not', () => {
-  const rows = compareRows([
-    home('A', {
-      bedrooms: 4,
-      facing: 'east',
-      parking: 'both',
-      furnishing: 'semi_furnished',
-      possessionStatus: 'ready',
-      listedBy: 'owner',
-    }),
-    home('B', { bedrooms: 0, listedBy: 'builder' }),
-  ]);
-  assert.deepEqual(rows, [
-    { label: 'Bedrooms', values: ['4', '1 RK'] },
-    { label: 'Facing', values: ['East', 'Not stated'] },
-    { label: 'Parking', values: ['Car and two-wheeler', 'Not stated'] },
-    { label: 'Furnishing', values: ['Semi-furnished', 'Not stated'] },
-    { label: 'Possession', values: ['Ready to move', 'Not stated'] },
-    { label: 'Listed by', values: ['Owner', 'Builder'] },
-  ]);
-  const rented = compareRows([home('A', { purpose: 'rent', securityDepositPaise: 5_000_000 })]);
-  assert.deepEqual(rented, [{ label: 'Deposit', values: ['₹50,000'] }]);
-});
-
 test('shops and plots are not called homes', () => {
   assert.equal(compareTitle([home('A'), home('B', { purpose: 'rent' })]), 'Compare homes');
   assert.equal(compareTitle([home('A'), home('B', { propertyType: 'plot' })]), 'Compare listings');
@@ -141,43 +68,6 @@ test('clearing the picks leaves nothing, even where the phone will not delete', 
   }
 });
 
-test('what cannot apply is not called unstated, on a mix of sale, rent and land', () => {
-  const sale = home('A', { salePricePaise: 100_000_000, builtUpAreaSqft: 1000, bedrooms: 2 });
-  const rent = home('B', {
-    purpose: 'rent',
-    monthlyRentPaise: 100,
-    builtUpAreaSqft: 900,
-    securityDepositPaise: 5_000_000,
-    bedrooms: 2,
-  });
-  assert.deepEqual(
-    priceBars([sale, rent]).map((bar) => [bar.amount, bar.missing]),
-    [
-      ['₹1,000', 'Not stated'],
-      [null, 'Does not apply'],
-    ],
-  );
-  const ready = compareRows([{ ...sale, possessionStatus: 'ready' }, rent]);
-  assert.deepEqual(ready.find((row) => row.label === 'Possession')?.values, [
-    'Ready to move',
-    'Does not apply',
-  ]);
-  assert.deepEqual(ready.find((row) => row.label === 'Deposit')?.values, [
-    'Does not apply',
-    '₹50,000',
-  ]);
-  const land = compareRows([
-    sale,
-    home('P', { propertyType: 'plot' }),
-    home('O', { propertyType: 'commercial_office' }),
-  ]);
-  assert.deepEqual(land.find((row) => row.label === 'Bedrooms')?.values, [
-    '2',
-    'Does not apply',
-    'Does not apply',
-  ]);
-});
-
 test('shops and plots are listings in every line, not homes', () => {
   assert.equal(compareNoun('Compare homes'), 'home');
   assert.equal(compareNoun('Compare listings'), 'listing');
@@ -192,13 +82,109 @@ test('a See button that would break its words says See', () => {
   assert.equal(seeLabel('home', 3, 412, 1.3), 'See');
 });
 
-test('the Lowest plate goes inside a bar only where it does not make the bar taller', () => {
-  assert.equal(isPlateInBar(130, 1), true);
-  assert.equal(isPlateInBar(16, 1), false);
-  assert.equal(isPlateInBar(40, 1.5), false);
-});
-
 test('a home unpicked in the sheet stays there to be picked again', () => {
   assert.deepEqual(otherPicks(['A', 'B'], ['B'], []), ['A', 'B']);
   assert.deepEqual(otherPicks(['A'], ['A', 'C'], ['C']), ['A']);
+});
+
+const rowsOf = (listings: PublicListing[]) => compareGroups(listings).flatMap(({ rows }) => rows);
+const rowOf = (listings: PublicListing[], label: string) =>
+  rowsOf(listings).find((row) => row.label === label);
+
+test('rows come in groups, with the better number picked out', () => {
+  const villa = home('A', {
+    propertyType: 'villa',
+    salePricePaise: 1_850_000_000,
+    builtUpAreaSqft: 2850,
+    bedrooms: 4,
+    bathrooms: 4,
+    listedBy: 'owner',
+  });
+  const flat = home('B', {
+    salePricePaise: 1_240_000_000,
+    builtUpAreaSqft: 1640,
+    bedrooms: 3,
+    bathrooms: 4,
+    listedBy: 'agent',
+  });
+  assert.deepEqual(
+    compareGroups([villa, flat]).map(({ title }) => title),
+    ['Money', 'Space', 'Moving in'],
+  );
+  assert.equal(rowOf([villa, flat], 'Price')?.best, 1);
+  assert.deepEqual(rowOf([villa, flat], 'For each sq ft'), {
+    label: 'For each sq ft',
+    values: ['₹6,491', '₹7,561'],
+    best: 0,
+  });
+  assert.deepEqual(rowOf([villa, flat], 'Size'), {
+    label: 'Size',
+    values: ['2,850 sq ft', '1,640 sq ft'],
+    best: 0,
+  });
+  // A tie, and a row with no better or worse, pick out neither.
+  assert.equal(rowOf([villa, flat], 'Bathrooms')?.best, null);
+  assert.deepEqual(rowOf([villa, flat], 'Listed by'), {
+    label: 'Listed by',
+    values: ['Owner', 'Agent'],
+    best: null,
+  });
+  assert.equal(rowOf([villa, flat], 'The most a bank may lend')?.best, null);
+});
+
+test('a row shows only when some home states it, and says so where one does not', () => {
+  const rows = rowsOf([
+    home('A', { facing: 'east', possessionStatus: 'ready' }),
+    home('B', { bedrooms: 0 }),
+  ]);
+  assert.deepEqual(rows, [
+    { label: 'Bedrooms', values: ['Not stated', '1 RK'], best: null },
+    { label: 'Possession', values: ['Ready to move', 'Not stated'], best: null },
+    { label: 'Facing', values: ['East', 'Not stated'], best: null },
+  ]);
+});
+
+test('what cannot apply is not called unstated, on a mix of sale, rent and land', () => {
+  const sale = home('A', {
+    salePricePaise: 100_000_000,
+    builtUpAreaSqft: 1000,
+    bedrooms: 2,
+    possessionStatus: 'ready',
+  });
+  const rent = home('B', {
+    purpose: 'rent',
+    monthlyRentPaise: 2_000_000,
+    builtUpAreaSqft: 900,
+    securityDepositPaise: 5_000_000,
+    bedrooms: 2,
+  });
+  const values = (label: string, listings = [sale, rent]) => rowOf(listings, label)?.values;
+  assert.deepEqual(values('For each sq ft'), ['₹1,000', 'Does not apply']);
+  assert.deepEqual(values('Possession'), ['Ready to move', 'Does not apply']);
+  assert.deepEqual(values('Deposit'), ['Does not apply', '₹50,000']);
+  assert.deepEqual(values('Rent, each month'), ['Does not apply', '₹20,000']);
+  assert.deepEqual(values('Bedrooms', [sale, home('P', { propertyType: 'plot' })]), [
+    '2',
+    'Does not apply',
+  ]);
+});
+
+test('two homes for sale in short, and nothing where they cannot be set side by side', () => {
+  const villa = home('A', {
+    propertyType: 'villa',
+    bedrooms: 4,
+    salePricePaise: 1_850_000_000,
+    builtUpAreaSqft: 2850,
+  });
+  const flat = home('B', { bedrooms: 3, salePricePaise: 1_240_000_000, builtUpAreaSqft: 1640 });
+  assert.equal(
+    inShort([villa, flat]),
+    'The 4 BHK villa gives 1,210 sq ft more. The 3 BHK flat costs ₹61 L less.',
+  );
+  assert.match(
+    inShort([flat, { ...flat, salePricePaise: 1_000_000_000 }]) ?? '',
+    /^The second costs/,
+  );
+  assert.equal(inShort([villa]), null);
+  assert.equal(inShort([villa, { ...flat, purpose: 'rent' }]), null);
 });

@@ -21,11 +21,10 @@ import {
   type TeamQuestion,
 } from './askTeam';
 
-/** How far the message card stands up over the header. */
-const LIFT = 40;
-
 interface AskTeamFormProps {
   header: { tone: SectionTone; title: string; subtitle: string; art?: ReactNode };
+  /** Over the message: what it is about. */
+  topic?: ReactNode;
   sendLabel: string;
   initial: TeamQuestion;
   /** Less than the server's limit when the page adds a line of its own. */
@@ -39,6 +38,7 @@ interface AskTeamFormProps {
 /** A message to our team: about a product, or from Help and support. The rules are in askTeam.ts. */
 export function AskTeamForm({
   header,
+  topic,
   sendLabel,
   initial,
   messageMax = MESSAGE_MAX,
@@ -76,7 +76,7 @@ export function AskTeamForm({
   useAnnounce(problem);
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page, paddingBottom: lifted }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
       <ScrollView
         {...fieldInView}
         onScroll={(event) => {
@@ -89,25 +89,24 @@ export function AskTeamForm({
         contentContainerStyle={styles.page}
       >
         <ScreenHeader
-          tone={header.tone}
           leading="back"
           title={header.title}
           subtitle={header.subtitle}
-          overlap={LIFT}
-          art={header.art}
         />
         <View style={styles.sides}>
-          <OverlapCard lift={LIFT} padding={18}>
+          <OverlapCard>
+            <View style={styles.fields}>
+              {topic}
             <Field
-              label="What do you need?"
+              label={topic ? 'What happened?' : 'What do you need?'}
               value={question.message}
               onChangeText={change('message')}
               error={errors.message}
               multiline
               multilineHeight={110}
               maxLength={messageMax}
+              hint={`${question.message.length} of ${messageMax.toLocaleString('en-IN')} letters`}
             />
-          </OverlapCard>
           <Field
             label="Your name"
             value={question.name}
@@ -140,6 +139,8 @@ export function AskTeamForm({
             textContentType="telephoneNumber"
             maxLength={20}
           />
+            </View>
+          </OverlapCard>
         </View>
       </ScrollView>
       <StickyAction isLifted={lifted > 0}>
@@ -156,7 +157,7 @@ export function AskTeamForm({
           <Button label={sendLabel} onPress={send} isLoading={isSending} />
         </View>
       </StickyAction>
-      <StatusBarCover isShown={isScrolled} tone={header.tone} />
+      <StatusBarCover isShown={isScrolled} />
     </View>
   );
 }
@@ -164,6 +165,7 @@ export function AskTeamForm({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1, paddingBottom: 24 },
-  sides: { paddingHorizontal: pageEdge, gap: 20 },
+  sides: { paddingHorizontal: pageEdge },
+  fields: { gap: 16 },
   action: { gap: 8 },
 });

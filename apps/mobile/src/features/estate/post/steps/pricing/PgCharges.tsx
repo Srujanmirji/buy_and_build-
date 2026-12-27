@@ -1,12 +1,12 @@
-import { StyleSheet, View } from 'react-native';
-import { isAgentOrBuilder, moneyText } from '@buybuild/utils/listing-form/post-inputs';
+import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { FOOD_CHARGE_OPTIONS, PG_RENT_INCLUDES_OPTIONS, livingAsks } from '@buybuild/utils/listing-form/post-living';
-import { NumberField } from '@/features/ui/NumberField';
-import { ChoiceGroup, Field, FieldError, type FieldsProps } from '../../fields';
-import { Block, PalePanel, RowCard } from '../../parts';
-import { plainNumber } from '../../rowValues';
-import { BrokerageRow } from './BrokerageRow';
+import { TextLink } from '@/features/ui/TextLink';
+import { ChoiceGroup, FieldError, MoneyField, Note, type FieldsProps } from '../../fields';
+import { Block, SumCard, SumLines } from '../../parts';
+import { named } from '../../rowValues';
 import { IconTiles } from './IconTiles';
+import { BrokerageCard } from './terms';
+import { pgMonth, sharingName } from './totals';
 
 const ICONS = {
   laundry: 'washingMachine',
@@ -16,95 +16,62 @@ const ICONS = {
   housekeeping: 'broom',
   dth: 'cableTv',
 } as const;
-
-/** How far the tiles reach up into the header; the wizard leaves it that much tint. */
-const LIFT = 64;
+const COVERS = named(PG_RENT_INCLUDES_OPTIONS, { housekeeping: 'Cleaning', dth: 'Cable TV' });
+const FOOD = named(FOOD_CHARGE_OPTIONS, { included: 'In the rent', fixed_monthly: 'Fixed a month' });
 
 /**
  * A PG's price step (the website's PgCharges): its rent is per bed, set on the
  * details step, so this asks only what comes on top of it, or with it.
  */
-export function PgCharges(fields: FieldsProps) {
+export function PgCharges({ onRooms, ...fields }: FieldsProps & { onRooms: () => void }) {
   const { draft, errors, update } = fields;
   const ask = livingAsks(draft);
+  const month = pgMonth(draft);
+  const rents = draft.pgRooms.flatMap((room) => {
+    const rent = parseRupeesToPaise(room.rent);
+    return rent === null ? [] : [{ label: sharingName(room.sharing), value: formatINR(rent) }];
+  });
 
   return (
     <>
-      <View style={styles.tiles}>
-        <IconTiles
-          legend="Rent includes"
-          columns={3}
-          isDense
-          options={PG_RENT_INCLUDES_OPTIONS}
-          icons={ICONS}
-          values={draft.pgRentIncludes}
-          onChange={(pgRentIncludes) => update({ pgRentIncludes })}
-        />
-      </View>
-      <View style={styles.sections}>
-        {ask.food ? (
-          <Block title="Food charges" isOptional>
-            <PalePanel>
-              <ChoiceGroup
-                legend="Food charges"
-                isLegendHidden
-                isSegmented
-                options={FOOD_CHARGE_OPTIONS}
-                value={draft.foodCharges}
-                onChange={(foodCharges) => update({ foodCharges })}
-              />
-              {ask.foodAmount ? (
-                <View style={styles.field}>
-                  <NumberField
-                    label="Food, a month (optional)"
-                    hasDecimals
-                    value={plainNumber(draft.foodCharge)}
-                    onChangeText={(text) => update({ foodCharge: moneyText(text) })}
-                    hasError={Boolean(errors.foodCharge)}
-                  />
-                  <FieldError message={errors.foodCharge} />
-                </View>
-              ) : (
-                <FieldError message={errors.foodCharge} />
-              )}
-            </PalePanel>
-          </Block>
-        ) : null}
-        <Block title="On top of the rent" isOptional>
-          <View style={styles.fields}>
-            <Field
-              label="Move-in charge, one-time"
-              prefix="₹"
-              keyboardType="decimal-pad"
-              value={draft.moveInCharge}
-              onChangeText={(text) => update({ moveInCharge: moneyText(text) })}
-              error={errors.moveInCharge}
-            />
-            {ask.electricityCharge ? (
-              <Field
-                label="Electricity, a month"
-                prefix="₹"
-                keyboardType="decimal-pad"
-                value={draft.electricityCharge}
-                onChangeText={(text) => update({ electricityCharge: moneyText(text) })}
-                error={errors.electricityCharge}
-              />
-            ) : null}
-          </View>
+      <IconTiles
+        legend="Rent includes"
+        columns={3}
+        height={78}
+        options={COVERS}
+        icons={ICONS}
+        values={draft.pgRentIncludes}
+        onChange={(pgRentIncludes) => update({ pgRentIncludes })}
+      />
+      <Block title="Bed rent">
+        {rents.length > 0 ? <SumLines lines={rents} /> : null}
+        <Note>Set with your rooms in step 3.</Note>
+        <TextLink label="Change rents" onPress={onRooms} />
+      </Block>
+      {ask.food ? (
+        <Block title="Food" isOptional>
+          <ChoiceGroup legend="How do you charge for food?" options={FOOD} value={draft.foodCharges} onChange={(foodCharges) => update({ foodCharges })} />
+          {ask.foodAmount ? (
+            <MoneyField label="Food, a month" value={draft.foodCharge} onChangeText={(foodCharge) => update({ foodCharge })} error={errors.foodCharge} />
+          ) : (
+            <FieldError message={errors.foodCharge} />
+          )}
         </Block>
-        {isAgentOrBuilder(draft) ? (
-          <RowCard>
-            <BrokerageRow {...fields} />
-          </RowCard>
+      ) : null}
+      <Block title="On top of the rent" isOptional>
+        {ask.electricityCharge ? (
+          <MoneyField
+            label="Electricity, a month"
+            value={draft.electricityCharge}
+            onChangeText={(electricityCharge) => update({ electricityCharge })}
+            error={errors.electricityCharge}
+            hint="Asked because the rent does not cover it"
+          />
         ) : null}
-      </View>
+        <MoneyField label="Joining charge, one time" value={draft.moveInCharge} onChangeText={(moveInCharge) => update({ moveInCharge })} error={errors.moveInCharge} />
+      </Block>
+      {month ? <SumCard title={month.title} lines={month.lines} total={month.total} note={month.note || undefined} /> : null}
+      <BrokerageCard {...fields} />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  tiles: { marginTop: -LIFT },
-  sections: { marginTop: 32, gap: 28 },
-  field: { gap: 8 },
-  fields: { gap: 20 },
-});

@@ -1,24 +1,30 @@
 import { router } from 'expo-router';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { SavedSearch } from '@buybuild/contracts/types';
+import { useCity } from '@/features/home/useCity';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
+import { HousePanel } from '@/features/ui/HousePanel';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
-import { Photo } from '@/features/ui/Photo';
-import { PICTURES } from '@/features/ui/pictures';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors, shadows, textStyles } from '@/lib/theme';
+import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { dealSearch } from './deals';
+import { IconRow } from './IconRow';
+import { NoteCard } from './NoteCard';
+import { openSearch } from './openSearch';
 import { RefreshError } from './RefreshError';
-import { cardRows, isCramped, searchCardWords, type CardRow } from './savedCards';
+import { searchCardWords } from './savedCards';
 import { searchFromWebUrl, searchParam } from './savedSearch';
-import { SavedSearchCard, type SavedSearchCardProps } from './SavedSearchCard';
+import { SavedSearchCard } from './SavedSearchCard';
+import { PLOT_TYPES, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 
 /**
- * Saved searches: a card's button runs one, the cross stops saving it. Each alerts
+ * Saved searches: Open runs one, Remove stops saving it. Each alerts
  * in the app on new matches, at most once a day; ten at most. The same list as
  * the website's, since it lives on the account.
  */
@@ -29,11 +35,13 @@ export function SavedSearches() {
   const userId = user?.id ?? null;
   const saved = useSavedSearches(userId);
   const { remove } = useSavedSearchActions(userId);
-  const { width, fontScale } = useWindowDimensions();
-  const isSingle = isCramped(width, fontScale);
-  const rows = cardRows(saved.data ?? [], true, isSingle);
+  const rows = saved.data ?? [];
   const refresh = (
-    <RefreshControl {...refreshColors} refreshing={saved.isRefetching} onRefresh={() => void saved.refetch()} />
+    <RefreshControl
+      {...refreshColors}
+      refreshing={saved.isRefetching}
+      onRefresh={() => void saved.refetch()}
+    />
   );
 
   const open = (search: SavedSearch) =>
@@ -44,23 +52,6 @@ export function SavedSearches() {
         : '/properties',
     );
 
-  const card = (search: SavedSearch, shape: SavedSearchCardProps['shape']) => (
-    <SavedSearchCard
-      key={search.id}
-      shape={shape}
-      words={searchCardWords(search)}
-      onOpen={() => open(search)}
-      onRemove={() => remove.mutate(search.id)}
-      isRemoving={remove.isPending}
-    />
-  );
-
-  const renderRow = ({ item }: { item: CardRow<SavedSearch> }) => {
-    if (item.shape === 'pair') return <View style={styles.pair}>{item.items.map((search) => card(search, 'half'))}</View>;
-    // The picture-at-the-side card leaves too little room for a city name on a cramped screen.
-    return card(item.items[0], item.shape === 'lead' || isSingle ? 'large' : 'row');
-  };
-
   return (
     <>
       <View style={styles.notices}>
@@ -68,7 +59,10 @@ export function SavedSearches() {
           <RefreshError message={saved.error.message} onRetry={() => void saved.refetch()} />
         ) : null}
         {remove.error ? (
-          <Text style={[textStyles.caption, styles.error, { color: c.danger }]} accessibilityRole="alert">
+          <Text
+            style={[textStyles.caption, styles.error, { color: c.danger }]}
+            accessibilityRole="alert"
+          >
             {remove.error.message}
           </Text>
         ) : null}
@@ -81,10 +75,14 @@ export function SavedSearches() {
           refreshControl={saved.error ? refresh : undefined}
         >
           {saved.error ? (
-            <LoadFailed error={saved.error} title="Couldn’t load your saved searches" onRetry={() => void saved.refetch()} />
+            <LoadFailed
+              error={saved.error}
+              title="Couldn’t load your saved searches"
+              onRetry={() => void saved.refetch()}
+            />
           ) : (
             <View style={styles.edges}>
-              <LoadingSkeleton label="Loading saved searches" variant="full" count={2} />
+              <LoadingSkeleton label="Loading saved searches" variant="row" count={2} />
             </View>
           )}
         </ScrollView>
@@ -93,13 +91,21 @@ export function SavedSearches() {
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="automatic"
           style={styles.list}
-          contentContainerStyle={[styles.content, rows.length === 0 && styles.emptyContent, { paddingBottom: PAGE_END + tabSpace }]}
+          contentContainerStyle={[styles.content, { paddingBottom: PAGE_END + tabSpace }]}
           data={rows}
-          keyExtractor={(row) => row.items.map((search) => search.id).join('+')}
-          renderItem={renderRow}
+          keyExtractor={(search) => search.id}
+          renderItem={({ item }) => (
+            <SavedSearchCard
+              words={searchCardWords(item)}
+              onOpen={() => open(item)}
+              onRemove={() => remove.mutate(item.id)}
+              isRemoving={remove.isPending}
+            />
+          )}
+          ListHeaderComponent={rows.length > 0 ? Heading : null}
           ItemSeparatorComponent={Gap}
           ListEmptyComponent={NoSavedSearches}
-          ListFooterComponent={rows.length > 0 ? AlertNote : null}
+          ListFooterComponent={rows.length > 0 ? Foot : null}
           refreshControl={refresh}
         />
       )}
@@ -107,48 +113,67 @@ export function SavedSearches() {
   );
 }
 
-/** What saving a search does, under the list. */
-function AlertNote() {
-  const c = useColors();
+function Heading() {
   return (
-    <View style={[styles.note, { backgroundColor: c.propertiesPale }]}>
-      <View style={[styles.bell, { backgroundColor: c.properties }]}>
-        <Icon name="bell" size={24} color={c.ink} />
-      </View>
-      <Text style={[textStyles.bodySmall, styles.noteWords, { color: c.ink }]}>
-        When new listings match, we tell you in the app, at most once a day.
-      </Text>
+    <View style={styles.heading}>
+      <SectionTitle title="Your searches" />
     </View>
   );
 }
 
-/** A photo card that shows where the Save search button is, then the way there. */
-function NoSavedSearches() {
-  const c = useColors();
+/** What saving a search does, and the way to another, under the list. */
+function Foot() {
   return (
-    <View style={[styles.empty, { backgroundColor: c.page, borderColor: c.line }]}>
-      <View style={styles.emptyPicture}>
-        <Photo source={PICTURES.apartment} />
-        {/* A picture of the control, not the control. */}
-        <View style={[styles.mock, { backgroundColor: c.page }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Icon name="search" size={24} color={c.muted} />
-          <View style={[styles.mockButton, { backgroundColor: c.ink }]}>
-            <Icon name="bell" size={20} color={c.onInk} />
-            <Text style={[textStyles.labelSmall, { color: c.onInk }]}>Save search</Text>
-          </View>
-        </View>
-      </View>
-      <View style={styles.emptyBody}>
-        <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
-          No saved searches
-        </Text>
-        <Text style={[textStyles.body, styles.emptyWords, { color: c.ink }]}>
-          Save a search on Search and we’ll tell you when new listings match, at most once a day.
-        </Text>
-        <View style={styles.emptyButton}>
-          <Button label="Search homes" onPress={() => router.push('/properties')} />
-        </View>
-      </View>
+    <View style={styles.foot}>
+      <NoteCard
+        icon="bell"
+        title="We tell you once a day at most"
+        message="And only when new listings fit what you saved."
+      />
+      <Button label="New search" onPress={() => router.push('/properties')} />
+    </View>
+  );
+}
+
+function NoSavedSearches() {
+  const { city } = useCity();
+  const where = city.name ? ` in ${city.name}` : '';
+  const go = (deal: 'buy' | 'rent', patch: Partial<SearchFilters>) => {
+    const { purpose, filters } = dealSearch(deal, city.name);
+    openSearch(purpose, { ...filters, ...patch });
+  };
+  return (
+    <View>
+      <HousePanel
+        icon="search"
+        title="Let us keep looking for you"
+        message="Search for a home, then tap Save search. We tell you when a new one fits."
+      >
+        <Button label="Search homes" onPress={() => router.push('/properties')} />
+      </HousePanel>
+      <SectionTitle title="Try one of these" />
+      <OverlapCard>
+        <IconRow
+          icon="home"
+          title={`3 BHK flats${where}`}
+          note="To buy, ₹50 L to ₹1 Cr"
+          onPress={() =>
+            go('buy', { propertyTypes: ['apartment'], bedrooms: ['3'], budget: '50l-1cr' })
+          }
+        />
+        <IconRow
+          icon="key"
+          title={`Flats${where}`}
+          note="To rent, ₹10k to ₹25k a month"
+          onPress={() => go('rent', { propertyTypes: ['apartment'], budget: '10k-25k' })}
+        />
+        <IconRow
+          icon="area"
+          title={`Plots${where}`}
+          note="To buy, any size"
+          onPress={() => go('buy', { propertyTypes: PLOT_TYPES })}
+        />
+      </OverlapCard>
     </View>
   );
 }
@@ -164,27 +189,7 @@ const styles = StyleSheet.create({
   waiting: { flexGrow: 1, paddingTop: 20 },
   list: { flex: 1 },
   content: { flexGrow: 1, paddingTop: 20, paddingHorizontal: pageEdge },
-  emptyContent: { paddingTop: 24 },
   gap: { height: 12 },
-  pair: { flexDirection: 'row', gap: 12 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, padding: 16, borderRadius: radius.card, borderCurve: 'continuous' },
-  bell: { width: 48, height: 48, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  noteWords: { flex: 1 },
-  empty: { overflow: 'hidden', borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
-  emptyPicture: { height: 336, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 22 },
-  mock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    padding: 10,
-    paddingLeft: 16,
-    borderRadius: radius.tile,
-    borderCurve: 'continuous',
-    boxShadow: shadows.card,
-  },
-  mockButton: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.segment },
-  emptyBody: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20 },
-  emptyWords: { marginTop: 6, maxWidth: 300 },
-  emptyButton: { marginTop: 20 },
+  heading: { marginBottom: 10 },
+  foot: { marginTop: 12, gap: 16 },
 });

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { CityPicker } from '@/features/home/CityPicker';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
-import { BuilderLead, BuilderRow } from '@/features/projects/BuilderCards';
+import { BuilderRow } from '@/features/projects/BuilderCards';
 import { BuilderListHeader } from '@/features/projects/BuilderListHeader';
 import { builderFilters } from '@/features/projects/builderSearch';
 import { useBuilderPages } from '@/features/projects/useBuilders';
@@ -46,27 +46,18 @@ export default function Builders() {
     router.setParams(change);
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ headerShown: false, title: 'Builders' }} />
       <FlatList
         {...scrolling}
         data={items}
         keyExtractor={(builder) => builder.slug}
-        renderItem={({ item, index }) => (
+        renderItem={({ item }) => (
           <View style={sides}>
-            {index === 0 ? (
-              <View style={styles.lead}>
-                <BuilderLead builder={item} />
-              </View>
-            ) : (
-              <BuilderRow
-                builder={item}
-                isFirst={index === 1}
-                isLast={index === items.length - 1}
-              />
-            )}
+            <BuilderRow builder={item} />
           </View>
         )}
+        ItemSeparatorComponent={Gap}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
@@ -89,14 +80,14 @@ export default function Builders() {
               {total > 0 ? (
                 <>
                   <Text
-                    style={[textStyles.titleSmall, { color: c.ink }]}
+                    style={[textStyles.title, { color: c.ink }]}
                     accessibilityRole="header"
                     accessibilityLiveRegion="polite"
                   >
                     {total === 1 ? '1 builder' : `${total} builders`}
                   </Text>
                   <Text style={[textStyles.bodySmall, { color: c.muted }]}>
-                    A verified badge means our team has seen their registration documents.
+                    “Papers checked” means our team has seen their registration documents.
                   </Text>
                 </>
               ) : null}
@@ -118,7 +109,6 @@ export default function Builders() {
             <LoadFailed
               error={builders.error}
               title="Couldn’t load builders"
-              tone="properties"
               onRetry={() => void builders.refetch()}
             />
           ) : isNarrowed ? (
@@ -151,7 +141,7 @@ export default function Builders() {
                 </Text>
               ) : null}
               <Button
-                label="Load more"
+                label="Show more"
                 variant="secondary"
                 isLoading={builders.isFetchingNextPage}
                 onPress={() => void builders.fetchNextPage()}
@@ -160,7 +150,7 @@ export default function Builders() {
           ) : null
         }
       />
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <CityPicker
         isVisible={isPickingCity}
@@ -176,11 +166,15 @@ export default function Builders() {
   );
 }
 
+function Gap() {
+  return <View style={styles.gap} />;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
-  summary: { paddingTop: 24, paddingBottom: 14, gap: 4 },
-  lead: { marginBottom: 12 },
+  summary: { paddingTop: 16, paddingBottom: 12, gap: 4 },
+  gap: { height: 12 },
   footer: { gap: 8, marginTop: 12 },
   footerError: { textAlign: 'center' },
 });

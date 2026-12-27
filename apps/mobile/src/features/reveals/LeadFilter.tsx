@@ -8,6 +8,8 @@ export interface LeadFilterProps {
   /** Null is All. */
   selected: LeadStatus | null;
   onSelect: (status: LeadStatus | null) => void;
+  /** How many leads a choice shows. Left out while that is not known. */
+  countOf?: (status: LeadStatus | null) => number;
 }
 
 const OPTIONS: readonly { id: LeadStatus | null; label: string }[] = [
@@ -16,7 +18,7 @@ const OPTIONS: readonly { id: LeadStatus | null; label: string }[] = [
 ];
 
 /** All, New, Called, Visit planned, Closed: chips in one row that scrolls sideways, edge to edge. */
-export function LeadFilter({ selected, onSelect }: LeadFilterProps) {
+export function LeadFilter({ selected, onSelect, countOf }: LeadFilterProps) {
   return (
     <ScrollView
       horizontal
@@ -27,7 +29,7 @@ export function LeadFilter({ selected, onSelect }: LeadFilterProps) {
       {OPTIONS.map((option) => (
         <Chip
           key={option.label}
-          label={option.label}
+          label={countOf ? `${option.label} ${countOf(option.id)}` : option.label}
           isSelected={option.id === selected}
           onPress={() => onSelect(option.id)}
         />

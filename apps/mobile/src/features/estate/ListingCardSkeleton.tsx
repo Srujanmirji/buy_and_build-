@@ -2,24 +2,20 @@ import { StyleSheet, View } from 'react-native';
 import { radius, scale } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-export interface ListingCardSkeletonProps {
-  label: string;
-  /** Page 2 draws one card height, so this no longer changes anything. */
-  photoHeight?: number;
-  /** The first result's own height, as drawn. */
-  height?: number;
-}
+const ARCH = 68 * scale;
 
-/** Still grey blocks where two listing cards will be, each with its white words plate. */
-export function ListingCardSkeleton({ label, height = 336 }: ListingCardSkeletonProps) {
+/** Still blocks where three listing cards will be: an arch at the left, lines at the right. */
+export function ListingCardSkeleton({ label }: { label: string }) {
   const c = useColors();
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.cards}>
-      {[0, 1].map((index) => (
-        <View key={index} style={[styles.card, { height: height * scale, backgroundColor: c.raised }]}>
-          <View style={[styles.plate, { backgroundColor: c.page }]}>
+      {[0, 1, 2].map((index) => (
+        <View key={index} style={[styles.card, { backgroundColor: c.page }]}>
+          <View style={[styles.photo, { backgroundColor: c.tint }]} />
+          <View style={styles.words}>
             <View style={[styles.price, { backgroundColor: c.raised }]} />
             <View style={[styles.title, { backgroundColor: c.raised }]} />
+            <View style={[styles.place, { backgroundColor: c.raised }]} />
           </View>
         </View>
       ))}
@@ -28,9 +24,11 @@ export function ListingCardSkeleton({ label, height = 336 }: ListingCardSkeleton
 }
 
 const styles = StyleSheet.create({
-  cards: { gap: 12 },
-  card: { justifyContent: 'flex-end', padding: 10, borderRadius: radius.card, borderCurve: 'continuous' },
-  plate: { padding: 16, gap: 12, borderRadius: radius.control, borderCurve: 'continuous' },
-  price: { width: 120, height: 22, borderRadius: radius.checkbox },
-  title: { width: 180, height: 14, borderRadius: radius.checkbox },
+  cards: { gap: 10 },
+  card: { flexDirection: 'row', gap: 14, padding: 10, borderRadius: radius.card, borderCurve: 'continuous' },
+  photo: { width: ARCH * 2, height: 164 * scale, borderTopLeftRadius: ARCH, borderTopRightRadius: ARCH, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 },
+  words: { flex: 1, paddingTop: 10, gap: 12 },
+  price: { width: '55%', height: 22, borderRadius: radius.checkbox },
+  title: { width: '85%', height: 14, borderRadius: radius.checkbox },
+  place: { width: '65%', height: 14, borderRadius: radius.checkbox },
 });

@@ -36,6 +36,11 @@ export function useContact(subjectType: SubjectType, subjectCode: string) {
     subjectCode,
   });
 
+  const signIn = () => {
+    setOpen(false);
+    router.push(`/auth?next=${encodeURIComponent(path)}`);
+  };
+
   return {
     state,
     revealed: user !== null ? request.data : undefined,
@@ -43,13 +48,16 @@ export function useContact(subjectType: SubjectType, subjectCode: string) {
     isRevealing: request.isPending,
     /** Whether the sheet that says what a reveal costs and shares is up. */
     isOpen,
-    // Signed out, this is the moment people sign in; it comes back here after.
-    open: () => (state.kind === 'signed_out' ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true)),
+    // Signed out too: the sheet's first step is then to sign in, which comes back here after.
+    open: () => setOpen(true),
+    signIn,
     close: () => setOpen(false),
     reveal: () => request.mutate({ subjectType, subjectCode }),
     retry: () => {
       setRetrying(true);
-      void (uncheckedReason === null ? summary.refetch() : recheck()).finally(() => setRetrying(false));
+      void (uncheckedReason === null ? summary.refetch() : recheck()).finally(() =>
+        setRetrying(false),
+      );
     },
     isRetrying,
   };

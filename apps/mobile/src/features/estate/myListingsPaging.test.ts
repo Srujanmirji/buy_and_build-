@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Listing } from '@buybuild/contracts/types';
-import { mergePages, nextOffset, totalCount, walkAll, type ListingsPage } from './myListingsPaging.ts';
+import {
+  mergePages,
+  nextOffset,
+  totalCount,
+  walkAll,
+  type ListingsPage,
+} from './myListingsPaging.ts';
 
 const row = (id: string) => ({ id }) as Listing;
 const page = (ids: string[], total: number): ListingsPage => ({ items: ids.map(row), total });
@@ -52,7 +58,9 @@ test('walkAll reads page after page without skipping or repeating a row', async 
 });
 
 test('walkAll stops on an empty page even if the total is stale', async () => {
-  const result = await walkAll(async (offset) => (offset === 0 ? page(['a', 'b'], 9) : page([], 9)));
+  const result = await walkAll(async (offset) =>
+    offset === 0 ? page(['a', 'b'], 9) : page([], 9),
+  );
   assert.deepEqual(ids(result), ['a', 'b']);
 });
 

@@ -1,10 +1,12 @@
 import type { PublicListing, Shortlist, UnavailableListing } from '@buybuild/contracts/types';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
-import { HELD_DOC_OPTIONS, KHATA_OPTIONS, visitLabel } from '@buybuild/utils/listing-form/post-review';
-import { formatArea, formatINR, listedAreaSqft } from '@buybuild/utils/formatters';
-import { floorLabel, humanise, ratePerSqft } from '@buybuild/utils/listing-facts';
-import { COMMERCIAL_TYPES } from '@buybuild/utils/listing-form/listing-request';
-import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
+import {
+  HELD_DOC_OPTIONS,
+  KHATA_OPTIONS,
+  visitLabel,
+} from '@buybuild/utils/listing-form/post-review';
+import { listedAreaSqft } from '@buybuild/utils/formatters';
+import { formatArea } from '../../lib/area.ts';
 import { formatMemberSince, postedAgo } from '../../lib/dates.ts';
 import { shortType } from './listingCard.ts';
 import {
@@ -28,7 +30,10 @@ import {
  */
 
 /** A view counts for an open, live listing that is not the viewer's own. */
-export function shouldRecordView(listing: Pick<PublicListing, 'isAvailable'> | undefined, isOwn: boolean): boolean {
+export function shouldRecordView(
+  listing: Pick<PublicListing, 'isAvailable'> | undefined,
+  isOwn: boolean,
+): boolean {
   return listing?.isAvailable === true && !isOwn;
 }
 
@@ -37,7 +42,10 @@ export function shouldRecordView(listing: Pick<PublicListing, 'isAvailable'> | u
  * site address set, the words alone. The link is in the words because Android
  * shares only those and drops `url`.
  */
-export function shareMessage(listing: Pick<PublicListing, 'title' | 'listingCode'>, siteUrl: string): string {
+export function shareMessage(
+  listing: Pick<PublicListing, 'title' | 'listingCode'>,
+  siteUrl: string,
+): string {
   return siteUrl
     ? `${listing.title} — ${siteUrl.replace(/\/+$/, '')}/properties/${listing.listingCode}`
     : `${listing.title} (${listing.listingCode}) on Buy N Build`;
@@ -86,16 +94,29 @@ export function listingPapers(
 ): { label: string; value: string }[] {
   const poster = listing.listedBy ?? 'poster';
   const stated = `(as stated by the ${poster})`;
-  const held = HELD_DOC_OPTIONS.filter((option) => listing.legalDocs?.[option.value] === true).map((option) => option.label);
+  const held = HELD_DOC_OPTIONS.filter((option) => listing.legalDocs?.[option.value] === true).map(
+    (option) => option.label,
+  );
   const khata = listing.legalDocs?.khata;
-  const khataName = khata && khata !== 'none' ? (KHATA_OPTIONS.find((option) => option.value === khata)?.label ?? khata) : null;
+  const khataName =
+    khata && khata !== 'none'
+      ? (KHATA_OPTIONS.find((option) => option.value === khata)?.label ?? khata)
+      : null;
   const rows: [string, string | null][] = [
     ['Visits', listing.visitAvailability ? visitLabel(listing.visitAvailability) : null],
-    [`${poster.charAt(0).toUpperCase()}${poster.slice(1)} says they have`, held.length > 0 ? held.join(', ') : null],
+    [
+      `${poster.charAt(0).toUpperCase()}${poster.slice(1)} says they have`,
+      held.length > 0 ? held.join(', ') : null,
+    ],
     ['Khata', khataName ? `${khataName} ${stated}` : null],
-    ['RERA approved layout', listing.reraApproved == null ? null : `${listing.reraApproved ? 'Yes' : 'No'} ${stated}`],
+    [
+      'RERA approved layout',
+      listing.reraApproved == null ? null : `${listing.reraApproved ? 'Yes' : 'No'} ${stated}`,
+    ],
   ];
-  return rows.filter((row): row is [string, string] => row[1] !== null).map(([label, value]) => ({ label, value }));
+  return rows
+    .filter((row): row is [string, string] => row[1] !== null)
+    .map(([label, value]) => ({ label, value }));
 }
 
 /** The owner's YouTube link in its one safe form; null for anything else, so only YouTube is ever opened. */
@@ -104,7 +125,10 @@ export function youtubeLink(listing: Pick<PublicListing, 'videoUrl'>): string | 
 }
 
 /** Every live floor plan a phone can load, in upload order. */
-export function floorPlanUrls(listing: Pick<PublicListing, 'floorPlans'>, baseUrl: string): string[] {
+export function floorPlanUrls(
+  listing: Pick<PublicListing, 'floorPlans'>,
+  baseUrl: string,
+): string[] {
   return labelledPhotos(listing.floorPlans ?? [], baseUrl).map((plan) => plan.uri);
 }
 
@@ -114,22 +138,19 @@ export function mediaPhotos(
   baseUrl: string,
   isPlans: boolean,
 ): LabelledPhoto[] {
-  return isPlans ? labelledPhotos(listing.floorPlans ?? [], baseUrl) : listingPhotos(listing, baseUrl);
-}
-
-export function mediaUrls(
-  listing: Pick<PublicListing, 'photos' | 'coverImageUrl' | 'floorPlans'>,
-  baseUrl: string,
-  isPlans: boolean,
-): string[] {
-  return mediaPhotos(listing, baseUrl, isPlans).map((photo) => photo.uri);
+  return isPlans
+    ? labelledPhotos(listing.floorPlans ?? [], baseUrl)
+    : listingPhotos(listing, baseUrl);
 }
 
 /** One row of the Saved tab: a live home, or one that dropped out of search. */
-export type SavedRow = { kind: 'live'; listing: PublicListing } | { kind: 'gone'; stub: UnavailableListing };
+export type SavedRow =
+  { kind: 'live'; listing: PublicListing } | { kind: 'gone'; stub: UnavailableListing };
 
 /** Live homes first, newest saved first as the server sends them, then the ones no longer listed. */
-export function savedRows(shortlist: Pick<Shortlist, 'items' | 'noLongerListed'> | undefined): SavedRow[] {
+export function savedRows(
+  shortlist: Pick<Shortlist, 'items' | 'noLongerListed'> | undefined,
+): SavedRow[] {
   return [
     ...(shortlist?.items ?? []).map((listing): SavedRow => ({ kind: 'live', listing })),
     ...(shortlist?.noLongerListed ?? []).map((stub): SavedRow => ({ kind: 'gone', stub })),
@@ -146,7 +167,8 @@ export async function nullWhenNotFound<T>(request: () => Promise<T>): Promise<T 
   try {
     return await request();
   } catch (error) {
-    if (typeof error === 'object' && error !== null && 'status' in error && error.status === 404) return null;
+    if (typeof error === 'object' && error !== null && 'status' in error && error.status === 404)
+      return null;
     throw error;
   }
 }
@@ -180,7 +202,11 @@ export function listedLine(listing: PublicListing): string {
   return [city, status].filter(Boolean).join(' · ');
 }
 
-const ROLE: Record<NonNullable<PublicListing['listedBy']>, string> = { owner: 'Owner of', agent: 'Agent for', builder: 'Builder of' };
+const ROLE: Record<NonNullable<PublicListing['listedBy']>, string> = {
+  owner: 'Owner of',
+  agent: 'Agent for',
+  builder: 'Builder of',
+};
 
 /** Under the poster's name once their number shows: "Owner of this villa". */
 export function posterLine(listing: PublicListing): string {
@@ -193,29 +219,16 @@ export function posterLine(listing: PublicListing): string {
 export function homeStats(listing: PublicListing): { value: string; label: string }[] {
   const area = listedAreaSqft(listing) ?? listing.plotAreaSqft;
   return given([
-    [listing.bedrooms === 1 ? 'Bedroom' : 'Bedrooms', listing.bedrooms ? String(listing.bedrooms) : null],
-    [listing.bathrooms === 1 ? 'Bathroom' : 'Bathrooms', listing.bathrooms ? String(listing.bathrooms) : null],
-    ['Square feet', area ? formatArea(area).replace(' sq.ft', '') : null],
+    [
+      listing.bedrooms === 1 ? 'Bedroom' : 'Bedrooms',
+      listing.bedrooms ? String(listing.bedrooms) : null,
+    ],
+    [
+      listing.bathrooms === 1 ? 'Bathroom' : 'Bathrooms',
+      listing.bathrooms ? String(listing.bathrooms) : null,
+    ],
+    ['Square feet', area ? formatArea(area).replace(' sq ft', '') : null],
   ]);
-}
-
-/**
- * Up to three tiles under the price, by kind of property; one with nothing to
- * say is dropped. A PG has none: its rooms and beds say it (`pgRoomCards`).
- */
-export function headlineTiles(listing: PublicListing): { value: string; label: string }[] {
-  if (listing.propertyType === 'pg') return [];
-  const rate = ratePerSqft(listing);
-  const perSqft: [string, string | null] = ['Per sq ft', rate ? formatINR(rate * 100) : null];
-  if (LAND_TYPES.has(listing.propertyType)) {
-    // Its area is in the plot drawing.
-    return given([perSqft, ['Facing', listing.facing ? humanise(listing.facing) : null]]);
-  }
-  if (!COMMERCIAL_TYPES.has(listing.propertyType)) return homeStats(listing);
-  const { propertyFloor: floor, totalFloors } = listing;
-  const onFloor = floor != null && totalFloors ? `${floor || 'Ground'} of ${totalFloors}` : floorLabel(floor, null);
-  const area = homeStats({ ...listing, bedrooms: null, bathrooms: null });
-  return [...area, ...given([['Floor', onFloor], perSqft])];
 }
 
 const NO_AGE = new Set<PublicListing['propertyType']>(['plot', 'agricultural', 'pg']);
@@ -229,12 +242,13 @@ function homeAge(listing: PublicListing): string | null {
 
 /** The four facts under "About this home", in the design's order. */
 export function aboutFacts(listing: PublicListing): Fact[] {
-  const spec = (label: string) => listingSpecs(listing).find((entry) => entry.label === label)?.value;
+  const spec = (label: string) =>
+    listingSpecs(listing).find((entry) => entry.label === label)?.value;
   return given([
     ['Facing', spec('Facing')?.replace(/ facing$/, '')],
     ['Parking', spec('Parking')],
     ['Age', homeAge(listing)],
-    ['Price per sq ft', pricePerSqft(listing)?.replace(' / sq.ft', '')],
+    ['Price per sq ft', pricePerSqft(listing)?.replace(' / sq ft', '')],
   ]);
 }
 
@@ -251,9 +265,19 @@ export function moreFacts(listing: PublicListing, now: Date): Fact[] {
       ['Listed as', dealLabel(listing)],
       ['Posted', posted && posted.charAt(0).toUpperCase() + posted.slice(1)],
       ['Posted by', listing.sellerName],
-      ['On Buy N Build since', formatMemberSince(listing.sellerSince)?.replace('Member since ', '')],
-      // Only what was checked, in the website's words.
-      ['Checked', badge?.isVerified ? badge.label : null],
+      [
+        'On Buy N Build since',
+        formatMemberSince(listing.sellerSince)?.replace('Member since ', ''),
+      ],
+      // Only what was checked.
+      [
+        'Checked by Buy N Build',
+        badge?.isVerified
+          ? badge.kind === 'owner_verified'
+            ? 'The owner’s identity'
+            : `This ${listing.listedBy}`
+          : null,
+      ],
     ]),
   ];
 }

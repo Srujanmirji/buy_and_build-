@@ -1,7 +1,17 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { RadioMark } from '@/features/reveals/CardParts';
+import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
+import { SearchPill } from '@/features/ui/SearchPill';
 import { Sheet } from '@/features/ui/Sheet';
-import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { OFFLINE_MESSAGE } from '@/lib/network';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
@@ -19,45 +29,67 @@ export interface CityPickerProps {
 /** Choose the city Home and Discover are about: a popular one, or any city in India by search. */
 export function CityPicker({ isVisible, chosen, onChoose, onClose }: CityPickerProps) {
   const search = useCitySearch();
-  const close = () => {
+  // Tapped but not shown yet; null is the city already chosen.
+  const [picked, setPicked] = useState<ChosenCity | null>(null);
+  const city = picked ?? chosen;
+  const reset = () => {
     search.setQuery('');
+    setPicked(null);
+  };
+  const close = () => {
+    reset();
     onClose();
   };
   const rows = (cities: readonly CityOption[], label: string) => (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.tiles}>
-      {cities.map((city) => (
+      {cities.map((each) => (
         <CityTile
-          key={`${city.name}|${city.state}`}
-          city={city}
-          isSelected={isSameCity(city, chosen)}
-          onPress={() => {
-            search.setQuery('');
-            onChoose(city);
-          }}
+          key={`${each.name}|${each.state}`}
+          city={each}
+          isSelected={isSameCity(each, city)}
+          onPress={() => setPicked(each)}
         />
       ))}
     </View>
   );
 
   return (
-    <Sheet isVisible={isVisible} title="Choose a city" onClose={close}>
-      <TextField
-        label="Search for a city"
+    <Sheet
+      isVisible={isVisible}
+      title="Which city?"
+      onClose={close}
+      footer={
+        <Button
+          label={`Show ${city.name}`}
+          onPress={() => {
+            reset();
+            onChoose(city);
+          }}
+        />
+      }
+    >
+      <SearchPill
         value={search.query}
         onChangeText={search.setQuery}
         placeholder="City name or pincode"
         maxLength={80}
-        autoCorrect={false}
-        returnKeyType="search"
       />
       {search.status === 'idle' ? <Popular search={search} rows={rows} /> : null}
-      {search.status === 'loading' ? <ActivityIndicator accessibilityLabel="Searching cities" /> : null}
+      {search.status === 'loading' ? (
+        <ActivityIndicator accessibilityLabel="Searching cities" />
+      ) : null}
       {search.status === 'results' ? rows(search.results, 'Cities found') : null}
       {search.status === 'empty' ? (
-        <Message words={`No city found for “${search.query.trim()}”. Check the spelling or type a pincode.`} />
+        <Message
+          words={`No city found for “${search.query.trim()}”. Check the spelling or type a pincode.`}
+        />
       ) : null}
-      {search.status === 'error' ? <Message words="Couldn’t search cities." onRetry={search.retry} /> : null}
-      {search.status === 'offline' ? <Message words={OFFLINE_MESSAGE} onRetry={search.retry} /> : null}
+      {search.status === 'error' ? (
+        <Message words="Couldn’t search cities." onRetry={search.retry} />
+      ) : null}
+      {search.status === 'offline' ? (
+        <Message words={OFFLINE_MESSAGE} onRetry={search.retry} />
+      ) : null}
     </Sheet>
   );
 }
@@ -69,10 +101,17 @@ function Popular({
   search: ReturnType<typeof useCitySearch>;
   rows: (cities: readonly CityOption[], label: string) => React.ReactNode;
 }) {
-  if (search.isLoadingPopular) return <ActivityIndicator accessibilityLabel="Loading popular cities" />;
+  const c = useColors();
+  if (search.isLoadingPopular)
+    return <ActivityIndicator accessibilityLabel="Loading popular cities" />;
   return (
     <>
-      {search.hasPopularFailed ? <Message words="Couldn’t load popular cities." onRetry={search.retryPopular} /> : null}
+      {search.hasPopularFailed ? (
+        <Message words="Couldn’t load popular cities." onRetry={search.retryPopular} />
+      ) : null}
+      {search.popular.length > 0 ? (
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>Popular cities</Text>
+      ) : null}
       {rows(search.popular, 'Popular cities')}
     </>
   );
@@ -88,8 +127,16 @@ function Message({ words, onRetry }: { words: string; onRetry?: () => void }) {
   );
 }
 
-/** A city as page 2 draws it: two to a row, a pin above its name, and whether it is the one chosen. */
-function CityTile({ city, isSelected, onPress }: { city: CityOption; isSelected: boolean; onPress: () => void }) {
+/** A city in a white box, two to a row, a pin above its name, and whether it is the one chosen. */
+function CityTile({
+  city,
+  isSelected,
+  onPress,
+}: {
+  city: CityOption;
+  isSelected: boolean;
+  onPress: () => void;
+}) {
   const c = useColors();
   const { width, fontScale } = useWindowDimensions();
   const detail = cityDetail(city);
@@ -103,26 +150,20 @@ function CityTile({ city, isSelected, onPress }: { city: CityOption; isSelected:
         styles.tile,
         {
           width: Math.floor((width - pageEdge * 2 - TILE_GAP) / 2),
-          backgroundColor: isSelected ? c.properties : c.page,
-          borderColor: isSelected ? c.ink : c.controlLine,
+          backgroundColor: isSelected ? c.tint : c.page,
+          borderColor: isSelected ? c.accent : c.page,
         },
         pressed && styles.pressed,
       ]}
     >
       <View style={styles.marks}>
-        <View style={[styles.pin, { backgroundColor: isSelected ? c.page : c.properties }]}>
-          <Icon name="pin" size={24} color={c.ink} />
-        </View>
-        <View
-          style={[styles.ring, isSelected ? { backgroundColor: c.ink, borderColor: c.ink } : { borderColor: c.muted }]}
-        >
-          {isSelected ? <Icon name="check" size={16} color={c.onInk} /> : null}
-        </View>
+        <Icon name="pin" size={24} color={c.accent} />
+        <RadioMark isOn={isSelected} />
       </View>
       <View>
         {/* One line for one word, so a long name shrinks to fit instead of splitting. */}
         <Text
-          style={[textStyles.heading, { color: c.ink }]}
+          style={[textStyles.rowTitle, { color: c.ink }]}
           numberOfLines={city.name.includes(' ') ? 2 : 1}
           adjustsFontSizeToFit
           // The floor is a share of the enlarged text, so it falls as the phone's text size grows.
@@ -130,13 +171,17 @@ function CityTile({ city, isSelected, onPress }: { city: CityOption; isSelected:
         >
           {city.name}
         </Text>
-        {detail ? <Text style={[textStyles.caption, { color: isSelected ? c.ink : c.muted }]}>{detail}</Text> : null}
+        {detail ? (
+          <Text style={[textStyles.caption, { color: isSelected ? c.ink : c.muted }]}>
+            {detail}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
 }
 
-const TILE_GAP = 12;
+const TILE_GAP = 10;
 /** "Thiruvananthapuram" on a 360 wide phone needs about 0.64 of the drawn size. */
 const NAME_MIN_SCALE = 0.6;
 
@@ -144,16 +189,14 @@ const styles = StyleSheet.create({
   message: { alignItems: 'flex-start' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP },
   tile: {
-    minHeight: 148 * scale,
-    padding: 16,
-    gap: 16,
+    minHeight: 92 * scale,
+    padding: 12,
+    gap: 8,
     justifyContent: 'space-between',
     borderWidth: 1.5,
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
   marks: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  pin: { width: 48, height: 48, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  ring: { width: 26, height: 26, borderRadius: radius.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.97 }] },
 });

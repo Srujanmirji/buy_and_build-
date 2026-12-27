@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Redirect, Stack, router } from 'expo-router';
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { priceCart } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cartStore';
 import {
@@ -28,10 +18,24 @@ import { basketSummary, checkoutSummary, deliveryLine, quoteStateOf } from '@/fe
 import { ApiError } from '@/lib/api';
 import { useBasketSkus } from '@/features/catalogue/useCatalogue';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { manyOf } from '@/features/marketplace/productWords';
+import { Bill } from '@/features/orders/Bill';
+import { TintCard } from '@/features/catalogue/TintCard';
+import { RadioList } from '@/features/reveals/CardParts';
+import { Button } from '@/features/ui/Button';
+import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
+import { ScreenState } from '@/features/ui/ScreenState';
+import { SectionTitle } from '@/features/ui/SectionTitle';
+import { StepProgress } from '@/features/ui/StepProgress';
+import { StickyAction } from '@/features/ui/StickyAction';
+import { TextField } from '@/features/ui/TextField';
 import { usePush } from '@/features/notifications/PushProvider';
 import { within } from '@/features/notifications/push';
 import { useSession } from '@/lib/sessionContext';
-import { colors, fonts, minTouch, radius } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 
 /** The website's three, so an order placed on either reads the same in the console. */
 const DELIVERY_SLOTS = [
@@ -65,6 +69,7 @@ const HOLD_NOTE =
  * either way.
  */
 function Checkout() {
+  const c = useColors();
   const { user } = useSession();
   const {
     lines,
@@ -96,6 +101,7 @@ function Checkout() {
   const [slot, setSlot] = useState(initial.slot);
   const [error, setError] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
+  const [isStartingOver, setStartingOver] = useState(false);
   // Orders already placed from this basket, kept across a retry after a
   // failure partway, so the buyer is told about every one of them.
   const [placedSoFar, setPlacedSoFar] = useState<PlacedOrder[]>([]);
@@ -293,7 +299,7 @@ function Checkout() {
       clear();
       const [only] = placed;
       // One order opens it, with Pay; several open Orders, where each is paid.
-      router.dismissTo(placed.length === 1 && only ? `/order/${only.orderCode}` : '/orders');
+      router.dismissTo(placed.length === 1 && only ? `/order/${only.orderCode}?placed=1` : '/orders');
       // A first order is the moment to ask about push (N4); not again after.
       offerPush();
     } catch (cause) {
@@ -331,318 +337,203 @@ function Checkout() {
         user != null &&
         (unheld.length === 0 || basketSummary(unheld).canPlace);
 
-  const confirmStartOver = () =>
-    Alert.alert(
-      'Start a new order?',
-      'This order may already be placed. Starting over could place a second one, so check your orders first.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Start over',
-          style: 'destructive',
-          onPress: () => {
-            startOver();
-            setError('');
-          },
-        },
-      ],
-      { cancelable: true },
-    );
-
   if (lines.length === 0 && heldSellers.length === 0) {
     return (
-      <View style={styles.centre}>
-        <Stack.Screen options={{ headerShown: true, title: 'Checkout' }} />
+      <View style={styles.screen}>
+        <Stack.Screen options={{ title: 'Checkout', headerShown: false }} />
+        <ScreenHeader leading="back" isPinned title="Checkout" />
         {placedSoFar.length > 0 ? (
           // The rest was taken out after a failure partway: what did go through
           // must still be findable from here.
-          <>
-            <Text style={styles.muted}>
-              Placed: {placedSoFar.map((order) => order.orderCode).join(', ')}. Nothing else is left
-              to check out.
-            </Text>
-            <Pressable
-              style={styles.removeGroup}
-              onPress={() => router.dismissTo('/orders')}
-              accessibilityRole="button"
-            >
-              <Text style={styles.link}>See your orders</Text>
-            </Pressable>
-          </>
+          <ScreenState
+            kind="empty"
+            icon="receipt"
+            title={placedSoFar.length === 1 ? 'Your order is placed' : 'Your orders are placed'}
+            message={`Placed: ${placedSoFar.map((order) => order.orderCode).join(', ')}. Nothing else is left to check out.`}
+            action={{ label: 'See your orders', onPress: () => router.dismissTo('/orders') }}
+          />
         ) : (
-          <Text style={styles.muted}>There is nothing to check out.</Text>
+          <ScreenState kind="empty" icon="lorry" title="Nothing to check out" message="Your basket is empty." />
         )}
       </View>
     );
   }
 
+  const isFormOff = isPlacing || isDeliveryLocked;
+  const total = summary.rows.find((row) => row.isStrong);
+
   return (
-    <ScrollView ref={page} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ headerShown: true, title: 'Checkout' }} />
-
-      {error !== '' && (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
-
-      {heldSellers.length > 0 && !isPlacing && (
-        <View style={styles.hold} accessibilityLiveRegion="polite">
-          <Text style={styles.holdText}>{HOLD_NOTE}</Text>
-          <Pressable
-            style={styles.removeGroup}
-            onPress={confirmStartOver}
-            accessibilityRole="button"
-            accessibilityHint="Asks before dropping the order we didn’t hear back about"
-          >
-            <Text style={styles.link}>Start over</Text>
-          </Pressable>
-        </View>
-      )}
-      {isDeliveryLocked && heldSellers.length === 0 && (
-        <Text style={styles.muted}>
-          Used for the orders already placed. To deliver somewhere else, cancel them from your orders
-          and start again.
-        </Text>
-      )}
-
-      <Text style={styles.label}>Name for delivery</Text>
-      <TextInput
-        style={[styles.input, isDeliveryLocked && styles.locked]}
-        value={fullName}
-        onChangeText={setFullName}
-        placeholderTextColor={colors.muted}
-        placeholder="Full name"
-        autoComplete="name"
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Mobile number</Text>
-      <TextInput
-        style={[styles.input, isDeliveryLocked && styles.locked]}
-        value={phone}
-        onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
-        placeholderTextColor={colors.muted}
-        placeholder="98450 12345"
-        keyboardType="number-pad"
-        maxLength={10}
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Pincode</Text>
-      <TextInput
-        style={[styles.input, isDeliveryLocked && styles.locked]}
-        value={pincode}
-        onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
-        placeholderTextColor={colors.muted}
-        placeholder="580020"
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Delivery address</Text>
-      <TextInput
-        style={[styles.input, styles.multiline, isDeliveryLocked && styles.locked]}
-        value={address}
-        onChangeText={setAddress}
-        placeholderTextColor={colors.muted}
-        placeholder="House or plot, street, area, landmark"
-        multiline
-        numberOfLines={3}
-        editable={!isPlacing && !isDeliveryLocked}
-        accessibilityState={{ disabled: isPlacing || isDeliveryLocked }}
-      />
-
-      <Text style={styles.label}>Delivery slot</Text>
-      {DELIVERY_SLOTS.map((option) => (
-        <Pressable
-          key={option}
-          style={[styles.slot, option === slot && styles.slotChosen, isDeliveryLocked && styles.locked]}
-          onPress={() => setSlot(option)}
-          disabled={isPlacing || isDeliveryLocked}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: option === slot, disabled: isPlacing || isDeliveryLocked }}
-        >
-          <Text style={styles.slotText}>{option}</Text>
-        </Pressable>
-      ))}
-
-      {groups.length > 1 && (
-        <Text style={styles.note}>
-          These items come from {groups.length} sellers, so this becomes {groups.length} orders. Items
-          from each seller are sent separately, so they can arrive on different days.
-        </Text>
-      )}
-
-      {groups.map((group, index) => {
-        const state = states[index] ?? { kind: 'loading' };
-        return (
-          <View key={group.sellerKey} style={styles.group}>
-            <Text style={styles.groupTitle} accessibilityRole="header">
-              Sold by {group.sellerName}
-            </Text>
-            {group.lines.map((line) => (
-              <Text key={line.sku.offerId} style={styles.groupLine}>
-                {line.sku.name} · {line.quantity} {line.sku.unit}
-              </Text>
-            ))}
-            <Text style={state.kind === 'refused' ? styles.errorText : styles.muted}>{deliveryLine(state)}</Text>
-            {state.kind === 'refused' && (
-              <Pressable
-                style={styles.removeGroup}
-                onPress={() => removeLines(group.lines.map((line) => line.sku.offerId))}
-                disabled={isPlacing || heldSellers.includes(group.sellerKey)}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: isPlacing || heldSellers.includes(group.sellerKey) }}
-                accessibilityLabel={`Remove the items sold by ${group.sellerName}`}
-              >
-                <Text style={styles.removeGroupText}>Remove these items</Text>
-              </Pressable>
-            )}
+    <View style={styles.screen}>
+      <Stack.Screen options={{ title: 'Checkout', headerShown: false }} />
+      <ScreenHeader leading="back" isPinned title="Where and when?" below={<StepProgress step={2} total={3} name="Then you pay" />} />
+      <ScrollView ref={page} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        {error !== '' ? (
+          <View style={styles.gap} accessibilityRole="alert">
+            <TintCard icon="warning" title={error} />
           </View>
-        );
-      })}
+        ) : null}
 
-      {heldElsewhere.map(([sellerKey, held]) => (
-        <View key={sellerKey} style={styles.group}>
-          <Text style={styles.groupTitle} accessibilityRole="header">
-            Sold by {held.sellerName}
+        {heldSellers.length > 0 && !isPlacing ? (
+          <View style={styles.gap} accessibilityLiveRegion="polite">
+            <TintCard icon="info" title="Is this order placed?" detail={HOLD_NOTE}>
+              <Button
+                label="Start over"
+                variant="secondary"
+                size="small"
+                onPress={() => setStartingOver(true)}
+                accessibilityHint="Asks before dropping the order we didn’t hear back about"
+              />
+            </TintCard>
+          </View>
+        ) : null}
+        {isDeliveryLocked && heldSellers.length === 0 ? (
+          <Text style={[textStyles.note, styles.gap, { color: c.ink }]}>
+            Used for the orders already placed. To deliver somewhere else, cancel them from your orders and start again.
           </Text>
-          <Text style={styles.groupLine}>{held.label}</Text>
-          <Text style={styles.muted}>
-            No longer available to order, but this is the order we didn’t hear back about: Place
-            order checks it.
-          </Text>
+        ) : null}
+
+        <View style={styles.section}>
+          <SectionTitle title="Where should it come?" />
+          <TextField
+            label="Pincode"
+            value={pincode}
+            onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+            placeholder="6 numbers"
+            keyboardType="number-pad"
+            maxLength={6}
+            editable={!isFormOff}
+          />
+          <TextField
+            label="Address"
+            value={address}
+            onChangeText={setAddress}
+            placeholder="House or plot, street, area, landmark"
+            multiline
+            multilineHeight={88}
+            editable={!isFormOff}
+          />
         </View>
-      ))}
 
-      <View style={styles.summary} accessibilityLiveRegion="polite">
-        {summary.rows.map((row) => (
-          <Row key={row.label} label={row.label} value={row.value} strong={row.isStrong} />
+        <View style={styles.section}>
+          <SectionTitle title="Who will be there?" note="For the delivery" />
+          <TextField label="Name" value={fullName} onChangeText={setFullName} placeholder="Full name" autoComplete="name" editable={!isFormOff} />
+          <TextField
+            label="Mobile number"
+            prefix="+91"
+            value={phone}
+            onChangeText={(text) => setPhone(text.replace(/\D/g, '').slice(0, 10))}
+            placeholder="98450 12345"
+            keyboardType="number-pad"
+            maxLength={10}
+            editable={!isFormOff}
+          />
+        </View>
+
+        <View style={styles.section}>
+          <SectionTitle title="When should it come?" />
+          <OverlapCard>
+            <RadioList
+              isRuled
+              question="Delivery slot"
+              options={DELIVERY_SLOTS.map((option) => ({ id: option, label: option, isDisabled: isFormOff }))}
+              selected={slot}
+              onSelect={setSlot}
+            />
+          </OverlapCard>
+        </View>
+
+        {groups.length > 1 ? (
+          <View style={styles.section}>
+            <TintCard
+              icon="lorry"
+              title={`${groups.length} shops, ${groups.length} orders`}
+              detail="Each shop sends its own items, so they can come on different days."
+            />
+          </View>
+        ) : null}
+
+        {groups.map((group, index) => {
+          const state = states[index] ?? { kind: 'loading' };
+          return (
+            <OverlapCard key={group.sellerKey}>
+              <SectionTitle title={group.sellerName} variant="heading" />
+              {group.lines.map((line) => (
+                <Text key={line.sku.offerId} style={[textStyles.body, { color: c.ink }]}>
+                  {`${line.sku.name}, ${line.quantity} ${line.quantity === 1 ? line.sku.unit : manyOf(line.sku.unit)}`}
+                </Text>
+              ))}
+              <Text style={[textStyles.note, styles.delivery, { color: state.kind === 'refused' ? c.danger : c.muted }]}>
+                {deliveryLine(state)}
+              </Text>
+              {state.kind === 'refused' ? (
+                <View style={styles.delivery}>
+                  <Button
+                    label="Remove these items"
+                    variant="secondary"
+                    size="small"
+                    onPress={() => removeLines(group.lines.map((line) => line.sku.offerId))}
+                    disabled={isPlacing || heldSellers.includes(group.sellerKey)}
+                    accessibilityLabel={`Remove the items sold by ${group.sellerName}`}
+                  />
+                </View>
+              ) : null}
+            </OverlapCard>
+          );
+        })}
+
+        {heldElsewhere.map(([sellerKey, held]) => (
+          <OverlapCard key={sellerKey}>
+            <SectionTitle title={held.sellerName} variant="heading" />
+            <Text style={[textStyles.body, { color: c.ink }]}>{held.label}</Text>
+            <Text style={[textStyles.note, styles.delivery, { color: c.muted }]}>
+              No longer available to order, but this is the order we didn’t hear back about: Place order checks it.
+            </Text>
+          </OverlapCard>
         ))}
-        {summary.note !== null && (
-          <Text style={summary.canPlace ? styles.muted : styles.errorText}>{summary.note}</Text>
-        )}
-      </View>
 
-      <Pressable
-        style={[styles.button, (isPlacing || !canPlace) && styles.buttonBusy]}
-        onPress={() => void submit()}
-        disabled={isPlacing || !canPlace}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: isPlacing || !canPlace, busy: isPlacing }}
-      >
-        {isPlacing ? (
-          <ActivityIndicator color={colors.onAction} />
-        ) : (
-          <Text style={styles.buttonText}>
-            {orderCount > 1 ? `Place ${orderCount} orders` : 'Place order'}
-          </Text>
-        )}
-      </Pressable>
+        <View accessibilityLiveRegion="polite">
+          <Bill title="Your bill" rows={summary.rows}>
+            {summary.note === null ? null : (
+              <Text style={[textStyles.note, { color: summary.canPlace ? c.muted : c.danger }]}>{summary.note}</Text>
+            )}
+          </Bill>
+        </View>
+        {/* Placing and paying are separate on purpose — see the order screen. */}
+        <Text style={[textStyles.note, styles.gap, { color: c.muted }]}>No payment is taken yet. Paying is the next step.</Text>
+      </ScrollView>
 
-      {/* Placing and paying are separate on purpose — see the order screen. */}
-      <Text style={styles.muted}>No payment is taken yet. Paying is the next step.</Text>
-    </ScrollView>
-  );
-}
+      <StickyAction price={total?.value} note={total?.label}>
+        <Button
+          label={orderCount > 1 ? `Place ${orderCount} orders` : 'Place order'}
+          onPress={() => void submit()}
+          disabled={!canPlace}
+          isLoading={isPlacing}
+        />
+      </StickyAction>
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <View style={styles.summaryRow}>
-      <Text style={[styles.summaryLabel, strong && styles.strong]}>{label}</Text>
-      <Text style={[styles.summaryValue, strong && styles.strong]}>{value}</Text>
+      <ConfirmSheet
+        isVisible={isStartingOver}
+        title="Start a new order?"
+        message="This order may already be placed. Starting over could place a second one, so check your orders first."
+        confirmLabel="Start over"
+        isDestructive
+        onClose={() => setStartingOver(false)}
+        onConfirm={() => {
+          startOver();
+          setError('');
+          setStartingOver(false);
+        }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 40, gap: 6, backgroundColor: colors.page },
-  centre: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  label: {
-    fontSize: 11,
-    fontFamily: fonts.bold,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    marginTop: 14,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.controlLine,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 16, fontFamily: fonts.regular,
-    color: colors.ink,
-  },
-  multiline: { minHeight: 88, textAlignVertical: 'top' },
-  slot: {
-    backgroundColor: colors.surface,
-    borderColor: colors.controlLine,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: 14,
-    marginTop: 6,
-  },
-  slotChosen: { borderColor: colors.ink, borderWidth: 2 },
-  slotText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
-  summary: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: 14,
-    gap: 8,
-    marginTop: 20,
-  },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  summaryLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.muted },
-  summaryValue: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink, flexShrink: 1, textAlign: 'right' },
-  strong: { fontSize: 15, fontFamily: fonts.bold, color: colors.ink },
-  muted: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted },
-  note: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink, marginTop: 20 },
-  group: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: 14,
-    gap: 6,
-    marginTop: 12,
-  },
-  groupTitle: { fontSize: 11, fontFamily: fonts.bold, color: colors.muted, textTransform: 'uppercase' },
-  groupLine: { fontSize: 13, fontFamily: fonts.regular, color: colors.ink },
-  removeGroup: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
-  removeGroupText: { fontSize: 13, fontFamily: fonts.bold, color: colors.danger },
-  link: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
-  // Dimmed beside a note saying why: not colour alone.
-  locked: { opacity: 0.5 },
-  hold: {
-    backgroundColor: colors.surface,
-    borderColor: colors.controlLine,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: 14,
-    gap: 6,
-    marginTop: 12,
-  },
-  holdText: { fontSize: 13, fontFamily: fonts.bold, color: colors.ink },
-  button: {
-    backgroundColor: colors.action,
-    borderRadius: radius.control,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  buttonBusy: { opacity: 0.7 },
-  buttonText: { color: colors.onAction, fontFamily: fonts.bold, fontSize: 14 },
-  error: { backgroundColor: colors.dangerPale, borderColor: colors.danger, borderWidth: 1, borderRadius: radius.card, padding: 14 },
-  errorText: { color: colors.danger, fontFamily: fonts.bold, fontSize: 13 },
+  screen: { flex: 1 },
+  page: { paddingHorizontal: pageEdge, paddingBottom: 24 },
+  gap: { marginTop: 12 },
+  section: { marginTop: 20, gap: 12 },
+  delivery: { marginTop: 8 },
 });
 
 /**

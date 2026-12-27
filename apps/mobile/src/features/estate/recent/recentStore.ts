@@ -63,19 +63,3 @@ export const isStillWaiting = (
   isLoading: boolean,
   shown: number,
 ) => codes === undefined || (isLoading && shown === 0);
-
-export interface RecentRow<T> {
-  kind: 'large' | 'pair' | 'row';
-  items: T[];
-}
-
-/** As drawn: the newest large, the next two side by side, then rows. No pair where columns would break words. */
-export function recentRows<T>(items: readonly T[], isCramped: boolean): RecentRow<T>[] {
-  const hasPair = !isCramped && items.length > 2;
-  return items.flatMap((item, at): RecentRow<T>[] => {
-    if (at === 0) return [{ kind: 'large', items: [item] }];
-    if (hasPair && at === 1) return [{ kind: 'pair', items: items.slice(1, 3) }];
-    if (hasPair && at === 2) return [];
-    return [{ kind: 'row', items: [item] }];
-  });
-}

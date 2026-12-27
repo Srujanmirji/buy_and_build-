@@ -39,13 +39,16 @@ export interface ProjectCardWords {
   builder: string;
   /** "Possession Dec 2028" */
   possession: string | null;
+  /** "Under construction" */
+  stage: string;
 }
 
 /** A project card's lines. */
 export function projectWords(project: ProjectCard): ProjectCardWords {
   const { isStudio, rooms } = roomCounts(project.bedrooms);
   const sizes = [isStudio ? '1 RK' : null, rooms.length > 0 ? `${rooms.join(', ')} BHK` : null];
-  const facts = [...sizes, CONSTRUCTION[project.constructionStatus]].filter(Boolean).join(', ');
+  const stage = CONSTRUCTION[project.constructionStatus];
+  const facts = [...sizes, stage].filter(Boolean).join(', ');
   const handover = monthYear(project.possessionDate);
   return {
     price: priceRange(project.pricePaiseFrom, project.pricePaiseTo),
@@ -53,5 +56,6 @@ export function projectWords(project: ProjectCard): ProjectCardWords {
     place: [project.localityPublic, project.city].filter((part) => part.trim() !== '').join(', '),
     builder: `By ${project.builderName}`,
     possession: handover ? `Possession ${handover}` : null,
+    stage: stage.charAt(0).toUpperCase() + stage.slice(1),
   };
 }

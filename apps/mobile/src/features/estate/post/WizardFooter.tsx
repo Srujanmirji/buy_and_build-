@@ -16,10 +16,12 @@ interface WizardFooterProps {
   /** The pincode is still being checked: there is no city yet, and Next would wrongly say it is unknown. */
   isWaiting: boolean;
   onNext: () => void;
+  /** To the page before; left out on the first. */
+  onBack?: () => void;
 }
 
-/** The posting form's one button, with what stopped it said above it. */
-export function WizardFooter({ saveError, firstError, isReview, isEditing, isSaving, isWaiting, onNext }: WizardFooterProps) {
+/** The posting form's button, with Back beside it and what stopped it said above. */
+export function WizardFooter({ saveError, firstError, isReview, isEditing, isSaving, isWaiting, onNext, onBack }: WizardFooterProps) {
   const c = useColors();
   const label = saveError ? 'Try again' : isReview ? (isEditing ? 'Save changes' : 'Post listing') : 'Save and continue';
   return (
@@ -34,13 +36,18 @@ export function WizardFooter({ saveError, firstError, isReview, isEditing, isSav
             </Text>
           </View>
         ) : null}
-        <Button
-          label={label}
-          onPress={onNext}
-          isLoading={isSaving}
-          disabled={isSaving || isWaiting}
-          accessibilityHint={isWaiting ? 'Waiting while the pincode is checked' : undefined}
-        />
+        <View style={styles.buttons}>
+          {onBack ? <Button label="Back" variant="secondary" onPress={onBack} disabled={isSaving} /> : null}
+          <View style={styles.words}>
+            <Button
+              label={label}
+              onPress={onNext}
+              isLoading={isSaving}
+              disabled={isSaving || isWaiting}
+              accessibilityHint={isWaiting ? 'Waiting while the pincode is checked' : undefined}
+            />
+          </View>
+        </View>
       </View>
     </StickyAction>
   );
@@ -50,4 +57,5 @@ const styles = StyleSheet.create({
   footer: { gap: 12 },
   error: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   words: { flex: 1 },
+  buttons: { flexDirection: 'row', gap: 10 },
 });

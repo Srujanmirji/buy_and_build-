@@ -71,7 +71,7 @@ test('junk in a URL is dropped, and a non-search URL is not a search', () => {
 test('the label reads as a sentence about the search', () => {
   assert.equal(
     savedSearchLabel('rent', twoBhkInHubballi),
-    'To rent in Hubballi · “near park” · Apartment · 2 BHK, 3 BHK · ₹10k – 25k · Semi-furnished · Owners only · Verified sellers',
+    'To rent in Hubballi · “near park” · Apartment · 2 BHK, 3 BHK · ₹10k – 25k · Semi-furnished · Owners only · Checked by us',
   );
   assert.equal(savedSearchLabel('sale', EMPTY_FILTERS), 'For sale');
 });
@@ -83,21 +83,33 @@ test('a saved search survives being a route parameter', () => {
     filters: twoBhkInHubballi,
   });
   assert.match(searchParam(url), /^[A-Za-z0-9_-]+$/);
-  assert.equal(searchFromParam(searchParam('/properties/search?city=ಹುಬ್ಬಳ್ಳಿ'))?.filters.city, 'ಹುಬ್ಬಳ್ಳಿ');
+  assert.equal(
+    searchFromParam(searchParam('/properties/search?city=ಹುಬ್ಬಳ್ಳಿ'))?.filters.city,
+    'ಹುಬ್ಬಳ್ಳಿ',
+  );
   assert.equal(searchFromParam(undefined), null);
   assert.equal(searchFromParam('not base64 !'), null);
 });
 
 test('a PG search keeps its tab both ways, and PG filters survive', () => {
   // The bug this guards: a PG saved on the website opened in the app as a sale search.
-  const pg = { ...EMPTY_FILTERS, propertyTypes: ['pg' as const], pgFor: 'women' as const, hasMeals: true };
+  const pg = {
+    ...EMPTY_FILTERS,
+    propertyTypes: ['pg' as const],
+    pgFor: 'women' as const,
+    hasMeals: true,
+  };
   const url = webSearchUrl('rent', pg);
   assert.match(url, /tab=pg/);
   assert.deepEqual(searchFromWebUrl(url), { purpose: 'rent', filters: pg });
 });
 
 test('commercial for sale is the website Commercial tab; photos-only travels', () => {
-  const url = webSearchUrl('sale', { ...EMPTY_FILTERS, propertyTypes: COMMERCIAL_TYPES, hasPhotosOnly: true });
+  const url = webSearchUrl('sale', {
+    ...EMPTY_FILTERS,
+    propertyTypes: COMMERCIAL_TYPES,
+    hasPhotosOnly: true,
+  });
   assert.match(url, /tab=commercial/);
   assert.match(url, /photos=1/);
   assert.equal(searchFromWebUrl(url)?.purpose, 'sale');
@@ -110,14 +122,24 @@ test('a saved search splits into kind, place, budget and the rest, for its card'
     kind: 'To rent',
     place: 'Hubballi',
     budget: '₹10k to ₹25k',
-    details: ['“near park”', 'Apartment', '2 BHK, 3 BHK', 'Semi-furnished', 'Owners only', 'Verified sellers'],
+    details: [
+      '“near park”',
+      'Apartment',
+      '2 BHK, 3 BHK',
+      'Semi-furnished',
+      'Owners only',
+      'Checked by us',
+    ],
     propertyType: 'apartment',
   });
 });
 
 test('several types stay in the card, though the website URL cannot carry them', () => {
   const two = { ...EMPTY_FILTERS, propertyTypes: ['apartment' as const, 'villa' as const] };
-  const parts = savedSearchParts({ url: webSearchUrl('sale', two), label: savedSearchLabel('sale', two) });
+  const parts = savedSearchParts({
+    url: webSearchUrl('sale', two),
+    label: savedSearchLabel('sale', two),
+  });
   assert.equal(parts.heading, 'For sale');
   assert.deepEqual(parts.details, ['Apartment, Villa or independent house']);
   assert.equal(parts.budget, null);
@@ -126,7 +148,10 @@ test('several types stay in the card, though the website URL cannot carry them',
 
 test('a website-saved search takes its parts from the URL, not from its sentence', () => {
   assert.deepEqual(
-    savedSearchParts({ label: 'Homes for Sale in Dharwad', url: '/properties/search?tab=buy&city=Dharwad&budget=under-50l&bhk=3' }),
+    savedSearchParts({
+      label: 'Homes for Sale in Dharwad',
+      url: '/properties/search?tab=buy&city=Dharwad&budget=under-50l&bhk=3',
+    }),
     {
       heading: 'For sale in Dharwad',
       kind: 'For sale',
@@ -156,7 +181,10 @@ test('a plot or independent-house search saved in the app keeps its type, though
   ] as const;
   for (const [purpose, type] of cases) {
     const filters = { ...EMPTY_FILTERS, city: 'Dharwad', propertyTypes: [type] };
-    const parts = savedSearchParts({ url: webSearchUrl(purpose, filters), label: savedSearchLabel(purpose, filters) });
+    const parts = savedSearchParts({
+      url: webSearchUrl(purpose, filters),
+      label: savedSearchLabel(purpose, filters),
+    });
     assert.equal(parts.propertyType, type);
   }
 });
@@ -165,8 +193,14 @@ test('a PG search is worded, with who it is for, meals and photos', () => {
   const pg = { ...EMPTY_FILTERS, city: 'Dharwad', propertyTypes: ['pg' as const] };
   const women = { ...pg, pgFor: 'women' as const, hasMeals: true, hasPhotosOnly: true };
   assert.equal(savedSearchLabel('rent', pg), 'To rent in Dharwad · PG');
-  assert.equal(savedSearchLabel('rent', { ...pg, pgFor: 'men' }), 'To rent in Dharwad · PG for men');
-  assert.equal(savedSearchLabel('rent', women), 'To rent in Dharwad · PG for women · Meals included · With photos');
+  assert.equal(
+    savedSearchLabel('rent', { ...pg, pgFor: 'men' }),
+    'To rent in Dharwad · PG for men',
+  );
+  assert.equal(
+    savedSearchLabel('rent', women),
+    'To rent in Dharwad · PG for women · Meals included · With photos',
+  );
   const url = webSearchUrl('rent', women);
   assert.deepEqual(savedSearchParts({ url, label: savedSearchLabel('rent', women) }).details, [
     'PG for women',

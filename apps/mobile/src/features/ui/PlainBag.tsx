@@ -34,7 +34,7 @@ export function PlainBag({ width, label = 'Cement' }: { width: number; label?: s
         y={73}
         textAnchor="middle"
         fill={c.onInk}
-        fontFamily={fonts.headingBlack}
+        fontFamily={fonts.bold}
         // The size before it is scaled for the screen: the drawing scales as a whole.
         fontSize={textStyles.button.fontSize / scale}
       >

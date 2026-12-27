@@ -6,14 +6,21 @@ import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { ListingsMessage } from '@/features/estate/ListingsMessage';
+import { NoResults } from '@/features/estate/NoResults';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { RefreshError } from '@/features/estate/RefreshError';
-import { ResultRow } from '@/features/estate/ResultCard';
+import { ListingRowCard } from '@/features/estate/ListingRowCard';
 import { SearchError } from '@/features/estate/SearchError';
-import { SearchHeader, SearchSummary } from '@/features/estate/SearchHeader';
-import { SortSheet } from '@/features/estate/SortSheet';
+import {
+  AppliedFilters,
+  CommercialPicks,
+  SearchHeader,
+  SearchSummary,
+} from '@/features/estate/SearchHeader';
+import { SORT_LABELS, SortSheet } from '@/features/estate/SortSheet';
 import { searchFromParam, webSearchUrl } from '@/features/estate/savedSearch';
 import { offeredFilters, type SearchFilters } from '@/features/estate/searchFilters';
-import { RESULT_HEIGHTS, countWords, foundNoun, keptFilters, resultRows } from '@/features/estate/searchResults';
+import { countWords, foundNoun, keptFilters } from '@/features/estate/searchResults';
 import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages, useListings } from '@/features/estate/useListings';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -21,9 +28,6 @@ import { Button } from '@/features/ui/Button';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-
-/** Under the filter card when the results did not load, as drawn. */
-const ERROR_TOP = 28;
 
 /**
  * Search and filters, the Search tab. Browsing needs no account.
@@ -44,7 +48,10 @@ export default function Search() {
   useEffect(() => {
     if (typeof searchParam !== 'string') return;
     const opened = searchFromParam(searchParam);
-    router.setParams({ search: undefined, ...(opened ? toRouteParams(opened.purpose, opened.filters) : {}) });
+    router.setParams({
+      search: undefined,
+      ...(opened ? toRouteParams(opened.purpose, opened.filters) : {}),
+    });
   }, [searchParam]);
 
   const [isFiltering, setFiltering] = useState(false);
@@ -66,13 +73,18 @@ export default function Search() {
 
   const total = listings.data?.total;
   // Short, so it never takes a second line; the skeleton says what is loading.
-  const status = listings.isPending ? 'Loading…' : total === undefined ? '' : countWords(deal, total);
+  const status = listings.isPending
+    ? 'Loading…'
+    : total === undefined
+      ? ''
+      : countWords(deal, total);
   const isFailed = listings.isError && !total;
 
   const narrowedBy = keptFilters(purpose, filters);
   const city = filters.city.trim();
   // The no-break space keeps the last word of the noun with "match", as the board breaks it.
-  const emptyTitle = narrowedBy.length > 0 || city ? `No ${noun}\u00A0match` : `No ${noun} here yet`;
+  const emptyTitle =
+    narrowedBy.length > 0 || city ? `No ${noun}\u00A0match` : `No ${noun} here yet`;
 
   // Spoken once per search: the message arrives with its words already in it,
   // which a live region does not reliably read.
@@ -103,15 +115,15 @@ export default function Search() {
     router.setParams(toRouteParams(nextPurpose, next));
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ title: 'Search', headerShown: false }} />
       <FlatList
         {...scrolling}
-        data={resultRows(deal, listings.data?.items ?? [])}
-        keyExtractor={(row) => row.items.map((listing) => listing.listingCode).join()}
+        data={listings.data?.items ?? []}
+        keyExtractor={(listing) => listing.listingCode}
         renderItem={({ item, index }) => (
           <View style={styles.card}>
-            <ResultRow deal={deal} kind={item.kind} items={item.items} isFirst={index === 0} now={now} />
+            <ListingRowCard listing={item} now={now} isFirst={index === 0} />
           </View>
         )}
         ItemSeparatorComponent={Gap}
@@ -119,7 +131,11 @@ export default function Search() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={
-          <RefreshControl {...refreshColors} refreshing={listings.isRefetching} onRefresh={refresh} />
+          <RefreshControl
+            {...refreshColors}
+            refreshing={listings.isRefetching}
+            onRefresh={refresh}
+          />
         }
         ListHeaderComponent={
           <>
@@ -129,29 +145,42 @@ export default function Search() {
               onChange={show}
               onOpenFilters={() => setFiltering(true)}
             />
-            {/* A failed search has nothing to count or order. */}
-            {isFailed ? null : (
-              <SearchSummary purpose={purpose} filters={filters} status={status} onOpenSort={() => setSorting(true)} />
+            <CommercialPicks purpose={purpose} filters={filters} onChange={show} />
+            <AppliedFilters purpose={purpose} filters={filters} onChange={show} />
+            {/* A failed or empty search has nothing to count or order. */}
+            {isFailed || isEmpty ? (
+              <View style={styles.gap} />
+            ) : (
+              <SearchSummary
+                purpose={purpose}
+                filters={filters}
+                status={status}
+                onOpenSort={() => setSorting(true)}
+              />
             )}
             {/* With no homes on screen, the message below says it instead. */}
             {listings.isRefetchError && total ? (
               <View style={styles.refreshError}>
-                <RefreshError message={listings.error.message} onRetry={() => void listings.refetch()} />
+                <RefreshError
+                  message={listings.error.message}
+                  onRetry={() => void listings.refetch()}
+                />
               </View>
             ) : null}
           </>
         }
         ListEmptyComponent={
-          <View style={[styles.card, isFailed && styles.failed]}>
+          <View style={styles.card}>
             {/* With more to come, all that has loaded is from people they blocked: the next page is on its way. */}
-            {listings.isPending || (listings.hasNextPage && !listings.isError) || others.isLoading ? (
-              <ListingCardSkeleton label={`Loading ${noun}`} height={RESULT_HEIGHTS[deal].first} />
+            {listings.isPending ||
+            (listings.hasNextPage && !listings.isError) ||
+            others.isLoading ? (
+              <ListingCardSkeleton label={`Loading ${noun}`} />
             ) : listings.isError ? (
               <SearchError
                 error={listings.error}
-                // Broken after "load", as drawn; a one-word noun fits on the first line.
-                title={`Couldn’t load${noun.includes(' ') ? '\n' : ' '}${noun}`}
-                kept={narrowedBy}
+                title={`Couldn’t load ${noun}`}
+                kept={[city, ...narrowedBy, SORT_LABELS[filters.sort]].filter(Boolean)}
                 onRetry={() => void listings.refetch()}
               />
             ) : isOtherAsked && otherTotal > 0 ? (
@@ -167,13 +196,14 @@ export default function Search() {
                 }}
               />
             ) : narrowedBy.length > 0 || city ? (
-              <ListingsMessage
-                top={0}
-                icon="search"
+              <NoResults
+                // A new search starts without the last one's "Saved".
+                key={searchUrl}
                 title={emptyTitle}
-                line={narrowedBy.join(', ') || city}
-                message="Fewer filters show more. Save this search to hear when one is posted."
-                action={{ label: 'Clear filters', onPress: clearFilters }}
+                purpose={purpose}
+                filters={filters}
+                onChange={(next) => show(purpose, next)}
+                onClear={clearFilters}
               />
             ) : (
               <ListingsMessage
@@ -188,24 +218,36 @@ export default function Search() {
         ListFooterComponent={
           // A button, not load-on-scroll, as on Services: the count above says
           // how many there are, and the person decides whether to see more.
-          listings.hasNextPage ? (
+          total ? (
             <View style={styles.footer}>
+              {purpose === 'rent' ? (
+                <NoteCard
+                  icon="rupee"
+                  title="Visit before you pay"
+                  message="Never send a deposit for a place you have not seen."
+                />
+              ) : null}
               {isFetchNextPageError ? (
                 <Text style={[textStyles.caption, styles.footerError, { color: c.danger }]}>
                   {loadMoreError}
                 </Text>
               ) : null}
-              <Button
-                label="Load more"
-                variant="secondary"
-                isLoading={listings.isFetchingNextPage}
-                onPress={() => void listings.fetchNextPage()}
-              />
+              {listings.hasNextPage ? (
+                <Button
+                  label="Show more"
+                  variant="secondary"
+                  isLoading={listings.isFetchingNextPage}
+                  onPress={() => void listings.fetchNextPage()}
+                />
+              ) : null}
+              <Text style={[textStyles.note, styles.footerError, { color: c.muted }]}>
+                {`${listings.data?.items.length ?? 0} of ${total}`}
+              </Text>
             </View>
           ) : null
         }
       />
-      <StatusBarCover isShown={isScrolled} tone="properties" />
+      <StatusBarCover isShown={isScrolled} />
 
       <FilterSheet
         isVisible={isFiltering}
@@ -239,7 +281,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
   card: { paddingHorizontal: pageEdge },
-  failed: { paddingTop: ERROR_TOP },
   refreshError: { paddingHorizontal: pageEdge, paddingBottom: 16 },
   gap: { height: 12 },
   footer: { gap: 8, marginTop: 12, paddingHorizontal: pageEdge },

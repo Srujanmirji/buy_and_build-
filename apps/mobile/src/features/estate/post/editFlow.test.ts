@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { OwnedListing, PublicListing, UpdateListingRequest } from '@buybuild/contracts/types';
-import { EMPTY_DRAFT, toFields, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import {
+  EMPTY_DRAFT,
+  toFields,
+  type OwnerListingDraft,
+} from '@buybuild/utils/listing-form/post-property';
 import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import {
   FIXED_ANSWERS_MESSAGE,
@@ -40,9 +44,25 @@ const POSTED: OwnerListingDraft = {
 /** The listing read back the way the server returns it to its owner. */
 function owned(draft: OwnerListingDraft, status = 'published', id = 'live-1'): OwnedListing {
   const sent = toListingRequest(toFields(draft));
-  const { relationship, unitNoPrivate, exactAddressPrivate, noBrokerResponses, isExclusive, shownBy, secondaryPhone, ...shown } = sent;
+  const {
+    relationship,
+    unitNoPrivate,
+    exactAddressPrivate,
+    noBrokerResponses,
+    isExclusive,
+    shownBy,
+    secondaryPhone,
+    ...shown
+  } = sent;
   return {
-    listing: { ...shown, id, listingCode: 'PROP-2026-000009', isVerified: false, isAvailable: true, publishedAt: null } as PublicListing,
+    listing: {
+      ...shown,
+      id,
+      listingCode: 'PROP-2026-000009',
+      isVerified: false,
+      isAvailable: true,
+      publishedAt: null,
+    } as PublicListing,
     status,
     relationship,
     unitNoPrivate,
@@ -69,16 +89,32 @@ function updateApi(status = 'published') {
 
 describe('which listings open the wizard', () => {
   test('live, paused, sold, expired and waiting listings are edited; drafts, taken-down and archived are not', () => {
-    for (const status of ['published', 'paused', 'unavailable', 'expired', 'pending_review', 'changes_required', 'under_review']) {
+    for (const status of [
+      'published',
+      'paused',
+      'unavailable',
+      'expired',
+      'pending_review',
+      'changes_required',
+      'under_review',
+    ]) {
       assert.equal(canEdit(status), true, status);
     }
-    for (const status of ['draft', 'rejected', 'archived']) assert.equal(canEdit(status), false, status);
+    for (const status of ['draft', 'rejected', 'archived'])
+      assert.equal(canEdit(status), false, status);
   });
 
   test('only a taken-down or archived listing is posted again', () => {
     assert.equal(canPostAgain('rejected'), true);
     assert.equal(canPostAgain('archived'), true);
-    for (const status of ['published', 'paused', 'draft', 'expired', 'unavailable', 'pending_review']) {
+    for (const status of [
+      'published',
+      'paused',
+      'draft',
+      'expired',
+      'unavailable',
+      'pending_review',
+    ]) {
       assert.equal(canPostAgain(status), false, status);
     }
   });
@@ -131,8 +167,14 @@ describe('editing sends only what changed', () => {
   test('who is posting and rent or sale cannot change: nothing is sent and no other listing is started', async () => {
     const { draft, baseline } = openForEdit(owned(POSTED));
     const { api, sent } = updateApi();
-    await assert.rejects(saveEdit({ ...draft, purpose: 'sale' }, baseline, api), new Error(FIXED_ANSWERS_MESSAGE));
-    await assert.rejects(saveEdit({ ...draft, role: 'agent', agentMandate: 'authorized_agent' }, baseline, api), new Error(FIXED_ANSWERS_MESSAGE));
+    await assert.rejects(
+      saveEdit({ ...draft, purpose: 'sale' }, baseline, api),
+      new Error(FIXED_ANSWERS_MESSAGE),
+    );
+    await assert.rejects(
+      saveEdit({ ...draft, role: 'agent', agentMandate: 'authorized_agent' }, baseline, api),
+      new Error(FIXED_ANSWERS_MESSAGE),
+    );
     assert.deepEqual(sent, []);
   });
 
@@ -153,23 +195,27 @@ describe('editing sends only what changed', () => {
   });
 });
 
-describe('what an edit does, said from the server\'s own answer', () => {
+describe("what an edit does, said from the server's own answer", () => {
   test('an edit the server put back in review says so; one that stayed live does not', async () => {
-    const { draft, baseline } = openForEdit(owned({ ...POSTED, role: 'agent', agentMandate: 'authorized_agent' }));
+    const { draft, baseline } = openForEdit(
+      owned({ ...POSTED, role: 'agent', agentMandate: 'authorized_agent' }),
+    );
     const edited = { ...draft, price: '30000' };
     const back = await saveEdit(edited, baseline, updateApi('pending_review').api);
     assert.equal(back.isAwaitingCheck, true);
     const stayed = await saveEdit(edited, baseline, updateApi('published').api);
     assert.equal(stayed.isAwaitingCheck, false);
-    assert.match(editedNotice(true), /checks them before your listing shows again/);
-    assert.equal(editedNotice(false), 'Your changes are saved.');
+    assert.match(editedNotice(true, true), /checks them before your listing shows again/);
+    assert.equal(editedNotice(false, true), 'Buyers see the new version now.');
+    assert.equal(editedNotice(false, false), 'Your changes are saved.');
   });
 
   test('the explainer tells an owner it stays live and an agent or builder what sends it back', () => {
     assert.match(editExplainer('owner', 'published'), /stays live/);
     assert.match(editExplainer('owner', 'published'), /registered as an agent or builder/);
     assert.doesNotMatch(editExplainer('owner', 'paused'), /stays live/);
-    for (const role of ['agent', 'builder'] as const) assert.match(editExplainer(role, 'published'), /back to our team/);
+    for (const role of ['agent', 'builder'] as const)
+      assert.match(editExplainer(role, 'published'), /back to our team/);
     assert.match(editExplainer('agent', 'pending_review'), /waiting for our team/);
   });
 
@@ -186,13 +232,21 @@ describe('what an edit does, said from the server\'s own answer', () => {
     assert.equal(title, 'Your listing usually stays live while you edit');
     assert.match(body, /^If your account .* sends it back to our team first\.$/);
     assert.equal(saved, 'Changes are saved as you go.');
-    assert.deepEqual(explainerParts(editExplainer('owner', 'paused')), { title: 'Changes are saved as you go', body: '', saved: '' });
+    assert.deepEqual(explainerParts(editExplainer('owner', 'paused')), {
+      title: 'Changes are saved as you go',
+      body: '',
+      saved: '',
+    });
   });
 });
 
 describe('Post again', () => {
   function postAgainApi(fail?: 'update') {
-    const calls = { start: 0, update: [] as [string, UpdateListingRequest][], remove: [] as string[] };
+    const calls = {
+      start: 0,
+      update: [] as [string, UpdateListingRequest][],
+      remove: [] as string[],
+    };
     const api: PostAgainApi = {
       getOwn: async () => owned(POSTED, 'rejected', 'old-1'),
       start: async () => {
@@ -239,7 +293,10 @@ describe('Post again', () => {
       listingCode: 'PROP-2026-000009',
       reason: 'Photos were of another flat.',
     });
-    assert.deepEqual(readPostAgainNotice('PROP-2026-000009', undefined), { listingCode: 'PROP-2026-000009', reason: '' });
+    assert.deepEqual(readPostAgainNotice('PROP-2026-000009', undefined), {
+      listingCode: 'PROP-2026-000009',
+      reason: '',
+    });
     for (const code of [undefined, '', 'hello', 'PROP-2026-000009/../x', ['PROP-2026-000009']]) {
       assert.equal(readPostAgainNotice(code, 'x'), null);
     }

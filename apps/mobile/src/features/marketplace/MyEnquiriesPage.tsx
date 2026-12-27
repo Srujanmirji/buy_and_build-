@@ -8,13 +8,12 @@ import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
-import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, refreshColors } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { SENT_OVERLAP, SentFeature, SentRow } from './SentEnquiryCards';
+import { SentCard } from './SentEnquiryCards';
 import { useMyEnquiries } from './useMarketplace';
 
 /**
@@ -27,15 +26,13 @@ export function MyEnquiriesPage() {
   const segments = useSegments();
   const { user, uncheckedReason } = useSession();
   const enquiries = useMyEnquiries(user?.id ?? null);
-  const [feature, ...rest] = enquiries.data ?? [];
+  const items = enquiries.data ?? [];
   // Never cancels a refresh in progress, which would leave old rows on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
 
   const empty = () => {
     // Say why, instead of loading forever.
     if (uncheckedReason !== null) return <SessionUnchecked />;
-    // The only one is already on its own card above.
-    if (feature) return null;
     if (enquiries.isPending) {
       return (
         <View style={[styles.inset, styles.loading]}>
@@ -48,7 +45,6 @@ export function MyEnquiriesPage() {
       return (
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
-          tone="materials"
           title={isUnsent ? 'You seem to be offline' : 'Couldn’t load your enquiries'}
           message={isUnsent ? 'Check your connection and try again.' : enquiries.error.message}
           action={{ label: 'Try again', onPress: () => void enquiries.refetch() }}
@@ -58,7 +54,6 @@ export function MyEnquiriesPage() {
     return (
       <ScreenState
         kind="empty"
-        tone="materials"
         icon="shop"
         title="No enquiries yet"
         message="When you ask a shop for a price, it shows here."
@@ -90,13 +85,13 @@ export function MyEnquiriesPage() {
     <View style={styles.screen}>
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        data={rest}
+        data={items}
         keyExtractor={(enquiry) => enquiry.id}
         renderItem={({ item }) => (
-          <View style={[styles.inset, styles.item]}>
-            <SentRow enquiry={item} />
+          <View style={styles.inset}>
+            <SentCard enquiry={item} />
           </View>
         )}
         ListHeaderComponent={
@@ -106,25 +101,13 @@ export function MyEnquiriesPage() {
               leading="back"
               title="My enquiries"
               subtitle="Shops call the number on your account."
-              tone="materials"
-              overlap={feature ? SENT_OVERLAP : 0}
             />
-            {feature ? (
-              <View style={styles.inset}>
-                <SentFeature enquiry={feature} />
-              </View>
-            ) : null}
-            {enquiries.isRefetchError && feature ? (
+            {enquiries.isRefetchError && items.length > 0 ? (
               <View style={styles.inset}>
                 <RefreshError
                   message={enquiries.error.message}
                   onRetry={() => void enquiries.refetch()}
                 />
-              </View>
-            ) : null}
-            {rest.length > 0 ? (
-              <View style={[styles.inset, styles.earlier]}>
-                <SectionTitle title="Earlier" />
               </View>
             ) : null}
           </>
@@ -149,7 +132,7 @@ export function MyEnquiriesPage() {
           />
         }
       />
-      <StatusBarCover tone="materials" />
+      <StatusBarCover />
     </View>
   );
 }
@@ -159,7 +142,5 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
   loading: { paddingTop: 20 },
-  earlier: { marginTop: 32, marginBottom: 14 },
-  item: { marginBottom: 12 },
-  more: { paddingTop: 4 },
+  more: { paddingTop: 12 },
 });

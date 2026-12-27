@@ -22,14 +22,3 @@ export function sellFace(seller: {
   if (seller.application && !NOT_IN_PROGRESS.has(seller.application)) return 'applying';
   return seller.listings === 0 && seller.leads === 0 ? 'nothing' : 'hub';
 }
-
-/** "verification" is wider than the box beside the picture at the drawn size. */
-const LONG_WORD = 10;
-/** Past this text size even a short word outgrows the box. */
-const BESIDE_PICTURE_SCALE = 1.1;
-
-export function applyingTitleLook(title: string, fontScale: number) {
-  const isLongWord = title.split(' ').some((word) => word.length >= LONG_WORD);
-  const beside = isLongWord ? ('74%' as const) : ('64%' as const);
-  return { isLongWord, width: fontScale > BESIDE_PICTURE_SCALE ? ('100%' as const) : beside };
-}

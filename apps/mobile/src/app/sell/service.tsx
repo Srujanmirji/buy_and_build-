@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
+import type { PublicProvider } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
@@ -39,16 +40,15 @@ export default function ListService() {
  * second in the same trade comes back naming the one that already exists.
  */
 function NewBusiness() {
-  const [listed, setListed] = useState<{ code: string; category: string } | null>(null);
+  const [listed, setListed] = useState<PublicProvider | null>(null);
   const list = useListBusiness();
-  if (listed) return <BusinessListed {...listed} />;
+  if (listed) return <BusinessListed business={listed} />;
 
   const submit = async (draft: BusinessDraft) => {
     const built = buildBusiness(draft);
     if (!built.ok) return built.error;
     try {
-      const provider = await list.mutateAsync(built.request);
-      setListed({ code: provider.listingCode, category: built.request.category });
+      setListed(await list.mutateAsync(built.request));
       return null;
     } catch (cause) {
       // Already listing this trade is an answer, not a fault: the server's words name the listing.

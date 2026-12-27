@@ -1,12 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Membership } from '@buybuild/contracts/types';
+import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { Icon } from '@/features/ui/Icon';
-import { OverlapCard } from '@/features/ui/OverlapCard';
-import { Photo } from '@/features/ui/Photo';
-import { PICTURES } from '@/features/ui/pictures';
+import { SectionTitle } from '@/features/ui/SectionTitle';
 import { formatShortDate } from '@/lib/dates';
-import { displayMaxScale, radius, shadows, textStyles } from '@/lib/theme';
+import { displayMaxScale, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { usePremiumPurchase } from './PremiumPurchaseProvider';
 import type { PremiumPlan } from './purchaseFlow';
@@ -14,11 +12,13 @@ import { STORE_PLATFORM } from './store';
 
 export const STORE_NAME = STORE_PLATFORM === 'ios' ? 'App Store' : 'Google Play';
 export const WHO = { viewer: 'buyers', owner: 'owners' } as const;
-const OWNER_GAIN =
+export const OWNER_GAIN =
   'People who ask for your number see it without using up their monthly allowance, so more of them get in touch.';
 
+const perMonth = (price: string) => `${price} a month`;
+
 /** The store's own price, or why there is none yet. */
-function Price({ plan, isLarge }: { plan: PremiumPlan; isLarge: boolean }) {
+function Price({ plan }: { plan: PremiumPlan }) {
   const c = useColors();
   const purchase = usePremiumPurchase();
   const offer = purchase.offerFor(plan);
@@ -32,22 +32,22 @@ function Price({ plan, isLarge }: { plan: PremiumPlan; isLarge: boolean }) {
     );
   }
   return (
-    <Text
-      style={[isLarge ? textStyles.display : textStyles.title, { color: c.ink }]}
-      maxFontSizeMultiplier={isLarge ? displayMaxScale : undefined}
-    >
+    <Text style={[textStyles.display, { color: c.ink }]} maxFontSizeMultiplier={displayMaxScale}>
       {offer.displayPrice}
-      <Text style={textStyles.rowTitle}> a month</Text>
+      <Text style={[textStyles.body, { color: c.muted }]}> a month</Text>
     </Text>
   );
 }
 
-function Subscribe({ plan, isPrimary }: { plan: PremiumPlan; isPrimary: boolean }) {
+/** The one button that buys `plan` in the phone's store. */
+export function Subscribe({ plan, isSmall = false }: { plan: PremiumPlan; isSmall?: boolean }) {
   const purchase = usePremiumPurchase();
   return (
     <Button
-      label={plan === 'viewer' ? 'Subscribe' : 'Subscribe as an owner'}
-      variant={isPrimary ? 'primary' : 'secondary'}
+      label={isSmall ? 'Add this' : 'Get Premium'}
+      accessibilityLabel={plan === 'viewer' ? 'Subscribe' : 'Subscribe as an owner'}
+      variant={isSmall ? 'soft' : 'primary'}
+      size={isSmall ? 'pill' : 'regular'}
       disabled={!purchase.offerFor(plan) || purchase.busy !== 'idle'}
       isLoading={purchase.busy === 'buying' || purchase.busy === 'verifying'}
       onPress={() => void purchase.buy(plan)}
@@ -55,57 +55,80 @@ function Subscribe({ plan, isPrimary }: { plan: PremiumPlan; isPrimary: boolean 
   );
 }
 
-/** The plan the page opens with: its price over the header, and the one orange button. */
-export function FirstOffer({ plan, lift }: { plan: PremiumPlan; lift: number }) {
-  const c = useColors();
-  return (
-    <OverlapCard lift={lift}>
-      <View style={styles.first}>
-        <Price plan={plan} isLarge />
-        <Subscribe plan={plan} isPrimary />
-        <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
-          Renews every month until you cancel
-        </Text>
-      </View>
-    </OverlapCard>
-  );
+/** The price beside the pinned button, once the store has said it. */
+export function usePriceWords(plan: PremiumPlan): string | undefined {
+  const offer = usePremiumPurchase().offerFor(plan);
+  return offer && perMonth(offer.displayPrice);
 }
 
-/** A second plan on sale, under its own picture of a house. */
-export function OfferCard({
+/** A plan on sale, chosen or not. With only one on sale there is nothing to choose, so it only tells. */
+export function PlanChoice({
   plan,
-  freeReveals,
-  isPrimary,
+  line,
+  isChosen,
+  onChoose,
 }: {
   plan: PremiumPlan;
-  freeReveals: number;
-  isPrimary: boolean;
+  line: string;
+  isChosen: boolean;
+  onChoose?: () => void;
 }) {
   const c = useColors();
   return (
-    <View style={[styles.card, { borderColor: c.line }]}>
-      <View style={styles.photo}>
-        <Photo source={PICTURES.houseBanner} />
+    <Pressable
+      onPress={onChoose}
+      disabled={!onChoose}
+      accessibilityRole={onChoose ? 'radio' : undefined}
+      accessibilityState={onChoose ? { checked: isChosen } : undefined}
+      style={[
+        styles.choice,
+        { backgroundColor: c.page, borderColor: isChosen ? c.accent : c.page },
+      ]}
+    >
+      <View style={styles.choiceTop}>
+        <View style={styles.fill}>
+          <Text style={[textStyles.heading, { color: c.ink }]}>{`For ${WHO[plan]}`}</Text>
+          <Text style={[textStyles.body, { color: c.muted }]}>{line}</Text>
+        </View>
+        {onChoose ? (
+          <View style={[styles.ring, { borderColor: c.ink }]}>
+            {isChosen ? <View style={[styles.dot, { backgroundColor: c.ink }]} /> : null}
+          </View>
+        ) : null}
       </View>
-      <View style={styles.cardWords}>
-        <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
-          {`Premium for ${WHO[plan]}`}
-        </Text>
-        <Text style={[textStyles.body, styles.what, { color: c.muted }]}>
+      <Price plan={plan} />
+    </Pressable>
+  );
+}
+
+/** The other plan, for someone who already has one. */
+export function OtherPlan({ plan, freeReveals }: { plan: PremiumPlan; freeReveals: number }) {
+  const c = useColors();
+  return (
+    <View style={styles.section}>
+      <SectionTitle title={plan === 'owner' ? 'Do you also sell?' : 'Do you also buy?'} />
+      <View style={[styles.other, { backgroundColor: c.page }]}>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{`Premium for ${WHO[plan]}`}</Text>
+        <Text style={[textStyles.body, { color: c.muted }]}>
           {plan === 'owner'
             ? OWNER_GAIN
             : `More owner numbers each month than the ${freeReveals} everyone gets free.`}
         </Text>
-        <View style={styles.price}>
-          <Price plan={plan} isLarge={false} />
+        <View style={styles.buy}>
+          <View style={styles.fill}>
+            <Price plan={plan} />
+          </View>
+          <Subscribe plan={plan} isSmall />
         </View>
-        <Subscribe plan={plan} isPrimary={isPrimary} />
+        <Text style={[textStyles.note, { color: c.muted }]}>
+          Renews every month until you cancel
+        </Text>
       </View>
     </View>
   );
 }
 
-/** What the navy card says for each state of a plan already paid for. */
+/** What the dark card says for each state of a plan already paid for. */
 function heldWords({ state, renewsAt, endsAt }: Membership) {
   const renews = formatShortDate(renewsAt);
   const ends = formatShortDate(endsAt);
@@ -134,46 +157,52 @@ function heldWords({ state, renewsAt, endsAt }: Membership) {
   return { badge: 'Setting up', lead: '', big: 'Being set up', after: 'This can take a minute.' };
 }
 
-/** A plan already held, in navy, with the way to manage it in the store. */
-export function HeldCard({
-  plan,
-  membership,
-  lift,
-}: {
-  plan: PremiumPlan;
-  membership: Membership;
-  lift?: number;
-}) {
+/** A plan already held, on dark, with the way to manage it in the store. */
+export function HeldCard({ plan, membership }: { plan: PremiumPlan; membership: Membership }) {
   const c = useColors();
   const purchase = usePremiumPurchase();
+  const price = usePriceWords(plan);
   const { badge, lead, big, after } = heldWords(membership);
+  const isOnHold = membership.state === 'on_hold';
   return (
-    <View
-      style={[styles.held, { backgroundColor: c.ink }, lift !== undefined && { marginTop: -lift }]}
-    >
-      <View style={styles.heldTop}>
+    <View style={[styles.held, { backgroundColor: c.ink }]}>
+      <View style={styles.choiceTop}>
         <Text
-          style={[textStyles.titleSmall, styles.heldTitle, { color: c.onInk }]}
+          style={[textStyles.heading, styles.fill, { color: c.onInk }]}
           accessibilityRole="header"
         >
-          {`Premium\nfor ${WHO[plan]}`}
+          {`Premium for ${WHO[plan]}`}
         </Text>
-        <View style={[styles.badge, { backgroundColor: c.properties }]}>
-          <Icon name={membership.state === 'active' ? 'check' : 'clock'} size={20} color={c.ink} />
-          <Text style={[textStyles.labelSmall, { color: c.ink }]}>{badge}</Text>
-        </View>
+        <Badge
+          label={badge}
+          tone={
+            membership.state === 'active'
+              ? 'good'
+              : membership.state === 'on_hold'
+                ? 'wait'
+                : 'tint'
+          }
+        />
       </View>
       <View accessible style={styles.heldWords}>
         {lead ? <Text style={[textStyles.body, { color: c.onInk }]}>{lead}</Text> : null}
-        {/* `big` is a date when a line leads to it, drawn larger than the sentences. */}
-        <Text style={[lead ? textStyles.pageTitle : textStyles.title, { color: c.onInk }]}>
+        <Text
+          style={[textStyles.display, { color: c.onInk }]}
+          maxFontSizeMultiplier={displayMaxScale}
+        >
           {big}
         </Text>
+        {membership.state === 'active' && price ? (
+          <Text
+            style={[textStyles.body, { color: c.onInk }]}
+          >{`${price}, through ${STORE_NAME}`}</Text>
+        ) : null}
         {after ? <Text style={[textStyles.body, { color: c.onInk }]}>{after}</Text> : null}
       </View>
       <Button
-        label={`Manage in ${STORE_NAME}`}
-        variant={membership.state === 'on_hold' ? 'primary' : 'secondary'}
+        label={isOnHold ? 'Fix payment' : 'Manage plan'}
+        accessibilityLabel={`Manage in ${STORE_NAME}`}
+        variant={isOnHold ? 'primary' : 'soft'}
         onPress={() => void purchase.manage(plan)}
       />
     </View>
@@ -181,41 +210,28 @@ export function HeldCard({
 }
 
 const styles = StyleSheet.create({
-  first: { gap: 12 },
-  centre: { textAlign: 'center' },
-  card: {
-    marginTop: 28,
-    borderWidth: 1,
+  fill: { flex: 1, minWidth: 0 },
+  section: { marginTop: 20, gap: 10 },
+  choice: {
+    marginTop: 12,
+    padding: 14,
+    gap: 10,
+    borderWidth: 2,
     borderRadius: radius.card,
     borderCurve: 'continuous',
-    overflow: 'hidden',
   },
-  photo: { height: 150 },
-  cardWords: { padding: 18 },
-  what: { marginTop: 4 },
-  price: { marginTop: 16, marginBottom: 12 },
-  held: {
-    padding: 20,
-    borderRadius: radius.sheet,
-    borderCurve: 'continuous',
-    boxShadow: shadows.card,
-  },
-  heldTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  heldTitle: { flex: 1 },
-  badge: {
-    minHeight: 36,
-    flexDirection: 'row',
+  choiceTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  ring: {
+    width: 22,
+    height: 22,
+    borderWidth: 2,
+    borderRadius: radius.pill,
     alignItems: 'center',
-    gap: 6,
-    paddingLeft: 10,
-    paddingRight: 14,
-    borderRadius: radius.segment,
-    borderCurve: 'continuous',
+    justifyContent: 'center',
   },
-  heldWords: { marginTop: 30, marginBottom: 18, gap: 6 },
+  dot: { width: 10, height: 10, borderRadius: radius.pill },
+  other: { padding: 14, gap: 4, borderRadius: radius.card, borderCurve: 'continuous' },
+  buy: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
+  held: { marginTop: 12, padding: 18, borderRadius: radius.bar, borderCurve: 'continuous' },
+  heldWords: { marginTop: 24, marginBottom: 18, gap: 4 },
 });

@@ -22,7 +22,7 @@ const MORE: Readonly<Record<string, readonly PhotoSource[]>> = {
   contractors: [PICTURES.concrete, PICTURES.steelWork],
 };
 
-/** Where page 2 cuts each picture, so the person or the work stays in frame. The rest are cut in the middle. */
+/** Where to cut each picture, so the person or the work stays in frame. The rest are cut in the middle. */
 const CROPS: readonly [PictureName, Crop][] = [
   ['electricians', { x: 0.78, y: 0.3 }],
   ['architects', { x: 0.33, y: 0.5 }],
@@ -37,19 +37,7 @@ const CROPS: readonly [PictureName, Crop][] = [
   ['interiors', { x: 0.3, y: 0.5 }],
 ];
 
-/** Close-ups for the square-ish cards in Interests, where only two trades have one. */
-const PORTRAITS: Readonly<Record<string, number>> = {
-  electricians: require('../../../assets/trades/electrician-row.jpg'),
-  contractors: require('../../../assets/trades/contractor-row-portrait.jpg'),
-};
-
-/** Waist up, with the tools of the trade, for the two-across cards in Interests. */
-const WEEK: Readonly<Record<string, number>> = {
-  electricians: require('../../../assets/trades/electrician-week.jpg'),
-  contractors: require('../../../assets/trades/contractor-week.jpg'),
-};
-
-/** The cut-out person page 2 draws for three trades; null for the rest. */
+/** The cut-out person three trades have; null for the rest. */
 export const tradeCut = (trade: string): PictureName | null =>
   CUTS[findTrade(trade)?.code ?? ''] ?? null;
 
@@ -77,9 +65,3 @@ export function tradeRowPhoto(trade: string, index: number): PhotoSource {
   const rows = [tradePicture(trade), ...(MORE[findTrade(trade)?.code ?? ''] ?? [])];
   return rows[index % rows.length] ?? null;
 }
-
-export const tradePortrait = (trade: string): PhotoSource =>
-  PORTRAITS[findTrade(trade)?.code ?? ''] ?? tradePicture(trade);
-
-export const tradeWeekPhoto = (trade: string): PhotoSource =>
-  WEEK[findTrade(trade)?.code ?? ''] ?? tradePortrait(trade);

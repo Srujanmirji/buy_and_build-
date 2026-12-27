@@ -4,23 +4,22 @@ import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'ex
 import { useTabTrigger } from 'expo-router/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/features/ui/Icon';
-import { radius, scale, shadows, textStyles } from '@/lib/theme';
+import { radius, shadows, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { BAR_HEIGHT, tabBarBottom } from './barMetrics';
 import type { SectionTab } from './tabs';
 import { useBarSlide } from './useBarSlide';
 
-const SIDE = 14;
-const GAP = 8;
+const SIDE = 12;
 /** From the bar's edge to its first item: the border and the padding. */
 const PILL_BORDER = 1;
 const PILL_PADDING = 4;
-const TILE_WIDTH = Math.round(88 * scale);
-const ICON_SIZE = 22;
+const ICON_SIZE = 23;
+/** The coloured pill behind the open tab's icon. */
+const MARK = { width: 52, height: 31 } as const;
+const MARK_TOP = 4;
 /** iOS 26 and later. Every other phone keeps the white bar. */
 const IS_GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
-/** Lets the glass show through the selected item's pill: 8% of ink. */
-const GLASS_PILL_ALPHA = '14';
 /** 14% of white in the glass: the least that keeps every label at 4.5:1 over navy on the clearest iPhone setting. */
 const GLASS_TINT_ALPHA = '24';
 /** The drop under a sliding finger stands taller than the bar, as on Apple's own. */
@@ -48,10 +47,6 @@ function useIsKeyboardOpen(): boolean {
   return isOpen;
 }
 
-function pillColor(c: ReturnType<typeof useColors>): string {
-  return IS_GLASS ? `${c.ink}${GLASS_PILL_ALPHA}` : c.raised;
-}
-
 interface TabButtonProps {
   tab: SectionTab;
   badge?: number;
@@ -74,8 +69,6 @@ function TabButton({
   // Pressing emits `tabPress`, which the tab's own stack answers by popping to its first screen.
   const { triggerProps } = useTabTrigger({ name: tab.name });
   const isSelected = triggerProps.isFocused;
-  // On glass every label is ink: `muted` is not readable over whatever scrolls behind.
-  const color = tab.isTile ? c.onInk : isUnderPill || IS_GLASS ? c.ink : c.muted;
 
   return (
     <Pressable
@@ -84,14 +77,13 @@ function TabButton({
       accessibilityState={{ selected: isSelected }}
       accessibilityLabel={badge > 0 ? `${tab.label}, ${badge} items` : tab.label}
       style={({ pressed }) => [
-        tab.isTile ? [styles.tile, { backgroundColor: c.ink }] : styles.item,
-        paintsOwnPill && isUnderPill && { backgroundColor: pillColor(c) },
+        styles.item,
         pressed && styles.pressed,
       ]}
     >
       <Animated.View style={[styles.face, zoom && { transform: [{ scale: zoom }] }]}>
-        <View>
-          <Icon name={tab.icon} size={ICON_SIZE} color={color} />
+        <View style={[styles.mark, paintsOwnPill && isUnderPill && { backgroundColor: c.action }]}>
+          <Icon name={tab.icon} size={ICON_SIZE} color={isUnderPill ? c.onAction : c.ink} />
           {badge > 0 ? (
             <View style={[styles.badge, { backgroundColor: c.ink }]}>
               <Text
@@ -104,7 +96,7 @@ function TabButton({
           ) : null}
         </View>
         <Text
-          style={[textStyles.tab, styles.label, { color }]}
+          style={[isUnderPill ? textStyles.tabSelected : textStyles.tab, styles.label, { color: c.ink }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={MIN_LABEL_FIT}
@@ -151,8 +143,8 @@ interface FloatingTabBarProps {
 }
 
 /**
- * The drawn tab bar: a bar floating over the screen, and the section's main
- * action in a navy tile beside it. Tap a place, or slide a finger along the bar
+ * The drawn tab bar: a white bar floating over the screen, with the section's
+ * colour behind the open tab's icon. Tap a place, or slide a finger along the bar
  * and let go on one. It goes while the keyboard is open, so it never covers what
  * is being typed.
  */
@@ -163,8 +155,7 @@ export function FloatingTabBar(props: FloatingTabBarProps) {
 function Bar({ tabs, badges = {} }: FloatingTabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const places = tabs.filter((tab) => !tab.isTile);
-  const tile = tabs.find((tab) => tab.isTile);
+  const places = tabs;
   const [width, setWidth] = useState(0);
   const cell = (width - 2 * (PILL_BORDER + PILL_PADDING)) / places.length;
   const isMeasured = width > 0;
@@ -201,7 +192,7 @@ function Bar({ tabs, badges = {} }: FloatingTabBarProps) {
       <View
         {...slide.handlers}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={[styles.pill, !IS_GLASS && { backgroundColor: c.page, borderColor: c.line }]}
+        style={[styles.pill, !IS_GLASS && { backgroundColor: c.page, borderColor: c.page }]}
       >
         {IS_GLASS ? (
           <GlassView
@@ -211,7 +202,9 @@ function Bar({ tabs, badges = {} }: FloatingTabBarProps) {
           />
         ) : null}
         {isMeasured && slide.index >= 0 && !isDrop ? (
-          <Animated.View style={[at, { backgroundColor: pillColor(c) }]} />
+          <Animated.View style={at}>
+            <View style={[styles.mark, { backgroundColor: c.action }]} />
+          </Animated.View>
         ) : null}
         {/* Under the labels: over them it bends the names past reading. Mounted only while it moves: iOS draws no glass at opacity 0. */}
         {isDrop ? (
@@ -230,13 +223,12 @@ function Bar({ tabs, badges = {} }: FloatingTabBarProps) {
           />
         ))}
       </View>
-      {tile ? <TabButton tab={tile} badge={badges[tile.name]} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', flexDirection: 'row', gap: GAP, pointerEvents: 'box-none' },
+  bar: { position: 'absolute', flexDirection: 'row', pointerEvents: 'box-none' },
   pill: {
     flex: 1,
     flexDirection: 'row',
@@ -253,33 +245,23 @@ const styles = StyleSheet.create({
     top: PILL_PADDING,
     bottom: PILL_PADDING,
     left: PILL_PADDING,
-    borderRadius: radius.tile,
+    alignItems: 'center',
+    paddingTop: MARK_TOP,
     pointerEvents: 'none',
   },
   lens: { borderRadius: radius.pill },
   // Centred, because iOS keeps the old box when the phone's text size changes while the app is open.
   label: { textAlign: 'center' },
-  face: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
+  face: { alignSelf: 'stretch', alignItems: 'center', gap: 1 },
   item: {
     flex: 1,
     minWidth: 0,
     minHeight: 56,
     paddingHorizontal: 2,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    borderRadius: radius.tile,
+    paddingTop: MARK_TOP,
   },
-  tile: {
-    width: TILE_WIDTH,
-    minHeight: BAR_HEIGHT,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    borderRadius: radius.bar,
-    boxShadow: shadows.tabTile,
-  },
+  mark: { ...MARK, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
     top: -6,

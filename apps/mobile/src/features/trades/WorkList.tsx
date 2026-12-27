@@ -27,8 +27,6 @@ import { jobCount, jobSaid, jobWords } from './pastWork';
 import { useMyWork, useRemoveWork } from './useOwnerPages';
 import { MAX_JOBS } from './jobForm';
 
-const LIFT = 60;
-
 /** The finished jobs on your business's page: add one, or take one away. */
 export function WorkList({ business }: { business: OwnProvider }) {
   const c = useColors();
@@ -69,16 +67,14 @@ export function WorkList({ business }: { business: OwnProvider }) {
         onLeading={backToBusiness}
         title="Photos of your work"
         subtitle="Customers see these on your business page."
-        tone="services"
-        overlap={hasJobs ? LIFT : 0}
       />
       {hasJobs ? (
         <View style={sides}>
-          <OverlapCard lift={LIFT}>
+          <OverlapCard>
             <View style={styles.card}>
               <View style={styles.count}>
-                <View style={[styles.mark, { backgroundColor: c.services }]}>
-                  <Icon name="image" size={28} color={c.ink} />
+                <View style={[styles.mark, { backgroundColor: c.tint }]}>
+                  <Icon name="image" size={24} color={c.ink} />
                 </View>
                 <View style={styles.grow}>
                   <Text
@@ -108,12 +104,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
   );
 
   const empty = error ? (
-    <LoadFailed
-      error={error}
-      title="Couldn’t load your work"
-      tone="services"
-      onRetry={() => void refetch()}
-    />
+    <LoadFailed error={error} title="Couldn’t load your work" onRetry={() => void refetch()} />
   ) : !data ? (
     <View style={[styles.loading, sides]}>
       <LoadingSkeleton label="Loading your work" variant="row" />
@@ -121,7 +112,6 @@ export function WorkList({ business }: { business: OwnProvider }) {
   ) : (
     <ScreenState
       kind="empty"
-      tone="services"
       title="No jobs added yet"
       message="Add a finished job, so customers can see your work on your business page."
       action={{ label: 'Add a finished job', onPress: add }}
@@ -129,7 +119,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.page }]}>
+    <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: 24 + bottom }]}
@@ -157,7 +147,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
           </View>
         )}
       />
-      <StatusBarCover tone="services" />
+      <StatusBarCover />
       {gate.sheet}
       <ConfirmSheet
         isVisible={isAsking}
@@ -198,14 +188,14 @@ function Job({
     <Button
       label="Remove"
       accessibilityLabel={`Remove ${jobSaid(job)}`}
-      variant="destructive"
+      variant="secondary"
       size="small"
       isStretched
       onPress={onRemove}
     />
   );
-  const picture = <Photo source={photo} emptyColor={c.servicesPale} />;
-  const box = [styles.job, { backgroundColor: c.page, borderColor: c.line }];
+  const picture = <Photo source={photo} emptyColor={c.tint} />;
+  const box = [styles.job, { backgroundColor: c.page }];
 
   if (isLarge) {
     return (
@@ -241,31 +231,30 @@ const styles = StyleSheet.create({
   card: { gap: 14 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   mark: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.control,
-    borderCurve: 'continuous',
+    borderRadius: radius.pill,
   },
   grow: { flex: 1 },
   loading: { paddingTop: 24 },
   item: { paddingTop: 12 },
-  job: { borderWidth: 1, borderRadius: radius.card, borderCurve: 'continuous' },
+  job: { borderRadius: radius.card, borderCurve: 'continuous' },
   large: { overflow: 'hidden' },
-  row: { flexDirection: 'row', gap: 14, padding: 12 },
+  row: { flexDirection: 'row', gap: 14, padding: 14 },
   wide: { height: 212 * scale },
   foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   about: { flexGrow: 1, flexBasis: 160 },
   beside: { flexGrow: 1, minWidth: 104 },
   side: {
-    width: 124 * scale,
-    minHeight: 132 * scale,
+    width: 96 * scale,
+    minHeight: 96 * scale,
     borderRadius: radius.control,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  largeWords: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 4 },
+  largeWords: { padding: 14, gap: 4 },
   rowWords: { flex: 1, gap: 2 },
   remove: { marginTop: 'auto', paddingTop: 8 },
 });

@@ -1,6 +1,10 @@
-import { colors, type Palette } from './theme';
+import { createContext, use } from 'react';
+import { palettes, type Palette, type ThemeName } from './theme';
 
-/** The app's one palette. A hook only because about ninety files already call it as one. */
+/** Set once per root screen by `sideSafeScreenLayout`; everything inside, sheets included, reads it. */
+export const SectionTheme = createContext<ThemeName>('neutral');
+
+/** The colours of the section this is drawn in. */
 export function useColors(): Palette {
-  return colors;
+  return palettes[use(SectionTheme)];
 }

@@ -1,10 +1,17 @@
 import { router } from 'expo-router';
 import type { ListingPurpose } from './estate.client';
-import { savedSearchLabel, searchParam, shortLabel, isSameSearch, webSearchUrl } from './savedSearch';
+import {
+  savedSearchLabel,
+  searchParam,
+  shortLabel,
+  isSameSearch,
+  webSearchUrl,
+} from './savedSearch';
 import { savedQuery, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 import { usePush } from '@/features/notifications/PushProvider';
-import { BarButton } from './BarButton';
+import { Button } from '@/features/ui/Button';
+import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
 
 /**
@@ -15,11 +22,17 @@ export function SaveSearchButton({
   purpose,
   filters,
   onNote,
+  isLarge = false,
+  isDark = false,
 }: {
   purpose: ListingPurpose;
   filters: SearchFilters;
   /** What happened, said under the count. */
   onNote: (note: string) => void;
+  /** The main button of a card, not the small words beside the count. */
+  isLarge?: boolean;
+  /** With `isLarge`, dark and small: on a tinted note, where another button is the main one. */
+  isDark?: boolean;
 }) {
   const { user } = useSession();
   const userId = user?.id ?? null;
@@ -46,11 +59,17 @@ export function SaveSearchButton({
     }
     // The alert runs this query: the filters without paging or order.
     save.mutate(
-      { label: shortLabel(savedSearchLabel(purpose, filters)), url, query: savedQuery(purpose, filters) },
+      {
+        label: shortLabel(savedSearchLabel(purpose, filters)),
+        url,
+        query: savedQuery(purpose, filters),
+      },
       {
         onSuccess: () => {
           const unchecked = filters.available ? ' Alerts do not check the available date.' : '';
-          onNote(`Saved. We will tell you when new listings match, at most once a day.${unchecked}`);
+          onNote(
+            `Saved. We will tell you when new listings match, at most once a day.${unchecked}`,
+          );
           // A first saved search is the moment to ask about push (N4).
           offerPush();
         },
@@ -59,14 +78,25 @@ export function SaveSearchButton({
     );
   };
 
+  const accessibilityLabel = match ? 'Saved search. Remove it' : 'Save this search';
+  if (isLarge) {
+    return (
+      <Button
+        label={match ? 'Saved' : 'Save search'}
+        variant={isDark ? (match ? 'secondary' : 'dark') : match ? 'soft' : 'primary'}
+        size={isDark ? 'small' : 'regular'}
+        onPress={press}
+        isLoading={isBusy}
+        accessibilityLabel={accessibilityLabel}
+      />
+    );
+  }
   return (
-    <BarButton
-      size="line"
-      icon="bell"
+    <TextLink
       label={match ? 'Saved' : 'Save search'}
       onPress={press}
       isDisabled={isBusy}
-      accessibilityLabel={match ? 'Saved search. Remove it' : 'Save this search'}
+      accessibilityLabel={accessibilityLabel}
     />
   );
 }

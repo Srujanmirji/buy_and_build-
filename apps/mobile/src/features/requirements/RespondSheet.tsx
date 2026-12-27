@@ -1,33 +1,35 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import type { RequirementResponseResult } from '@buybuild/contracts/types';
+import type { BuyerRequirementForSeller, Listing, RequirementResponseResult } from '@buybuild/contracts/types';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { ownListingName, ownListingPrice } from '@/features/estate/myListings';
+import { NoteCard } from '@/features/estate/NoteCard';
 import { Field } from '@/features/estate/post/fields';
 import { useMyListings } from '@/features/estate/useListings';
-import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
-import { DisclosureRow } from '@/features/ui/DisclosureRow';
+import { Icon } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
+import { ReportPost } from './BoardCard';
+import { leadKind } from './kindArt';
 import { ListingPicker } from './ListingPicker';
 import { pickedListing } from './pickListing';
+import { priceLine, requirementTitle } from './requirementDisplay';
+import { RequirementThumb } from './RequirementPicture';
 import { MESSAGE_MAX, isStale, respondProblem } from './requirementState';
 import { describeFailure, useRespond } from './useRequirements';
 import { ApiError } from '@/lib/api';
 
 interface Props {
-  requirementId: string;
-  /** What is being answered: "₹1 Cr to ₹2.5 Cr" over "Villa to buy in Hubballi". */
-  price: string;
-  title: string;
+  requirement: BuyerRequirementForSeller;
   onClose: () => void;
-  onResponded: (result: RequirementResponseResult) => void;
+  /** The API's answer, and what was sent with it. */
+  onResponded: (result: RequirementResponseResult, message: string, listing?: Listing) => void;
   /** Already answered or gone: the list should be fetched again. */
   onStale: (message: string) => void;
 }
@@ -37,7 +39,10 @@ interface Props {
  * own live listings. The buyer, not the lister, chose whether their number is
  * shared; the API returns it with the response, or null.
  */
-export function RespondSheet({ requirementId, price, title, onClose, onResponded, onStale }: Props) {
+export function RespondSheet({ requirement, onClose, onResponded, onStale }: Props) {
+  const { id: requirementId } = requirement;
+  const price = priceLine(requirement);
+  const title = requirementTitle(requirement);
   const c = useColors();
   const [message, setMessage] = useState('');
   const [listingCode, setListingCode] = useState<string | null>(null);
@@ -51,6 +56,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
   const listings = useMyListings(user?.id ?? null);
   const queryClient = useQueryClient();
   const picked = pickedListing(listings.data ?? [], listingCode);
+  const chosen = picked ? `${ownListingPrice(picked)}, ${ownListingName(picked)}` : 'Choose a listing';
   const isPicking = marked !== undefined;
   const backToMessage = () => setMarked(undefined);
   const block = useAccountBlock();
@@ -64,7 +70,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
     respond.mutate(
       { id: requirementId, body: { message: message.trim(), ...(code ? { listingCode: code } : {}) } },
       {
-        onSuccess: onResponded,
+        onSuccess: (result) => onResponded(result, message.trim(), picked),
         onError: (error) => {
           const text = describeFailure(error, 'Could not send your response.');
           if (error instanceof ApiError && isStale(error)) return onStale(text);
@@ -90,7 +96,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
   return (
     <Sheet
       isVisible
-      title={isPicking ? 'Which listing fits?' : 'Respond'}
+      title={isPicking ? 'Which listing fits?' : 'Respond to this buyer'}
       // Closing the list of listings goes back to the message, which keeps its words.
       onClose={() => {
         if (isPicking) backToMessage();
@@ -110,12 +116,7 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
           <View style={styles.footer}>
             <Button label={respond.isPending ? 'Sending…' : 'Send response'} isLoading={respond.isPending} onPress={send} />
             <View style={styles.report}>
-              <ReportOrBlock
-                subject={{ kind: 'requirement', code: requirementId }}
-                about={`the post, ${title}`}
-                summary={{ price, title }}
-                onBlocked={onClose}
-              />
+              <ReportPost requirement={requirement} onBlocked={onClose} />
             </View>
           </View>
         )
@@ -128,9 +129,15 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
         </View>
       ) : (
         <View style={styles.body}>
-          <View style={[styles.about, { backgroundColor: c.propertiesPale }]} accessible>
-            <Text style={[textStyles.heading, { color: c.ink }]}>{price}</Text>
-            <Text style={[textStyles.bodySmall, { color: c.ink }]}>{title}</Text>
+          <View style={[styles.about, { backgroundColor: c.page }]} accessible>
+            <RequirementThumb kind={leadKind(requirement.propertyTypes)} />
+            <View style={styles.words}>
+              <Text style={[textStyles.price, { color: c.ink }]}>{price}</Text>
+              <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
+              {requirement.localities.length > 0 ? (
+                <Text style={[textStyles.note, { color: c.muted }]}>{requirement.localities.join(', ')}</Text>
+              ) : null}
+            </View>
           </View>
           <Field
             label="Your message"
@@ -140,18 +147,30 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
             value={message}
             onChangeText={setMessage}
             error={problem}
-            hint="Phone numbers, emails and links are removed."
+            hint={`${message.length} of ${MESSAGE_MAX} letters. Phone numbers, emails and links are taken out.`}
           />
-          <View style={[styles.listing, { borderColor: c.controlLine }]}>
-            <DisclosureRow
-              title="Your listing (optional)"
-              subtitle={picked ? `${ownListingPrice(picked)}, ${ownListingName(picked)}` : 'No listing'}
+          <View style={styles.field}>
+            <Text style={[textStyles.rowTitle, { color: c.ink }]}>Your listing, if one fits</Text>
+            <Pressable
               onPress={() => setMarked(picked?.listingCode ?? null)}
-            />
+              accessibilityRole="button"
+              accessibilityLabel={`Your listing, optional: ${chosen}`}
+              style={({ pressed }) => [
+                styles.box,
+                { backgroundColor: c.page, borderColor: c.controlLine },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[textStyles.input, styles.words, { color: picked ? c.ink : c.muted }]}>{chosen}</Text>
+              <Icon name="home" size={20} color={c.ink} />
+            </Pressable>
+            <Text style={[textStyles.caption, { color: c.muted }]}>It must be your own and live now.</Text>
           </View>
-          <Text style={[textStyles.bodySmall, { color: c.ink }]}>
-            The buyer sees your name and message. You get their number only if they chose to share it.
-          </Text>
+          <NoteCard
+            icon="eye"
+            title="Your name goes with the message"
+            message="Their number comes only if they share it."
+          />
           {failure ? (
             <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
               {failure}
@@ -164,10 +183,22 @@ export function RespondSheet({ requirementId, price, title, onClose, onResponded
 }
 
 const styles = StyleSheet.create({
-  // Up by 6 of the sheet's own 12, as drawn under the title.
-  body: { gap: 18, marginTop: -6 },
-  listing: { borderWidth: 1.5, borderRadius: radius.control, borderCurve: 'continuous', paddingHorizontal: 14 },
-  about: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: radius.control, borderCurve: 'continuous' },
+  body: { gap: 16 },
+  about: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  words: { flex: 1 },
+  field: { gap: 8 },
+  box: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  pressed: { opacity: 0.75 },
   footer: { gap: 4 },
   report: { alignSelf: 'center' },
 });

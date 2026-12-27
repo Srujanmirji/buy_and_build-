@@ -36,7 +36,7 @@ export function PlaceSearch({ selected, onSelect, onWholeCity }: PlaceSearchProp
   return (
     <View style={styles.search}>
       <Text style={[textStyles.body, { color: c.ink }]}>
-        Sellers and prices are shown for one pincode.
+        Shops and prices are shown for one pincode.
       </Text>
       <SearchPill
         placeholder="City, area or pincode"
@@ -113,7 +113,7 @@ function Row({
       style={({ pressed }) => [
         styles.row,
         isSelected
-          ? { borderColor: c.ink, backgroundColor: c.materials }
+          ? { borderColor: c.ink, backgroundColor: c.tint }
           : { borderColor: c.controlLine, backgroundColor: c.page },
         pressed && styles.pressed,
       ]}

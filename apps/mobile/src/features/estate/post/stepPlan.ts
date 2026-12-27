@@ -152,15 +152,34 @@ function pricingFields(draft: OwnerListingDraft): StepField[] {
   ];
 }
 
-/** Whether step 6 has the owner's rules under its amenities: a rental and a PG do, a sale does not. */
+/** Whether step 6 has a second page for the owner's rules: a rental and a PG do, a sale does not. */
 export function hasRules(draft: Pick<OwnerListingDraft, 'propertyType' | 'purpose'>): boolean {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   return ask.homeRules || ask.nonVeg || ask.lockIn || ask.notice || ask.pgRules;
 }
 
-function amenityFields(draft: OwnerListingDraft): StepField[] {
+/** The rules an owner sets for a rental or a PG: step 6's second page. */
+function ruleFields(draft: OwnerListingDraft): StepField[] {
   const ask = amenityQuestions(draft.propertyType, draft.purpose);
   const living = livingAsks(draft);
+  return [
+    ...when(ask.pgRules, 'gateClosesAt', 'guests'),
+    ...when(ask.homeRules && !living.flatmates, 'tenants'),
+    ...when(ask.nonVeg, 'nonVeg'),
+    ...when(ask.homeRules, 'pets'),
+    ...when(living.houseRules, 'allowedInHouse'),
+    ...when(living.pg, 'pgNoticeDays', 'pgLockInDays'),
+    ...when(ask.lockIn && !living.pg, 'lockInMonths'),
+    ...when(ask.notice && !living.pg, 'noticeMonths'),
+  ];
+}
+
+/** Whether a refused answer of step 6 is on its rules page. The owner's word closes the step, so it is on the last one. */
+export const isOnRules = (field: string, draft: OwnerListingDraft): boolean =>
+  hasRules(draft) && (field === 'isOwner' || ruleFields(draft).some((each) => each === field));
+
+function amenityFields(draft: OwnerListingDraft): StepField[] {
+  const ask = amenityQuestions(draft.propertyType, draft.purpose);
   return [
     ...when(amenityGroups(draft.propertyType).length > 0, 'amenities'),
     ...when(ask.powerBackup, 'noPowerBackup'),
@@ -170,14 +189,7 @@ function amenityFields(draft: OwnerListingDraft): StepField[] {
     ...when(ask.gated, 'gatedSecurity'),
     ...when(ask.otherRooms, 'otherRooms'),
     ...when(ask.overlooking, 'overlooking'),
-    ...when(ask.pgRules, 'gateClosesAt', 'guests'),
-    ...when(ask.homeRules && !living.flatmates, 'tenants'),
-    ...when(ask.nonVeg, 'nonVeg'),
-    ...when(ask.homeRules, 'pets'),
-    ...when(living.houseRules, 'allowedInHouse'),
-    ...when(living.pg, 'pgNoticeDays', 'pgLockInDays'),
-    ...when(ask.lockIn && !living.pg, 'lockInMonths'),
-    ...when(ask.notice && !living.pg, 'noticeMonths'),
+    ...ruleFields(draft),
     'isOwner',
   ];
 }
@@ -217,49 +229,112 @@ export function stepFields(step: DraftStep, draft: OwnerListingDraft): StepField
   }
 }
 
-const COMPARED_BY_BUYERS = 'The details buyers compare first.';
-const COMPARED_BY_PEOPLE = 'The details people compare first.';
+interface StepCopy {
+  title: string;
+  lead?: string;
+}
 
-function detailsCopy(draft: OwnerListingDraft): { title: string; lead?: string } {
+function detailsCopy(draft: OwnerListingDraft): StepCopy {
   switch (postKind(draft)) {
     case 'pg':
-      return { title: 'Tell us about the PG' };
+      return { title: 'Tell us about the PG', lead: 'Add each kind of room with its own rent.' };
     case 'flatmate':
-      return { title: 'Which room is free?', lead: 'The room your new flatmate would take.' };
+      return { title: 'Which room is free?', lead: 'Start with the room your new flatmate will take.' };
     case 'plot':
-      return { title: draft.propertyType === 'agricultural' ? 'How big is the land?' : 'How big is the plot?', lead: COMPARED_BY_BUYERS };
+      return {
+        title: draft.propertyType === 'agricultural' ? 'How big is the land?' : 'How big is the plot?',
+        lead: 'Type the two sides and we work out the area.',
+      };
     case 'shop':
-      return { title: 'How big is the shop?', lead: COMPARED_BY_PEOPLE };
+      return { title: 'How big is the shop?', lead: 'The front matters as much as the floor.' };
     case 'office':
+      return { title: 'How big is the space?', lead: 'Companies look at size and seats first.' };
     case 'commercial':
-      return { title: 'How big is the space?', lead: COMPARED_BY_PEOPLE };
+      return { title: 'How big is the space?', lead: 'People compare these details first.' };
     case 'home':
-      return { title: 'How big is it?', lead: COMPARED_BY_BUYERS };
+      return { title: 'How big is it?', lead: 'Buyers compare these details first.' };
   }
 }
 
-/** Each step's question, as the design words it. The review has its photo in place of one. */
-export function stepCopy(
-  step: Exclude<DraftStep, 'review'>,
-  draft: OwnerListingDraft,
-  /** The photos board draws no lead while a photo has failed: the failed card says what to do. */
-  hasFailedPhoto = false,
-): { title: string; lead?: string } {
+/** What a page of the form knows beyond its answers. */
+export interface PageState {
+  /** Step 6's second page. */
+  isRules?: boolean;
+  /** An agent or builder, asked who they are first. */
+  isWho?: boolean;
+  isEditing?: boolean;
+  isPostAgain?: boolean;
+  /** A posted listing's code, under "Change your listing". */
+  listingCode?: string;
+  /** The property in one line, under the price's question. */
+  summary?: string;
+  /** How many things stop the photos step. */
+  problems?: number;
+}
+
+const COUNTS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+
+/** Each page's question, as the design words it. */
+export function stepCopy(step: DraftStep, draft: OwnerListingDraft, page: PageState = {}): StepCopy {
+  const isPg = draft.propertyType === 'pg';
   switch (step) {
     case 'basics':
-      return { title: 'What are you listing?' };
+      if (page.isEditing) return { title: 'Change your listing', lead: page.listingCode };
+      if (page.isPostAgain) return { title: 'Post it again', lead: 'Check each answer before you go on.' };
+      return page.isWho ? { title: 'Tell us who you are' } : { title: 'What are you listing?', lead: 'Posting is free.' };
     case 'location':
-      return { title: 'Where is it?', lead: 'Buyers search by area.' };
+      return { title: 'Where is it?', lead: 'Most buyers search by area, so pick the right one.' };
     case 'details':
       return detailsCopy(draft);
     case 'pricing':
-      if (draft.propertyType === 'pg') return { title: 'What does the rent cover?', lead: 'You set the rent per bed with your rooms.' };
-      return { title: draft.purpose === 'rent' ? 'What is the rent?' : 'What is your price?' };
-    case 'photos':
-      return { title: 'What does it look like?', ...(hasFailedPhoto ? {} : { lead: 'The first is the cover. Tap one to change it.' }) };
+      if (isPg) return { title: 'What does the rent cover?', lead: draft.pgName.trim() || undefined };
+      return { title: draft.purpose === 'rent' ? 'What is the rent?' : 'What is your price?', lead: page.summary };
+    case 'photos': {
+      const { problems = 0 } = page;
+      if (problems > 0) return { title: `${COUNTS[problems] ?? problems} ${problems === 1 ? 'thing' : 'things'} to fix` };
+      return { title: 'What does it look like?', lead: 'The first photo is the cover. Tap any photo to change it.' };
+    }
     case 'amenities':
-      return { title: 'What comes with it?', lead: 'Tap everything it has.' };
+      if (!page.isRules) return { title: 'What comes with it?', lead: draft.category === 'residential' ? 'Tap everything your home has.' : 'Tap everything it has.' };
+      return isPg
+        ? { title: 'Set your PG rules', lead: draft.pgName.trim() || undefined }
+        : { title: 'Set your house rules', lead: 'Tenants see these before they ask.' };
+    case 'review':
+      return { title: 'What buyers will see' };
   }
+}
+
+/** The word at the right of the progress bar. */
+export function stepName(step: DraftStep, draft: Pick<OwnerListingDraft, 'propertyType' | 'purpose'>, isRules = false): string {
+  switch (step) {
+    case 'basics':
+      return 'Basics';
+    case 'location':
+      return 'Location';
+    case 'details':
+      return 'Details';
+    case 'pricing':
+      return draft.propertyType === 'pg' ? 'Charges' : draft.purpose === 'rent' ? 'Rent' : 'Price';
+    case 'photos':
+      return 'Photos';
+    case 'amenities':
+      return isRules ? 'Rules' : 'Amenities';
+    case 'review':
+      return 'Check everything';
+  }
+}
+
+/** "Fix photo 5 and the title to go on": every problem of the photos step, or nothing when there is none. */
+export function fixLine(failedPhotos: readonly number[], errors: Partial<Record<keyof OwnerListingDraft, string>>): string {
+  const parts = [
+    ...failedPhotos.map((number) => `photo ${number}`),
+    ...(errors.title ? ['the title'] : []),
+    ...(errors.description ? ['the description'] : []),
+    ...(errors.videoUrl ? ['the YouTube link'] : []),
+  ];
+  if (parts.length === 0) return '';
+  const last = parts.at(-1);
+  return `Fix ${parts.length === 1 ? last : `${parts.slice(0, -1).join(', ')} and ${last}`} to go on`;
 }
 
 export interface FurnishingNeed {

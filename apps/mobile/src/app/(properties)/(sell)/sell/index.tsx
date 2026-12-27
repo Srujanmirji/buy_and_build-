@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, router } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { YourApplication } from '@/features/estate/ApplicationCard';
-import { MyListingBrief, MyListingCard } from '@/features/estate/MyListingRow';
+import { MyListingRow } from '@/features/estate/MyListingRow';
 import {
   askedByCode,
   askedThisMonth,
@@ -13,14 +13,15 @@ import {
 } from '@/features/estate/myListings';
 import { sellFace } from '@/features/estate/sellFace';
 import { Loaded, Problem } from '@/features/estate/SellLoaded';
-import { Art, PromoTile } from '@/features/estate/SellParts';
 import {
+  HouseBeside,
   NoLeadsYet,
-  PageName,
   PostCard,
   SellApplying,
+  SellCards,
   SellHeader,
   SellLoading,
+  SellMore,
   SellNothingYet,
   SellSignedOut,
 } from '@/features/estate/SellViews';
@@ -33,13 +34,13 @@ import { useReceivedRevealCounts, useReceivedReveals } from '@/features/reveals/
 import { ShopEnquiriesLink } from '@/features/seller/ShopEnquiriesLink';
 import { MyBusinessRow } from '@/features/trades/MyBusinessRow';
 import { useMyProviders } from '@/features/trades/useProviders';
-import { Button } from '@/features/ui/Button';
+import { Badge } from '@/features/ui/Badge';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
-import { bigNumberMaxScale, pageEdge, radius, refreshColors, scale, textStyles } from '@/lib/theme';
+import { displayMaxScale, radius, refreshColors, textStyles } from '@/lib/theme';
 
 /** The hub shows the latest few; See all and Manage open the full lists. */
 const LEADS_SHOWN = 3;
@@ -108,6 +109,7 @@ export default function Sell() {
               <LoadingSkeleton label="Loading your numbers" variant="row" count={1} />
             )
           }
+          extras={shop}
         />
       );
     }
@@ -128,6 +130,7 @@ export default function Sell() {
         listings={listings}
         leads={leads}
         counts={counts}
+        userId={userId}
         isProfessional={Boolean(application.data)}
         shop={shop}
         extras={extras}
@@ -140,7 +143,7 @@ export default function Sell() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: c.page }}
+        style={{ backgroundColor: c.surface }}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
         refreshControl={
           user ? (
@@ -150,14 +153,14 @@ export default function Sell() {
       >
         {screen}
         {face()}
-        {user && which === 'applying' ? shop : null}
       </ScrollView>
-      <StatusBarCover tone="properties" />
+      <StatusBarCover />
     </>
   );
 }
 
 interface HubProps {
+  userId: string | null;
   listings: ReturnType<typeof useMyListings>;
   leads: ReturnType<typeof useReceivedReveals>;
   counts: ReturnType<typeof useReceivedRevealCounts>;
@@ -168,9 +171,8 @@ interface HubProps {
   extras: ReactNode;
 }
 
-function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps) {
+function Hub({ userId, listings, leads, counts, isProfessional, shop, extras }: HubProps) {
   const c = useColors();
-  const window = useWindowDimensions();
   const [openId, setOpenId] = useState<string | null>(null);
   const items = leads.data?.items ?? [];
   const shown = items.slice(0, LEADS_SHOWN);
@@ -180,122 +182,85 @@ function Hub({ listings, leads, counts, isProfessional, shop, extras }: HubProps
   const liveCount = listings.data?.filter((listing) => listing.status === 'published').length;
   // The API hands back at most this many, so past it the count is not known.
   const all = items.length > 0 && items.length < RECEIVED_LIMIT ? ` ${items.length}` : '';
-  // Drawn 390 of 412 wide, running 8 off the right edge.
-  const villaWidth = Math.min(390, window.width / scale);
 
   return (
     <>
-      <SellHeader overlap={10}>
-        <PageName />
+      <SellHeader picture={<HouseBeside />}>
         <Headline
           people={leads.data ? peopleCount(askedThisMonth(items, new Date())) : null}
           isLoading={leads.isPending}
           liveCount={liveCount}
         />
-        <View style={styles.villa}>
-          <Art name="villaCut" width={villaWidth} />
-        </View>
       </SellHeader>
-      <PostCard lift={34}>
-        <Button label="Post a property" icon="plus" onPress={() => router.push('/sell/property')} />
-        <Text style={[textStyles.note, styles.postNote, { color: c.muted }]}>
-          {isProfessional
-            ? 'For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.'
-            : 'For sale or rent.\nOwners’ listings go live straight away.'}
-        </Text>
-      </PostCard>
-      {shop}
-
-      <View style={[styles.inset, styles.leads]}>
-        <SectionTitle
-          title="Recent leads"
-          action={{ label: `See all${all}`, onPress: () => router.push('/sell/leads') }}
+      <SellCards>
+        <PostCard
+          note={
+            isProfessional
+              ? 'For sale or rent. Agents’ and builders’ listings wait for our approval before they go live.'
+              : 'For sale or rent, and free. Owners’ listings go live straight away.'
+          }
         />
-        <Loaded query={leads} what="leads" skeletons={2}>
-          {shown.length === 0 ? (
-            <NoLeadsYet />
-          ) : (
-            <View>
-              {shown.map((lead, index) => (
-                <LeadRow
-                  key={lead.id}
-                  lead={lead}
-                  onOpen={() => setOpenId(lead.id)}
-                  isFirst={index === 0}
-                  isLast={index === shown.length - 1}
+        {shop}
+
+        <View style={styles.section}>
+          <SectionTitle
+            title="Recent leads"
+            action={{ label: `See all${all}`, onPress: () => router.push('/sell/leads') }}
+          />
+          <Loaded query={leads} what="leads" skeletons={2}>
+            {shown.length === 0 ? (
+              <NoLeadsYet />
+            ) : (
+              <View>
+                {shown.map((lead, index) => (
+                  <LeadRow
+                    key={lead.id}
+                    lead={lead}
+                    onOpen={() => setOpenId(lead.id)}
+                    isFirst={index === 0}
+                    isLast={index === shown.length - 1}
+                  />
+                ))}
+              </View>
+            )}
+          </Loaded>
+        </View>
+
+        <View style={styles.section}>
+          <SectionTitle
+            title="Your listings"
+            action={{ label: 'Manage all', onPress: () => router.push('/sell/listings') }}
+          />
+          <Loaded query={listings} what="listings" skeletons={2}>
+            {listings.data?.length === 0 ? (
+              <Text style={[textStyles.bodySmall, { color: c.muted }]}>
+                Nothing posted yet. What you post shows here, with how many people asked about it.
+              </Text>
+            ) : null}
+            <View style={styles.cards}>
+              {first ? (
+                <MyListingRow listing={first} askedCount={askedFor(first.listingCode)} isLarge />
+              ) : null}
+              {others.map((listing) => (
+                <MyListingRow
+                  key={listing.id}
+                  listing={listing}
+                  askedCount={askedFor(listing.listingCode)}
                 />
               ))}
             </View>
-          )}
-        </Loaded>
-      </View>
+          </Loaded>
+        </View>
 
-      <View style={[styles.inset, styles.listings]}>
-        <SectionTitle
-          title="Your listings"
-          action={{ label: 'Manage', onPress: () => router.push('/sell/listings') }}
-        />
-        <Loaded query={listings} what="listings" skeletons={2}>
-          {listings.data?.length === 0 ? (
-            <Text style={[textStyles.body, { color: c.muted }]}>
-              Nothing posted yet. What you post shows here, with how many people asked about it.
-            </Text>
-          ) : null}
-          <View style={styles.cards}>
-            {first ? <MyListingCard listing={first} askedCount={askedFor(first.listingCode)} /> : null}
-            {others.map((listing) => (
-              <MyListingBrief
-                key={listing.id}
-                listing={listing}
-                askedCount={askedFor(listing.listingCode)}
-              />
-            ))}
-          </View>
-        </Loaded>
-      </View>
-
-      <Promos />
-
-      {extras}
+        <SellMore userId={userId} city={listings.data?.[0]?.city} />
+        {extras}
+      </SellCards>
       {open ? <LeadSheet key={open.id} lead={open} onClose={() => setOpenId(null)} /> : null}
     </>
   );
 }
 
-function Promos() {
-  return (
-    <View style={[styles.inset, styles.promos]}>
-      <PromoTile
-        size="half"
-        title="Buyer requirements"
-        message="See what buyers and tenants want"
-        tone="properties"
-        art="houseCut"
-        artWidth={190}
-        artSide="left"
-        artInset={12}
-        artCrop={6}
-        minHeight={236}
-        onPress={() => router.push('/requirements/board')}
-      />
-      <PromoTile
-        size="half"
-        title="List your business"
-        message="People who need your work can find you"
-        tone="services"
-        art="engineerCut"
-        artWidth={132}
-        artSide="right"
-        artInset={6}
-        artCrop={66}
-        minHeight={236}
-        onPress={() => router.push('/sell/service')}
-      />
-    </View>
-  );
-}
-
-/** "5 people / contacted you this month / 2 listings live". Left out if the leads could not be loaded: their section says why. */
+/** "5 people / asked for your number this month / 2 listings live". Left out if the leads could not be loaded: their section says why. */
 function Headline({
   people,
   isLoading,
@@ -309,30 +274,30 @@ function Headline({
   return (
     <View
       accessible
-      accessibilityLabel={isLoading ? 'Loading how many people contacted you this month' : undefined}
+      accessibilityLabel={
+        isLoading ? 'Loading how many people asked for your number this month' : undefined
+      }
       accessibilityState={{ busy: isLoading }}
       style={styles.headline}
     >
-      {isLoading ? <View style={[styles.waiting, { backgroundColor: c.page }]} /> : null}
+      {isLoading ? <View style={[styles.waiting, { backgroundColor: c.onHeader }]} /> : null}
       {people ? (
         <Text
-          style={[textStyles.bigNumber, { color: c.ink }]}
-          maxFontSizeMultiplier={bigNumberMaxScale}
-          numberOfLines={1}
-          adjustsFontSizeToFit
+          style={[textStyles.display, { color: c.onHeader }]}
+          maxFontSizeMultiplier={displayMaxScale}
         >
           {people}
         </Text>
       ) : null}
       {people || isLoading ? (
-        <Text style={[textStyles.heading, styles.askedLine, { color: c.ink }]}>
-          contacted you this month
+        <Text style={[textStyles.rowTitle, { color: c.onHeader }]}>
+          asked for your number this month
         </Text>
       ) : null}
       {liveCount === undefined ? null : (
-        <Text style={[textStyles.body, styles.live, { color: c.ink }]}>
-          {`${liveCount} ${liveCount === 1 ? 'listing' : 'listings'} live`}
-        </Text>
+        <View style={styles.live}>
+          <Badge label={`${liveCount} ${liveCount === 1 ? 'listing' : 'listings'} live`} />
+        </View>
       )}
     </View>
   );
@@ -349,18 +314,17 @@ function YourBusiness({
   const c = useColors();
   if (!providers.data?.length && !providers.error) return null;
   return (
-    <View style={[styles.inset, styles.extra]}>
+    <View style={styles.section}>
       <SectionTitle title="Your business" />
       <Loaded query={providers} what="businesses" skeletons={1}>
-        <View style={styles.businesses}>
+        <View style={[styles.businesses, { backgroundColor: c.page }]}>
           {providers.data?.map((business) => (
             <MyBusinessRow key={business.listingCode} business={business} />
           ))}
         </View>
         {isNoteShown ? (
-          <Text style={[textStyles.note, styles.verified, { color: c.muted }]}>
-            Being listed is not being verified. A verified badge is something our team adds after
-            checking.
+          <Text style={[textStyles.caption, styles.verified, { color: c.muted }]}>
+            Listed does not mean checked. Our team checks papers separately.
           </Text>
         ) : null}
       </Loaded>
@@ -369,20 +333,11 @@ function YourBusiness({
 }
 
 const styles = StyleSheet.create({
-  inset: { paddingHorizontal: pageEdge },
-  headline: { marginTop: 10 },
-  waiting: { width: '55%', minHeight: 84 * scale, borderRadius: radius.pill },
-  askedLine: { marginTop: 4 },
-  live: { marginTop: 2 },
-  // Stands on the tint's foot, past the header's 24 and the 10 more under it.
-  villa: { alignSelf: 'flex-end', marginTop: 32, marginRight: -pageEdge - 8 * scale, marginBottom: -34 },
-  postNote: { marginTop: 10, textAlign: 'center' },
-  leads: { paddingTop: 28 },
-  listings: { paddingTop: 36 },
+  headline: { gap: 2 },
+  waiting: { width: '55%', minHeight: 36, opacity: 0.3, borderRadius: radius.pill },
+  live: { marginTop: 8 },
+  section: { marginTop: 8 },
   cards: { gap: 12 },
-  // Wraps to one tile a row where a title word would not fit half.
-  promos: { paddingTop: 36, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  extra: { paddingTop: 52 },
-  businesses: { gap: 28 },
-  verified: { marginTop: 24 },
+  businesses: { gap: 20, padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  verified: { marginTop: 12 },
 });
