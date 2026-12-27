@@ -1,15 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import {
-  AccessibilityInfo,
-  AppState,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Order } from '@buybuild/contracts/types';
 import { formatINR, formatPhone } from '@buybuild/utils/formatters';
 import { openSitePage } from '@/features/account/legalLinks';
@@ -27,13 +19,14 @@ import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
 import { HousePanel } from '@/features/ui/HousePanel';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
 import { formatShortDate } from '@/lib/dates';
 import { isOffline } from '@/lib/network';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -94,12 +87,6 @@ function OrderDetail() {
     // the order paid or cancelled meanwhile. Reload so the screen shows which.
     onError: () => void refetch(),
   });
-  // Only a pull shows the spinner; the background reload above stays quiet.
-  const [isPulling, setIsPulling] = useState(false);
-  const pull = () => {
-    setIsPulling(true);
-    void refetch().finally(() => setIsPulling(false));
-  };
 
   if (isPending) {
     return (
@@ -143,9 +130,7 @@ function OrderDetail() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        refreshControl={
-          <RefreshControl {...refreshColors} refreshing={isPulling} onRefresh={pull} />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => refetch()} />}
       >
         {error ? (
           <Text style={[textStyles.note, styles.problem, { color: c.danger }]}>

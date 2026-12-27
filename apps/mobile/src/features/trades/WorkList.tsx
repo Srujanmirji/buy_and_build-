@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider, PortfolioItem } from '@buybuild/contracts/types';
 import { useBlockedGate } from '@/features/account/BlockedSheet';
@@ -12,13 +12,14 @@ import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { Photo } from '@/features/ui/Photo';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors, scale, textStyles } from '@/lib/theme';
+import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { canOpenProfile } from './myBusinesses';
@@ -33,7 +34,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
   const insets = useSafeAreaInsets();
   const bottom = useBottomInset();
   const { user } = useSession();
-  const { data, error, refetch, isRefetching } = useMyWork(user?.id ?? null, business.id);
+  const { data, error, refetch } = useMyWork(user?.id ?? null, business.id);
   const remove = useRemoveWork();
   const gate = useBlockedGate();
   // The job is kept after closing, so the sheet can slide away with its words.
@@ -123,13 +124,7 @@ export function WorkList({ business }: { business: OwnProvider }) {
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: 24 + bottom }]}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={isRefetching}
-            onRefresh={() => void refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => refetch()} />}
         data={jobs}
         keyExtractor={(job) => job.id}
         ListHeaderComponent={header}

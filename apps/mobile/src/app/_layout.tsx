@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from '@expo-google-fonts/onest';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,7 +10,6 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
-import { useReduceMotion } from '@/lib/motion';
 import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
 import { CrashScreen } from '@/features/errors/CrashScreen';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
@@ -18,7 +17,7 @@ import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { UpdateRequired } from '@/features/update/UpdateRequired';
-import { LOGO_MADE_MS, LogoLoader } from '@/features/welcome/LogoLoader';
+import { Opening } from '@/features/welcome/Opening';
 import { Welcome } from '@/features/welcome/Welcome';
 import { createFirstOpen } from '@/features/welcome/firstOpen';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
@@ -132,8 +131,6 @@ export const unstable_settings = { anchor: '(properties)' };
 const modal = { presentation: 'fullScreenModal' } as const;
 
 export default function RootLayout() {
-  const stackOptions = useStackScreenOptions();
-  const isOutdated = useSyncExternalStore(subscribe, isUpdateRequired);
   // Null until the phone says whether this is the first open. A link to a page goes straight there, so only a plain launch is greeted.
   const path = usePathname();
   const [isPlainLaunch] = useState(path === '/');
@@ -149,31 +146,62 @@ export default function RootLayout() {
     Onest_600SemiBold,
     Onest_700Bold,
   });
-  // A plain launch plays the logo coming together once, before the first page.
-  const isReduced = useReduceMotion();
-  const [isLogoMade, setLogoMade] = useState(!isPlainLaunch);
-  useEffect(() => {
-    if (isLogoMade) return;
-    const timer = setTimeout(() => setLogoMade(true), LOGO_MADE_MS);
-    return () => clearTimeout(timer);
-  }, [isLogoMade]);
-  const isReady =
-    (isFontsLoaded || fontError !== null) && isWelcome !== null && (isLogoMade || isReduced);
+  const isLoaded = (isFontsLoaded || fontError !== null) && isWelcome !== null;
+  // A plain launch plays the logo coming together, while the first page loads under it.
+  const [isOpening, setOpening] = useState(isPlainLaunch);
+  const endOpening = useCallback(() => setOpening(false), []);
   const [isSlow, setSlow] = useState(isPlainLaunch);
   useEffect(() => {
-    if (isReady) return;
+    if (isLoaded) return;
     const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
     return () => clearTimeout(timer);
-  }, [isReady]);
-  useEffect(() => {
-    if (isReady || isSlow) SplashScreen.hide();
-  }, [isReady, isSlow]);
+  }, [isLoaded]);
   // Chosen on the welcome page, before there was a router to open it with.
   const [wantsSignIn, setWantsSignIn] = useState(false);
   useEffect(() => {
     if (wantsSignIn) router.push('/auth');
   }, [wantsSignIn]);
-  if (!isReady) return isSlow ? <LogoLoader isOpening hasWords={isFontsLoaded} /> : null;
+  // Android learns of the link that opened it a moment late, so the path is asked again here.
+  const hasLogo = isLoaded ? isOpening && path === '/' : isSlow;
+  // The logo takes the phone's own picture down itself, once it stands in its place.
+  useEffect(() => {
+    if (isLoaded && !hasLogo) SplashScreen.hide();
+  }, [isLoaded, hasLogo]);
+  return (
+    <>
+      {isLoaded ? (
+        <Pages
+          isWelcome={isWelcome}
+          onWelcomed={(isSigningIn) => {
+            void firstOpen.markSeen();
+            setWelcome(false);
+            setWantsSignIn(isSigningIn);
+          }}
+        />
+      ) : null}
+      {hasLogo ? (
+        <Opening
+          queryClient={queryClient}
+          hasWords={isFontsLoaded}
+          isPageUp={isLoaded}
+          onShown={SplashScreen.hide}
+          onDone={endOpening}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The welcome on the first open, then the app; an app too old for the server says only that. */
+function Pages({
+  isWelcome,
+  onWelcomed,
+}: {
+  isWelcome: boolean;
+  onWelcomed: (isSigningIn: boolean) => void;
+}) {
+  const stackOptions = useStackScreenOptions();
+  const isOutdated = useSyncExternalStore(subscribe, isUpdateRequired);
   if (isOutdated) {
     return (
       <>
@@ -187,17 +215,7 @@ export default function RootLayout() {
     return (
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <Welcome
-          onBrowse={() => {
-            void firstOpen.markSeen();
-            setWelcome(false);
-          }}
-          onSignIn={() => {
-            void firstOpen.markSeen();
-            setWelcome(false);
-            setWantsSignIn(true);
-          }}
-        />
+        <Welcome onBrowse={() => onWelcomed(false)} onSignIn={() => onWelcomed(true)} />
       </SafeAreaProvider>
     );
   }

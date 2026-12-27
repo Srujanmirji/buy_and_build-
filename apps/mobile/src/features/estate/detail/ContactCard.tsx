@@ -12,7 +12,7 @@ import { useColors } from '@/lib/useColors';
 import { goBack } from '../DetailHero';
 import { posterLine } from '../listingPage';
 import type { StickyActionChoice } from '../stickyAction';
-import { contactPoster, contactWords, ownerCard, pageKind } from './detailModel';
+import { contactPoster, contactTitle, contactWords, ownerCard, pageKind } from './detailModel';
 
 /**
  * Who posted it, near the end of the page: the state of their number, a way to
@@ -68,7 +68,9 @@ export function ContactCard({
         </View>
         {isLocked ? (
           <Row icon="lock">
-            <Text style={[textStyles.rowTitle, { color: c.ink }]}>The number is locked</Text>
+            <Text style={[textStyles.rowTitle, { color: c.ink }]}>
+              {contactTitle(contact.state)}
+            </Text>
             <Text style={[textStyles.note, { color: c.muted }]}>
               {contactWords(contact.state, `the ${poster}`)}
             </Text>

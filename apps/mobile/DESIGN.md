@@ -336,7 +336,8 @@ Decided while building, for the owner to confirm:
 18. Buy and Rent results are not called homes, because the lists hold shops, plots
     and PGs too: "16 for sale", and "properties for sale" in sentences.
 19. Without a pincode a material shows its name and no price; the page asks for the
-    pincode once.
+    pincode once, with a button that opens the pincode sheet: a field drawn in the
+    page sat behind the keyboard.
 20. A rent that is not the whole home says so in its title, so that a room's rent
     is not read as the flat's: "Room in 3 BHK flat" (the poster is looking for a
     flatmate) and "Shared 3 BHK flat" (let on sharing basis). Home, Search, Saved,
@@ -443,7 +444,10 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **The code boxes' real field** has almost clear letters, because Android draws `transparent` ones in grey.
 
 Satvik also asked for the logo animation at every normal opening, not only a slow one. It plays once until the
-logo is whole (3 seconds), then the app opens. A link or a notification skips it, and Reduce Motion does too. The house and "Made for
+logo is whole (3 seconds). Srujan asked for a loading sign as well (27 December): the first page loads under the
+logo, which stays with a small spinner until the page is ready, 7 seconds at most, so the app does not open on
+grey blocks. A link or a notification skips it. With Reduce Motion the finished logo stands still, only while the
+page loads. The house and "Made for
 Hubli and Dharwad" at its foot are gone, as Satvik asked.
 
 **2026-12-27, every page 4 board compared with the app.** What was decided on the way:

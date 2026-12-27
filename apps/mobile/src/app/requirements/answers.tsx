@@ -1,4 +1,4 @@
-import { FlatList, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Linking, StyleSheet, Text, View } from 'react-native';
 import type { RequirementAnswer } from '@buybuild/contracts/types';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { BoardNothing } from '@/features/requirements/BoardNothing';
@@ -9,10 +9,11 @@ import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 
@@ -81,10 +82,8 @@ export default function Answers() {
         }
         ListEmptyComponent={empty}
         refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={answers.isRefetching}
-            onRefresh={() => void answers.refetch()}
+          <PullToRefresh
+            onRefresh={() => answers.refetch()}
           />
         }
       />

@@ -38,7 +38,7 @@ export default function Shops() {
           kind="empty"
           icon="shop"
           title="No shops here yet"
-          message={`No shop delivers to ${pincode} yet. Try another pincode, or look through the materials.`}
+          message={`No shop serves ${pincode} yet. Try another pincode, or look through the materials.`}
           action={{ label: 'Change pincode', onPress: () => setPickingPincode(true) }}
           secondaryAction={{ label: 'See all materials', onPress: () => openMaterialSearch('shop') }}
         />
@@ -54,7 +54,7 @@ export default function Shops() {
         leading="back"
         isPinned
         title="Shops near you"
-        subtitle={pincode ? `They deliver to ${pincode}` : undefined}
+        subtitle={pincode ? `They serve ${pincode}` : undefined}
         right={<HeaderButton icon="search" label="Search materials" onPress={() => openMaterialSearch('shop', { isTyping: true })} />}
       />
       <FlatList
@@ -70,7 +70,7 @@ export default function Shops() {
           pincode ? (
             <PincodeCard pincode={pincode} note="Prices and shops are for this pincode" onChange={() => setPickingPincode(true)} />
           ) : (
-            <PincodeBox title="Tell us where you are building" note="Each shop picks the areas it serves." action="Show shops" />
+            <PincodeBox title="Tell us where you are building" note="Each shop picks the areas it serves." />
           )
         }
         ListEmptyComponent={<View>{instead()}</View>}

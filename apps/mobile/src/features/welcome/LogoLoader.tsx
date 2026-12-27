@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import type { SectionId } from '@/features/navigation/sections';
 import { useReduceMotion } from '@/lib/motion';
@@ -11,6 +11,8 @@ import { SHAPES, SPOTS } from './logoPieces';
 const ROUND_MS = 4000;
 /** When the logo is whole and has settled. */
 export const LOGO_MADE_MS = 0.75 * ROUND_MS;
+/** How far into a round the finished logo still stands, just before it fades for the next one. */
+const STANDING = 0.9;
 /** The stage the pieces' places are measured on. */
 const PICTURE = { width: 516, height: 230 };
 /** The letters' own middle on it. */
@@ -89,10 +91,12 @@ const line = (progress: Animated.Value, inputRange: number[], outputRange: numbe
 export interface LogoLoaderProps {
   /** What is being waited for, read out. */
   label?: string;
-  /** The app's own opening: the line stands right under the logo. */
+  /** The app's own opening: the logo is made once and stays, with the line right under it. */
   isOpening?: boolean;
   /** False until the app's letters have loaded, so no word shows in the phone's own. */
   hasWords?: boolean;
+  /** The logo is made and the wait goes on: a small spinner under it says so. */
+  isWaiting?: boolean;
 }
 
 /** While the app starts or checks the sign-in: pieces of the three sections fly together into the logo. */
@@ -100,6 +104,7 @@ export function LogoLoader({
   label = 'Buy N Build is opening',
   isOpening = false,
   hasWords = true,
+  isWaiting = false,
 }: LogoLoaderProps) {
   const isReduced = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(0));
@@ -107,18 +112,18 @@ export function LogoLoader({
   useEffect(() => {
     if (isReduced) return;
     progress.setValue(0);
-    const round = Animated.loop(
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: ROUND_MS,
-        easing: Easing.linear,
-        // In a browser a native loop plays once and stops on an empty page.
-        useNativeDriver: process.env.EXPO_OS !== 'web',
-      }),
-    );
+    const end = isOpening ? STANDING : 1;
+    const once = Animated.timing(progress, {
+      toValue: end,
+      duration: end * ROUND_MS,
+      easing: Easing.linear,
+      // In a browser a native loop plays once and stops on an empty page.
+      useNativeDriver: process.env.EXPO_OS !== 'web',
+    });
+    const round = isOpening ? once : Animated.loop(once);
     round.start();
     return () => round.stop();
-  }, [progress, isReduced]);
+  }, [progress, isReduced, isOpening]);
 
   const words = isReduced ? 1 : line(progress, [0.56, 0.64, 0.92, 1], [0, 1, 1, 0]);
   const logo = isReduced
@@ -159,6 +164,7 @@ export function LogoLoader({
           ) : null}
         </Animated.View>
         {isOpening && hasWords ? <Tagline opacity={words} style={styles.under} /> : null}
+        {isWaiting ? <ActivityIndicator color={colors.page} style={styles.waiting} /> : null}
       </View>
       {!isOpening && hasWords ? <Tagline opacity={words} style={styles.low} /> : null}
     </View>
@@ -274,6 +280,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   under: { position: 'absolute', left: 0, right: 0, top: PICTURE.height - 8 },
+  waiting: { position: 'absolute', left: 0, right: 0, top: PICTURE.height + 36 },
   low: { position: 'absolute', left: 0, right: 0, bottom: 96 },
   centre: { textAlign: 'center' },
 });

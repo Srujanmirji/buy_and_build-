@@ -82,8 +82,7 @@ export function useBlockedList(userId: string | null) {
     people: people ?? [],
     error: query.error?.message ?? null,
     unblockError: unblock.error?.message ?? null,
-    isRefreshing: query.isRefetching,
-    refetch: () => void query.refetch(),
+    refetch: () => query.refetch(),
     /** Who the Undo bar names, or null for no bar. */
     pending,
     unblock: (person: BlockedPerson) => {

@@ -1,13 +1,5 @@
 import { router, Stack } from 'expo-router';
-import {
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { ScrollView, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -18,12 +10,13 @@ import { useMyInterests } from '@/features/trades/useInterests';
 import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { isThisWeek } from '@/lib/dayWords';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** This week's stand `perRow` to a row; older ones one to a row. */
@@ -50,16 +43,14 @@ export function InterestsPage({ leading }: { leading?: 'back' }) {
   const insets = useSafeAreaInsets();
   const c = useColors();
   const { user, isRestoring, uncheckedReason } = useSession();
-  const { data, error, refetch, isRefetching } = useMyInterests(user?.id ?? null);
+  const { data, error, refetch } = useMyInterests(user?.id ?? null);
   const now = new Date();
   const { width, fontScale } = useWindowDimensions();
   // Two across has no room for its words on the smallest phones or with very large text.
   const perRow = width < 340 || fontScale > 1.3 ? 1 : 2;
   const sections = sectionsOf(data ?? [], now, perRow);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  const refreshControl = (
-    <RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} />
-  );
+  const refreshControl = <PullToRefresh onRefresh={() => refetch()} />;
   const header = (
     <ScreenHeader
       leading={leading}

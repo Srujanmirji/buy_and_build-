@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, FlatList, StyleSheet, Text, View } from 'react-native';
 import { dealOf, dealSearch } from '@/features/estate/deals';
 import type { ListingPurpose } from '@/features/estate/estate.client';
 import { FilterSheet } from '@/features/estate/FilterSheet';
@@ -25,8 +25,9 @@ import { fromRouteParams, toRouteParams } from '@/features/estate/searchRoute';
 import { useListingPages, useListings } from '@/features/estate/useListings';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -97,10 +98,7 @@ export default function Search() {
   const isOtherAsked = isEmpty && narrowedBy.length === 0 && (deal === 'buy' || deal === 'rent');
   const others = useListings(other.purpose, other.filters, isOtherAsked);
   const otherTotal = others.data?.total ?? 0;
-  const refresh = () => {
-    void listings.refetch();
-    if (isOtherAsked) void others.refetch();
-  };
+  const refresh = () => Promise.all([listings.refetch(), isOtherAsked && others.refetch()]);
   useEffect(() => {
     if (isEmpty) AccessibilityInfo.announceForAccessibility(emptyTitle);
   }, [isEmpty, emptyTitle, searchUrl]);
@@ -130,13 +128,7 @@ export default function Search() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={listings.isRefetching}
-            onRefresh={refresh}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={refresh} />}
         ListHeaderComponent={
           <>
             <SearchHeader

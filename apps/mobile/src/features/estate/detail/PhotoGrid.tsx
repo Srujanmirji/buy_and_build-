@@ -74,7 +74,8 @@ const styles = StyleSheet.create({
   // The pills run off both sides of the screen.
   rooms: { marginHorizontal: -pageEdge },
   pills: { gap: 8, paddingHorizontal: pageEdge },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  // Stretched, a tile in a wrapping row that takes its height from its width comes out 0 high.
+  grid: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   tile: { borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
   wide: { width: '100%', aspectRatio: 380 / 250 },
   half: { width: '48.7%', aspectRatio: 185 / 210 },

@@ -191,6 +191,10 @@ export function pgOnly(listing: PublicListing): string | null {
 /** Who the words about the number name: whoever posted it. */
 export const contactPoster = (listing: PublicListing) => listing.listedBy ?? 'owner';
 
+/** Over those words. A number seen before is not kept on the phone, but "locked" would be wrong. */
+export const contactTitle = (state: ContactState): string =>
+  state.kind === 'can_reveal' && state.isFree ? 'You have seen this number' : 'The number is locked';
+
 /** What the card says before the number is shown. */
 export function contactWords(state: ContactState, who: string): string {
   const shares = `Revealing shares your name and number with ${who}, so they can call you back.`;

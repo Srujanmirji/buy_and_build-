@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Stack, router } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
@@ -22,11 +22,12 @@ import { HOME_TRADES } from '@/features/trades/tradeLayout';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
 import { useSendInterest } from '@/features/trades/useSendInterest';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { displayMaxScale, pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** Round pictures to swipe along, then two as cards; "See all" opens the rest. */
@@ -46,12 +47,12 @@ export default function Services() {
   const [isPickingArea, setPickingArea] = useState(false);
   const area = useDirectoryArea();
   const interest = useSendInterest();
-  const { data, error, refetch, isRefetching, hasNextPage } = useProviders(
+  const { data, error, refetch, hasNextPage } = useProviders(
     { trade: null, city: area.city },
     area.isReady,
   );
   // While the district is unknown, that is what to ask for again: the list follows it.
-  const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
+  const refresh = () => (area.canRetry && !area.isAll ? area.retry() : refetch());
   const openSearch = () =>
     router.push({
       pathname: '/services/search',
@@ -172,9 +173,7 @@ export default function Services() {
           style={{ backgroundColor: c.surface }}
           contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
           refreshControl={
-            <RefreshControl
-              {...refreshColors}
-              refreshing={isRefetching}
+            <PullToRefresh
               onRefresh={refresh}
               // Android draws under the status bar; iPhone insets the scroll view itself.
               progressViewOffset={process.env.EXPO_OS === 'android' ? insets.top : 0}

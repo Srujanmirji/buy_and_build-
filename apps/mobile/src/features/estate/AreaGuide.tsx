@@ -57,6 +57,7 @@ export function AreaGuide({
         <LoadingSkeleton variant="row" count={4} label="Loading areas" />
       </View>
     );
+  const matching = isSale ? place.data?.saleCount : place.data?.rentCount;
   if (areas.length === 0) {
     return (
       <ScreenState
@@ -119,8 +120,8 @@ export function AreaGuide({
         );
       })}
       <Button
-        label={place.data ? `See all ${place.data.total}` : 'See all'}
-        accessibilityLabel={`See everything in ${city.name}`}
+        label={matching ? `See all ${matching}` : 'See all'}
+        accessibilityLabel={`See all${matching ? ` ${matching}` : ''} in ${city.name}`}
         onPress={() => open('')}
       />
     </View>

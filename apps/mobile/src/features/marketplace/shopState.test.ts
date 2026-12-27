@@ -38,7 +38,7 @@ test('before a pincode and while loading', () => {
 test('the words say which it is', () => {
   assert.deepEqual(shopNotice('not-here', '580020'), {
     title: 'This shop doesn’t serve 580020',
-    message: 'They may not deliver there, or are not selling right now. Try another pincode.',
+    message: 'It may be outside their area, or they are not selling right now. Try another pincode.',
   });
   assert.equal(shopNotice('no-such-shop', '580020').title, 'This shop isn’t here');
 });

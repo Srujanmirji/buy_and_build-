@@ -27,6 +27,8 @@ import { WorkNeededSheet } from './WorkNeededSheet';
 
 interface InterestSentProps extends SentInterest {
   onClose: () => void;
+  /** The business whose page this stands in for, if any: closing is then the way back to that one. */
+  pageOf?: string;
   /** Sent from a card on a tab's screen, which has the floating bar under it. */
   isInTab?: boolean;
 }
@@ -41,6 +43,7 @@ export function InterestSent({
   area,
   work,
   onClose,
+  pageOf,
   isInTab = false,
 }: InterestSentProps) {
   const c = useColors();
@@ -71,8 +74,8 @@ export function InterestSent({
 
   const seeBusiness = () => {
     onClose();
-    // From its own page or its photos, closing is already the way back to it.
-    if (isInTab) router.push(`/services/${provider.listingCode}`);
+    // A page also sends for the others it lists, and their number is not on it.
+    if (provider.listingCode !== pageOf) router.push(`/services/${provider.listingCode}`);
   };
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 

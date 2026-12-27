@@ -119,4 +119,5 @@ test('a product is shared by its website address, or by name when there is none'
 test('a shop with nothing for the pincode says so, not a zero', () => {
   assert.equal(shopCount(0, '580023'), 'No products for 580023 yet');
   assert.equal(shopCount(1, '580023'), '1 product for 580023');
+  assert.equal(shopCount(7754, '580020'), '7,754 products for 580020');
 });

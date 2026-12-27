@@ -191,7 +191,7 @@ function Orders({ userId }: { userId: string }) {
   const shown = { isOrdering: MATERIALS_ORDERING };
   return (
     <View style={styles.section}>
-      <SectionTitle title="Orders and work" />
+      <SectionTitle title={MATERIALS_ORDERING ? 'Orders and work' : 'Enquiries and work'} />
       <RowCard>
         {isTabShown('(orders)', shown) ? (
           <Row icon="receipt" label="My orders" detail="Building materials" href="/orders" />

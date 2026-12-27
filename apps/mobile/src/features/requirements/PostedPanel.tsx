@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { IconRow } from '@/features/estate/IconRow';
+import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { usePush } from '@/features/notifications/PushProvider';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
@@ -51,7 +52,7 @@ export function PostedPanel({
               router.dismissTo({ pathname: '/properties', params: matchingSearch(requirement) })
             }
           />
-          {push.isReady && !push.isEnabled && !push.isBlocked ? (
+          {isPushAvailable && push.isReady && !push.isEnabled && !push.isBlocked ? (
             <IconRow
               icon="bell"
               title="Turn on notifications"

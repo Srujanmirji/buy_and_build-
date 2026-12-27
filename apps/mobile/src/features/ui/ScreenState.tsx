@@ -3,11 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import type { IconName } from '@/features/ui/Icon';
+import { useRetry } from '@/features/ui/useRetry';
 import { pageEdge } from '@/lib/theme';
 
 export interface ScreenStateAction {
   label: string;
   onPress: () => void;
+  /** It asks again with this still on screen, so the button is busy meanwhile. After an error the page shows its skeleton instead. */
+  isRetry?: boolean;
 }
 
 export interface ScreenStateProps {
@@ -44,6 +47,7 @@ export function ScreenState({
   art,
   icon,
 }: ScreenStateProps) {
+  const { isRetrying, retry } = useRetry();
   return (
     <View style={styles.box}>
       <HousePanel
@@ -56,7 +60,13 @@ export function ScreenState({
       >
         {action || secondaryAction ? (
           <>
-            {action ? <Button label={action.label} onPress={action.onPress} /> : null}
+            {action ? (
+              <Button
+                label={action.label}
+                isLoading={isRetrying && action.isRetry}
+                onPress={() => retry(action.onPress)}
+              />
+            ) : null}
             {secondaryAction ? (
               <Button
                 label={secondaryAction.label}

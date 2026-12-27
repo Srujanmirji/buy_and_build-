@@ -23,10 +23,7 @@ export function useListingLeads(userId: string | null, code: string | undefined)
   return {
     listing: code ? listings.data?.find((each) => each.listingCode === code) : undefined,
     count: code ? askedByCode(counts.data)(code) : null,
-    refetch: () => {
-      void listings.refetch();
-      void counts.refetch();
-    },
+    refetch: () => Promise.all([listings.refetch(), counts.refetch()]),
   };
 }
 

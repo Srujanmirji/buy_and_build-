@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRetry } from '@/features/ui/useRetry';
 import { useColors } from '@/lib/useColors';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 
@@ -9,17 +10,22 @@ import { minTouch, radius, textStyles } from '@/lib/theme';
  */
 export function RefreshError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const c = useColors();
+  const { isRetrying, retry } = useRetry();
   return (
     <View style={[styles.row, { backgroundColor: c.dangerPale }]} accessibilityRole="alert">
       <Text style={[textStyles.note, styles.words, { color: c.danger }]}>
         Couldn’t refresh: {message} This list may be out of date.
       </Text>
       <Pressable
-        onPress={onRetry}
+        onPress={() => retry(onRetry)}
+        disabled={isRetrying}
         accessibilityRole="button"
+        accessibilityState={{ disabled: isRetrying, busy: isRetrying }}
         style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
       >
-        <Text style={[textStyles.label, { color: c.ink }]}>Try again</Text>
+        <Text style={[textStyles.label, { color: c.ink }]}>
+          {isRetrying ? 'Trying…' : 'Try again'}
+        </Text>
       </Pressable>
     </View>
   );

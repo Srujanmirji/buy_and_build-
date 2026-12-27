@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrowseMaterials } from '@/features/catalogue/BrowseMaterials';
@@ -22,9 +22,10 @@ import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { SectionHeader } from '@/features/navigation/SectionHeader';
 import { SectionStrip } from '@/features/navigation/SectionStrip';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { pageEdge, refreshColors } from '@/lib/theme';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const useCards = (rows: Parameters<typeof groupByProduct>[0] | undefined) =>
@@ -52,11 +53,7 @@ export default function Materials() {
   const problem = !isWaiting && cards.length === 0 ? shelf.error : null;
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
-  const refresh = () => {
-    void categories.refetch();
-    void shelf.refetch();
-    void cement.refetch();
-  };
+  const refresh = () => Promise.all([categories.refetch(), shelf.refetch(), cement.refetch()]);
 
   const content = (): ReactNode => {
     if (isWaiting) return <MaterialsLoading />;
@@ -69,7 +66,7 @@ export default function Materials() {
         {pincode ? (
           <YardCard cards={yardCards(cementCards, cards)} pincode={pincode} onEnquire={enquiry.enquire} />
         ) : (
-          <PincodeBox title="Tell us where you are building" note="Shops and prices change by pincode." action="Show prices" />
+          <PincodeBox title="Tell us where you are building" note="Shops and prices change by pincode." />
         )}
         <HomeGroups groups={homeTiles(categories.data ?? [])} />
         {pincode && featured ? <CementPrices card={featured} pincode={pincode} onEnquire={enquiry.enquire} /> : null}
@@ -94,9 +91,7 @@ export default function Materials() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={shelf.isRefetching}
+          <PullToRefresh
             onRefresh={refresh}
             // Android draws the page under the status bar, so the spinner starts below it.
             progressViewOffset={process.env.EXPO_OS === 'android' ? insets.top : 0}

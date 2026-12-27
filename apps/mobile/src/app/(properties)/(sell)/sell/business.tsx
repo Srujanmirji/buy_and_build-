@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Stack, router } from 'expo-router';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -12,11 +12,12 @@ import { useMyProviders } from '@/features/trades/useProviders';
 import { Button } from '@/features/ui/Button';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 const listOne = () => router.push('/sell/service');
@@ -27,7 +28,7 @@ export default function YourBusiness() {
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const { user, uncheckedReason } = useSession();
-  const { data, error, refetch, isRefetching } = useMyProviders(user?.id ?? null);
+  const { data, error, refetch } = useMyProviders(user?.id ?? null);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   const content = () => {
@@ -80,13 +81,7 @@ export default function YourBusiness() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        refreshControl={
-          <RefreshControl
-            {...refreshColors}
-            refreshing={isRefetching}
-            onRefresh={() => void refetch()}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => refetch()} />}
       >
         <ScreenHeader
           leading="back"

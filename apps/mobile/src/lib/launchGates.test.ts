@@ -173,3 +173,39 @@ test('Account shows no Premium, Orders or push row at launch', () => {
     assert.ok(!drawn.includes(hidden), hidden);
   }
 });
+
+/** Every title drawn by the screen itself, whatever its imports are. */
+const titles = (each: unknown): unknown[] => {
+  if (Array.isArray(each)) return each.flatMap(titles);
+  if (typeof each !== 'object' || each === null || !('props' in each)) return [];
+  const { props } = each as Drawn;
+  return [props.title, ...titles(props.children)];
+};
+
+test('Notification settings opened by a link goes to Account while push is off', () => {
+  const settings = (isPushAvailable: boolean) =>
+    (load('features/account/NotificationSettings.tsx', {
+      'expo-router': { ...router, useSegments: () => ['(materials)', '(account)', 'notification-settings'] },
+      'react-native': { StyleSheet: { create: (styles: object) => styles } },
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' }, isRestoring: false, uncheckedReason: null }) },
+      '@/features/navigation/sections': sections,
+      '@/features/notifications/pushDevice': { isPushAvailable },
+      '@/features/session/SessionGate': { SessionGate: 'SessionGate' },
+    }).NotificationSettings as () => Drawn)();
+  assert.deepEqual([settings(false).type, settings(false).props.href], ['Redirect', sections.accountPath(['(materials)'])]);
+  assert.equal(settings(true).type, 'SessionGate');
+});
+
+test('a posted requirement offers no notifications while push is off', () => {
+  const posted = (isPushAvailable: boolean) =>
+    titles(
+      (load('features/requirements/PostedPanel.tsx', {
+        'react-native': { StyleSheet: { create: (styles: object) => styles }, View: 'View' },
+        '@/features/notifications/pushDevice': { isPushAvailable },
+        '@/features/notifications/PushProvider': { usePush: () => ({ isReady: true, isEnabled: false, isBlocked: false }) },
+      }).PostedPanel as (props: object) => Drawn)({ requirement: { city: 'Hubballi' }, onAnother: () => {} }),
+    );
+  assert.ok(posted(false).includes('See homes that fit now'), 'the rows were read');
+  assert.ok(!posted(false).includes('Turn on notifications'));
+  assert.ok(posted(true).includes('Turn on notifications'));
+});

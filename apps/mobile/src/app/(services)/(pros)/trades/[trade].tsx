@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { AlsoNeeded } from '@/features/trades/AlsoNeeded';
@@ -27,10 +27,11 @@ import { useSendInterest } from '@/features/trades/useSendInterest';
 import { Chip } from '@/features/ui/Chip';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { HeaderButton, ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { pageEdge, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
@@ -45,8 +46,8 @@ export default function TradePros() {
   const area = useDirectoryArea();
   const interest = useSendInterest();
   const list = useProviders({ trade, city: area.city, areas: area.areas }, area.isReady);
-  const { data, error, refetch, isRefetching, isFetchingNextPage } = list;
-  const refresh = () => void (area.canRetry && !area.isAll ? area.retry() : refetch());
+  const { data, error, refetch } = list;
+  const refresh = () => (area.canRetry && !area.isAll ? area.retry() : refetch());
   const pick = (next: string) => router.setParams({ trade: next });
   const keyboard = useKeyboardInset();
   const [isPickingArea, setPickingArea] = useState(false);
@@ -62,13 +63,7 @@ export default function TradePros() {
     automaticallyAdjustKeyboardInsets: true,
     style: { backgroundColor: c.surface, marginBottom: keyboard },
     contentContainerStyle: [styles.page, { paddingBottom: PAGE_END + tabSpace }],
-    refreshControl: (
-      <RefreshControl
-        {...refreshColors}
-        refreshing={isRefetching && !isFetchingNextPage}
-        onRefresh={refresh}
-      />
-    ),
+    refreshControl: <PullToRefresh onRefresh={refresh} />,
   };
   // The iPhone's edge swipe would leave the page instead of closing "Interest sent".
   const screen = (

@@ -32,7 +32,7 @@ export function shopNotice(kind: 'not-here' | 'no-such-shop', pincode: string): 
   if (kind === 'not-here') {
     return {
       title: `This shop doesn’t serve ${pincode}`,
-      message: 'They may not deliver there, or are not selling right now. Try another pincode.',
+      message: 'It may be outside their area, or they are not selling right now. Try another pincode.',
     };
   }
   return { title: 'This shop isn’t here', message: 'The link may be wrong, or the shop may have closed.' };

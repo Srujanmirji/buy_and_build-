@@ -1,14 +1,6 @@
 import { useRef, useState } from 'react';
 import { router } from 'expo-router';
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { NewNearYou } from '@/features/home/NewNearYou';
 import { useCity } from '@/features/home/useCity';
@@ -20,11 +12,12 @@ import { HousePanel } from '@/features/ui/HousePanel';
 import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { Photo } from '@/features/ui/Photo';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { UndoBar } from '@/features/ui/UndoBar';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { cardTitle, homeName } from './listingCard';
 import { ListingCardSkeleton } from './ListingCardSkeleton';
@@ -73,13 +66,7 @@ export function SavedHomes() {
       : []),
     ...(gone.length > 0 ? [{ kind: 'title' as const, title: 'Not available now' }, ...gone] : []),
   ];
-  const refresh = (
-    <RefreshControl
-      {...refreshColors}
-      refreshing={query.isRefetching}
-      onRefresh={() => void query.refetch()}
-    />
-  );
+  const refresh = <PullToRefresh onRefresh={() => query.refetch()} />;
 
   const remove = (listing: PublicListing) => {
     setSaved(listing, false);

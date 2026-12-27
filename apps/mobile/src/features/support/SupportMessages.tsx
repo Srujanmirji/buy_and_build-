@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router, useSegments } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MySupportTicket } from '@buybuild/contracts/types';
 import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { IconRow } from '@/features/account/IconRow';
@@ -14,13 +14,14 @@ import { Icon } from '@/features/ui/Icon';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { formatShortDate } from '@/lib/dates';
 import { useSession } from '@/lib/sessionContext';
-import { displayMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { displayMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { findAnswers, type HelpAnswer } from './helpAnswers';
@@ -50,12 +51,6 @@ export function SupportMessages() {
   const answers = findAnswers(search, MATERIALS_ORDERING);
   // At most 50 (the server's cap), so no paging and no virtual list.
   const { lead, earlier } = splitTickets(tickets.data ?? []);
-  // Only a pull spins: the list is also asked again by itself on every visit.
-  const [isPulled, setPulled] = useState(false);
-  const refresh = () => {
-    setPulled(true);
-    void tickets.refetch().finally(() => setPulled(false));
-  };
 
   return (
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
@@ -67,7 +62,7 @@ export function SupportMessages() {
           paddingBottom: isInTab ? PAGE_END + tabSpace : 32 + bottomInset,
         }}
         refreshControl={
-          <RefreshControl refreshing={isPulled} onRefresh={refresh} {...refreshColors} />
+          <PullToRefresh onRefresh={() => tickets.refetch()} />
         }
       >
         <ScreenHeader leading="back" title="Help">

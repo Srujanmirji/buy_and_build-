@@ -1,5 +1,5 @@
 import { Redirect, router, Stack, useSegments, type Href } from 'expo-router';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasPieces } from '@/features/account/layoutRules';
 import { NoteCard } from '@/features/estate/NoteCard';
@@ -7,17 +7,19 @@ import { accountPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { postedOn } from '@/features/requirements/requirementDisplay';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import type { IconName } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { useSession } from '@/lib/sessionContext';
-import { bigNumberMaxScale, pageEdge, radius, refreshColors, textStyles } from '@/lib/theme';
+import { bigNumberMaxScale, pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { InfoRow } from './CardParts';
 import { formatPhone, formatPhoneShort } from './contactState';
@@ -66,15 +68,7 @@ export function RevealedNumbers() {
     }
     return (
       <View style={[sides, styles.stack]}>
-        {reveals.error ? (
-          // Over old rows: a reload that failed.
-          <View>
-            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-              Could not load your reveals.
-            </Text>
-            <TextLink label="Try again" onPress={reveals.refetch} />
-          </View>
-        ) : null}
+        {reveals.error ? <RefreshError message={reveals.error} onRetry={reveals.refetch} /> : null}
         {first ? (
           <>
             <SectionTitle title="Newest" />
@@ -109,10 +103,8 @@ export function RevealedNumbers() {
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={
-          <RefreshControl
-            refreshing={reveals.isRefreshing}
+          <PullToRefresh
             onRefresh={reveals.refetch}
-            {...refreshColors}
           />
         }
         {...scrolling}

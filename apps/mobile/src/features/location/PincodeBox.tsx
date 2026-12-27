@@ -1,27 +1,24 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { Button } from '@/features/ui/Button';
-import { TextField } from '@/features/ui/TextField';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { useLocation } from './locationStore';
 
 interface PincodeBoxProps {
   /** Left out where the page's own header asks: the box is then white. */
   title?: string;
   /** What the pincode decides here. */
   note: string;
-  /** "Show prices". */
-  action: string;
 }
 
-/** Asks for the pincode in the page itself, where there is none yet. */
-export function PincodeBox({ title, note, action }: PincodeBoxProps) {
-  const { setPincode } = useLocation();
+/**
+ * Asks for the pincode in the page itself, where there is none yet. It is typed
+ * in the sheet, which stays above the keyboard; a field here sat behind it.
+ */
+export function PincodeBox({ title, note }: PincodeBoxProps) {
   const c = useColors();
-  const [draft, setDraft] = useState('');
-  const isReady = /^[1-9][0-9]{5}$/.test(draft);
-  const save = () => isReady && setPincode(draft);
+  const [isPicking, setPicking] = useState(false);
 
   return (
     <View style={[styles.box, { backgroundColor: title ? c.tint : c.page }]}>
@@ -33,17 +30,8 @@ export function PincodeBox({ title, note, action }: PincodeBoxProps) {
         ) : null}
         <Text style={[textStyles.body, { color: c.ink }]}>{note}</Text>
       </View>
-      <TextField
-        label="Pincode"
-        value={draft}
-        onChangeText={(text) => setDraft(text.replace(/\D/g, ''))}
-        keyboardType="number-pad"
-        maxLength={6}
-        placeholder="6 numbers"
-        returnKeyType="done"
-        onSubmitEditing={save}
-      />
-      <Button label={action} onPress={save} disabled={!isReady} />
+      <Button label="Enter your pincode" onPress={() => setPicking(true)} />
+      <PincodeSheet isVisible={isPicking} onClose={() => setPicking(false)} />
     </View>
   );
 }

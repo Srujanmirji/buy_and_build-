@@ -85,7 +85,6 @@ function Compare({ group: { product } }: { group: GroupedProduct }) {
           <PincodeBox
             title="Tell us where you are building"
             note="To see the shops near you and their prices."
-            action="Show prices"
           />
         </View>
       );
