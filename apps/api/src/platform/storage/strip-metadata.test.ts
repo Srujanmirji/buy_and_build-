@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import sharp from 'sharp';
 
-import { stripImageMetadata } from './strip-metadata.js';
+import { stripImageMetadata, stripPaperMetadata } from './strip-metadata.js';
 
 /** A marker that stands in for coordinates: if it survives, the address leaks. */
 const SECRET = Buffer.from('GPS 15.3647N 75.1240E', 'latin1');
@@ -195,4 +195,36 @@ test('a truncated JPEG is refused', () => {
   assert.throws(() => stripImageMetadata(whole.subarray(0, 30), 'image/jpeg'), {
     code: 'IMAGE_UNREADABLE',
   });
+});
+
+for (const format of ['png', 'webp'] as const) {
+  test(`a turned ${format} keeps its turn and loses the rest`, async () => {
+    const marker = SECRET.toString('latin1');
+    const photo = await sharp({ create: { width: 16, height: 8, channels: 3, background: '#a83' } })
+      .composite([{ input: { create: { width: 4, height: 4, channels: 3, background: '#038' } }, left: 0, top: 0 }])
+      .withMetadata({ orientation: 6, exif: { IFD0: { ImageDescription: marker } } })
+      [format]({ lossless: true })
+      .toBuffer();
+    assert.equal(photo.includes(SECRET), true);
+
+    const out = stripImageMetadata(photo, `image/${format}`);
+
+    assert.equal(out.includes(SECRET), false);
+    assert.equal((await sharp(out).metadata()).orientation, 6);
+    const upright = (bytes: Buffer) => sharp(bytes).autoOrient().raw().toBuffer({ resolveWithObject: true });
+    const [before, after] = [await upright(photo), await upright(out)];
+    assert.deepEqual([after.info.width, after.info.height], [before.info.width, before.info.height]);
+    assert.deepEqual(after.data, before.data);
+    assert.deepEqual(stripImageMetadata(out, `image/${format}`), out);
+  });
+}
+
+test('a private paper that is not a readable picture is kept byte for byte', () => {
+  const pdf = Buffer.from('%PDF-1.4 ' + SECRET.toString('latin1'));
+  const cut = jpeg(exifPayload(6, true)).subarray(0, 30);
+
+  assert.equal(stripPaperMetadata(pdf, 'application/pdf'), pdf);
+  assert.equal(stripPaperMetadata(cut, 'image/jpeg'), cut);
+  assert.equal(stripPaperMetadata(pdf, 'image/gif'), pdf);
+  assert.equal(stripPaperMetadata(jpeg(exifPayload(1, true)), 'Image/JPEG; q=1').includes(SECRET), false);
 });

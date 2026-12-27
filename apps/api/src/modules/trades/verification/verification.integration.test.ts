@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import sharp from 'sharp';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
@@ -110,6 +111,7 @@ async function setup(category = 'plumbers', { auditFails = false } = {}) {
     badge,
     rows,
     files,
+    folder,
     storage,
   };
 }
@@ -462,3 +464,18 @@ test('a verifier opens evidence, logged, and decides it; never their own', async
   assert.equal((await t.checks.forReview(t.providerId)).checks[0]?.status, 'approved');
 });
 
+
+test('photographed evidence is stored without its hidden data', async () => {
+  const t = await setup();
+  const MARK = 'GPS 15.3647N 75.1240E';
+  const photo = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#a83' } })
+    .withMetadata({ exif: { IFD0: { ImageDescription: MARK } } })
+    .jpeg()
+    .toBuffer();
+  assert.equal(photo.includes(MARK), true);
+
+  await t.send('gstin', '29ABCDE1234F1Z5', t.owner, photo, 'image/jpeg');
+
+  const [name] = await readdir(join(t.folder, 'kyc'));
+  assert.equal((await readFile(join(t.folder, 'kyc', name!))).includes(MARK), false);
+});

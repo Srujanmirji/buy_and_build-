@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import sharp from 'sharp';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
@@ -432,5 +433,26 @@ test('a document refused for lack of space changes nothing on the listing', asyn
   assert.equal(await badge(), true);
   assert.deepEqual(await row(), before);
   assert.equal((await documents.listMine(listing.id, poster))[0]!.fileName, 'deed.png');
+  await rm(root, { recursive: true, force: true });
+});
+
+test('a photographed document is stored without its hidden data, with the stored size', async () => {
+  const { pg, poster, documents, listing, root } = await setup();
+  const MARK = 'GPS 15.3647N 75.1240E';
+  const photo = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#a83' } })
+    .withMetadata({ exif: { IFD0: { ImageDescription: MARK } } })
+    .jpeg()
+    .toBuffer();
+  assert.equal(photo.includes(MARK), true);
+
+  await documents.save(listing.id, poster, 'ownership_proof', photo, 'image/jpeg', 'deed.jpg');
+
+  const { rows } = await pg.query<{ storage_key: string; size_bytes: number }>(
+    `select storage_key, size_bytes from estate.listing_documents`,
+  );
+  const stored = await readFile(join(root, rows[0]!.storage_key));
+  assert.equal(stored.includes(MARK), false);
+  assert.equal(Number(rows[0]!.size_bytes), stored.length);
+
   await rm(root, { recursive: true, force: true });
 });

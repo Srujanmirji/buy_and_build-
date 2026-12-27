@@ -1,3 +1,5 @@
+import { crc32 } from 'node:zlib';
+
 import { BadRequestError } from '../http/app-error.js';
 
 /**
@@ -16,7 +18,7 @@ import { BadRequestError } from '../http/app-error.js';
  *
  * Anything that does not parse as the type it claims is refused rather than
  * passed through: a file that hides its structure is a file whose metadata
- * cannot be vouched for.
+ * cannot be vouched for. Private papers are the exception (stripPaperMetadata).
  */
 export function stripImageMetadata(bytes: Buffer, contentType: string): Buffer {
   switch (contentType) {
@@ -143,9 +145,12 @@ function stripJpeg(bytes: Buffer): Buffer {
 
 /** The orientation tag from an EXIF APP1 payload, or null if it has none. */
 function exifOrientation(payload: Buffer): number | null {
-  if (payload.length < 14 || payload.toString('latin1', 0, 6) !== 'Exif\0\0') return null;
+  return payload.toString('latin1', 0, 6) === 'Exif\0\0' ? tiffOrientation(payload.subarray(6)) : null;
+}
 
-  const tiff = payload.subarray(6);
+/** The orientation tag from the TIFF block EXIF is written in, or null if it has none. */
+function tiffOrientation(tiff: Buffer): number | null {
+  if (tiff.length < 8) return null;
   const order = tiff.toString('latin1', 0, 2);
   if (order !== 'II' && order !== 'MM') return null;
 
@@ -170,6 +175,15 @@ function exifOrientation(payload: Buffer): number | null {
 
 /** A complete APP1 segment holding one IFD with one tag: orientation. */
 function orientationOnlyExif(orientation: number): Buffer {
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), orientationOnlyTiff(orientation)]);
+  const header = Buffer.alloc(4);
+  header[0] = 0xff;
+  header[1] = APP1;
+  header.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([header, payload]);
+}
+
+function orientationOnlyTiff(orientation: number): Buffer {
   const tiff = Buffer.alloc(26);
   tiff.write('MM', 0, 'latin1'); // big-endian
   tiff.writeUInt16BE(42, 2);
@@ -180,13 +194,7 @@ function orientationOnlyExif(orientation: number): Buffer {
   tiff.writeUInt32BE(1, 14); // count
   tiff.writeUInt16BE(orientation, 18); // value, left-aligned in the 4-byte slot
   tiff.writeUInt32BE(0, 22); // no next IFD
-
-  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
-  const header = Buffer.alloc(4);
-  header[0] = 0xff;
-  header[1] = APP1;
-  header.writeUInt16BE(payload.length + 2, 2);
-  return Buffer.concat([header, payload]);
+  return tiff;
 }
 
 // ── PNG ─────────────────────────────────────────────────────────────────────
@@ -200,6 +208,7 @@ function stripPng(bytes: Buffer): Buffer {
   if (bytes.length < 8 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) unreadable();
 
   const kept: Buffer[] = [PNG_SIGNATURE];
+  let orientation: number | null = null;
   let offset = 8;
   let sawEnd = false;
 
@@ -210,6 +219,7 @@ function stripPng(bytes: Buffer): Buffer {
     const end = offset + 12 + length;
     if (end > bytes.length) unreadable();
 
+    if (type === 'eXIf') orientation ??= tiffOrientation(bytes.subarray(offset + 8, end - 4));
     if (!PNG_DROPPED.has(type)) kept.push(bytes.subarray(offset, end));
     offset = end;
     if (type === 'IEND') {
@@ -219,7 +229,18 @@ function stripPng(bytes: Buffer): Buffer {
   }
 
   if (!sawEnd) unreadable();
+  // Straight after IHDR: it must come before the picture data.
+  if (orientation !== null && orientation !== 1) kept.splice(2, 0, pngChunk('eXIf', orientationOnlyTiff(orientation)));
   return Buffer.concat(kept);
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const chunk = Buffer.alloc(12 + data.length);
+  chunk.writeUInt32BE(data.length, 0);
+  chunk.write(type, 4, 'latin1');
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, 8 + data.length)), 8 + data.length);
+  return chunk;
 }
 
 // ── WebP ────────────────────────────────────────────────────────────────────
@@ -237,6 +258,8 @@ function stripWebp(bytes: Buffer): Buffer {
   }
 
   const kept: Buffer[] = [];
+  let extended: Buffer | null = null;
+  let orientation: number | null = null;
   let offset = 12;
 
   while (offset < bytes.length) {
@@ -251,11 +274,25 @@ function stripWebp(bytes: Buffer): Buffer {
       // Copied, so the caller's buffer is left as it was.
       const chunk = Buffer.from(bytes.subarray(offset, Math.min(end, bytes.length)));
       chunk[8] = (chunk[8] ?? 0) & ~(VP8X_EXIF_FLAG | VP8X_XMP_FLAG);
+      extended ??= chunk;
       kept.push(chunk);
-    } else if (fourcc !== 'EXIF' && fourcc !== 'XMP ') {
+    } else if (fourcc === 'EXIF') {
+      const data = bytes.subarray(offset + 8, offset + 8 + size);
+      // Written with or without the JPEG prefix.
+      orientation ??= exifOrientation(data) ?? tiffOrientation(data);
+    } else if (fourcc !== 'XMP ') {
       kept.push(bytes.subarray(offset, Math.min(end, bytes.length)));
     }
     offset = end;
+  }
+
+  if (extended && orientation !== null && orientation !== 1) {
+    extended[8] = (extended[8] ?? 0) | VP8X_EXIF_FLAG;
+    const tiff = orientationOnlyTiff(orientation);
+    const head = Buffer.alloc(8);
+    head.write('EXIF', 0, 'latin1');
+    head.writeUInt32LE(tiff.length, 4);
+    kept.push(head, tiff);
   }
 
   const body = Buffer.concat(kept);
@@ -264,4 +301,19 @@ function stripWebp(bytes: Buffer): Buffer {
   header.writeUInt32LE(body.length + 4, 4);
   header.write('WEBP', 8, 'latin1');
   return Buffer.concat([header, body]);
+}
+
+/**
+ * For private papers: a photo loses its hidden data; a PDF, or a picture that
+ * cannot be read, is kept as sent.
+ */
+export function stripPaperMetadata(bytes: Buffer, contentType: string): Buffer {
+  const type = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (!type.startsWith('image/')) return bytes;
+  try {
+    return stripImageMetadata(bytes, type);
+  } catch (error) {
+    if (error instanceof BadRequestError) return bytes;
+    throw error;
+  }
 }

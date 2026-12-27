@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import sharp from 'sharp';
+
 import { SellerService } from './seller.service.js';
 
 const PDF = Buffer.from('%PDF-1.4');
@@ -196,4 +198,33 @@ test('an Aadhaar card image is refused and nothing is stored', async () => {
     { code: 'DOCUMENT_KIND_UNKNOWN' },
   );
   assert.equal(files.size, 0);
+});
+
+const MARK = 'GPS 15.3647N 75.1240E';
+/** A small photo carrying a stand-in for where it was taken. */
+const markedPhoto = () =>
+  sharp({ create: { width: 8, height: 8, channels: 3, background: '#a83' } })
+    .withMetadata({ exif: { IFD0: { ImageDescription: MARK } } })
+    .jpeg()
+    .toBuffer();
+
+test('a photographed document is stored without its hidden data, with the stored size', async () => {
+  const { service, files, rows } = build();
+  const photo = await markedPhoto();
+  assert.equal(photo.includes(MARK), true);
+
+  const saved = await service.saveDocument('user-1', 'pan', photo, 'image/jpeg', 'pan.jpg');
+
+  const [stored] = [...files.values()];
+  assert.equal(stored?.includes(MARK), false);
+  assert.equal(rows.get(saved.id)?.sizeBytes, stored?.length);
+});
+
+test('a picture that cannot be read is still accepted, as sent', async () => {
+  const { service, files } = build();
+  const odd = Buffer.from('not really a picture');
+
+  await service.saveDocument('user-1', 'pan', odd, 'image/jpeg', 'pan.jpg');
+
+  assert.deepEqual([...files.values()], [odd]);
 });

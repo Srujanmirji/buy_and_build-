@@ -12,6 +12,7 @@ import type { AuditRepository } from '../../admin/audit.repository.js';
 import { logIdentityAccessFirst } from '../../admin/identity-access-log.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
+import { stripPaperMetadata } from '../../../platform/storage/strip-metadata.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { listingDocumentsReviewed } from '../../notifications/review-messages.js';
 import type { EstateRepository } from '../listings/listings.repository.js';
@@ -107,7 +108,7 @@ export class ListingDocumentsService {
 
     await this.ownListing(listingId, userId);
 
-    const stored = await this.storage.save('listings', bytes, contentType);
+    const stored = await this.storage.save('listings', stripPaperMetadata(bytes, contentType), contentType);
     const result = await this.documents
       .put({
         listingId,

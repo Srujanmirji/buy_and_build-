@@ -9,6 +9,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { randomBytes } from 'node:crypto';
+import sharp from 'sharp';
 
 import { openPan } from '../identity/identity-numbers.js';
 import { AgentApplicationsRepository } from './agent-applications.repository.js';
@@ -48,8 +49,10 @@ async function setup() {
     ).rows[0]!.id;
 
   let stored = 0;
+  const saved: Buffer[] = [];
   const storage = {
     async save(_folder: string, bytes: Buffer, contentType: string) {
+      saved.push(bytes);
       return { key: `kyc/${++stored}`, contentType, sizeBytes: bytes.length };
     },
     async read() {
@@ -66,7 +69,7 @@ async function setup() {
     () => `BNBTEST${++codes}`,
   );
 
-  return { db, pg, service, user, admin: await user() };
+  return { db, pg, service, user, saved, admin: await user() };
 }
 
 const finished = {
@@ -328,3 +331,21 @@ test('a verifier cannot decide their own application or mark their own RERA', as
   assert.equal(approved.status, 'approved');
 });
 
+
+test('a photographed PAN card is stored without its hidden data, with the stored size', async () => {
+  const { pg, service, user, saved } = await setup();
+  const applicant = await user();
+  await service.startDraft({ agentType: 'independent_agent' }, applicant);
+  const MARK = 'GPS 15.3647N 75.1240E';
+  const photo = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#a83' } })
+    .withMetadata({ exif: { IFD0: { ImageDescription: MARK } } })
+    .jpeg()
+    .toBuffer();
+  assert.equal(photo.includes(MARK), true);
+
+  await service.saveDocument(applicant, 'pan', photo, 'image/jpeg', 'pan.jpg');
+
+  assert.equal(saved[0]?.includes(MARK), false);
+  const { rows } = await pg.query<{ size_bytes: number }>(`select size_bytes from identity.agent_application_documents`);
+  assert.equal(Number(rows[0]?.size_bytes), saved[0]?.length);
+});
