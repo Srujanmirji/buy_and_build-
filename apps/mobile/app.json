@@ -49,6 +49,7 @@
       "expo-font",
       "./plugins/push-entitlement.js",
       "./plugins/camera-optional.js",
+      "./plugins/whole-words.js",
       ["expo-notifications", { "defaultChannel": "default" }],
       [
         "expo-image-picker",

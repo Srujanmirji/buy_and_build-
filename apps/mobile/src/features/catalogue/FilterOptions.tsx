@@ -65,8 +65,8 @@ export function FilterOptions({
             <Chip
               key={option.id}
               role="checkbox"
-              label={`${option.name} (${option.count})`}
-              accessibilityLabel={`${question}: ${option.name}, ${option.count}`}
+              label={`${option.name} (${option.count.toLocaleString('en-IN')})`}
+              accessibilityLabel={`${question}: ${option.name}, ${option.count.toLocaleString('en-IN')}`}
               isSelected={chosen.includes(option.id)}
               onPress={() => onToggle(option.id)}
             />

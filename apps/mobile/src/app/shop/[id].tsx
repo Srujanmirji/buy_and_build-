@@ -303,7 +303,7 @@ function CategoryChips({ categories, selected, onSelect }: CategoryChipsProps) {
           <Chip
             isOnHeader
             key={slug}
-            label={each.productCount ? `${name} (${each.productCount})` : name}
+            label={each.productCount ? `${name} (${each.productCount.toLocaleString('en-IN')})` : name}
             isSelected={selected === slug}
             onPress={() => onSelect(slug)}
           />

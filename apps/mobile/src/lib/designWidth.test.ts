@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { designScale, scaleType, wholePixels } from './designWidth.ts';
@@ -45,4 +47,21 @@ test('a heading takes back exactly the room it was given', () => {
   const { title } = scaleType(type, 0.939, 2.75);
   assert.equal(title.paddingBottom, wholePixels(5, 2.75));
   assert.equal(title.marginBottom, -title.paddingBottom);
+});
+
+test('the Android build does not hide the last word of a label', () => {
+  const { expo } = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8'));
+  assert.ok(expo.plugins.includes('./plugins/whole-words.js'));
+  const { wholeWords } = createRequire(import.meta.url)('../../plugins/whole-words.js');
+  const made = wholeWords(wholeWords({ resources: { style: [{ $: { name: 'AppTheme', parent: 'Theme' }, item: [] }] } }));
+  const items = Object.fromEntries(
+    made.resources.style.map((style: { $: { name: string }; item: { $: { name: string }; _: string }[] }) => [
+      style.$.name,
+      style.item.map((item) => `${item.$.name}=${item._}`),
+    ]),
+  );
+  assert.deepEqual(items, {
+    AppTheme: ['android:textViewStyle=@style/AppTextView'],
+    AppTextView: ['android:useBoundsForWidth=false'],
+  });
 });
