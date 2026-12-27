@@ -67,7 +67,7 @@ test('the app is light, and the splash is the orange the opening screen starts o
 });
 
 test('the iPhone app gives Apple a reason for the disk space calls in expo-file-system', () => {
-  // Expo's precompiled copy of that package loses its own privacy file.
+  // In the built app that package's own privacy bundle is empty, so the reason is given here.
   assert.deepEqual(expo.ios.privacyManifests?.NSPrivacyAccessedAPITypes, [
     {
       NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',

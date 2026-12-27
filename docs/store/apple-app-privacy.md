@@ -91,8 +91,8 @@ Checked on 27 December 2026 against [Apple's own page](https://developer.apple.c
 
 This is separate from the answers above. Apple requires a reason for certain system calls, written in a privacy file inside the app ([Apple's page](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)). Its page says apps without one are not accepted.
 
-`expo-file-system` contains calls that check disk space. Expo's ready-made copy of that package loses its own privacy file (`ExpoFileSystem_privacy.bundle` is empty), so builds 5 and 6 gave no reason for them. From build 7 the reason is in `ios.privacyManifests` in `apps/mobile/app.json`: `E174.1`, checking there is room to write files. The package also lists `85F4.1`, showing disk space to people, which our app does not do.
+`expo-file-system` contains calls that check disk space. In the built app that package's own privacy file is missing (`ExpoFileSystem_privacy.bundle` is empty; we have not confirmed why), so build 6 gave no reason for them. From build 7 the reason is in `ios.privacyManifests` in `apps/mobile/app.json`: `E174.1`, checking there is room to write files. The package also lists `85F4.1`, showing disk space to people, which our app does not do.
 
-If Apple sent an email with "ITMS-91053" in it, this is the likely reason. After every Expo upgrade, check that each `*_privacy.bundle` in the finished app has a `PrivacyInfo.xcprivacy` in it, or that `app.json` covers it.
+If Apple sent an email with "ITMS-91053" in it, this is the likely reason. If one arrives for build 7 and still names ExpoFileSystem, the reason has to go inside that bundle as well. After every Expo upgrade, check that each `*_privacy.bundle` in the finished app has a `PrivacyInfo.xcprivacy` in it, or that `app.json` covers it.
 
 Optional: list the data types above in that file too. Ours says none (`NSPrivacyCollectedDataTypes` is empty).
