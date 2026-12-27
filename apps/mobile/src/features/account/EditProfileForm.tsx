@@ -1,5 +1,12 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useRef, type ReactNode } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type TextInput,
+} from 'react-native';
 import type { UserProfile } from '@buybuild/contracts/types';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
@@ -25,6 +32,14 @@ import { useUnsavedChangesGuard } from './unsavedChanges';
 import { useProfileEditor } from './useProfileEditor';
 
 const SAVED = 'Saved.';
+/** For the button: "Fix the email first". */
+const FIELD_NAMES: Record<ProfileField, string> = {
+  fullName: 'name',
+  email: 'email',
+  city: 'city',
+  pincode: 'pincode',
+  gstin: 'GSTIN',
+};
 const SIGNED_OUT = 'You’re signed out. Sign in again to save.';
 
 export interface EditProfileFormProps {
@@ -36,7 +51,12 @@ export interface EditProfileFormProps {
 }
 
 /** Edit profile, a full page. It stays mounted if the session ends, so nothing typed is lost. */
-export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: EditProfileFormProps) {
+export function EditProfileForm({
+  profile,
+  onDone,
+  onSignIn,
+  onChangeNumber,
+}: EditProfileFormProps) {
   const c = useColors();
   // The form keeps the profile it started with; a changed number is on the session.
   const { user } = useSession();
@@ -51,9 +71,36 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
   const { width, fontScale } = useWindowDimensions();
   // Stacked when one label would wrap before the other and the boxes stop lining up.
   const isStacked = isCramped(width, fontScale);
-  const { draft, errors, problem, unsaved: changes } = editor;
-  useAnnounce(editor.isSignedOut ? SIGNED_OUT : problem || (editor.isSaved ? SAVED : ''));
-  const set = (field: ProfileField) => (text: string) => editor.set(field, text);
+  const { draft, errors, problem, toFix, invalid, unsaved: changes } = editor;
+  const nameInput = useRef<TextInput>(null);
+  const emailInput = useRef<TextInput>(null);
+  const cityInput = useRef<TextInput>(null);
+  const pincodeInput = useRef<TextInput>(null);
+  const gstinInput = useRef<TextInput>(null);
+  useAnnounce(
+    editor.isSignedOut
+      ? SIGNED_OUT
+      : problem || (toFix && errors[toFix]) || (editor.isSaved ? SAVED : ''),
+  );
+  const bind = (field: ProfileField) => ({
+    value: draft[field],
+    onChangeText: (text: string) => editor.set(field, text),
+    onFocus: showField,
+    onBlur: () => editor.leave(field),
+    error: errors[field],
+  });
+  const save = () => {
+    editor.save();
+    if (!invalid) return;
+    const input = {
+      fullName: nameInput,
+      email: emailInput,
+      city: cityInput,
+      pincode: pincodeInput,
+      gstin: gstinInput,
+    }[invalid];
+    input.current?.focus();
+  };
 
   return (
     <View style={[styles.fill, { backgroundColor: c.surface, paddingBottom: lifted }]}>
@@ -76,27 +123,27 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
               <Initial name={draft.fullName} fill={c.tint} />
               <View accessible style={styles.fill}>
                 <Text style={[textStyles.note, { color: c.muted }]}>Your number</Text>
-                <Text style={[textStyles.button, { color: c.ink }]}>{formatPhone(user?.phone ?? profile.phone)}</Text>
+                <Text style={[textStyles.button, { color: c.ink }]}>
+                  {formatPhone(user?.phone ?? profile.phone)}
+                </Text>
               </View>
-              {user ? <TextLink label="Change" accessibilityLabel="Change number" onPress={onChangeNumber} isAtEnd /> : null}
+              {user ? (
+                <TextLink
+                  label="Change"
+                  accessibilityLabel="Change number"
+                  onPress={onChangeNumber}
+                  isAtEnd
+                />
+              ) : null}
             </View>
           </OverlapCard>
 
           <Group title="About you">
-            <Field
-              label="Name"
-              onFocus={showField}
-              value={draft.fullName}
-              onChangeText={set('fullName')}
-              error={errors.fullName}
-              autoComplete="name"
-            />
+            <Field label="Name" ref={nameInput} {...bind('fullName')} autoComplete="name" />
             <Field
               label="Email, if you like"
-              onFocus={showField}
-              value={draft.email}
-              onChangeText={set('email')}
-              error={errors.email}
+              ref={emailInput}
+              {...bind('email')}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -106,21 +153,13 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
           <Group title="Where you are">
             <View style={isStacked ? styles.cityStack : styles.cityRow}>
               <View style={!isStacked && styles.city}>
-                <Field
-                  label="City"
-                  onFocus={showField}
-                  value={draft.city}
-                  onChangeText={set('city')}
-                  error={errors.city}
-                />
+                <Field label="City" ref={cityInput} {...bind('city')} />
               </View>
               <View style={!isStacked && styles.pincode}>
                 <Field
                   label="Pincode"
-                  onFocus={showField}
-                  value={draft.pincode}
-                  onChangeText={set('pincode')}
-                  error={errors.pincode}
+                  ref={pincodeInput}
+                  {...bind('pincode')}
                   keyboardType="number-pad"
                 />
               </View>
@@ -133,11 +172,9 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
           <Group title="For business">
             <Field
               label="GSTIN, if you have one"
-              onFocus={showField}
               hint="15 letters and numbers. It goes on GST invoices for business purchases."
-              value={draft.gstin}
-              onChangeText={set('gstin')}
-              error={errors.gstin}
+              ref={gstinInput}
+              {...bind('gstin')}
               autoCapitalize="characters"
             />
           </Group>
@@ -179,16 +216,18 @@ export function EditProfileForm({ profile, onDone, onSignIn, onChangeNumber }: E
           ) : (
             <View style={isStacked ? styles.saveStack : styles.save}>
               {changes > 0 ? (
-                <Text style={[textStyles.labelSmall, !isStacked && styles.unsaved, { color: c.ink }]}>
+                <Text
+                  style={[textStyles.labelSmall, !isStacked && styles.unsaved, { color: c.ink }]}
+                >
                   {changes === 1 ? '1 change not saved' : `${changes} changes not saved`}
                 </Text>
               ) : null}
               <View style={!isStacked && styles.fill}>
                 <Button
-                  label="Save"
-                  accessibilityLabel="Save changes"
-                  onPress={editor.save}
-                  disabled={!editor.isDirty}
+                  label={toFix ? `Fix the ${FIELD_NAMES[toFix]} first` : 'Save'}
+                  accessibilityLabel={toFix ? undefined : 'Save changes'}
+                  onPress={save}
+                  disabled={!editor.isDirty && !toFix}
                   isLoading={editor.isSaving}
                 />
               </View>

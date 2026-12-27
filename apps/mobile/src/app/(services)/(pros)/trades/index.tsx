@@ -101,6 +101,7 @@ export default function AllTrades() {
                   key={name}
                   label={name}
                   isSelected={name === section}
+                  isOnHeader
                   // Tapping the chosen section again shows every section.
                   onPress={() => router.setParams({ section: name === section ? '' : name })}
                 />

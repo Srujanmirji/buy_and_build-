@@ -15,6 +15,8 @@ export interface ConfirmSheetProps {
   cancelLabel?: string;
   /** Red confirm button, for what cannot be undone. */
   isDestructive?: boolean;
+  /** The way out first, as the main button, where the board draws it so: "Keep order". */
+  isKeepFirst?: boolean;
   /** Working: the sheet cannot be closed until it is done. */
   isLoading?: boolean;
   /** Why the last try failed; the sheet stays open for another. */
@@ -41,12 +43,29 @@ export function ConfirmSheet({
   onClose,
   cancelLabel = 'Cancel',
   isDestructive = false,
+  isKeepFirst = false,
   isLoading = false,
   error,
   children,
   other,
 }: ConfirmSheetProps) {
   const close = isLoading ? stay : onClose;
+  const confirm = (
+    <Button
+      label={confirmLabel}
+      variant={isDestructive ? 'destructive' : 'primary'}
+      onPress={onConfirm}
+      isLoading={isLoading}
+    />
+  );
+  const cancel = (
+    <Button
+      label={cancelLabel}
+      variant={isKeepFirst ? 'primary' : 'secondary'}
+      onPress={onClose}
+      disabled={isLoading}
+    />
+  );
 
   // Otherwise the keyboard covers half the question.
   useEffect(() => {
@@ -62,14 +81,9 @@ export function ConfirmSheet({
   return (
     <Overlay isVisible={isVisible} onClose={close}>
       <AskDialog title={title} message={message} about={children} problem={error} onClose={close}>
-        <Button
-          label={confirmLabel}
-          variant={isDestructive ? 'destructive' : 'primary'}
-          onPress={onConfirm}
-          isLoading={isLoading}
-        />
+        {isKeepFirst ? cancel : confirm}
         {other}
-        <Button label={cancelLabel} variant="secondary" onPress={onClose} disabled={isLoading} />
+        {isKeepFirst ? confirm : cancel}
       </AskDialog>
     </Overlay>
   );

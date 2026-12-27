@@ -76,6 +76,7 @@ function Choice(props: ChoiceProps) {
           {values.map((value) => (
             <Chip
               key={value}
+              role="radio"
               label={value}
               accessibilityLabel={`${name} ${value}`}
               isSelected={value === chosen}

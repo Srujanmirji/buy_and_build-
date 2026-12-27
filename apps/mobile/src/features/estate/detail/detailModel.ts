@@ -12,7 +12,7 @@ import type { IconName } from '@/features/ui/Icon';
 import { formatMemberSince, postedAgo } from '../../../lib/dates.ts';
 import { inlineNote, type ContactState } from '../../reveals/contactState.ts';
 import { cardTitle } from '../listingCard.ts';
-import { detailFacts, furnishedItems, furnishingLabel } from '../listingDisplay.ts';
+import { detailFacts, furnishedItems, furnishingLabel, priceParts } from '../listingDisplay.ts';
 import { aboutFacts, homeStats, listingPapers, moreFacts } from '../listingPage.ts';
 import {
   COMMERCIAL_TYPES as COMMERCIAL_SEARCH,
@@ -171,6 +171,21 @@ export function moveInCost(listing: PublicListing): { rows: Fact[]; total: strin
     ],
     total: isKnown ? formatINR((deposit ?? 0) + (rent ?? 0) + (maintenance ?? 0)) : null,
   };
+}
+
+/** What a shop or office for sale costs, when upkeep comes on top of its price. */
+export function saleCost(listing: PublicListing): Fact[] {
+  if (listing.purpose !== 'sale' || pageKind(listing) !== 'commercial') return [];
+  const upkeep = maintenanceRow(listing);
+  return upkeep.length > 0 && listing.salePricePaise != null
+    ? [{ label: 'Price', value: priceParts(listing).amount }, ...upkeep]
+    : [];
+}
+
+/** On a tag by the PG's name; nothing when anyone can stay. */
+export function pgOnly(listing: PublicListing): string | null {
+  if (listing.propertyType !== 'pg') return null;
+  return { women: 'Women only', men: 'Men only', anyone: null }[listing.pgFor ?? 'anyone'];
 }
 
 /** Who the words about the number name: whoever posted it. */
@@ -450,7 +465,7 @@ export function moreRows(listing: PublicListing, now: Date, hasPosterCard: boole
   ]);
   const groups = listingGroups(listing).filter((group) => group.id !== 'price-details');
   const pool = [
-    ...(moveInCost(listing) ? [] : maintenanceRow(listing)),
+    ...(moveInCost(listing) || saleCost(listing).length > 0 ? [] : maintenanceRow(listing)),
     ...aboutFacts(listing),
     ...moreFacts(listing, now),
     ...groups.flatMap((group) => group.facts),

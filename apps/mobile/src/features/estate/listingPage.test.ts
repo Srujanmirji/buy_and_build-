@@ -210,7 +210,7 @@ test('the rest of the facts never repeat the large numbers, and claim a check on
   assert.deepEqual(labels, ['Furnishing', 'Listed as']);
   assert.ok(
     moreFacts({ ...HOME, postedByVerifiedOwner: true }, new Date()).some(
-      (fact) => fact.label === 'Checked',
+      (fact) => fact.label === 'Checked by Buy N Build',
     ),
   );
 });
@@ -263,4 +263,15 @@ test('a video link is offered only when it is a YouTube one, in its one safe for
   assert.equal(youtubeLink({ videoUrl: 'intent://watch#Intent;end' }), null);
   assert.equal(youtubeLink({ videoUrl: null }), null);
   assert.equal(youtubeLink({}), null);
+});
+
+test('an agent our team checked is never called verified', () => {
+  const facts = moreFacts(
+    { ...HOME, listedBy: 'agent', postedByBnbVerifiedAgent: true },
+    new Date('2026-12-24'),
+  );
+  assert.ok(
+    facts.some((fact) => fact.label === 'Checked by Buy N Build' && fact.value === 'This agent'),
+  );
+  assert.ok(!facts.some((fact) => /verified/i.test(`${fact.label} ${fact.value}`)));
 });

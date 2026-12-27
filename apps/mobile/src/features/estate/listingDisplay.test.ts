@@ -123,7 +123,7 @@ test('the seller badge says only what was checked', () => {
     isVerified: false,
   });
   assert.deepEqual(sellerBadge(listing({ listedBy: 'owner', postedByVerifiedOwner: true })), {
-    label: 'Verified Owner · ID checked',
+    label: 'Verified by Buy N Build',
     kind: 'owner_verified',
     isVerified: true,
   });

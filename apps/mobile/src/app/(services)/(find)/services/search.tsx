@@ -88,13 +88,7 @@ export default function ServiceSearch() {
 
   const empty = () => {
     if (error)
-      return (
-        <LoadFailed
-          error={error}
-          title="Couldn’t load businesses"
-          onRetry={refresh}
-        />
-      );
+      return <LoadFailed error={error} title="Couldn’t load businesses" onRetry={refresh} />;
     // With more to come, all that has loaded is from people they blocked: the next page is on its way.
     if (!data || list.hasNextPage) {
       return (
@@ -144,6 +138,7 @@ export default function ServiceSearch() {
               key={id}
               label={tradePlural(id)}
               isSelected={id === chosen}
+              isOnHeader
               // No "All" is drawn: tapping the chosen trade again shows every trade.
               onPress={() => router.setParams({ trade: id === chosen ? '' : id, q: words.trim() })}
             />
@@ -169,12 +164,12 @@ export default function ServiceSearch() {
         {data && data.total > 0 ? (
           <View style={styles.count} accessibilityLiveRegion="polite">
             <SectionTitle
-            title={directoryHeading({
-              total: data.total,
-              trade,
-              city: areaPlace(area.city, area.areas),
-              q,
-            })}
+              title={directoryHeading({
+                total: data.total,
+                trade,
+                city: areaPlace(area.city, area.areas),
+                q,
+              })}
             />
           </View>
         ) : null}

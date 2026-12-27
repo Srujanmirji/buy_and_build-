@@ -3,7 +3,25 @@ import { formatINR } from '@buybuild/utils/formatters';
 import type { GroupedProduct, ShelfCard } from '../catalogue/grouping.ts';
 
 /** Units said as words take an s; kg, mt and sq ft stay as the catalogue writes them. */
-const COUNTED = new Set(['bag', 'piece', 'roll', 'sheet', 'bucket', 'can', 'bundle', 'packet', 'pack', 'tile', 'brick', 'block', 'set', 'pair', 'tin', 'drum', 'tonne']);
+const COUNTED = new Set([
+  'bag',
+  'piece',
+  'roll',
+  'sheet',
+  'bucket',
+  'can',
+  'bundle',
+  'packet',
+  'pack',
+  'tile',
+  'brick',
+  'block',
+  'set',
+  'pair',
+  'tin',
+  'drum',
+  'tonne',
+]);
 
 /** "in bags", "in kg". */
 export function manyOf(unit: string): string {
@@ -19,33 +37,60 @@ export function oneOf(unit: string): string {
 /** "50 kg bag", when the specification is only that; otherwise null, never a guess. */
 export function packOf(unit: string, specification: string | undefined): string | null {
   const words = (specification ?? '').trim();
-  const isPack = /^\d[\d.]* ?[a-z]+ /i.test(words) && words.length <= 24 && words.toLowerCase().endsWith(` ${unit.toLowerCase()}`);
+  const isPack =
+    /^\d[\d.]* ?[a-z]+ /i.test(words) &&
+    words.length <= 24 &&
+    words.toLowerCase().endsWith(` ${unit.toLowerCase()}`);
   return isPack ? words : null;
 }
 
 /** "₹425 to ₹470", or one figure when the ends are the same. */
 export function priceSpan({ lowPaise, highPaise }: PriceRange): string {
-  return lowPaise === highPaise ? formatINR(lowPaise) : `${formatINR(lowPaise)} to ${formatINR(highPaise)}`;
+  return lowPaise === highPaise
+    ? formatINR(lowPaise)
+    : `${formatINR(lowPaise)} to ${formatINR(highPaise)}`;
 }
 
 /** What Share sends: the product's page on the website, or its name when no website is set. */
 export function productShareMessage(name: string, skuCode: string, siteUrl: string): string {
-  return siteUrl ? `${name}\n${siteUrl.replace(/\/+$/, '')}/materials/${skuCode}` : `${name} on Buy N Build`;
+  return siteUrl
+    ? `${name}\n${siteUrl.replace(/\/+$/, '')}/materials/${skuCode}`
+    : `${name} on Buy N Build`;
+}
+
+/** The same for a shop. */
+export function shopShareMessage(name: string, sellerId: string, siteUrl: string): string {
+  return siteUrl
+    ? `${name}\n${siteUrl.replace(/\/+$/, '')}/materials/sellers/${sellerId}`
+    : `${name} on Buy N Build`;
 }
 
 /** A tile's price and what it is for. No range means nobody here sells it, so no figure. */
-export function priceWords(range: PriceRange | null | undefined, unit: string, pack: string | null = null): { price: string; caption?: string } {
-  return range ? { price: priceSpan(range), caption: `per ${pack ?? unit}, incl. GST` } : { price: 'Price on request' };
+export function priceWords(
+  range: PriceRange | null | undefined,
+  unit: string,
+  pack: string | null = null,
+): { price: string; caption?: string } {
+  return range
+    ? { price: priceSpan(range), caption: `per ${pack ?? unit}, incl. GST` }
+    : { price: 'Price on request' };
 }
 
 /** The same for a product on the shelf. One size's pack must not speak for a range across sizes. */
-export function cardPrice({ group, priceRange, moreOptions }: ShelfCard): { price: string; caption?: string } {
+export function cardPrice({ group, priceRange, moreOptions }: ShelfCard): {
+  price: string;
+  caption?: string;
+} {
   const { unit, specification } = group.product;
   return priceWords(priceRange, unit, moreOptions > 0 ? null : packOf(unit, specification));
 }
 
 /** "3 sellers near you". Our own price has no seller, so it claims none. */
-export function sellersNote({ offerCount, sellerCount, isUnavailable }: GroupedProduct): string | undefined {
+export function sellersNote({
+  offerCount,
+  sellerCount,
+  isUnavailable,
+}: GroupedProduct): string | undefined {
   if (offerCount === 0) return 'No shop near you yet';
   if (sellerCount === 0) return isUnavailable ? 'Out of stock' : undefined;
   if (isUnavailable) return 'Out of stock near you';
@@ -58,7 +103,10 @@ export function sellersNote({ offerCount, sellerCount, isUnavailable }: GroupedP
  * section right below. Without a pincode most products have no price yet, so
  * one with only a photo still opens the page.
  */
-export function heroCard(cards: readonly ShelfCard[], hasPhoto: (card: ShelfCard) => boolean): ShelfCard | null {
+export function heroCard(
+  cards: readonly ShelfCard[],
+  hasPhoto: (card: ShelfCard) => boolean,
+): ShelfCard | null {
   const pictured = cards.filter(hasPhoto);
   const ready = pictured.filter((card) => card.priceRange);
   const hasSeller = (card: ShelfCard) => card.group.sellerCount > 0;
@@ -76,7 +124,9 @@ export function heroCard(cards: readonly ShelfCard[], hasPhoto: (card: ShelfCard
 
 /** A shop's products as drawn: the first across the whole width, then two to a row. */
 export function shopRows<T>(items: readonly T[]): T[][] {
-  const pairs = Array.from({ length: Math.ceil(Math.max(0, items.length - 1) / 2) }, (_, row) => items.slice(row * 2 + 1, row * 2 + 3));
+  const pairs = Array.from({ length: Math.ceil(Math.max(0, items.length - 1) / 2) }, (_, row) =>
+    items.slice(row * 2 + 1, row * 2 + 3),
+  );
   return items.length > 0 ? [items.slice(0, 1), ...pairs] : [];
 }
 

@@ -131,7 +131,7 @@ export function sellerBadge(
   switch (listing.listedBy) {
     case 'owner':
       return listing.postedByVerifiedOwner === true
-        ? { label: 'Verified Owner · ID checked', kind: 'owner_verified', isVerified: true }
+        ? { label: 'Verified by Buy N Build', kind: 'owner_verified', isVerified: true }
         : { label: 'Posted by Owner', kind: 'owner', isVerified: false };
     case 'agent':
     case 'builder': {

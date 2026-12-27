@@ -9,9 +9,9 @@ export interface ButtonProps {
   /**
    * Primary: the section's fill, one per screen. Soft: its tint, for the button
    * on a card in a list. Secondary: white with a dark outline. Destructive: solid red, for what cannot be undone. Dark:
-   * a near-black fill, on a tinted card. Quiet: a grey fill.
+   * a near-black fill, on a tinted card. Dashed: an outline in dashes, for a file not added yet. Quiet: a grey fill.
    */
-  variant?: 'primary' | 'soft' | 'secondary' | 'destructive' | 'dark' | 'quiet';
+  variant?: 'primary' | 'soft' | 'secondary' | 'destructive' | 'dark' | 'dashed' | 'quiet';
   /** Before the words: a phone on "Call Imran S." */
   icon?: IconName;
   /**
@@ -45,6 +45,7 @@ function looks(c: Palette, variant: NonNullable<ButtonProps['variant']>) {
     secondary: { fill: c.page, ink: c.ink, outline: c.ink },
     destructive: { fill: c.danger, ink: c.page, outline: c.danger },
     dark: { fill: c.ink, ink: c.onInk, outline: c.ink },
+    dashed: { fill: c.page, ink: c.ink, outline: c.controlLine },
     quiet: { fill: c.raised, ink: c.ink, outline: c.raised },
   }[variant];
 }
@@ -89,6 +90,7 @@ export function Button({
         size === 'pill' && styles.pill,
         isStretched && styles.stretched,
         { backgroundColor: fill, borderColor: outline },
+        variant === 'dashed' && !isOff && styles.dashed,
         pressed && styles.pressed,
       ]}
     >
@@ -131,6 +133,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   pill: { paddingHorizontal: 14 },
+  dashed: { borderWidth: 2, borderStyle: 'dashed' },
   stretched: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   off: { opacity: OFF_OPACITY },

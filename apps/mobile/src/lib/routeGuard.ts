@@ -49,7 +49,11 @@ export function safeNext(value: string | undefined): string | null {
  * sections, so its screens keep their section; without it the router opens
  * Materials' one. The leads pages keep the listing they were opened for.
  */
-export function returnPath(segments: readonly string[], pathname: string, listing?: unknown): string {
+export function returnPath(
+  segments: readonly string[],
+  pathname: string,
+  listing?: unknown,
+): string {
   const path = segments[1] === '(account)' ? `/${segments.join('/')}` : pathname;
   const isLeads = path === '/sell/leads' || path.endsWith('/my-leads');
   return isLeads && typeof listing === 'string' && /^PROP-\d{4}-\d+$/.test(listing)
@@ -96,8 +100,8 @@ export function needsAccount(routeName: string): boolean {
   return ACCOUNT_ROUTES.includes(routeName.split('/')[0] ?? '');
 }
 
-/** The Sell tab, unlike the screens behind it, has its own signed-out screen, as Account does. */
-const SELL_TAB = '/sell';
+/** The Sell and Orders tabs, unlike the screens behind them, have their own signed-out screens, as Account does. */
+const GUEST_TABS = ['/sell', '/orders'];
 
 export function redirectFor({
   isRestoring,
@@ -119,7 +123,9 @@ export function redirectFor({
 
   // Signed out on a screen that needs an account: sign in, and come back.
   if (!isSignedIn) {
-    return ACCOUNT_ROUTES.includes(route) && path !== SELL_TAB ? withNext('/auth', safeNext(path)) : null;
+    return ACCOUNT_ROUTES.includes(route) && !GUEST_TABS.includes(path ?? '')
+      ? withNext('/auth', safeNext(path))
+      : null;
   }
 
   const destination = safeNext(next);
@@ -133,5 +139,5 @@ export function redirectFor({
   // Finished, and still on a screen that only existed to get you here. This
   // is the one place that decides where sign-in leads; the sign-in screen
   // used to redirect as well, and whichever ran last won.
-  return route === 'onboarding' || route === 'auth' ? destination ?? '/' : null;
+  return route === 'onboarding' || route === 'auth' ? (destination ?? '/') : null;
 }

@@ -36,7 +36,13 @@ interface InterestSentProps extends SentInterest {
  * business was told. It stands in for the screen it was sent from, so no link
  * can open it without anything having been sent.
  */
-export function InterestSent({ provider, area, work, onClose, isInTab = false }: InterestSentProps) {
+export function InterestSent({
+  provider,
+  area,
+  work,
+  onClose,
+  isInTab = false,
+}: InterestSentProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -125,13 +131,7 @@ export function InterestSent({ provider, area, work, onClose, isInTab = false }:
  * sending. The screen stays mounted, so closing returns to the business that
  * was tapped, not to the top of the list.
  */
-export function WithSent({
-  interest,
-  children,
-}: {
-  interest: SendInterest;
-  children: ReactNode;
-}) {
+export function WithSent({ interest, children }: { interest: SendInterest; children: ReactNode }) {
   const { sent, close } = interest;
   return (
     <View style={styles.screen}>

@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import {
-  AccessibilityInfo,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
@@ -59,11 +53,7 @@ export function ReviewPage({ business }: { business: OwnProvider }) {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: 24 + bottom }}
       >
-        <ScreenHeader
-          leading="back"
-          onLeading={backToBusiness}
-          title={title}
-        />
+        <ScreenHeader leading="back" onLeading={backToBusiness} title={title} />
         <View style={sides}>
           <OverlapCard>
             <View style={styles.card}>

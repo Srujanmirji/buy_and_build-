@@ -42,11 +42,7 @@ export function InterestPage({ business }: { business: OwnProvider }) {
   const content = () => {
     if (!data) {
       return error ? (
-        <LoadFailed
-          error={error}
-          title="Couldn’t load interest"
-          onRetry={() => void refetch()}
-        />
+        <LoadFailed error={error} title="Couldn’t load interest" onRetry={() => void refetch()} />
       ) : (
         <View style={[styles.loading, sides]}>
           <LoadingSkeleton label="Loading interest" variant="row" />

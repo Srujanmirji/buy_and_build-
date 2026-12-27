@@ -15,6 +15,8 @@ export interface ScreenHeaderProps {
   /** At the end of the title's row: a `HeaderButton`, a `TextLink isOnHeader`, or a word. */
   right?: ReactNode;
   title?: string;
+  /** The large title of a tab's own page: "Saved". */
+  isLargeTitle?: boolean;
   subtitle?: string;
   /** On the section's pale tint, for a result still to come. The words under it then use `ink`. */
   isPale?: boolean;
@@ -67,6 +69,7 @@ export function ScreenHeader({
   onLeading = goBack,
   right,
   title,
+  isLargeTitle = false,
   subtitle,
   isPale = false,
   isPinned = false,
@@ -110,7 +113,10 @@ export function ScreenHeader({
             <View style={styles.words}>
               {title ? (
                 <Text
-                  style={[textStyles.pageTitle, { color: isPale ? c.ink : c.onHeader }]}
+                  style={[
+                    isLargeTitle ? textStyles.display : textStyles.pageTitle,
+                    { color: isPale ? c.ink : c.onHeader },
+                  ]}
                   accessibilityRole="header"
                   maxFontSizeMultiplier={displayMaxScale}
                 >

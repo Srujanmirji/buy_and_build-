@@ -131,6 +131,7 @@ export default function TradePros() {
               key={id}
               label={id === 'all' ? 'All' : tradePlural(id)}
               isSelected={id === chosen}
+              isOnHeader
               onPress={() => pick(id)}
             />
           ))}
@@ -167,11 +168,7 @@ export default function TradePros() {
           ListHeaderComponent={header}
           ListEmptyComponent={
             error ? (
-              <LoadFailed
-                error={error}
-                title="Couldn’t load businesses"
-                onRetry={refresh}
-              />
+              <LoadFailed error={error} title="Couldn’t load businesses" onRetry={refresh} />
             ) : data?.total === 0 ? (
               <NoneInAreas area={area} trade={trade} />
             ) : (

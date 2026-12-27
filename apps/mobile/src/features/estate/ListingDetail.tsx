@@ -35,11 +35,13 @@ import {
   ownerCard,
   pageKind,
   pageTitle,
+  pgOnly,
   pgRows,
   placeLine,
   priceNote,
   ruleMarks,
   ruleRows,
+  saleCost,
   similarFilters,
   spaceSections,
   staysInHome,
@@ -324,6 +326,7 @@ function Intro({ listing, own, now }: { listing: PublicListing; own?: Listing; n
   const c = useColors();
   const note = priceNote(listing);
   const status = own && ownerStatus(own);
+  const only = pgOnly(listing);
   return (
     <View style={[styles.price, { backgroundColor: c.page }]}>
       <View style={styles.amount}>
@@ -346,6 +349,7 @@ function Intro({ listing, own, now }: { listing: PublicListing; own?: Listing; n
       <Text style={[textStyles.bodySmall, { color: c.muted }]}>{placeLine(listing, now)}</Text>
       <View style={styles.tags}>
         {listing.listedBy ? <Badge label={postedBy(listing)} tone="tint" /> : null}
+        {only ? <Badge label={only} tone="wait" /> : null}
         {status ? (
           <Badge label={status.label} tone={status.tone === 'success' ? 'good' : 'neutral'} />
         ) : null}
@@ -381,6 +385,7 @@ function Body({
   const drawing = plotDrawing(listing);
   const services = kind === 'land' ? landServices(listing) : [];
   const visits = visitsSection(listing);
+  const price = saleCost(listing);
   const isSale = kind === 'sale';
   const about = <About listing={listing} own={own} />;
   return (
@@ -433,6 +438,11 @@ function Body({
       {visits ? (
         <Section title={visits.title}>
           <NotedFacts note={visits.note} rows={visits.rows} />
+        </Section>
+      ) : null}
+      {price.length > 0 ? (
+        <Section title="What it costs">
+          <FactRows facts={price} />
         </Section>
       ) : null}
       {kind === 'land' && listing.isAvailable && !own ? (

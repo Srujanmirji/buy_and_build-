@@ -169,7 +169,10 @@ function AreaRow({
       <View
         style={[
           styles.box,
-          { borderColor: isOn ? c.action : c.controlLine, backgroundColor: isOn ? c.action : c.page },
+          {
+            borderColor: isOn ? c.action : c.controlLine,
+            backgroundColor: isOn ? c.action : c.page,
+          },
         ]}
       >
         {isOn ? <Icon name="check" size={18} color={c.onAction} /> : null}

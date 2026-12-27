@@ -1,15 +1,22 @@
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { phoneText, timeText } from '@buybuild/utils/listing-form/post-inputs';
-import { SHOWN_BY_OPTIONS, VISIT_DAY_OPTIONS, asksShowing } from '@buybuild/utils/listing-form/post-review';
+import {
+  SHOWN_BY_OPTIONS,
+  VISIT_DAY_OPTIONS,
+  asksShowing,
+} from '@buybuild/utils/listing-form/post-review';
 import { TextLink } from '@/features/ui/TextLink';
 import { ToggleRow } from '@/features/ui/ToggleRow';
 import { ChoiceGroup, Field, FieldError, fieldStyles, type FieldsProps } from '../../fields';
-import { Block, Section } from '../../parts';
+import { Block, Ruled, Section } from '../../parts';
 import { labelOf } from '../../rowValues';
 import { SheetRow } from '../../SheetRow';
 
 // iOS's number pad has no ":"; Android's numeric keyboard does.
-const TIME_KEYBOARD = Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' } as const);
+const TIME_KEYBOARD = Platform.select({
+  ios: 'numbers-and-punctuation',
+  default: 'numeric',
+} as const);
 
 const NO_VISIT_TIMES = { visitDays: '', visitAllDay: true, visitFrom: '', visitTo: '' } as const;
 
@@ -27,14 +34,32 @@ export function VisitTimes(fields: FieldsProps) {
   return (
     <Section title="When can people visit?">
       <Block>
-        <ChoiceGroup legend="Days" options={VISIT_DAY_OPTIONS} value={draft.visitDays} onChange={pickDays} error={errors.visitDays} />
+        <ChoiceGroup
+          legend="Days"
+          options={VISIT_DAY_OPTIONS}
+          value={draft.visitDays}
+          onChange={pickDays}
+          error={errors.visitDays}
+        />
         {hasDays ? (
-          <ToggleRow label="Any time of day" detail="Turn on if you are always free" isOn={draft.visitAllDay} onChange={(visitAllDay) => update({ visitAllDay })} />
+          <Ruled>
+            <ToggleRow
+              label="Any time of day"
+              detail="Turn on if you are always free"
+              isOn={draft.visitAllDay}
+              onChange={(visitAllDay) => update({ visitAllDay })}
+            />
+          </Ruled>
         ) : null}
         {hasDays && !draft.visitAllDay ? <Times {...fields} /> : null}
         {asksShowing(draft) ? (
-          <View>
-            <SheetRow icon="key" title="Who will show it" value={labelOf(SHOWN_BY_OPTIONS, draft.shownBy)} error={errors.shownBy}>
+          <Ruled>
+            <SheetRow
+              icon="key"
+              title="Who will show it"
+              value={labelOf(SHOWN_BY_OPTIONS, draft.shownBy)}
+              error={errors.shownBy}
+            >
               <ChoiceGroup
                 legend="Who will show it?"
                 isLegendHidden
@@ -47,7 +72,10 @@ export function VisitTimes(fields: FieldsProps) {
             <SheetRow
               icon="phone"
               title="Second contact number"
-              value={draft.secondaryPhone || 'Not added. Buyers get it only when they unlock your contact'}
+              value={
+                draft.secondaryPhone ||
+                'Not added. Buyers get it only when they unlock your contact'
+              }
               error={errors.secondaryPhone}
             >
               <Field
@@ -61,7 +89,7 @@ export function VisitTimes(fields: FieldsProps) {
                 error={errors.secondaryPhone}
               />
             </SheetRow>
-          </View>
+          </Ruled>
         ) : (
           <FieldError message={errors.shownBy ?? errors.secondaryPhone} />
         )}

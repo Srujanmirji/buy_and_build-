@@ -26,18 +26,21 @@ export function NoOneAsked({ toListings }: { toListings: () => void }) {
               icon: 'camera',
               title: 'Add more photos',
               value: 'Every room, taken in daylight',
+              action: 'Add',
               onPress: toListings,
             },
             {
               icon: 'pencil',
               title: 'Say more about it',
               value: 'Light, water, what is nearby',
+              action: 'Write',
               onPress: toListings,
             },
             {
               icon: 'people',
               title: 'Write to a buyer first',
               value: 'See what buyers and tenants need',
+              action: 'See',
               onPress: () => router.push('/requirements/board'),
             },
           ]}

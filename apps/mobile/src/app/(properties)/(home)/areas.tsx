@@ -34,11 +34,13 @@ export default function Areas() {
             <Chip
               label="Buy"
               isSelected={!isRent}
+              isOnHeader
               onPress={() => router.setParams({ deal: 'buy' })}
             />
             <Chip
               label="Rent"
               isSelected={isRent}
+              isOnHeader
               onPress={() => router.setParams({ deal: 'rent' })}
             />
             {isReady ? (

@@ -23,6 +23,7 @@ export function SaveSearchButton({
   filters,
   onNote,
   isLarge = false,
+  isDark = false,
 }: {
   purpose: ListingPurpose;
   filters: SearchFilters;
@@ -30,6 +31,8 @@ export function SaveSearchButton({
   onNote: (note: string) => void;
   /** The main button of a card, not the small words beside the count. */
   isLarge?: boolean;
+  /** With `isLarge`, dark and small: on a tinted note, where another button is the main one. */
+  isDark?: boolean;
 }) {
   const { user } = useSession();
   const userId = user?.id ?? null;
@@ -80,7 +83,8 @@ export function SaveSearchButton({
     return (
       <Button
         label={match ? 'Saved' : 'Save search'}
-        variant={match ? 'soft' : 'primary'}
+        variant={isDark ? (match ? 'secondary' : 'dark') : match ? 'soft' : 'primary'}
+        size={isDark ? 'small' : 'regular'}
         onPress={press}
         isLoading={isBusy}
         accessibilityLabel={accessibilityLabel}

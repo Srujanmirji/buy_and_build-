@@ -16,6 +16,8 @@ interface WizardHeaderProps {
   /** The page's question, on the ground under the bar. */
   title: string;
   lead?: string;
+  /** The size of the headings under it, on the review: its title only names the first card. */
+  isSmallTitle?: boolean;
   /** The wizard sends the screen reader here on each new page. */
   headingRef?: RefObject<Text | null>;
   /** Notes about the draft, under the lead. */
@@ -23,14 +25,40 @@ interface WizardHeaderProps {
 }
 
 /** The head of a posting page: the bar with a cross, how far along the form is, and the page's question. */
-export function WizardHeader({ bar, barNote, onClose, progress, title, lead, headingRef, children }: WizardHeaderProps) {
+export function WizardHeader({
+  bar,
+  barNote,
+  onClose,
+  progress,
+  title,
+  lead,
+  isSmallTitle = false,
+  headingRef,
+  children,
+}: WizardHeaderProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (
     <>
-      <ScreenHeader leading="close" onLeading={onClose} title={bar} subtitle={barNote} below={progress ? <StepProgress {...progress} /> : undefined} />
-      <View style={[styles.question, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
-        <Text ref={headingRef} style={[textStyles.display, { color: c.ink }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
+      <ScreenHeader
+        leading="close"
+        onLeading={onClose}
+        title={bar}
+        subtitle={barNote}
+        below={progress ? <StepProgress {...progress} /> : undefined}
+      />
+      <View
+        style={[
+          styles.question,
+          { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right },
+        ]}
+      >
+        <Text
+          ref={headingRef}
+          style={[isSmallTitle ? textStyles.heading : textStyles.display, { color: c.ink }]}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={displayMaxScale}
+        >
           {title}
         </Text>
         {lead ? <Text style={[textStyles.bodySmall, { color: c.muted }]}>{lead}</Text> : null}

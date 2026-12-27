@@ -71,6 +71,7 @@ export default function Discover() {
                 key={id}
                 label={label}
                 isSelected={deal === id}
+                isOnHeader
                 onPress={() => router.setParams({ deal: id })}
               />
             ))}

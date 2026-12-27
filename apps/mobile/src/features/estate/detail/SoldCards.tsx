@@ -26,8 +26,13 @@ export function SoldIntro({ listing }: { listing: PublicListing }) {
   const { isSignedIn, isSaved, toggle } = useShortlist();
   const isRent = listing.purpose === 'rent';
   const { amount, per } = priceParts(listing);
-  const price = listing.salePricePaise == null && listing.monthlyRentPaise == null ? '' : `, last asked at ${amount}${per ? ' a month' : ''}`;
-  const what = { pg: 'PG', land: 'plot', commercial: 'place', rent: 'home', sale: 'home' }[pageKind(listing)];
+  const price =
+    listing.salePricePaise == null && listing.monthlyRentPaise == null
+      ? ''
+      : `, last asked at ${amount}${per ? ' a month' : ''}`;
+  const what = { pg: 'PG', land: 'plot', commercial: 'place', rent: 'home', sale: 'home' }[
+    pageKind(listing)
+  ];
   return (
     <View style={[styles.card, { backgroundColor: c.page }]}>
       <Text style={[textStyles.title, { color: c.ink }]} accessibilityRole="header">
@@ -39,8 +44,14 @@ export function SoldIntro({ listing }: { listing: PublicListing }) {
       {isSignedIn && isSaved(listing.listingCode) ? (
         <View style={[styles.saved, { borderColor: c.line }]}>
           <Icon name="heart" size={20} color={c.ink} />
-          <Text style={[textStyles.body, styles.words, { color: c.ink }]}>It is in your saved homes</Text>
-          <TextLink label="Remove" accessibilityLabel="Remove it from your saved homes" onPress={() => toggle(listing)} />
+          <Text style={[textStyles.body, styles.words, { color: c.ink }]}>
+            It is in your saved homes
+          </Text>
+          <TextLink
+            label="Remove"
+            accessibilityLabel="Remove it from your saved homes"
+            onPress={() => toggle(listing)}
+          />
         </View>
       ) : null}
     </View>
@@ -48,18 +59,36 @@ export function SoldIntro({ listing }: { listing: PublicListing }) {
 }
 
 /** Homes like it that are still on the market, and an alert for the next one. */
-export function SoldNext({ listing, now, onSeeAll }: { listing: PublicListing; now: Date; onSeeAll: () => void }) {
+export function SoldNext({
+  listing,
+  now,
+  onSeeAll,
+}: {
+  listing: PublicListing;
+  now: Date;
+  onSeeAll: () => void;
+}) {
   const similar = useSimilarListings(listing.listingCode);
   const [note, setNote] = useState('');
   useAnnounce(note);
-  const others = similar.data?.items.filter((item) => item.isAvailable).slice(0, OTHERS_SHOWN) ?? [];
+  const others =
+    similar.data?.items.filter((item) => item.isAvailable).slice(0, OTHERS_SHOWN) ?? [];
   const deal = listing.purpose === 'rent' ? 'rent' : 'sale';
-  const kind = { pg: 'PGs', land: 'plots', commercial: 'offices and shops', rent: 'homes', sale: 'homes' }[pageKind(listing)];
+  const kind = {
+    pg: 'PGs',
+    land: 'plots',
+    commercial: 'offices and shops',
+    rent: 'homes',
+    sale: 'homes',
+  }[pageKind(listing)];
   return (
     <>
       {others.length > 0 ? (
         <View style={styles.others}>
-          <SectionTitle title={`Still for ${deal}, like this one`} action={{ onPress: onSeeAll, accessibilityLabel: 'See all similar ones' }} />
+          <SectionTitle
+            title={`Still for ${deal}, like this one`}
+            action={{ onPress: onSeeAll, accessibilityLabel: 'See all similar ones' }}
+          />
           {others.map((item) => (
             <ListingRowCard key={item.listingCode} listing={item} now={now} />
           ))}
@@ -69,8 +98,19 @@ export function SoldNext({ listing, now, onSeeAll }: { listing: PublicListing; n
         <NoteCard
           icon="bell"
           title="Do not miss the next one"
-          message={note || `Save a search for ${kind} for ${deal} in ${listing.city} and we will tell you when one is posted.`}
-          action={<SaveSearchButton purpose={listing.purpose} filters={similarFilters(listing)} onNote={setNote} isLarge />}
+          message={
+            note ||
+            `Save a search for ${kind} for ${deal} in ${listing.city} and we will tell you when one is posted.`
+          }
+          action={
+            <SaveSearchButton
+              purpose={listing.purpose}
+              filters={similarFilters(listing)}
+              onNote={setNote}
+              isLarge
+              isDark
+            />
+          }
         />
       </View>
     </>
@@ -81,7 +121,14 @@ const styles = StyleSheet.create({
   card: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   under: { marginTop: 4 },
   words: { flex: 1 },
-  saved: { marginTop: 14, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1 },
+  saved: {
+    marginTop: 14,
+    paddingTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderTopWidth: 1,
+  },
   others: { marginTop: 20, gap: 10 },
   alert: { marginTop: 12 },
 });

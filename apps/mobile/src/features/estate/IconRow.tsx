@@ -10,12 +10,22 @@ export interface IconRowProps {
   letter?: string;
   title: string;
   note?: ReactNode;
+  /** A word at the end in place of the arrow: "Add". */
+  action?: string;
   accessibilityLabel?: string;
   onPress: () => void;
 }
 
 /** A row in a white card: an icon in a grey circle, or a letter in a tinted one, then the words and an arrow. */
-export function IconRow({ icon, letter, title, note, accessibilityLabel, onPress }: IconRowProps) {
+export function IconRow({
+  icon,
+  letter,
+  title,
+  note,
+  action,
+  accessibilityLabel,
+  onPress,
+}: IconRowProps) {
   const c = useColors();
   return (
     <Pressable
@@ -38,7 +48,11 @@ export function IconRow({ icon, letter, title, note, accessibilityLabel, onPress
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
         {note ? <Text style={[textStyles.note, { color: c.muted }]}>{note}</Text> : null}
       </View>
-      <Icon name="chevronRight" size={18} color={c.muted} />
+      {action ? (
+        <Text style={[textStyles.labelSmall, styles.action, { color: c.ink }]}>{action}</Text>
+      ) : (
+        <Icon name="chevronRight" size={18} color={c.muted} />
+      )}
     </Pressable>
   );
 }
@@ -53,5 +67,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   words: { flex: 1 },
+  action: { textDecorationLine: 'underline' },
   pressed: { opacity: 0.75 },
 });

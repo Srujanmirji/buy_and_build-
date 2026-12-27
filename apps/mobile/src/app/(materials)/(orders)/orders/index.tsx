@@ -4,7 +4,13 @@ import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { OrderCard } from '@/features/orders/OrderCard';
-import { ORDER_FILTERS, asOrderFilter, matchingOrders, orderSections } from '@/features/orders/orderDisplay';
+import {
+  ORDER_FILTERS,
+  asOrderFilter,
+  matchingOrders,
+  orderSections,
+} from '@/features/orders/orderDisplay';
+import { OrdersGuest } from '@/features/orders/OrdersGuest';
 import { useMyOrders } from '@/features/orders/useMyOrders';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -23,17 +29,19 @@ import { pageEdge, refreshColors } from '@/lib/theme';
  * confirmation screen stayed open. Leave it, and the only way back was to
  * remember the order code.
  *
- * Signed out never reaches here — the route guard sends you to sign in.
+ * Signed out shows `OrdersGuest` instead, so nothing here asks for orders without an account.
  */
-function Orders() {
+function Orders({ userId }: { userId: string }) {
   const tabSpace = useTabBarSpace();
-  const { user } = useSession();
-  const { data, error, isPending, refetch, isRefetching } = useMyOrders(user?.id ?? null);
+  const { data, error, isPending, refetch, isRefetching } = useMyOrders(userId);
   const params = useLocalSearchParams<{ show?: string }>();
   const filter = asOrderFilter(params.show);
   const [words, setWords] = useState('');
   const setFilter = (id: string) => router.setParams({ show: id === 'all' ? '' : id });
-  const sections = useMemo(() => orderSections(matchingOrders(data ?? [], words), filter), [data, filter, words]);
+  const sections = useMemo(
+    () => orderSections(matchingOrders(data ?? [], words), filter),
+    [data, filter, words],
+  );
   const hasOrders = (data ?? []).length > 0;
 
   const empty = () => {
@@ -51,7 +59,13 @@ function Orders() {
           icon="receipt"
           title="No orders here"
           message="None of your orders match this."
-          action={{ label: 'Show all', onPress: () => { setWords(''); setFilter('all'); } }}
+          action={{
+            label: 'Show all',
+            onPress: () => {
+              setWords('');
+              setFilter('all');
+            },
+          }}
         />
       );
     }
@@ -83,18 +97,28 @@ function Orders() {
       <ScreenHeader isPinned title="Orders">
         {hasOrders ? (
           <>
-          <SearchPill value={words} onChangeText={setWords} placeholder="Order number or material" />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -pageEdge }}
-            contentContainerStyle={styles.line}
-            accessibilityLabel="Which orders"
-          >
-            {ORDER_FILTERS.map(({ id, label }) => (
-              <Chip key={id} label={label} isSelected={id === filter} onPress={() => setFilter(id)} />
-            ))}
-          </ScrollView>
+            <SearchPill
+              value={words}
+              onChangeText={setWords}
+              placeholder="Order number or material"
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -pageEdge }}
+              contentContainerStyle={styles.line}
+              accessibilityLabel="Which orders"
+            >
+              {ORDER_FILTERS.map(({ id, label }) => (
+                <Chip
+                  key={id}
+                  isOnHeader
+                  label={label}
+                  isSelected={id === filter}
+                  onPress={() => setFilter(id)}
+                />
+              ))}
+            </ScrollView>
           </>
         ) : null}
       </ScreenHeader>
@@ -105,7 +129,13 @@ function Orders() {
         keyExtractor={(order) => order.orderCode}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace }}
-        refreshControl={<RefreshControl {...refreshColors} refreshing={isRefetching} onRefresh={() => void refetch()} />}
+        refreshControl={
+          <RefreshControl
+            {...refreshColors}
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
+          />
+        }
         ListEmptyComponent={empty}
         renderSectionHeader={({ section }) => (
           <View style={styles.heading}>
@@ -127,7 +157,9 @@ function Orders() {
  * link to this screen goes to Materials, as the cart and checkout do.
  */
 export default function OrdersScreen() {
-  return MATERIALS_ORDERING ? <Orders /> : <Redirect href="/materials" />;
+  const { user } = useSession();
+  if (!MATERIALS_ORDERING) return <Redirect href="/materials" />;
+  return user ? <Orders userId={user.id} /> : <OrdersGuest />;
 }
 
 const styles = StyleSheet.create({

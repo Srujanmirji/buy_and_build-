@@ -67,6 +67,7 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
           label={count > 0 ? `Filters (${count})` : 'Filters'}
           accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
           isSelected={count > 0}
+          isOnHeader
           onPress={onOpenFilters}
         />
         {LISTING_DEALS.map((option) => (
@@ -74,6 +75,7 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
             key={option.id}
             label={option.label}
             isSelected={option.id === deal}
+            isOnHeader
             onPress={() => chooseDeal(option.id)}
           />
         ))}

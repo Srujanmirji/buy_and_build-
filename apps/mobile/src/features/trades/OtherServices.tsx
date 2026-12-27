@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  AccessibilityInfo,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';

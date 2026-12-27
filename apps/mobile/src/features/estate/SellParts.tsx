@@ -14,6 +14,8 @@ export interface LinkRow {
   /** The grey line under it: "See everyone who asked". */
   value: string;
   icon?: IconName;
+  /** A word at the end in place of the arrow: "Add". */
+  action?: string;
   onPress: () => void;
 }
 
@@ -22,8 +24,15 @@ export function LinkRows({ rows }: { rows: readonly LinkRow[] }) {
   const c = useColors();
   return (
     <View style={[styles.rows, { backgroundColor: c.page }]}>
-      {rows.map(({ title, value, icon = 'document', onPress }) => (
-        <IconRow key={title} icon={icon} title={title} note={value} onPress={onPress} />
+      {rows.map(({ title, value, icon = 'document', action, onPress }) => (
+        <IconRow
+          key={title}
+          icon={icon}
+          title={title}
+          note={value}
+          action={action}
+          onPress={onPress}
+        />
       ))}
     </View>
   );

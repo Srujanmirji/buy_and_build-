@@ -108,7 +108,11 @@ export function EnquiriesPage() {
         renderItem={({ item, index }) => (
           <View style={styles.inset}>
             {/* A new one at the top has a large Call. */}
-            {index === 0 && item.status === 'new' ? <EnquiryFeature enquiry={item} /> : <EnquiryRow enquiry={item} />}
+            {index === 0 && item.status === 'new' ? (
+              <EnquiryFeature enquiry={item} />
+            ) : (
+              <EnquiryRow enquiry={item} />
+            )}
           </View>
         )}
         ListHeaderComponent={
@@ -120,12 +124,18 @@ export function EnquiriesPage() {
               subtitle={waitingWords(enquiries.data?.newCount)}
             >
               <View style={styles.chips} role="group" accessibilityLabel="Enquiry status">
-                <Chip label="All" isSelected={status === null} onPress={() => setStatus(null)} />
+                <Chip
+                  label="All"
+                  isOnHeader
+                  isSelected={status === null}
+                  onPress={() => setStatus(null)}
+                />
                 {ENQUIRY_STATUSES.map((each) => (
                   <Chip
                     key={each.id}
                     label={each.label}
                     isSelected={status === each.id}
+                    isOnHeader
                     onPress={() => setStatus(each.id)}
                   />
                 ))}

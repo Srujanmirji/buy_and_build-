@@ -13,13 +13,15 @@ export interface ChipProps {
   accessibilityLabel?: string;
   /** Shares its row equally with its neighbours, with no padding at the sides. */
   isEqual?: boolean;
+  /** On a `ScreenHeader`'s colour, where the outline is lost, so a tick shows it is on. */
+  isOnHeader?: boolean;
   /** After the words: a cross on a filter that a tap takes off. */
   trailingIcon?: IconName;
 }
 
 /**
- * A filter or choice pill: white with an outline, on the section's tint and ticked when it is on.
- * On a coloured header the outline is lost, so the tick is what shows it. The state is announced too.
+ * A filter or choice pill: white with an outline, on the section's tint with a dark outline when it is on.
+ * An answer in a form is ticked too, as is a filter on a coloured header. The state is announced.
  */
 export function Chip({
   label,
@@ -28,12 +30,14 @@ export function Chip({
   role = 'button',
   accessibilityLabel = label,
   isEqual,
+  isOnHeader = false,
   trailingIcon,
 }: ChipProps) {
   const c = useColors();
   const { width } = useWindowDimensions();
   // The design is 412 wide. On a narrower phone the sides give way evenly, so
   // a row of four stays the one line it was drawn as.
+  const isTicked = isSelected && !isEqual && !trailingIcon && (role !== 'button' || isOnHeader);
   const side = Math.max(12, Math.min(16, 16 - (412 - width) / 8));
 
   return (
@@ -53,9 +57,7 @@ export function Chip({
         pressed && styles.pressed,
       ]}
     >
-      {isSelected && !isEqual && !trailingIcon ? (
-        <Icon name="check" size={18} color={c.ink} />
-      ) : null}
+      {isTicked ? <Icon name="check" size={18} color={c.ink} /> : null}
       <Text style={[textStyles.labelSmall, { color: c.ink }]}>{label}</Text>
       {trailingIcon ? <Icon name={trailingIcon} size={16} color={c.ink} /> : null}
     </Pressable>

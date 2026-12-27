@@ -21,10 +21,18 @@ export function Block({ title, isOptional = false, children }: BlockProps) {
   const c = useColors();
   return (
     <View style={[styles.card, styles.block, { backgroundColor: c.page }]}>
-      {title ? <SectionTitle title={title} variant="heading" note={isOptional ? 'Optional' : undefined} /> : null}
+      {title ? (
+        <SectionTitle title={title} variant="heading" note={isOptional ? 'Optional' : undefined} />
+      ) : null}
       {children}
     </View>
   );
+}
+
+/** What follows in a card, under a line across it. */
+export function Ruled({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return <View style={[styles.ruled, { borderTopColor: c.line }]}>{children}</View>;
 }
 
 /** A heading on the ground, with its white card or tiles under it. */
@@ -90,7 +98,13 @@ export function RowAction({ title, detail, action, onPress }: RowActionProps) {
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
         {detail ? <Text style={[textStyles.caption, { color: c.muted }]}>{detail}</Text> : null}
       </View>
-      <Button label={action} size="small" variant="soft" accessibilityLabel={`${action}: ${title}`} onPress={onPress} />
+      <Button
+        label={action}
+        size="small"
+        variant="soft"
+        accessibilityLabel={`${action}: ${title}`}
+        onPress={onPress}
+      />
     </View>
   );
 }
@@ -116,7 +130,17 @@ export function SumLines({ lines }: { lines: readonly SumLine[] }) {
 }
 
 /** What the typed amounts come to, on the pale tint: "What a tenant pays to move in". */
-export function SumCard({ title, lines, total, note }: { title: string; lines: readonly SumLine[]; total: SumLine; note?: string }) {
+export function SumCard({
+  title,
+  lines,
+  total,
+  note,
+}: {
+  title: string;
+  lines: readonly SumLine[];
+  total: SumLine;
+  note?: string;
+}) {
   const c = useColors();
   return (
     <View style={[styles.card, styles.sum, { backgroundColor: c.tint }]}>
@@ -134,9 +158,16 @@ export function SumCard({ title, lines, total, note }: { title: string; lines: r
 const styles = StyleSheet.create({
   card: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   block: { gap: 16 },
+  ruled: { borderTopWidth: 1, paddingTop: 4 },
   // On top of the 12 between cards, so a new part of the page starts further down.
   section: { marginTop: 8, gap: 12 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 8 },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: 8,
+  },
   tip: { flexDirection: 'row', gap: 12 },
   words: { flex: 1, gap: 2 },
   rowAction: { flexDirection: 'row', alignItems: 'center', gap: 12 },

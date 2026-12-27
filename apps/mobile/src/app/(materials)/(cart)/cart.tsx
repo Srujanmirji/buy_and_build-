@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Redirect, Stack, router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -10,6 +11,7 @@ import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Bill } from '@/features/orders/Bill';
 import { Button } from '@/features/ui/Button';
+import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
@@ -33,8 +35,10 @@ const itemCount = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}
 function Cart() {
   const c = useColors();
   const tabSpace = useTabBarSpace();
-  const { lines, setLineQuantity, remove, heldSellers, attempts } = useCart();
+  const { lines, setLineQuantity, remove, removeLines, heldSellers, attempts } = useCart();
   const { data, error, isPending, refetch } = useBasketSkus(lines);
+
+  const [isClearing, setClearing] = useState(false);
 
   const totals = priceCart(lines, data ?? []);
   const { groups } = totals;
@@ -43,13 +47,30 @@ function Cart() {
 
   // Held but no longer priced (an item became unavailable): still to check at checkout.
   const heldElsewhere = Object.entries(attempts()).filter(
-    ([sellerKey]) => heldSellers.includes(sellerKey) && !groups.some((group) => group.sellerKey === sellerKey),
+    ([sellerKey]) =>
+      heldSellers.includes(sellerKey) && !groups.some((group) => group.sellerKey === sellerKey),
   );
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: 'Basket', headerShown: false }} />
-      <ScreenHeader isPinned title="Basket" subtitle={from ? `${itemCount(totals.lines.length)} from ${from}` : undefined} />
+      <ScreenHeader
+        isPinned
+        title="Basket"
+        subtitle={from ? `${itemCount(totals.lines.length)} from ${from}` : undefined}
+        right={
+          // An unanswered order's items are locked, here as on their cards.
+          lines.length > 0 && heldSellers.length === 0 ? (
+            <Button
+              label="Clear"
+              accessibilityLabel="Clear basket"
+              variant="secondary"
+              size="small"
+              onPress={() => setClearing(true)}
+            />
+          ) : null
+        }
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
@@ -66,12 +87,19 @@ function Cart() {
         ) : null}
 
         <View style={styles.page}>
-          {isPending ? <LoadingSkeleton label="Loading your basket" variant="row" count={2} /> : null}
+          {isPending ? (
+            <LoadingSkeleton label="Loading your basket" variant="row" count={2} />
+          ) : null}
 
           {error ? (
             <View style={styles.note}>
               <TintCard icon="warning" title="Couldn’t load prices" detail={error.message}>
-                <Button label="Try again" variant="dark" size="small" onPress={() => void refetch()} />
+                <Button
+                  label="Try again"
+                  variant="dark"
+                  size="small"
+                  onPress={() => void refetch()}
+                />
               </TintCard>
             </View>
           ) : null}
@@ -95,12 +123,18 @@ function Cart() {
                 {/* Changing these before we hear back could turn a retry into a second order. */}
                 {isHeld ? (
                   <Text style={[textStyles.note, { color: c.ink }]}>
-                    We didn’t hear back about this order at checkout, so these are locked. Go to checkout and press Place order to
-                    check it.
+                    We didn’t hear back about this order at checkout, so these are locked. Go to
+                    checkout and press Place order to check it.
                   </Text>
                 ) : null}
                 {group.lines.map((line) => (
-                  <CartLineCard key={line.sku.offerId} line={line} setLineQuantity={setLineQuantity} remove={remove} isLocked={isHeld} />
+                  <CartLineCard
+                    key={line.sku.offerId}
+                    line={line}
+                    setLineQuantity={setLineQuantity}
+                    remove={remove}
+                    isLocked={isHeld}
+                  />
                 ))}
               </View>
             );
@@ -110,7 +144,8 @@ function Cart() {
             <View key={sellerKey} style={styles.group}>
               <SectionTitle title={held.sellerName} />
               <Text style={[textStyles.note, { color: c.ink }]}>
-                {held.label}: we didn’t hear back about this order at checkout. Go to checkout and press Place order to check it.
+                {held.label}: we didn’t hear back about this order at checkout. Go to checkout and
+                press Place order to check it.
               </Text>
             </View>
           ))}
@@ -125,13 +160,28 @@ function Cart() {
               ]}
             >
               <Text style={[textStyles.note, { color: c.muted }]}>
-                Delivery depends on your pincode, and some places are not served. You see it before you order.
+                Delivery depends on your pincode, and some places are not served. You see it before
+                you order.
               </Text>
               <Button label="Checkout" onPress={() => router.push('/checkout')} />
             </Bill>
           ) : null}
         </View>
       </ScrollView>
+      <ConfirmSheet
+        isVisible={isClearing}
+        title="Clear your basket?"
+        message="Everything in it is taken out. You can add it again from the shop."
+        confirmLabel="Clear basket"
+        isDestructive
+        cancelLabel="Keep it"
+        onConfirm={() => {
+          // Not `clear`: an order still being sent needs its key, or a retry could place it twice.
+          removeLines(lines.map((line) => line.offerId));
+          setClearing(false);
+        }}
+        onClose={() => setClearing(false)}
+      />
     </View>
   );
 }

@@ -147,7 +147,7 @@ given; each file says what its props do.
 | `RoundIconButton`, `HeaderButton` | A white circle over a photo; an icon on the top bar. Both have a spoken label. |
 | `TextLink` | Underlined words, no arrow. `isOnHeader` on the coloured bar. |
 | `TextField`, `NumberField`, `SearchPill` | White with a `controlLine` outline and a real label. An error has a `danger` outline and its message under it. |
-| `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | Outlined; chosen is the tint with the section's outline and a tick. |
+| `Chip`, `ChoiceRow`, `RadioRow`, `CheckboxRow` | Outlined; chosen is the tint with the section's outline. A form answer, and a filter in a page's header (`isOnHeader`), has a tick too. |
 | `Segmented`, `ToggleRow`, `Stepper` | Two or three choices in one track; a switch; a number with minus and plus. |
 | `SectionTitle` | Title with an optional link or grey note at the right. |
 | `ScreenHeader` | Back, the title and one thing at the end, on the section's colour. `children` sit on the colour (search, pills) and round its foot; `below` is a white strip for `StepProgress`. |
@@ -455,7 +455,17 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **"sq ft" everywhere**, through `src/lib/area.ts`. `packages/utils`, which the website
   shares, still writes its own form.
 - **The opening splash is orange with the white logo.** It needs a new build to show.
-- **A chosen pill has a tick everywhere.** On a coloured header its outline is lost.
+- **A chosen filter pill in a header has a tick**, because a coloured header hides its
+  outline. Page 4 ticks only form answers. Other filter pills have none.
+- **Confirm cards put the action first**, as most boards do. Cancel order puts "Keep
+  order" first, as its board does (`isKeepFirst`).
+- **Orders has its own signed-out page**, like Sell. It asks the server for nothing.
+- **The basket has Clear**, behind a confirm question, and hidden while an order is still
+  waiting for an answer.
+- **Edit profile shows an error when a field is left**, and the button says what to fix.
+- **An office for sale has a "What it costs" card.** No loan rows: rule 27 still holds.
+- **A sold home's photo is grey** on iPhone and on Android 12 or newer; older Android keeps
+  the colour.
 - **Sign-in, support, Premium and profile stay orange**, the colour outside the sections.
 - **Removed as unused:** `HouseShape`, `InfoPanel`, `MediaRow`, `StatTrio`, `BarButton`
   and the trade photos.

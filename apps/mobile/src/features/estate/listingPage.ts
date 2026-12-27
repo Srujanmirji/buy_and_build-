@@ -270,7 +270,14 @@ export function moreFacts(listing: PublicListing, now: Date): Fact[] {
         formatMemberSince(listing.sellerSince)?.replace('Member since ', ''),
       ],
       // Only what was checked.
-      ['Checked', badge?.isVerified ? badge.label : null],
+      [
+        'Checked by Buy N Build',
+        badge?.isVerified
+          ? badge.kind === 'owner_verified'
+            ? 'The owner’s identity'
+            : `This ${listing.listedBy}`
+          : null,
+      ],
     ]),
   ];
 }

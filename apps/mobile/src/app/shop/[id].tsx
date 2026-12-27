@@ -55,7 +55,15 @@ export default function SellerShop() {
 
   if (pincode === null) {
     return (
-      <StatePage header={<ShopTop isPinned title="Which pincode is this for?" note="This shop delivers only to some areas." />}>
+      <StatePage
+        header={
+          <ShopTop
+            isPinned
+            title="Which pincode is this for?"
+            note="This shop delivers only to some areas."
+          />
+        }
+      >
         <ShopPincode />
       </StatePage>
     );
@@ -88,12 +96,12 @@ export default function SellerShop() {
       <StatePage>
         {/* A box of its own keeps it under the bar, not in the middle of the page. */}
         <View>
-        <ScreenState
-          kind="empty"
-          icon="shop"
-          {...shopNotice(state.kind, pincode)}
-          action={action}
-        />
+          <ScreenState
+            kind="empty"
+            icon="shop"
+            {...shopNotice(state.kind, pincode)}
+            action={action}
+          />
         </View>
         {pincodeSheet}
       </StatePage>
@@ -235,6 +243,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
             {/* The header pads itself for the sides, so it runs past the list's margin. */}
             <View style={styles.bleed}>
               <ShopHeader
+                sellerId={seller.id}
                 name={seller.businessName}
                 total={total}
                 pincode={pincode}
@@ -287,11 +296,12 @@ function CategoryChips({ categories, selected, onSelect }: CategoryChipsProps) {
       contentContainerStyle={styles.line}
       accessibilityLabel="Category"
     >
-      <Chip label="All" isSelected={selected === null} onPress={() => onSelect(null)} />
+      <Chip isOnHeader label="All" isSelected={selected === null} onPress={() => onSelect(null)} />
       {categories.map((each) => {
         const { slug, name } = chipCategory(each);
         return (
           <Chip
+            isOnHeader
             key={slug}
             label={each.productCount ? `${name} (${each.productCount})` : name}
             isSelected={selected === slug}

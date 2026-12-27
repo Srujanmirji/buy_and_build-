@@ -1,7 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { Order } from '@buybuild/contracts/types';
 import { formatINR, formatPhone } from '@buybuild/utils/formatters';
 import { openSitePage } from '@/features/account/legalLinks';
@@ -54,7 +62,12 @@ function OrderDetail() {
   const queryClient = useQueryClient();
   const [isCancelling, setCancelling] = useState(false);
 
-  const { data: order, error, isPending, refetch } = useQuery({
+  const {
+    data: order,
+    error,
+    isPending,
+    refetch,
+  } = useQuery({
     queryKey: ['order', code],
     queryFn: () => getOrder(code),
     // A buyer waiting for the driver needs the code to appear without having to
@@ -108,7 +121,13 @@ function OrderDetail() {
         <ScreenState
           kind={isUnsent ? 'offline' : 'error'}
           title={isUnsent ? 'You seem to be offline' : 'Couldn’t load this order'}
-          message={isUnsent ? 'Check your connection and try again.' : error ? error.message : 'That order does not exist.'}
+          message={
+            isUnsent
+              ? 'Check your connection and try again.'
+              : error
+                ? error.message
+                : 'That order does not exist.'
+          }
           action={{ label: 'Try again', onPress: () => void refetch() }}
         />
       </Page>
@@ -124,15 +143,25 @@ function OrderDetail() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        refreshControl={<RefreshControl {...refreshColors} refreshing={isPulling} onRefresh={pull} />}
+        refreshControl={
+          <RefreshControl {...refreshColors} refreshing={isPulling} onRefresh={pull} />
+        }
       >
         {error ? (
-          <Text style={[textStyles.note, styles.problem, { color: c.danger }]}>Could not refresh. Showing what was last loaded.</Text>
+          <Text style={[textStyles.note, styles.problem, { color: c.danger }]}>
+            Could not refresh. Showing what was last loaded.
+          </Text>
         ) : null}
         {/* Straight from checkout, while it is still only placed: say it went through. */}
         {placed === '1' && order.status === 'placed' ? (
           <View style={styles.placed}>
-            <HousePanel look="good" icon="check" title="Order placed" message={`${sellerLabel(order.sellerName)} has your order. You chose ${order.deliverySlot}.`} isAlert />
+            <HousePanel
+              look="good"
+              icon="check"
+              title="Order placed"
+              message={`${sellerLabel(order.sellerName)} has your order. You chose ${order.deliverySlot}.`}
+              isAlert
+            />
           </View>
         ) : (
           <OrderStatus order={order} />
@@ -147,19 +176,42 @@ function OrderDetail() {
             { label: 'Materials', value: formatINR(order.subtotalPaise) },
             { label: 'GST', value: formatINR(order.gstPaise) },
             // Free above a threshold in some pincodes, so zero is a real answer.
-            { label: 'Delivery', value: order.deliveryPaise === 0 ? 'Free' : formatINR(order.deliveryPaise) },
+            {
+              label: 'Delivery',
+              value: order.deliveryPaise === 0 ? 'Free' : formatINR(order.deliveryPaise),
+            },
             // What was charged stays the total; what went back is said, not subtracted.
-            ...((order.refundedPaise ?? 0) > 0 ? [{ label: 'Refunded', value: formatINR(order.refundedPaise ?? 0) }] : []),
+            ...((order.refundedPaise ?? 0) > 0
+              ? [{ label: 'Refunded', value: formatINR(order.refundedPaise ?? 0) }]
+              : []),
             { label: 'Total', value: formatINR(order.totalPaise), isStrong: true },
           ]}
         />
         <OverlapCard>
-          <IconRow icon="pin" title={order.deliveryName} detail={`${order.deliveryAddress}, ${order.deliveryPincode}`} />
-          <IconRow icon="phone" title={formatPhone(order.deliveryPhone)} detail="The number for this delivery" isRuled />
-          <IconRow icon="clock" title={order.deliverySlot} detail="The time chosen when it was ordered" isRuled />
+          <IconRow
+            icon="pin"
+            title={order.deliveryName}
+            detail={`${order.deliveryAddress}, ${order.deliveryPincode}`}
+          />
+          <IconRow
+            icon="phone"
+            title={formatPhone(order.deliveryPhone)}
+            detail="The number for this delivery"
+            isRuled
+          />
+          <IconRow
+            icon="clock"
+            title={order.deliverySlot}
+            detail="The time chosen when it was ordered"
+            isRuled
+          />
         </OverlapCard>
         <View style={styles.back}>
-          <TextLink label="Back to materials" variant="low" onPress={() => router.navigate('/materials')} />
+          <TextLink
+            label="Back to materials"
+            variant="low"
+            onPress={() => router.navigate('/materials')}
+          />
         </View>
       </ScrollView>
       {/* Outside the unpaid card: a refused cancel may reload the order as paid, and the reason must stay on screen. */}
@@ -170,6 +222,7 @@ function OrderDetail() {
         cancelLabel="Keep order"
         confirmLabel="Cancel order"
         isDestructive
+        isKeepFirst
         isLoading={cancel.isPending}
         error={cancel.error?.message}
         onConfirm={() => cancel.mutate()}
@@ -182,7 +235,15 @@ function OrderDetail() {
   );
 }
 
-function Page({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+function Page({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title, headerShown: false }} />
@@ -191,7 +252,9 @@ function Page({ title, subtitle, children }: { title: string; subtitle?: string;
         isPinned
         title={title}
         subtitle={subtitle}
-        right={<HeaderButton icon="help" label="Get help" onPress={() => router.push('/support')} />}
+        right={
+          <HeaderButton icon="help" label="Get help" onPress={() => router.push('/support')} />
+        }
       />
       {children}
     </View>
@@ -213,8 +276,8 @@ function NotPaid({ onCancel }: { onCancel: () => void }) {
     <OverlapCard>
       <SectionTitle title="Not paid yet" variant="heading" />
       <Text style={[textStyles.body, styles.unpaid, { color: c.ink }]}>
-        Pay for this order on the website: sign in, open Your orders and choose Pay now. An order not paid within 3 days is
-        cancelled.
+        Pay for this order on the website: sign in, open Your orders and choose Pay now. An order
+        not paid within 3 days is cancelled.
       </Text>
       <View style={styles.buttons}>
         <Button
@@ -242,7 +305,9 @@ function Items({ order }: { order: Order }) {
               {`${item.quantity} ${item.quantity === 1 ? item.unit : manyOf(item.unit)} at ${formatINR(item.unitPricePaise)}, plus ${item.gstRateBp / 100}% GST`}
             </Text>
           </View>
-          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{formatINR(item.lineSubtotalPaise)}</Text>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>
+            {formatINR(item.lineSubtotalPaise)}
+          </Text>
         </View>
       ))}
     </OverlapCard>
@@ -265,7 +330,13 @@ const styles = StyleSheet.create({
   problem: { marginTop: 12, textAlign: 'center' },
   unpaid: { marginTop: 6 },
   buttons: { marginTop: 14, gap: 10 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1 },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+  },
   itemWords: { flex: 1, gap: 1 },
   back: { marginTop: 12, alignItems: 'center' },
 });

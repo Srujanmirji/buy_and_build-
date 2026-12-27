@@ -46,12 +46,18 @@ export function GroupHeader({ name, note, types, chosen, onTypes, onSearch }: Gr
     >
       {types.length > 0 ? (
         <ChipLine label="Type">
-          <Chip label="All" isSelected={chosen.length === 0} onPress={() => onTypes([])} />
+          <Chip
+            label="All"
+            isOnHeader
+            isSelected={chosen.length === 0}
+            onPress={() => onTypes([])}
+          />
           {types.map((each) => (
             <Chip
               key={each.slug}
               label={each.name}
               isSelected={chosen.includes(each.slug)}
+              isOnHeader
               onPress={() => onTypes(toggledType(chosen, each, each.slug))}
             />
           ))}
@@ -83,12 +89,18 @@ export function SearchHeader({ chips, category, onCategory, ...search }: SearchH
       <SearchRow {...search} />
       {chips.length > 0 ? (
         <ChipLine label="Category">
-          <Chip label="All" isSelected={category === null} onPress={() => onCategory('')} />
+          <Chip
+            label="All"
+            isOnHeader
+            isSelected={category === null}
+            onPress={() => onCategory('')}
+          />
           {chips.map((each) => (
             <Chip
               key={each.slug}
               label={each.name}
               isSelected={category === each.slug}
+              isOnHeader
               onPress={() => onCategory(each.slug)}
             />
           ))}

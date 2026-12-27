@@ -6,6 +6,7 @@ import {
   canSaveProfile,
   cleanProfileField,
   draftFrom,
+  firstInvalid,
   hasUnsavedProfile,
   unsavedCount,
   profilePatch,
@@ -28,18 +29,28 @@ export function useProfileEditor(profile: UserProfile) {
     return { draft: saved, original: saved };
   });
   const [isSubmitted, setSubmitted] = useState(false);
+  // Left at least once: until then a half-typed answer is not a mistake.
+  const [left, setLeft] = useState<readonly ProfileField[]>([]);
   const save = useUpdateProfile();
 
   const canSave = canSaveProfile(user?.id, profile.id);
   const errors = validateProfile(form.draft, form.original);
-  const shown = isSubmitted ? errors : {};
+  const shown = isSubmitted
+    ? errors
+    : Object.fromEntries(
+        Object.entries(errors).filter(([field]) => left.some((each) => each === field)),
+      );
   const refused = profileSaveProblem(save.error);
 
   return {
     draft: form.draft,
     errors: refused?.field ? { ...shown, [refused.field]: refused.message } : shown,
-    /** For beside the Save button. */
-    problem: refused?.message ?? (Object.keys(shown).length > 0 ? 'Check the details marked above.' : ''),
+    /** Why the server refused, for beside the Save button. */
+    problem: refused?.message ?? '',
+    /** The first field shown as wrong: the button names it. */
+    toFix: firstInvalid(shown),
+    /** The first wrong field, shown or not: Save goes to it. */
+    invalid: firstInvalid(errors),
     unsaved: unsavedCount(form.draft, form.original),
     isDirty: hasUnsavedProfile(form.draft, form.original),
     isSaving: save.isPending,
@@ -49,12 +60,23 @@ export function useProfileEditor(profile: UserProfile) {
     set: (field: ProfileField, text: string) => {
       // Resetting a running save would drop its answer.
       if (!save.isPending) save.reset();
-      setForm((current) => ({ ...current, draft: { ...current.draft, [field]: cleanProfileField(field, text) } }));
+      setForm((current) => ({
+        ...current,
+        draft: { ...current.draft, [field]: cleanProfileField(field, text) },
+      }));
     },
+    leave: (field: ProfileField) =>
+      setLeft((current) => (current.includes(field) ? current : [...current, field])),
     save: () => {
       setSubmitted(true);
       const patch = profilePatch(form.draft, form.original);
-      if (!canSave || save.isPending || Object.keys(errors).length > 0 || Object.keys(patch).length === 0) return;
+      if (
+        !canSave ||
+        save.isPending ||
+        Object.keys(errors).length > 0 ||
+        Object.keys(patch).length === 0
+      )
+        return;
       const sent = form.draft;
       save.mutate(patch, {
         onSuccess: (saved) => {

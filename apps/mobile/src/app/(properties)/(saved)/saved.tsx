@@ -84,7 +84,7 @@ function SavedPage({ parts, children }: { parts?: ReactNode; children: ReactNode
   return (
     <View style={[styles.page, { backgroundColor: c.surface }]}>
       <Stack.Screen options={{ title: 'Saved', headerShown: false }} />
-      <ScreenHeader title="Saved" isPinned>
+      <ScreenHeader title="Saved" isLargeTitle isPinned>
         {parts}
       </ScreenHeader>
       {children}

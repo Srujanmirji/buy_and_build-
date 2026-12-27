@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SectionStrip } from '@/features/navigation/SectionStrip';
 import { Chip } from '@/features/ui/Chip';
@@ -42,7 +42,16 @@ export function BlueHero({ title, detail, selected, onDeal, onSearch, children }
       <SectionStrip section="properties" />
       <View style={[styles.words, sides]}>
         {selected === 'projects' ? (
-          <View style={styles.chips}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={[
+              styles.chips,
+              { marginLeft: -sides.paddingLeft, marginRight: -sides.paddingRight },
+            ]}
+            contentContainerStyle={[styles.line, sides]}
+            accessibilityLabel="Deal type"
+          >
             {HOME_DEALS.map((deal) => (
               <Chip
                 key={deal.id}
@@ -51,7 +60,7 @@ export function BlueHero({ title, detail, selected, onDeal, onSearch, children }
                 onPress={() => onDeal(deal.id)}
               />
             ))}
-          </View>
+          </ScrollView>
         ) : null}
         {title ? (
           <Text
@@ -72,5 +81,6 @@ export function BlueHero({ title, detail, selected, onDeal, onSearch, children }
 const styles = StyleSheet.create({
   search: { paddingTop: 14, paddingBottom: 10 },
   words: { paddingTop: 14 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  chips: { flexGrow: 0, marginBottom: 14 },
+  line: { gap: 8 },
 });

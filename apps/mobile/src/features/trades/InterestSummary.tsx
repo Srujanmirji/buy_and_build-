@@ -88,29 +88,29 @@ function Areas({ areas }: { areas: ProviderInterestSummary['areas'] }) {
     <View style={styles.section}>
       <SectionTitle title="Where they are" />
       <View style={[styles.areas, { backgroundColor: c.page }]}>
-      {areas.map((area) => (
-        <View
-          key={area.name}
-          accessible
-          accessibilityLabel={`${areaName(area.name)}, ${people(area.count)}`}
-        >
-          <View style={styles.areaWords}>
-            <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>
-              {areaName(area.name)}
-            </Text>
-            <Text style={[textStyles.price, { color: c.ink }]}>{area.count}</Text>
+        {areas.map((area) => (
+          <View
+            key={area.name}
+            accessible
+            accessibilityLabel={`${areaName(area.name)}, ${people(area.count)}`}
+          >
+            <View style={styles.areaWords}>
+              <Text style={[textStyles.body, styles.grow, { color: c.ink }]}>
+                {areaName(area.name)}
+              </Text>
+              <Text style={[textStyles.price, { color: c.ink }]}>{area.count}</Text>
+            </View>
+            <View style={[styles.track, { backgroundColor: c.tint }]}>
+              <View
+                style={[
+                  styles.track,
+                  styles.bar,
+                  { width: `${areaShare(area.count, areas)}%`, backgroundColor: c.accent },
+                ]}
+              />
+            </View>
           </View>
-          <View style={[styles.track, { backgroundColor: c.tint }]}>
-            <View
-              style={[
-                styles.track,
-                styles.bar,
-                { width: `${areaShare(area.count, areas)}%`, backgroundColor: c.accent },
-              ]}
-            />
-          </View>
-        </View>
-      ))}
+        ))}
       </View>
     </View>
   );

@@ -24,34 +24,40 @@ test('a paid order shows only where it is', () => {
 test('money that needs attention is said', () => {
   // Every order in the app is unpaid until payment exists — this is the line
   // people will actually see.
-  assert.equal(orderStatusLine({ status: 'placed', paymentStatus: 'unpaid' }), 'Placed · Not paid yet');
+  assert.equal(
+    orderStatusLine({ status: 'placed', paymentStatus: 'unpaid' }),
+    'Placed, not paid yet',
+  );
   assert.equal(
     orderStatusLine({ status: 'confirmed', paymentStatus: 'failed' }),
-    'Confirmed · Payment failed',
+    'Confirmed, payment failed',
   );
 });
 
 test('a partial refund is said on a paid order, with the amount', () => {
   assert.equal(
     orderStatusLine({ status: 'confirmed', paymentStatus: 'paid', refundedPaise: 120_000 }),
-    'Confirmed · ₹1,200 refunded',
+    'Confirmed, ₹1,200 refunded',
   );
   assert.equal(
     orderStatusLine({ status: 'delivered', paymentStatus: 'paid', refundedPaise: 50_050 }),
-    'Delivered · ₹500.50 refunded',
+    'Delivered, ₹500.50 refunded',
   );
 });
 
 test('a full refund still reads Refunded, and a missing amount is no refund', () => {
   assert.equal(
     orderStatusLine({ status: 'cancelled', paymentStatus: 'refunded', refundedPaise: 268_200 }),
-    'Cancelled · Refunded',
+    'Cancelled, refunded',
   );
   assert.equal(orderStatusLine({ status: 'confirmed', paymentStatus: 'paid' }), 'Confirmed');
 });
 
 test('the order screen says paid and what went back', () => {
-  assert.equal(paymentLine({ paymentStatus: 'paid', refundedPaise: 120_000 }), 'Paid · ₹1,200 refunded');
+  assert.equal(
+    paymentLine({ paymentStatus: 'paid', refundedPaise: 120_000 }),
+    'Paid, ₹1,200 refunded',
+  );
   assert.equal(paymentLine({ paymentStatus: 'paid', refundedPaise: 0 }), 'Paid');
   assert.equal(paymentLine({ paymentStatus: 'paid' }), 'Paid');
   assert.equal(paymentLine({ paymentStatus: 'refunded', refundedPaise: 268_200 }), 'Refunded');
@@ -73,7 +79,10 @@ test('newest first, without reordering the list it was given', () => {
   ];
   const sorted = newestFirst(given);
 
-  assert.deepEqual(sorted.map((o) => o.id), ['new', 'old']);
+  assert.deepEqual(
+    sorted.map((o) => o.id),
+    ['new', 'old'],
+  );
   assert.equal(given[0]?.id, 'old', 'the cached list is untouched');
 });
 
@@ -105,17 +114,34 @@ test('only a placed order nobody has paid for can be cancelled', () => {
 });
 
 test('orders split into now and earlier, newest first, with empty parts left out', () => {
-  const order = (placedAt: string, status: Order['status'], paymentStatus: Order['paymentStatus'] = 'paid') => ({ placedAt, status, paymentStatus });
-  const orders = [order('2026-12-01', 'delivered'), order('2026-12-02', 'placed', 'unpaid'), order('2026-12-03', 'dispatched'), order('2026-12-04', 'cancelled', 'unpaid')];
-  const read = (filter: string) => orderSections(orders, asOrderFilter(filter)).map(({ title, data }) => [title, ...data.map((each) => each.placedAt)]);
-  assert.deepEqual(read('anything'), [['Now', '2026-12-03', '2026-12-02'], ['Earlier', '2026-12-04', '2026-12-01']]);
+  const order = (
+    placedAt: string,
+    status: Order['status'],
+    paymentStatus: Order['paymentStatus'] = 'paid',
+  ) => ({ placedAt, status, paymentStatus });
+  const orders = [
+    order('2026-12-01', 'delivered'),
+    order('2026-12-02', 'placed', 'unpaid'),
+    order('2026-12-03', 'dispatched'),
+    order('2026-12-04', 'cancelled', 'unpaid'),
+  ];
+  const read = (filter: string) =>
+    orderSections(orders, asOrderFilter(filter)).map(({ title, data }) => [
+      title,
+      ...data.map((each) => each.placedAt),
+    ]);
+  assert.deepEqual(read('anything'), [
+    ['Now', '2026-12-03', '2026-12-02'],
+    ['Earlier', '2026-12-04', '2026-12-01'],
+  ]);
   // A cancelled order is never one to pay.
   assert.deepEqual(read('pay'), [['Now', '2026-12-02']]);
   assert.deepEqual(read('way'), [['Now', '2026-12-03']]);
 });
 
 test('the steps are ticked as far as the order has come, and a cancelled one has none', () => {
-  const steps = (status: Order['status']) => orderSteps({ status, placedAt: '2026-12-01', deliveredAt: null }).map((each) => each.isDone);
+  const steps = (status: Order['status']) =>
+    orderSteps({ status, placedAt: '2026-12-01', deliveredAt: null }).map((each) => each.isDone);
   assert.deepEqual(steps('dispatched'), [true, true, true, false]);
   assert.deepEqual(steps('cancelled'), []);
 });

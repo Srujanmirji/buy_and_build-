@@ -6,6 +6,7 @@ import {
   canSaveProfile,
   cleanProfileField,
   draftFrom,
+  firstInvalid,
   hasUnsavedProfile,
   unsavedCount,
   leaveDecision,
@@ -54,7 +55,10 @@ test('a GSTIN typed in lower case is sent in upper case, and checked that way', 
 });
 
 test('a name is required', () => {
-  assert.equal(validateProfile({ ...original, fullName: ' ' }, original).fullName, 'Enter your name.');
+  assert.equal(
+    validateProfile({ ...original, fullName: ' ' }, original).fullName,
+    'Enter your name.',
+  );
 });
 
 test('a bad pincode, email or GSTIN is caught before it is sent', () => {
@@ -85,8 +89,17 @@ test('an untouched profile has nothing unsaved, even when it has no name yet', (
   const nameless = { ...original, fullName: '' };
   assert.equal(hasUnsavedProfile(nameless, nameless), false);
   assert.equal(hasUnsavedProfile({ ...original, city: ' Hubballi ' }, original), false);
-  assert.equal(unsavedCount({ ...original, city: 'Belagavi', fullName: 'Someone Else' }, original), 2);
-  assert.equal(hasUnsavedProfile({ ...original, gstin: '29abcde1234f1z5' }, { ...original, gstin: '29ABCDE1234F1Z5' }), false);
+  assert.equal(
+    unsavedCount({ ...original, city: 'Belagavi', fullName: 'Someone Else' }, original),
+    2,
+  );
+  assert.equal(
+    hasUnsavedProfile(
+      { ...original, gstin: '29abcde1234f1z5' },
+      { ...original, gstin: '29ABCDE1234F1Z5' },
+    ),
+    false,
+  );
 });
 
 test('a change, and an emptied field, are unsaved', () => {
@@ -124,8 +137,14 @@ test('pincode and GSTIN are cleaned as they are typed', () => {
 });
 
 test('a refused email is marked on the email field; other refusals are not', () => {
-  const taken = Object.assign(new Error('That email is on another account.'), { status: 409, code: 'EMAIL_TAKEN' });
-  assert.deepEqual(profileSaveProblem(taken), { field: 'email', message: 'That email is on another account.' });
+  const taken = Object.assign(new Error('That email is on another account.'), {
+    status: 409,
+    code: 'EMAIL_TAKEN',
+  });
+  assert.deepEqual(profileSaveProblem(taken), {
+    field: 'email',
+    message: 'That email is on another account.',
+  });
   assert.deepEqual(profileSaveProblem(new Error('Could not save your profile.')), {
     field: null,
     message: 'Could not save your profile.',
@@ -137,4 +156,9 @@ test('a form is saved only to the account it was opened for', () => {
   assert.equal(canSaveProfile('u1', 'u1'), true);
   assert.equal(canSaveProfile(undefined, 'u1'), false, 'the session ended');
   assert.equal(canSaveProfile('u2', 'u1'), false, 'someone else signed in');
+});
+
+test('the first wrong field is the one highest on the form', () => {
+  assert.equal(firstInvalid({ gstin: 'x', email: 'x' }), 'email');
+  assert.equal(firstInvalid({}), undefined);
 });

@@ -1,5 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import type { PincodePlace } from '@buybuild/contracts/types';
+import { NoteCard } from '@/features/account/NoteCard';
+import { lookupPincode } from '@/features/estate/estate.client';
 import { useLocation } from '@/features/location/locationStore';
 import { PlaceSearch } from '@/features/location/PlaceSearch';
 import type { PlaceRow } from '@/features/location/places';
@@ -8,6 +12,7 @@ import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 
 interface PincodeSheetProps {
@@ -26,11 +31,26 @@ export function PincodeSheet({ isVisible, onClose, onChosen = onClose }: Pincode
   return isVisible ? <PincodeForm onClose={onClose} onChosen={onChosen} /> : null;
 }
 
+/** "Hubli, Dharwad district", or the district alone where the city has its name or none. */
+function placeWords({ city, district }: PincodePlace): string {
+  return city && city !== district ? `${city}, ${district} district` : `${district} district`;
+}
+
 function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () => void }) {
   const c = useColors();
   const { pincode, isFromAccount, setPincode } = useLocation();
   const [draft, setDraft] = useState(pincode ?? '');
   const isReady = /^[1-9][0-9]{5}$/.test(draft);
+
+  // Only says the place is right; an unknown pincode is still accepted.
+  const place = useQuery({
+    queryKey: ['pincode-place', draft],
+    queryFn: () => lookupPincode(draft),
+    enabled: isReady,
+    retry: false,
+  }).data;
+  const placeName = place ? placeWords(place) : '';
+  useAnnounce(placeName);
 
   const [isFinding, setFinding] = useState(false);
   const [found, setFound] = useState<PlaceRow | null>(null);
@@ -98,13 +118,20 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
           {city
             ? `${city.name} has many pincodes. Type yours.`
             : isFromAccount
-            ? 'From your account. Change it here for a site somewhere else.'
-            : 'Enter your site’s pincode to see the shops that serve it.'}
+              ? 'From your account. Change it here for a site somewhere else.'
+              : 'Enter your site’s pincode to see the shops that serve it.'}
         </Text>
       </View>
+      {place ? (
+        <View accessible accessibilityLiveRegion="polite">
+          <NoteCard icon="check" tone="good" title={placeName} message={place.state} />
+        </View>
+      ) : null}
       <View style={styles.link}>
         <TextLink label="Find it by area name" onPress={find} />
-        {city ? <TextLink label={`Skip and use ${city.pincode}`} onPress={() => choose(city.pincode)} /> : null}
+        {city ? (
+          <TextLink label={`Skip and use ${city.pincode}`} onPress={() => choose(city.pincode)} />
+        ) : null}
       </View>
       {pincode !== null && !isFromAccount ? (
         <View style={styles.clear}>

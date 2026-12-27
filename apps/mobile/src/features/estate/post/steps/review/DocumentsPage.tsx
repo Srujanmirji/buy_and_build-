@@ -164,7 +164,7 @@ function Document({ proof, kind, label, hint, onAdd }: DocumentProps) {
       {existing ? null : (
         <Button
           label={`Add ${label.toLowerCase()}`}
-          variant="secondary"
+          variant="dashed"
           icon="plus"
           onPress={onAdd}
           isLoading={busy === kind}

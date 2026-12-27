@@ -465,6 +465,7 @@ export function DraftWizard({
           progress={{ step: stepNumber, total: steps.length, name: stepName(step, draft, isRules) }}
           title={copy.title}
           lead={copy.lead}
+          isSmallTitle={step === 'review'}
           headingRef={heading}
         >
           {notes.map((note) => (

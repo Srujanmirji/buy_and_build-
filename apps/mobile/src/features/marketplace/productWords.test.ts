@@ -2,12 +2,35 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Sku } from '@buybuild/contracts/types';
 import { groupByProduct, mergeOptions } from '../catalogue/grouping.ts';
-import { cardPrice, heroCard, manyOf, oneOf, packOf, priceSpan, priceWords, productShareMessage, sellersNote, shopCount, shopRows } from './productWords.ts';
+import {
+  cardPrice,
+  heroCard,
+  manyOf,
+  oneOf,
+  packOf,
+  priceSpan,
+  priceWords,
+  productShareMessage,
+  sellersNote,
+  shopCount,
+  shopRows,
+  shopShareMessage,
+} from './productWords.ts';
 
 const sku = (over: Partial<Sku>): Sku =>
   ({
-    id: 'a', offerId: 'o', sellerId: 's', skuCode: 'a', name: 'ACC Gold', category: 'cement', specification: '50 kg bag',
-    unit: 'bag', pricePaise: 40_000, inStock: true, priceRange: { lowPaise: 43_000, highPaise: 48_000 }, ...over,
+    id: 'a',
+    offerId: 'o',
+    sellerId: 's',
+    skuCode: 'a',
+    name: 'ACC Gold',
+    category: 'cement',
+    specification: '50 kg bag',
+    unit: 'bag',
+    pricePaise: 40_000,
+    inStock: true,
+    priceRange: { lowPaise: 43_000, highPaise: 48_000 },
+    ...over,
   }) as Sku;
 const cards = (...rows: Sku[]) => mergeOptions(groupByProduct(rows));
 const only = (row: Sku) => {
@@ -30,7 +53,10 @@ test('a pack is named only when the specification is one', () => {
 });
 
 test('a price says what it is for, and a missing one is not invented', () => {
-  assert.deepEqual(cardPrice(only(sku({}))), { price: '₹430 to ₹480', caption: 'per 50 kg bag, incl. GST' });
+  assert.deepEqual(cardPrice(only(sku({}))), {
+    price: '₹430 to ₹480',
+    caption: 'per 50 kg bag, incl. GST',
+  });
   assert.deepEqual(priceWords(null, 'bag'), { price: 'Price on request' });
 });
 
@@ -43,7 +69,10 @@ test('sellers are counted only when they are sellers', () => {
   assert.equal(sellersNote(only(sku({})).group), '1 shop near you');
   assert.equal(sellersNote(only(sku({ inStock: false })).group), 'Out of stock near you');
   assert.equal(sellersNote(only(sku({ sellerId: null })).group), undefined);
-  assert.equal(sellersNote(only(sku({ offerId: null, pricePaise: null })).group), 'No shop near you yet');
+  assert.equal(
+    sellersNote(only(sku({ offerId: null, pricePaise: null })).group),
+    'No shop near you yet',
+  );
 });
 
 test('the home opens on a photographed, priced product, other than cement when there is one', () => {
@@ -55,7 +84,10 @@ test('the home opens on a photographed, priced product, other than cement when t
   );
   assert.equal(heroCard(list, () => true)?.group.id, 'd');
   assert.equal(heroCard(list, (card) => card.group.id !== 'd')?.group.id, 'a');
-  assert.equal(heroCard(list, () => false), null);
+  assert.equal(
+    heroCard(list, () => false),
+    null,
+  );
   // Nothing priced, as without a pincode: a photo alone is enough.
   assert.equal(heroCard(list, (card) => card.group.id === 'b')?.group.id, 'b');
 });
@@ -72,8 +104,16 @@ test('a range reads low to high, and equal ends are one figure', () => {
 });
 
 test('a product is shared by its website address, or by name when there is none', () => {
-  assert.equal(productShareMessage('ACC Gold', 'mat-101', 'https://x.in/'), 'ACC Gold\nhttps://x.in/materials/mat-101');
+  assert.equal(
+    productShareMessage('ACC Gold', 'mat-101', 'https://x.in/'),
+    'ACC Gold\nhttps://x.in/materials/mat-101',
+  );
   assert.equal(productShareMessage('ACC Gold', 'mat-101', ''), 'ACC Gold on Buy N Build');
+  assert.equal(
+    shopShareMessage('Shree Traders', 's-1', 'https://x.in/'),
+    'Shree Traders\nhttps://x.in/materials/sellers/s-1',
+  );
+  assert.equal(shopShareMessage('Shree Traders', 's-1', ''), 'Shree Traders on Buy N Build');
 });
 
 test('a shop with nothing for the pincode says so, not a zero', () => {
