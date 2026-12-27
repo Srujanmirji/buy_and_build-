@@ -259,7 +259,8 @@ export interface SellerShopFilter {
 export type EnquiryOutcome =
   | { ok: true; sent: { id: string; sellerId: string }[]; alreadySent: string[] }
   | { ok: false; reason: 'already_sent'; alreadySent: string[] }
-  | { ok: false; reason: 'daily_limit' };
+  | { ok: false; reason: 'daily_limit' }
+  | { ok: false; reason: 'refused' };
 
 /** One product as a seller's card or page shows it: their price, before it becomes a range. */
 const SHOP_PRODUCT = {
@@ -1477,6 +1478,8 @@ export class OrdersRepository {
     message: string | null;
     dailyCap: number;
     since: Date;
+    /** Sellers who may not be sent anything new. */
+    refuse?: string[];
     onSent?: (tx: Executor, sent: { id: string; sellerId: string }[]) => Promise<unknown>;
   }): Promise<EnquiryOutcome> {
     return this.database.transaction(async (tx) => {
@@ -1497,6 +1500,8 @@ export class OrdersRepository {
       const alreadySent = existing.map((row) => row.sellerId);
       const fresh = input.sellerIds.filter((id) => !alreadySent.includes(id));
       if (fresh.length === 0) return { ok: false as const, reason: 'already_sent' as const, alreadySent };
+      // After "already sent", which keeps its answer, and for the whole request.
+      if (fresh.some((id) => input.refuse?.includes(id))) return { ok: false as const, reason: 'refused' as const };
 
       const [counted] = await tx
         .select({ sent: count(materialEnquiries.id) })

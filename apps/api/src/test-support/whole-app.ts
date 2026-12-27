@@ -897,7 +897,9 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
   );
   const payoutsRepository = new PayoutsRepository(db);
   const payouts = new PayoutsService(payoutsRepository);
-  const materialEnquiries = new MaterialEnquiriesService(ordersRepository, notifications);
+  const materialEnquiries = new MaterialEnquiriesService(ordersRepository, notifications, (buyerUserId, sellerUserIds) =>
+    blocks.enquiryBlocked(buyerUserId, sellerUserIds),
+  );
   const sellers = new SellerService(
     new SellerRepository(db),
     storage,

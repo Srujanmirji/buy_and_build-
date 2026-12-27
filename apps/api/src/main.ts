@@ -447,7 +447,12 @@ const ordersService = new OrdersService(
 const payoutsRepository = new PayoutsRepository(database);
 const payoutsService = new PayoutsService(payoutsRepository);
 
-const materialEnquiriesService = new MaterialEnquiriesService(ordersRepository, notificationsService);
+const materialEnquiriesService = new MaterialEnquiriesService(
+  ordersRepository,
+  notificationsService,
+  // Blocks is built further down; a closure reaches it when a request comes.
+  (buyerUserId, sellerUserIds) => blocksService.enquiryBlocked(buyerUserId, sellerUserIds),
+);
 const sellerService = new SellerService(
   new SellerRepository(database),
   storage,

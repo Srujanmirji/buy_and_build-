@@ -3,7 +3,7 @@ import type { BlockRequest, BlockedPeople, BlockedPerson } from '@buybuild/contr
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { BlockPlace, BlocksRepository, BlockRow } from './blocks.repository.js';
 
-type Repository = Pick<BlocksRepository, 'block' | 'blockedBy' | 'isBlocked' | 'list' | 'unblock'>;
+type Repository = Pick<BlocksRepository, 'block' | 'blockedBy' | 'enquiryBlocked' | 'isBlocked' | 'list' | 'unblock'>;
 
 /**
  * The person behind what the blocker saw, and what to call the block, or null
@@ -80,6 +80,16 @@ export class BlocksService {
 
   async blockedBy(blockerUserId: string): Promise<string[]> {
     return this.repository.blockedBy(blockerUserId);
+  }
+
+  /**
+   * The sellers a buyer's enquiry may not reach. A seller's block counts from
+   * any place, as for reveals. The buyer's own counts only when it is a contact
+   * block: refusing on a board or response block would tell the buyer which
+   * shop wrote an anonymous post.
+   */
+  async enquiryBlocked(buyerUserId: string, sellerUserIds: string[]): Promise<string[]> {
+    return this.repository.enquiryBlocked(buyerUserId, sellerUserIds);
   }
 }
 
