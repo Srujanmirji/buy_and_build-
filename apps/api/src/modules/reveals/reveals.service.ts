@@ -68,6 +68,8 @@ export interface RevealAllowance {
 }
 
 const SUBJECT_TYPES = new Set<SubjectType>(['listing', 'provider', 'project']);
+/** What a message calls each kind of subject. */
+const SUBJECT_WORD: Record<SubjectType, string> = { listing: 'listing', provider: 'business', project: 'project' };
 
 /** Enquiries one buyer may send in 24 hours, projects and properties together. Each one puts their number in front of someone. */
 export const ENQUIRY_DAILY_CAP = 10;
@@ -320,7 +322,7 @@ export class RevealsService {
       throw gone();
     }
     if (subject.ownerUserId === input.userId) {
-      throw new BadRequestError('OWN_SUBJECT', `This is your own ${isListing ? 'listing' : 'project'}.`);
+      throw new BadRequestError('OWN_SUBJECT', `This is your own ${SUBJECT_WORD[subjectType]}.`);
     }
     const refuseNew = await this.refuseIfBlocked(subject.ownerUserId, input.userId);
     // Someone blocked is answered as for a reveal: already sent, or gone.
@@ -404,10 +406,7 @@ export class RevealsService {
     // Your own number is not a lead, and must not spend a reveal. Checked after
     // the lookup, so it says nothing about listings that are not public.
     if (subject.ownerUserId === input.userId) {
-      throw new BadRequestError(
-        'OWN_SUBJECT',
-        subjectType === 'listing' ? 'This is your own listing.' : 'This is your own business.',
-      );
+      throw new BadRequestError('OWN_SUBJECT', `This is your own ${SUBJECT_WORD[subjectType]}.`);
     }
 
     // Before the "already revealed" answer too: a contact block also stops a number being handed out again.

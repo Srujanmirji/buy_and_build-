@@ -253,6 +253,16 @@ test('refuses to reveal your own business, too', async () => {
   );
 });
 
+test('refuses to reveal your own project, and calls it a project', async () => {
+  const { service, spent } = buildService();
+
+  await assert.rejects(service.reveal({ userId: 'owner-1', subjectType: 'project', subjectCode: 'prp-900' }), {
+    code: 'OWN_SUBJECT',
+    message: /This is your own project\./,
+  });
+  assert.equal(spent().length, 0);
+});
+
 test('an owner who turns agents away refuses a registered professional before any reveal is spent', async () => {
   const { service, spent, asked } = buildService({
     subject: { ...LISTING, shareWithAgents: false },
