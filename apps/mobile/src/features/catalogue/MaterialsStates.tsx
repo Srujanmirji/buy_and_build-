@@ -53,7 +53,7 @@ export function MaterialsEmpty({ onRetry }: { onRetry: () => void }) {
         icon="shop"
         title="Nothing on the shelves yet"
         message="No materials are listed yet. Look again in a day or two."
-        action={{ label: 'Check again', onPress: onRetry }}
+        action={{ label: 'Check again', onPress: onRetry, isRetry: true }}
       />
       <HomeOrHand title="Meanwhile" />
       <TintCard title="Do you run a shop?" detail={OPENS_IN_BROWSER} action={{ label: 'List it', onPress: () => openSitePage('/seller') }} />

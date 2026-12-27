@@ -1,14 +1,16 @@
-import { useState, type ReactNode } from 'react';
-import { useIsFetching } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import type { IconName } from '@/features/ui/Icon';
+import { useRetry } from '@/features/ui/useRetry';
 import { pageEdge } from '@/lib/theme';
 
 export interface ScreenStateAction {
   label: string;
   onPress: () => void;
+  /** It asks again with this still on screen, so the button is busy meanwhile. After an error the page shows its skeleton instead. */
+  isRetry?: boolean;
 }
 
 export interface ScreenStateProps {
@@ -45,9 +47,7 @@ export function ScreenState({
   art,
   icon,
 }: ScreenStateProps) {
-  // Try again answers at once: its button is busy while anything is being asked for.
-  const [isTried, setTried] = useState(false);
-  const isAsking = useIsFetching() > 0;
+  const { isRetrying, retry } = useRetry();
   return (
     <View style={styles.box}>
       <HousePanel
@@ -63,11 +63,8 @@ export function ScreenState({
             {action ? (
               <Button
                 label={action.label}
-                isLoading={kind !== 'empty' && isTried && isAsking}
-                onPress={() => {
-                  setTried(true);
-                  action.onPress();
-                }}
+                isLoading={isRetrying && action.isRetry}
+                onPress={() => retry(action.onPress)}
               />
             ) : null}
             {secondaryAction ? (

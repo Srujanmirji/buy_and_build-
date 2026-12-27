@@ -7,6 +7,7 @@ import { accountPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { postedOn } from '@/features/requirements/requirementDisplay';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import type { IconName } from '@/features/ui/Icon';
@@ -67,15 +68,7 @@ export function RevealedNumbers() {
     }
     return (
       <View style={[sides, styles.stack]}>
-        {reveals.error ? (
-          // Over old rows: a reload that failed.
-          <View>
-            <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-              Could not load your reveals.
-            </Text>
-            <TextLink label="Try again" onPress={reveals.refetch} />
-          </View>
-        ) : null}
+        {reveals.error ? <RefreshError message={reveals.error} onRetry={reveals.refetch} /> : null}
         {first ? (
           <>
             <SectionTitle title="Newest" />

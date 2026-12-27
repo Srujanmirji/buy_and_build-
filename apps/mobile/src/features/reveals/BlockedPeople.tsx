@@ -6,6 +6,7 @@ import { NoteCard } from '@/features/estate/NoteCard';
 import { accountPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
+import { RefreshError } from '@/features/estate/RefreshError';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
 import type { IconName } from '@/features/ui/Icon';
@@ -15,7 +16,6 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
-import { TextLink } from '@/features/ui/TextLink';
 import { UndoBar } from '@/features/ui/UndoBar';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
@@ -106,7 +106,7 @@ export function BlockedPeople() {
               {list.state === 'empty' ? (
                 <View>
                   <HousePanel icon="block" title="No one blocked" message="You haven’t blocked anyone." />
-                  {list.error ? <ReloadError message={list.error} onRetry={list.refetch} /> : null}
+                  {list.error ? <RefreshError message={list.error} onRetry={list.refetch} /> : null}
                 </View>
               ) : null}
               {list.state !== 'ready' && list.unblockError ? <UnblockError message={list.unblockError} /> : null}
@@ -129,25 +129,12 @@ export function BlockedPeople() {
 function List({ list }: { list: ReturnType<typeof useBlockedList> }) {
   return (
     <>
-      {list.error ? <ReloadError message={list.error} onRetry={list.refetch} /> : null}
+      {list.error ? <RefreshError message={list.error} onRetry={list.refetch} /> : null}
       {list.people.map((person, index) => (
         <Person key={person.id} person={person} isFirst={index === 0} onUnblock={() => list.unblock(person)} />
       ))}
       {list.unblockError ? <UnblockError message={list.unblockError} /> : null}
     </>
-  );
-}
-
-/** Over what was already loaded: a reload that failed. */
-function ReloadError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const c = useColors();
-  return (
-    <View style={styles.notice}>
-      <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-        {message}
-      </Text>
-      <TextLink label="Try again" onPress={onRetry} />
-    </View>
   );
 }
 
