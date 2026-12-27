@@ -6,6 +6,7 @@ import { AgentLoginPage } from '../../auth/routes/AgentLoginPage';
 import { AgentOnboardingPage } from '../routes/AgentOnboardingPage';
 import { AgentSubmittedPage } from '../routes/AgentSubmittedPage';
 import { AgentStatusPage } from '../routes/AgentStatusPage';
+import { ONBOARDING_STEPS } from '../components/layout/AgentOnboardingLayout';
 import { clearSession, getSession, setSession } from '../../../shared/stores/session.store';
 import * as otp from '../../../shared/api/otp-auth.api';
 
@@ -45,6 +46,21 @@ describe('Real Estate Agent Onboarding Journey', () => {
       screen.getByRole('heading', { name: /Grow Your Property Business with Buy N Build/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Become an Agent/i })).toBeInTheDocument();
+  });
+
+  it('/agent lists the same steps the application form has', () => {
+    render(
+      <MemoryRouter initialEntries={['/agent']}>
+        <Routes>
+          <Route path="/agent" element={<AgentIntroPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const list = screen.getByRole('heading', { name: 'How Onboarding Works' }).nextElementSibling;
+    const items = [...(list?.querySelectorAll('li') ?? [])].map((item) => item.textContent ?? '');
+    expect(items).toHaveLength(ONBOARDING_STEPS.length);
+    ONBOARDING_STEPS.forEach((step, index) => expect(items[index]).toMatch(new RegExp(`^${step.title.replace(/[()&]/g, '\\$&')}`)));
   });
 
   it('/agent/login is its own agent and promoter portal, not the customer sign-in', () => {
