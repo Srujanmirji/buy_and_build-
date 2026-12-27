@@ -51,7 +51,7 @@ test('an enquiry to a shop with no product is a general one', () => {
 });
 
 test('the line says how much and where, with no quantity made up', () => {
-  assert.equal(askedLine(enquiry()), '500 kg for 580021');
+  assert.equal(askedLine(enquiry()), '500\u00a0kg for 580021');
   assert.equal(askedLine(enquiry({ quantity: null })), 'For 580021');
 });
 

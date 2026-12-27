@@ -8,6 +8,7 @@ import {
   enquiryPages,
   enquiryWhen,
   nextEnquiryPage,
+  isNotSeller,
   quantityWords,
   waitingWords,
 } from './enquiries.ts';
@@ -30,10 +31,10 @@ test('today says the time, yesterday says so, older says the date', () => {
 });
 
 test('a quantity reads with its unit, and none is said when none was given', () => {
-  assert.equal(quantityWords(50, 'bag'), '50 bags');
-  assert.equal(quantityWords(1, 'bag'), '1 bag');
-  assert.equal(quantityWords(500, 'kg'), '500 kg');
-  assert.equal(quantityWords(100000, 'brick'), '1,00,000 bricks');
+  assert.equal(quantityWords(50, 'bag'), '50\u00a0bags');
+  assert.equal(quantityWords(1, 'bag'), '1\u00a0bag');
+  assert.equal(quantityWords(500, 'kg'), '500\u00a0kg');
+  assert.equal(quantityWords(100000, 'brick'), '1,00,000\u00a0bricks');
   assert.equal(quantityWords(5, null), '5');
   assert.equal(quantityWords(null, 'bag'), null);
 });
@@ -87,4 +88,11 @@ test('an empty New filter does not say the seller marks enquiries new', () => {
     message: 'Enquiries move here as you mark them.',
   });
   assert.equal(emptyFilterWords('closed').title, 'Nothing marked closed');
+});
+
+test('an account with no shop is told apart from a failure', () => {
+  assert.equal(isNotSeller({ code: 'NOT_A_SELLER' }), true);
+  assert.equal(isNotSeller({ code: 'SELLER_SUSPENDED' }), false);
+  assert.equal(isNotSeller(new Error('offline')), false);
+  assert.equal(isNotSeller(null), false);
 });

@@ -2,6 +2,7 @@ import { router, useSegments, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { isCramped } from '@/features/account/layoutRules';
 import { ownListPath } from '@/features/navigation/sections';
+import { revealsLeft } from '@/features/reveals/revealWords';
 import { useRevealedList } from '@/features/reveals/useReveals';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { radius, textStyles } from '@/lib/theme';
@@ -11,7 +12,7 @@ import { useColors } from '@/lib/useColors';
 export function ActivityGrid({ userId }: { userId: string }) {
   const segments = useSegments();
   const { page } = useRevealedList(userId);
-  const left = page ? `${page.remaining} of ${page.quota} free ones left` : 'Owners you contacted';
+  const left = page ? revealsLeft(page.remaining) : 'Owners you contacted';
 
   return (
     <View style={styles.grid}>

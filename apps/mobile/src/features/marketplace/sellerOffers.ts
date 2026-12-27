@@ -1,7 +1,7 @@
 import type { ProductOptions, StockingSellerList } from '@buybuild/contracts/types';
 import { formatINR } from '@buybuild/utils/formatters';
 import { inSizeOrder } from '@buybuild/utils/size-order';
-import { manyOf } from './productWords.ts';
+import { manyOf, unbroken } from './productWords.ts';
 
 /**
  * The product page's seller list, apart from the screen so it can be tested
@@ -67,7 +67,9 @@ export function stockText(seller: StockingSeller, unit: string): string {
   if (!seller.inStock) return 'Out of stock now';
   const count = seller.stockQty ?? 0;
   if (count > 0)
-    return `${count.toLocaleString('en-IN')} ${count === 1 ? unit : manyOf(unit)} in stock`;
+    return unbroken(
+      `${count.toLocaleString('en-IN')} ${count === 1 ? unit : manyOf(unit)} in stock`,
+    );
   return 'In stock';
 }
 

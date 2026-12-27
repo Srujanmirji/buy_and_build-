@@ -14,6 +14,7 @@ import {
   optionFor,
   sizeColumns,
 } from './sellerOffers';
+import { unbroken } from './productWords';
 import { useProductOptions } from './useMarketplace';
 
 /** A bar's dot, drawn a little over one point to the millimetre. */
@@ -67,7 +68,7 @@ function Choice(props: ChoiceProps) {
   return (
     <View style={styles.choice}>
       <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
-        {`${name}: ${chosen}`}
+        {unbroken(`${name}: ${chosen}`)}
       </Text>
       {areSizes(values) ? (
         <Sizes {...props} />
@@ -144,7 +145,7 @@ function Size({ name, value, width, isSelected, onPress }: SizeProps) {
       <View style={styles.dotRoom}>
         <View style={[styles.dot, { width: dot, height: dot, backgroundColor: c.ink }]} />
       </View>
-      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{value}</Text>
+      <Text style={[textStyles.rowTitle, { color: c.ink }]}>{unbroken(value)}</Text>
     </Pressable>
   );
 }

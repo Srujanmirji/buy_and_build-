@@ -71,7 +71,7 @@ test('a price is shown only for a pincode, and "on request" only where someone h
   assert.deepEqual(shelfPrice(card('a', { price: false, unpriced: ['s1'] }), null), {});
   assert.deepEqual(shelfPrice(card('a', { price: false, unpriced: [null] }), '580020'), {});
   assert.deepEqual(shelfPrice(card('a', { price: false, unpriced: [null, 's1'] }), '580020'), { price: 'Price on request' });
-  assert.equal(shelfPrice(card('a'), '580020').caption, 'per 50 kg bag, incl. GST');
+  assert.equal(shelfPrice(card('a'), '580020').caption, 'per 50\u00a0kg bag, incl. GST');
 });
 
 test('options are counted on the lead only, and no seller is claimed without a pincode', () => {

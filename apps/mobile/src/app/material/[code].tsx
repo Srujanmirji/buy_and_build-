@@ -21,7 +21,7 @@ import { ProductPhotoRow } from '@/features/marketplace/ProductPhotoRow';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { packOf, priceWords } from '@/features/marketplace/productWords';
+import { enquireLabel, packOf, priceWords, unbroken } from '@/features/marketplace/productWords';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useProductOptions, useProductSellers } from '@/features/marketplace/useMarketplace';
 import { ReportProduct } from '@/features/reveals/ReportProduct';
@@ -89,6 +89,7 @@ function Product({ group }: { group: GroupedProduct }) {
   const { kind } = sellers.state;
   // The product's own count already says nobody has it, so the page does not change shape once the sellers answer.
   const isNobody = kind === 'none' || (kind === 'loading' && sellerCount === 0);
+  const shops = sellers.state.kind === 'ready' ? sellers.state.cards : null;
   const enquire = () =>
     enquiry.enquire({
       product: { skuCode: product.skuCode, name: product.name, unit: product.unit, category: product.category, imageUrl: product.imageUrl },
@@ -104,7 +105,7 @@ function Product({ group }: { group: GroupedProduct }) {
     if (canEnquireAll) {
       return (
         <StickyAction price={price} note={caption}>
-          <Button label="Enquire" accessibilityLabel="Enquire with all shops" onPress={() => enquire()} />
+          <Button label="Enquire" accessibilityLabel={enquireLabel(shops?.length ?? sellerCount, shops?.[0]?.name)} onPress={() => enquire()} />
         </StickyAction>
       );
     }
@@ -128,7 +129,7 @@ function Product({ group }: { group: GroupedProduct }) {
             <Text style={[textStyles.heading, { color: c.ink }]}>{product.name}</Text>
           )}
           {pack === null && product.specification ? (
-            <Text style={[textStyles.body, styles.specification, { color: c.ink }]}>{product.specification}</Text>
+            <Text style={[textStyles.body, styles.specification, { color: c.ink }]}>{unbroken(product.specification)}</Text>
           ) : null}
           <ProductPhotoRow product={product} />
         </OverlapCard>
