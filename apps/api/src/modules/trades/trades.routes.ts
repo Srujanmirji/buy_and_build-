@@ -51,6 +51,15 @@ function asRating(value: string | undefined): number | undefined {
   return value !== undefined && value !== '' && rating >= 1 && rating <= 5 ? rating : undefined;
 }
 
+/**
+ * The cached public read of one business, as the Redis cache keys it (the router
+ * is mounted at /v1/providers). Purged when its owner edits it or changes its status.
+ * shortcut: the same path with a query string is a separate key and waits out its 60 s TTL.
+ */
+export function publicProviderPaths(listingCode: string): string[] {
+  return [`/v1/providers/${listingCode}`];
+}
+
 /** Public: browsing the trade directory should not require an account. */
 /**
  * `cache` is the shared Redis response cache. It is attached, by name, to `/search` and

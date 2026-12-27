@@ -115,6 +115,8 @@ export class TradesService {
   constructor(
     private readonly repository: Repository,
     private readonly notifier?: ErasureNotifier,
+    /** Drops the cached public read, so an owner's change shows at once. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
 
   async search(filters: ProviderSearch, now = new Date()): Promise<ProviderSearchResult> {
@@ -310,6 +312,7 @@ export class TradesService {
 
     const row = await this.repository.updateOwned(userId, listingCode, edit);
     if (!row) throw new NotFoundError('PROVIDER_NOT_FOUND', 'No such provider');
+    await this.forgetPublic?.(row.listingCode);
     return toOwnProvider(row);
   }
 
@@ -319,10 +322,14 @@ export class TradesService {
     listingCode: string,
     action: OwnerMove | 'unlist',
   ): Promise<OwnProvider> {
-    if (action !== 'unlist')
-      return toOwnProvider(await this.repository.moveOwned(userId, listingCode, action));
-    if (!this.notifier) throw new Error('Unlisting needs a notifier to tell customers');
-    return toOwnProvider(await this.repository.unlistOwned(userId, listingCode, this.notifier));
+    let row;
+    if (action !== 'unlist') row = await this.repository.moveOwned(userId, listingCode, action);
+    else {
+      if (!this.notifier) throw new Error('Unlisting needs a notifier to tell customers');
+      row = await this.repository.unlistOwned(userId, listingCode, this.notifier);
+    }
+    await this.forgetPublic?.(row.listingCode);
+    return toOwnProvider(row);
   }
 
   async findPublic(listingCode: string): Promise<PublicProvider> {

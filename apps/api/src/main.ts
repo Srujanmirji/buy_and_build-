@@ -79,7 +79,7 @@ import { ProductPhotosService } from './modules/catalogue/product-photos.service
 import { AdminRepository } from './modules/admin/admin.repository.js';
 import { AuditRepository } from './modules/admin/audit.repository.js';
 import { createObservabilityRouter } from './platform/observability/observability.routes.js';
-import { createTradesRouter } from './modules/trades/trades.routes.js';
+import { createTradesRouter, publicProviderPaths } from './modules/trades/trades.routes.js';
 import { TradesRepository } from './modules/trades/trades.repository.js';
 import { TradesService } from './modules/trades/trades.service.js';
 import { GeoRepository } from './modules/geo/geo.repository.js';
@@ -523,7 +523,9 @@ ordersRouter.use(
 const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const servicesStore = new ServicesRepository(database);
-const tradesService = new TradesService(new TradesRepository(database), notificationsService);
+const tradesService = new TradesService(new TradesRepository(database), notificationsService, (listingCode) =>
+  forgetCached(cacheStore, logger, publicProviderPaths(listingCode)),
+);
 const tradesRouter = createTradesRouter(tradesService, identityService, publicReadCache);
 tradesRouter.use(
   createSubjectReportsRouter(
