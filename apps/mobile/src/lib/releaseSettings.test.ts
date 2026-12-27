@@ -9,6 +9,14 @@ const { expo } = JSON.parse(readFileSync(new URL('../../app.json', import.meta.u
     userInterfaceStyle: string;
     backgroundColor: string;
     android: { package: string; blockedPermissions: string[] };
+    ios: {
+      privacyManifests?: {
+        NSPrivacyAccessedAPITypes: {
+          NSPrivacyAccessedAPIType: string;
+          NSPrivacyAccessedAPITypeReasons: string[];
+        }[];
+      };
+    };
     plugins: unknown[];
   };
 };
@@ -56,4 +64,14 @@ test('the app is light, and the splash is the orange the opening screen starts o
   assert.equal(splash?.[1].backgroundColor, colors.action);
   assert.equal(splash?.[1].image, './assets/icon/splash-mark.png');
   assert.ok(existsSync(new URL('../../assets/icon/splash-mark.png', import.meta.url)));
+});
+
+test('the iPhone app gives Apple a reason for the disk space calls in expo-file-system', () => {
+  // In the built app that package's own privacy bundle is empty, so the reason is given here.
+  assert.deepEqual(expo.ios.privacyManifests?.NSPrivacyAccessedAPITypes, [
+    {
+      NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+      NSPrivacyAccessedAPITypeReasons: ['E174.1'],
+    },
+  ]);
 });
