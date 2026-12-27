@@ -156,15 +156,17 @@ export default function RootLayout() {
     const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
     return () => clearTimeout(timer);
   }, [isLoaded]);
-  useEffect(() => {
-    if (isLoaded || isSlow) SplashScreen.hide();
-  }, [isLoaded, isSlow]);
   // Chosen on the welcome page, before there was a router to open it with.
   const [wantsSignIn, setWantsSignIn] = useState(false);
   useEffect(() => {
     if (wantsSignIn) router.push('/auth');
   }, [wantsSignIn]);
-  const hasLogo = isLoaded ? isOpening : isSlow;
+  // Android learns of the link that opened it a moment late, so the path is asked again here.
+  const hasLogo = isLoaded ? isOpening && path === '/' : isSlow;
+  // The logo takes the phone's own picture down itself, once it stands in its place.
+  useEffect(() => {
+    if (isLoaded && !hasLogo) SplashScreen.hide();
+  }, [isLoaded, hasLogo]);
   return (
     <>
       {isLoaded ? (
@@ -182,6 +184,7 @@ export default function RootLayout() {
           queryClient={queryClient}
           hasWords={isFontsLoaded}
           isPageUp={isLoaded}
+          onShown={SplashScreen.hide}
           onDone={endOpening}
         />
       ) : null}
