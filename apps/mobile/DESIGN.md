@@ -435,6 +435,13 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-27, first look on an Android 17 phone.** Three faults a browser does not show:
+
+- **Labels lost their last word** ("1,950 sq ft" showed as "1,950 sq"): React Native 0.86 on Android 15 and
+  later. `plugins/whole-words.js` turns the cause off for the whole app; no text style works around it.
+- **The bell's count sits on the bell's corner**, not beside it.
+- **The code boxes' real field** has almost clear letters, because Android draws `transparent` ones in grey.
+
 **2026-12-27, every page 4 board compared with the app.** What was decided on the way:
 
 - **Three new pages from boards**, all on requests the server already answers: `/areas`

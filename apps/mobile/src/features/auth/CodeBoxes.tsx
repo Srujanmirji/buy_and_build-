@@ -87,5 +87,6 @@ const styles = StyleSheet.create({
   },
   caret: { width: 2, height: 22 },
   // One dp wide letters: a tap anywhere puts the hidden cursor after the last digit, never between two.
-  input: { padding: 0, fontSize: 1, color: 'transparent', backgroundColor: 'transparent' },
+  // Android draws letters set to 'transparent' in the default grey, so theirs is only almost clear.
+  input: { padding: 0, fontSize: 1, color: 'rgba(255, 255, 255, 0.01)', backgroundColor: 'transparent' },
 });

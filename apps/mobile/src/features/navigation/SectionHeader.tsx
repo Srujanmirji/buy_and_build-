@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
   bell: { marginRight: -12 },
   badge: {
     position: 'absolute',
-    top: -2,
-    right: -2,
+    top: 3,
+    right: 5,
     minWidth: 20,
     minHeight: 20,
     paddingHorizontal: 5,
