@@ -199,6 +199,15 @@ test('a Telangana RERA number passes, and only that exact shape', () => {
   }
 });
 
+test('what people type before a RERA number is allowed, and a landline shaped like a Telangana one is not', () => {
+  for (const reraNumber of ['TS RERA P02400001234', 'RERA No. PRM/KA/RERA/1251/310/PR/190916/002868']) {
+    assert.doesNotThrow(() => assertNoContactDetails({ reraNumber }), reraNumber);
+  }
+  for (const reraNumber of ['P04023456789', 'RERA No. 9845012345 X']) {
+    assert.throws(() => assertNoContactDetails({ reraNumber }), { code: 'RERA_NUMBER_HAS_CONTACT_DETAILS' }, reraNumber);
+  }
+});
+
 test('an amenity is one of the known keys, so it cannot carry free text', () => {
   for (const schema of [zSubmitListingRequest.shape.amenities, zUpdateListingRequest.shape.amenities]) {
     assert.equal(schema.safeParse(['lift', 'power_backup']).success, true);

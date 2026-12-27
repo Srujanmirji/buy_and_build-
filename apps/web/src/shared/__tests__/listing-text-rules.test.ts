@@ -99,3 +99,19 @@ describe('removeListingPhotoByAdmin', () => {
     );
   });
 });
+
+describe('standards and RERA numbers', () => {
+  test('a certificate, an IS code and a RERA number on its own pass', () => {
+    for (const text of ['ISO/IEC 17025:2017 lab', 'IS 1786:2008 Fe 550D', 'RERA ID P52100012345']) {
+      expect(listingTextProblem('description', text), text).toBeNull();
+    }
+    expect(listingTextProblem('reraNumber', 'TS RERA P02400001234')).toBeNull();
+  });
+
+  test('none of them hides a phone number', () => {
+    for (const text of ['IS 456:2000 98450 12345', 'P52100098450 12345', 'rahul at buynbuild.in']) {
+      expect(listingTextProblem('description', text), text).not.toBeNull();
+    }
+    expect(listingTextProblem('reraNumber', 'P04023456789')).not.toBeNull();
+  });
+});

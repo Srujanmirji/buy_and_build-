@@ -181,6 +181,62 @@ const KEPT = [
   'ABC Builders Pvt. Co. Ltd',
 ];
 
+const STANDARDS_AND_CODES = [
+  'ISO/IEC 17025:2017',
+  'ISO/IEC 27001:2022',
+  'ISO 22000:2018',
+  'ISO 9001-2015',
+  'ISO:9001:2015',
+  'ISO 9001:2015, ISO 14001:2015, ISO 45001:2018 certified',
+  'IS 456:2000',
+  'IS:456-2000',
+  'IS 1786:2008 Fe 550D',
+  'IS 1489:2015',
+  'IS 456:2000, IS 1786:2008 and IS 1893:2016',
+  'P52100012345',
+  'A51900012345',
+  'P02400001234',
+  'RERA ID P52100012345',
+  'RERA approved (P52100012345)',
+];
+
+test("the standards builders name, and RERA numbers on their own, are kept", () => {
+  for (const text of STANDARDS_AND_CODES) assert.equal(scrubContactDetails(text), text);
+});
+
+test('a standard or a RERA number cannot front a phone number', () => {
+  for (const text of [
+    'IS 98450:2012 345',
+    'IS 98450-12345',
+    'IS 456:2000 98450 12345',
+    '98450 IS 456:2000 12345',
+    '98450-IS 456:2000-12345',
+    'IS 456:2000, 98450, IS 1786:2008, 12345',
+    'IS 456:2000 98450 IS 456:2000 12345',
+    '98450 IS 456:2000, IS 1786:2008 12345',
+    'IS 456:20009845012345',
+    'ISO 9001:2015, 9845012345',
+    'ISO/IEC 98450:12345',
+    'ISO/IEC 17025:2017 98450 12345',
+    'ISO/IEC 17025:2017 9845O12345',
+    'IS 456:2000 rahul@gmail.com',
+    'IS 456:2000 wa.me/919845012345',
+    'my number is 2062:2011',
+    'P98450012345',
+    'A98450001234',
+    'P52100098450 12345',
+    'P51900098450, 12345',
+    'P5210001234 5',
+    'rahul at buynbuild.in',
+    'insta: buynbuild.in',
+    'rahul@buynbuild.in',
+    '9845012345.buynbuild.in',
+    '98450 buynbuild.in 12345',
+  ]) {
+    assert.equal(hasContactDetails(text), true, text);
+  }
+});
+
 test('every way of hiding a number, an address or a handle is refused', () => {
   for (const text of REFUSED) assert.equal(hasContactDetails(text), true, text);
 });
@@ -249,6 +305,10 @@ test('the check stays fast on long hostile text', () => {
     'iso 9001:2015 '.repeat(7_000),
     'rera registration number '.repeat(4_000),
     'rera . . '.repeat(11_000),
+    'IS 456:2000, '.repeat(8_000),
+    'ISO/IEC 17025:2017, '.repeat(5_000),
+    'P52100012345 '.repeat(8_000),
+    'iso/iec '.repeat(12_500),
   ]) {
     const started = performance.now();
     hasContactDetails(text);

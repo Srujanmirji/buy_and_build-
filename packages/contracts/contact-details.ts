@@ -13,7 +13,8 @@
  * (also t.me/ and wa.me/), "WhatsApp me"-style invitations and a social handle
  * next to a word like "insta" or "DM". Ordinary names that contain a short
  * number — "Sai 24x7 Electricals", "Shop No 12" — pass, and so do prices
- * written with commas (₹85,00,000), dates, year ranges, RERA numbers and
+ * written with commas (₹85,00,000), dates, year ranges, RERA numbers, the
+ * ISO and IS standards builders name (ISO/IEC 17025:2017, IS 456:2000) and
  * BuyNBuild's own codes, unless digits run on from them into a phone number.
  *
  * Every pattern has bounded repeats or a single way to match, so the check is
@@ -200,8 +201,9 @@ const KEPT_NUMBERS = new RegExp(
     String.raw`\b[1-9]\d{5}\b(?![\s\/_:+*#=|~()\[\]{}'"-]{0,4}\d)(?![.,;]\d)`,
     // 1200-1500 sq ft.
     String.raw`\b\d{3,5}\s{0,2}[-\/]\s{0,2}\d{3,5}\s{0,2}(?:sq\.?\s{0,2}(?:ft|feet|yd|yards|m)|sqft|sft|square|acres?|guntas?|cents?|yards?|yds|ft|feet|sqm|m2)\b`,
-    // ISO 9001:2015, for the certificates builders name; no other number.
-    String.raw`\biso[\s-]{0,2}(?:9001|14001|27001|45001)\s{0,2}:\s{0,2}(?:19|20)\d\d\b`,
+    // MahaRERA's P52100012345 (A for an agent) and Telangana's P02400001234 on
+    // their own: the fixed zeros leave no room for a phone number.
+    String.raw`\b(?:p0[1-5]|[pa]5[0-3])\d000\d{5}\b(?!${SEP}{0,4}\d)`,
     // PRM/KA/RERA/1251/309/PR/171015/000123, and MahaRERA P52100012345 named as one.
     String.raw`\b(?:[a-z]{1,10}\/){1,4}rera(?:\/[a-z0-9]{1,20}){1,8}`,
     String.raw`(?<=rera[\s:.#-]{0,6}(?:reg(?:istration)?\.?[\s:.#-]{0,6})?(?:no\.?|number)?[\s:.#-]{0,6})[a-z]{1,12}\d{10,14}\b`,
@@ -210,6 +212,12 @@ const KEPT_NUMBERS = new RegExp(
     .join('|'),
   'giu',
 );
+// ISO 9001:2015, ISO/IEC 17025:2017, IS 456:2000 and IS:1786-2008, for the
+// certificates and materials builders name. Only these numbers, so neither name
+// can front a phone number, and IS only in capitals: "is" is also a word.
+const STANDARD = String.raw`\b(?:[Ii][Ss][Oo](?:\s?\/\s?[Ii][Ee][Cc])?[\s:-]{0,2}(?:9001|14001|17025|22000|27001|45001|50001)|IS[\s:-]{0,2}(?:269|383|455|456|800|875|1077|1239|1489|1786|1893|2062|2185|4985|8112|10262|10500|12269|13920|14687|15622|15658))\s{0,2}[:-]\s{0,2}(?:19|20)\d\d\b`;
+// One may follow another in a list; any other digit just before refuses it.
+const STANDARDS = new RegExp(String.raw`(?:${NO_DIGIT_BEFORE}|(?<=${STANDARD}${SEP}{1,4}))${STANDARD}`, 'gu');
 // Digits that run on after a kept number, judged together with it.
 const RUN_ON = new RegExp(String.raw`(?:${SEP}{0,4}\d{1,12}){1,6}`, 'uy');
 
@@ -266,7 +274,10 @@ const KARNATAKA_RERA =
 
 // Telangana's registration number, P02400001234: its "0" and ten digits read
 // as a landline with an STD code, so this exact shape is not one.
-const TELANGANA_RERA = /^P0[1-5]\d{9}$/iu;
+const TELANGANA_RERA = /^P0[1-5]\d000\d{5}$/iu;
+
+// What people type before the number in the RERA field.
+const RERA_LABEL = /^(?:ts[\s-]?)?rera\s{0,2}(?:reg(?:istration|d)?\.?\s{0,2})?(?:no\.?|number|id)?[\s.-]{1,3}/iu;
 
 /**
  * Whether a code's digits, read together across its letters and separators,
@@ -276,7 +287,8 @@ const TELANGANA_RERA = /^P0[1-5]\d{9}$/iu;
  * shortcut: a 7- or 8-digit landline with no STD code passes.
  */
 function hidesPhone(code: string): boolean {
-  if (KARNATAKA_RERA.test(code.trim()) || TELANGANA_RERA.test(code.trim())) return false;
+  const number = code.trim().replace(RERA_LABEL, '');
+  if (KARNATAKA_RERA.test(number) || TELANGANA_RERA.test(number)) return false;
   const plain = normalise(code)
     .plain.toLowerCase()
     .replace(NUMBER_WORDS, (word) => String(NUMBER_VALUE[word] ?? ''));
@@ -347,13 +359,17 @@ function digitValue(char: string): number {
 /** The text with the kept numbers blanked, so the patterns do not see them. */
 function blankKeptNumbers(plain: string): string {
   const blank = (match: string) => '\u0001'.repeat(match.length);
-  return plain.replace(PLATFORM_CODE, blank).replace(KEPT_NUMBERS, (match: string, ...rest: unknown[]) => {
+  const blankUnlessPhone = (match: string, ...rest: unknown[]) => {
     const offset = rest.find((value): value is number => typeof value === 'number') ?? 0;
     RUN_ON.lastIndex = offset + match.length;
     const after = RUN_ON.exec(plain)?.[0] ?? '';
     const runsIntoPhone = after !== '' && startsWithMobile((match + after).replace(/\D/gu, ''));
     return hidesPhone(match) || runsIntoPhone ? match : blank(match);
-  });
+  };
+  return plain
+    .replace(PLATFORM_CODE, blank)
+    .replace(KEPT_NUMBERS, blankUnlessPhone)
+    .replace(STANDARDS, blankUnlessPhone);
 }
 
 /** Where in the original text each contact detail sits, merged and in order. */
