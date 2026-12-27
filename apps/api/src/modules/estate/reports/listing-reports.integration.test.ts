@@ -209,7 +209,7 @@ test('taking a listing down needs a note, rejects it, and the poster reads the n
   assert.equal(told?.kind, 'listing_rejected');
   // It was live, so "not approved" would be the wrong story.
   assert.equal(told?.title, 'Listing taken down');
-  assert.equal(told?.body, 'This flat is being let through an agent.');
+  assert.match(told?.body ?? '', /^".+" is off the site\. You can post it again once this is fixed: This flat is being let through an agent\.$/);
 });
 
 test('a listing with no open reports cannot be resolved', async () => {

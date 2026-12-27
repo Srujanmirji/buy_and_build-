@@ -1,4 +1,4 @@
-import type { NotificationInput } from './notifications.service.js';
+import { fit, type NotificationInput } from './notifications.service.js';
 
 /*
  * What an admin's decision says to the person it was about. Matches the table
@@ -102,7 +102,8 @@ export function listingReviewed(
 /**
  * An admin took a listing down outside review, for a complaint that came by
  * phone or email. The reason is written for the owner; the notification is cut
- * to fit, and /sell/listed shows it in full.
+ * to fit, and /sell/listed shows it in full. Which listing and what to do come
+ * first, and a long title is shortened, so the cut only ever takes the reason.
  */
 export function listingTakenDown(listing: {
   postedByUserId: string;
@@ -113,7 +114,7 @@ export function listingTakenDown(listing: {
     userId: listing.postedByUserId,
     kind: 'listing_rejected',
     title: 'Listing taken down',
-    body: listing.reviewerFeedback,
+    body: `"${fit(listing.title, 80)}" is off the site. You can post it again once this is fixed: ${listing.reviewerFeedback.trim()}`,
     link: '/sell/listed',
   };
 }

@@ -5,8 +5,8 @@ import test from 'node:test';
 import pino from 'pino';
 
 import { createApp } from '../../app.js';
-import { type CacheStore, responseCache } from '../../platform/cache/response-cache.js';
-import { createTradesRouter } from './trades.routes.js';
+import { type CacheStore, forgetCached, responseCache } from '../../platform/cache/response-cache.js';
+import { createTradesRouter, publicProviderPaths } from './trades.routes.js';
 
 /**
  * The Redis cache stores a response by URL and replays it to whoever asks next.
@@ -130,6 +130,47 @@ test('a blank limit or price is one not asked for, not a page of none', async ()
       assert.equal(answer.status, 200);
     }
     assert.deepEqual(prices, [undefined, 0, 500]);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});
+
+test("a business's purge drops its own cached read and leaves the others", async () => {
+  const entries = new Map<string, string>();
+  const store = {
+    get: async (key: string) => entries.get(key) ?? null,
+    set: async (key: string, value: string) => entries.set(key, value),
+    del: async (...keys: string[]) => keys.forEach((key) => entries.delete(key)),
+  };
+  const trades = { findPublic: async (code: string) => ({ listingCode: code }) };
+  const logger = pino({ level: 'silent' });
+  const server = createApp(
+    logger,
+    undefined, // identity
+    undefined, // referral
+    undefined, // estate
+    undefined, // orders
+    undefined, // geo
+    createTradesRouter(trades as never, {} as never, responseCache(store, logger, 60)),
+  ).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+    const read = async (code: string) => {
+      const response = await fetch(`http://127.0.0.1:${address.port}/v1/providers/${code}`);
+      await response.arrayBuffer();
+      return response.headers.get('x-cache');
+    };
+    assert.equal(await read('PRO-1'), 'MISS');
+    assert.equal(await read('PRO-1'), 'HIT');
+    await read('PRO-2');
+
+    await forgetCached(store, logger, publicProviderPaths('PRO-1'));
+
+    assert.equal(await read('PRO-1'), 'MISS');
+    assert.equal(await read('PRO-2'), 'HIT');
   } finally {
     server.close();
     await once(server, 'close');

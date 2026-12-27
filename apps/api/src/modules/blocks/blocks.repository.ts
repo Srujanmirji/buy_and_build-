@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import { userBlocks } from './blocks.schema.js';
@@ -74,6 +74,28 @@ export class BlocksRepository {
       .limit(1);
     if (!row) return false;
     return row.place === 'contact' ? 'contact' : 'elsewhere';
+  }
+
+  /**
+   * Which of these sellers a buyer's enquiry may not reach, in one query: a
+   * seller's block of the buyer from any place, or the buyer's own contact block.
+   */
+  async enquiryBlocked(buyerUserId: string, sellerUserIds: string[]): Promise<string[]> {
+    if (sellerUserIds.length === 0) return [];
+    const rows = await this.database
+      .select({ blocker: userBlocks.blockerUserId, blocked: userBlocks.blockedUserId })
+      .from(userBlocks)
+      .where(
+        or(
+          and(eq(userBlocks.blockedUserId, buyerUserId), inArray(userBlocks.blockerUserId, sellerUserIds)),
+          and(
+            eq(userBlocks.blockerUserId, buyerUserId),
+            inArray(userBlocks.blockedUserId, sellerUserIds),
+            eq(userBlocks.place, 'contact'),
+          ),
+        ),
+      );
+    return [...new Set(rows.map((row) => (row.blocker === buyerUserId ? row.blocked : row.blocker)))];
   }
 
   /**

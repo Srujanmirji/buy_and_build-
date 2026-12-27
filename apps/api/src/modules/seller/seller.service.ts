@@ -21,6 +21,7 @@ import { parseListing, parseOffers, storedListing, type ApplicationListing } fro
 import { erasedPhone } from '../identity/erased-phone.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
 import { assertCleanText } from '../../platform/content/word-filter.js';
+import { stripPaperMetadata } from '../../platform/storage/strip-metadata.js';
 
 type Repository = Pick<
   SellerRepository,
@@ -268,7 +269,7 @@ export class SellerService {
       );
     }
 
-    const stored = await this.storage.save('kyc', bytes, contentType);
+    const stored = await this.storage.save('kyc', stripPaperMetadata(bytes, contentType), contentType);
 
     let saved: Awaited<ReturnType<SellerRepository['saveDocument']>>;
     try {

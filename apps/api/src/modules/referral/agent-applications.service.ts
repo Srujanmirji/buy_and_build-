@@ -17,6 +17,7 @@ import {
 import { panContext, sealPan } from '../identity/identity-numbers.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
 import { assertCleanText } from '../../platform/content/word-filter.js';
+import { stripPaperMetadata } from '../../platform/storage/strip-metadata.js';
 
 type Repository = Pick<
   AgentApplicationsRepository,
@@ -419,7 +420,7 @@ export class AgentApplicationsService {
     const application = await this.ownApplication(userId);
     AgentApplicationsService.assertEditable(application.status);
 
-    const stored = await this.storage.save('kyc', bytes, contentType);
+    const stored = await this.storage.save('kyc', stripPaperMetadata(bytes, contentType), contentType);
     let saved: Awaited<ReturnType<AgentApplicationsRepository['saveDocument']>>;
     try {
       saved = await this.repository.saveDocument({

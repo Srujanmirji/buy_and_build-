@@ -52,6 +52,14 @@ function toSellerEnquiry(row: EnquiryRow): SellerEnquiry {
   };
 }
 
+/** One answer for a seller who is not there and one who may not be asked. */
+function sellerNotHere(): NotFoundError {
+  return new NotFoundError(
+    'SELLER_NOT_HERE',
+    'One of these sellers can’t take this enquiry. Please pick again.',
+  );
+}
+
 function toStatus(value: unknown): EnquiryStatus {
   const status = ENQUIRY_STATUSES.find((known) => known === value);
   if (!status) {
@@ -77,6 +85,8 @@ export class MaterialEnquiriesService {
   constructor(
     private readonly repository: Repository,
     private readonly notifications?: Pick<NotificationsService, 'record'>,
+    /** Which of these sellers' accounts a block keeps this buyer from (BlocksService.enquiryBlocked). */
+    private readonly blockedWith?: (buyerUserId: string, sellerUserIds: string[]) => Promise<string[]>,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -98,15 +108,16 @@ export class MaterialEnquiriesService {
     }
 
     const targets = await this.repository.findEnquiryTargets(sellerIds, pincode, skuCode);
-    if (targets.length !== sellerIds.length) {
-      throw new NotFoundError(
-        'SELLER_NOT_HERE',
-        'One of these sellers no longer sells this to your pincode. Please pick again.',
-      );
-    }
+    if (targets.length !== sellerIds.length) throw sellerNotHere();
     if (targets.some((target) => target.userId === userId)) {
       throw new BadRequestError('OWN_SHOP', 'You cannot send an enquiry to your own shop.');
     }
+
+    const blocked = await this.blockedWith?.(
+      userId,
+      targets.map((target) => target.userId),
+    );
+    const refuse = targets.filter((target) => blocked?.includes(target.userId)).map((target) => target.id);
 
     const productName = sku?.name ?? null;
     const notifications = this.notifications;
@@ -123,6 +134,7 @@ export class MaterialEnquiriesService {
       message: input.message?.trim() || null,
       dailyCap: MATERIAL_ENQUIRY_DAILY_CAP,
       since: new Date(this.now().getTime() - DAY_MS),
+      refuse,
       onSent: notifications
         ? async (tx, sent) => {
             // One at a time: these share the transaction's connection.
@@ -142,6 +154,7 @@ export class MaterialEnquiriesService {
     });
 
     if (!outcome.ok) {
+      if (outcome.reason === 'refused') throw sellerNotHere();
       throw outcome.reason === 'already_sent'
         ? new ConflictError(
             'ENQUIRY_ALREADY_SENT',

@@ -7,6 +7,7 @@ import { BadRequestError, ConflictError, NotFoundError } from '../../../platform
 import { logIdentityAccessFirst } from '../../admin/identity-access-log.js';
 import { maskPan, openPan, panContext, sealPan } from '../../identity/identity-numbers.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
+import { stripPaperMetadata } from '../../../platform/storage/strip-metadata.js';
 import type { ServicesRepository } from '../work/services.repository.js';
 import { OWNER_MANAGEABLE } from '../work/services.service.js';
 import { checksFor, isCheckKind, normalReference, type CheckKind } from './verification-rules.js';
@@ -103,7 +104,7 @@ export class VerificationService {
           }))(sealPan(reference, panContext.providerCheck(providerId)))
         : { reference, referenceEnc: null, referenceLast4: null };
 
-    const stored = await this.storage.save('kyc', bytes, contentType);
+    const stored = await this.storage.save('kyc', stripPaperMetadata(bytes, contentType), contentType);
     let saved: Awaited<ReturnType<VerificationRepository['put']>>;
     try {
       saved = await this.store.transaction(async (tx) => {

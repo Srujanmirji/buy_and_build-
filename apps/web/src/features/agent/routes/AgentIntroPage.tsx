@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { ONBOARDING_STEPS } from '../components/layout/AgentOnboardingLayout';
 
 export const meta = () => [
   { title: 'Real Estate Agent Centre — Buy N Build' },
@@ -177,15 +178,11 @@ export function AgentIntroPage() {
                 <MarketplaceIcon name="sliders" className="h-4 w-4 shrink-0" /> How Onboarding Works
               </h3>
               <ol className="space-y-3 text-xs font-semibold text-slate-700 list-decimal list-inside">
-                <li>Select Agent Subtype (Independent, Agency Owner, Associate, etc.)</li>
-                <li>Verify Mobile &amp; Email Contact Information</li>
-                <li>
-                  Upload Identity KYC Documents (your PAN is encrypted; we keep only the last four
-                  Aadhaar digits)
-                </li>
-                <li>Provide Professional Details &amp; Specializations</li>
-                <li>Customize Public Profile Preview &amp; Contact Preferences</li>
-                <li>Submit for Background &amp; Compliance Review</li>
+                {ONBOARDING_STEPS.map((step) => (
+                  <li key={step.id}>
+                    {step.title}: {step.guidance}
+                  </li>
+                ))}
               </ol>
             </div>
           </div>

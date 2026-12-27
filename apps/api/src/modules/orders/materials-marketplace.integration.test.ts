@@ -9,6 +9,8 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 
 import { closeAfterEach } from '../../platform/database/test-databases.js';
+import { BlocksRepository } from '../blocks/blocks.repository.js';
+import { BlocksService } from '../blocks/blocks.service.js';
 import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { eraseOrdersAccount } from './account-erasure.js';
@@ -115,6 +117,13 @@ async function setup() {
 
   const repository = new OrdersRepository(db as never);
   const notifications = new NotificationsService(new NotificationsRepository());
+  const nothing = async () => null;
+  const none = async () => [];
+  const blocks = new BlocksService(
+    new BlocksRepository(db as never),
+    { lead: nothing, requirement: nothing, listing: nothing, builder: nothing, response: nothing } as never,
+    { listing: none, provider: none },
+  );
   return {
     pg,
     db,
@@ -123,7 +132,14 @@ async function setup() {
     products: { cement, steel, tiles, sand },
     shops: new ShopsService(repository),
     orders: new OrdersService(repository),
-    enquiries: new MaterialEnquiriesService(repository, notifications),
+    enquiries: new MaterialEnquiriesService(repository, notifications, (buyer, sellerUsers) =>
+      blocks.enquiryBlocked(buyer, sellerUsers),
+    ),
+    repository,
+    notifications,
+    blocks,
+    seller,
+    offer,
   };
 }
 
@@ -641,4 +657,95 @@ test('the sitemap lists every live product, with or without a seller, and nothin
   assert.ok(!listed.some((row) => row.skuCode === products.sand.skuCode));
   assert.deepEqual(Object.keys(listed[0]!), ['skuCode', 'updatedAt']);
   assert.ok(listed.every((row) => !Number.isNaN(Date.parse(row.updatedAt))));
+});
+
+type Setup = Awaited<ReturnType<typeof setup>>;
+
+const block = (pg: Setup['pg'], blocker: string, blocked: string, place: string) =>
+  pg.query(`insert into blocks.user_blocks (blocker_user_id, blocked_user_id, label, place) values ($1,$2,'x',$3)`, [
+    blocker,
+    blocked,
+    place,
+  ]);
+
+const sentCounts = async (pg: Setup['pg']) =>
+  (
+    await pg.query<{ enquiries: number; notices: number }>(
+      `select (select count(*)::int from orders.material_enquiries) as enquiries,
+              (select count(*)::int from notifications.notifications) as notices`,
+    )
+  ).rows[0];
+
+/** What a blocked pair gets: word for word the answer for a seller who is not there. */
+const NOT_HERE = {
+  code: 'SELLER_NOT_HERE',
+  message: 'One of these sellers can’t take this enquiry. Please pick again.',
+};
+
+for (const place of ['contact', 'board', 'board_phone', 'response']) {
+  test(`a seller's ${place} block answers like a seller who is not there`, async () => {
+    const { pg, user, sellers, enquiries } = await setup();
+    const buyer = await user('Asha');
+    await block(pg, sellers.hubli.userId, buyer, place);
+
+    await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] }), NOT_HERE);
+    await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.elsewhere.id] }), NOT_HERE);
+    assert.deepEqual(await sentCounts(pg), { enquiries: 0, notices: 0 });
+  });
+}
+
+test("a buyer's contact block of a seller stops the enquiry; a board block does not", async () => {
+  const { pg, user, sellers, enquiries } = await setup();
+  const buyer = await user('Asha');
+  await block(pg, buyer, sellers.hubli.userId, 'contact');
+  await block(pg, buyer, sellers.basaveshwar.userId, 'board');
+
+  await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] }), NOT_HERE);
+  const sent = await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.basaveshwar.id] });
+  assert.equal(sent.sentTo.length, 1);
+});
+
+test('one blocked seller out of three: nothing is sent to anyone', async () => {
+  const { pg, user, sellers, seller, offer, products, enquiries } = await setup();
+  const third = await seller('Third Traders');
+  await offer(third.id, products.cement.id);
+  const buyer = await user('Asha');
+  await block(pg, third.userId, buyer, 'contact');
+
+  await assert.rejects(
+    enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.basaveshwar.id, sellers.hubli.id, third.id] }),
+    NOT_HERE,
+  );
+  assert.deepEqual(await sentCounts(pg), { enquiries: 0, notices: 0 });
+});
+
+test('five sellers are looked up in one call', async () => {
+  const { user, sellers, seller, offer, products, repository, notifications, blocks } = await setup();
+  const all = [sellers.basaveshwar, sellers.hubli];
+  for (const name of ['Third', 'Fourth', 'Fifth']) {
+    const next = await seller(`${name} Traders`);
+    await offer(next.id, products.cement.id);
+    all.push(next);
+  }
+  const asked: string[][] = [];
+  const enquiries = new MaterialEnquiriesService(repository, notifications, (buyer, sellerUsers) => {
+    asked.push(sellerUsers);
+    return blocks.enquiryBlocked(buyer, sellerUsers);
+  });
+
+  await enquiries.send(await user('Asha'), { pincode: HERE, sellerIds: all.map((s) => s.id) });
+
+  assert.equal(asked.length, 1);
+  assert.deepEqual([...(asked[0] ?? [])].sort(), all.map((s) => s.userId).sort());
+});
+
+test('asking again about an enquiry sent before a block answers as it did', async () => {
+  const { pg, user, sellers, enquiries } = await setup();
+  const buyer = await user('Asha');
+  await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+  await block(pg, sellers.hubli.userId, buyer, 'contact');
+
+  await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] }), {
+    code: 'ENQUIRY_ALREADY_SENT',
+  });
 });

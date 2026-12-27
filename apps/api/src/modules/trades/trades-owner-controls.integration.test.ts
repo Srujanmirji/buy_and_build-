@@ -43,7 +43,10 @@ async function setup() {
   ).rows[0]!.id;
 
   const notifier = new NotificationsService(new NotificationsRepository());
-  const trades = new TradesService(new TradesRepository(db as never), notifier);
+  const forgotten: string[] = [];
+  const trades = new TradesService(new TradesRepository(db as never), notifier, async (code) => {
+    forgotten.push(code);
+  });
   const services = new ServicesService(new ServicesRepository(db as never), notifier);
   const reports = new ProviderReportsRepository(db as never);
 
@@ -84,6 +87,7 @@ async function setup() {
     admin,
     providerId,
     trades,
+    forgotten,
     services,
     reports,
     row,
@@ -478,4 +482,16 @@ test('a pincode India Post doesn’t know is refused as a bad request, not a 500
 
   const saved = await trades.update(owner, CODE, { pincode: '580031' });
   assert.equal(saved.pincode, '580031');
+});
+
+test('an edit, pause, resume and unlist each drop the cached public page; a refused edit does not', async () => {
+  const { owner, trades, forgotten } = await setup();
+  await assert.rejects(trades.update(owner, CODE, { about: 'Call 9876543210 any time' }));
+  assert.deepEqual(forgotten, []);
+
+  await trades.update(owner, CODE, { about: 'Licensed plumbers since 2010' });
+  await trades.changeStatus(owner, CODE, 'pause');
+  await trades.changeStatus(owner, CODE, 'resume');
+  await trades.changeStatus(owner, CODE, 'unlist');
+  assert.deepEqual(forgotten, [CODE, CODE, CODE, CODE]);
 });

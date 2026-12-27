@@ -5,6 +5,7 @@ import { prepare } from './notifications.service.js';
 import {
   listingPhotoRemoved,
   listingReviewed,
+  listingTakenDown,
   sellerApplicationReviewed,
   supportAnswered,
 } from './review-messages.js';
@@ -79,4 +80,17 @@ test('a removed floor plan is called a floor plan, not a photo', () => {
   });
   assert.equal(n.title, 'A floor plan was removed');
   assert.equal(n.body, 'We removed a floor plan from PROP-2026-000001: "Shows the owner’s name"');
+});
+
+test('a take-down names the listing, says what to do, then why', () => {
+  const n = listingTakenDown({ postedByUserId: 'u1', title: '2 BHK in Vidyanagar', reviewerFeedback: ' Sold already. ' });
+  assert.equal(n.body, '"2 BHK in Vidyanagar" is off the site. You can post it again once this is fixed: Sold already.');
+});
+
+test('the longest title and reason still leave what to do on screen', () => {
+  const n = prepare(
+    listingTakenDown({ postedByUserId: 'u1', title: 'T'.repeat(200), reviewerFeedback: 'why '.repeat(250) }),
+  );
+  assert.equal(n.title, 'Listing taken down');
+  assert.match(n.body, /post it again once this is fixed: why why/);
 });
