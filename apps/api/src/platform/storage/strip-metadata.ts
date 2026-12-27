@@ -145,7 +145,9 @@ function stripJpeg(bytes: Buffer): Buffer {
 
 /** The orientation tag from an EXIF APP1 payload, or null if it has none. */
 function exifOrientation(payload: Buffer): number | null {
-  return payload.toString('latin1', 0, 6) === 'Exif\0\0' ? tiffOrientation(payload.subarray(6)) : null;
+  return payload.toString('latin1', 0, 6) === 'Exif\0\0'
+    ? tiffOrientation(payload.subarray(6))
+    : null;
 }
 
 /** The orientation tag from the TIFF block EXIF is written in, or null if it has none. */
@@ -175,7 +177,10 @@ function tiffOrientation(tiff: Buffer): number | null {
 
 /** A complete APP1 segment holding one IFD with one tag: orientation. */
 function orientationOnlyExif(orientation: number): Buffer {
-  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), orientationOnlyTiff(orientation)]);
+  const payload = Buffer.concat([
+    Buffer.from('Exif\0\0', 'latin1'),
+    orientationOnlyTiff(orientation),
+  ]);
   const header = Buffer.alloc(4);
   header[0] = 0xff;
   header[1] = APP1;
@@ -230,7 +235,8 @@ function stripPng(bytes: Buffer): Buffer {
 
   if (!sawEnd) unreadable();
   // Straight after IHDR: it must come before the picture data.
-  if (orientation !== null && orientation !== 1) kept.splice(2, 0, pngChunk('eXIf', orientationOnlyTiff(orientation)));
+  if (orientation !== null && orientation !== 1)
+    kept.splice(2, 0, pngChunk('eXIf', orientationOnlyTiff(orientation)));
   return Buffer.concat(kept);
 }
 

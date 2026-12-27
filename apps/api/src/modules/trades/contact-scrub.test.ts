@@ -200,7 +200,7 @@ const STANDARDS_AND_CODES = [
   'RERA approved (P52100012345)',
 ];
 
-test("the standards builders name, and RERA numbers on their own, are kept", () => {
+test('the standards builders name, and RERA numbers on their own, are kept', () => {
   for (const text of STANDARDS_AND_CODES) assert.equal(scrubContactDetails(text), text);
 });
 

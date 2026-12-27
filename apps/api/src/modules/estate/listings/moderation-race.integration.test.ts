@@ -224,7 +224,11 @@ for (const [status, title] of [
     const { pg, admin, estate, listing } = await setup();
     await pg.query(`update estate.listings set status = $2 where id = $1`, [listing.id, status]);
 
-    await estate.moderate(listing.id, { decision: 'reject', reviewerFeedback: 'Photos are not of this flat.' }, admin);
+    await estate.moderate(
+      listing.id,
+      { decision: 'reject', reviewerFeedback: 'Photos are not of this flat.' },
+      admin,
+    );
 
     const { rows } = await pg.query<{ title: string }>(
       `select title from notifications.notifications where kind = 'listing_rejected'`,
