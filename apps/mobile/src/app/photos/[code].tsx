@@ -18,6 +18,7 @@ import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
+import { useReduceMotion } from '@/lib/motion';
 import { minTouch, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -113,6 +114,7 @@ function Viewer({ subtitle, shareLabel, message, photos, start, isPlans, foot }:
   const c = useColors();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const isReduced = useReduceMotion();
   const first = Math.min(Math.max(start, 0), photos.length - 1);
   const [current, setCurrent] = useState(first);
   const [height, setHeight] = useState(0);
@@ -137,7 +139,7 @@ function Viewer({ subtitle, shareLabel, message, photos, start, isPlans, foot }:
   const go = (next: number) => {
     const clamped = Math.min(Math.max(next, 0), photos.length - 1);
     show(clamped);
-    pages.current?.scrollToIndex({ index: clamped, animated: true });
+    pages.current?.scrollToIndex({ index: clamped, animated: !isReduced });
   };
 
   return (

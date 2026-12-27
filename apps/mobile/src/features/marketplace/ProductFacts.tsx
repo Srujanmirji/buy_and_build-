@@ -6,6 +6,7 @@ import { OverlapCard } from '@/features/ui/OverlapCard';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { unbroken } from './productWords';
 
 /** 1800 basis points is 18%. Whole percents, because every slab is one. */
 const gstPercent = (basisPoints: number) => `${basisPoints / 100}%`;
@@ -47,7 +48,7 @@ export function ProductFacts({ product, title }: { product: Sku; title: string }
       <OverlapCard>
         <SectionTitle title={title} variant="heading" />
         <View style={styles.facts}>
-          <FactRows facts={[brand, ...specs, ...own]} />
+          <FactRows facts={[brand, ...specs.map((spec) => ({ ...spec, value: unbroken(spec.value) })), ...own]} />
           {description ? <Text style={[textStyles.body, { color: c.muted }]}>{description}</Text> : null}
         </View>
       </OverlapCard>

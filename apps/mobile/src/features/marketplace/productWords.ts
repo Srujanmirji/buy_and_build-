@@ -35,6 +35,9 @@ export function oneOf(unit: string): string {
   return `${/^[aeio]/i.test(unit) ? 'an' : 'a'} ${unit}`;
 }
 
+/** "50 kg bag" for the screen: a number never parts from its unit at the end of a line. For drawing only: matching needs the plain space. */
+export const unbroken = (words: string): string => words.replace(/(\d) (?=[a-z])/gi, '$1\u00a0');
+
 /** "50 kg bag", when the specification is only that; otherwise null, never a guess. */
 export function packOf(unit: string, specification: string | undefined): string | null {
   const words = (specification ?? '').trim();
@@ -73,7 +76,7 @@ export function priceWords(
   pack: string | null = null,
 ): { price: string; caption?: string } {
   return range
-    ? { price: priceSpan(range), caption: `per ${pack ?? unit}, incl. GST` }
+    ? { price: priceSpan(range), caption: `per ${unbroken(pack ?? unit)}, incl. GST` }
     : { price: 'Price on request' };
 }
 
@@ -96,6 +99,12 @@ export function sellersNote({
   if (sellerCount === 0) return isUnavailable ? 'Out of stock' : undefined;
   if (isUnavailable) return 'Out of stock near you';
   return `${sellerCount} ${sellerCount === 1 ? 'shop' : 'shops'} near you`;
+}
+
+/** What the Enquire button says aloud: the shop by its name when there is only one. */
+export function enquireLabel(shopCount: number, onlyShop?: string): string {
+  if (shopCount > 1) return 'Enquire with all shops';
+  return onlyShop ? `Enquire with ${onlyShop}` : 'Enquire with 1 shop';
 }
 
 /**

@@ -436,6 +436,13 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-27, small leftovers from the page 4 build.**
+
+- **Enquiries with no shop:** an account with no approved shop gets "No shop on this account yet" and a
+  button to the website, with no status filters and no "Try again".
+- **Support from the bell** opens in the Account tab of the section, keeping the tab bar. From Properties,
+  Back then lands on Account, as other rows that open another tab do.
+
 **2026-12-27, first look on an Android 17 phone.** Three faults a browser does not show:
 
 - **Labels lost their last word** ("1,950 sq ft" showed as "1,950 sq"): React Native 0.86 on Android 15 and

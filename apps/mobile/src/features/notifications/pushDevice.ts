@@ -36,6 +36,21 @@ export const pushPrefs = createPushPrefs(SecureStore);
 export const pushRegistrar = createRegistrar((token) => registerPushDevice(token, PLATFORM));
 
 /**
+ * Whether tapping a notification is what opened the app: it leads straight to
+ * its page, so nothing is played first. A browser has no such answer.
+ */
+export function isOpenedByPush(): boolean {
+  try {
+    return (
+      Notifications.getLastNotificationResponse()?.actionIdentifier ===
+      Notifications.DEFAULT_ACTION_IDENTIFIER
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * While the app is open a new notification joins the inbox quietly: no banner
  * and no sound over what the person is doing (DESIGN.md, screen 20; HIG,
  * Notifications). It still lands in Notification Center.

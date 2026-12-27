@@ -4,6 +4,7 @@ import type { Sku } from '@buybuild/contracts/types';
 import { groupByProduct, mergeOptions } from '../catalogue/grouping.ts';
 import {
   cardPrice,
+  enquireLabel,
   heroCard,
   manyOf,
   oneOf,
@@ -15,6 +16,7 @@ import {
   shopCount,
   shopRows,
   shopShareMessage,
+  unbroken,
 } from './productWords.ts';
 
 const sku = (over: Partial<Sku>): Sku =>
@@ -55,7 +57,7 @@ test('a pack is named only when the specification is one', () => {
 test('a price says what it is for, and a missing one is not invented', () => {
   assert.deepEqual(cardPrice(only(sku({}))), {
     price: '₹430 to ₹480',
-    caption: 'per 50 kg bag, incl. GST',
+    caption: 'per 50\u00a0kg bag, incl. GST',
   });
   assert.deepEqual(priceWords(null, 'bag'), { price: 'Price on request' });
 });
@@ -120,4 +122,17 @@ test('a shop with nothing for the pincode says so, not a zero', () => {
   assert.equal(shopCount(0, '580023'), 'No products for 580023 yet');
   assert.equal(shopCount(1, '580023'), '1 product for 580023');
   assert.equal(shopCount(7754, '580020'), '7,754 products for 580020');
+});
+
+test('a number never parts from its unit, and matching still sees the plain space', () => {
+  assert.equal(unbroken('50 kg bag'), '50\u00a0kg bag');
+  assert.equal(unbroken('12 mm'), '12\u00a0mm');
+  assert.equal(unbroken('OPC cement'), 'OPC cement');
+  assert.equal(packOf('bag', '50 kg bag'), '50 kg bag');
+});
+
+test('Enquire names the shop when there is only one', () => {
+  assert.equal(enquireLabel(1, 'Shree Traders'), 'Enquire with Shree Traders');
+  assert.equal(enquireLabel(1), 'Enquire with 1 shop');
+  assert.equal(enquireLabel(3, 'Shree Traders'), 'Enquire with all shops');
 });

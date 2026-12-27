@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountPath, isTabShown, notificationsPath, ownListPath, sectionMove, sectionOf, tabMethod } from './sections.ts';
+import { accountPath, isTabShown, messagesPath, notificationsPath, ownListPath, sectionMove, sectionOf, tabMethod } from './sections.ts';
 
 test('staying in a section is not a move', () => {
   assert.equal(sectionMove('materials', 'materials'), null);
@@ -96,4 +96,12 @@ test('from a page over the tabs, or another section, a tab is reached by popping
 
 test('from Properties, the root, another section opens over it, so Back does not close the app', () => {
   assert.equal(tabMethod(['(properties)', '(account)', 'page'], 'materials'), 'push');
+});
+
+test('support messages opened from the bell keep the tab bar in every section', () => {
+  for (const tab of ['(home)', '(search)', '(sell)', '(saved)']) {
+    assert.equal(messagesPath(['(properties)', tab, 'notifications']), '/(properties)/(account)/my-messages');
+  }
+  assert.equal(messagesPath(['(materials)', '(account)', 'inbox']), '/(materials)/(account)/my-messages');
+  assert.equal(messagesPath(['(services)', '(account)', 'inbox']), '/(services)/(account)/my-messages');
 });

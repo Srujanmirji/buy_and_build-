@@ -49,9 +49,9 @@ test('the cheapest seller who has it is picked until the buyer picks another', (
 
 test('prices gain their GST; stock and dispatch read as a buyer would say them', () => {
   assert.equal(withGstPaise(36500, 2800), 46720);
-  assert.equal(stockText(seller('A', 1, { stockQty: 1000 }), 'bag'), '1,000 bags in stock');
-  assert.equal(stockText(seller('A', 1, { stockQty: 1 }), 'bag'), '1 bag in stock');
-  assert.equal(stockText(seller('A', 1, { stockQty: 500 }), 'kg'), '500 kg in stock');
+  assert.equal(stockText(seller('A', 1, { stockQty: 1000 }), 'bag'), '1,000\u00a0bags in stock');
+  assert.equal(stockText(seller('A', 1, { stockQty: 1 }), 'bag'), '1\u00a0bag in stock');
+  assert.equal(stockText(seller('A', 1, { stockQty: 500 }), 'kg'), '500\u00a0kg in stock');
   assert.equal(stockText(seller('A', 1), 'bag'), 'In stock');
   assert.equal(stockText(seller('A', 1, { inStock: false, stockQty: 0 }), 'bag'), 'Out of stock now');
   assert.equal(dispatchText(0), 'Dispatch same day');
@@ -104,7 +104,7 @@ test('a card to compare: price with GST, stock and dispatch, the cheapest who ha
     name: 'Cheap',
     inStock: true,
     price: '₹467.20',
-    stock: '40 bags in stock',
+    stock: '40\u00a0bags in stock',
     dispatch: 'Dispatch same day',
     isCheapest: true,
   });

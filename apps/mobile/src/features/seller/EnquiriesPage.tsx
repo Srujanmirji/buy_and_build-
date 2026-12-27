@@ -1,5 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { openSitePage } from '@/features/account/legalLinks';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
@@ -18,6 +19,7 @@ import {
   ENQUIRY_STATUSES,
   asEnquiryStatus,
   emptyFilterWords,
+  isNotSeller,
   waitingWords,
   type EnquiryStatus,
 } from './enquiries';
@@ -37,6 +39,7 @@ export function EnquiriesPage() {
   const status = asEnquiryStatus(params.status);
   const enquiries = useEnquiries(user?.id ?? null, status);
   const items = enquiries.data?.items ?? [];
+  const hasNoShop = items.length === 0 && isNotSeller(enquiries.error);
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
@@ -49,6 +52,17 @@ export function EnquiriesPage() {
         <View style={[styles.inset, styles.loading]}>
           <LoadingSkeleton label="Loading enquiries" variant="row" />
         </View>
+      );
+    }
+    if (hasNoShop) {
+      return (
+        <ScreenState
+          kind="empty"
+          icon="shop"
+          title="No shop on this account yet"
+          message="Buyers’ enquiries come here once our team has approved your shop. You can apply, or check your application, on our website."
+          action={{ label: 'Open our website', onPress: () => openSitePage('/seller') }}
+        />
       );
     }
     if (enquiries.error) {
@@ -122,25 +136,27 @@ export function EnquiriesPage() {
             <ScreenHeader
               leading="back"
               title="Your enquiries"
-              subtitle={waitingWords(enquiries.data?.newCount)}
+              subtitle={hasNoShop ? undefined : waitingWords(enquiries.data?.newCount)}
             >
-              <View style={styles.chips} role="group" accessibilityLabel="Enquiry status">
-                <Chip
-                  label="All"
-                  isOnHeader
-                  isSelected={status === null}
-                  onPress={() => setStatus(null)}
-                />
-                {ENQUIRY_STATUSES.map((each) => (
+              {hasNoShop ? undefined : (
+                <View style={styles.chips} role="group" accessibilityLabel="Enquiry status">
                   <Chip
-                    key={each.id}
-                    label={each.label}
-                    isSelected={status === each.id}
+                    label="All"
                     isOnHeader
-                    onPress={() => setStatus(each.id)}
+                    isSelected={status === null}
+                    onPress={() => setStatus(null)}
                   />
-                ))}
-              </View>
+                  {ENQUIRY_STATUSES.map((each) => (
+                    <Chip
+                      key={each.id}
+                      label={each.label}
+                      isSelected={status === each.id}
+                      isOnHeader
+                      onPress={() => setStatus(each.id)}
+                    />
+                  ))}
+                </View>
+              )}
             </ScreenHeader>
             {enquiries.isRefetchError && items.length > 0 ? (
               <View style={styles.inset}>

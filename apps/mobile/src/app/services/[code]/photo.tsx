@@ -23,6 +23,7 @@ import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { ApiError } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/config';
+import { useReduceMotion } from '@/lib/motion';
 import { imageUri } from '@/lib/images';
 import { colors, pageEdge, textStyles } from '@/lib/theme';
 
@@ -76,6 +77,7 @@ export default function WorkViewer() {
 function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const isReduced = useReduceMotion();
   const first = Math.min(Math.max(start, 0), work.length - 1);
   const [current, setCurrent] = useState(first);
   const pages = useRef<FlatList<PortfolioItem>>(null);
@@ -94,7 +96,7 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
 
   const go = (next: number) => {
     setCurrent(next);
-    pages.current?.scrollToIndex({ index: next, animated: true });
+    pages.current?.scrollToIndex({ index: next, animated: !isReduced });
   };
   const words = job ? jobWords(job) : '';
 

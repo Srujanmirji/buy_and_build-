@@ -1,6 +1,6 @@
 import type { SellerEnquiry, SellerEnquiryPage } from '@buybuild/contracts/types';
 import { dayMonth, daysAgo } from '../../lib/dayWords.ts';
-import { manyOf } from '../marketplace/productWords.ts';
+import { manyOf, unbroken } from '../marketplace/productWords.ts';
 import { whenLabel } from '../notifications/inbox.ts';
 import { groupIndian } from '../ui/numberText.ts';
 
@@ -29,7 +29,7 @@ export function quantityWords(quantity: number | null, unit: string | null): str
   if (quantity === null) return null;
   const count = groupIndian(String(quantity));
   if (unit === null) return count;
-  return `${count} ${quantity === 1 ? unit : manyOf(unit)}`;
+  return unbroken(`${count} ${quantity === 1 ? unit : manyOf(unit)}`);
 }
 
 export interface EnquiryAction {
@@ -73,3 +73,7 @@ export function emptyFilterWords(status: EnquiryStatus) {
   }
   return { title: `Nothing marked ${status}`, message: 'Enquiries move here as you mark them.' };
 }
+
+/** The server's answer to an account with no approved shop: something to explain, not a failure to try again. */
+export const isNotSeller = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === 'NOT_A_SELLER';

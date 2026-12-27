@@ -16,6 +16,7 @@ test('no meter when the allowance is unknown or too large to draw', () => {
 test('the words count the allowance the server gave', () => {
   assert.equal(revealsLeft(4), '4 free numbers left this month');
   assert.equal(revealsLeft(1), '1 free number left this month');
+  assert.equal(revealsLeft(0), '0 free numbers left this month');
   assert.equal(limitTitle(5), 'You opened all 5 this month');
   assert.equal(limitTitle(1), 'You opened your free number this month');
 });
