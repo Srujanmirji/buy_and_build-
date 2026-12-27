@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
+import { useReduceMotion } from '@/lib/motion';
 import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
 import { CrashScreen } from '@/features/errors/CrashScreen';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
@@ -17,7 +18,7 @@ import { PushProvider } from '@/features/notifications/PushProvider';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { UpdateRequired } from '@/features/update/UpdateRequired';
-import { LogoLoader } from '@/features/welcome/LogoLoader';
+import { LOGO_MADE_MS, LogoLoader } from '@/features/welcome/LogoLoader';
 import { Welcome } from '@/features/welcome/Welcome';
 import { createFirstOpen } from '@/features/welcome/firstOpen';
 import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptions';
@@ -37,7 +38,7 @@ Appearance.setColorScheme('light');
 // Kept up until the fonts are ready, or the phone shows an empty screen between the two.
 void SplashScreen.preventAutoHideAsync();
 
-/** A quick start goes straight from the phone's own opening picture to the app; a slower one shows ours meanwhile. */
+/** Opening a link goes straight from the phone's own opening picture to the page; a slower start shows ours meanwhile. */
 const SLOW_START_MS = 400;
 
 const firstOpen = createFirstOpen(SecureStore, readSessionToken);
@@ -148,8 +149,17 @@ export default function RootLayout() {
     Onest_600SemiBold,
     Onest_700Bold,
   });
-  const isReady = (isFontsLoaded || fontError !== null) && isWelcome !== null;
-  const [isSlow, setSlow] = useState(false);
+  // A plain launch plays the logo coming together once, before the first page.
+  const isReduced = useReduceMotion();
+  const [isLogoMade, setLogoMade] = useState(!isPlainLaunch);
+  useEffect(() => {
+    if (isLogoMade) return;
+    const timer = setTimeout(() => setLogoMade(true), LOGO_MADE_MS);
+    return () => clearTimeout(timer);
+  }, [isLogoMade]);
+  const isReady =
+    (isFontsLoaded || fontError !== null) && isWelcome !== null && (isLogoMade || isReduced);
+  const [isSlow, setSlow] = useState(isPlainLaunch);
   useEffect(() => {
     if (isReady) return;
     const timer = setTimeout(() => setSlow(true), SLOW_START_MS);

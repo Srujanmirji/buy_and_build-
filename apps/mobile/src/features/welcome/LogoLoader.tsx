@@ -10,6 +10,8 @@ import { SHAPES, SPOTS } from './logoPieces';
 
 /** One round: the pieces fly in, make the logo, and it rests before they start again. */
 const ROUND_MS = 4000;
+/** When the logo is whole and has settled. */
+export const LOGO_MADE_MS = 0.75 * ROUND_MS;
 /** The stage the pieces' places are measured on. */
 const PICTURE = { width: 516, height: 230 };
 /** The letters' own middle on it. */
