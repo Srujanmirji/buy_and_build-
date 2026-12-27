@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import type { SectionId } from '@/features/navigation/sections';
-import { CutOut } from '@/features/ui/CutOut';
 import { useReduceMotion } from '@/lib/motion';
-import { colors, palettes, scale, textStyles } from '@/lib/theme';
+import { colors, palettes, textStyles } from '@/lib/theme';
 import { Logo } from './Logo';
 import { SHAPES, SPOTS } from './logoPieces';
 
@@ -90,7 +89,7 @@ const line = (progress: Animated.Value, inputRange: number[], outputRange: numbe
 export interface LogoLoaderProps {
   /** What is being waited for, read out. */
   label?: string;
-  /** The app's own opening: the house stands at the foot. */
+  /** The app's own opening: the line stands right under the logo. */
   isOpening?: boolean;
   /** False until the app's letters have loaded, so no word shows in the phone's own. */
   hasWords?: boolean;
@@ -103,7 +102,6 @@ export function LogoLoader({
   hasWords = true,
 }: LogoLoaderProps) {
   const isReduced = useReduceMotion();
-  const { height } = useWindowDimensions();
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -146,21 +144,7 @@ export function LogoLoader({
       accessibilityLiveRegion="polite"
       style={[styles.page, { backgroundColor: colors.action }]}
     >
-      {isOpening ? (
-        <View style={styles.foot}>
-          <CutOut name="houseCut" height={Math.min(210 * scale, height * 0.26)} />
-          <Text
-            style={[
-              textStyles.label,
-              styles.centre,
-              { color: colors.onAction, opacity: hasWords ? 1 : 0 },
-            ]}
-          >
-            Made for Hubli and Dharwad
-          </Text>
-        </View>
-      ) : null}
-      <View style={[styles.stage, { top: isOpening ? '38%' : '46%' }]}>
+      <View style={styles.stage}>
         {isReduced ? null : <Pieces progress={progress} />}
         <Animated.View style={[styles.logo, logo]}>
           <Logo width={LETTERS.width} />
@@ -273,6 +257,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, overflow: 'hidden' },
   stage: {
     position: 'absolute',
+    top: '46%',
     left: '50%',
     width: PICTURE.width,
     height: PICTURE.height,
@@ -291,5 +276,4 @@ const styles = StyleSheet.create({
   under: { position: 'absolute', left: 0, right: 0, top: PICTURE.height - 8 },
   low: { position: 'absolute', left: 0, right: 0, bottom: 96 },
   centre: { textAlign: 'center' },
-  foot: { position: 'absolute', left: 16, right: 16, bottom: 34, gap: 12 },
 });

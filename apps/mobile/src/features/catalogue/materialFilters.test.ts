@@ -127,6 +127,7 @@ test('a cement type shows the short name in brackets, and a count reads as words
   assert.equal(bagName('White Cement'), 'White');
   assert.equal(productCount(1), '1 product');
   assert.equal(productCount(0), '0 products');
+  assert.equal(productCount(11450), '11,450 products');
 });
 
 test('a ticked option the answer left out stays, at no products, so it can be unticked', () => {

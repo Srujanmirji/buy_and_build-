@@ -139,7 +139,8 @@ export function withTicked(
   return [...options, ...left.map((id) => ({ id, name: nameFor(id), count: 0 }))];
 }
 
-export const productCount = (count: number) => `${count} ${count === 1 ? 'product' : 'products'}`;
+export const productCount = (count: number) =>
+  `${count.toLocaleString('en-IN')} ${count === 1 ? 'product' : 'products'}`;
 
 export const toggled = (chosen: readonly string[], slug: string): string[] =>
   chosen.includes(slug) ? chosen.filter((each) => each !== slug) : [...chosen, slug];

@@ -21,7 +21,7 @@ export function nearbySellerCards(sellers: readonly NearbySeller[]): NearbySelle
     id,
     name: businessName,
     productCount,
-    countLabel: `${productCount} ${productCount === 1 ? 'product' : 'products'}`,
+    countLabel: `${productCount.toLocaleString('en-IN')} ${productCount === 1 ? 'product' : 'products'}`,
     // One at a time: the app's name for each, in the server's order (most products first).
     categories: categories.flatMap((category) => orderCategories([category])),
     products: products.map(({ skuCode, name, category, imageUrl, priceRange, unit }) => ({
