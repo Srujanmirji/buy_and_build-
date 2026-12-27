@@ -443,8 +443,10 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **The bell's count sits on the bell's corner**, not beside it.
 - **The code boxes' real field** has almost clear letters, because Android draws `transparent` ones in grey.
 
-Satvik also asked for the logo animation at every normal opening, not only a slow one. It plays once until the
-logo is whole (3 seconds), then the app opens. A link or a notification skips it, and Reduce Motion does too. The house and "Made for
+Satvik also asked for the logo animation at every normal opening, not only a slow one. It plays until the
+logo is whole (3 seconds) while the first page loads under it, and goes a second round (7 seconds at most) if that
+page is not ready, so the app does not open on still grey blocks. A link or a notification skips it. With Reduce
+Motion the finished logo stands still, only while the page loads. The house and "Made for
 Hubli and Dharwad" at its foot are gone, as Satvik asked.
 
 **2026-12-27, every page 4 board compared with the app.** What was decided on the way:
