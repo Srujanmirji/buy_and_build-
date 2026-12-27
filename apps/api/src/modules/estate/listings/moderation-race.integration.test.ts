@@ -215,3 +215,20 @@ test('with nothing in between, Keep stamps the listing reviewed and tells the ow
   assert.deepEqual(audit, [{ action: 'listing.kept' }]);
   assert.deepEqual(awards, [listing.id]);
 });
+
+for (const [status, title] of [
+  ['published', 'Listing taken down'],
+  ['pending_review', 'Listing not approved'],
+] as const) {
+  test(`rejecting a ${status} listing tells the owner "${title}"`, async () => {
+    const { pg, admin, estate, listing } = await setup();
+    await pg.query(`update estate.listings set status = $2 where id = $1`, [listing.id, status]);
+
+    await estate.moderate(listing.id, { decision: 'reject', reviewerFeedback: 'Photos are not of this flat.' }, admin);
+
+    const { rows } = await pg.query<{ title: string }>(
+      `select title from notifications.notifications where kind = 'listing_rejected'`,
+    );
+    assert.deepEqual(rows, [{ title }]);
+  });
+}

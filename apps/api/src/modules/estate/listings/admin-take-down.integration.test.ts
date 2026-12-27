@@ -122,7 +122,7 @@ test('taking down a reviewed listing tells the owner once and writes one audit r
   assert.equal(after.length, before + 1);
   assert.deepEqual(
     after.filter((notice) => notice.kind === 'listing_rejected'),
-    [{ kind: 'listing_rejected', title: 'Listing taken down', body: REASON, link: '/sell/listed' }],
+    [{ kind: 'listing_rejected', title: 'Listing taken down', body: `"${listing.title}" is off the site. You can post it again once this is fixed: ${REASON}`, link: '/sell/listed' }],
   );
 
   assert.deepEqual(audit, [

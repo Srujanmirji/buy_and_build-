@@ -1427,7 +1427,17 @@ export class EstateService {
       body.reviewerFeedback,
       notifications &&
         (async (tx, reviewed) => {
-          await notifications.record(tx, listingReviewed(outcome, reviewed));
+          // A listing buyers could already see was taken down, not "not approved".
+          await notifications.record(
+            tx,
+            outcome === 'rejected' && pending.status === 'published'
+              ? listingTakenDown({
+                  postedByUserId: reviewed.postedByUserId,
+                  title: reviewed.title,
+                  reviewerFeedback: reviewed.reviewerFeedback ?? '',
+                })
+              : listingReviewed(outcome, reviewed),
+          );
         }),
     );
 
