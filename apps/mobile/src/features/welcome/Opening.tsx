@@ -44,12 +44,18 @@ export function Opening({ queryClient, hasWords, isPageUp, onShown, onDone }: Op
   const isAsking = useIsFetching(undefined, queryClient) > 0;
   const isStanding = isMade || isReduced;
   const isDone = isPageUp && isStanding && (!isAsking || isLate);
-  const [opacity] = useState(() => new Animated.Value(1));
+  // A question asked while it settles still holds the logo; once it has begun to fade it goes.
+  const [isLeaving, setLeaving] = useState(false);
   useEffect(() => {
     if (!isDone) return;
+    const settled = setTimeout(() => setLeaving(true), SETTLE_MS);
+    return () => clearTimeout(settled);
+  }, [isDone]);
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!isLeaving) return;
     const fade = Animated.timing(opacity, {
       toValue: 0,
-      delay: SETTLE_MS,
       duration: FADE_MS,
       easing: standardEase,
       useNativeDriver: true,
@@ -57,11 +63,8 @@ export function Opening({ queryClient, hasWords, isPageUp, onShown, onDone }: Op
     fade.start(({ finished }) => {
       if (finished) onDone();
     });
-    return () => {
-      fade.stop();
-      opacity.setValue(1);
-    };
-  }, [isDone, opacity, onDone]);
+    return () => fade.stop();
+  }, [isLeaving, opacity, onDone]);
 
   return (
     <Animated.View
@@ -69,7 +72,7 @@ export function Opening({ queryClient, hasWords, isPageUp, onShown, onDone }: Op
       accessibilityViewIsModal
       onLayout={onShown}
     >
-      <LogoLoader isOpening hasWords={hasWords} isWaiting={isStanding && !isDone} />
+      <LogoLoader isOpening hasWords={hasWords} isWaiting={isStanding && !isDone && !isLeaving} />
     </Animated.View>
   );
 }

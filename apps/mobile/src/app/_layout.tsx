@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from '@expo-google-fonts/onest';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Appearance } from 'react-native';
+import { Appearance, StyleSheet, View } from 'react-native';
 import { DefaultTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,6 +14,7 @@ import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
 import { CrashScreen } from '@/features/errors/CrashScreen';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { PushProvider } from '@/features/notifications/PushProvider';
+import { isOpenedByPush } from '@/features/notifications/pushDevice';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
 import { sideSafeScreenLayout } from '@/features/navigation/sideSafeScreenLayout';
 import { UpdateRequired } from '@/features/update/UpdateRequired';
@@ -131,9 +132,9 @@ export const unstable_settings = { anchor: '(properties)' };
 const modal = { presentation: 'fullScreenModal' } as const;
 
 export default function RootLayout() {
-  // Null until the phone says whether this is the first open. A link to a page goes straight there, so only a plain launch is greeted.
+  // Null until the phone says whether this is the first open. A link or a tapped notification goes straight to its page, so only a plain launch is greeted.
   const path = usePathname();
-  const [isPlainLaunch] = useState(path === '/');
+  const [isPlainLaunch] = useState(() => path === '/' && !isOpenedByPush());
   const [isWelcome, setWelcome] = useState<boolean | null>(isPlainLaunch ? null : false);
   useEffect(() => {
     if (isPlainLaunch) void firstOpen.isFirstOpen().then(setWelcome);
@@ -170,14 +171,22 @@ export default function RootLayout() {
   return (
     <>
       {isLoaded ? (
-        <Pages
-          isWelcome={isWelcome}
-          onWelcomed={(isSigningIn) => {
-            void firstOpen.markSeen();
-            setWelcome(false);
-            setWantsSignIn(isSigningIn);
-          }}
-        />
+        // Always here, so the pages are not drawn again as the logo goes. Under it a screen reader must not reach them.
+        <View
+          collapsable={false}
+          style={styles.pages}
+          accessibilityElementsHidden={hasLogo}
+          importantForAccessibility={hasLogo ? 'no-hide-descendants' : 'auto'}
+        >
+          <Pages
+            isWelcome={isWelcome}
+            onWelcomed={(isSigningIn) => {
+              void firstOpen.markSeen();
+              setWelcome(false);
+              setWantsSignIn(isSigningIn);
+            }}
+          />
+        </View>
       ) : null}
       {hasLogo ? (
         <Opening
@@ -281,3 +290,5 @@ function Pages({
     </QueryClientProvider>
   );
 }
+
+const styles = StyleSheet.create({ pages: { flex: 1 } });
