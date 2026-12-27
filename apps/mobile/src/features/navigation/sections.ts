@@ -55,6 +55,14 @@ export function accountPath(segments: readonly string[]): `/(${SectionId})/(acco
 }
 
 /**
+ * Support messages in the Account tab of the section you are in, for the
+ * notifications: `/support` alone is over the tabs, without their bar.
+ */
+export function messagesPath(segments: readonly string[]): `/(${SectionId})/(account)/my-messages` {
+  return `/(${sectionOf(segments) ?? 'properties'})/(account)/my-messages`;
+}
+
+/**
  * Where the bell opens the inbox. `/notifications` is in the Properties tabs
  * alone, so from Materials or Services it would switch the person's section;
  * those open the copy in their own Account tab.

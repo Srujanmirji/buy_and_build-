@@ -17,7 +17,7 @@ import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
-import { ownListPath } from '@/features/navigation/sections';
+import { messagesPath } from '@/features/navigation/sections';
 import { destinationFor, reachable, sectionsByDay } from './inbox';
 import { NotificationRow } from './NotificationRow';
 import { NotificationsEmpty } from './NotificationsEmpty';
@@ -67,8 +67,8 @@ export function NotificationsInbox() {
     if (linked === null) return;
     const destination = reachable(linked, MATERIALS_ORDERING);
     if ('app' in destination) {
-      // Support messages have a copy in the Account tab, which keeps the bar.
-      const path = destination.app === '/support' ? ownListPath(segments, '/support') : destination.app;
+      // Support messages open in the Account tab, which keeps the bar.
+      const path = destination.app === '/support' ? messagesPath(segments) : destination.app;
       router.push(path as Href, { withAnchor: true });
     }
     else openSitePage(destination.site);

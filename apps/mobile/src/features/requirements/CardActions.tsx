@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { Button } from '@/features/ui/Button';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -23,10 +24,11 @@ export function CardActions({
   const [problem, setProblem] = useState('');
   const [isDeleting, setDeleting] = useState(false);
   const update = useUpdateRequirement();
+  const gate = useBlockedGate();
   const actions = requirementActions(requirement.status);
 
   const toggle = () => {
-    if (!actions.toggle) return;
+    if (!actions.toggle || gate.stop()) return;
     if (actions.toggle.next === 'open' && !canOpenAnother(all)) {
       setProblem(CAP_MESSAGE);
       return;
@@ -46,9 +48,10 @@ export function CardActions({
             label="Change"
             title={title}
             isDisabled={update.isPending}
-            onPress={() =>
-              router.push({ pathname: '/requirements/form', params: { id: requirement.id } })
-            }
+            onPress={() => {
+              if (!gate.stop())
+                router.push({ pathname: '/requirements/form', params: { id: requirement.id } });
+            }}
           />
         ) : null}
         {actions.toggle ? (
@@ -64,7 +67,9 @@ export function CardActions({
             label="Delete"
             title={title}
             isDisabled={update.isPending}
-            onPress={() => setDeleting(true)}
+            onPress={() => {
+              if (!gate.stop()) setDeleting(true);
+            }}
           />
         ) : null}
       </View>
@@ -73,6 +78,7 @@ export function CardActions({
           {problem}
         </Text>
       ) : null}
+      {gate.sheet}
       <DeleteSheet
         requirement={requirement}
         isVisible={isDeleting}

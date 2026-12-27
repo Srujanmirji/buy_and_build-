@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement, RequirementResponse } from '@buybuild/contracts/types';
+import { useBlockedGate } from '@/features/account/BlockedSheet';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { InfoRow } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
@@ -31,6 +32,7 @@ export function RequirementResponses({ requirement, title }: Props) {
   const [answering, setAnswering] = useState<RequirementResponse | null>(null);
   const [notice, setNotice] = useState('');
   useAnnounce(notice);
+  const gate = useBlockedGate();
 
   return (
     <View>
@@ -62,6 +64,7 @@ export function RequirementResponses({ requirement, title }: Props) {
           onAnswer={
             canAnswer
               ? () => {
+                  if (gate.stop()) return;
                   setNotice('');
                   setAnswering(response);
                 }
@@ -74,6 +77,7 @@ export function RequirementResponses({ requirement, title }: Props) {
           {notice}
         </Text>
       ) : null}
+      {gate.sheet}
       {answering ? (
         <AnswerSheet
           requirementId={requirement.id}
