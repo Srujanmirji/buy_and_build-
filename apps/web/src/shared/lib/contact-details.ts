@@ -3,15 +3,8 @@
  *
  * These were copied by hand into the footer of every page, the support page,
  * the seller hub and the legal documents — six copies of a phone number, four
- * of an email. Replacing them meant finding them all, and the ones that are
- * still placeholders do not look like placeholders.
+ * of an email. Replacing them meant finding them all.
  *
- * NOT YET REAL. Everything marked below is invented and must be replaced with
- * the client's actual details before launch:
- *
- *   - `SUPPORT_PHONE` is 1800 123 4567. It reads like a working toll-free
- *     number, which is worse than an obvious placeholder: nobody reviewing
- *     the site spots it, and customers ring it and get nothing.
  *   - `REGISTERED_ADDRESS` and `GRIEVANCE_OFFICER` are required by the Indian
  *     IT Rules, 2021 — a named officer at a reachable address, published.
  *   - The email domain is `buynbuild.in` (with the N; `buybuild.in` has no mail
@@ -29,11 +22,10 @@ export const SUPPORT_EMAIL = 'support@buynbuild.in';
 export const SELLER_SUPPORT_EMAIL = 'seller-support@buynbuild.in';
 
 /**
- * Null until the client gives a number that someone answers. Every place that
- * shows a phone line hides it while this is null — 1800 123 4567 read like a
- * working toll-free number and customers would have rung it.
+ * Given for the website on 28 December 2026. Must be a number someone answers;
+ * set it to null and every place that shows a phone line hides it.
  */
-export const SUPPORT_PHONE: string | null = null;
+export const SUPPORT_PHONE: string | null = '+91 89048 13030';
 
 export const REGISTERED_ADDRESS = 
   'The Cowork Spaces, Green Garden, Gokul Road, Hubli Udyamnagar, Hubli, Dharwad, Karnataka - 580030, India';

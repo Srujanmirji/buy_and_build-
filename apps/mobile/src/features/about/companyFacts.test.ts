@@ -14,7 +14,7 @@ test('the contact details are the website’s own', () => {
   assert.equal(said.GSTIN, site.COMPANY_GSTIN);
 });
 
-test('no phone line until the website has a number someone answers', () => {
-  assert.equal(site.SUPPORT_PHONE, null);
+test('the app shows no phone line of its own', () => {
+  // The website has shown one since 28 December 2026; the app gives the email.
   assert.ok(!CONTACT_FACTS.some(({ label }) => /phone/i.test(label)));
 });
