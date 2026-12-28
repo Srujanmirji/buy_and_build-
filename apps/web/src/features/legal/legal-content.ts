@@ -42,7 +42,7 @@ export { REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE, isPlaceholder };
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
   subtitle: 'How Buy N Build collects, uses, and protects your personal data',
-  lastUpdated: '23 December 2026',
+  lastUpdated: '28 December 2026',
   intro:
     `Buy N Build is operated by ${COMPANY_NAME} (CIN ${COMPANY_CIN}), registered office: ${REGISTERED_ADDRESS}. It runs a marketplace for property listings, construction materials, and local trade services across India. This policy explains what personal data we collect, why we collect it, how long we keep it, and the rights you have over it. It is written to align with the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology (Reasonable Security Practices) Rules, 2011.`,
   sections: [

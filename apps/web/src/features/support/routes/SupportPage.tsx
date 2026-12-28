@@ -272,7 +272,12 @@ export function SupportPage() {
             <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold shrink-0 border border-amber-200/80 group-hover:scale-105 transition-transform"><MarketplaceIcon name="phone" className="h-8 w-8" /></div>
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-amber-800">Phone</span>
-              <p className="font-bold text-slate-900 text-base font-heading">{SUPPORT_PHONE}</p>
+              <a
+                href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`}
+                className="relative flex min-h-11 -my-2.5 items-center font-bold text-slate-900 text-base font-heading hover:underline"
+              >
+                {SUPPORT_PHONE}
+              </a>
             </div>
           </Card>
           )}
