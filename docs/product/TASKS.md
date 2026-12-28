@@ -162,10 +162,10 @@ are first on this page for that reason.
       transit damage and how the delivery charge is worked out (Materials,
       above). Draft wording and the questions for the client are in
       `docs/product/POLICIES_DRAFT.md`.
-- [ ] **A working support phone number.** The invented `1800 123 4567` is no
-      longer shown: `SUPPORT_PHONE` is null and every place that would show a
-      phone line hides it (2026-12-09). So the site has no number at all until
-      the client gives one somebody answers.
+- [x] **A working support phone number.** `SUPPORT_PHONE` in
+      `apps/web/src/shared/lib/contact-details.ts` holds the number given on
+      2026-12-28. The contact, support and privacy pages and the seller help
+      text show it. The app still shows only the email.
 - [ ] **Which domain is real.** Every support address on the site is
       `@buybuild.in`, while the app is `in.buynbuild.app` and the brand is
       written "Buy N Build". If the domain is wrong then support@

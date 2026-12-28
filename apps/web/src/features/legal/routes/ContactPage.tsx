@@ -213,7 +213,7 @@ export function ContactPage() {
                   {channel.href ? (
                     <a
                       href={channel.href}
-                      className="text-sm font-bold text-primary hover:underline break-words"
+                      className="relative inline-flex min-h-11 -my-3 items-center text-sm font-bold text-primary hover:underline break-words"
                     >
                       {channel.value}
                     </a>
