@@ -16,7 +16,7 @@ Buy N Build
 Homes to buy or rent, building material prices and local trades, in one app
 ```
 
-### Full description (limit 4000 characters, now 2210)
+### Full description (limit 4000 characters, now 2206)
 
 ```text
 Buy N Build brings three things you need when you find, build or repair a home into one app: property, building materials and local trades. It is open to people anywhere in India. What you see in each place depends on who has listed there, and new listings are added as people join.
@@ -46,7 +46,7 @@ YOUR NUMBER, YOUR CHOICE
 - Phone numbers are not shown on public listings. Someone signed in has to ask for them
 - When you ask for a number, or send a seller an enquiry, that person or business gets your number, and your name if you have added it, so they can call you back
 - Report a property, a business page or a buyer requirement, or block the person behind it
-- Delete your account at any time from the Account tab
+- Delete your account at any time from the You tab
 
 Buy N Build connects you with owners, agents, sellers and businesses. It is not a party to your deal, and you cannot order or pay in the app. Prices shown for materials are estimates. Check the property, the papers, the price and the work for yourself before you pay anyone.
 

@@ -36,9 +36,9 @@ Any other instructions (1371 characters; check the limit the box shows):
 
 ```text
 Browsing needs no account. The app opens on Properties. To open Materials or Services, tap their names at the top. For Materials, enter pincode 580020.
-To sign in: open the Account tab, tap Sign in, enter the 10-digit reviewer number and tap Send code. No SMS is sent to this number. Enter the fixed 6-digit code given here. It works each time. If "A few details" appears, tap Skip for now.
-To report or block: open a property or a business page in Services, scroll down and tap Report or block. Buyer requirements, answers to them and leads have the same controls, but this account sees those only once it has a live listing, an answer or a lead. Blocked people are listed in the Account tab.
-To delete the account: Account tab, Delete account, tap the button that texts a code, then enter the same fixed code. Deletion is immediate. Signing in again with the same number starts a new, empty account.
+To sign in: open the You tab, tap Sign in, enter the 10-digit reviewer number and tap Send code. No SMS is sent to this number. Enter the fixed 6-digit code given here. It works each time. If "About you" appears, tap Skip.
+To report or block: open a property or a business page in Services, scroll down and tap Report or block. Buyer requirements, answers to them and leads have the same controls, but this account sees those only once it has a live listing, an answer or a lead. Blocked people are listed in the You tab.
+To delete the account: You tab, Delete account, tap the button that texts a code, then enter the same fixed code. Deletion is immediate. Signing in again with the same number starts a new, empty account.
 To post: Sell tab in Properties. An owner's listing or a business page goes live straight away, so please do not publish test listings.
 Phone numbers are locked until a signed-in user asks for one. The person whose number you ask for can see the reviewer number. Each account has a limited number of free requests a month.
 Text that others read is refused by our server if it holds a listed abusive word.
