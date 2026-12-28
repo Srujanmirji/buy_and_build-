@@ -2,7 +2,7 @@
 
 App Store Connect, then your app, then **App Privacy**. Go screen by screen.
 
-These answers describe version 1.0.0 (builds 6 and 7) as the code is on 27 December 2026, with materials ordering, Premium and push notifications switched off. If any of those is turned on, or payments, ads, analytics or another company's crash reporting tool are added, come back and change them before that version goes out.
+These answers describe version 1.0.0 (build 9) as the code is on 28 December 2026, with push notifications switched on and materials ordering and Premium switched off. If either of those is turned on, or payments, ads, analytics or another company's crash reporting tool are added, come back and change them before that version goes out.
 
 These answers cover the app. In the app, a service business that asks to be verified sends its PAN number and pictures of its papers, and that is declared below. OWNER: the website collects more papers, from sellers, agents and property owners. The app opens those pages in Safari, not inside itself; ask your lawyer whether they must be declared here too.
 

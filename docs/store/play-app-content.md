@@ -2,7 +2,7 @@
 
 Play Console, then **Monitor and improve > Policy and programs > App content**. Do each card below.
 
-These answers describe version 1.0.0 (version code 4) as the code is on 26 December 2026, with materials ordering, Premium and push notifications switched off. They also count on the build and the live server having report and block for buyer requirements, their answers and leads, and the blocked-word filter, all of which are in the code. If any of those is turned on, or payments, ads, analytics or crash reporting are added, come back and change them **before** that version goes out.
+These answers describe version 1.0.0 (version code 8) as the code is on 28 December 2026, with push notifications switched on and materials ordering and Premium switched off. They also count on the build and the live server having report and block for buyer requirements, their answers and leads, and the blocked-word filter, all of which are in the code. If ordering or Premium is turned on, or payments, ads, analytics or crash reporting are added, come back and change them **before** that version goes out.
 
 ## 1. Privacy policy
 
@@ -106,7 +106,7 @@ Notes, so you know why:
 - **Optional badges** (independent security review, UPI payments): skip them. We have not had that review, and the app takes no payments.
 - **"Shared".** Google lets you leave out sharing that the user starts themselves and expects. We answer Yes for those rows anyway, because it is the safer answer.
 - **"Optional".** Google counts data as optional when the app can be used without signing in and the data is asked for only at sign-in. That is this app.
-- **MSG91, Cloudflare and Railway** work for us (SMS, photo and file storage, servers). Google does not count service providers as "shared". Expo joins this list when push notifications are turned on.
+- **MSG91, Cloudflare, Railway, Expo and Firebase** work for us (SMS, photo and file storage, servers, and push alerts for the last two). Google does not count service providers as "shared".
 - **Device or other IDs: leave unticked up to version code 7, tick from version code 8.** Collected: Yes. Shared: No. **Required**. App functionality. From version code 8 push alerts are on, and Firebase makes an installation ID when the app first opens, before anyone signs in, so it is not optional. Phones that allow alerts also send a push token to our server and Expo.
 - **Location.** The app never reads the phone's location and has no location permission. But Google's definition of approximate location includes "the city a user is in" and does not say whether a typed city counts, so we take the cautious answer and tick Approximate location. Leave Precise location unticked.
 - **IP address and app description.** The server keeps the IP address and a short description of the app or phone software with each sign-in, for security, and deletes them about a day after that sign-in ends or expires. It also uses the IP address to limit repeated requests. It does not use it to work out where the user is.

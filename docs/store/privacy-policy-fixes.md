@@ -80,11 +80,11 @@ Section 4 already has corrected wording about verification. Keep that line, and 
 **Proposed:** use this for the point about companies that work for us, and add the second point.
 
 ```text
-- With companies that run parts of the service for us: MSG91 (sends sign-in codes by SMS), Cloudflare (stores photos, videos and files), Railway (hosts our servers and database), Google Maps (location search on the website) and Cashfree (payments on the website, when payments are available). They may use the data only to provide that service to us. Some of them may process data outside India.
+- With companies that run parts of the service for us: MSG91 (sends sign-in codes by SMS), Cloudflare (stores photos, videos and files), Railway (hosts our servers and database), Expo, Google and Apple (deliver alerts to phones that allow them), Google Maps (location search on the website) and Cashfree (payments on the website, when payments are available). They may use the data only to provide that service to us. Some of them may process data outside India.
 - With everyone who uses Buy N Build, for what you choose to publish: your listing or business page, including its photos, video and locality. Your phone number is not part of the public page unless you choose to publish it.
 ```
 
-Add Expo, Apple and Google when app notifications are turned on. Client or lawyer to confirm that the list is complete and that your terms with these companies support the wording. Apple also wants a sentence saying they protect the data to the same or an equal standard.
+Expo, Google and Apple are in the list because the apps send alerts from Android version code 8 and iPhone build 9. Client or lawyer to confirm that the list is complete and that your terms with these companies support the wording. Apple also wants a sentence saying they protect the data to the same or an equal standard.
 
 ### 5. Section 6, "Your Rights"
 
