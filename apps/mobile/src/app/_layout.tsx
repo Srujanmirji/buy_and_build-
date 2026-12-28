@@ -13,6 +13,7 @@ import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
 import { CrashScreen } from '@/features/errors/CrashScreen';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
+import { isOverModal } from '@/features/navigation/overModal';
 import { PushProvider } from '@/features/notifications/PushProvider';
 import { isOpenedByPush } from '@/features/notifications/pushDevice';
 import { PremiumPurchaseProvider } from '@/features/premium/PremiumPurchaseProvider';
@@ -241,7 +242,15 @@ function Pages({
                 <PushProvider>
                 <PremiumPurchaseProvider>
                 <ThemeProvider value={routerTheme}>
-                <Stack screenOptions={({ route }) => ({ ...stackOptions, headerShown: false, contentStyle: groundOf(route.name) })} screenLayout={sideSafeScreenLayout}>
+                <Stack
+                  screenOptions={({ route, navigation }) => ({
+                    ...stackOptions,
+                    headerShown: false,
+                    contentStyle: groundOf(route.name),
+                    ...(isOverModal(navigation.getState().routes, route.key) ? modal : null),
+                  })}
+                  screenLayout={sideSafeScreenLayout}
+                >
                   {/* Each section is its own tab bar; switching fades rather than slides. */}
                   <Stack.Screen name="(properties)" />
                   <Stack.Screen name="(materials)" options={{ animation: 'fade' }} />
