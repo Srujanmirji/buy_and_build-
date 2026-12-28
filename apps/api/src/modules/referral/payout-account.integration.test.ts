@@ -300,15 +300,16 @@ test('every change is audited without the number, and the agent is told in their
   assert.ok(!JSON.stringify(app.audits).includes(NUMBER));
 
   const inbox = (
-    await app.pg.query<{ kind: string; body: string }>(
-      `select kind, body from notifications.notifications where user_id = $1`,
+    await app.pg.query<{ kind: string; title: string; body: string }>(
+      `select kind, title, body from notifications.notifications where user_id = $1`,
       [app.agentUser],
     )
   ).rows;
   assert.equal(inbox.length, 1);
   assert.equal(inbox[0]?.kind, 'payout_account_changed');
-  assert.match(inbox[0]?.body ?? '', /7890/);
-  assert.ok(!(inbox[0]?.body ?? '').includes(NUMBER));
+  // It is shown on the lock screen, so not even the last four digits.
+  assert.equal(inbox[0]?.title, 'Your payout bank account was changed');
+  assert.equal(inbox[0]?.body, 'If you did not do this, contact support straight away.');
 });
 
 test('bad details are refused by name, and someone who is not an agent cannot save any', async () => {

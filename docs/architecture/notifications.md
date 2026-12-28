@@ -257,6 +257,7 @@ sensitive lives behind the link, behind sign-in.
    contains its order's `delivery_code`.
 3. **Never a full address.** The area is enough. The house number is behind the link.
 4. **No external URLs.** Enforced by the `link` check constraint.
+5. **Never bank account digits.** Not even the last four. The account is behind the link.
 
 Amounts are fine — *₹48,200* — the way a bank app shows them. If the client wants them
 hidden, it is a copy change.
