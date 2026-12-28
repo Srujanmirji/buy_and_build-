@@ -268,7 +268,8 @@ export class ReferralService {
             userId: user.id,
             kind: 'payout_account_changed',
             title: 'Your payout bank account was changed',
-            body: `Referral payouts now go to the account ending ${accountLast4}. If you did not do this, contact support straight away.`,
+            // Shown on the lock screen: the digits stay behind sign-in, at the link.
+            body: 'If you did not do this, contact support straight away.',
             link: '/agent/earnings',
           });
         }),
