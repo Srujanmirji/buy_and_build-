@@ -77,7 +77,7 @@ PROPERTIES
 
 BUILDING MATERIALS
 - Browse materials, then enter your pincode to see which shops serve it
-- See estimated price ranges including GST. With your pincode set, open a product to compare the prices that shops have added
+- With your pincode set, see estimated price ranges including GST, and open a product to compare the prices that shops have added
 - Send an enquiry to the shops you choose, with the quantity and a short note
 - The shop can call you back. You agree the price and everything else with them directly
 
@@ -92,7 +92,7 @@ YOUR NUMBER, YOUR CHOICE
 - Phone numbers are not shown on public listings. Someone signed in has to ask for them
 - When you ask for a number, or send a shop an enquiry, that person or business gets your number, and your name if you have added it, so they can call you back. With an enquiry, the shop also gets your pincode
 - Report a property, a business page or a buyer requirement, or block the person behind it
-- Delete your account at any time from the Account tab
+- Delete your account at any time from the You tab
 
 Buy N Build connects you with owners, agents, shops and businesses. It is not a party to your deal, and you cannot order or pay in the app. Price ranges for materials are estimates, and a shop's own price can change, so confirm it with the shop. Check the property, the papers, the price and the work for yourself before you pay anyone.
 
@@ -188,11 +188,11 @@ Sign in with Apple is not needed: the app uses only its own sign-in (phone numbe
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
-### Review notes (limit 4000 bytes, now 3857 with the OWNER line as written; re-check if you add much)
+### Review notes (limit 4000 bytes, now 3957; re-check if you add much)
 
 Before you paste:
 
-- OWNER: replace `OWNER: reviewer phone number` with the number. Put the code only in the Password field above.
+- OWNER: the notes point to the User name and Password fields above, so put the number and the code only there.
 - OWNER: ask the developer to confirm that the live server has the blocked-word filter and the report and block controls, and that the build has no ordering, no Premium product and no push alerts.
 
 ```text
@@ -202,20 +202,20 @@ The app takes no orders or payments, arranges no delivery and sells nothing. Pre
 
 You can browse without signing in.
 
-The first time the app opens, tap "Browse homes" on the welcome screen.
+The first time the app opens, tap "Look around" on the welcome screen.
 
 HOW TO SIGN IN
 The app uses only our own sign-in, a phone number and an SMS code; there is no third-party or social login. We have set up a reviewer login with a fixed code, so you do not need to receive an SMS.
-1. Open the Account tab and tap Sign in.
-2. Enter this 10-digit number (the +91 is already filled in): OWNER: reviewer phone number
+1. Open the You tab and tap Sign in.
+2. Enter the 10-digit number given in the User name field of the sign-in information (the +91 is already filled in).
 3. Tap Send code.
-4. Enter the code given in the Password field of the sign-in information.
-If a "A few details" screen appears, fill it in with anything or tap Skip for now.
-You are then back on the Account tab. Tap Home to go on.
+4. Enter the code given in the Password field of the sign-in information. If the app does not go on by itself, tap Sign in.
+If an "About you" screen appears, tap Skip.
+You are then back on the You tab. Tap Home to go on.
 
 WHAT TO OPEN
 - Properties: on Home, open a listing.
-- Materials: on Home, tap Materials at the top. Tap the location at the top left, enter 580020 and tap Show.
+- Materials: on Home, tap Materials at the top. Tap "Set your pincode" (or "Near" and a pincode) at the top, enter 580020 and tap Show shops.
 - Services: on Home, tap Services at the top. Open a business.
 - Post a property: Properties, then the Sell tab.
 
@@ -227,24 +227,24 @@ An owner's listing or a business page may go live straight away. Please look at 
 
 USER-GENERATED CONTENT
 - Filter: our server refuses text that others will read (such as listings, business pages, buyer requirements, answers and enquiry notes) if it contains a listed abusive, sexual or hate word. It matches whole words in text; it does not check photos or video.
-- Report: open a property or a business, scroll to the bottom and tap "Report or block". The same link is on buyer requirements and the answers to them, and a lead has its own report and block controls. Buyer requirements open only to approved agents and builders and to owners whose listing we have checked, so a new account sees "Not open to you yet". Answers and leads appear only after another person contacts the account. Reports go to our team.
-- Block: blocked people are listed in the Account tab and can be unblocked there.
+- Report: open a property or a business, scroll down and tap "Report or block". The same link is on buyer requirements and the answers to them, and a lead has its own report and block controls. Buyer requirements open only to approved agents and builders and to owners whose listing we have checked, so a new account sees "Not open to you yet". Answers and leads appear only after another person contacts the account. Reports go to our team.
+- Block: blocked people are listed in the You tab and can be unblocked there.
 - Moderation: our team reviews listings and can remove them. Listings from agents and builders are checked before they appear; owners' listings and business pages appear straight away and are checked after.
-- A material product has "Report this product" at the bottom, and a shop has "Report this shop", which opens our support page.
+- A material product has "Report this product" at the bottom, and a shop has "Report this shop", which opens a report form.
 - Blocking someone from a property or a business also removes their properties and businesses from your app.
 - Contact: support@buynbuild.in
 
 ACCOUNT DELETION
-Account tab, then "Delete account" at the bottom. It asks for a code sent to the account's number; for the reviewer login, enter the same fixed code as in the Password field. Deleting cannot be undone, and signing in again starts a new, empty account, so please do not delete the reviewer account between resubmissions.
+You tab, then "Delete account" at the bottom. It asks for a code sent to the account's number; for the reviewer login, enter the same fixed code as in the Password field. Deleting cannot be undone, and signing in again starts a new, empty account, so please do not delete the reviewer account between resubmissions.
 
 PERMISSIONS
-- Photos: only to attach photos, a video or a property paper to a listing.
+- Photos: to attach photos, a video or a property paper to a listing, and photos of past work or proof papers to a business.
 - Camera: asked for only when the user chooses Take a photo.
 - Location: not requested. Users type a pincode. If a listing has a pin, its page shows it on a small Apple map; tapping it opens Google Maps outside the app.
 - Push notifications: not used in this version.
 
 PRIVACY POLICY
-Linked from the sign-in screen and from the Account tab.
+Linked from the sign-in screen and from You > About and policies.
 ```
 
 **Stop before submitting.** Looked at on the live server on 25 December 2026:

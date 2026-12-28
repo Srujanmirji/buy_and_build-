@@ -11,7 +11,7 @@
     "newArchEnabled": true,
     "android": {
       "package": "in.buynbuild.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -29,7 +29,7 @@
     },
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
-      "buildNumber": "7",
+      "buildNumber": "8",
       "supportsTablet": false,
       "config": { "usesNonExemptEncryption": false },
       "privacyManifests": {
