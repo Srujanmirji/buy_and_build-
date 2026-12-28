@@ -80,7 +80,7 @@ The six screens, in this order:
 3. A property page with photos (on iPhone it can show the map; the Android app has no map)
 4. Materials: products with price ranges for a pincode
 5. Services: the directory or a business page
-6. Materials: one product's page with its price range. Don't use the signed-out Account tab for the App Store: it is mostly a sign-in page. Five pictures are enough if there is no good sixth
+6. Materials: one product's page with its price range. Don't use the signed-out You tab for the App Store: it is mostly a sign-in page. Five pictures are enough if there is no good sixth
 
 **Wait before taking the App Store set.** On 25 December 2026 the live app showed one test listing, shops marked "(Demo)" and no service businesses. Take the pictures once real content is in.
 
