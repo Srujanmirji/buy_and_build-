@@ -23,7 +23,7 @@ export interface PushPrefs {
 }
 
 /**
- * The card after a first order or saved search. Once only, never after the
+ * The card after a first order, saved search or listing. Once only, never after the
  * phone has refused, and not when push is already allowed (Android 12 and
  * earlier allow it without asking).
  */
@@ -82,7 +82,7 @@ export function createPushPrefs(backend: SecureBackend) {
 /** Root screens that lie over the tabs, by first segment. In a tab that segment is a group: '(services)'. */
 const OVER_THE_TABS: ReadonlySet<string> = new Set(['properties', 'material', 'shop', 'services', 'premium', 'photos']);
 /** The push destinations inside the Properties tabs. The others are screens of the root stack. */
-const IN_PROPERTIES_TABS = /^\/(notifications|saved(\?show=searches)?|sell(\/(listings|leads|enquiries))?|\(properties\)\/.+)$/;
+const IN_PROPERTIES_TABS = /^\/(notifications|saved(\?show=searches)?|sell(\/(listings|leads|enquiries|business))?|\(properties\)\/.+)$/;
 
 /**
  * How a tapped push opens its screen. From a page over the tabs, `push` to a

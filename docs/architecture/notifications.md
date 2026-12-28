@@ -3,8 +3,8 @@
 An inbox of things that happened to you — *your order is on the way*, *your seller
 application was approved* — and a buzz on your phone when one arrives.
 
-**Status (2026-10-05):** the tables and all eleven events are built, on `feat/notifications`.
-The inbox API, the website inbox and push are not yet. Where the build corrected this
+**Status (2026-12-28):** built: the tables, the events, the inbox API, the website inbox
+and push. Where the build corrected this
 spec, the table below says so.
 
 ---
@@ -383,8 +383,8 @@ a push arrives; the website on navigation. People are on mobile data.
 - **Push does not work in Expo Go on Android.** It needs a development build — which is
   the same EAS setup the driver app's Phase 2 needs (`docs/driver-app/README.md`). Do
   that once; both features use it.
-- **Android push needs FCM credentials uploaded to EAS.** That is a Firebase project
-  owned by somebody's Google account. See below.
+- **Android push needs FCM credentials uploaded to EAS.** Done on 28 December 2026, from
+  a Firebase project in the company's Google account. Apple's push key is there too.
 
 ---
 
@@ -408,8 +408,8 @@ a push arrives; the website on navigation. People are on mobile data.
    updates on WhatsApp"*, defaulted **on** for every user, and nothing sends WhatsApp.
    Either it becomes a real channel — MSG91 does WhatsApp, with template approval like
    DLT — or the checkbox comes off the page until it is. Not both, and not neither.
-2. **Who owns the Firebase project for Android push?** Same question as Razorpay and
-   DLT: it should be the client's Google account, not a developer's.
+2. **Who owns the Firebase project for Android push?** Answered on 28 December 2026: the
+   company's Google account.
 3. **Amounts on the lock screen** — fine, the bank-app norm, or hidden?
 
 ---

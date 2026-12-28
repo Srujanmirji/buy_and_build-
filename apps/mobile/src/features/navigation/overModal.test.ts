@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MODAL_ROUTES, isOverModal } from './overModal.ts';
+import { MODAL_ROUTES, isOverModal, isUnderModal } from './overModal.ts';
 
 const layout = readFileSync(new URL('../../app/_layout.tsx', import.meta.url), 'utf8');
 const stack = [
@@ -22,6 +22,14 @@ test('a page with no full-screen page under it keeps its own way of opening', ()
   assert.equal(isOverModal(stack, 'b'), false);
   assert.equal(isOverModal(stack, 'c'), false);
   assert.equal(isOverModal(stack, 'not there'), false);
+});
+
+test('a sheet drawn by the root waits while a full-screen page is open, even with a page over it', () => {
+  assert.equal(isUnderModal(stack.slice(0, 3)), true);
+  assert.equal(isUnderModal(stack), true);
+  assert.equal(isUnderModal([{ name: '(properties)' }, { name: 'sell/property' }]), true);
+  assert.equal(isUnderModal(stack.slice(0, 2)), false);
+  assert.equal(isUnderModal([]), false);
 });
 
 test('the list names every full-screen page in the root layout, and no other', () => {

@@ -2,7 +2,7 @@
 
 Start here. The other files in this folder are what you copy and paste. Checked against the app's code on 25 December 2026. Google's and Apple's help pages were read on the dates each file gives.
 
-**The Android and iPhone apps are released together.** Both store accounts belong to the client's company. Both apps have the bundle id or package name `in.buynbuild.app`, are offered in India, and are for people aged 18 and over. Neither takes orders, payments or delivery bookings or sells Premium at launch, and neither sends push alerts.
+**The Android and iPhone apps are released together.** Both store accounts belong to the client's company. Both apps have the bundle id or package name `in.buynbuild.app`, are offered in India, and are for people aged 18 and over. Neither takes orders, payments or delivery bookings or sells Premium at launch. Both send push alerts, only to people who allow them.
 
 | File                      | What it's for                                                                            |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
@@ -25,7 +25,7 @@ Each one of these can stop or reject the app.
 - [ ] **Reviewer sign-in.** Google's and Apple's reviewers can't get your SMS. The server supports a reviewer number with a fixed code, for signing in and for Delete account. The developer still has to set `REVIEW_LOGIN_PHONE` and `REVIEW_LOGIN_CODE` on the live API, then you try both on each build you upload.
 - [ ] **SMS for real users.** Website codes arrive. The app sends its code a different way, so sign in once on the release build with an ordinary number.
 - [ ] **Something to look at.** A reviewer who opens empty sections, test listings or demo shops may reject the app as unfinished. On 25 December 2026 that is what the live app showed. Properties, Materials (with pincode 580020) and Services must each show real content. Don't add made-up listings.
-- [ ] **The right builds.** Ask the developer to confirm, for the exact files you upload: made from the latest code, version 1.0.0, uses the live server and `https://www.buynbuild.in`, and has ordering, Premium and push switched off. Android: targets Android 16 (API level 36) or higher, is an Android App Bundle (.aab) and supports 16 KB memory pages.
+- [ ] **The right builds.** Ask the developer to confirm, for the exact files you upload: made from the latest code, version 1.0.0, uses the live server and `https://www.buynbuild.in`, has ordering and Premium switched off, and has push alerts switched on (Android version code 8 or later, iPhone build 9 or later). Android: targets Android 16 (API level 36) or higher, is an Android App Bundle (.aab) and supports 16 KB memory pages.
 - [ ] **Package name.** After creating the app, check on the Play Console home page that `in.buynbuild.app` is registered to the company. It can never be changed or reused. OWNER: in App Store Connect, the bundle ID must be the same.
 
 ## Setting up the company Play account

@@ -4,6 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
+import { usePush } from '@/features/notifications/PushProvider';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
 import { BusinessListed } from '@/features/trades/BusinessListed';
 import {
@@ -42,6 +43,7 @@ export default function ListService() {
 function NewBusiness() {
   const [listed, setListed] = useState<PublicProvider | null>(null);
   const list = useListBusiness();
+  const { offer: offerPush } = usePush();
   if (listed) return <BusinessListed business={listed} />;
 
   const submit = async (draft: BusinessDraft) => {
@@ -49,6 +51,7 @@ function NewBusiness() {
     if (!built.ok) return built.error;
     try {
       setListed(await list.mutateAsync(built.request));
+      offerPush();
       return null;
     } catch (cause) {
       // Already listing this trade is an answer, not a fault: the server's words name the listing.

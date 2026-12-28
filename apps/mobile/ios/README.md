@@ -46,8 +46,8 @@ or another social login is ever added, check 4.8 again first.
 
 ## Other differences worth knowing
 
-- **Push notifications** are off in 1.0. Turning them on needs an APNs key, the
-  permission prompt and new privacy answers.
+- **Push notifications** are on from build 9. Apple's push key is stored in the
+  Expo project.
 - **Privacy labels** must match the build: see
   [apple-app-privacy.md](../../../docs/store/apple-app-privacy.md).
 - **Maps:** the iPhone app shows Apple Maps on a property page.
@@ -63,6 +63,7 @@ accept an iOS app built with an older one), after `pnpm install --frozen-lockfil
 
 ```bash
 cd apps/mobile
+export EXPO_PUBLIC_PUSH=true
 npx expo prebuild -p ios --clean
 ```
 
@@ -74,6 +75,7 @@ secret, and git ignores the file.
 cat > ios/.xcode.env.local <<EOF
 export EXPO_PUBLIC_API_BASE_URL=https://api.buynbuild.in
 export EXPO_PUBLIC_ASSET_BASE_URL=https://www.buynbuild.in
+export EXPO_PUBLIC_PUSH=true
 export NODE_BINARY=$(command -v node)
 EOF
 open ios/BuyNBuild.xcworkspace
@@ -95,10 +97,9 @@ Connect before the upload.
   `export EXPO_PUBLIC_IOS_APP_STORE_ID=<the Apple ID number from App Information>`
   to `.xcode.env.local`. The "Please update" button needs it.
 - Restore `apps/mobile/package.json` and any deleted README afterwards.
-- Push is off, so `../plugins/push-entitlement.js` keeps the push permission out
-  of the build. Apple may email a warning that the app links the notification
-  code without it. To turn push on later, set `EXPO_PUBLIC_PUSH=true` in the
-  terminal before `prebuild` and also in `.xcode.env.local`.
+- Push needs `EXPO_PUBLIC_PUSH=true` in both places above. Without the first,
+  `../plugins/push-entitlement.js` removes the push permission; without the
+  second, the app hides its alert settings. Neither shows an error.
 - Membership purchases also need `EXPO_PUBLIC_IAP_PRODUCT_VIEWER` and
   `EXPO_PUBLIC_IAP_PRODUCT_OWNER`, the product ids from App Store Connect.
 

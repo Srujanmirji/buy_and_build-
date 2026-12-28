@@ -19,3 +19,11 @@ export function isOverModal(routes: readonly { key: string; name: string }[], ke
   const at = routes.findIndex((route) => route.key === key);
   return routes.slice(0, Math.max(at, 0)).some((route) => MODAL_ROUTES.includes(route.name));
 }
+
+/**
+ * Whether any full-screen page is open. iOS will not show a sheet drawn above
+ * the navigator until it has closed, whatever page is on top of it.
+ */
+export function isUnderModal(routes: readonly { name: string }[]): boolean {
+  return routes.some((route) => MODAL_ROUTES.includes(route.name));
+}

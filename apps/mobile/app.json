@@ -2,6 +2,7 @@
   "expo": {
     "name": "Buy N Build",
     "slug": "buy-and-build",
+    "owner": "buy-n-build-internet-private-limited",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon/icon.png",
@@ -11,7 +12,8 @@
     "newArchEnabled": true,
     "android": {
       "package": "in.buynbuild.app",
-      "versionCode": 7,
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 8,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -29,7 +31,7 @@
     },
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
-      "buildNumber": "8",
+      "buildNumber": "9",
       "supportsTablet": false,
       "config": { "usesNonExemptEncryption": false },
       "privacyManifests": {
@@ -58,7 +60,10 @@
       "./plugins/push-entitlement.js",
       "./plugins/camera-optional.js",
       "./plugins/whole-words.js",
-      ["expo-notifications", { "defaultChannel": "default" }],
+      [
+        "expo-notifications",
+        { "defaultChannel": "default", "icon": "./assets/icon/notification.png", "color": "#FF5A00" }
+      ],
       [
         "expo-image-picker",
         {
@@ -73,7 +78,8 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiBaseUrl": "http://localhost:4000"
+      "apiBaseUrl": "http://localhost:4000",
+      "eas": { "projectId": "0e015913-6fc5-47ac-8b5b-7543e26107fc" }
     }
   }
 }

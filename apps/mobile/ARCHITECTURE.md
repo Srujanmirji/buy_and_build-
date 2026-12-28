@@ -65,6 +65,13 @@ The rare exception is a native module that needs a change prebuild cannot
 express. That is what an Expo *config plugin* is for. Reach for one before
 reaching for a hand edit, and write down why in [DECISIONS.md](../../docs/architecture/DECISIONS.md).
 
+**Building with push alerts.** Two things are easy to miss:
+
+- `google-services.json` must be in `apps/mobile/` before any Android prebuild, which
+  stops without it. Git ignores it, so download it again from the Firebase console.
+- Set `EXPO_PUBLIC_PUSH=true` for both the prebuild and the build. Without it the app
+  hides its alert settings, never registers the phone, and shows no error.
+
 ---
 
 ## Talking to the API

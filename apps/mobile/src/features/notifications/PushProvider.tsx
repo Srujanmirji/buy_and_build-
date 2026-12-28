@@ -4,16 +4,16 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { router, useSegments, type Href } from 'expo-router';
+import { router, useNavigationContainerRef, useSegments, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { openSitePage } from '@/features/account/legalLinks';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { isUnderModal } from '@/features/navigation/overModal';
 import { reachable } from './inbox';
 import { InfoRow } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
@@ -63,7 +63,7 @@ interface PushValue {
   isBlocked: boolean;
   /** The Account switch. Switching off throws if the server cannot be told; the switch stays on. */
   setEnabled: (isOn: boolean) => Promise<void>;
-  /** After a first order or saved search: the card, if this is the moment for it. */
+  /** After a first order, saved search or listing: the card, if this is the moment for it. */
   offer: () => void;
 }
 
@@ -83,6 +83,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [prefs, setPrefs] = useState<PushPrefs | null>(null);
   const [permission, setPermission] = useState<Permission | null>(null);
+  /** Asked for, and waiting for a page the card can be shown over. */
+  const [isDue, setIsDue] = useState(false);
   const [isOffering, setIsOffering] = useState(false);
   /** Bumped when a switch-off fails, so registration starts again under a switch that is still on. */
   const [restarts, setRestarts] = useState(0);
@@ -165,14 +167,27 @@ export function PushProvider({ children }: { children: ReactNode }) {
     );
   }, [response, routeTap, segments]);
 
-  const offerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offer = useCallback(() => {
     if (prefs === null || permission === null || !shouldOffer(prefs, permission, isPushAvailable))
       return;
     // An order and a saved search close together show one card, not two.
-    if (offerTimer.current !== null) return;
-    offerTimer.current = setTimeout(() => setIsOffering(true), OFFER_DELAY_MS);
+    setIsDue(true);
   }, [prefs, permission]);
+
+  // A posted listing or business still has its full-screen page up, and iOS
+  // cannot show the card under one, so it waits until the person has left.
+  const navigation = useNavigationContainerRef();
+  useEffect(() => {
+    if (!isDue) return;
+    // The router keeps the root layout's own stack one level down.
+    const pages = navigation.getRootState()?.routes[0]?.state?.routes ?? [];
+    if (isUnderModal(pages)) return;
+    const timer = setTimeout(() => {
+      setIsDue(false);
+      setIsOffering(true);
+    }, OFFER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isDue, navigation, segments]);
 
   const markAsked = useCallback(async () => {
     await pushPrefs.markAsked().catch(() => undefined);

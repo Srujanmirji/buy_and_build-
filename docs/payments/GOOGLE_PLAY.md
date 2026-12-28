@@ -10,9 +10,10 @@ Built dark and not run against Google yet. Why Play and not Cashfree on Android:
 4. Google's real-time notification arrives as a Pub/Sub push at `/v1/payments/google-play/webhook`. It only names a token; the server asks Google again. The reconciler also re-asks for stale rows.
 5. A Play subscription is cancelled in Google Play. `POST /membership/cancel` answers 409 `MANAGED_BY_GOOGLE_PLAY`.
 
-## Steps for the owner (nothing here is done)
+## Steps for the owner
 
-- Play Console developer (organisation) account, the app created with its package name.
+- Done: the Play Console developer (organisation) account, and the app `in.buynbuild.app`.
+- A Google payments merchant account for the company, with its bank and tax details. Play Console keeps Subscriptions locked until it exists.
 - Two subscription products, one for the viewer plan and one for the owner plan, priced in INR in Play Console. Play sets the Android price; the admin price is for the web.
 - Google Cloud: a service account with access to the Play Developer API, granted in Play Console (API access). Its JSON key goes in the server environment only.
 - A Pub/Sub topic, real-time developer notifications pointed at it, and a **push** subscription to `/v1/payments/google-play/webhook` with OIDC authentication (a service account and an audience).

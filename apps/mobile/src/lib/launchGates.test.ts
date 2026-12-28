@@ -95,7 +95,7 @@ function pushDevice(env: Record<string, string>, extra: Record<string, unknown>,
 test('push is not asked for or offered until a build turns it on, even once a project id exists', () => {
   assert.equal(pushDevice({}, APP_JSON.expo.extra).isPushAvailable, false);
   assert.equal(pushDevice({}, { eas: { projectId: 'p1' } }).isPushAvailable, false);
-  assert.equal(pushDevice({ EXPO_PUBLIC_PUSH: 'true' }, { eas: { projectId: 'p1' } }).isPushAvailable, true);
+  assert.equal(pushDevice({ EXPO_PUBLIC_PUSH: 'true' }, APP_JSON.expo.extra).isPushAvailable, true);
 });
 
 test('the phone’s own notification prompt cannot appear at launch', async () => {
