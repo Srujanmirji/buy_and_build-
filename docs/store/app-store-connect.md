@@ -188,7 +188,7 @@ Sign in with Apple is not needed: the app uses only its own sign-in (phone numbe
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
-### Review notes (limit 4000 bytes, now 3957; re-check if you add much)
+### Review notes (limit 4000 bytes, now 3995; re-check if you add much)
 
 Before you paste:
 
@@ -241,7 +241,7 @@ PERMISSIONS
 - Photos: to attach photos, a video or a property paper to a listing, and photos of past work or proof papers to a business.
 - Camera: asked for only when the user chooses Take a photo.
 - Location: not requested. Users type a pincode. If a listing has a pin, its page shows it on a small Apple map; tapping it opens Google Maps outside the app.
-- Push notifications (from build 9): optional alerts about the person's own listings, enquiries and saved searches. The app explains them first, works without them, and Account has a switch to turn them off. No marketing.
+- Push notifications: optional, explained first, off switch in Account. No marketing.
 
 PRIVACY POLICY
 Linked from the sign-in screen and from You > About and policies.

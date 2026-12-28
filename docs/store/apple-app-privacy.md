@@ -32,6 +32,7 @@ Fix the policy first. See `privacy-policy-fixes.md`. It must also mention error 
 | User Content | **Other User Content** | Listing text, business pages, past jobs, buyer requirements, reports, a private note on a lead | `apps/mobile/src/app/sell/service.tsx`, `apps/mobile/src/features/requirements/RequirementFormView.tsx`, `apps/mobile/src/features/reveals/ReportOrBlock.tsx`, `apps/mobile/src/features/reveals/LeadSheet.tsx` |
 | Search History | **Search History** | Searches the user saves | `apps/mobile/src/features/estate/savedSearches.client.ts` |
 | Identifiers | **User ID** | The account ID that everything above is stored against | `apps/api/src/modules/identity/identity.schema.ts` (`users`) |
+| Identifiers | **Device ID** | The push token of a phone that allows alerts, sent to our server and Expo. In builds from 9 | `apps/mobile/src/features/notifications/pushDevice.ts` |
 | Usage Data | **Product Interaction** | Which numbers the user asked for, saved homes, "I'm interested", who they blocked, and which notifications they read. Opening a listing also adds one to its view count, without keeping who opened it | `apps/mobile/src/features/reveals/reveals.client.ts`, `apps/mobile/src/features/estate/useShortlist.ts`, `apps/mobile/src/features/trades/useSendInterest.ts`, `apps/mobile/src/features/reveals/blocks.client.ts`, `apps/mobile/src/features/estate/estate.client.ts` |
 | Other Data | **Other Data Types** | Optional GSTIN. For a service business that asks to be verified: its PAN number, and the number of its GST registration, trade licence or Council of Architecture registration. Also the IP address and software description stored with each sign-in, and a scrambled form of the IP address kept for a short time when a code is asked for, for security | `apps/mobile/src/features/account/EditProfileForm.tsx`, `apps/mobile/src/features/trades/checkRules.ts`, `apps/mobile/src/features/trades/owner.client.ts`, `apps/api/src/modules/identity/identity.schema.ts` (`sessions`) |
 | Diagnostics | **Crash Data** | When a screen breaks, the app sends our server the error message, technical trace, screen name (when known), app version and a short description of the phone software | `apps/mobile/src/lib/reportError.ts`, `apps/api/src/platform/observability/observability.routes.ts` |
@@ -39,12 +40,12 @@ Fix the policy first. See `privacy-policy-fixes.md`. It must also mention error 
 
 ## Screen 4: For each data type you ticked
 
-Apple asks the same three questions for every type. The answers are the same for all fourteen, except that the two Diagnostics types are **not** linked to the user: those reports are sent without the account, name or number.
+Apple asks the same three questions for every type. The answers are the same for all fifteen, except that the two Diagnostics types are **not** linked to the user: those reports are sent without the account, name or number.
 
 | Question | Answer |
 |---|---|
 | What is it used for? | **App Functionality** only. Leave every other purpose unticked |
-| Is it linked to the user's identity? | **Yes** for the first twelve. **No** for Crash Data and Other Diagnostic Data |
+| Is it linked to the user's identity? | **Yes** for the first thirteen. **No** for Crash Data and Other Diagnostic Data |
 | Is it used for tracking? | **No** |
 
 ## Leave these unticked
@@ -52,7 +53,6 @@ Apple asks the same three questions for every type. The answers are the same for
 | Data type | Why |
 |---|---|
 | Precise Location, Coarse Location | The app has no location permission and never reads the phone's location (`apps/mobile/app.json`). The user types a pincode, which is under Physical Address. Check when you fill this in: Apple defines Coarse Location as the location "of a user or device" at low resolution, and its page (read 25 December 2026) does not say whether a typed pincode counts (the Google form takes the cautious answer and ticks Approximate location) |
-| Device ID | Leave unticked only for builds up to 8, which have no push. **From build 9 tick it** (App Functionality, linked: Yes, tracking: No): a phone that allows alerts sends a push token to our server and Expo (`apps/mobile/src/features/notifications/pushDevice.ts`) |
 | Contacts | The app never reads the address book |
 | Health, Fitness | Not collected |
 | Sensitive Info | Apple's examples are things like race, religion, disability, political opinion and biometric data. It does not name PAN or other ID numbers, so those go under Other Data Types |

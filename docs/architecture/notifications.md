@@ -3,8 +3,8 @@
 An inbox of things that happened to you — *your order is on the way*, *your seller
 application was approved* — and a buzz on your phone when one arrives.
 
-**Status (2026-10-05):** the tables and all eleven events are built, on `feat/notifications`.
-The inbox API, the website inbox and push are not yet. Where the build corrected this
+**Status (2026-12-28):** built: the tables, the events, the inbox API, the website inbox
+and push. Where the build corrected this
 spec, the table below says so.
 
 ---

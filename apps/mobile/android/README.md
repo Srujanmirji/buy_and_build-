@@ -103,8 +103,8 @@ to this repository.
 
 ## Building
 
-There is **no `eas.json` and no EAS project** in this repository (`app.json` has
-no `extra.eas.projectId`), so builds are made on a Mac with Expo prebuild and
+There is **no `eas.json`** in this repository. The EAS project in `app.json` is
+used only for push alerts, so builds are made on a Mac with Expo prebuild and
 Gradle. The iPhone steps are in [ios/README.md](../ios/README.md).
 
 ### The addresses every release build needs
@@ -113,8 +113,9 @@ They are compiled into the app, and a build without the first two refuses to
 start (`src/lib/config.ts`). None of them is a secret.
 
 ```bash
-export EXPO_PUBLIC_API_BASE_URL=https://api-production-6c29.up.railway.app
+export EXPO_PUBLIC_API_BASE_URL=https://api.buynbuild.in
 export EXPO_PUBLIC_ASSET_BASE_URL=https://www.buynbuild.in
+export EXPO_PUBLIC_PUSH=true   # without it the app has no alerts and shows no error
 # EXPO_PUBLIC_MATERIALS_ORDERING stays unset: materials take enquiries only.
 ```
 
@@ -127,6 +128,7 @@ Needs Node (`.nvmrc`), pnpm, JDK 17 (`JAVA_HOME`) and the Android SDK
 git clone https://github.com/Srujanmirji/buy_and_build-.git release && cd release
 pnpm install --frozen-lockfile
 cd apps/mobile
+# Put google-services.json (Firebase console) here first: git ignores it, and prebuild stops without it.
 npx expo prebuild -p android --clean --no-install
 cd android
 ./gradlew assembleRelease   # an APK for testing on a phone
