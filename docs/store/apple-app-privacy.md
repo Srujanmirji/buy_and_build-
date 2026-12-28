@@ -52,7 +52,7 @@ Apple asks the same three questions for every type. The answers are the same for
 | Data type | Why |
 |---|---|
 | Precise Location, Coarse Location | The app has no location permission and never reads the phone's location (`apps/mobile/app.json`). The user types a pincode, which is under Physical Address. Check when you fill this in: Apple defines Coarse Location as the location "of a user or device" at low resolution, and its page (read 25 December 2026) does not say whether a typed pincode counts (the Google form takes the cautious answer and ticks Approximate location) |
-| Device ID | No push notifications in 1.0, so no push token is made or sent, and the iPhone build does not ask Apple for the push permission. Tick it before a version with push goes out (`apps/mobile/src/features/notifications/pushDevice.ts`) |
+| Device ID | Leave unticked only for builds up to 8, which have no push. **From build 9 tick it** (App Functionality, linked: Yes, tracking: No): a phone that allows alerts sends a push token to our server and Expo (`apps/mobile/src/features/notifications/pushDevice.ts`) |
 | Contacts | The app never reads the address book |
 | Health, Fitness | Not collected |
 | Sensitive Info | Apple's examples are things like race, religion, disability, political opinion and biometric data. It does not name PAN or other ID numbers, so those go under Other Data Types |

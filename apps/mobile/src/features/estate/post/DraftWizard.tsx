@@ -18,6 +18,7 @@ import {
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
+import { usePush } from '@/features/notifications/PushProvider';
 import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { pageEdge, textStyles } from '@/lib/theme';
@@ -98,6 +99,7 @@ export function DraftWizard({
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { user } = useSession();
+  const { offer: offerPush } = usePush();
   // A registered agent or builder cannot post as Owner; known here so it is said before a save, not after.
   const application = useMyAgentApplication(user?.id ?? null);
   const [draft, setDraft] = useState<OwnerListingDraft>(EMPTY_DRAFT);
@@ -290,6 +292,7 @@ export function DraftWizard({
       setOutcome({ kind: 'posted', listing: result.listing, failedVideo: result.failedVideo });
       setVideo(null);
       setStep('done');
+      offerPush();
     } finally {
       inFlight.current = false;
       setSaving(false);

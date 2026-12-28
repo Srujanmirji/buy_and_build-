@@ -63,7 +63,7 @@ interface PushValue {
   isBlocked: boolean;
   /** The Account switch. Switching off throws if the server cannot be told; the switch stays on. */
   setEnabled: (isOn: boolean) => Promise<void>;
-  /** After a first order or saved search: the card, if this is the moment for it. */
+  /** After a first order, saved search or listing: the card, if this is the moment for it. */
   offer: () => void;
 }
 

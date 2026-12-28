@@ -193,7 +193,7 @@ Sign in with Apple is not needed: the app uses only its own sign-in (phone numbe
 Before you paste:
 
 - OWNER: the notes point to the User name and Password fields above, so put the number and the code only there.
-- OWNER: ask the developer to confirm that the live server has the blocked-word filter and the report and block controls, and that the build has no ordering, no Premium product and no push alerts.
+- OWNER: ask the developer to confirm that the live server has the blocked-word filter and the report and block controls, and that the build has no ordering and no Premium product, and that push alerts work (from build 9).
 
 ```text
 Buy N Build is a compare-and-connect marketplace for India: property listings, building material prices by pincode with enquiries to shops, and a directory of local trades.
@@ -241,7 +241,7 @@ PERMISSIONS
 - Photos: to attach photos, a video or a property paper to a listing, and photos of past work or proof papers to a business.
 - Camera: asked for only when the user chooses Take a photo.
 - Location: not requested. Users type a pincode. If a listing has a pin, its page shows it on a small Apple map; tapping it opens Google Maps outside the app.
-- Push notifications: not used in this version.
+- Push notifications (from build 9): optional alerts about the person's own listings, enquiries and saved searches. The app explains them first, works without them, and Account has a switch to turn them off. No marketing.
 
 PRIVACY POLICY
 Linked from the sign-in screen and from You > About and policies.

@@ -23,7 +23,7 @@ export interface PushPrefs {
 }
 
 /**
- * The card after a first order or saved search. Once only, never after the
+ * The card after a first order, saved search or listing. Once only, never after the
  * phone has refused, and not when push is already allowed (Android 12 and
  * earlier allow it without asking).
  */
