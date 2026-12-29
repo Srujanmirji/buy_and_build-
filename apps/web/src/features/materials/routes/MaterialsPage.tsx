@@ -861,7 +861,7 @@ export function MaterialsPage() {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white cursor-pointer"
+                    className="min-h-11 rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white cursor-pointer"
                   >
                     Clear filters
                   </button>
