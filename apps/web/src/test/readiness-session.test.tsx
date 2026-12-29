@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { Link, Route, RouterProvider, createMemoryRouter, createRoutesFromElements } from 'react-router';
 import App from '../root';
 import { RequireAuth } from '../app/guards/RequireAuth';
 import { AgentOnboardingPage } from '../features/agent/routes/AgentOnboardingPage';
@@ -43,18 +43,16 @@ const signInAgain = (id?: string) => act(() => void signInAsBuyer(id ? { id } : 
 
 function renderUnderRoot(path: string, element: React.ReactNode, url = path) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })));
-  return render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route element={<App />}>
-          <Route path={path} element={element} />
-          <Route path="/other" element={<RequireAuth>Other private page</RequireAuth>} />
-          <Route path="/auth" element={<p>Sign-in page</p>} />
-          <Route path="/agent/login" element={<p>Agent sign-in page</p>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+  // The site's own kind of router: the form's question before leaving needs it.
+  const routes = createRoutesFromElements(
+    <Route element={<App />}>
+      <Route path={path} element={element} />
+      <Route path="/other" element={<RequireAuth>Other private page</RequireAuth>} />
+      <Route path="/auth" element={<p>Sign-in page</p>} />
+      <Route path="/agent/login" element={<p>Agent sign-in page</p>} />
+    </Route>,
   );
+  return render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [url] })} />);
 }
 
 const guardedForm = (
