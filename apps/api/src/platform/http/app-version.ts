@@ -1,9 +1,14 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { Logger } from 'pino';
 
 import { UpgradeRequiredError } from './app-error.js';
 
 const APP_PLATFORMS = new Set(['android', 'ios']);
+
+/** The phone app names its platform on every call; the website never sends this. */
+export function isFromApp(request: Request): boolean {
+  return APP_PLATFORMS.has(request.get('x-app-platform')?.trim().toLowerCase() ?? '');
+}
 
 /** "1.10" as [1, 10, 0], or null for anything that is not a plain version. */
 function parseVersion(text: string | undefined): number[] | null {
@@ -32,9 +37,7 @@ export function requireCurrentApp(logger: Logger): RequestHandler {
   }
 
   return (request, _response, next) => {
-    const version = APP_PLATFORMS.has(request.get('x-app-platform')?.trim().toLowerCase() ?? '')
-      ? parseVersion(request.get('x-app-version'))
-      : null;
+    const version = isFromApp(request) ? parseVersion(request.get('x-app-version')) : null;
     next(
       version && isBelow(version, minimum)
         ? new UpgradeRequiredError(
