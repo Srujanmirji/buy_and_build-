@@ -131,11 +131,22 @@ describe('the search page: results and URL state', () => {
 
   test('says so, and offers a way out, when nothing matches', async () => {
     vi.mocked(search.searchListings).mockResolvedValue({ items: [], total: 0 });
-    renderSearch();
+    renderSearch('/properties/search?city=Hubballi&type=apartment');
 
     expect(await screen.findByRole('heading', { name: 'No properties match this search yet.' })).toBeInTheDocument();
     expect(screen.getByText('No published listings match')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Clear filters/ })).toHaveAttribute('href', expect.stringContaining('/properties/search'));
+  });
+
+  test('offers posting a requirement when nothing matches and no filter is set', async () => {
+    vi.mocked(search.searchListings).mockResolvedValue({ items: [], total: 0 });
+    renderSearch('/properties/search?city=Hubballi&tab=rent&sort=PriceLowHigh');
+
+    expect(await screen.findByRole('link', { name: /Post a requirement/ })).toHaveAttribute(
+      'href',
+      '/properties/requirements/new',
+    );
+    expect(screen.queryByRole('link', { name: /Clear filters/ })).not.toBeInTheDocument();
   });
 
   test('shows the failure, and a retry that asks again and recovers', async () => {

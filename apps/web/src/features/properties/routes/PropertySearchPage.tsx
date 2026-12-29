@@ -125,6 +125,8 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
   const tab = tabFromParams(params);
   const page = pageFromParams(params);
   const filterCount = activeFilterCount(filterStateFromParams(params));
+  // The city, tab, order and layout narrow nothing, so there is nothing to clear in them.
+  const canClear = [...params.keys()].some((key) => !['city', 'tab', 'sort', 'view'].includes(key));
   const drawer = useRef<HTMLDialogElement>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -386,12 +388,20 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
             <div className="property-empty" role="status" data-testid="listings-empty">
               <PropertyIcon name="search" />
               <h2>No properties match this search yet.</h2>
-              <p>Try another city, a wider budget, or fewer filters.</p>
+              <p>
+                {canClear
+                  ? 'Try another city, a wider budget, or fewer filters.'
+                  : 'Try another city, or tell us what you are looking for.'}
+              </p>
               <Link
                 className="property-outline-button"
-                to={`/properties/search?${new URLSearchParams({ city })}`}
+                to={
+                  canClear
+                    ? `/properties/search?${new URLSearchParams({ city })}`
+                    : '/properties/requirements/new'
+                }
               >
-                Clear filters
+                {canClear ? 'Clear filters' : 'Post a requirement'}
                 <PropertyIcon name="arrow" />
               </Link>
             </div>
