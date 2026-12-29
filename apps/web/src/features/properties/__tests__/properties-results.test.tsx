@@ -64,6 +64,10 @@ describe('Properties results', () => {
     );
     expect(await screen.findByTestId('listings-empty')).toBeInTheDocument();
     expect(screen.queryByText(/newest of 0/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Post a property' })).toHaveAttribute(
+      'href',
+      '/properties/post',
+    );
   });
 
   test('3. The first result is the first listing the server returned', async () => {

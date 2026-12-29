@@ -865,7 +865,14 @@ export function MaterialsPage() {
                   >
                     Clear filters
                   </button>
-                ) : undefined
+                ) : (
+                  <Link
+                    to="/support?about=Find%20a%20material#ticket"
+                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white no-underline"
+                  >
+                    Ask our team
+                  </Link>
+                )
               }
             />
           ) : (

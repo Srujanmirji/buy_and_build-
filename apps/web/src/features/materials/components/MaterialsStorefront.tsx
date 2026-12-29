@@ -267,9 +267,15 @@ export function FeaturedProducts({
             </button>
           </div>
         ) : items.length === 0 ? (
-          <p className="col-span-full text-sm text-slate-500">
-            No products to show for this pincode yet. Try another place from the header.
-          </p>
+          <div className="col-span-full text-sm text-slate-500">
+            <p>No products to show for this pincode yet. Try another place from the header.</p>
+            <Link
+              to="/support?about=Find%20a%20material#ticket"
+              className="inline-flex min-h-11 items-center font-bold text-emerald-800 underline"
+            >
+              Ask our team
+            </Link>
+          </div>
         ) : (
           items.map((item) => (
             <Link
