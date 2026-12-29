@@ -150,6 +150,10 @@ export class StorageService {
       );
     }
 
+    if (extension === 'pdf' && bytes.toString('latin1', 0, 5) !== '%PDF-') {
+      throw new BadRequestError('PDF_UNREADABLE', 'That PDF could not be read. Try another one.');
+    }
+
     const key = checked(`${folder}/${randomUUID()}.${extension}`);
     const type = TYPE_FOR.get(extension) as string;
     await this.blobs.put(key, bytes, type);

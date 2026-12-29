@@ -260,7 +260,7 @@ async function folder(t: TestContext) {
 test('the sweep deletes what is queued and keeps what will not go', async (t) => {
   const x = await setup();
   const storage = new StorageService(await folder(t));
-  const goes = (await storage.save('kyc', Buffer.from('scan'), 'application/pdf')).key;
+  const goes = (await storage.save('kyc', Buffer.from('%PDF-1.4 scan'), 'application/pdf')).key;
   const stays = key('kyc');
   await queueFileDeletion(x.db, [goes, stays, 'https://elsewhere/picture.jpg', null]);
   assert.deepEqual(await x.queued(), [goes, stays].sort());
