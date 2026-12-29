@@ -159,7 +159,7 @@ export function PlacePage({ loaderData }: { loaderData: PlaceLoaderData }) {
           {(place.medianPricePerSqftPaise !== null || place.medianMonthlyRentPaise !== null) && (
             <dl className="flex flex-wrap gap-3">
               {place.medianPricePerSqftPaise !== null && (
-                <div className="rounded-xl bg-white/10 px-4 py-3">
+                <div className="rounded-xl bg-[#F9F9F9]/10 px-4 py-3">
                   <dt className="text-[11px] font-bold uppercase tracking-wider text-emerald-100/80">
                     Median asking price
                   </dt>
@@ -170,7 +170,7 @@ export function PlacePage({ loaderData }: { loaderData: PlaceLoaderData }) {
                 </div>
               )}
               {place.medianMonthlyRentPaise !== null && (
-                <div className="rounded-xl bg-white/10 px-4 py-3">
+                <div className="rounded-xl bg-[#F9F9F9]/10 px-4 py-3">
                   <dt className="text-[11px] font-bold uppercase tracking-wider text-emerald-100/80">
                     Median rent
                   </dt>

@@ -82,7 +82,7 @@ export function AgentIntroPage() {
             <button
               type="button"
               onClick={() => navigate('/agent/onboarding/account')}
-              className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white font-bold px-8 py-3.5 rounded-xl border border-white/20 transition-colors cursor-pointer text-sm"
+              className="w-full sm:w-auto bg-[#F9F9F9]/10 hover:bg-[#F9F9F9]/20 text-white font-bold px-8 py-3.5 rounded-xl border border-[#F9F9F9]/20 transition-colors cursor-pointer text-sm"
             >
               Continue Existing Application
             </button>
