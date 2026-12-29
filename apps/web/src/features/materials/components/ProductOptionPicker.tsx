@@ -115,7 +115,7 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
                     setOpenRows((rows) => ({ ...rows, [name]: !isOpen }));
                     setSearches((typed) => ({ ...typed, [name]: '' }));
                   }}
-                  className="min-h-[36px] px-2 text-xs font-bold text-primary underline-offset-2 hover:underline"
+                  className="min-h-11 px-2 text-xs font-bold text-primary underline-offset-2 hover:underline"
                 >
                   {isOpen ? 'Show fewer' : `Show all ${values.length}`}
                 </button>

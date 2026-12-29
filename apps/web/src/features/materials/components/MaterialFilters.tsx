@@ -47,7 +47,7 @@ export function MaterialFilters(props: MaterialFiltersProps) {
       {facetsError !== '' && (
         <p role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-rose-50 p-3 text-xs font-bold text-rose-800">
           <span>The filters could not be loaded.</span>
-          <button type="button" onClick={onRetryFacets} className="underline cursor-pointer">
+          <button type="button" onClick={onRetryFacets} className="min-h-11 underline cursor-pointer">
             Try again
           </button>
         </p>
@@ -215,7 +215,7 @@ function OpenButton({ isOpen, label, onClick }: { isOpen: boolean; label: string
       onClick={onClick}
       aria-expanded={isOpen}
       aria-label={`${isOpen ? 'Hide' : 'Show'} ${label}`}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
     >
       <MarketplaceIcon name="chevron" className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
     </button>
@@ -302,7 +302,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
         <button
           type="submit"
           disabled={isBackwards || (min === minPrice && max === maxPrice)}
-          className="w-full rounded-lg bg-[var(--color-primary)] py-2 text-xs font-black text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="w-full min-h-11 rounded-lg bg-[var(--color-primary)] py-2 text-xs font-black text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           Apply
         </button>
@@ -436,7 +436,7 @@ function ShowAllButton({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => 
       type="button"
       onClick={onToggle}
       aria-expanded={isOpen}
-      className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+      className="min-h-11 text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
     >
       {isOpen ? 'Show less' : 'Show all'}
     </button>

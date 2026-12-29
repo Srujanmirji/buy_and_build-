@@ -44,7 +44,7 @@ export function PremiumPriceNotice() {
         <button
           type="button"
           onClick={dismiss}
-          className="text-[11px] font-black uppercase tracking-wider text-amber-900 hover:text-amber-950 bg-transparent border-none cursor-pointer px-2 py-1"
+          className="min-h-11 min-w-11 text-[11px] font-black uppercase tracking-wider text-amber-900 hover:text-amber-950 bg-transparent border-none cursor-pointer px-2 py-1"
         >
           Got it
         </button>

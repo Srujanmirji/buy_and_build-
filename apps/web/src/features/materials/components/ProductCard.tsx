@@ -81,7 +81,7 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
             type="button"
             onClick={onEnquire}
             aria-label={`Send inquiry about ${item.name}`}
-            className="mt-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary-container px-3 text-xs font-bold text-on-primary-container transition-opacity hover:opacity-90 cursor-pointer"
+            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-container px-3 text-xs font-bold text-on-primary-container transition-opacity hover:opacity-90 cursor-pointer"
           >
             <MarketplaceIcon name="message" className="h-4 w-4" />
             Send inquiry
@@ -89,7 +89,7 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
         ) : (
           <Link
             to={href}
-            className="mt-2 inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 px-3 text-xs font-black text-slate-800 no-underline hover:border-slate-900"
+            className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3 text-xs font-black text-slate-800 no-underline hover:border-slate-900"
           >
             View
           </Link>

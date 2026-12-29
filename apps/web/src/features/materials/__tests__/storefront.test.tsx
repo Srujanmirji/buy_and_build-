@@ -82,6 +82,19 @@ describe('Materials storefront', () => {
     expect(tile).toHaveAttribute('href', '/materials?brand=ultratech');
   });
 
+  it('gives the banner buttons and the layout switch a 44 px tap target', async () => {
+    await renderAt('/materials');
+    for (const name of ['Previous offer', 'Next offer', 'Show offer 1 of 3']) {
+      expect(await screen.findByRole('button', { name })).toHaveClass('h-11');
+    }
+  });
+
+  it('gives the sort menu and layout switch a 44 px tap target', async () => {
+    await renderAt('/materials?view=all');
+    expect(await screen.findByLabelText('Sort by:')).toHaveClass('min-h-11');
+    expect(screen.getByRole('button', { name: 'Show as list' })).toHaveClass('h-11', 'w-11');
+  });
+
   it('turns into the listing once a filter is in the URL', async () => {
     await renderAt('/materials?category=cement');
 

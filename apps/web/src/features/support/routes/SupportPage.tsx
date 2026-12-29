@@ -236,7 +236,7 @@ export function SupportPage() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-800 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                  className="absolute right-4 top-1/2 min-h-11 min-w-11 -translate-y-1/2 text-slate-600 hover:text-slate-800 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   Clear
                 </button>
@@ -254,7 +254,7 @@ export function SupportPage() {
                   key={tag}
                   type="button"
                   onClick={() => setSearchQuery(tag)}
-                  className="bg-emerald-800/50 hover:bg-emerald-700/60 text-emerald-100 px-2.5 py-1 rounded-md text-[11px] font-medium border border-emerald-700/40 transition-colors cursor-pointer"
+                  className="bg-emerald-800/50 hover:bg-emerald-700/60 text-emerald-100 min-h-11 min-w-11 px-2.5 py-1 rounded-md text-[11px] font-medium border border-emerald-700/40 transition-colors cursor-pointer"
                 >
                   {tag}
                 </button>
@@ -426,7 +426,7 @@ export function SupportPage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                  className={`min-h-11 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                     selectedCategory === cat
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
@@ -483,7 +483,7 @@ export function SupportPage() {
                       <button
                         type="button"
                         onClick={() => setActiveArticleId(isOpen ? null : article.id)}
-                        className="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1 cursor-pointer"
+                        className="min-h-11 text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1 cursor-pointer"
                       >
                         <span>{isOpen ? 'Hide Details' : 'Read Full Guide'}</span>
                         <span>{isOpen ? '▲' : '→'}</span>
@@ -508,7 +508,7 @@ export function SupportPage() {
                     setSearchQuery('');
                     setSelectedCategory('All');
                   }}
-                  className="inline-block bg-slate-900 text-white font-bold text-xs px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="inline-block min-h-11 bg-slate-900 text-white font-bold text-xs px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   Reset All Search Filters
                 </button>
@@ -559,7 +559,7 @@ export function SupportPage() {
                   <button
                     type="button"
                     onClick={() => handleCopyTicket(ticketSuccess.id)}
-                    className="text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded transition-colors cursor-pointer ml-1"
+                    className="min-h-11 min-w-11 text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded transition-colors cursor-pointer ml-1"
                   >
                     {copiedId ? 'Copied!' : 'Copy'}
                   </button>
@@ -598,7 +598,7 @@ export function SupportPage() {
                   <button
                     type="button"
                     onClick={() => setPriority('Standard')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                    className={`min-h-11 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                       priority === 'Standard'
                         ? 'bg-slate-900 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -609,7 +609,7 @@ export function SupportPage() {
                   <button
                     type="button"
                     onClick={() => setPriority('Urgent')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                    className={`min-h-11 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                       priority === 'Urgent'
                         ? 'bg-red-600 text-white shadow-sm'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -632,7 +632,7 @@ export function SupportPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
+                    className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                   />
                 </div>
 
@@ -647,7 +647,7 @@ export function SupportPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
+                    className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                   />
                 </div>
               </div>
@@ -663,7 +663,7 @@ export function SupportPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
+                    className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                   />
                 </div>
 
@@ -678,7 +678,7 @@ export function SupportPage() {
                     id="contact-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as SupportTopic)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
+                    className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
                   >
                     {TOPICS.map(({ value, label }) => (
                       <option key={value} value={value}>
@@ -700,7 +700,7 @@ export function SupportPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Describe your issue, listing or product, or query in detail..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
+                  className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                 />
               </div>
 

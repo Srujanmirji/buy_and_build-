@@ -209,7 +209,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
                 <button
                   type="button"
                   onClick={() => setAttempt((current) => current + 1)}
-                  className="rounded-full bg-rose-900 px-3 py-1 text-[11px] font-black text-white cursor-pointer"
+                  className="min-h-11 rounded-full bg-rose-900 px-3 py-1 text-[11px] font-black text-white cursor-pointer"
                 >
                   Try again
                 </button>

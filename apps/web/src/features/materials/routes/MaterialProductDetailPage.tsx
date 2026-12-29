@@ -558,7 +558,7 @@ export function MaterialProductDetailPage() {
                     aria-label="Decrease quantity"
                     disabled={quantity <= product.minOrderQty}
                     onClick={() => changeQuantity(-1)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-35"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     −
                   </button>
@@ -567,7 +567,7 @@ export function MaterialProductDetailPage() {
                     type="button"
                     aria-label="Increase quantity"
                     onClick={() => changeQuantity(1)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low"
                   >
                     +
                   </button>

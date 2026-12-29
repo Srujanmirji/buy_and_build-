@@ -58,6 +58,7 @@ export function DirectoryHero({ expert }: { expert: boolean }) {
               </label>
               <input
                 id="services-search"
+                className="min-h-11"
                 type="search"
                 maxLength={expert ? 160 : 120}
                 placeholder={expert ? 'e.g. architect, vastu…' : 'e.g. plumber, painter…'}
@@ -71,7 +72,9 @@ export function DirectoryHero({ expert }: { expert: boolean }) {
                 <MarketplaceIcon name="pin" className="svc-hero-search-icon" />
                 {city}
               </span>
-              <button type="submit">Search</button>
+              <button type="submit" className="min-h-11">
+                Search
+              </button>
             </form>
             <Link
               className="svc-hero-list-link"
