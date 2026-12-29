@@ -210,6 +210,14 @@ describe('apiFetch in the browser', () => {
     await expect(apiFetch('/v1/support', { method: 'POST' })).rejects.toThrow(UNANSWERED_MESSAGE);
   });
 
+  it('says to try again when a POST that only reads gets no answer', async () => {
+    browserFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const search = apiFetch('/v1/admin/users/search', { method: 'POST', isRead: true });
+
+    await expect(search).rejects.toThrow(OFFLINE_MESSAGE);
+  });
+
   it('says a change was not sent when there was no connection to begin with', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     browserFetch.mockRejectedValue(new TypeError('Failed to fetch'));

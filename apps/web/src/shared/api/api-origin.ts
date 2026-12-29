@@ -56,6 +56,9 @@ export function setStaffSignInPrompt(prompt: StaffSignInPrompt): () => void {
   };
 }
 
+/** `isRead` marks a POST that only reads, such as a search, so its failure says to try again. */
+type ApiInit = RequestInit & { isRead?: boolean };
+
 /** The abort signal of the visit each set of `visitorHeaders` was made for. */
 const visitorSignals = new WeakMap<object, AbortSignal>();
 
@@ -67,7 +70,7 @@ const visitorSignals = new WeakMap<object, AbortSignal>();
  * signal, or the one behind `visitorHeaders`) or after eight seconds, which
  * answers 503 so the page shows the error screen rather than loading for ever.
  */
-export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
+export async function apiFetch(path: string, init?: ApiInit): Promise<Response> {
   if (!import.meta.env.SSR) return signedInFetch(path, init);
 
   const timeout = AbortSignal.timeout(SERVER_TIMEOUT_MS);
@@ -93,7 +96,7 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<Respon
  * A request the API refuses until the person signs in again is sent once more
  * after they have. Otherwise the caller gets the refusal, as it came.
  */
-async function signedInFetch(path: string, init?: RequestInit): Promise<Response> {
+async function signedInFetch(path: string, init?: ApiInit): Promise<Response> {
   const response = await browserFetch(path, init);
   if (response.status !== 403 || !staffSignInPrompt) return response;
 
@@ -115,9 +118,9 @@ async function signedInFetch(path: string, init?: RequestInit): Promise<Response
  * `fetch`'s own is, which is how the app tells "no answer" from a refusal. A
  * caller's own abort passes through untouched.
  */
-async function browserFetch(path: string, init?: RequestInit): Promise<Response> {
+async function browserFetch(path: string, init?: ApiInit): Promise<Response> {
   const method = (init?.method ?? 'GET').toUpperCase();
-  const isRead = method === 'GET' || method === 'HEAD';
+  const isRead = init?.isRead || method === 'GET' || method === 'HEAD';
   const body = init?.body;
   const isSlow =
     body instanceof Blob ||
