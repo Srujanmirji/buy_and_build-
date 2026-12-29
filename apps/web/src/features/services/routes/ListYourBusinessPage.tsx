@@ -94,6 +94,7 @@ export function ListYourBusinessPage() {
     [saving, setSaving] = useState(false),
     [confirmed, setConfirmed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const startingDraft = useRef('');
   const expert = draft.role === 'expert';
   const update = <K extends keyof ProfessionalDraft>(key: K, value: ProfessionalDraft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -118,7 +119,9 @@ export function ListYourBusinessPage() {
       ? (cityAreas.find((area) => area.toLowerCase() === restored.locality.trim().toLowerCase()) ??
         '')
       : restored.locality;
-    setDraft({ ...restored, locality, alsoCategories: [] });
+    const starting = { ...restored, locality, alsoCategories: [] };
+    startingDraft.current = JSON.stringify(starting);
+    setDraft(starting);
     setNicheId(
       restored.role === 'expert'
         ? expertConsultantsNiche
@@ -133,7 +136,10 @@ export function ListYourBusinessPage() {
   useEffect(() => {
     if (!ready || !draftKey || complete) return;
     try {
-      localStorage.setItem(draftKey, JSON.stringify(draft));
+      const text = JSON.stringify(draft);
+      // An unchanged form is not kept: a later visit starts at the place chosen then.
+      if (text === startingDraft.current && localStorage.getItem(draftKey) === null) return;
+      localStorage.setItem(draftKey, text);
     } catch {
       /* Blocked storage never prevents registration. */
     }
@@ -957,8 +963,8 @@ export function ListYourBusinessPage() {
                     </Button>
                   </div>
                   <p className="professional-draft-note">
-                    Your unfinished details are kept in this tab for your signed-in account. Nothing
-                    is published until you confirm.
+                    Your unfinished details are kept in this browser until you sign out. Nothing is
+                    published until you confirm.
                   </p>
                 </form>
               </>

@@ -132,6 +132,21 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     expect(await screen.findByRole('option', { name: 'Saptapur' })).toBeInTheDocument();
     expect(listDistrictAreas).toHaveBeenCalledWith(expect.objectContaining({ district: 'Gautam Buddha Nagar' }));
   });
+  it('keeps nothing until the form is changed, so a later visit starts at the chosen place', async () => {
+    const first = mount();
+    expect(await screen.findByLabelText('City')).toHaveValue('Dharwad');
+    first.unmount();
+
+    setStoredPlace({ pincode: '201301', district: 'Noida', state: 'Uttar Pradesh', isDeliverable: true });
+    const second = mount();
+    expect(await screen.findByLabelText('City')).toHaveValue('Noida');
+    await userEvent.type(screen.getByLabelText('Name'), 'Asha');
+    second.unmount();
+
+    mount();
+    expect(await screen.findByLabelText('Name')).toHaveValue('Asha');
+    expect(screen.getByText(/kept in this browser until you sign out/)).toBeInTheDocument();
+  });
   it('opens an isolated local preview without signing in and cannot publish', async () => {
     vi.mocked(useSession).mockReturnValue(null);
     render(
