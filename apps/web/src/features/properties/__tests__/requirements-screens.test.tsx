@@ -52,6 +52,7 @@ const renderAt = (element: React.ReactElement, path = '/') =>
   render(<RouterProvider router={createMemoryRouter([{ path: '*', element }], { initialEntries: [path] })} />);
 
 beforeEach(() => {
+  sessionStorage.clear();
   clearSession();
 });
 afterEach(() => vi.restoreAllMocks());
@@ -529,5 +530,22 @@ test('leaving a changed requirement asks first, and stays on No', async () => {
 
   expect(confirm).toHaveBeenCalled();
   expect(screen.getByLabelText(/^City/)).toBeInTheDocument();
+});
+
+test('a new requirement comes back after a refresh, and not to anyone else once signed out', async () => {
+  const user = userEvent.setup();
+  signInAsBuyer();
+  const first = renderAt(<PostRequirementPage />);
+  await user.type(screen.getByLabelText(/^City/), 'Goa');
+  first.unmount();
+
+  const second = renderAt(<PostRequirementPage />);
+  expect(screen.getByLabelText(/^City/)).toHaveValue('Goa');
+  second.unmount();
+
+  clearSession();
+  renderAt(<PostRequirementPage />);
+  expect(screen.getByLabelText(/^City/)).toHaveValue('');
+  expect(sessionStorage.length).toBe(0);
 });
 

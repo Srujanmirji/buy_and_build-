@@ -9,6 +9,7 @@ import { getSession } from '../../../shared/stores/session.store';
 import '../post-property.css';
 import '../requirements.css';
 import { RequirementForm } from '../components/requirements/RequirementForm';
+import { clearRequirementDraft } from '../requirement-draft-storage';
 import { EMPTY_REQUIREMENT_DRAFT, MAX_OPEN_REQUIREMENTS, toRequest } from '../requirement-form';
 
 export const meta: MetaFunction = () => [
@@ -91,11 +92,14 @@ export function PostRequirementPage() {
         <RequirementForm
           key={formKey}
           initial={EMPTY_REQUIREMENT_DRAFT}
+          keepsDraft
           submitLabel="Post requirement"
           busyLabel="Posting…"
           onSubmit={async (draft) => {
             if (!getSession() && !(await askToSignIn())) return;
-            setPosted(await postRequirement(toRequest(draft)));
+            const created = await postRequirement(toRequest(draft));
+            clearRequirementDraft();
+            setPosted(created);
           }}
         />
       </div>
