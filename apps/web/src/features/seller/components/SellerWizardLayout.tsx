@@ -34,7 +34,7 @@ export function SellerWizardLayout({
       <div className="bg-slate-900 text-slate-300 border-b border-slate-800 px-4 sm:px-6 lg:px-8 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-amber-400">Seller Centre</span>
+            <span className="font-extrabold text-amber-400 dark:text-amber-300">Seller Centre</span>
             <span className="text-slate-600">/</span>
             <span className="font-bold text-white">Onboarding Wizard</span>
           </div>
@@ -46,7 +46,7 @@ export function SellerWizardLayout({
             >
               Save &amp; Continue Later
             </button>
-            <Link to="/seller" className="text-slate-400 hover:text-slate-200">
+            <Link to="/seller" className="text-slate-400 dark:text-slate-300 hover:text-slate-200">
               Exit Wizard
             </Link>
           </div>

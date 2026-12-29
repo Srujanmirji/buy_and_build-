@@ -45,17 +45,17 @@ export function SellerOnboardingLanding({
       <div className="bg-slate-900 text-slate-300 border-b border-slate-800 px-4 sm:px-6 lg:px-8 py-2.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-amber-400">Seller Centre</span>
+            <span className="font-extrabold text-amber-400 dark:text-amber-300">Seller Centre</span>
             <span className="text-slate-600">•</span>
             <span className="font-medium text-slate-300">
               Material sellers across India
             </span>
           </div>
           <div className="flex items-center gap-4 font-bold">
-            <a href="#help" className="hover:text-amber-400 transition-colors hidden sm:inline">
+            <a href="#help" className="hover:text-amber-400 dark:hover:text-amber-300 transition-colors hidden sm:inline">
               Need Help?
             </a>
-            <Link to="/auth" className="hover:text-amber-400 transition-colors">
+            <Link to="/auth" className="hover:text-amber-400 dark:hover:text-amber-300 transition-colors">
               Existing Seller Sign In
             </Link>
           </div>
@@ -120,7 +120,7 @@ export function SellerOnboardingLanding({
                     <MarketplaceIcon name="building" className="h-8 w-8" />
                     <MarketplaceIcon name="briefcase" className="h-8 w-8" />
                   </span>
-                  <span className="bg-emerald-400 text-slate-950 font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                  <span className="bg-emerald-400 text-slate-950 dark:text-[#092634] font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                     REAL ESTATE AGENT TRACK
                   </span>
                 </div>
@@ -140,7 +140,7 @@ export function SellerOnboardingLanding({
                 </span>
                 <Link
                   to="/agent"
-                  className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl shadow-md cursor-pointer inline-flex items-center shrink-0 transition-colors"
+                  className="bg-emerald-400 hover:bg-emerald-300 dark:hover:bg-[#83C1D5] text-slate-950 dark:text-[#092634] font-black text-xs px-5 py-2.5 rounded-xl shadow-md cursor-pointer inline-flex items-center shrink-0 transition-colors"
                 >
                   Agent Onboarding →
                 </Link>

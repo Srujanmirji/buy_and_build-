@@ -66,7 +66,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
             <Link
               to="/properties"
-              className="text-xs font-bold text-slate-400 hover:text-white border-l border-slate-800 pl-3"
+              className="text-xs font-bold text-slate-400 dark:text-slate-300 hover:text-white border-l border-slate-800 pl-3"
             >
               Marketplace ↗
             </Link>
@@ -204,7 +204,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
           <Link
             to="/agent/dashboard"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/agent/dashboard') ? 'text-amber-400 font-black' : 'text-slate-400'
+              isActive('/agent/dashboard') ? 'text-amber-400 dark:text-amber-300 font-black' : 'text-slate-400 dark:text-slate-300'
             }`}
           >
             <MarketplaceIcon name="chart" className="h-4 w-4 shrink-0" />
@@ -215,8 +215,8 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
             to="/agent/listings"
             className={`flex flex-col items-center gap-1 ${
               location.pathname.startsWith('/agent/listings')
-                ? 'text-amber-400 font-black'
-                : 'text-slate-400'
+                ? 'text-amber-400 dark:text-amber-300 font-black'
+                : 'text-slate-400 dark:text-slate-300'
             }`}
           >
             <MarketplaceIcon name="building" className="h-4 w-4 shrink-0" />
@@ -226,7 +226,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
           <Link
             to="/agent/earnings"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/agent/earnings') ? 'text-amber-400 font-black' : 'text-slate-400'
+              isActive('/agent/earnings') ? 'text-amber-400 dark:text-amber-300 font-black' : 'text-slate-400 dark:text-slate-300'
             }`}
           >
             <MarketplaceIcon name="rupee" className="h-4 w-4 shrink-0" />
@@ -235,7 +235,7 @@ export const AgentWorkspaceShell: React.FC<AgentWorkspaceShellProps> = ({
 
           <Link
             to="/support"
-            className="flex flex-col items-center gap-1 text-slate-400 hover:text-white"
+            className="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-300 hover:text-white"
           >
             <MarketplaceIcon name="message" className="h-4 w-4 shrink-0" />
             <span>Support</span>

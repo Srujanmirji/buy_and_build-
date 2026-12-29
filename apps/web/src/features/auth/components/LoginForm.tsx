@@ -162,7 +162,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
         />
 
         <div className="relative animate-fade-up">
-          <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-primary-container">
+          <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-primary-container dark:text-amber-300">
             <span className="w-6 h-px bg-primary-container" />
             {copy.eyebrow}
           </span>
