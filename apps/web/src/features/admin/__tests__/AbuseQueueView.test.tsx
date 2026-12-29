@@ -1,12 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../shared/api/listings.api');
 vi.mock('../../../shared/api/projects.api');
 vi.mock('../../../shared/api/reports.api');
 
-import { fetchReportedListings } from '../../../shared/api/listings.api';
-import { fetchReportedPages } from '../../../shared/api/projects.api';
+import { fetchReportedListings, resolveListingReports } from '../../../shared/api/listings.api';
+import { fetchReportedPages, resolvePageReports } from '../../../shared/api/projects.api';
 import { fetchReportedSubjects } from '../../../shared/api/reports.api';
 import { AbuseQueueView } from '../components/AbuseQueueView';
 
@@ -44,6 +45,44 @@ describe('AbuseQueueView', () => {
 
     expect((await screen.findAllByText('Nothing reported.')).length).toBeGreaterThan(0);
     expect(screen.queryByText(/REP-88902|High Priority/)).not.toBeInTheDocument();
+  });
+
+  // A list holds the most-reported ones, so there may be more once these are dealt with.
+  it('asks for the next reported listings after the last one is dealt with', async () => {
+    vi.mocked(fetchReportedListings)
+      .mockResolvedValueOnce([report])
+      .mockResolvedValue([{ ...report, listingId: 'l2', title: '3 BHK in Keshwapur' }]);
+    vi.mocked(resolveListingReports).mockResolvedValue(undefined as never);
+    render(<AbuseQueueView />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Dismiss/ }));
+
+    expect(await screen.findByText('3 BHK in Keshwapur')).toBeInTheDocument();
+    expect(screen.getByText(/Reports on BNB-P-1042 dismissed/)).toBeInTheDocument();
+  });
+
+  it('asks for the next reported pages after the last one is dealt with', async () => {
+    const page = {
+      subjectType: 'builder' as const,
+      subjectId: 'b1',
+      name: 'Asha Builders',
+      code: 'asha-builders',
+      openReports: 1,
+      reasons: { not_genuine: 1 },
+      notes: [],
+      firstReportedAt: report.firstReportedAt,
+    };
+    vi.mocked(fetchReportedListings).mockResolvedValue([]);
+    vi.mocked(fetchReportedPages)
+      .mockResolvedValueOnce([page] as never)
+      .mockResolvedValue([{ ...page, subjectId: 'b2', name: 'Kala Builders' }] as never);
+    vi.mocked(resolvePageReports).mockResolvedValue(undefined as never);
+    render(<AbuseQueueView />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Dismiss/ }));
+
+    expect(await screen.findByText('Kala Builders')).toBeInTheDocument();
+    expect(screen.getByText('Reports on Asha Builders dismissed.')).toBeInTheDocument();
   });
 
   it('surfaces a load failure instead of an empty queue', async () => {
