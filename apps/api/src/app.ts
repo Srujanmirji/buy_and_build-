@@ -44,6 +44,12 @@ const READS_PER_MINUTE = 1500;
 /** Posting, ordering, editing: what abuse costs. */
 const WRITES_PER_MINUTE = 300;
 /**
+ * One signed-in account, from any address. The most one person does in a minute
+ * is about 75: a listing with 30 photos and 10 floor plans, and a video and a
+ * voice-over sent in pieces. This is twice that.
+ */
+const ACCOUNT_WRITES_PER_MINUTE = 150;
+/**
  * Codes sent or exchanged. A mobile carrier puts many customers behind one
  * address and each sign-in spends two calls, so this leaves room for about 80
  * people. What protects one number is the per-number limits in IdentityService.
@@ -51,6 +57,8 @@ const WRITES_PER_MINUTE = 300;
 const SIGN_INS_PER_15_MINUTES = 160;
 // Each limit is counted in memory per process. With several processes on a
 // replica (WEB_CONCURRENCY) each takes its share, so a replica's total never grows.
+// The account limit is the exception: one upload's pieces can all reach one
+// process, so each process allows the whole of it.
 
 /** Shorter than this and a key could be guessed, which is the same as public. */
 const MIN_LOAD_TEST_KEY_LENGTH = 32;
@@ -233,8 +241,25 @@ export function createApp(
     ),
   );
 
-  // Once, ahead of every router, so no write route can forget it.
-  if (identity) app.use('/v1', createBlockedWriteGuard(identity));
+  // Once, ahead of every router, so no write route can forget it. The limit
+  // counts the account the guard found, so what the guard lets past unasked
+  // (reads, exempt routes, no session) is not counted.
+  if (identity) {
+    app.use(
+      '/v1',
+      createBlockedWriteGuard(identity),
+      ipLimit(
+        MINUTE_MS,
+        ACCOUNT_WRITES_PER_MINUTE,
+        'RATE_LIMITED',
+        (_request, response) => response.locals.accountId === undefined,
+        {
+          key: (_request, response) => String(response.locals.accountId),
+          detail: 'You are doing this too fast. Wait a minute and try again.',
+        },
+      ),
+    );
+  }
 
   if (identityRouter) {
     app.use('/v1/auth', identityRouter);

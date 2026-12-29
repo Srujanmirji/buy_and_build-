@@ -225,7 +225,11 @@ test('five wrong codes lock the order, so a sixth try fails even with the right 
   for (let i = 0; i < 5; i += 1) {
     await assert.rejects(() => tryCode(wrong), { statusCode: 400, code: 'DELIVERY_CODE_WRONG' });
   }
-  await assert.rejects(() => tryCode(right), { statusCode: 429, code: 'DELIVERY_CODE_LOCKED' });
+  await assert.rejects(() => tryCode(right), {
+    statusCode: 429,
+    code: 'DELIVERY_CODE_LOCKED',
+    retryAfterSeconds: 3600,
+  });
 
   assert.equal((await order()).status, 'dispatched');
 });

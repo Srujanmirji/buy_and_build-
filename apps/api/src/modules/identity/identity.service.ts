@@ -171,10 +171,12 @@ export function indianMobileOrRefuse(raw: string): string {
 }
 
 function lockedError(lockedUntil: Date): TooManyRequestsError {
-  const minutes = Math.ceil((lockedUntil.getTime() - Date.now()) / 60_000);
+  const msLeft = lockedUntil.getTime() - Date.now();
+  const minutes = Math.ceil(msLeft / 60_000);
   return new TooManyRequestsError(
     'OTP_LOCKED',
     `Too many sign-in attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+    Math.max(1, Math.ceil(msLeft / 1000)),
   );
 }
 

@@ -150,6 +150,8 @@ export class RequirementsService {
       throw new TooManyRequestsError(
         'SHARED_NUMBERS_DAILY_LIMIT',
         `You can get ${SHARED_NUMBERS_PER_DAY} buyers' phone numbers a day, and you have reached that. Please try again tomorrow.`,
+        // The count is over a rolling 24 hours, so a day is the most there is to wait.
+        24 * 60 * 60,
       );
     }
 

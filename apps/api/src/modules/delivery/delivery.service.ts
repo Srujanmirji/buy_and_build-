@@ -11,7 +11,7 @@ import {
   NotFoundError,
   TooManyRequestsError,
 } from '../../platform/http/app-error.js';
-import type { DeliveryRepository } from './delivery.repository.js';
+import { CODE_LOCK_MINUTES, type DeliveryRepository } from './delivery.repository.js';
 
 type Repository = Pick<
   DeliveryRepository,
@@ -171,6 +171,8 @@ export class DeliveryService {
       throw new TooManyRequestsError(
         'DELIVERY_CODE_LOCKED',
         'Too many wrong codes for this order. Try again in an hour, or call the office.',
+        // The whole lock: the most anyone has left to wait.
+        CODE_LOCK_MINUTES * 60,
       );
     }
     if (verdict === 'wrong') {

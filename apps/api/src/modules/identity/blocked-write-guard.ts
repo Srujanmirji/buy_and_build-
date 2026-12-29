@@ -36,11 +36,13 @@ const EXEMPT: readonly RegExp[] = [
  * Refuses a blocked account every write that is not exempt, in front of all
  * the routers, so a new route is covered without anyone remembering to check.
  * No session, or one that no longer works, is left to the route's own auth.
+ * An account let through is noted on `response.locals.accountId`, for its own
+ * write limit in app.ts.
  */
 export function createBlockedWriteGuard(
   identity: Pick<IdentityService, 'requireUser' | 'requireNotBlocked'>,
 ): RequestHandler {
-  return async (request, _response, next) => {
+  return async (request, response, next) => {
     const route = `${request.method} ${request.path}`;
     const token = readSessionToken(request);
     if (!token || !WRITES.has(request.method) || EXEMPT.some((pattern) => pattern.test(route))) {
@@ -49,7 +51,9 @@ export function createBlockedWriteGuard(
     }
 
     try {
-      identity.requireNotBlocked(await identity.requireUser(token));
+      const user = await identity.requireUser(token);
+      identity.requireNotBlocked(user);
+      response.locals.accountId = user.id;
     } catch (error) {
       if (!(error instanceof UnauthorizedError)) {
         next(error);

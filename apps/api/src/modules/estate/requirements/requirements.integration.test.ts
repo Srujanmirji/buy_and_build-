@@ -321,7 +321,7 @@ async function manyWanted(pg: PGlite, buyer: string, count: number, preference =
 }
 
 const hello = { message: 'I have a flat that fits' };
-const overLimit = { statusCode: 429, code: 'SHARED_NUMBERS_DAILY_LIMIT', message: /try again tomorrow/ };
+const overLimit = { statusCode: 429, code: 'SHARED_NUMBERS_DAILY_LIMIT', retryAfterSeconds: 86_400, message: /try again tomorrow/ };
 
 test('a lister gets only 20 shared numbers a day, and nothing is recorded past that', async () => {
   const { db, pg, buyer, agent, owner, requirements } = await setup();

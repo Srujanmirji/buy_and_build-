@@ -80,8 +80,9 @@ export class UpgradeRequiredError extends AppError {
 export class TooManyRequestsError extends AppError {
   constructor(
     code: string,
-    detail?: string,
-    readonly retryAfterSeconds?: number,
+    detail: string,
+    /** Sent as Retry-After, in whole seconds. */
+    readonly retryAfterSeconds: number,
   ) {
     super(429, code, 'Too Many Requests', detail);
   }

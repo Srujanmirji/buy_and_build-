@@ -1180,7 +1180,12 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409': { description: The requirement is in a state that does not allow this; the code says which. }
-        '429': { description: 'The daily cap on buyers'' phone numbers is reached (`SHARED_NUMBERS_DAILY_LIMIT`).' }
+        '429':
+          description: The daily cap on buyers' phone numbers is reached (`SHARED_NUMBERS_DAILY_LIMIT`).
+          headers:
+            Retry-After:
+              description: Seconds until the client may try again.
+              schema: { type: integer, minimum: 1 }
     get:
       tags:
         - Requirements
@@ -4542,6 +4547,10 @@ paths:
             DELIVERY_CODE_LOCKED. Five wrong codes for this order lock it for an
             hour, even against the right code; after that each further wrong
             code locks it again. 400 DELIVERY_CODE_WRONG is a counted try.
+          headers:
+            Retry-After:
+              description: Seconds until the client may try again.
+              schema: { type: integer, minimum: 1 }
           content:
             application/json:
               schema:
