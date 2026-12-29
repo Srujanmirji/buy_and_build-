@@ -21,6 +21,7 @@ import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { uploadMessageColor } from '@/lib/upload';
 import { useUpload } from '@/lib/useUpload';
 import { addWork, uploadWorkPhoto } from './owner.client';
 import { pickPhoto } from './pickPhoto';
@@ -249,7 +250,10 @@ export function WorkForm({ business }: { business: OwnProvider }) {
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.footer}>
           {problem ? (
-            <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
+            <Text
+              style={[textStyles.note, { color: c[uploadMessageColor(problem.message)] }]}
+              accessibilityRole="alert"
+            >
               {problem.message}
             </Text>
           ) : null}

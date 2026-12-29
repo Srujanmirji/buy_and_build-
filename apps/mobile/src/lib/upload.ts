@@ -13,6 +13,11 @@ export interface UploadOptions {
 
 export const UPLOAD_CANCELLED = 'Upload cancelled.';
 
+/** Cancelling is the person's own choice, so its message is plain text and not an error's red. */
+export function uploadMessageColor(message: string): 'ink' | 'danger' {
+  return message.endsWith(UPLOAD_CANCELLED) ? 'ink' : 'danger';
+}
+
 export function stopIfCancelled(signal?: AbortSignal): void {
   if (signal?.aborted) throw new Error(UPLOAD_CANCELLED);
 }
