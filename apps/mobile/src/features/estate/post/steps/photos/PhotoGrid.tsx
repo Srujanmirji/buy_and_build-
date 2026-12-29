@@ -12,7 +12,7 @@ import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
 import { exportedImage } from '../../pickedImage';
-import { PHOTO_LOADING_HOLD, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
+import { PHOTO_LOADING_HOLD, standingNote, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
 import { removalQuestion } from '../../photoTile';
 import type { DraftPhotos } from '../../useDraftPhotos';
 import { FailedPhoto } from './FailedPhoto';
@@ -46,7 +46,8 @@ const SHEET_GONE_MS = 400;
  */
 export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProps) {
   const c = useColors();
-  const [note, setNote] = useState('');
+  const [said, setNote] = useState('');
+  const note = standingNote(said, photos.queue.loaded());
   const [isPreparing, setPreparing] = useState(false);
   const [isChoosing, setChoosing] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -138,6 +139,8 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   };
   const remove = async (photo: QueuedPhoto, index: number) => {
     close();
+    // There may be room again.
+    setNote('');
     const neighbour = items[index + 1] ?? items[index - 1];
     const isRemoved = await photos.queue.remove(photo.id);
     setFocusOn({ key: isRemoved ? (neighbour?.id ?? ADD) : photo.id });
