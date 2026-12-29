@@ -11,6 +11,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { UploadProgress } from '@/features/ui/UploadProgress';
 import { radius, textStyles } from '@/lib/theme';
 import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { uploadMessageColor } from '@/lib/upload';
 import { useColors } from '@/lib/useColors';
 import { useUpload } from '@/lib/useUpload';
 import { CHECK_STATUS, CHECK_TEXT, readReference, referenceShown } from './checkRules';
@@ -216,7 +217,10 @@ function CheckForm({
         />
       )}
       {error ? (
-        <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
+        <Text
+          style={[textStyles.note, { color: c[uploadMessageColor(error)] }]}
+          accessibilityRole="alert"
+        >
           {error}
         </Text>
       ) : null}

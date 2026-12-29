@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { UPLOAD_CANCELLED, progressFetch, retryDropped, sendInPieces } from './upload.ts';
+import {
+  UPLOAD_CANCELLED,
+  progressFetch,
+  retryDropped,
+  sendInPieces,
+  uploadMessageColor,
+} from './upload.ts';
 
 const FILE = new Blob([new Uint8Array(10)]);
 
@@ -113,4 +119,13 @@ test('the progress request reports what was sent, answers as fetch does, and abo
   const stopped = progressFetch({ signal: controller.signal })('http://x', {});
   controller.abort();
   await assert.rejects(stopped, TypeError);
+});
+
+test('a cancelled upload is not shown in the colour of an error', () => {
+  assert.equal(uploadMessageColor(UPLOAD_CANCELLED), 'ink');
+  assert.equal(
+    uploadMessageColor(`The job was added, but not its photo. ${UPLOAD_CANCELLED}`),
+    'ink',
+  );
+  assert.equal(uploadMessageColor('Could not upload that file. Try again.'), 'danger');
 });
