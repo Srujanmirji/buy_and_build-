@@ -149,7 +149,7 @@ export function AccountOverviewPage() {
           </Link>
         </div>
         {leads.state === 'loading' ? (
-          <RowsSkeleton label="Loading leads…" height="4.875rem" rows={2} className="space-y-2" />
+          <RowsSkeleton label="Loading leads…" height="4.875rem" rows={1} />
         ) : leads.state === 'failed' ? (
           <p role="alert" className="text-sm font-bold text-error">
             Could not load your leads.
