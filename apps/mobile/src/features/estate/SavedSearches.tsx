@@ -27,6 +27,13 @@ import { SavedSearchCard } from './SavedSearchCard';
 import { PLOT_TYPES, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 
+interface SavedSearchesProps {
+  /** Removed, with Undo still offered. The Saved tab keeps it, so its count leaves it out too. */
+  held: SavedSearch | null;
+  /** Must keep its identity, as a state setter does. */
+  onHold: (search: SavedSearch | null) => void;
+}
+
 /**
  * Saved searches: Open runs one, Remove stops saving it. Each alerts
  * in the app on new matches, at most once a day; ten at most. The same list as
@@ -37,7 +44,7 @@ import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
  * sent on the next removal, on leaving this list or when the app goes to the
  * background.
  */
-export function SavedSearches() {
+export function SavedSearches({ held, onHold }: SavedSearchesProps) {
   const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
@@ -46,9 +53,8 @@ export function SavedSearches() {
   const { remove } = useSavedSearchActions(userId);
   // `mutate` keeps its identity, so the queue made on the first render stays good.
   const send = remove.mutate;
-  const [pending, setPending] = useState<SavedSearch | null>(null);
   const [queue] = useState(() =>
-    createPendingUnblock<SavedSearch>((search) => send(search.id), setPending),
+    createPendingUnblock<SavedSearch>((search) => send(search.id), onHold),
   );
   useFocusEffect(useCallback(() => () => queue.flush(), [queue]));
   useEffect(() => {
@@ -60,7 +66,7 @@ export function SavedSearches() {
 
   // Off the list while held, and while the server is being told.
   const rows = (saved.data ?? []).filter(
-    (search) => search.id !== pending?.id && !(remove.isPending && search.id === remove.variables),
+    (search) => search.id !== held?.id && !(remove.isPending && search.id === remove.variables),
   );
   const refresh = <PullToRefresh onRefresh={() => saved.refetch()} />;
 
@@ -78,11 +84,11 @@ export function SavedSearches() {
         {saved.error && saved.data ? (
           <RefreshError message={saved.error.message} onRetry={() => void saved.refetch()} />
         ) : null}
-        {pending ? (
+        {held ? (
           <View style={styles.undo}>
             <UndoBar
-              key={pending.id}
-              message={`Removed ${searchCardWords(pending).heading}`}
+              key={held.id}
+              message={`Removed ${searchCardWords(held).heading}`}
               onAction={queue.undo}
             />
           </View>

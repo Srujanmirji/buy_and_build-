@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import type { SavedSearch } from '@buybuild/contracts/types';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { SavedGuest } from '@/features/estate/SavedGuest';
 import { SavedHomes } from '@/features/estate/SavedHomes';
@@ -29,6 +30,7 @@ export default function Saved() {
   const { show } = useLocalSearchParams<{ show?: string }>();
   const shortlist = useShortlist();
   const searches = useSavedSearches(user?.id ?? null);
+  const [held, setHeld] = useState<SavedSearch | null>(null);
   const part: Part = show === 'searches' ? 'searches' : 'homes';
 
   if (isRestoring) {
@@ -64,7 +66,10 @@ export default function Saved() {
     <Segmented<Part>
       options={[
         { id: 'homes', label: `Homes${count(savedRows(shortlist.query.data).length)}` },
-        { id: 'searches', label: `Searches${count(searches.data?.length)}` },
+        {
+          id: 'searches',
+          label: `Searches${count(searches.data?.filter((search) => search.id !== held?.id).length)}`,
+        },
       ]}
       selected={part}
       onSelect={(next) => router.setParams({ show: next })}
@@ -73,7 +78,13 @@ export default function Saved() {
   );
   return (
     <SavedPage parts={parts}>
-      {!user ? <SavedGuest /> : part === 'homes' ? <SavedHomes /> : <SavedSearches />}
+      {!user ? (
+        <SavedGuest />
+      ) : part === 'homes' ? (
+        <SavedHomes />
+      ) : (
+        <SavedSearches held={held} onHold={setHeld} />
+      )}
     </SavedPage>
   );
 }
