@@ -5,8 +5,17 @@ import { Button } from '@buybuild/ui/Button';
 import { serviceCall, mutateService, uploadPortfolioImage, fieldClass } from '../services.api';
 import { useSession } from '../../../shared/stores/session.store';
 import { useFormDraft } from '../use-form-draft';
+import { settleUpload } from '../settle-upload';
+import { CancelUpload } from './CancelUpload';
 import { ApiError } from '../../../shared/api/problem';
-type FailedPhoto = { id: string; file: File; why: string; canResend: boolean };
+type FailedPhoto = {
+  id: string;
+  file: File;
+  why: string;
+  canResend: boolean;
+  /** Cancelled, and the server could not say whether it has the photo. */
+  isUnsure?: boolean;
+};
 const WRONG_PHOTO = 'Choose a JPEG, PNG or WebP image under 8 MB.';
 const isPhoto = (file: File) =>
   ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 8 * 1024 * 1024;
@@ -25,7 +34,8 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
     [errorAt, setErrorAt] = useState<'load' | 'profile' | 'project' | 'image' | 'remove'>('load'),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
-    [uploading, setUploading] = useState(false),
+    // A photo on its way can be cancelled; after that, what is stored is asked for.
+    [uploading, setUploading] = useState<false | 'sending' | 'checking'>(false),
     // The photo of a saved project that did not upload, to send again, and why.
     [failedPhoto, setFailedPhoto] = useState<FailedPhoto | null>(null),
     [attempt, retry] = useState(0);
@@ -59,7 +69,61 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       current = false;
     };
   }, [chosen, hasBusiness, attempt]);
+  const sending = useRef<AbortController | null>(null);
+  // "Cancel upload" goes away when pressed, so focus moves to what happened.
+  const failedRef = useRef<HTMLParagraphElement>(null);
+  const focusFailed = useRef(false);
+  useEffect(() => {
+    if (!focusFailed.current || !failedPhoto) return;
+    focusFailed.current = false;
+    failedRef.current?.focus();
+  }, [failedPhoto]);
   if (!businesses.length) return null;
+  /** Sends a saved project's photo. A cancel is settled here; any other failure is thrown. */
+  const sendPhoto = async (id: string, file: File) => {
+    const controller = new AbortController();
+    sending.current = controller;
+    setUploading('sending');
+    // A photo the project held already does not count as this one arriving.
+    const before = data?.portfolio.find((p) => p.id === id)?.imageUrl;
+    try {
+      await uploadPortfolioImage(id, file, controller.signal);
+    } catch (cause) {
+      if (!controller.signal.aborted) throw cause;
+      setUploading('checking');
+      const outcome = await settleUpload(async () => {
+        const stored = await serviceCall(
+          `/professionals/${chosen}/settings`,
+          zProfessionalSettings,
+        );
+        const item = stored.portfolio.find((p) => p.id === id);
+        return (
+          item !== undefined &&
+          item.imageUrl !== before &&
+          item.imageUrl.startsWith(`/v1/services/portfolio/${id}/image/`)
+        );
+      });
+      if (outcome === 'sent') {
+        setFailedPhoto(null);
+        focusNotice.current = true;
+        setNotice('The photo was already sent. Remove the project if you do not want it.');
+      } else {
+        focusFailed.current = true;
+        setFailedPhoto({
+          id,
+          file,
+          why:
+            outcome === 'cancelled'
+              ? 'Upload cancelled.'
+              : 'Check whether the photo was sent before you try again.',
+          canResend: true,
+          isUnsure: outcome === 'unknown',
+        });
+      }
+      return false;
+    }
+    return true;
+  };
   const save = async (path: string, input: unknown, method = 'POST') => {
     setErrorAt(method === 'DELETE' ? 'remove' : 'profile');
     setBusy(true);
@@ -79,13 +143,13 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
   };
   const retryPhoto = async ({ id, file }: FailedPhoto) => {
     setBusy(true);
-    setUploading(true);
     setNotice('');
     try {
-      await uploadPortfolioImage(id, file);
-      setFailedPhoto(null);
-      focusNotice.current = true;
-      setNotice('Saved.');
+      if (await sendPhoto(id, file)) {
+        setFailedPhoto(null);
+        focusNotice.current = true;
+        setNotice('Saved.');
+      }
       retry((n) => n + 1);
     } catch (e) {
       setFailedPhoto(failed(id, file, e));
@@ -293,12 +357,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                     });
                     isCreated = true;
                     createdId = item.id;
-                    if (image?.size) {
-                      setUploading(true);
-                      await uploadPortfolioImage(item.id, image);
+                    // A cancelled photo has said what happened already.
+                    if (!image?.size || (await sendPhoto(item.id, image))) {
+                      setFailedPhoto(null);
+                      setNotice('Saved.');
                     }
-                    setFailedPhoto(null);
-                    setNotice('Saved.');
                   } catch (cause) {
                     const box = form.elements.namedItem('image') as HTMLInputElement;
                     box.value = '';
@@ -395,8 +458,15 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               {reason('project')}
               {failedPhoto ? (
                 <div className="text-sm md:col-span-2">
-                  <p role="alert" id="failed-photo" className="text-rose-800">
-                    Your project was saved without its photo. {failedPhoto.why}
+                  <p
+                    ref={failedRef}
+                    tabIndex={-1}
+                    role="alert"
+                    id="failed-photo"
+                    className="text-rose-800"
+                  >
+                    {failedPhoto.isUnsure ? '' : 'Your project was saved without its photo. '}
+                    {failedPhoto.why}
                   </p>
                   <label className="block">
                     Choose another photo (JPEG, PNG or WebP, up to 8 MB)
@@ -434,8 +504,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               ) : null}
               {uploading ? (
                 <p role="status" className="text-sm md:col-span-2">
-                  Uploading…
+                  {uploading === 'sending' ? 'Uploading…' : 'Checking what was sent…'}
                 </p>
+              ) : null}
+              {uploading === 'sending' ? (
+                <CancelUpload onCancel={() => sending.current?.abort()} />
               ) : null}
               <Button type="submit" disabled={busy}>
                 Add project

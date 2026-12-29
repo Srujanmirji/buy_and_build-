@@ -14,6 +14,7 @@ import {
   fetchProductGroupSuggestions,
   saveProductGroup,
 } from '../admin.api';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 
 /** One option row in the form: the product, and its value for each option name. */
 interface OptionRow {
@@ -421,7 +422,8 @@ function GroupForm({
                   type="button"
                   onClick={() => set({ optionNames: optionNames.filter((_, i) => i !== index) })}
                   aria-label={`Remove option ${index + 1}`}
-                  className="text-xs font-bold text-rose-700"
+                  data-tip={`Remove option ${index + 1}`}
+                  className={`relative text-xs font-bold text-rose-700 ${ICON_TIP}`}
                 >
                   ×
                 </button>
@@ -484,7 +486,7 @@ function GroupForm({
                       type="button"
                       onClick={() => set({ options: draft.options.filter((each) => each.skuId !== option.skuId) })}
                       aria-label={`Remove ${option.skuCode}`}
-                      className="text-xs font-bold text-rose-700"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold text-rose-700"
                     >
                       Remove
                     </button>

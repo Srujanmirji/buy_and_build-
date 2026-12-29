@@ -410,6 +410,12 @@ export function clearSession({ keepSellerDraft = false } = {}): void {
       localStorage.removeItem(key);
     });
     if (owner !== null) localStorage.setItem(REFUSED_USER_KEY, owner);
+    // The business listing form (ListYourBusinessPage): kept when a session only expires.
+    if (!keepSellerDraft) {
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('buybuild-professional-draft:'))
+        .forEach((key) => localStorage.removeItem(key));
+    }
   } catch {
     // Ignore storage errors — the event below still updates the UI.
   }

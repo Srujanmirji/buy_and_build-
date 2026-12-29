@@ -47,6 +47,18 @@ describe('Delete account', () => {
     clearSession();
   });
 
+  test('closing the window returns the keyboard to the button that opened it', async () => {
+    vi.spyOn(api, 'fetchDeletionCheck').mockResolvedValue({ canDelete: true, blockers: [] });
+    const user = userEvent.setup();
+    renderSection();
+
+    for (const name of ['Close', 'Keep my account']) {
+      await user.click(screen.getByRole('button', { name: 'Delete account…' }));
+      await user.click(await screen.findByRole('button', { name, hidden: true }));
+      expect(screen.getByRole('button', { name: 'Delete account…' })).toHaveFocus();
+    }
+  });
+
   test('explains, texts the account’s own number, deletes, signs out', async () => {
     vi.spyOn(api, 'fetchDeletionCheck').mockResolvedValue({ canDelete: true, blockers: [] });
     const user = userEvent.setup();

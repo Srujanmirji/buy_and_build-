@@ -62,6 +62,25 @@ test('a file over 8MB is refused rather than filling the disk', async () => {
   );
 });
 
+test('a file sent as a PDF has to start as one', async () => {
+  const { storage } = await build();
+
+  await assert.rejects(() => storage.save('kyc', Buffer.from('<html>'), 'application/pdf'), {
+    code: 'PDF_UNREADABLE',
+  });
+  assert.equal((await storage.save('kyc', Buffer.from('%PDF-1.7'), 'application/pdf')).sizeBytes, 8);
+});
+
+test('a PDF whose header follows a few other bytes is taken, as PDF readers take it', async () => {
+  const { storage } = await build();
+  const after = (bytes: number) => Buffer.concat([Buffer.alloc(bytes, 10), Buffer.from('%PDF-1.4')]);
+
+  assert.equal((await storage.save('kyc', after(1016), 'application/pdf')).sizeBytes, 1024);
+  await assert.rejects(() => storage.save('kyc', after(1024), 'application/pdf'), {
+    code: 'PDF_UNREADABLE',
+  });
+});
+
 test('an empty file is refused', async () => {
   const { storage } = await build();
 

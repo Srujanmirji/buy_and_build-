@@ -19,10 +19,9 @@ import { zServiceCatalogue } from '@buybuild/contracts/schemas';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { Button } from '@buybuild/ui/Button';
 import { catalogue, workspace, mutateService, serviceCall, fieldClass } from '../services.api';
+import { RequestFileUpload } from '../components/RequestFileUpload';
 import { myBusinesses } from '../../../shared/api/businesses.api';
-import { problemFrom } from '../../../shared/api/problem';
 import { effectiveSessionStaffRoles, useSession } from '../../../shared/stores/session.store';
-import { apiFetch } from '../../../shared/api/api-origin';
 
 const label = (s: string) => s.replaceAll('_', ' ');
 const value = (f: FormData, key: string) => String(f.get(key) ?? '').trim();
@@ -284,8 +283,6 @@ function JobCard({ job, run, busy }: { job: ServiceJob; run: Run; busy: boolean 
 
 function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run; busy: boolean }) {
   const [recipient, setRecipient] = useState(request.recipients[0]?.id ?? '');
-  const [attachmentError, setAttachmentError] = useState('');
-  const [uploading, setUploading] = useState(false);
   return (
     <article className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
       <h3 className="text-xl font-bold">{request.serviceName}</h3>
@@ -310,51 +307,7 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
         </a>
       ))}
       {request.viewerRole === 'customer' && request.status === 'open' ? (
-        <label className="block text-sm">
-          Attach a brief/photo (up to five files, 8 MB each)
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            className={fieldClass}
-            disabled={uploading}
-            aria-describedby={attachmentError ? `attachment-${request.id}` : undefined}
-            onChange={(e) => {
-              const box = e.target;
-              const file = box.files?.[0];
-              if (!file) return;
-              setAttachmentError('');
-              setUploading(true);
-              void apiFetch(`/v1/services/requests/${request.id}/attachment`, {
-                method: 'PUT',
-                credentials: 'include',
-                headers: { 'Content-Type': file.type, 'x-file-name': file.name },
-                body: file,
-              })
-                .then(async (r) => {
-                  if (!r.ok)
-                    throw await problemFrom(
-                      r,
-                      'Attachment could not upload. Check its type and size.',
-                    );
-                  await run('', null, 'REFRESH');
-                })
-                .catch((err: unknown) =>
-                  setAttachmentError(err instanceof Error ? err.message : 'Upload failed.'),
-                )
-                .finally(() => {
-                  // Emptied, so the same file can be chosen again.
-                  box.value = '';
-                  setUploading(false);
-                });
-            }}
-          />
-          {uploading ? <span role="status">Uploading…</span> : null}
-          {attachmentError ? (
-            <span role="alert" id={`attachment-${request.id}`}>
-              {attachmentError}
-            </span>
-          ) : null}
-        </label>
+        <RequestFileUpload request={request} onStored={() => run('', null, 'REFRESH')} />
       ) : null}
       <div className="grid gap-3 md:grid-cols-2">
         {request.quotes.map((q) => (

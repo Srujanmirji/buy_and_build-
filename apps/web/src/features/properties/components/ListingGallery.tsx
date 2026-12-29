@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_TAG_LABELS } from '../../../shared/lib/photo-tags';
 import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
@@ -144,10 +145,10 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
           <img src={photoAt(current.url, 1600)} alt={photoName(index)} loading="lazy" />
           {count > 1 && (
             <>
-              <button type="button" onClick={() => step(-1)} aria-label="Previous photo" data-side="prev">
+              <button type="button" onClick={() => step(-1)} aria-label="Previous photo" data-tip="Previous photo" data-side="prev" className={`${ICON_TIP} after:!left-0 after:!right-auto`}>
                 <MarketplaceIcon name="chevron" className="h-6 w-6 rotate-90" />
               </button>
-              <button type="button" onClick={() => step(1)} aria-label="Next photo" data-side="next">
+              <button type="button" onClick={() => step(1)} aria-label="Next photo" data-tip="Next photo" data-side="next" className={ICON_TIP}>
                 <MarketplaceIcon name="chevron" className="h-6 w-6 -rotate-90" />
               </button>
             </>

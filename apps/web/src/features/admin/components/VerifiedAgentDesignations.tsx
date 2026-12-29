@@ -134,12 +134,18 @@ function AgentRow({ agent, onChanged }: { agent: ApprovedAgent; onChanged: (agen
               {error}
             </p>
           )}
+          {reason.trim().length < MIN_REASON && (
+            <p id={`${reasonId}-why`} className="text-xs font-medium text-on-surface-variant">
+              Write at least {MIN_REASON} characters.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               variant="primary"
               size="md"
               className="text-xs"
               disabled={isSaving || reason.trim().length < MIN_REASON}
+              aria-describedby={reason.trim().length < MIN_REASON ? `${reasonId}-why` : undefined}
               onClick={() => void save()}
             >
               {isSaving ? 'Saving…' : isDesignated ? 'Revoke' : 'Grant'}

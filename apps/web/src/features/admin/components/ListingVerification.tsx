@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ListingDocument } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import {
@@ -69,6 +69,7 @@ export function ListingVerification({
   const [loadError, setLoadError] = useState('');
   const [asking, setAsking] = useState<Asking>(null);
   const [notice, setNotice] = useState('');
+  const whyId = useId();
 
   async function openDocuments() {
     setDocuments('loading');
@@ -82,6 +83,7 @@ export function ListingVerification({
   }
 
   const onFile = Array.isArray(documents) ? documents : null;
+  const canDecide = verified || Boolean(onFile?.length);
 
   async function decide(next: boolean, reason?: string) {
     setIsSaving(true);
@@ -148,7 +150,7 @@ export function ListingVerification({
       )}
 
       {onFile?.length === 0 && (
-        <p className="text-xs font-bold text-slate-600">
+        <p id={whyId} className="text-xs font-bold text-slate-600">
           Nothing on file. The badge cannot be granted until the poster uploads proof.
         </p>
       )}
@@ -206,11 +208,17 @@ export function ListingVerification({
           variant="outline"
           size="sm"
           className="text-xs"
-          disabled={isSaving || (!verified && !onFile?.length)}
+          disabled={isSaving || !canDecide}
+          aria-describedby={canDecide ? undefined : whyId}
           onClick={() => (verified ? setAsking('remove_badge') : void decide(true))}
         >
           {verified ? 'Remove badge' : 'Mark as verified'}
         </Button>
+        {!canDecide && !onFile && (
+          <p id={whyId} className="text-xs font-medium text-on-surface-variant">
+            Check the documents first.
+          </p>
+        )}
       </div>
 
       <ReasonDialog

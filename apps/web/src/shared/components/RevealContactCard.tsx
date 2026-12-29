@@ -134,7 +134,7 @@ function ContactCard({
           className={
             isInline
               ? 'property-cta mt-3 w-full'
-              : 'mt-3 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none'
+              : 'mt-3 min-h-11 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white text-xs font-extrabold rounded-xl transition-colors cursor-pointer border-none'
           }
         >
           {isRevealing ? 'Revealing…' : 'Reveal contact number'}

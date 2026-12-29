@@ -47,6 +47,7 @@ export function logServerError(
       method: request.method,
       path: pathname,
       statusCode,
+      version: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 12),
       err,
     })}\n`,
   );

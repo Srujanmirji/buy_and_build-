@@ -411,10 +411,16 @@ function DeliveryRow({
           <p id={hintId} className="text-xs text-slate-600">
             The customer reads it off their order. Five wrong codes lock the order for an hour.
           </p>
+          {!CODE.test(code) && (
+            <p id={`${codeId}-why`} className="text-xs font-medium text-on-surface-variant">
+              Enter all 6 digits to confirm.
+            </p>
+          )}
           <Button
             type="submit"
             isLoading={isBusy}
             disabled={!CODE.test(code)}
+            aria-describedby={CODE.test(code) ? undefined : `${codeId}-why`}
             className="font-black"
           >
             Confirm delivered

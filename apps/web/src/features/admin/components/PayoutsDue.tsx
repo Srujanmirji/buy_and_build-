@@ -352,7 +352,10 @@ function RecordPayoutForm({
             </p>
           )}
 
-          <Button type="submit" size="sm" disabled={Boolean(problem)} isLoading={isSending}>
+          <Button type="submit" size="sm" disabled={Boolean(problem)}
+            aria-describedby={problem ? problemId : undefined}
+            isLoading={isSending}
+          >
             {amountPaise > 0 ? `Record ${formatINR(amountPaise)} paid` : 'Record payout'}
           </Button>
         </form>

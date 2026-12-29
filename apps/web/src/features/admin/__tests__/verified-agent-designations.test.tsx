@@ -32,6 +32,7 @@ describe('granting the Buy N Build Verified Agent badge', () => {
     await user.click(await screen.findByRole('button', { name: 'Grant Buy N Build Verified' }));
     const grant = screen.getByRole('button', { name: 'Grant' });
     expect(grant).toBeDisabled();
+    expect(grant).toHaveAccessibleDescription(/at least \d+ characters/);
 
     await user.type(screen.getByLabelText('Why does this agent earn it?'), 'Ten closed deals, office visited.');
     await user.click(grant);

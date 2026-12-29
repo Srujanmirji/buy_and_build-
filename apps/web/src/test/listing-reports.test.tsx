@@ -224,7 +224,7 @@ describe('the admin view of reports', () => {
 
   test('dismissing a hidden listing restores it and leaves the list', async () => {
     const { fetchReportedListings, resolveListingReports } = await client();
-    vi.mocked(fetchReportedListings).mockResolvedValue([REPORTED]);
+    vi.mocked(fetchReportedListings).mockResolvedValueOnce([REPORTED]).mockResolvedValue([]);
     vi.mocked(resolveListingReports).mockResolvedValue({
       listingCode: REPORTED.listingCode,
       status: 'published',

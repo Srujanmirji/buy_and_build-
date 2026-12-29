@@ -132,6 +132,21 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     expect(await screen.findByRole('option', { name: 'Saptapur' })).toBeInTheDocument();
     expect(listDistrictAreas).toHaveBeenCalledWith(expect.objectContaining({ district: 'Gautam Buddha Nagar' }));
   });
+  it('keeps nothing until the form is changed, so a later visit starts at the chosen place', async () => {
+    const first = mount();
+    expect(await screen.findByLabelText('City')).toHaveValue('Dharwad');
+    first.unmount();
+
+    setStoredPlace({ pincode: '201301', district: 'Noida', state: 'Uttar Pradesh', isDeliverable: true });
+    const second = mount();
+    expect(await screen.findByLabelText('City')).toHaveValue('Noida');
+    await userEvent.type(screen.getByLabelText('Name'), 'Asha');
+    second.unmount();
+
+    mount();
+    expect(await screen.findByLabelText('Name')).toHaveValue('Asha');
+    expect(screen.getByText(/kept in this browser until you sign out/)).toBeInTheDocument();
+  });
   it('opens an isolated local preview without signing in and cannot publish', async () => {
     vi.mocked(useSession).mockReturnValue(null);
     render(
@@ -212,7 +227,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
       'href',
       '/services/workspace',
     );
-    expect(sessionStorage.getItem('buybuild-professional-draft:owner-one:provider')).toBeNull();
+    expect(localStorage.getItem('buybuild-professional-draft:owner-one:provider')).toBeNull();
   });
   it('saves multiple expert roles and consultation modes using real profile fields', async () => {
     const user = userEvent.setup();
@@ -268,6 +283,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     const first = mount();
     await user.type(await screen.findByLabelText('Name'), 'Saved Draft');
     first.unmount();
+    sessionStorage.clear(); // the tab closed
     const second = mount();
     expect(await screen.findByDisplayValue('Saved Draft')).toBeInTheDocument();
     second.unmount();

@@ -327,6 +327,7 @@ it('uploads an expert portfolio image after creating its project', async () => {
     expect(uploadPortfolioImage).toHaveBeenCalledWith(
       '44444444-4444-4444-8444-444444444444',
       image,
+      expect.any(AbortSignal),
     ),
   );
 });
@@ -418,6 +419,7 @@ it('sends a failed project photo again from the message', async () => {
   expect(uploadPortfolioImage).toHaveBeenLastCalledWith(
     '44444444-4444-4444-8444-444444444444',
     image,
+    expect.any(AbortSignal),
   );
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -485,6 +487,80 @@ it('takes another photo for a saved project when one is refused', async () => {
   expect(uploadPortfolioImage).toHaveBeenLastCalledWith(
     '44444444-4444-4444-8444-444444444444',
     other,
+    expect.any(AbortSignal),
   );
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+it('cancels a project photo on its way and offers to send it again', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
+  vi.mocked(uploadPortfolioImage)
+    .mockReset()
+    .mockImplementationOnce(
+      (_id, _file, signal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        }),
+    );
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(screen.getByRole('textbox', { name: 'City' }), 'Hubballi');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  const image = new File(['photo'], 'house.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/Or upload a project image/), image);
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  await user.click(await screen.findByRole('button', { name: 'Cancel upload' }));
+
+  const said = await screen.findByRole('alert', {}, { timeout: 4000 });
+  expect(said).toHaveTextContent('Your project was saved without its photo. Upload cancelled.');
+  await waitFor(() => expect(said).toHaveFocus());
+  expect(screen.getByRole('button', { name: 'Try the photo again' })).toBeInTheDocument();
+});
+it('says a cancelled project photo that was stored anyway was sent', async () => {
+  const id = '44444444-4444-4444-8444-444444444444';
+  const stored = { id, title: 'House plan', imageUrl: `/v1/services/portfolio/${id}/image/a.png` };
+  vi.mocked(serviceCall)
+    .mockResolvedValueOnce({ profile: null, portfolio: [] })
+    .mockResolvedValue({ profile: null, portfolio: [stored as never] });
+  vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
+  vi.mocked(uploadPortfolioImage)
+    .mockReset()
+    .mockImplementationOnce(
+      (_id, _file, signal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        }),
+    );
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(screen.getByRole('textbox', { name: 'City' }), 'Hubballi');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  const image = new File(['photo'], 'house.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/Or upload a project image/), image);
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  await user.click(await screen.findByRole('button', { name: 'Cancel upload' }));
+
+  const said = await screen.findByText(/The photo was already sent/);
+  await waitFor(() => expect(said).toHaveFocus());
+  expect(screen.queryByRole('button', { name: 'Try the photo again' })).not.toBeInTheDocument();
 });

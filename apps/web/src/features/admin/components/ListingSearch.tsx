@@ -466,11 +466,17 @@ function ListingRow({
               {error}
             </p>
           )}
+          {!reason.trim() && (
+            <p id={`${reasonId}-why`} className="text-xs font-medium text-on-surface-variant">
+              Write the reason to confirm.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               type="submit"
               isLoading={isBusy}
               disabled={!reason.trim()}
+              aria-describedby={reason.trim() ? undefined : `${reasonId}-why`}
               className="font-black bg-rose-700 text-white hover:bg-rose-800"
             >
               Confirm take-down

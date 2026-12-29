@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
 import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { ratePerSqft, versusMedian } from '../listing-facts';
 import { DetailSection } from './DetailSection';
 import { PropertyCard } from './PropertyCard';
@@ -156,10 +157,10 @@ export function SimilarListings({ title, listings }: { title: string; listings: 
         <h2 id="similar-title">{title}</h2>
         {listings.length > 1 && (
           <div>
-            <button type="button" onClick={() => scroll(-1)} aria-label="Previous listings">
+            <button type="button" onClick={() => scroll(-1)} aria-label="Previous listings" data-tip="Previous listings" className={`relative ${ICON_TIP}`}>
               <MarketplaceIcon name="chevron" className="h-5 w-5 rotate-90" />
             </button>
-            <button type="button" onClick={() => scroll(1)} aria-label="More listings">
+            <button type="button" onClick={() => scroll(1)} aria-label="More listings" data-tip="More listings" className={`relative ${ICON_TIP}`}>
               <MarketplaceIcon name="chevron" className="h-5 w-5 -rotate-90" />
             </button>
           </div>
