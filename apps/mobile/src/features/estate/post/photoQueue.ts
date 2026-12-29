@@ -21,6 +21,8 @@ export interface QueuedPhoto {
   id: string;
   /** The picked file, or null for one loaded from the server: there is nothing to send again. */
   uri: string | null;
+  /** The picked file of one found on the draft and drawn from there: it goes up again if the draft is replaced. */
+  file?: string;
   /** The server's address for one loaded from it, else the picked file. */
   url: string;
   mimeType: string;
@@ -228,7 +230,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     }
     unanswered.delete(id);
     cover = media.find((item) => item.isCover)?.id ?? cover;
-    patch(id, { ...asStored(photo, only), tag: photo.tag });
+    patch(id, { ...asStored(photo, only), tag: photo.tag, file: photo.uri ?? undefined });
     // Tagged again since it was sent.
     if (photo.tag !== only.tag) await sendTag(draftId, photo, only.id, only.tag);
     await keepCover(draftId);
@@ -475,10 +477,14 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       unanswered.clear();
       loadState = 'done';
       listingId = draftId;
-      const lost = items.filter((item) => !item.uri).length;
+      const before = items.length;
       change((list) =>
-        list.filter((item) => item.uri).map((item) => ({ ...item, serverId: null, status: 'waiting' as const, failure: undefined })),
+        list.flatMap((item) => {
+          const uri = item.uri ?? item.file;
+          return uri ? [{ ...item, uri, url: uri, file: undefined, serverId: null, status: 'waiting' as const, failure: undefined }] : [];
+        }),
       );
+      const lost = before - items.length;
       void drain();
       return lost;
     },

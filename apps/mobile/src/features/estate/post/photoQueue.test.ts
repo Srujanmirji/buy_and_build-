@@ -552,3 +552,13 @@ test('a photo is looked for before every new try until it is up, not only the fi
   await queue.retry(state().items[0]!.id);
   assert.deepEqual([uploads(server.calls), state().items.map((item) => item.serverId)], [[], ['server-9']]);
 });
+
+test('a photo found on the draft goes up again from the phone when the draft is replaced', async () => {
+  const { queue, server, state } = await afterFailedUpload([stored('server-9')]);
+  await queue.retry(state().items[0]!.id);
+  server.calls.length = 0;
+  assert.equal(queue.restart('draft-2'), 0);
+  await queue.drain();
+  assert.deepEqual(uploads(server.calls), ['file:///a.jpg']);
+  assert.deepEqual(state().items.map((item) => [item.uri, item.url, item.status]), [['file:///a.jpg', 'file:///a.jpg', 'uploaded']]);
+});
