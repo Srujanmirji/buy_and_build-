@@ -1,5 +1,3 @@
-import type { BlockedPerson } from '@buybuild/contracts/types';
-
 /**
  * Unblock with Undo. The server cannot block someone again from this list
  * (a blocked person carries no `from` and `ref`), so the unblock is held on the
@@ -8,11 +6,11 @@ import type { BlockedPerson } from '@buybuild/contracts/types';
  * the next unblock, or when the page is left or the app goes to the background.
  * A phone that dies first leaves them blocked, which is the safe way to fail.
  */
-export function createPendingUnblock(
-  send: (person: BlockedPerson) => void,
-  show: (person: BlockedPerson | null) => void,
+export function createPendingUnblock<Held extends { id: string }>(
+  send: (person: Held) => void,
+  show: (person: Held | null) => void,
 ) {
-  let held: BlockedPerson | null = null;
+  let held: Held | null = null;
   const take = () => {
     const person = held;
     held = null;
@@ -25,7 +23,7 @@ export function createPendingUnblock(
   };
 
   return {
-    start(person: BlockedPerson) {
+    start(person: Held) {
       if (held?.id === person.id) return;
       flush();
       held = person;
