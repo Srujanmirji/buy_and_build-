@@ -41,14 +41,18 @@ export interface SellerShopQuery {
 }
 
 /** One seller's products that reach this pincode, a page at a time. */
-export function getSellerShop(sellerId: string, query: SellerShopQuery): Promise<SellerStorePage> {
+export function getSellerShop(
+  sellerId: string,
+  query: SellerShopQuery,
+  signal?: AbortSignal,
+): Promise<SellerStorePage> {
   const params = [`pincode=${encodeURIComponent(query.pincode)}`, `page=${query.page}`, 'limit=24'];
   if (query.category) params.push(`category=${encodeURIComponent(query.category)}`);
 
   return apiRequest(
     `/v1/catalogue/sellers/${encodeURIComponent(sellerId)}?${params.join('&')}`,
     parsedWith<SellerStorePage>(zSellerStorePage),
-    { anonymous: true, fallbackError: 'Could not load this shop.' },
+    { anonymous: true, signal, fallbackError: 'Could not load this shop.' },
   );
 }
 

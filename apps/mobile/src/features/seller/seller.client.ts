@@ -20,10 +20,12 @@ export function fetchMyShop() {
 export function fetchEnquiries(
   status: EnquiryStatus | null,
   page: number,
+  signal?: AbortSignal,
 ): Promise<SellerEnquiryPage> {
   const filter = status ? `&status=${status}` : '';
   return apiRequest(`/v1/seller/enquiries?page=${page}${filter}`, parsedWith(zSellerEnquiryPage), {
     fallbackError: 'Could not load your enquiries.',
+    signal,
   });
 }
 

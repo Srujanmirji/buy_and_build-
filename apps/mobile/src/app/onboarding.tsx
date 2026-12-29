@@ -72,7 +72,7 @@ export default function OnboardingScreen() {
 
   const isPincode = /^[1-9][0-9]{5}$/.test(pincode);
   // Only says the place is right; an unknown pincode is still accepted.
-  const place = useQuery({ queryKey: ['pincode-place', pincode], queryFn: () => lookupPincode(pincode), enabled: isPincode, retry: false }).data;
+  const place = useQuery({ queryKey: ['pincode-place', pincode], queryFn: ({ signal }) => lookupPincode(pincode, signal), enabled: isPincode, retry: false }).data;
 
   const submit = async () => {
     const found = aboutYouProblem({ fullName, email, city, pincode });

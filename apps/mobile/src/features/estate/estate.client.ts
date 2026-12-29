@@ -92,10 +92,11 @@ export function getOwnListing(listingId: string): Promise<OwnedListing> {
  * City, state and the areas a pincode covers, from India Post's list, so the
  * city is spelled the way listings are searched. A 404 says it is unknown.
  */
-export function lookupPincode(pincode: string): Promise<PincodePlace> {
+export function lookupPincode(pincode: string, signal?: AbortSignal): Promise<PincodePlace> {
   return apiRequest(`/v1/geo/pincodes/${encodeURIComponent(pincode)}`, parsedWith(zPincodePlace), {
     anonymous: true,
     fallbackError: 'Could not check that pincode.',
+    signal,
   });
 }
 

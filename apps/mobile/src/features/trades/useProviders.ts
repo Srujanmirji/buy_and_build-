@@ -22,7 +22,7 @@ import {
 export function useSearchArea(pincode: string | null, isAll: boolean) {
   const place = useQuery({
     queryKey: ['pincode', pincode],
-    queryFn: () => lookupPincode(pincode ?? ''),
+    queryFn: ({ signal }) => lookupPincode(pincode ?? '', signal),
     enabled: pincode !== null,
     staleTime: Infinity,
   });

@@ -68,7 +68,7 @@ export function useDeleteRequirement() {
 export function useBoard(userId: string | null, filters: BoardFilters) {
   return useInfiniteQuery({
     queryKey: ['requirements', 'board', userId, filters],
-    queryFn: ({ pageParam }) => fetchBoard(filters, pageParam),
+    queryFn: ({ pageParam, signal }) => fetchBoard(filters, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergeBoardPages(pages).nextOffset ?? undefined,
     select: (data) => mergeBoardPages(data.pages),
