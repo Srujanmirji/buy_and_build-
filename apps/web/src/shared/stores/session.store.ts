@@ -218,6 +218,22 @@ async function revokeSession(signal?: AbortSignal): Promise<boolean> {
 }
 
 /**
+ * Forms kept for this tab (see use-form-draft and requirement-draft-storage).
+ * Removed on a sign-out the person asks for, not when a session expires.
+ */
+export function clearTabDrafts(): void {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('bnb:draft:') || key === 'buybuild_requirement_draft_v1') {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+/**
  * Ends the session on the server, then locally.
  *
  * clearSession alone only forgets the browser's copy — the session cookie is
@@ -233,6 +249,7 @@ export async function signOut(): Promise<void> {
   // expired session (clearSession alone): signing back in must find the
   // same key, or a retry could place a second order.
   clearCheckoutAttempt();
+  clearTabDrafts();
   clearSession();
   if (!isRevoked) rememberPendingSignOut();
 }
