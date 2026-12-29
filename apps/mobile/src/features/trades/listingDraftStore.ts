@@ -20,15 +20,18 @@ const TEXT = [
 /** What the phone held, when it is this account's and whole. Anything else is no draft. */
 function parseDraft(held: string | null, userId: string): BusinessDraft | null {
   try {
-    const value = JSON.parse(held || 'null');
-    if (value?.userId !== userId) return null;
+    const value = JSON.parse(held || 'null') as {
+      userId?: unknown;
+      draft?: Record<string, unknown>;
+    } | null;
+    if (value?.userId !== userId || !value.draft) return null;
     const draft = value.draft;
     const also: unknown = draft.alsoCategories ?? [];
     const isWhole =
       TEXT.every((key) => typeof draft[key] === 'string') &&
       Array.isArray(also) &&
       also.every((slug) => typeof slug === 'string');
-    return isWhole ? (draft as BusinessDraft) : null;
+    return isWhole ? (draft as unknown as BusinessDraft) : null;
   } catch {
     return null;
   }

@@ -35,6 +35,9 @@ test('a session that ends by itself leaves nothing of theirs on the phone', () =
       picksStore: { clear: async () => void done.push('picks') },
       PICKS_KEY: ['compare-picks'],
     },
+    '@/features/trades/listingDraft': {
+      listingDraft: { clear: async () => void done.push('draft') },
+    },
     './session': {
       onSessionCleared: (listener: (() => void) | null) => {
         if (listener) told.ended = listener;
@@ -53,5 +56,5 @@ test('a session that ends by itself leaves nothing of theirs on the phone', () =
   );
   exports.SessionProvider?.({ children: null });
   told.ended?.();
-  assert.deepEqual(done.sort(), ['cache', 'compare-picks=0', 'picks', 'viewed']);
+  assert.deepEqual(done.sort(), ['cache', 'compare-picks=0', 'draft', 'picks', 'viewed']);
 });

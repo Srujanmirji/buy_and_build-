@@ -48,7 +48,8 @@ function NewBusiness() {
   const { offer: offerPush } = usePush();
   const userId = useSession().user?.id;
   // Undefined until the phone has said what it kept: the form takes its starting words once.
-  const [kept, setKept] = useState<BusinessDraft>();
+  // A form already open with nobody signed in stays: swapping it later would drop what was typed.
+  const [kept, setKept] = useState(userId === undefined ? EMPTY_DRAFT : undefined);
   useEffect(() => {
     if (userId === undefined) return;
     let isOpen = true;
@@ -69,7 +70,7 @@ function NewBusiness() {
   );
   const drop = () => void listingDraft.clear().catch(() => undefined);
   if (listed) return <BusinessListed business={listed} />;
-  if (userId !== undefined && !kept) return null;
+  if (!kept) return null;
 
   const submit = async (draft: BusinessDraft) => {
     const built = buildBusiness(draft);
@@ -91,7 +92,7 @@ function NewBusiness() {
 
   return (
     <ListingForm
-      initial={kept ?? EMPTY_DRAFT}
+      initial={kept}
       blank={EMPTY_DRAFT}
       isEdit={false}
       onSubmit={submit}
