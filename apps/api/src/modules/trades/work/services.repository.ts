@@ -129,7 +129,7 @@ export class ServicesRepository {
         reviewedAt: sql`now()`,
       })
       .where(and(eq(providers.id, id), inArray(providers.status, [...from])))
-      .returning({ id: providers.id });
+      .returning({ id: providers.id, listingCode: providers.listingCode });
     if (row) return row;
     const [exists] = await this.db
       .select({ id: providers.id })

@@ -6,7 +6,11 @@ import { providerReports, providers } from './trades.schema.js';
 
 /** Reports on service businesses, and closing them. Only published businesses can be reported. */
 export class ProviderReportsRepository implements SubjectReportsStore {
-  constructor(private readonly database: NodePgDatabase) {}
+  constructor(
+    private readonly database: NodePgDatabase,
+    /** Drops the cached public page of a business a take-down pauses. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
+  ) {}
 
   async report(input: Parameters<SubjectReportsStore['report']>[0]): Promise<ReportOutcome> {
     const [provider] = await this.database
@@ -44,7 +48,8 @@ export class ProviderReportsRepository implements SubjectReportsStore {
 
   /** A take-down pauses the business, the same as pausing it in the provider review, and keeps its verified mark. */
   async resolve(input: Parameters<SubjectReportsStore['resolve']>[0]): Promise<number> {
-    return this.database.transaction(async (tx) => {
+    let pausedCode: string | undefined;
+    const count = await this.database.transaction(async (tx) => {
       const now = new Date();
       const closed = await tx
         .update(providerReports)
@@ -52,7 +57,7 @@ export class ProviderReportsRepository implements SubjectReportsStore {
         .where(and(eq(providerReports.providerId, input.subjectId), isNull(providerReports.resolvedAt)))
         .returning({ id: providerReports.id });
       if (closed.length > 0 && input.takeDownReason !== null) {
-        await tx
+        const [paused] = await tx
           .update(providers)
           .set({
             status: 'paused',
@@ -62,9 +67,14 @@ export class ProviderReportsRepository implements SubjectReportsStore {
             reviewedAt: sql`now()`,
           })
           // An unlisted business stays unlisted: paused, it could be sent back for review.
-          .where(and(eq(providers.id, input.subjectId), ne(providers.status, 'archived')));
+          .where(and(eq(providers.id, input.subjectId), ne(providers.status, 'archived')))
+          .returning({ listingCode: providers.listingCode });
+        pausedCode = paused?.listingCode;
       }
       return closed.length;
     });
+    // After the commit, so a read in between cannot store the old page again.
+    if (pausedCode) await this.forgetPublic?.(pausedCode);
+    return count;
   }
 }
