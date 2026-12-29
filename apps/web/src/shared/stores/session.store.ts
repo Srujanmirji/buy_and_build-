@@ -224,7 +224,11 @@ async function revokeSession(signal?: AbortSignal): Promise<boolean> {
 export function clearTabDrafts(): void {
   try {
     for (const key of Object.keys(sessionStorage)) {
-      if (key.startsWith('bnb:draft:') || key === 'buybuild_requirement_draft_v1') {
+      if (
+        key.startsWith('bnb:draft:') ||
+        key.startsWith('buybuild-professional-draft:') ||
+        key === 'buybuild_requirement_draft_v1'
+      ) {
         sessionStorage.removeItem(key);
       }
     }
