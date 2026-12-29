@@ -14,8 +14,9 @@ async function get<T>(
   path: string,
   schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
   fallback: string,
+  signal?: AbortSignal,
 ): Promise<T> {
-  const response = await apiFetch(path);
+  const response = await apiFetch(path, { signal });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -42,11 +43,12 @@ const zSuggestionArray = {
   },
 };
 
-export function suggestPlaces(query: string): Promise<PlaceSuggestion[]> {
+export function suggestPlaces(query: string, signal?: AbortSignal): Promise<PlaceSuggestion[]> {
   return get(
     `/v1/geo/suggest?q=${encodeURIComponent(query)}`,
     zSuggestionArray,
     'Could not search places.',
+    signal,
   );
 }
 

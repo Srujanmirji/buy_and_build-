@@ -15,7 +15,7 @@ interface LocationPickerModalProps {
 }
 
 const MIN_QUERY_LENGTH = 2;
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 300;
 
 export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationPickerModalProps) {
   const currentPlace = useSelectedPlace();
@@ -37,13 +37,16 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     const trimmed = searchQuery.trim();
     if (trimmed.length < MIN_QUERY_LENGTH) {
       setResults([]);
+      // The search this replaces no longer reports back.
+      setIsSearching(false);
       return;
     }
 
     let isCurrent = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       setIsSearching(true);
-      suggestPlaces(trimmed)
+      suggestPlaces(trimmed, controller.signal)
         .then((found) => {
           if (!isCurrent) return;
           setResults(found);
@@ -67,6 +70,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     return () => {
       isCurrent = false;
       clearTimeout(timer);
+      controller.abort();
     };
   }, [searchQuery]);
 

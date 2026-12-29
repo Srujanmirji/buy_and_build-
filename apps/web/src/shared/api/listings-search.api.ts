@@ -67,13 +67,17 @@ export interface ListingFilters {
  * Unauthenticated by design — this is the page a stranger lands on from a
  * search engine, and the endpoint returns only what is safe to show one.
  */
-export async function searchListings(filters: ListingFilters, headers?: HeadersInit): Promise<ListingSearchResult> {
+export async function searchListings(
+  filters: ListingFilters,
+  headers?: HeadersInit,
+  signal?: AbortSignal,
+): Promise<ListingSearchResult> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
 
-  const response = await apiFetch(`/v1/listings/search?${params}`, { headers });
+  const response = await apiFetch(`/v1/listings/search?${params}`, { headers, signal });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
