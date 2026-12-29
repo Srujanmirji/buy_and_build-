@@ -56,7 +56,7 @@ export function Header() {
               ref={propertiesTrigger}
               type="button"
               aria-label="Browse property categories"
-              data-tip="Browse categories"
+              data-tip="Browse property categories"
               className={`relative ${ICON_TIP}`}
               aria-expanded={isPropertiesMenuOpen}
               onClick={() => setIsPropertiesMenuOpen((open) => !open)}
@@ -81,7 +81,7 @@ export function Header() {
               ref={servicesTrigger}
               type="button"
               aria-label="Browse service categories"
-              data-tip="Browse categories"
+              data-tip="Browse service categories"
               className={`relative ${ICON_TIP}`}
               aria-expanded={isServicesMenuOpen}
               onClick={() => setIsServicesMenuOpen((open) => !open)}
