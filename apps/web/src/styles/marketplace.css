@@ -337,10 +337,14 @@
   flex-shrink: 0;
   color: var(--marketplace-muted);
 }
+/* The field, not its frame, fills the height: all of it takes a tap. */
+.marketplace-search-input > div {
+  padding-block: 0;
+}
 .marketplace-search-input input {
   min-width: 0;
+  min-height: 2.75rem;
   width: 100%;
-  padding-block: 0.25rem;
   background: transparent;
   color: var(--marketplace-ink);
   font-size: var(--marketplace-small);

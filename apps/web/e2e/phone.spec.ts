@@ -76,7 +76,7 @@ test.describe('text contrast', () => {
 test.describe('tap targets', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  for (const path of ['/materials', '/services', '/support', '/auth', '/seller']) {
+  for (const path of ['/', '/materials', '/services', '/support', '/auth', '/seller']) {
     test(`every button and field on ${path} is at least 44 px high`, async ({ page }) => {
       await page.goto(path);
       await declineCookies(page);
