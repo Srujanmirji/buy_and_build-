@@ -79,6 +79,7 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
   };
 
   const remove = async () => {
+    if (!window.confirm(`Delete this ${look.name}? It cannot be brought back.`)) return;
     setError('');
     setStatus({ state: 'removing' });
     try {

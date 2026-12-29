@@ -105,6 +105,8 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
     setFocusTick((tick) => tick + 1);
   }
 
+  const isSure = (what: 'photo' | 'floor plan') => window.confirm(`Delete this ${what}? It cannot be brought back.`);
+
   /** After a remove: the next one's Remove, else the previous one's, else the picker. */
   const afterRemove = (list: readonly OwnListingPhoto[], index: number, picker: string) => {
     const neighbour = list[index + 1] ?? list[index - 1];
@@ -279,14 +281,15 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                         type="button"
                         id={controlId('remove', photo.id)}
                         disabled={isBusy}
-                        onClick={() =>
+                        onClick={() => {
+                          if (!isSure('photo')) return;
                           void runThenFocus(
                             () => deleteListingPhoto(listingId, photo.id),
                             'Photo removed.',
                             controlId('remove', photo.id),
                             afterRemove(photos, index, controlId('picker', 'photo')),
-                          )
-                        }
+                          );
+                        }}
                         aria-label={`Remove photo ${index + 1}`}
                         className={REMOVE_BUTTON}
                       >
@@ -323,14 +326,15 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                     type="button"
                     id={controlId('remove', plan.id)}
                     disabled={isBusy}
-                    onClick={() =>
+                    onClick={() => {
+                      if (!isSure('floor plan')) return;
                       void runThenFocus(
                         () => deleteListingPhoto(listingId, plan.id),
                         'Floor plan removed.',
                         controlId('remove', plan.id),
                         afterRemove(floorPlans, index, controlId('picker', 'floor_plan')),
-                      )
-                    }
+                      );
+                    }}
                     aria-label={`Remove floor plan ${index + 1}`}
                     className={REMOVE_BUTTON}
                   >

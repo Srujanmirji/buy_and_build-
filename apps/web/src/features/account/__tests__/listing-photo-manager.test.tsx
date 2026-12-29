@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { OwnListingPhoto } from '@buybuild/contracts/types';
@@ -21,6 +21,7 @@ function renderManager(propertyType = 'apartment') {
   return within(screen.getByRole('region', { name: 'Photos of 2 BHK' }));
 }
 
+beforeEach(() => vi.spyOn(window, 'confirm').mockReturnValue(true));
 afterEach(() => vi.restoreAllMocks());
 
 describe('the owner’s photo manager', () => {
@@ -136,6 +137,20 @@ describe('the owner’s photo manager', () => {
     expect(await region.findByText('Upload failed.')).toBeInTheDocument();
     expect(await region.findByText('Photos · 1 of 30')).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  test('asks before deleting, and keeps the photo on No', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([photo('p1'), photo('f1', { kind: 'floor_plan' })]);
+    const remove = vi.spyOn(listingsApi, 'deleteListingPhoto');
+    const region = renderManager();
+
+    await user.click(await region.findByRole('button', { name: 'Remove photo 1' }));
+    await user.click(region.getByRole('button', { name: 'Remove floor plan 1' }));
+
+    expect(window.confirm).toHaveBeenCalledTimes(2);
+    expect(remove).not.toHaveBeenCalled();
   });
 
   test('after Remove, focus goes to the next photo\'s Remove, then the previous one\'s, then Add photos', async () => {

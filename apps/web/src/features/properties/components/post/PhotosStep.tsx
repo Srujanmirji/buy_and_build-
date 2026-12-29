@@ -91,6 +91,9 @@ export function PhotosStep({
   /** Then focus the next one's Remove, else the previous one's, else the picker; on failure, stay. */
   const remove = async (list: readonly PickedPhoto[], index: number, picker: string) => {
     const photo = list[index]!;
+    // One that never arrived is only on this page; the file is still on the device.
+    const what = photo.kind === 'floor_plan' ? 'floor plan' : 'photo';
+    if (photo.status === 'uploaded' && !window.confirm(`Delete this ${what}? It cannot be brought back.`)) return;
     const neighbour = list[index + 1] ?? list[index - 1];
     const isRemoved = await uploads.remove(photo.id);
     focusAfter.current = isRemoved

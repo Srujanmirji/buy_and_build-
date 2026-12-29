@@ -83,7 +83,10 @@ export function ProjectMediaManager({
                 {item.kind === 'floor_plan' ? 'Floor plan' : item.isCover ? 'Cover photo' : 'Photo'}
               </p>
               {isLocked ? null : (
-                <Button variant="ghost" size="sm" className="min-h-11 text-xs" disabled={isBusy} onClick={() => void run(() => onRemove(item.id), 'Removed.')}>
+                <Button variant="ghost" size="sm" className="min-h-11 text-xs" disabled={isBusy} onClick={() => {
+                  const what = item.kind === 'floor_plan' ? 'floor plan' : 'photo';
+                  if (window.confirm(`Delete this ${what}? It cannot be brought back.`)) void run(() => onRemove(item.id), 'Removed.');
+                }}>
                   Remove
                 </Button>
               )}
