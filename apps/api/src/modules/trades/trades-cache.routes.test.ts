@@ -176,3 +176,44 @@ test("a business's purge drops its own cached read and leaves the others", async
     await once(server, 'close');
   }
 });
+
+test('the count of businesses by trade is read once for each city', async () => {
+  const entries = new Map<string, string>();
+  const store: CacheStore = {
+    get: async (key) => entries.get(key) ?? null,
+    set: async (key, value) => entries.set(key, value),
+  };
+  const cities: string[] = [];
+  const trades = {
+    categoryCounts: async (city: string) => {
+      cities.push(city);
+      return { items: [] };
+    },
+  };
+  const logger = pino({ level: 'silent' });
+  const server = createApp(
+    logger,
+    undefined, // identity
+    undefined, // referral
+    undefined, // estate
+    undefined, // orders
+    undefined, // geo
+    createTradesRouter(trades as never, {} as never, responseCache(store, logger, 60)),
+  ).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+    for (const city of ['pune', 'pune', 'hubballi']) {
+      const response = await fetch(
+        `http://127.0.0.1:${address.port}/v1/providers/category-counts?city=${city}`,
+      );
+      assert.equal(response.status, 200);
+      await response.arrayBuffer();
+    }
+    assert.deepEqual(cities, ['pune', 'hubballi']);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+});

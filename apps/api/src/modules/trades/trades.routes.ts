@@ -62,8 +62,8 @@ export function publicProviderPaths(listingCode: string): string[] {
 
 /** Public: browsing the trade directory should not require an account. */
 /**
- * `cache` is the shared Redis response cache. It is attached, by name, to `/search` and
- * `/:listingCode` only: both take no viewer and carry no phone number. `/:listingCode` matches
+ * `cache` is the shared Redis response cache. It is attached, by name, to `/category-counts`,
+ * `/search` and `/:listingCode` only: none takes a viewer or carries a phone number. `/:listingCode` matches
  * any single segment, so it is declared after `/mine` and `/me/...`, which handle their own
  * requests and never reach it. Never attach the cache by URL pattern, and never to a route that
  * reads the session: it stores a response by URL and replays it to whoever asks next.
@@ -153,7 +153,7 @@ export function createTradesRouter(
       .json(await trades.showInterest(request.params.listingCode, parsed.data, user.id));
   });
 
-  router.get('/category-counts', async (request, response) => {
+  router.get('/category-counts', cache, async (request, response) => {
     const city = request.query.city;
     if (typeof city !== 'string' || city.trim().length < 2 || city.length > 80)
       throw new BadRequestError('INVALID_FILTER', 'Choose a city to count providers in.');
