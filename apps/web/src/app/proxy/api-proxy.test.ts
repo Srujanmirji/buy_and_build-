@@ -62,6 +62,23 @@ describe('api proxy', () => {
     expect(response.headers.getSetCookie()).toEqual(['a=1; HttpOnly', 'b=2; HttpOnly']);
   });
 
+  it.each([
+    ['a change', '/v1/listings', true],
+    ['a staff search', '/v1/admin/users/search', false],
+  ])('says to check first when %s gets no answer: %s', async (_name, path, isTold) => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+
+    const response = await action({
+      request: new Request(`https://app.example${path}`, { method: 'POST', body: '{}' }),
+      params: {},
+      context: {},
+    } as Parameters<typeof action>[0]);
+    const problem = (await response.json()) as { detail?: string };
+
+    expect(response.status).toBe(502);
+    expect(Boolean(problem.detail)).toBe(isTold);
+  });
+
   it('answers 502 when the API is unreachable', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     fetchMock.mockRejectedValue(new Error('ECONNREFUSED'));

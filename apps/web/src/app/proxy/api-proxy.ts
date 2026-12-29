@@ -17,6 +17,9 @@ const UPLOAD_TIMEOUT_MS = 4 * 60_000;
 /** A file sent as itself: photos, papers, and video whole or in pieces. */
 const FILE_BODY = /^(?:(?:image|audio|video)\/|application\/(?:pdf|octet-stream)\b)/i;
 
+/** Staff searches: a POST only so that what was typed stays out of the address. */
+const READ_BY_POST = /^\/v1\/admin\/[\w-]+\/search$/;
+
 /**
  * Forward `/v1/*` to the API, unchanged.
  *
@@ -54,9 +57,10 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
 
   // Only a change needs a sentence of its own: it may have gone through. For a
   // read, the page's own words about what did not load say more.
+  const isChange = hasBody && !READ_BY_POST.test(pathname);
   const unanswered = (status: 502 | 504, title: string) =>
     Response.json(
-      { type: 'about:blank', title, status, detail: hasBody ? UNANSWERED_MESSAGE : undefined },
+      { type: 'about:blank', title, status, detail: isChange ? UNANSWERED_MESSAGE : undefined },
       {
         status,
         headers: { 'Content-Type': 'application/problem+json', 'x-request-id': requestId },
