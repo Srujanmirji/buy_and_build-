@@ -260,7 +260,7 @@ export function ProfileForm() {
             <button
               type="button"
               onClick={() => setDraft({})}
-              className="text-xs font-bold text-on-surface-variant hover:underline cursor-pointer bg-transparent border-none"
+              className="min-h-11 min-w-11 text-xs font-bold text-on-surface-variant hover:underline cursor-pointer bg-transparent border-none"
             >
               Discard
             </button>

@@ -55,7 +55,7 @@ export function RateList({ products, onChange }: RateListProps) {
                 type="button"
                 onClick={() => onChange(products.filter((each) => each.skuId !== product.skuId))}
                 aria-label={`Remove ${displayName(product)}`}
-                className="cursor-pointer text-xs font-bold text-rose-700 hover:underline"
+                className="min-h-11 min-w-11 cursor-pointer text-xs font-bold text-rose-700 hover:underline"
               >
                 Remove
               </button>

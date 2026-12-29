@@ -208,7 +208,7 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
                 <button
                   type="button"
                   onClick={() => open({ category: null })}
-                  className="cursor-pointer text-sm font-bold text-[var(--color-primary)] underline"
+                  className="min-h-11 cursor-pointer text-sm font-bold text-[var(--color-primary)] underline"
                 >
                   All categories
                 </button>
@@ -318,7 +318,7 @@ function ShelfChips({
 }) {
   if (shelves.length === 0) return null;
   const chip = (isOn: boolean) =>
-    `cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold ${
+    `min-h-11 min-w-11 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold ${
       isOn ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-slate-300 text-slate-700'
     }`;
   return (

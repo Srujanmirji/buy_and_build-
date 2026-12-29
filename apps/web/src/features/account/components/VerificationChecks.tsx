@@ -98,7 +98,7 @@ export function VerificationChecks({ providerId, onBadgeChange }: VerificationCh
           <p role="alert">{failed}</p>
           <button
             type="button"
-            className="svc-btn svc-btn-outline"
+            className="svc-btn svc-btn-outline !min-h-11"
             onClick={() => setAttempt((count) => count + 1)}
           >
             Try again
@@ -263,13 +263,13 @@ function CheckRow({
             JPEG, PNG, WebP or PDF, up to 8MB.
           </p>
           <div className="biz-actions">
-            <button type="submit" className="svc-btn svc-btn-primary" disabled={isBusy}>
+            <button type="submit" className="svc-btn svc-btn-primary !min-h-11" disabled={isBusy}>
               {isBusy ? 'Sending…' : 'Send'}
             </button>
             {check && check.status !== 'rejected' ? (
               <button
                 type="button"
-                className="svc-btn svc-btn-ghost"
+                className="svc-btn svc-btn-ghost !min-h-11"
                 disabled={isBusy}
                 onClick={() => {
                   setIsOpen(false);
@@ -287,7 +287,7 @@ function CheckRow({
           <button
             ref={toggleRef}
             type="button"
-            className="svc-btn svc-btn-outline"
+            className="svc-btn svc-btn-outline !min-h-11"
             onClick={() => {
               setDone('');
               setIsOpen(true);
