@@ -27,8 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # A backup older than this means the 6-hourly backups have stopped.
-      MAX_AGE_HOURS: 12
+      # A backup this old fails the drill: the 6-hourly backups have stopped.
+      MAX_AGE_HOURS: 48
+      # From this age it is only warned about. backup-freshness.yml raises
+      # that alarm, and the drill still restores what there is.
+      LATE_AFTER_HOURS: 12
     steps:
       - uses: actions/checkout@v7
 
@@ -46,7 +49,7 @@ jobs:
           set -euo pipefail
           # The script says why when there is no backup or it is too old. An
           # empty listing is an error to aws too.
-          FILE=$(aws s3 ls "s3://$BUCKET/postgres/railway-" --endpoint-url "$R2_ENDPOINT" | node scripts/backup-freshness.mjs "$MAX_AGE_HOURS")
+          FILE=$(aws s3 ls "s3://$BUCKET/postgres/railway-" --endpoint-url "$R2_ENDPOINT" | node scripts/backup-freshness.mjs "$MAX_AGE_HOURS" "$LATE_AFTER_HOURS")
           aws s3 cp "s3://$BUCKET/postgres/$FILE" "$RUNNER_TEMP/$FILE" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           echo "FILE=$RUNNER_TEMP/$FILE" >> "$GITHUB_ENV"
 

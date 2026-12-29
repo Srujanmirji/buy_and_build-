@@ -48,6 +48,25 @@ test('a backup older than the limit fails', () => {
   assert.match(result.stderr, /13 hours old/);
 });
 
+test('the drill warns about a late backup and still fails a stale one', () => {
+  const { MAX_AGE_HOURS, LATE_AFTER_HOURS } = workflow('restore-drill.yml').jobs.drill.env;
+  const drill = (hours) =>
+    spawnSync(process.execPath, [SCRIPT, `${MAX_AGE_HOURS}`, `${LATE_AFTER_HOURS}`], {
+      input: line(hoursAgo(hours)),
+      encoding: 'utf8',
+    });
+
+  const late = drill(20);
+  assert.equal(late.status, 0, late.stderr);
+  assert.match(late.stderr, /::warning::The newest backup is late/);
+  assert.match(late.stdout, /^railway-.*\n$/);
+  assert.doesNotMatch(drill(2).stderr, /::warning::/);
+
+  const stale = drill(49);
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /::error::/);
+});
+
 test('an empty bucket fails', () => {
   const result = run('');
 
