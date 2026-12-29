@@ -26,7 +26,10 @@ export function AppShell() {
       <Header />
       <MobileHeader />
       <PremiumPriceNotice />
-      <main id="main-content" tabIndex={-1} className="flex-1 w-full focus:outline-none">
+      {/* At least a screen tall, so the footer starts below the first screen and
+        is not pushed down in front of the reader when content arrives. A short
+        page shows it after a scroll. */}
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full min-h-[100svh] focus:outline-none">
         <Suspense fallback={<LoadingFallback />}>
           <Outlet />
         </Suspense>
