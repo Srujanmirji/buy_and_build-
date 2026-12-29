@@ -687,7 +687,7 @@ function ProductTable({
                         productType: product.productType ?? null,
                       })
                     }
-                    className="text-xs font-bold underline"
+                    className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold underline"
                   >
                     Edit
                   </button>

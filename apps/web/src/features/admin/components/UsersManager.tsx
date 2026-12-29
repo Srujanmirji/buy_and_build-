@@ -309,13 +309,13 @@ export function UsersManager({
                       )}
                     </td>
                     <td className="block lg:table-cell py-1 lg:px-5 lg:py-3 lg:text-right">
-                      <div className="flex flex-wrap lg:justify-end gap-x-5 lg:gap-x-3 lg:gap-y-1">
+                      <div className="flex flex-wrap lg:justify-end lg:-my-2 gap-x-5 lg:gap-x-3">
                         {caps.canManageStaffRoles && (
                           <button
                             type="button"
                             onClick={() => openRoleEditor(user)}
                             disabled={busyId === user.id}
-                            className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-indigo-700 hover:text-indigo-900 disabled:opacity-50"
+                            className="min-h-11 min-w-11 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-indigo-700 hover:text-indigo-900 disabled:opacity-50"
                           >
                             Staff roles
                           </button>
@@ -327,7 +327,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => toggleVerifier(user)}
                               disabled={busyId === user.id}
-                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-600 hover:text-brand-ink disabled:opacity-50"
+                              className="min-h-11 min-w-11 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-600 hover:text-brand-ink disabled:opacity-50"
                             >
                               {user.role === 'verifier' ? 'Remove verifier' : 'Make verifier'}
                             </button>
@@ -340,7 +340,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => void toggleDriver(user)}
                               disabled={busyId === user.id}
-                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-600 hover:text-brand-ink disabled:opacity-50"
+                              className="min-h-11 min-w-11 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-slate-600 hover:text-brand-ink disabled:opacity-50"
                             >
                               {user.role === 'driver' ? 'Remove driver' : 'Make driver'}
                             </button>
@@ -352,7 +352,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => void handleUnblock(user)}
                               disabled={busyId === user.id}
-                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
+                              className="min-h-11 min-w-11 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
                             >
                               Unblock
                             </button>
@@ -364,7 +364,7 @@ export function UsersManager({
                                 setBlockReason('');
                               }}
                               disabled={busyId === user.id}
-                              className="min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-amber-700 hover:text-amber-900 disabled:opacity-50"
+                              className="min-h-11 min-w-11 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none text-amber-700 hover:text-amber-900 disabled:opacity-50"
                             >
                               Block
                             </button>
@@ -378,7 +378,7 @@ export function UsersManager({
                               user.disabledAt === null ? setDisabling(user) : void restore(user)
                             }
                             disabled={busyId === user.id}
-                            className={`min-h-11 lg:min-h-6 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
+                            className={`min-h-11 min-w-11 text-xs lg:text-[11px] font-bold cursor-pointer bg-transparent border-none disabled:opacity-50 ${
                               user.disabledAt === null
                                 ? 'text-slate-600 hover:text-rose-700'
                                 : 'text-emerald-700 hover:text-emerald-900'
@@ -405,7 +405,7 @@ export function UsersManager({
                             <button
                               type="button"
                               onClick={() => setBlockingUserId(null)}
-                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-600 cursor-pointer"
+                              className="min-h-11 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-600 cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -413,7 +413,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => void submitBlock(user)}
                               disabled={busyId === user.id}
-                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-700 text-white border-none cursor-pointer disabled:opacity-50"
+                              className="min-h-11 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-700 text-white border-none cursor-pointer disabled:opacity-50"
                             >
                               Confirm block
                             </button>
@@ -457,7 +457,7 @@ export function UsersManager({
                             <button
                               type="button"
                               onClick={() => setEditingRolesUserId(null)}
-                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-600 cursor-pointer"
+                              className="min-h-11 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 text-slate-600 cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -465,7 +465,7 @@ export function UsersManager({
                               type="button"
                               onClick={() => void saveStaffRoles(user)}
                               disabled={busyId === user.id}
-                              className="px-3 py-1 rounded-lg text-[11px] font-bold bg-brand-ink text-white border-none cursor-pointer disabled:opacity-50"
+                              className="min-h-11 px-3 py-1 rounded-lg text-[11px] font-bold bg-brand-ink text-white border-none cursor-pointer disabled:opacity-50"
                             >
                               Save roles
                             </button>

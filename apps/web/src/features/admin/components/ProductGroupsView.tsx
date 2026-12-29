@@ -486,7 +486,7 @@ function GroupForm({
                       type="button"
                       onClick={() => set({ options: draft.options.filter((each) => each.skuId !== option.skuId) })}
                       aria-label={`Remove ${option.skuCode}`}
-                      className="text-xs font-bold text-rose-700"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold text-rose-700"
                     >
                       Remove
                     </button>
