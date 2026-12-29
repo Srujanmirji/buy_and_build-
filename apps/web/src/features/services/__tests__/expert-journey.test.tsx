@@ -72,6 +72,7 @@ const detail: ProfessionalDetail = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   vi.mocked(serviceCall).mockResolvedValue(detail);
   vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
 });
@@ -328,4 +329,24 @@ it('uploads an expert portfolio image after creating its project', async () => {
       image,
     ),
   );
+});
+it('keeps a portfolio project on screen with the reason when it cannot be saved', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(mutateService).mockRejectedValue(new Error('Title already used'));
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Title already used');
+  expect(screen.getByRole('textbox', { name: 'Project title' })).toHaveValue('House plan');
 });

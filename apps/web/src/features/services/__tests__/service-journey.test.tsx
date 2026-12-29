@@ -49,6 +49,7 @@ const provider = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   vi.mocked(catalogue).mockResolvedValue(cat);
   vi.mocked(searchProviders).mockResolvedValue({ items: [provider], total: 1 });
   vi.mocked(serviceOfferings).mockResolvedValue([]);
@@ -113,6 +114,30 @@ describe('service customer journeys', () => {
     expect(screen.getByRole('textbox', { name: 'Describe the work' })).toHaveValue(
       'Repair the leaking kitchen tap',
     );
+  });
+  it('keeps what was typed through a reload of the providers and a return to the page', async () => {
+    vi.mocked(mutateService).mockRejectedValue(new Error('Provider unavailable'));
+    const user = userEvent.setup();
+    const page = () => (
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>
+    );
+    const brief = () => screen.getByRole('textbox', { name: 'Describe the work' });
+    const first = render(page());
+    await user.click(await screen.findByRole('checkbox'));
+    await user.type(brief(), 'Repair the leaking kitchen tap');
+    await user.type(screen.getByRole('textbox', { name: 'Service address' }), 'House 12');
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByRole('checkbox');
+    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+    first.unmount();
+    render(page());
+    await screen.findByRole('checkbox');
+    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+    expect(screen.getByRole('textbox', { name: 'Service address' })).toHaveValue('House 12');
   });
   it('sends a second try with the first try’s key, so a saved request is not repeated', async () => {
     vi.mocked(mutateService).mockRejectedValueOnce(new TypeError('Failed to fetch'));

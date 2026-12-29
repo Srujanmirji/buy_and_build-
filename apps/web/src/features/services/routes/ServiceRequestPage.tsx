@@ -8,6 +8,8 @@ import { findProvider, searchProviders } from '../providers-search.api';
 import { useSelectedPlace, placeLabel } from '../../../shared/stores/location.store';
 import { ApiError, problemFrom } from '../../../shared/api/problem';
 import { apiFetch } from '../../../shared/api/api-origin';
+import { useSession } from '../../../shared/stores/session.store';
+import { useFormDraft } from '../use-form-draft';
 
 export default function ServiceRequestPage() {
   const [params, setParams] = useSearchParams();
@@ -31,6 +33,7 @@ export default function ServiceRequestPage() {
     params.get('service') ??
     data?.services.find((s) => s.category === params.get('category'))?.id ??
     '';
+  const draft = useFormDraft(`bnb:draft:request:${useSession()?.user.id ?? ''}`);
   const key = useRef(crypto.randomUUID());
   // One per service for as long as the page is open: a second try after a lost
   // answer finds the saved request, and another service is another request.
@@ -122,11 +125,13 @@ export default function ServiceRequestPage() {
           if (!response?.ok) {
             const failed = 'The attachment could not upload.';
             const why = response ? (await problemFrom(response, failed)).message : failed;
+            draft.clear();
             setDone(`Your request was saved. ${why} You can add a file from My requests.`);
             return;
           }
         }
       }
+      draft.clear();
       setDone(
         mode === 'package'
           ? 'Booking requested. Your provider will confirm the appointment.'
@@ -232,9 +237,7 @@ export default function ServiceRequestPage() {
             ))}
         </select>
       </label>
-      {loading ? (
-        <p role="status">Loading providers and packages…</p>
-      ) : definition ? (
+      {definition ? (
         <>
           <p>{definition.description}</p>
           <div className="flex flex-wrap gap-3">
@@ -252,6 +255,8 @@ export default function ServiceRequestPage() {
             </Button>
           </div>
           <form
+            ref={draft.ref}
+            onInput={draft.onInput}
             onSubmit={(e) => void submit(e)}
             className="grid gap-5 rounded-2xl bg-white border border-slate-200 p-5 md:p-8"
           >
@@ -259,7 +264,9 @@ export default function ServiceRequestPage() {
               <legend className="text-lg font-bold mb-3">
                 {mode === 'quote' ? 'Choose up to five providers' : 'Choose a package'}
               </legend>
-              {mode === 'quote' ? (
+              {loading ? (
+                <p role="status">Loading providers and packages…</p>
+              ) : mode === 'quote' ? (
                 people.length ? (
                   people.map((p) => (
                     <label key={p.id} className="block border border-slate-200 rounded-xl p-4 mb-3">
@@ -424,6 +431,8 @@ export default function ServiceRequestPage() {
             </Button>
           </form>
         </>
+      ) : loading ? (
+        <p role="status">Loading providers and packages…</p>
       ) : (
         <p>Choose the service you need to see local providers.</p>
       )}

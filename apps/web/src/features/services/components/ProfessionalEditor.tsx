@@ -3,6 +3,8 @@ import type { PublicProvider, ProfessionalSettings } from '@buybuild/contracts/t
 import { zProfessionalSettings, zExpertType } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { serviceCall, mutateService, uploadPortfolioImage, fieldClass } from '../services.api';
+import { useSession } from '../../../shared/stores/session.store';
+import { useFormDraft } from '../use-form-draft';
 export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[] }) {
   const [chosen, setChosen] = useState(businesses[0]?.id ?? ''),
     [data, setData] = useState<ProfessionalSettings | null>(null),
@@ -11,12 +13,14 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
     [busy, setBusy] = useState(false),
     [attempt, retry] = useState(0);
   const business = businesses.find((b) => b.id === chosen);
+  const draftKey = `bnb:draft:portfolio:${useSession()?.user.id ?? ''}:${chosen}`;
+  const draft = useFormDraft(draftKey);
+  const hasBusiness = business !== undefined;
   useEffect(() => {
-    if (!business) return;
+    if (!hasBusiness) return;
     let current = true;
-    setData(null);
-    setError('');
-    serviceCall(`/professionals/${business.id}/settings`, zProfessionalSettings)
+    // What is on screen stays while it is read again, so nothing typed is lost.
+    serviceCall(`/professionals/${chosen}/settings`, zProfessionalSettings)
       .then((d) => {
         if (current) setData(d);
       })
@@ -27,7 +31,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
     return () => {
       current = false;
     };
-  }, [business, attempt]);
+  }, [chosen, hasBusiness, attempt]);
   if (!businesses.length) return null;
   const save = async (path: string, input: unknown, method = 'POST') => {
     setBusy(true);
@@ -50,7 +54,15 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       <h2 className="text-2xl font-bold">Professional profile & portfolio</h2>
       <label>
         Business
-        <select className={fieldClass} value={chosen} onChange={(e) => setChosen(e.target.value)}>
+        <select
+          className={fieldClass}
+          value={chosen}
+          onChange={(e) => {
+            setData(null);
+            setError('');
+            setChosen(e.target.value);
+          }}
+        >
           {businesses.map((b) => (
             <option key={b.id} value={b.id}>
               {b.businessName}
@@ -61,9 +73,17 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       {error ? (
         <div role="alert">
           {error}
-          <Button variant="ghost" onClick={() => retry((n) => n + 1)}>
-            Reload settings
-          </Button>
+          {data ? null : (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setError('');
+                retry((n) => n + 1);
+              }}
+            >
+              Reload settings
+            </Button>
+          )}
         </div>
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
@@ -77,7 +97,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
             </summary>
             <form
               className="grid gap-4 mt-4"
-              key={chosen + '-' + attempt}
+              key={chosen}
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -174,16 +194,24 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               </Button>
             </form>
           </details>
-          <details className="rounded-2xl border bg-white p-5">
+          <details
+            className="rounded-2xl border bg-white p-5"
+            key={draftKey}
+            ref={(el) => {
+              if (el && sessionStorage.getItem(draftKey)) el.open = true;
+            }}
+          >
             <summary className="font-bold cursor-pointer">Add a portfolio project</summary>
             <form
+              ref={draft.ref}
+              onInput={draft.onInput}
               className="mt-4 grid gap-3 md:grid-cols-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                const image = (
-                  e.currentTarget.elements.namedItem('image') as HTMLInputElement | null
-                )?.files?.[0];
+                const form = e.currentTarget;
+                const f = new FormData(form);
+                const image = (form.elements.namedItem('image') as HTMLInputElement | null)
+                  ?.files?.[0];
                 if (
                   image &&
                   image.size &&
@@ -197,6 +225,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                 setError('');
                 setNotice('');
                 void (async () => {
+                  let isCreated = false;
                   try {
                     const item = await mutateService(`/professionals/${chosen}/portfolio`, {
                       title: f.get('title'),
@@ -206,15 +235,24 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                       year: Number(f.get('year')),
                       city: f.get('city'),
                     });
+                    isCreated = true;
                     if (image?.size) await uploadPortfolioImage(item.id, image);
                     setNotice('Saved.');
-                    retry((n) => n + 1);
                   } catch (cause) {
+                    const why =
+                      cause instanceof Error ? cause.message : 'Could not save the project.';
                     setError(
-                      cause instanceof Error ? cause.message : 'Could not save the project.',
+                      isCreated
+                        ? `Your project was saved without its photo. ${why} To add the photo, remove the project and add it again.`
+                        : why,
                     );
-                    retry((n) => n + 1);
                   } finally {
+                    // A saved project leaves the form, so a second press cannot add it twice.
+                    if (isCreated) {
+                      form.reset();
+                      draft.clear();
+                      retry((n) => n + 1);
+                    }
                     setBusy(false);
                   }
                 })();
