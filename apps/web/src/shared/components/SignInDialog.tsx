@@ -5,6 +5,7 @@ import { setSession } from '../stores/session.store';
 import { MarketplaceIcon } from './MarketplaceIcon';
 import { isMobileNumber, toUserProfile, usePhoneOtp } from '../hooks/use-phone-otp';
 import { OtpInput } from './OtpInput';
+import { ICON_TIP } from '../lib/icon-tip';
 
 interface SignInDialogProps {
   isOpen: boolean;
@@ -86,7 +87,8 @@ export function SignInDialog({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+          data-tip="Close"
+          className={`absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container ${ICON_TIP}`}
         >
           <MarketplaceIcon name="close" className="h-5 w-5" />
         </button>

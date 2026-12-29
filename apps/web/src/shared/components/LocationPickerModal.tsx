@@ -7,6 +7,7 @@ import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from './MarketplaceIcon';
 import { PincodeStep } from './PincodeStep';
 import { MATERIALS_ORDERING } from '../lib/materials-ordering';
+import { ICON_TIP } from '../lib/icon-tip';
 
 interface LocationPickerModalProps {
   isOpen: boolean;
@@ -193,7 +194,8 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
               type="button"
               onClick={onClose}
               aria-label="Close location modal"
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
+              data-tip="Close"
+              className={`relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors ${ICON_TIP}`}
             >
               <MarketplaceIcon name="close" className="h-5 w-5" />
             </button>

@@ -3,6 +3,7 @@ import { useSession } from '../stores/session.store';
 import { setSaved, useShortlist } from '../stores/shortlist.store';
 import { MarketplaceIcon } from './MarketplaceIcon';
 import { SignInDialog } from './SignInDialog';
+import { ICON_TIP } from '../lib/icon-tip';
 
 interface ShortlistButtonProps {
   listingCode: string;
@@ -59,13 +60,14 @@ export function ShortlistButton({
         <button
           type="button"
           aria-label={`Save ${title}`}
+          data-tip={isSaved ? 'Saved' : 'Save'}
           aria-pressed={isSaved}
           disabled={isBusy}
           onClick={() => (session ? void change(!isSaved) : setIsSigningIn(true))}
-          className={
+          className={`relative ${ICON_TIP} ${
             className ??
             'h-11 w-11 rounded-full bg-white/90 text-on-surface shadow-md flex items-center justify-center cursor-pointer transition-colors hover:bg-white disabled:cursor-wait'
-          }
+          }`}
         >
           {heart}
         </button>
