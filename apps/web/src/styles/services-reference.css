@@ -56,6 +56,61 @@
   font-size: 14px;
   line-height: 1.5;
 }
+html.dark .services-reference {
+  --svc-action-hover: #ff8a67;
+  --svc-on-action: #092634;
+  --svc-on-orange: #092634;
+  --svc-tint: #37271f;
+  --svc-soft: #37271f;
+  --svc-error: #ff9d94;
+  --svc-error-fill: #b3261e;
+  --svc-success: #6fd3a0;
+  --svc-success-tint: #173f30;
+  --svc-secondary-tint: #17364b;
+  --svc-secondary-container: #1b435e;
+  --svc-neutral-tint: #1e3746;
+  --svc-white: #152b39;
+  --svc-wash: 21 43 57;
+  --svc-page-bg: #0b1b26;
+  --svc-band: #10232f;
+  --svc-grey: #223d4c;
+  --svc-chip: #223d4c;
+  --svc-line: #274250;
+  --svc-line-hover: #3f5b6a;
+  --svc-control: #6f8a99;
+  --svc-navy: #eaf1f5;
+  --svc-navy-fill: #2c4c60;
+  --svc-ink-fill: #2c4c60;
+  --svc-accent-fill: #0f6591;
+  --svc-pick: #37271f;
+  --svc-pick-all: #37271f;
+  --svc-peach: #482f24;
+  --svc-peach-pale: #37271f;
+  --svc-peach-line: #7a4a33;
+  --svc-good: #6fd3a0;
+  --svc-good-pale: #173f30;
+  --svc-tick: #6fd3a0;
+  --svc-tick-pale: #173f30;
+  --svc-danger-text: #ff9d94;
+  --svc-link: #7cc3e3;
+  --svc-text: #c6d3da;
+  --svc-text-soft: #b9c8d0;
+  --svc-faint: #8ca2ae;
+  --svc-dash: #6f8a99;
+  --svc-star-empty: #3f5b6a;
+}
+/* The chosen view, directory and breadcrumb chip turn light on the dark page. */
+html.dark
+  .services-reference
+  :is(
+    .service-view-toggle button[aria-pressed='true'],
+    .service-directory-switch a.active,
+    .svc-trail-chips a[aria-current='page']
+  ) {
+  border-color: #eaf1f5;
+  background: #eaf1f5;
+  color: #0b1b26;
+}
 .services-reference :is(h1, h2, h3, h4) {
   font-family: Manrope, sans-serif;
 }
