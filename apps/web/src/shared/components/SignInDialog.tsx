@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { setSession } from '../stores/session.store';
@@ -43,15 +43,19 @@ export function SignInDialog({
     if (confirmingPhone) setPhone(confirmingPhone);
   }, [confirmingPhone, setPhone]);
 
-  useEffect(() => {
+  // Layout effect, so what opened it is noted and given the keyboard back even
+  // when the whole pop-up is taken off the page rather than closed.
+  useLayoutEffect(() => {
     const element = dialog.current;
-    if (!element) return;
-    if (isOpen && !element.open) {
-      element.showModal();
-      // The browser would focus the close button, the first thing it finds.
-      phoneInput.current?.focus();
-    }
-    if (!isOpen && element.open) element.close();
+    if (!element || !isOpen) return;
+    const opener = document.activeElement;
+    if (!element.open) element.showModal();
+    // The browser would focus the close button, the first thing it finds.
+    phoneInput.current?.focus();
+    return () => {
+      element.close();
+      if (opener instanceof HTMLElement) opener.focus();
+    };
   }, [isOpen]);
 
   const submitCode = async (code: string) => {
@@ -67,7 +71,10 @@ export function SignInDialog({
     <dialog
       ref={dialog}
       aria-labelledby="sign-in-dialog-title"
-      onClose={onClose}
+      onClose={(event) => {
+        // A close that was opened again since is not one.
+        if (!event.currentTarget.open) onClose();
+      }}
       onClick={(event) => {
         // A click on the dimmed page, not on the card, closes it.
         if (event.target === event.currentTarget) onClose();
