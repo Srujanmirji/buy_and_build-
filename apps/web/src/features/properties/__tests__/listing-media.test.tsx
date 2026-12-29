@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { ListingMedia } from '../components/ListingGallery';
 
 const PHOTOS = [{ id: 'p1', url: '/photos/1.jpg' }];
@@ -9,6 +10,12 @@ describe('photos and video on a listing', () => {
   it('shows just the photos when there is no video', () => {
     render(<ListingMedia title="2 BHK" photos={PHOTOS} video={null} />);
     expect(screen.queryByRole('button', { name: 'Video' })).not.toBeInTheDocument();
+  });
+
+  it('starts only the main photo from the page head, not tiles a phone never shows', () => {
+    const photos = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `p${n}`, url: `/photos/${n}.jpg` }));
+    const html = renderToString(<ListingMedia title="2 BHK" photos={photos} video={null} />);
+    expect(html.match(/rel="preload"[^>]*/g)).toEqual([expect.stringContaining('/photos/1.jpg')]);
   });
 
   it('switches to the video, playable from the listing', async () => {

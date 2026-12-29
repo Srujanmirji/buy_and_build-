@@ -100,7 +100,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
               onClick={() => open(at + 1)}
               aria-label={showsRest ? `Open all ${count} photos` : `Open ${photoName(at + 1)}`}
             >
-              <img src={photoAt(photo.url, 480)} alt="" />
+              <img src={photoAt(photo.url, 480)} alt="" loading="lazy" />
               {showsRest && <span className="property-gallery-rest">+{hiddenCount} photos</span>}
             </button>
           );
