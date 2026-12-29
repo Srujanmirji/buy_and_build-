@@ -436,6 +436,11 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-29, what a person is told, and lighter pictures.**
+
+- **A refused save says why.** A heart, Save or Remove that flips back opens the phone's own alert ("Not saved" or
+  "Not removed", then the server's words). The Saved tab keeps its line under the Undo bar. Rejected: a message
+  beside each heart, which a card has no room for.
 **2026-12-27, small leftovers from the page 4 build.**
 
 - **Enquiries with no shop:** an account with no approved shop gets "No shop on this account yet" and a

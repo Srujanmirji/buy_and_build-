@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PublicListing, Shortlist } from '@buybuild/contracts/types';
+import { Alert } from 'react-native';
 import { useHiddenCodes } from '@/features/reveals/useHiddenCodes';
 import { useSession } from '@/lib/sessionContext';
 import { getShortlist, saveListing, unsaveListing } from './estate.client';
@@ -31,7 +32,8 @@ export function useShortlist() {
   const savedCodes = new Set(query.data?.savedCodes);
 
   const toggle = useMutation({
-    mutationFn: ({ listing, save }: { listing: PublicListing; save: boolean }) =>
+    // `isTold`: a heart or a button has nowhere to say why it flipped back.
+    mutationFn: ({ listing, save }: { listing: PublicListing; save: boolean; isTold?: boolean }) =>
       save ? saveListing(listing.listingCode) : unsaveListing(listing.listingCode),
     onMutate: async ({ listing, save }) => {
       await queryClient.cancelQueries({ queryKey: keyFor(userId) });
@@ -46,7 +48,11 @@ export function useShortlist() {
       });
       return { before };
     },
-    onError: (_error, _vars, context) => queryClient.setQueryData(keyFor(userId), context?.before),
+    onError: (error, { save, isTold }, context) => {
+      queryClient.setQueryData(keyFor(userId), context?.before);
+      // Spoken by the screen reader as it opens, on both phones.
+      if (isTold) Alert.alert(save ? 'Not saved' : 'Not removed', error.message);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: keyFor(userId) }),
   });
 
@@ -74,7 +80,7 @@ export function useShortlist() {
     query,
     isSaved: (listingCode: string) => savedCodes.has(listingCode),
     toggle: (listing: PublicListing) =>
-      toggle.mutate({ listing, save: !savedCodes.has(listing.listingCode) }),
+      toggle.mutate({ listing, save: !savedCodes.has(listing.listingCode), isTold: true }),
     /** Remove, or put back for Undo: saving again lands it at the top, as the server orders it. */
     setSaved: (listing: PublicListing, save: boolean) => toggle.mutate({ listing, save }),
     removeGone: (listingCode: string) => removeGone.mutate(listingCode),
