@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { AccessibilityInfo, StyleSheet, Text, View, findNodeHandle } from 'react-native';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
+import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
 import { launchPicker, PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { pickPhotos, uploadProgress } from '@buybuild/utils/listing-form/post-photos';
@@ -12,6 +13,7 @@ import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
 import { exportedImage } from '../../pickedImage';
 import { PHOTO_LOADING_HOLD, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
+import { removalQuestion } from '../../photoTile';
 import type { DraftPhotos } from '../../useDraftPhotos';
 import { FailedPhoto } from './FailedPhoto';
 import { PhotoSheet } from './PhotoSheet';
@@ -57,6 +59,10 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   const isSending = items.some((photo) => photo.status !== 'uploaded');
   const openAt = items.findIndex((photo) => photo.id === openId);
   const open = items[openAt] ?? null;
+  // Asked about before it is deleted; the words stay while the question fades out.
+  const [asking, setAsking] = useState<{ photo: QueuedPhoto; index: number } | null>(null);
+  const [isAsking, setAskingOpen] = useState(false);
+  const question = asking ? removalQuestion(asking.photo) : null;
   // The sheet still shows its photo while it slides away.
   const [shown, setShown] = useState<{ photo: QueuedPhoto; index: number } | null>(null);
   if (open && (shown?.photo !== open || shown.index !== openAt)) setShown({ photo: open, index: openAt });
@@ -135,6 +141,12 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
     const neighbour = items[index + 1] ?? items[index - 1];
     const isRemoved = await photos.queue.remove(photo.id);
     setFocusOn({ key: isRemoved ? (neighbour?.id ?? ADD) : photo.id });
+  };
+
+  const askOrRemove = (photo: QueuedPhoto, index: number) => {
+    if (!removalQuestion(photo)) return void remove(photo, index);
+    setAsking({ photo, index });
+    setAskingOpen(true);
   };
 
   const failed = items.filter((photo) => photo.status === 'failed');
@@ -240,11 +252,23 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
         onClose={close}
         onRetry={() => open && retry(open)}
         onCover={() => open && void makeCover(open)}
-        onRemove={() => open && void remove(open, openAt)}
+        onRemove={() => open && askOrRemove(open, openAt)}
         onTag={(tag) => {
           if (open) void photos.queue.setTag(open.id, tag);
           close();
         }}
+      />
+      <ConfirmSheet
+        isVisible={isAsking}
+        title={question?.title ?? ''}
+        message={question?.message ?? ''}
+        confirmLabel="Remove"
+        isDestructive
+        onConfirm={() => {
+          setAskingOpen(false);
+          if (asking) void remove(asking.photo, asking.index);
+        }}
+        onClose={() => setAskingOpen(false)}
       />
     </View>
   );
