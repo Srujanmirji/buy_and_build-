@@ -84,6 +84,7 @@ const asStored = (base: QueuedPhoto, { id, url, tag }: Listed): QueuedPhoto => (
   serverId: id,
   status: 'uploaded',
   progress: undefined,
+  failure: undefined,
 });
 /** Waits between looks at the draft after a late Cancel: storing a big photo can take a while. */
 const SETTLE_MS = [2000, 3000, 5000, 5000];
@@ -108,10 +109,12 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
   const sending = new Map<string, AbortController>();
   /** Server photos taken off here: a list read just before must not bring one back. */
   const removed = new Set<string>();
-  /** A cancelled photo may still turn up on the draft. */
-  let isSettling = false;
-  /** Uploads that may have arrived but got no answer, by the photo's id, with the tag each was sent with. */
-  const unanswered = new Map<string, ListingPhotoTag | null>();
+  /** How many removed photos may still turn up on the draft. */
+  let settling = 0;
+  /** The photo of each kind removed last: one look at the draft answers for those removed before it. */
+  const lastRemoved = new Map<PhotoKind, string>();
+  /** Uploads that may have arrived but got no answer, by the photo's id, as sent. A removed photo stays until it turns up. */
+  const unanswered = new Map<string, Pick<QueuedPhoto, 'kind' | 'tag'>>();
 
   const emit = () => listener.onChange({ items, busy });
   const change = (next: (list: readonly QueuedPhoto[]) => readonly QueuedPhoto[]) => {
@@ -162,7 +165,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
   };
 
   /**
-   * Cancelling only stops the phone waiting: the photo may be stored already. The
+   * Removing only stops the phone waiting: the photo may be stored already. The
    * draft is asked, and whatever is there is shown again, never hidden.
    */
   const showIfStored = async (draftId: string, cancelled: QueuedPhoto) => {
@@ -174,11 +177,24 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       if (started !== generation || loadState !== 'done') return;
       const stored = unknownStored(media, cancelled.kind);
       if (stored.length === 0) continue;
+      unanswered.delete(cancelled.id);
       showStored(cancelled, media, stored);
       listener.onProblem('That photo was already sent. Remove it if you do not want it.');
       await keepCover(draftId);
       return;
     }
+  };
+
+  /** Holds the step until the draft has been asked about a removed photo; after `turn`, so no upload is on its way. */
+  const settleRemoved = async (draftId: string, photo: QueuedPhoto, turn?: Promise<void>) => {
+    const started = generation;
+    settling += 1;
+    lastRemoved.set(photo.kind, photo.id);
+    emit();
+    await turn;
+    if (started === generation && lastRemoved.get(photo.kind) === photo.id) await showIfStored(draftId, photo);
+    settling -= 1;
+    emit();
   };
 
   /**
@@ -199,11 +215,11 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     const photo = find(id);
     if (started !== generation || !photo) return true;
     if (loadState !== 'done') return false;
-    const sentTag = unanswered.get(id);
+    const sentTag = unanswered.get(id)?.tag;
     unanswered.delete(id);
     const stored = unknownStored(media, photo.kind);
     const [only] = stored;
-    const isRival = [...unanswered].some(([other, tag]) => tag === sentTag && find(other)?.kind === photo.kind);
+    const isRival = [...unanswered.values()].some(({ kind, tag }) => kind === photo.kind && tag === sentTag);
     if (!only || stored.length > 1 || only.tag !== sentTag || isRival) {
       if (only) {
         showStored(photo, media, stored);
@@ -247,28 +263,24 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
           tag,
           signal: controller.signal,
           onProgress,
-        });
+        }).finally(() => sending.delete(item.id));
       } catch (cause) {
         if (started === generation) {
           // No answer from the server itself (its refusal carries a status), after enough was sent for it to be stored.
           const hasAnswer = typeof (cause as { status?: unknown }).status === 'number' && !isGatewayAnswer(cause);
-          if (!controller.signal.aborted && !hasAnswer && sent >= MAY_HAVE_ARRIVED) unanswered.set(item.id, tag);
+          if (!hasAnswer && sent >= MAY_HAVE_ARRIVED) unanswered.set(item.id, { kind: item.kind, tag });
           patch(item.id, { status: 'failed', failure: uploadFailure(cause) });
           // A full storage quota or an oversize photo fails the same way every time: say why, once.
           const why = mediaRefusal(cause);
           if (why) listener.onProblem(why);
-          if (controller.signal.aborted && sent >= MAY_HAVE_ARRIVED) {
-            isSettling = true;
-            emit();
-            await showIfStored(draftId, item);
-            isSettling = false;
-            emit();
-          }
+          // Removed while it was on its way.
+          if (!find(item.id) && unanswered.has(item.id)) await settleRemoved(draftId, item);
         }
         continue;
       }
       // The draft was replaced meanwhile: this copy went with the old one, and the photo waits again.
       if (started !== generation) return;
+      unanswered.delete(item.id);
       const now = find(item.id);
       if (!now) {
         // Removed while it was on its way.
@@ -350,6 +362,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       // Stopped while there is still something to stop. Once all of it has been sent the server
       // may keep it, so it is left to arrive and then taken off.
       if (photo.status === 'uploading' && (photo.progress ?? 0) < 100) sending.get(id)?.abort();
+      const isSending = sending.has(id);
       const serverId = photo.status === 'uploaded' ? photo.serverId : null;
       const draftId = listingId;
       const isRemoved =
@@ -366,8 +379,9 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
           }
         }));
       if (!isRemoved) return false;
-      unanswered.delete(id);
       change((list) => list.filter((item) => item.id !== id));
+      // One on its way is asked about when it ends.
+      if (!isSending && unanswered.has(id)) running = settleRemoved(draftId, photo, running);
       await keepCover(draftId);
       return true;
     },
@@ -473,7 +487,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     /** Why the step cannot be left yet, or '' once every photo and plan is on the draft. */
     hold: (): string => {
       if (loadState !== 'done') return loadState === 'loading' ? PHOTO_LOADING_HOLD : PHOTO_LOAD_HOLD;
-      return photoHold(items) || (isSettling ? CANCEL_CHECK_HOLD : '');
+      return photoHold(items) || (settling > 0 ? CANCEL_CHECK_HOLD : '');
     },
   };
   return queue;

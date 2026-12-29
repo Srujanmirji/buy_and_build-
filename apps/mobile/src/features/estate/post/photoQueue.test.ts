@@ -438,3 +438,102 @@ test('a gateway that answers for the server leaves it open whether the photo was
     assert.deepEqual(state().items.map((item) => item.serverId), ['server-9']);
   }
 });
+
+const ALREADY_SENT = 'That photo was already sent. Remove it if you do not want it.';
+
+test('removing a failed photo whose answer was lost shows it again if the draft has it, and the step waits', async () => {
+  const { queue, state, problems } = await afterFailedUpload([stored('server-9')]);
+  assert.equal(await queue.remove(state().items[0]!.id), true);
+  assert.equal(queue.hold(), CANCEL_CHECK_HOLD);
+  await queue.drain();
+  assert.equal(queue.hold(), '');
+  assert.deepEqual(state().items.map((item) => [item.serverId, item.status, item.failure]), [['server-9', 'uploaded', undefined]]);
+  assert.deepEqual(problems, [ALREADY_SENT]);
+});
+
+test('a photo removed while the draft is being read for it is shown again if it is there', async () => {
+  const { queue, server, state, problems } = await afterFailedUpload([stored('server-9')]);
+  let answer = () => undefined as void;
+  server.api.list = async () => {
+    await new Promise<void>((resolve) => (answer = () => resolve()));
+    server.api.list = async () => [stored('server-9')];
+    return [stored('server-9')];
+  };
+  const { id } = state().items[0]!;
+  const going = queue.retry(id);
+  await flush();
+  await queue.remove(id);
+  answer();
+  await going;
+  await queue.drain();
+  assert.deepEqual(uploads(server.calls), []);
+  assert.deepEqual([state().items.map((item) => item.serverId), problems], [['server-9'], [ALREADY_SENT]]);
+});
+
+test('a photo removed once all of it was sent is shown again if its answer is lost and the draft has it', async () => {
+  const server = fakeServer();
+  let drop = () => undefined as void;
+  server.api.upload = (_listingId, _photo, options) =>
+    new Promise((_resolve, reject) => {
+      options.onProgress?.(1);
+      drop = () => reject(new TypeError('No connection.'));
+    });
+  const { queue, state, problems } = setUp(server);
+  await queue.load('draft-1');
+  const done = queue.add(picked('a'), 'photo');
+  await flush();
+  await queue.remove(state().items[0]!.id);
+  server.api.list = async () => [stored('server-9')];
+  drop();
+  await done;
+  assert.deepEqual([state().items.map((item) => item.serverId), problems], [['server-9'], [ALREADY_SENT]]);
+});
+
+test('a removed photo that may still turn up is not taken for another whose answer was lost', async () => {
+  const { queue, server, state } = await afterFailedUpload([stored('server-9')]);
+  // A second photo loses its answer too; then the first is removed while the draft cannot be read.
+  const send = server.api.upload;
+  server.api.upload = async (_listingId, _photo, options) => {
+    options.onProgress?.(0.6);
+    throw new TypeError('No connection.');
+  };
+  await queue.add(picked('b'), 'photo');
+  server.api.upload = send;
+  const read = server.api.list;
+  server.api.list = async () => {
+    throw new TypeError('No connection.');
+  };
+  await queue.remove(state().items[0]!.id);
+  await queue.drain();
+  server.api.list = read;
+
+  await queue.retry(state().items[0]!.id);
+  assert.deepEqual(state().items.map((item) => [item.uri, item.serverId]), [['file:///b.jpg', 'server-1'], [null, 'server-9']]);
+});
+
+test('a replaced draft is not shown a photo removed from the old one', async () => {
+  const { queue, state } = await afterFailedUpload([stored('server-9')]);
+  await queue.remove(state().items[0]!.id);
+  queue.restart('draft-2');
+  await queue.drain();
+  assert.deepEqual([state().items, queue.hold()], [[], '']);
+});
+
+test('several failed photos removed together are asked about once, and all that arrived are shown', async () => {
+  const { queue, server, state } = await afterFailedUpload([]);
+  const send = server.api.upload;
+  server.api.upload = async (_listingId, _photo, options) => {
+    options.onProgress?.(0.6);
+    throw new TypeError('No connection.');
+  };
+  await queue.add(picked('b', 'c'), 'photo');
+  server.api.upload = send;
+  let looks = 0;
+  server.api.list = async () => {
+    looks += 1;
+    return looks === 1 ? [] : [stored('server-8'), stored('server-9')];
+  };
+  await Promise.all(state().items.map(({ id }) => queue.remove(id)));
+  await queue.drain();
+  assert.deepEqual([looks, state().items.map((item) => item.serverId), queue.hold()], [2, ['server-8', 'server-9'], '']);
+});
