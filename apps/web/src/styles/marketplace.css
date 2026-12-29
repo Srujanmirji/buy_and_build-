@@ -1,6 +1,11 @@
 /* Homepage and shared chrome; feature routes retain their existing theme. */
 :root {
   --marketplace-white: #ffffff;
+  /* The page under the home sections, words on navy, and the hero's veil:
+     each is white in the light theme and goes its own way in the dark. */
+  --marketplace-page: #ffffff;
+  --marketplace-on-fill: #ffffff;
+  --marketplace-wash: 255 255 255;
   --marketplace-mist: #f7f9fa;
   --marketplace-ink: #0a2936;
   --marketplace-action-ink: #001722;
@@ -55,7 +60,7 @@
 .bnb-home {
   width: 100%;
   min-width: 0;
-  background: var(--marketplace-white);
+  background: var(--marketplace-page);
   color: var(--marketplace-ink);
   font-family: var(--marketplace-font);
   font-size: var(--marketplace-body);
@@ -214,9 +219,9 @@
   z-index: -1;
   background: linear-gradient(
     90deg,
-    rgb(255 255 255 / 97%),
-    rgb(255 255 255 / 88%) 50%,
-    rgb(255 255 255 / 50%)
+    rgb(var(--marketplace-wash) / 97%),
+    rgb(var(--marketplace-wash) / 88%) 50%,
+    rgb(var(--marketplace-wash) / 50%)
   );
 }
 .marketplace-hero-content {
@@ -851,7 +856,7 @@
   padding: 1.75rem;
   border-radius: var(--marketplace-radius-panel);
   background: var(--marketplace-navy);
-  color: var(--marketplace-white);
+  color: var(--marketplace-on-fill);
 }
 .marketplace-premium-grid {
   display: grid;
@@ -898,7 +903,7 @@
   margin-top: 0.25rem;
 }
 .marketplace-premium :is(a, button):focus-visible {
-  outline-color: var(--marketplace-white);
+  outline-color: var(--marketplace-on-fill);
 }
 /* Shared navigation and footer. */
 .marketplace-desktop-header {
@@ -1271,10 +1276,10 @@
   .marketplace-hero-overlay {
     background: linear-gradient(
       90deg,
-      rgb(255 255 255 / 98%),
-      rgb(255 255 255 / 94%) 25%,
-      rgb(255 255 255 / 50%) 48%,
-      rgb(255 255 255 / 0%) 72%
+      rgb(var(--marketplace-wash) / 98%),
+      rgb(var(--marketplace-wash) / 94%) 25%,
+      rgb(var(--marketplace-wash) / 50%) 48%,
+      rgb(var(--marketplace-wash) / 0%) 72%
     );
   }
   .marketplace-reveal-feedback {
