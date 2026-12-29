@@ -58,7 +58,7 @@ export function ProjectMediaManager({
           await onUpload(kind, file, controller.signal);
         }
       } catch (cause) {
-        if (controller.signal.aborted) throw new Error('Upload cancelled.');
+        if (controller.signal.aborted) throw new Error('Upload cancelled.', { cause });
         throw cause;
       } finally {
         setSent(null);

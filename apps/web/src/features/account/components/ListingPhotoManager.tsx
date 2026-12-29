@@ -141,7 +141,7 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
           }
         } catch (cause) {
           // Never sent again by itself: it may have arrived, and the reloaded list shows what did.
-          if (controller.signal.aborted) throw new Error('Upload cancelled. The list shows what arrived.');
+          if (controller.signal.aborted) throw new Error('Upload cancelled. The list shows what arrived.', { cause });
           throw cause;
         } finally {
           setSent(null);
