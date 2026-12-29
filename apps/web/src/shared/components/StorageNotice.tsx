@@ -120,7 +120,7 @@ export function StorageNotice() {
       {isBannerVisible ? (
         <aside
           aria-label="Cookie consent"
-          className="fixed inset-x-3 bottom-20 z-40 mx-auto max-h-[calc(100dvh-6rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-outline-variant bg-white p-4 shadow-[0_18px_50px_rgba(9,38,52,0.2)] md:p-5 lg:bottom-6 [@media(max-height:275px)]:bottom-3 [@media(max-height:275px)]:max-h-[calc(100dvh-1.5rem)]"
+          className="fixed inset-x-3 bottom-20 z-40 mx-auto max-h-[calc(100dvh-6rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-outline-variant bg-white p-4 shadow-[0_18px_50px_rgba(9,38,52,0.2)] md:p-5 lg:bottom-6 [@media(max-height:275px)]:bottom-3 [@media(max-height:275px)]:max-h-[45dvh]"
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">

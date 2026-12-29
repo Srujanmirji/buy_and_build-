@@ -126,3 +126,13 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * A short screen (400% zoom): while the cookie box is up it keeps to the lower
+ * 45%, and whatever takes focus scrolls into the part above it.
+ */
+@media (max-height: 275px) {
+  html:has(aside[aria-label='Cookie consent']) {
+    scroll-padding-bottom: calc(45dvh + 1rem);
+  }
+}
