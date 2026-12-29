@@ -182,6 +182,7 @@ export function BrowseRequirementsPage() {
               // Shaped like the cards and tall enough to push the footer off screen, so nothing jumps when they arrive.
               <div role="status" aria-label="Loading requirements">
                 <span className="sr-only">Loading requirements…</span>
+                <Skeleton className="mb-5 w-32" />
                 <ul className="requirements-list" aria-hidden="true">
                   {[0, 1, 2, 3].map((card) => (
                     <li key={card} className="requirements-item">
