@@ -131,6 +131,8 @@ export class ListingVideoService {
     private readonly repository: Repository,
     private readonly storage: Storage,
     private readonly media: StreamedMedia = LISTING_VIDEO,
+    /** Drops the listing's cached public page, so a change shows at once. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
 
   private url(id: string): string {
@@ -258,13 +260,15 @@ export class ListingVideoService {
       throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
     }
     await Promise.all(oldKeys.map((key) => this.storage.remove(key)));
+    await this.forgetPublic?.(upload.listingCode);
     return { id: uploadId, url, contentType: upload.contentType as ListingVideo['contentType'] };
   }
 
   async remove(listingId: string, userId: string): Promise<void> {
-    await this.ownListing(listingId, userId);
+    const { listingCode } = await this.ownListing(listingId, userId);
     const keys = await this.repository.removeVideos(listingId, this.media.kind);
     await Promise.all(keys.map((key) => this.storage.remove(key)));
+    await this.forgetPublic?.(listingCode);
   }
 
   /**
@@ -309,12 +313,12 @@ export class ListingVideoService {
   }
 
   private async ownUpload(listingId: string, userId: string, uploadId: string) {
-    await this.ownListing(listingId, userId, true);
+    const { listingCode } = await this.ownListing(listingId, userId, true);
     const upload = await this.repository.findVideoUpload(uploadId, this.media.kind);
     if (upload === null || upload.listingId !== listingId || upload.storageKey === null || upload.sizeBytes === null) {
       throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
     }
-    return { storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, contentType: upload.contentType ?? '' };
+    return { listingCode, storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, contentType: upload.contentType ?? '' };
   }
 
   /** Someone else's listing is "not found", never "forbidden". */

@@ -1323,7 +1323,7 @@ export class EstateRepository {
   /** Who may change a listing's photos, and whether it can still be changed. */
   async findListingOwner(listingId: string) {
     const [row] = await this.database
-      .select({ postedByUserId: listings.postedByUserId, status: listings.status })
+      .select({ postedByUserId: listings.postedByUserId, status: listings.status, listingCode: listings.listingCode })
       .from(listings)
       .where(eq(listings.id, listingId))
       .limit(1);

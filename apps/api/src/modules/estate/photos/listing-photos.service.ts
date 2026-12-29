@@ -69,6 +69,8 @@ export class ListingPhotosService {
   constructor(
     private readonly repository: Repository,
     private readonly storage: Storage,
+    /** Drops the listing's cached public page, so a change shows at once. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
 
   /** Photos then floor plans, with any an admin removed and why. */
@@ -131,6 +133,7 @@ export class ListingPhotosService {
       }
       if (!result.added) throw tooMany(kind);
 
+      await this.forgetPublic?.(listing.listingCode);
       return { id, url: photoUrl(id), isCover: result.isCover, kind, tag };
     } catch (error) {
       // A row that never got written — full listing or failed insert — must
@@ -150,7 +153,7 @@ export class ListingPhotosService {
     userId: string,
     change: UpdateListingPhotoRequest,
   ): Promise<OwnListingPhoto[]> {
-    await this.ownListing(listingId, userId);
+    const listing = await this.ownListing(listingId, userId);
 
     const photo = await this.repository.findPhoto(listingId, photoId);
     if (photo === null) throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
@@ -171,11 +174,12 @@ export class ListingPhotosService {
     if (change.isCover && !(await this.repository.setCoverPhoto(listingId, photoId))) {
       throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
     }
+    await this.forgetPublic?.(listing.listingCode);
     return this.repository.listOwnPhotos(listingId);
   }
 
   async remove(listingId: string, photoId: string, userId: string): Promise<void> {
-    await this.ownListing(listingId, userId);
+    const listing = await this.ownListing(listingId, userId);
 
     const removed = await this.repository.removePhoto(listingId, photoId);
     if (!removed) throw new NotFoundError('PHOTO_NOT_FOUND', 'No such photo on this listing.');
@@ -183,6 +187,7 @@ export class ListingPhotosService {
     if (removed.storageKey !== null) {
       await this.storage.remove(removed.storageKey);
     }
+    await this.forgetPublic?.(listing.listingCode);
   }
 
   /**

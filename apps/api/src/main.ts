@@ -45,7 +45,7 @@ import { RequirementsService } from './modules/estate/requirements/requirements.
 import { SavedSearchesRepository } from './modules/estate/saved-searches/saved-searches.repository.js';
 import { SavedSearchesService } from './modules/estate/saved-searches/saved-searches.service.js';
 import { createListingVideoRouter } from './modules/estate/photos/listing-video.routes.js';
-import { LISTING_VOICE_OVER, ListingVideoService, sweepAbandonedUploads } from './modules/estate/photos/listing-video.service.js';
+import { LISTING_VIDEO, LISTING_VOICE_OVER, ListingVideoService, sweepAbandonedUploads } from './modules/estate/photos/listing-video.service.js';
 import { ListingReportsRepository } from './modules/estate/reports/listing-reports.repository.js';
 import { createPlacesRouter } from './modules/estate/places/places.routes.js';
 import { ProjectsRepository } from './modules/estate/projects/projects.repository.js';
@@ -361,8 +361,8 @@ const projectsService = new ProjectsService(new ProjectsRepository(database), st
 const publicReadCache = responseCache(cacheStore, logger, PUBLIC_READ_TTL_SECONDS);
 // Also kept by browsers and Vercel's edge, so most of these never reach the API.
 const rareReadCache = responseCache(cacheStore, logger, RARE_READ_TTL_SECONDS, { shareable: true });
-const listingVideos = new ListingVideoService(estateRepository, storage);
-const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER);
+const listingVideos = new ListingVideoService(estateRepository, storage, LISTING_VIDEO, forgetListing);
+const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER, forgetListing);
 const estateRouter = createEstateRouter(
   estateService,
   identityService,
@@ -405,7 +405,7 @@ estateRouter.use(
 );
 // Same /v1/listings prefix: photos are part of a listing, not a module of their own.
 estateRouter.use(
-  createListingPhotosRouter(new ListingPhotosService(estateRepository, storage), identityService),
+  createListingPhotosRouter(new ListingPhotosService(estateRepository, storage, forgetListing), identityService),
 );
 estateRouter.use(createListingVideoRouter(listingVideos, identityService));
 estateRouter.use(
