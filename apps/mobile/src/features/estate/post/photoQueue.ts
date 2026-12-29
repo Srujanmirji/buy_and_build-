@@ -113,7 +113,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
   let settling = 0;
   /** The photo of each kind removed last: one look at the draft answers for those removed before it. */
   const lastRemoved = new Map<PhotoKind, string>();
-  /** Uploads that may have arrived but got no answer, by the photo's id, as sent. A removed photo stays until it turns up. */
+  /** Uploads that may have arrived but got no answer, by the photo's id, as sent. Kept until the photo is up, or a removed one is found. */
   const unanswered = new Map<string, Pick<QueuedPhoto, 'kind' | 'tag'>>();
 
   const emit = () => listener.onChange({ items, busy });
@@ -216,10 +216,9 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     if (started !== generation || !photo) return true;
     if (loadState !== 'done') return false;
     const sentTag = unanswered.get(id)?.tag;
-    unanswered.delete(id);
     const stored = unknownStored(media, photo.kind);
     const [only] = stored;
-    const isRival = [...unanswered.values()].some(({ kind, tag }) => kind === photo.kind && tag === sentTag);
+    const isRival = [...unanswered].some(([other, { kind, tag }]) => other !== id && kind === photo.kind && tag === sentTag);
     if (!only || stored.length > 1 || only.tag !== sentTag || isRival) {
       if (only) {
         showStored(photo, media, stored);
@@ -227,6 +226,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       }
       return false;
     }
+    unanswered.delete(id);
     cover = media.find((item) => item.isCover)?.id ?? cover;
     patch(id, { ...asStored(photo, only), tag: photo.tag });
     // Tagged again since it was sent.
