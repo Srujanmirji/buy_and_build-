@@ -8,6 +8,46 @@ version of that service keeps serving, but the other service may have deployed.
 Read the Railway log, then redeploy. A change that needs both goes out in two
 releases, the API first, each compatible with the website already live.
 
+## Automatic rollback
+
+When the **Post-deploy smoke** checks fail after a deploy, the workflow deploys
+the commit that was live before (`scripts/roll-back.mjs`), and its issue says
+what it did. That commit is the one before, not one known to be healthy: run
+**Post-deploy smoke** by hand once it is up. Unlike **Redeploy** below, this builds that commit again (about three
+minutes) and keeps today's variables. It has not been tried on the live project
+yet.
+
+It does nothing when:
+
+- it is switched off (the default);
+- the smoke workflow was run by hand, or its two URL variables are missing;
+- the site passes the same checks once both services have finished deploying;
+- the failed commit is no longer the newest on `main`, so it never goes back
+  further than one version;
+- one of the services cannot go back, because the two have to match. That is so
+  when migrations changed since: read their `-- rollback-ok:` lines (section 2)
+  and roll back by hand.
+
+It leaves alone a service that the commit did not deploy, or that has a newer
+version on its way. A deploy that failed never took traffic, so it is not rolled
+back either.
+
+**A rolled back release comes back with the next merge** unless it is reverted
+on `main` (`git revert <sha>`).
+
+It cannot tell why the checks failed. If GitHub's machine could not reach the
+site, or a variable changed by hand broke it, going back does not help: read the
+run before reverting anything.
+
+To switch it on:
+
+1. Railway → the project → **Settings** → **Tokens**: create a token for the
+   production environment.
+2. GitHub → **Settings** → **Secrets and variables** → **Actions** → **New
+   repository secret**, named `RAILWAY_ROLLBACK_TOKEN`.
+
+To switch it off, delete that secret.
+
 ## 1. Code: redeploy the last good version (minutes)
 
 1. Railway → project `powerful-enthusiasm` → the service (`buy_and_build-` for
