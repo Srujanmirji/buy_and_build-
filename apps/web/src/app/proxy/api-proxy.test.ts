@@ -25,7 +25,12 @@ describe('api proxy', () => {
     await call(
       loader,
       new Request('https://app.example/v1/listings?city=pune', {
-        headers: { cookie: 'sid=1', 'x-real-ip': '1.2.3.4', host: 'app.example' },
+        headers: {
+          cookie: 'sid=1',
+          'x-real-ip': '1.2.3.4',
+          host: 'app.example',
+          'accept-encoding': 'gzip, br',
+        },
       }),
     );
 
@@ -35,6 +40,7 @@ describe('api proxy', () => {
     expect(sent.get('cookie')).toBe('sid=1');
     expect(sent.get('x-real-ip')).toBe('1.2.3.4');
     expect(sent.has('host')).toBe(false);
+    expect(sent.get('accept-encoding')).toBe('identity');
     expect(init.redirect).toBe('manual');
   });
 
