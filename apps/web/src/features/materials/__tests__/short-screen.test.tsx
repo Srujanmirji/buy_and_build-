@@ -12,6 +12,6 @@ test('on a short screen the materials search bar scrolls with the page', () => {
   );
 
   expect(screen.getByTestId('materials-page').querySelector('header')).toHaveClass(
-    '[@media(max-height:400px)]:relative',
+    '[@media(max-height:275px)]:relative',
   );
 });

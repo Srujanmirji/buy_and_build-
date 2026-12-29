@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 // jsdom lays nothing out, so this holds the rules a short screen (400% zoom) relies on.
 const shortScreenRules = (file: string) => {
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', file), 'utf8');
-  const start = css.lastIndexOf('@media (max-height: 400px)');
+  const start = css.lastIndexOf('@media (max-height: 275px)');
   return start < 0 ? '' : css.slice(start);
 };
 
