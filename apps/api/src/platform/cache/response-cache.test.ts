@@ -6,7 +6,7 @@ import test from 'node:test';
 import express from 'express';
 import pino from 'pino';
 
-import { type CacheStore, responseCache } from './response-cache.js';
+import { type CacheStore, forgetAfterWrite, responseCache } from './response-cache.js';
 
 const logger = pino({ level: 'silent' });
 
@@ -198,4 +198,38 @@ test('a failing Redis is logged with the path, and none of the search or the ans
     ],
   );
   assert.doesNotMatch(lines.join(), /typed-words|the-answer/);
+});
+
+test('a successful write drops every stored read under the prefix, a refused one does not', async () => {
+  const keys = new Set(['http:v2:/v1/catalogue/sellers/1?pincode=580030', 'http:v2:/v1/listings/public/A']);
+  const purge = {
+    scan: async (_cursor: string, _match: 'MATCH', pattern: string): Promise<[string, string[]]> => [
+      '0',
+      [...keys].filter((key) => key.startsWith(pattern.slice(0, -1))),
+    ],
+    del: async (...gone: string[]) => gone.forEach((key) => keys.delete(key)),
+  };
+  const app = express();
+  app.use(forgetAfterWrite(purge, logger, '/v1/catalogue'));
+  app.put('/offers', (request, response) => {
+    response.status(request.query.refuse ? 403 : 204).end();
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address === 'object');
+  const put = async (query: string) => {
+    await fetch(`http://127.0.0.1:${address.port}/offers${query}`, { method: 'PUT' });
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+
+  try {
+    await put('?refuse=1');
+    assert.equal(keys.size, 2);
+    await put('');
+    assert.deepEqual([...keys], ['http:v2:/v1/listings/public/A']);
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
 });

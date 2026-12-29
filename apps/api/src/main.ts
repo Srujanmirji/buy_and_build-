@@ -2,8 +2,9 @@ import { ServicesRepository } from './modules/trades/work/services.repository.js
 import { ServicesService } from './modules/trades/work/services.service.js';
 import { createServicesRouter } from './modules/trades/work/services.routes.js';
 import { mkdir } from 'node:fs/promises';
+import { Router } from 'express';
 import pino from 'pino';
-import { connectRedis, forgetCached, responseCache } from './platform/cache/response-cache.js';
+import { connectRedis, forgetAfterWrite, forgetCached, responseCache } from './platform/cache/response-cache.js';
 import { R2Blobs, r2Settings } from './platform/storage/r2-blobs.js';
 import { assertLocalData } from './platform/runtime/local-data-guard.js';
 import { StorageService } from './platform/storage/storage.service.js';
@@ -603,12 +604,18 @@ projectsRouter.use(
 // it, so this is what keeps a deploy that cannot reach it from taking traffic.
 await waitForDatabase((error) => logger.warn({ err: error }, 'waiting for the database'));
 
+// Shop and product reads are keyed by pincode and filters, so a shop's or our
+// team's change drops them all; the catalogue is rebuilt on the next read.
+const shopWrites = Router();
+shopWrites.use(['/seller', '/admin'], forgetAfterWrite(cacheStore, logger, '/v1/catalogue'));
+shopWrites.use(ordersRouter);
+
 const server = createApp(
   logger,
   identityRouter,
   referralRouter,
   estateRouter,
-  ordersRouter,
+  shopWrites,
   geoRouter,
   tradesRouter,
   createObservabilityRouter(logger),
