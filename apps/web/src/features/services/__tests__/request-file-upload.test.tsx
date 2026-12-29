@@ -54,6 +54,7 @@ it('cancels a file on its way and sends it again', async () => {
   expect(upload).toHaveBeenCalledTimes(2);
   expect(onStored).toHaveBeenCalled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByLabelText(/Attach a brief/)).toHaveFocus();
 });
 
 it('says a cancelled file that was stored anyway was sent, and shows it', async () => {

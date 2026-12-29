@@ -84,6 +84,8 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
     const controller = new AbortController();
     sending.current = controller;
     setUploading('sending');
+    // A photo the project held already does not count as this one arriving.
+    const before = data?.portfolio.find((p) => p.id === id)?.imageUrl;
     try {
       await uploadPortfolioImage(id, file, controller.signal);
     } catch (cause) {
@@ -95,7 +97,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
           zProfessionalSettings,
         );
         const item = stored.portfolio.find((p) => p.id === id);
-        return item?.imageUrl.startsWith(`/v1/services/portfolio/${id}/image/`) ?? false;
+        return (
+          item !== undefined &&
+          item.imageUrl !== before &&
+          item.imageUrl.startsWith(`/v1/services/portfolio/${id}/image/`)
+        );
       });
       if (outcome === 'sent') {
         setFailedPhoto(null);

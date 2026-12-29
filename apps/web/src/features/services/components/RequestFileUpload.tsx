@@ -29,10 +29,12 @@ export function RequestFileUpload({
   // The buttons go away when pressed, so focus moves to what happened.
   const said = useRef<HTMLSpanElement>(null);
   const focusSaid = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!focusSaid.current || state !== 'idle') return;
     focusSaid.current = false;
-    said.current?.focus();
+    // Sent at the second try: nothing is said, so the file box takes focus back.
+    (said.current ?? input.current)?.focus();
   }, [state]);
 
   const send = async (file: File, known = request.attachments.map((a) => a.id)) => {
@@ -84,6 +86,7 @@ export function RequestFileUpload({
       <label className="block">
         Attach a brief/photo (up to five files, 8 MB each)
         <input
+          ref={input}
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
           className={fieldClass}
