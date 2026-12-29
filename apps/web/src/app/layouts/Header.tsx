@@ -11,9 +11,11 @@ import { usePremium } from '../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 import { UnreadBadge } from '../../shared/components/UnreadBadge';
 import { ICON_TIP } from '../../shared/lib/icon-tip';
+import { useLinkPrefetch } from '../../shared/lib/use-link-prefetch';
 
 export function Header() {
   const premium = usePremium();
+  const prefetch = useLinkPrefetch();
   const session = useSession();
   const selectedCity = placeLabel(useSelectedPlace());
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
@@ -62,7 +64,7 @@ export function Header() {
               <MarketplaceIcon name="chevron" />
             </button>
           </div>
-          <NavLink to="/materials" onMouseEnter={closeMenus}>
+          <NavLink to="/materials" prefetch={prefetch} onMouseEnter={closeMenus}>
             Materials
           </NavLink>
           <div
@@ -72,7 +74,9 @@ export function Header() {
               setIsServicesMenuOpen(true);
             }}
           >
-            <NavLink to="/services">Services</NavLink>
+            <NavLink to="/services" prefetch={prefetch}>
+              Services
+            </NavLink>
             <button
               ref={servicesTrigger}
               type="button"
@@ -98,14 +102,23 @@ export function Header() {
             <span>{selectedCity}</span>
             <MarketplaceIcon name="chevron" />
           </button>
-          <Link className="marketplace-header-account" to={session ? '/account' : '/auth'}>
+          <Link
+            className="marketplace-header-account"
+            to={session ? '/account' : '/auth'}
+            prefetch={prefetch}
+          >
             <span className="truncate">
               {session ? (session.user.name?.split(' ')[0] ?? 'Account') : 'Sign In'}
             </span>
             <UnreadBadge className="relative ml-1.5 shrink-0" />
           </Link>
           {premium?.isEnabled && (
-            <Link to="/premium" className="marketplace-button" aria-label="Go Premium">
+            <Link
+              to="/premium"
+              prefetch={prefetch}
+              className="marketplace-button"
+              aria-label="Go Premium"
+            >
               Get Premium
             </Link>
           )}

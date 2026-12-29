@@ -9,6 +9,7 @@ import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 import { UnreadBadge } from '../../shared/components/UnreadBadge';
 import { ProfessionalOnboardingMenu } from './ProfessionalOnboardingMenu';
 import { ICON_TIP } from '../../shared/lib/icon-tip';
+import { useLinkPrefetch } from '../../shared/lib/use-link-prefetch';
 
 export function MobileHeader() {
   const selectedCity = placeLabel(useSelectedPlace());
@@ -18,6 +19,7 @@ export function MobileHeader() {
   const location = useLocation();
   const session = useSession();
   const premium = usePremium();
+  const prefetch = useLinkPrefetch();
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname, location.search]);
@@ -47,7 +49,11 @@ export function MobileHeader() {
             <MarketplaceIcon name="pin" />
             <span>{selectedCity}</span>
           </button>
-          <Link to={session ? '/account' : '/auth'} className="marketplace-icon-button group relative">
+          <Link
+            to={session ? '/account' : '/auth'}
+            prefetch={prefetch}
+            className="marketplace-icon-button group relative"
+          >
             {/* Hidden from screen readers, so the tip is not read as a second name. */}
             <span
               aria-hidden="true"
@@ -90,11 +96,19 @@ export function MobileHeader() {
           aria-label="Mobile main navigation"
         >
           <Link to="/properties">Properties</Link>
-          <Link to="/materials">Materials</Link>
-          <Link to="/services">Services</Link>
+          <Link to="/materials" prefetch={prefetch}>
+            Materials
+          </Link>
+          <Link to="/services" prefetch={prefetch}>
+            Services
+          </Link>
           <ProfessionalOnboardingMenu />
-          {premium?.isEnabled && <Link to="/premium">Get Premium</Link>}
-          <Link to="/support">Help &amp; support</Link>
+          {premium?.isEnabled && <Link to="/premium" prefetch={prefetch}>
+              Get Premium
+            </Link>}
+          <Link to="/support" prefetch={prefetch}>
+            Help &amp; support
+          </Link>
         </nav>
       )}
       <LocationPickerModal
