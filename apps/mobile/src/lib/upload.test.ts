@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { TIMEOUT_MESSAGE } from './network.ts';
 import {
   UPLOAD_CANCELLED,
   progressFetch,
@@ -58,7 +59,7 @@ test('a piece that arrived but whose answer was lost is not asked for again', as
   await assert.rejects(sendInPieces(FILE, 4, refuse, {}, 0), { code: 'UPLOAD_NOT_FOUND' });
 });
 
-test('it gives up after three tries, and never repeats a refusal', async () => {
+test('it gives up after three tries, and never repeats a refusal or a timeout', async () => {
   let tries = 0;
   const failing = (cause: Error) => () => {
     tries += 1;
@@ -70,6 +71,13 @@ test('it gives up after three tries, and never repeats a refusal', async () => {
   tries = 0;
   await assert.rejects(
     retryDropped(failing(Object.assign(new Error('Too large'), { status: 400 })), undefined, 0),
+  );
+  assert.equal(tries, 1);
+
+  tries = 0;
+  await assert.rejects(
+    retryDropped(failing(new TypeError(TIMEOUT_MESSAGE)), undefined, 0),
+    TypeError,
   );
   assert.equal(tries, 1);
 });
