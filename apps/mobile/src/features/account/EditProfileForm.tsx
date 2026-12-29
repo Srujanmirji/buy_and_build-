@@ -119,9 +119,10 @@ export function EditProfileForm({
         <View style={styles.sides}>
           {/* The account is the phone number: changing it takes a code, not a text field. */}
           <OverlapCard>
-            <View style={styles.number}>
+            <View style={[styles.number, isStacked && styles.wraps]}>
               <Initial name={draft.fullName} fill={c.tint} />
-              <View accessible style={styles.fill}>
+              {/* With large text the number takes a line of its own rather than running into Change. */}
+              <View accessible style={isStacked ? styles.grows : styles.fill}>
                 <Text style={[textStyles.note, { color: c.muted }]}>Your number</Text>
                 <Text style={[textStyles.button, { color: c.ink }]}>
                   {formatPhone(user?.phone ?? profile.phone)}
@@ -277,6 +278,8 @@ const styles = StyleSheet.create({
   page: { paddingBottom: 24 },
   sides: { paddingHorizontal: pageEdge },
   number: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  wraps: { flexWrap: 'wrap' },
+  grows: { flexGrow: 1, flexShrink: 1 },
   group: { marginTop: 20 },
   save: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   saveStack: { gap: 8 },
