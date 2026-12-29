@@ -172,7 +172,7 @@ export async function apiUpload<T>(
   const headers: Record<string, string> = { ...extraHeaders, ...APP_HEADERS, Accept: 'application/json', 'Content-Type': contentType };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-    stopIfCancelled(upload.signal);
+  stopIfCancelled(upload.signal);
   const transport = upload.signal || upload.onProgress ? progressFetch(upload) : undefined;
   const { response, json } = await send(path, { method, headers, body }, UPLOAD_LIMIT_MS, transport).catch((cause: unknown) => {
     // A cancel reaches here worded as a lost connection.
