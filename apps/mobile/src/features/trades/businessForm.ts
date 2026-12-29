@@ -87,6 +87,13 @@ export function buildBusiness(draft: BusinessDraft): BuiltBusiness {
   };
 }
 
+/** Whether anything typed or picked differs from how the form opened. */
+export function hasBusinessChanges(draft: BusinessDraft, first: BusinessDraft): boolean {
+  const said = ({ alsoCategories = [], ...typed }: BusinessDraft) =>
+    JSON.stringify([Object.entries(typed).sort(), [...alsoCategories].sort()]);
+  return said(draft) !== said(first);
+}
+
 /** The listing form filled with a business, for editing it. */
 export function businessDraft(business: OwnProvider): BusinessDraft {
   const count = (value: number) => (value > 0 ? String(value) : '');

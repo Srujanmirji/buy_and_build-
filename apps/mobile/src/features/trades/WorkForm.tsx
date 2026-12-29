@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider } from '@buybuild/contracts/types';
+import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
 import type { PickedDocument } from '@/features/estate/post/documents';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
@@ -24,7 +25,14 @@ import { useUpload } from '@/lib/useUpload';
 import { addWork, uploadWorkPhoto } from './owner.client';
 import { pickPhoto } from './pickPhoto';
 import { useReloadWork } from './useOwnerPages';
-import { buildWork, photoProblem, sendWork, workKinds, type WorkDraft } from './jobForm';
+import {
+  buildWork,
+  hasWorkChanges,
+  photoProblem,
+  sendWork,
+  workKinds,
+  type WorkDraft,
+} from './jobForm';
 
 /** One finished job: a photo and a few words about it. */
 export function WorkForm({ business }: { business: OwnProvider }) {
@@ -36,13 +44,15 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   const fieldInView = useFieldInView(lifted > 0);
   const reload = useReloadWork();
   const kinds = workKinds(business);
-  const [draft, setDraft] = useState<WorkDraft>(() => ({
+  const [first] = useState<WorkDraft>(() => ({
     title: '',
     category: kinds.length === 1 ? (kinds[0] ?? '') : '',
     city: business.city,
     year: String(new Date().getFullYear()),
     description: '',
   }));
+  const [draft, setDraft] = useState(first);
+  const [isDone, setDone] = useState(false);
   const [photo, setPhoto] = useState<PickedDocument | null>(null);
   const [error, setError] = useState('');
   const [isChoosing, setChoosing] = useState(false);
@@ -50,19 +60,21 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   const upload = useUpload();
   // Set once the job is on the server and only its photo is left to send.
   const [createdId, setCreatedId] = useState<string | null>(null);
-  // Closed while sending: the answer must not close the page underneath as well.
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
   const set = (change: Partial<WorkDraft>) => setDraft((current) => ({ ...current, ...change }));
   const isLocked = isSending || createdId !== null;
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const close = () =>
     router.canGoBack() ? router.back() : router.replace(`/sell/work/${business.listingCode}`);
+  useUnsavedChangesGuard({
+    isDirty: !isDone && hasWorkChanges(draft, first, photo !== null),
+    isSaving: !isDone && isSending,
+  });
+  // Not from `submit`: the form must first draw without its question, or it would hold this Back.
+  useEffect(() => {
+    if (isDone) close();
+    // Once, as the job is taken.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDone]);
 
   const fail = (message: string) => {
     setError(message);
@@ -100,7 +112,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
     setSending(false);
     if (sent.ok) {
       AccessibilityInfo.announceForAccessibility('Job added.');
-      if (isOpen.current) close();
+      setDone(true);
       return;
     }
     setCreatedId(sent.createdId);

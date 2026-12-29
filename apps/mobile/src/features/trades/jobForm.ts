@@ -23,6 +23,13 @@ export function workKinds({
   return [...new Set([category, ...alsoCategories].map(tradeLabel))];
 }
 
+/** Whether anything typed, picked or attached would be lost by leaving. */
+export function hasWorkChanges(draft: WorkDraft, first: WorkDraft, hasPhoto: boolean): boolean {
+  return (
+    hasPhoto || (Object.keys(first) as (keyof WorkDraft)[]).some((key) => draft[key] !== first[key])
+  );
+}
+
 export type BuiltWork = { ok: true; request: SavePortfolioItem } | { ok: false; error: string };
 
 /** The server takes a job without a photo, but the app has no way to add one later. */

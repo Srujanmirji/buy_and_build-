@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OwnProvider } from '@buybuild/contracts/types';
-import { buildBusiness, buildBusinessEdit, businessDraft, keptFor, toggleOther, type BusinessDraft } from './businessForm.ts';
+import { buildBusiness, buildBusinessEdit, businessDraft, hasBusinessChanges, keptFor, toggleOther, type BusinessDraft } from './businessForm.ts';
 
 const DRAFT: BusinessDraft = {
   businessName: ' Sharma Plumbing ',
@@ -125,4 +125,20 @@ test('ticking adds and takes away, and stops at ten', () => {
 test('a new main trade keeps only the other services its own groups offer', () => {
   assert.deepEqual(keptFor('electricians', ['plumbers', 'baby_care', 'electricians']), ['plumbers']);
   assert.deepEqual(keptFor('florist', ['plumbers']), []);
+});
+
+test('a form is changed only when what is typed or picked differs from how it opened', () => {
+  const opened: BusinessDraft = {
+    businessName: '',
+    category: '',
+    about: '',
+    locality: '',
+    city: '',
+    pincode: '',
+    experienceYears: '',
+    projectsCompleted: '',
+  };
+  assert.equal(hasBusinessChanges({ ...opened, alsoCategories: [] }, opened), false);
+  assert.equal(hasBusinessChanges({ ...opened, about: 'We paint homes' }, opened), true);
+  assert.equal(hasBusinessChanges({ ...opened, alsoCategories: ['painting'] }, opened), true);
 });
