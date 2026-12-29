@@ -8,6 +8,7 @@ import { ApiError } from '../../../shared/api/problem';
 import { ProfessionalAvatar } from '../components/ReferenceServices';
 import '../../../styles/services-reference.css';
 import '../components/services-touch.css';
+import { ServiceTrail } from '../components/ServiceTrail';
 
 const dateKey = (timestamp: string) => {
   const date = new Date(timestamp);
@@ -90,9 +91,16 @@ export default function ConsultationBookingPage() {
   return (
     <div className="services-reference">
       <div className="service-appointment-page">
-        <Link className="service-profile-back" to={`/services/experts/${providerCode}`}>
-          ← Expert profile
-        </Link>
+        <ServiceTrail
+          steps={[
+            { name: 'Expert advisors', to: '/services/experts' },
+            {
+              name: data?.provider.businessName ?? 'Expert profile',
+              to: `/services/experts/${providerCode}`,
+            },
+            { name: 'Book appointment' },
+          ]}
+        />
         <section className="service-appointment-card">
           <header>
             <h1>Book appointment</h1>

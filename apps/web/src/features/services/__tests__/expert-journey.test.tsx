@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Routes, Route } from 'react-router';
 import { beforeEach, it, expect, vi } from 'vitest';
@@ -373,4 +373,19 @@ it('asks before a portfolio project is removed for good', async () => {
   await user.click(screen.getByRole('button', { name: 'Remove project' }));
   expect(mutateService).toHaveBeenCalledWith(`/portfolio/${project.id}`, null, 'DELETE');
   ask.mockRestore();
+});
+it('shows where the booking page sits under Services', async () => {
+  render(
+    <MemoryRouter initialEntries={['/services/experts/EXPERT-TEST/book']}>
+      <Routes>
+        <Route path="/services/experts/:providerCode/book" element={<ConsultationBookingPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+  expect(await within(trail).findByRole('link', { name: 'Local Consulting' })).toHaveAttribute(
+    'href',
+    '/services/experts/EXPERT-TEST',
+  );
+  expect(within(trail).getByText('Book appointment')).toHaveAttribute('aria-current', 'page');
 });
