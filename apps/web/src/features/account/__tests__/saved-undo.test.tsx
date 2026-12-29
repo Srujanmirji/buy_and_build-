@@ -38,4 +38,25 @@ describe('removing a saved property', () => {
     expect(await screen.findByRole('link', { name: '2 BHK in Vidyanagar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
+
+  test('asks first for a home that is no longer listed, and offers no Undo', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(shortlist, 'fetchShortlist').mockResolvedValue({
+      items: [],
+      noLongerListed: [{ ...LISTING, reason: 'paused' }],
+    } as unknown as Awaited<ReturnType<typeof shortlist.fetchShortlist>>);
+    const setSaved = vi.spyOn(store, 'setSaved').mockResolvedValue(undefined);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    render(<SavedListings />, { wrapper: MemoryRouter });
+    const remove = () =>
+      screen.findByRole('button', { name: 'Remove 2 BHK in Vidyanagar from saved' });
+
+    await user.click(await remove());
+    expect(setSaved).not.toHaveBeenCalled();
+    await user.click(await remove());
+
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(setSaved).toHaveBeenCalledWith('PROP-1', false);
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
 });

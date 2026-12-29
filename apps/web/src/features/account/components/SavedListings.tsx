@@ -42,13 +42,19 @@ export function SavedListings() {
     void load();
   }, [load]);
 
-  async function remove({ listingCode, title }: { listingCode: string; title: string }) {
+  /** `canUndo` is false for a paused or expired home: the server saves only listed ones. */
+  async function remove(
+    { listingCode, title }: { listingCode: string; title: string },
+    canUndo = true,
+  ) {
+    const warning = `Remove “${title}” from saved? You cannot save it again while it is not listed.`;
+    if (!canUndo && !window.confirm(warning)) return;
     setRemoveError('');
     try {
       await setSaved(listingCode, false);
       setListings((current) => current?.filter((item) => item.listingCode !== listingCode) ?? null);
       setGone((current) => current.filter((item) => item.listingCode !== listingCode));
-      setRemoved({ listingCode, title });
+      if (canUndo) setRemoved({ listingCode, title });
     } catch (cause) {
       setRemoveError(cause instanceof Error ? cause.message : 'Could not remove this property.');
     }
@@ -130,7 +136,7 @@ export function SavedListings() {
               <GoneRow
                 key={listing.listingCode}
                 listing={listing}
-                onRemove={() => void remove(listing)}
+                onRemove={() => void remove(listing, false)}
               />
             ))}
           </ul>
