@@ -437,7 +437,7 @@ export function MaterialsPage() {
     >
       <h1 className="sr-only">Construction Materials Marketplace</h1>
 
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm [@media(max-height:400px)]:relative">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
