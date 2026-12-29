@@ -140,7 +140,7 @@ export function createIdentityRouter(
   if (devices) {
     router.post('/logout-others', async (request, response) => {
       const userId = await service.logoutOthers(readSessionToken(request));
-      // After the sessions, so none of the ended ones can register a phone again.
+      // After the sessions: a phone still being registered by one of them checks it again.
       await devices.removeAll(userId);
       response.status(204).end();
     });
