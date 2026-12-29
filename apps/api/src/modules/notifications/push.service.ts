@@ -12,6 +12,9 @@ const BATCH = 100;
 const MAX_BATCHES_PER_SWEEP = 10;
 export const SWEEP_EVERY_MS = 15_000;
 
+/** Three tries a minute apart are done well within this; anything older is stuck. */
+const LATE_AFTER_SECONDS = 5 * 60;
+
 /** Expo's word for a phone that is gone: delete it, it will never take a push again. */
 const DEVICE_GONE = 'DeviceNotRegistered';
 
@@ -43,7 +46,7 @@ export class PushService {
   constructor(
     private readonly repository: Pick<
       PushRepository,
-      'expireStale' | 'claim' | 'devicesFor' | 'finish' | 'deleteDevices'
+      'expireStale' | 'oldestWaitingSeconds' | 'claim' | 'devicesFor' | 'finish' | 'deleteDevices'
     >,
     private readonly send: Send,
     private readonly logger: Logger,
@@ -57,6 +60,10 @@ export class PushService {
       claimed += rows.length;
       if (rows.length > 0) await this.deliver(rows);
       if (rows.length < BATCH) break;
+    }
+    const oldestSeconds = await this.repository.oldestWaitingSeconds();
+    if (expired > 0 || oldestSeconds > LATE_AFTER_SECONDS) {
+      this.logger.warn({ expired, oldestSeconds }, 'alerts are not going out in time');
     }
     return { expired, claimed };
   }

@@ -319,6 +319,29 @@ test('anything over an hour old is failed and never sent, pending or sending', a
   assert.equal(mock.requests.flat().length, 1);
 });
 
+test('alerts expiring unsent or waiting too long are warned about, in counts and ages only', async () => {
+  const app = await setup();
+  const me = await app.user();
+  await app.device(me, 1);
+  const { logger, lines } = quietLogger();
+  const service = app.service(expo((messages) => messages.map(ok)).fetch, logger);
+
+  await app.notify(me);
+  await service.sweep();
+  assert.deepEqual(lines, []);
+
+  // One past the hour, and one whose sender is still holding it after ten minutes.
+  await app.notify(me, { minutesOld: 61 });
+  await app.notify(me, { status: 'sending', attempts: 1, minutesOld: 10, touchedMinutesAgo: 0 });
+  await service.sweep();
+
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0]!.level, 'warn');
+  assert.deepEqual(Object.keys(lines[0]!.detail), ['expired', 'oldestSeconds']);
+  assert.equal(lines[0]!.detail.expired, 1);
+  assert.ok((lines[0]!.detail.oldestSeconds as number) >= 600);
+});
+
 test('150 notifications go in two requests', async () => {
   const app = await setup();
   const me = await app.user();
