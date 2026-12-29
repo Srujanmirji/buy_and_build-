@@ -70,6 +70,50 @@
   accent-color: var(--property-action);
   scrollbar-color: var(--property-control-border) var(--property-mist);
 }
+/* The dark theme's values. Photo shades and overlays are the same in both. */
+html.dark .property-marketplace {
+  --property-white: #152b39;
+  --property-mist: #0b1b26;
+  --property-ink: #eaf1f5;
+  --property-muted: #a7b8c2;
+  --property-orange: #ff5a00;
+  --property-action: #ff8f52;
+  --property-orange-line: #7a4a33;
+  --property-orange-pale: #4b2b1a;
+  --property-badge-owner-line: #8a533c;
+  --property-badge-agent-bg: #223d4c;
+  --property-badge-agent-line: #3f5f72;
+  --property-badge-agent-ink: #c6d3da;
+  --property-badge-bnb-bg: #173f30;
+  --property-badge-bnb-line: #2f7553;
+  --property-badge-bnb-ink: #8adbb2;
+  --property-border: #274250;
+  --property-control-border: #6f8a99;
+  --property-chip-border: #3f5b6a;
+  --property-error: #ff9d94;
+  --property-error-pale: #4a262a;
+  --property-green: #6fd3a0;
+  --property-green-pale: #173f30;
+  --property-sage: #5db896;
+  --property-sage-pale: #1b3a34;
+  --property-shadow: none;
+  --property-menu-shadow: 0 12px 28px rgb(0 0 0 / 30%);
+  --property-action-fill: #c74400;
+  --property-action-hover-fill: #ce4700;
+  --property-ink-fill: #2c4c60;
+  --property-green-fill: #1f7a5b;
+  --property-selected: #eaf1f5;
+  --property-on-selected: #0b1b26;
+  --property-photo-plate: rgb(21 43 57 / 92%);
+}
+/* Builders' logos and floor plans are drawn for a light ground. */
+html.dark :is(.builder-card-mark, .project-plans) img {
+  background: #f9f9f9;
+}
+/* This ring is drawn inside the chosen button, so it takes the words' colour. */
+html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible {
+  outline-color: var(--property-on-selected);
+}
 .property-marketplace ::selection {
   background: var(--property-orange-pale);
   color: var(--property-ink);
