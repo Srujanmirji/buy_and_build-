@@ -5,7 +5,18 @@ import { Button } from '@buybuild/ui/Button';
 import { serviceCall, mutateService, uploadPortfolioImage, fieldClass } from '../services.api';
 import { useSession } from '../../../shared/stores/session.store';
 import { useFormDraft } from '../use-form-draft';
-type FailedPhoto = { id: string; file: File; why: string };
+import { ApiError } from '../../../shared/api/problem';
+type FailedPhoto = { id: string; file: File; why: string; canResend: boolean };
+const WRONG_PHOTO = 'Choose a JPEG, PNG or WebP image under 8 MB.';
+const isPhoto = (file: File) =>
+  ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 8 * 1024 * 1024;
+const failed = (id: string, file: File, cause: unknown): FailedPhoto => ({
+  id,
+  file,
+  why: cause instanceof Error ? cause.message : 'Could not upload the project image.',
+  // Sending the same file again gets the same answer when it is the file that was refused.
+  canResend: !(cause instanceof ApiError && [400, 413, 415].includes(cause.status)),
+});
 export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[] }) {
   const [chosen, setChosen] = useState(businesses[0]?.id ?? ''),
     [data, setData] = useState<ProfessionalSettings | null>(null),
@@ -67,8 +78,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       setNotice('Saved.');
       retry((n) => n + 1);
     } catch (e) {
-      const why = e instanceof Error ? e.message : 'Could not upload the project image.';
-      setFailedPhoto({ id, file, why });
+      setFailedPhoto(failed(id, file, e));
     } finally {
       setUploading(false);
       setBusy(false);
@@ -245,14 +255,9 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                 const f = new FormData(form);
                 const image = (form.elements.namedItem('image') as HTMLInputElement | null)
                   ?.files?.[0];
-                if (
-                  image &&
-                  image.size &&
-                  (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type) ||
-                    image.size > 8 * 1024 * 1024)
-                ) {
+                if (image && image.size && !isPhoto(image)) {
                   setErrorAt('image');
-                  setError('Choose a JPEG, PNG or WebP image under 8 MB.');
+                  setError(WRONG_PHOTO);
                   (form.elements.namedItem('image') as HTMLInputElement).focus();
                   return;
                 }
@@ -283,10 +288,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   } catch (cause) {
                     const box = form.elements.namedItem('image') as HTMLInputElement;
                     box.value = '';
-                    const why =
-                      cause instanceof Error ? cause.message : 'Could not save the project.';
-                    if (isCreated && image) setFailedPhoto({ id: createdId, file: image, why });
-                    else setError(why);
+                    if (isCreated && image) setFailedPhoto(failed(createdId, image, cause));
+                    else
+                      setError(
+                        cause instanceof Error ? cause.message : 'Could not save the project.',
+                      );
                   } finally {
                     setUploading(false);
                     // A saved project leaves the form, so a second press cannot add it twice.
@@ -375,16 +381,35 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               {reason('project')}
               {failedPhoto ? (
                 <div className="text-sm md:col-span-2">
-                  <p role="alert" className="text-rose-800">
+                  <p role="alert" id="failed-photo" className="text-rose-800">
                     Your project was saved without its photo. {failedPhoto.why}
                   </p>
-                  <Button
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => void retryPhoto(failedPhoto)}
-                  >
-                    Try the photo again
-                  </Button>
+                  <label className="block">
+                    Choose another photo (JPEG, PNG or WebP, up to 8 MB)
+                    <input
+                      className={fieldClass}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-describedby="failed-photo"
+                      disabled={busy}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        if (isPhoto(file)) void retryPhoto({ ...failedPhoto, file });
+                        else setFailedPhoto({ ...failedPhoto, why: WRONG_PHOTO });
+                      }}
+                    />
+                  </label>
+                  {failedPhoto.canResend ? (
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => void retryPhoto(failedPhoto)}
+                    >
+                      Try the photo again
+                    </Button>
+                  ) : null}
                 </div>
               ) : null}
               {uploading ? (
