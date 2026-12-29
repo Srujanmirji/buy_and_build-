@@ -5,7 +5,7 @@ import { AccountMenu } from './AccountMenu';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import { UnreadBadge } from '../../../shared/components/UnreadBadge';
 import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
-import { tabFromParams } from '../property-filters';
+import { tabFromParams } from '../../../shared/lib/property-filters';
 import { propertyUrl } from '../property-search';
 import {
   BUYER_CATEGORIES,

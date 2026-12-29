@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { SavedSearch } from '@buybuild/contracts/types';
 import { deleteSavedSearch, fetchSavedSearches, saveSearch } from '../../../shared/api/saved-searches.api';
-import { listingQueryFromParams } from '../../properties/property-filters';
+import { listingQueryFromParams } from '../../../shared/lib/property-filters';
 import { RowsSkeleton } from './RowsSkeleton';
 
 /** How the app labels a search. Its address can hold fewer filters than the alert watches. */

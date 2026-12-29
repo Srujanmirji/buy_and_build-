@@ -19,7 +19,7 @@ import {
   listingQueryFromParams,
   tabFromParams,
   typeChoices,
-} from '../property-filters';
+} from '../../../shared/lib/property-filters';
 import {
   SAVED_SEARCHES,
   type SavedSearch,

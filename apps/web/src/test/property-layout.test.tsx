@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { appRoutes } from './appRouter';
-import { listingQueryFromParams } from '../features/properties/property-filters';
+import { listingQueryFromParams } from '../shared/lib/property-filters';
 
 // The landing page also asks for the city's localities; these tests are about the list.
 vi.mock('../features/properties/places.api', async (importOriginal) => ({

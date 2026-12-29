@@ -336,7 +336,29 @@ describe('My products', () => {
     expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ page: 1, q: 'cement' }));
     expect(router.state.preventScrollReset).toBe(true);
     // Page 2 of what was found can still be opened.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
+  });
+
+  test('Next pressed the moment a search shows page 1 is not lost', async () => {
+    fetchProducts.mockResolvedValue(productPage([PRICED], { ...counts, total: 120 }) as never);
+    renderPage('/seller/materials?products-page=2');
+    const box = await screen.findByLabelText('Search your products');
+    await screen.findByText('Page 2 of 3');
+    let isPressed = false;
+    const press = new MutationObserver(() => {
+      const next = screen.queryByRole<HTMLButtonElement>('button', { name: 'Next' });
+      if (isPressed || !screen.queryByText('Page 1 of 3') || !next || next.disabled) return;
+      isPressed = true;
+      next.click();
+    });
+    press.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+
+    fireEvent.change(box, { target: { value: 'cement' } });
+    await waitFor(() => expect(isPressed).toBe(true));
+    press.disconnect();
+
     expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
   });
 
