@@ -104,3 +104,38 @@ test('a bad status, limit or offset is a 400 and nothing is searched', async () 
     assert.deepEqual(calls, []);
   });
 });
+
+test('a search sent in the body answers as the GET does, and counts as a read', async () => {
+  await withServer(async (base, calls) => {
+    // More than a minute's allowance of writes, all from one address.
+    let status = 0;
+    for (let sent = 0; sent <= 300; sent += 1) {
+      const response = await fetch(`${base}/search`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ q: ' 98450 12345 ', limit: '10' }),
+      });
+      status = response.status;
+      await response.arrayBuffer();
+      if (status !== 200) break;
+    }
+
+    assert.equal(status, 200);
+    assert.deepEqual(calls[0], {
+      query: '98450 12345',
+      status: undefined,
+      city: undefined,
+      limit: 10,
+      offset: 0,
+    });
+  });
+});
+
+test('a search sent in the body asks for the same role', async () => {
+  await withServer(async (base, calls) => {
+    const response = await fetch(`${base}/search`, { method: 'POST' });
+
+    assert.equal(response.status, 403);
+    assert.deepEqual(calls, []);
+  }, false);
+});

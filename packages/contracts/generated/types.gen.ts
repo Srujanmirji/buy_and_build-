@@ -9280,6 +9280,52 @@ export type GetAuditLogResponses = {
 
 export type GetAuditLogResponse = GetAuditLogResponses[keyof GetAuditLogResponses];
 
+export type SearchAuditLogData = {
+    body: {
+        action?: string;
+        actor?: string;
+        from?: string;
+        to?: string;
+        /**
+         * A whole number from 1 to 200.
+         */
+        limit?: string;
+        /**
+         * A whole number from 0 to 10000.
+         */
+        offset?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/audit-log/search';
+};
+
+export type SearchAuditLogErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SearchAuditLogError = SearchAuditLogErrors[keyof SearchAuditLogErrors];
+
+export type SearchAuditLogResponses = {
+    /**
+     * Audit entries, newest first
+     */
+    200: Array<AuditEntry>;
+};
+
+export type SearchAuditLogResponse = SearchAuditLogResponses[keyof SearchAuditLogResponses];
+
 export type GetContactRevealsData = {
     body?: never;
     path?: never;
@@ -12673,6 +12719,51 @@ export type SearchAdminListingsResponses = {
 
 export type SearchAdminListingsResponse = SearchAdminListingsResponses[keyof SearchAdminListingsResponses];
 
+export type SearchAdminListingsByBodyData = {
+    body: {
+        q?: string;
+        status?: string;
+        city?: string;
+        /**
+         * A whole number from 1 to 100.
+         */
+        limit?: string;
+        /**
+         * A whole number from 0 to 10000.
+         */
+        offset?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/listings/search';
+};
+
+export type SearchAdminListingsByBodyErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SearchAdminListingsByBodyError = SearchAdminListingsByBodyErrors[keyof SearchAdminListingsByBodyErrors];
+
+export type SearchAdminListingsByBodyResponses = {
+    /**
+     * One page of matching listings.
+     */
+    200: AdminListingPage;
+};
+
+export type SearchAdminListingsByBodyResponse = SearchAdminListingsByBodyResponses[keyof SearchAdminListingsByBodyResponses];
+
 export type ListAdminDeliveriesData = {
     body?: never;
     path?: never;
@@ -12747,6 +12838,43 @@ export type ListAdminUsersResponses = {
 };
 
 export type ListAdminUsersResponse = ListAdminUsersResponses[keyof ListAdminUsersResponses];
+
+export type SearchAdminUsersData = {
+    body: {
+        q?: string;
+        role?: 'buyer' | 'agent' | 'admin' | 'driver' | 'verifier' | 'staff';
+        status?: 'blocked' | 'disabled';
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/users/search';
+};
+
+export type SearchAdminUsersErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SearchAdminUsersError = SearchAdminUsersErrors[keyof SearchAdminUsersErrors];
+
+export type SearchAdminUsersResponses = {
+    /**
+     * Accounts, newest first
+     */
+    200: Array<AdminUser>;
+};
+
+export type SearchAdminUsersResponse = SearchAdminUsersResponses[keyof SearchAdminUsersResponses];
 
 export type SetUserStaffRolesData = {
     body: SetStaffRolesRequest;
@@ -13244,6 +13372,44 @@ export type ListAdminMembershipsResponses = {
 };
 
 export type ListAdminMembershipsResponse = ListAdminMembershipsResponses[keyof ListAdminMembershipsResponses];
+
+export type SearchAdminMembershipsData = {
+    body: {
+        gateway?: 'cashfree' | 'play' | 'apple';
+        plan?: 'viewer' | 'owner';
+        status?: 'pending' | 'active' | 'on_hold' | 'cancelled' | 'expired';
+        q?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/memberships/search';
+};
+
+export type SearchAdminMembershipsErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type SearchAdminMembershipsError = SearchAdminMembershipsErrors[keyof SearchAdminMembershipsErrors];
+
+export type SearchAdminMembershipsResponses = {
+    /**
+     * The memberships and the totals
+     */
+    200: AdminMembershipList;
+};
+
+export type SearchAdminMembershipsResponse = SearchAdminMembershipsResponses[keyof SearchAdminMembershipsResponses];
 
 export type ListUnappliedPaymentsData = {
     body?: never;

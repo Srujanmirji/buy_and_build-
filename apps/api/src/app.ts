@@ -54,6 +54,8 @@ const RECENT_PROBLEMS = {
 
 /** Per address per replica. Reads are cached and cheap; one address can be a whole carrier's customers. */
 const PRODUCT_SHEET_PATHS = new Set(['/v1/admin/products/details', '/v1/admin/products/import']);
+/** Staff searches that are sent as a POST. They only read, and are counted as reads. */
+const SEARCH_AS_POST = /^\/admin\/(users|listings|memberships|audit-log)\/search\/?$/i;
 const READS_PER_MINUTE = 1500;
 /** Posting, ordering, editing: what abuse costs. */
 const WRITES_PER_MINUTE = 300;
@@ -254,7 +256,10 @@ export function createApp(
   // a whole neighbourhood browsing at once; reads are cheap and mostly served
   // from cache. Writes stay tight: they are what spam and scraping cost.
   const bypass = loadTestBypass(logger);
-  const isRead = (request: Request) => request.method === 'GET' || request.method === 'HEAD';
+  const isRead = (request: Request) =>
+    request.method === 'GET' ||
+    request.method === 'HEAD' ||
+    (request.method === 'POST' && SEARCH_AS_POST.test(request.path));
   app.use(
     '/v1',
     ipLimit(
