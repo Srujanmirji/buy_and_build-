@@ -114,7 +114,7 @@ export function ProjectDetailPage() {
             {project.configurations.length === 0 ? (
               <p className="project-muted">The builder has not listed unit types yet.</p>
             ) : (
-              <div className="project-table-wrap">
+              <div className="project-table-wrap" role="region" aria-label="Unit prices table" tabIndex={0}>
                 <table className="project-table">
                   <thead>
                     <tr>

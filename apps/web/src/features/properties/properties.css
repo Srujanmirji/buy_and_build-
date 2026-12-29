@@ -4436,6 +4436,8 @@ details.property-filter-group {
 }
 .project-detail-layout {
   display: grid;
+  /* Without this a wide table sets the column's width and pushes the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   margin-top: 24px;
 }
@@ -4486,6 +4488,10 @@ details.property-filter-group {
 }
 .project-table-wrap {
   overflow-x: auto;
+}
+.project-table-wrap:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 2px;
 }
 .project-table {
   width: 100%;
