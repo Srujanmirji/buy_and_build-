@@ -114,7 +114,7 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
 
 describe('Homepage popular property searches', () => {
   it('ask the search page in its own keys, so each chip narrows the results', async () => {
-    const { listingQueryFromParams } = await import('../features/properties/property-filters');
+    const { listingQueryFromParams } = await import('../shared/lib/property-filters');
     render(<App />);
     // The home route has a loader, so the first render is a tick away.
     await screen.findByRole('main');

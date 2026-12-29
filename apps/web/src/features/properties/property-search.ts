@@ -1,4 +1,4 @@
-import { PROPERTY_TABS, type PropertyTab } from './property-filters';
+import { PROPERTY_TABS, type PropertyTab } from '../../shared/lib/property-filters';
 
 /**
  * The search vocabulary the properties pages link with.
