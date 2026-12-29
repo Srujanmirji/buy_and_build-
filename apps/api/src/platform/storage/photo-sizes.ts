@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 
 import { BadRequestError } from '../http/app-error.js';
+import { limitAtOnce } from '../runtime/at-once.js';
 
 /**
  * The widths a photo is kept at besides its original.
@@ -28,6 +29,9 @@ export const MAX_PHOTO_PIXELS = 50_000_000;
 /** The longest side a photo may have: a panorama, but not a strip built to defeat the pixel limit. */
 export const MAX_PHOTO_SIDE = 12_000;
 
+/** Decoding a large photo takes a lot of memory, so few are done at once. */
+const resizes = limitAtOnce(2, 24);
+
 function tooLarge(): BadRequestError {
   return new BadRequestError(
     'PHOTO_TOO_LARGE',
@@ -52,7 +56,11 @@ function unreadable(): BadRequestError {
  * above it. A file sharp cannot decode, or one too large, is refused: it would
  * be served to buyers as a broken image or one that freezes their phone.
  */
-export async function makePhotoSizes(bytes: Buffer): Promise<{ width: PhotoWidth; bytes: Buffer }[]> {
+export function makePhotoSizes(bytes: Buffer): Promise<{ width: PhotoWidth; bytes: Buffer }[]> {
+  return resizes(() => resize(bytes));
+}
+
+async function resize(bytes: Buffer): Promise<{ width: PhotoWidth; bytes: Buffer }[]> {
   const read = (input: Buffer) => sharp(input, { limitInputPixels: MAX_PHOTO_PIXELS });
 
   // The header only, so no limit here: one would call a bomb merely unreadable.

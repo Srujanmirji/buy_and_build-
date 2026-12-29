@@ -3,6 +3,7 @@ import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { Readable } from 'node:stream';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { limitAtOnce } from '../../../platform/runtime/at-once.js';
 import { matchesSignature, SIGNATURE_BYTES } from '../../../platform/storage/media-signature.js';
 import { stripMediaLocation } from '../../../platform/storage/strip-media-location.js';
 import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
@@ -119,6 +120,9 @@ export class ListingVideoService {
    */
   private readonly finishing = new Map<string, Promise<ListingVideo>>();
 
+  /** A finish reads the whole file back, so one upload of this kind is joined at a time. */
+  private readonly joins = limitAtOnce(1, 8);
+
   constructor(
     private readonly repository: Repository,
     private readonly storage: Storage,
@@ -204,7 +208,7 @@ export class ListingVideoService {
     const done = await this.finished(listingId, uploadId);
     if (done) return done;
     try {
-      return await this.join(listingId, userId, uploadId);
+      return await this.joins(() => this.join(listingId, userId, uploadId));
     } catch (error) {
       const theirs = await this.finished(listingId, uploadId);
       if (theirs) return theirs;
