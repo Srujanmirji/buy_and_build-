@@ -25,6 +25,26 @@ test('a dropped piece is sent again in the same place, and progress ends at the 
   assert.deepEqual(seen, [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1]);
 });
 
+test('a piece that arrived but whose answer was lost is not asked for again', async () => {
+  let stored = 0;
+  let isAnswerLost = true;
+  const send = async (index: number, piece: Blob) => {
+    if (stored !== index * 4) {
+      throw Object.assign(new Error('Out of order'), { status: 409, code: 'PIECE_OUT_OF_ORDER' });
+    }
+    stored += piece.size;
+    if (index === 1 && isAnswerLost) {
+      isAnswerLost = false;
+      throw new TypeError('offline');
+    }
+  };
+  await sendInPieces(FILE, 4, send, {}, 0);
+  assert.equal(stored, FILE.size);
+
+  // Refused on the first try is still a refusal.
+  await assert.rejects(sendInPieces(FILE, 4, send, {}, 0), { code: 'PIECE_OUT_OF_ORDER' });
+});
+
 test('it gives up after three tries, and never repeats a refusal', async () => {
   let tries = 0;
   const failing = (cause: Error) => () => {
