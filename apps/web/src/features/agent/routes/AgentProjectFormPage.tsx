@@ -70,7 +70,7 @@ export function AgentProjectFormPage() {
             Projects
           </Link>
           <span aria-hidden="true">›</span>
-          <span aria-current="page">{project ? project.name : 'New project'}</span>
+          <span aria-current="page">{project ? project.name : projectId ? 'Project' : 'New project'}</span>
         </nav>
 
         {load.state === 'loading' ? (
