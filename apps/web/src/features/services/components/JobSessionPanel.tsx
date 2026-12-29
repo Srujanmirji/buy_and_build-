@@ -7,6 +7,8 @@ export function JobSessionPanel({ job }: { job: ServiceJob }) {
   const [open, setOpen] = useState(false),
     [data, setData] = useState<ServiceSession | null>(null),
     [error, setError] = useState(''),
+    // Kept apart from the loading error, which each reload clears.
+    [sendError, setSendError] = useState(''),
     [busy, setBusy] = useState(false),
     [attempt, retry] = useState(0);
   useEffect(() => {
@@ -36,17 +38,18 @@ export function JobSessionPanel({ job }: { job: ServiceJob }) {
   if (job.viewerRole === 'admin') return null;
   const submit = async (path: string, input: unknown, method = 'POST') => {
     setBusy(true);
-    setError('');
+    setSendError('');
     try {
       await mutateService(path, input, method);
-      setData(await serviceCall(`/jobs/${job.id}/session`, zServiceSession));
-      return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save.');
-      return false;
-    } finally {
+      setSendError(e instanceof Error ? e.message : 'Could not save.');
       setBusy(false);
+      return false;
     }
+    // Sent. A failure from here on is one of loading, so the text is not offered to send again.
+    retry((n) => n + 1);
+    setBusy(false);
+    return true;
   };
   return (
     <details className="rounded-xl border p-4" onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -63,6 +66,14 @@ export function JobSessionPanel({ job }: { job: ServiceJob }) {
               {error}
               <Button variant="ghost" onClick={() => retry((n) => n + 1)}>
                 Reload messages
+              </Button>
+            </div>
+          ) : null}
+          {sendError ? (
+            <div role="alert">
+              {sendError}
+              <Button variant="ghost" onClick={() => setSendError('')}>
+                Dismiss
               </Button>
             </div>
           ) : null}
