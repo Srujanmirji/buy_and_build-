@@ -182,10 +182,15 @@ export function submitProject(projectId: string): Promise<OwnProject> {
   );
 }
 
-export function uploadProjectMedia(projectId: string, kind: 'photo' | 'floor_plan', file: File): Promise<OwnProject> {
+export function uploadProjectMedia(
+  projectId: string,
+  kind: 'photo' | 'floor_plan',
+  file: File,
+  signal?: AbortSignal,
+): Promise<OwnProject> {
   return request(
     `/v1/projects/${encodeURIComponent(projectId)}/media?kind=${kind}`,
-    { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
+    { method: 'POST', headers: { 'Content-Type': file.type }, body: file, signal },
     zOwnProject,
     'Could not upload the image.',
   );

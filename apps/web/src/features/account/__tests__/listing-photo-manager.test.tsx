@@ -79,7 +79,7 @@ describe('the owner’s photo manager', () => {
 
     await user.upload(await region.findByLabelText('Add floor plans'), new File(['f'], 'plan.png', { type: 'image/png' }));
 
-    await waitFor(() => expect(upload).toHaveBeenCalledWith('l-1', expect.any(File), { kind: 'floor_plan' }));
+    await waitFor(() => expect(upload).toHaveBeenCalledWith('l-1', expect.any(File), { kind: 'floor_plan', signal: expect.any(AbortSignal) }));
     expect(await region.findByText('Floor plans added.')).toBeInTheDocument();
   });
 
@@ -182,5 +182,25 @@ describe('the owner’s photo manager', () => {
     expect(cover).toHaveBeenLastCalledWith('l-1', 'p2');
     await waitFor(() => expect(region.getByRole('img', { name: '2 BHK, photo 1' })).toHaveAttribute('src', '/p2'));
     await waitFor(() => expect(region.getByRole('button', { name: 'Remove photo 1' })).toHaveFocus());
+  });
+
+  test('counts the files as they go up, and Cancel stops the rest', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([]);
+    const upload = vi.spyOn(listingsApi, 'uploadListingPhoto').mockImplementation(
+      (_listing, _file, options) =>
+        new Promise((_resolve, reject) => options?.signal?.addEventListener('abort', () => reject(new Error('aborted')))),
+    );
+    const region = renderManager();
+
+    await user.upload(await region.findByLabelText('Add photos'), [
+      new File(['a'], 'a.png', { type: 'image/png' }),
+      new File(['b'], 'b.png', { type: 'image/png' }),
+    ]);
+    expect(region.getByRole('status')).toHaveTextContent('Uploading 1 of 2 (0% done)');
+    await user.click(region.getByRole('button', { name: 'Cancel upload' }));
+
+    expect(await region.findByRole('alert')).toHaveTextContent('Upload cancelled.');
+    expect(upload).toHaveBeenCalledTimes(1);
   });
 });

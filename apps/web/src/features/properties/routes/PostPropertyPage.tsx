@@ -502,12 +502,22 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     void advance();
   };
 
+  const [mediaUpload, setMediaUpload] = useState<{ media: StreamedMedia; fraction: number } | null>(null);
+  const sendingMedia = useRef<AbortController | null>(null);
+  /** Cancel stops the file on its way and the ones after it; all are offered again. */
   const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
+    const controller = new AbortController();
+    sendingMedia.current = controller;
     const failed: FailedMedia = [];
     for (const item of queue) {
-      setSubmission({ state: 'sending', message: `Uploading the ${item.media}…` });
-      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() => failed.push(item));
+      const show = (fraction: number) => setMediaUpload({ media: item.media, fraction });
+      setSubmission((current) =>
+        current.state === 'sending' ? { state: 'sending', message: `Uploading the ${item.media}…` } : current,
+      );
+      show(0);
+      await uploadListingVideo(listing.id, item.file, show, item.media, controller.signal).catch(() => failed.push(item));
     }
+    setMediaUpload(null);
     return failed;
   };
 
@@ -543,18 +553,26 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     if (submission.state !== 'done') return;
     const { listing, failedMedia } = submission;
     setSubmission({ ...submission, isRetrying: true });
-    const stillFailedMedia: FailedMedia = [];
-    for (const item of failedMedia) {
-      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() =>
-        stillFailedMedia.push(item),
-      );
-    }
+    const stillFailedMedia = await uploadMedia(listing, failedMedia);
     setSubmission({ state: 'done', listing, failedMedia: stillFailedMedia, isRetrying: false });
   };
+
+  const mediaProgress = mediaUpload && (
+    <div className="flex flex-wrap items-center gap-3">
+      <progress value={mediaUpload.fraction} max={1} className="w-full max-w-md" aria-label="Upload progress" />
+      <p role="status" className="property-post-hint">
+        Uploading the {mediaUpload.media}… {Math.round(mediaUpload.fraction * 100)}%
+      </p>
+      <button type="button" className="property-outline-button" onClick={() => sendingMedia.current?.abort()}>
+        Cancel upload
+      </button>
+    </div>
+  );
 
   if (submission.state === 'done') {
     return (
       <div className="property-container property-post">
+        {mediaProgress}
         <PostDone
           listing={submission.listing}
           health={postedHealth(draft, draftPhotos.photos.filter((photo) => photo.status === 'uploaded').length)}
@@ -779,6 +797,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
               {submission.message}
             </p>
           ) : null}
+
+          {mediaProgress}
 
           <div className="property-post-actions">
             {stepIndex > 0 ? (

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { OwnProject } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { photoAt } from '../../../../shared/lib/photo-size';
@@ -18,11 +18,14 @@ export function ProjectMediaManager({
 }: {
   media: OwnProject['media'];
   isLocked: boolean;
-  onUpload: (kind: 'photo' | 'floor_plan', file: File) => Promise<void>;
+  onUpload: (kind: 'photo' | 'floor_plan', file: File, signal: AbortSignal) => Promise<void>;
   onRemove: (mediaId: string) => Promise<void>;
 }) {
   const [note, setNote] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+
+  const [sent, setSent] = useState<{ done: number; total: number } | null>(null);
+  const sending = useRef<AbortController | null>(null);
 
   const run = async (work: () => Promise<void>, done: string) => {
     setIsBusy(true);
@@ -38,13 +41,29 @@ export function ProjectMediaManager({
   };
 
   const upload = async (kind: 'photo' | 'floor_plan', files: FileList | null) => {
-    for (const file of Array.from(files ?? [])) {
-      if (file.size > MAX_BYTES) {
-        setNote(`${file.name} is over 8MB. Choose a smaller image.`);
-        return;
-      }
-      await run(() => onUpload(kind, file), 'Uploaded.');
+    const picked = Array.from(files ?? []);
+    const large = picked.find((file) => file.size > MAX_BYTES);
+    if (large) {
+      setNote(`${large.name} is over 8MB. Choose a smaller image.`);
+      return;
     }
+    const controller = new AbortController();
+    sending.current = controller;
+    // One run for the lot: a failure stops it, so its reason is not written over.
+    await run(async () => {
+      try {
+        for (const [done, file] of picked.entries()) {
+          setSent({ done, total: picked.length });
+          controller.signal.throwIfAborted();
+          await onUpload(kind, file, controller.signal);
+        }
+      } catch (cause) {
+        if (controller.signal.aborted) throw new Error('Upload cancelled.');
+        throw cause;
+      } finally {
+        setSent(null);
+      }
+    }, 'Uploaded.');
   };
 
   return (
@@ -80,10 +99,16 @@ export function ProjectMediaManager({
           <UploadButton label="Add floor plans" disabled={isBusy} onFiles={(files) => void upload('floor_plan', files)} />
         </div>
       )}
-      {note ? (
-        <p role="status" className="text-xs font-bold text-slate-700">
-          {isBusy ? 'Uploading…' : note}
-        </p>
+      <p role="status" className="text-xs font-bold text-slate-700">
+        {sent ? `Uploading ${sent.done + 1} of ${sent.total} (${Math.round((sent.done / sent.total) * 100)}% done)…` : note}
+      </p>
+      {sent ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <progress value={sent.done} max={sent.total} className="w-full max-w-md" aria-label="Upload progress" />
+          <Button variant="outline" size="sm" className="min-h-11 text-xs" onClick={() => sending.current?.abort()}>
+            Cancel upload
+          </Button>
+        </div>
       ) : null}
     </section>
   );

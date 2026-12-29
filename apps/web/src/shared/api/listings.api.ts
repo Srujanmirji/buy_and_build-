@@ -1,4 +1,4 @@
-import { problemError, problemFrom } from './problem';
+import { problemError, problemFrom, ApiError } from './problem';
 import {
   zListing,
   zOwnedListing,
@@ -449,7 +449,7 @@ export {
 export function uploadListingPhoto(
   listingId: string,
   file: File,
-  options: { kind?: 'photo' | 'floor_plan'; tag?: ListingPhotoTag | null } = {},
+  options: { kind?: 'photo' | 'floor_plan'; tag?: ListingPhotoTag | null; signal?: AbortSignal } = {},
 ): Promise<ListingPhoto> {
   const query = new URLSearchParams();
   if (options.kind === 'floor_plan') query.set('kind', 'floor_plan');
@@ -457,7 +457,7 @@ export function uploadListingPhoto(
   const search = query.toString() ? `?${query.toString()}` : '';
   return request(
     `/v1/listings/${encodeURIComponent(listingId)}/photos${search}`,
-    { body: file, headers: { 'Content-Type': file.type }, method: 'POST' },
+    { body: file, headers: { 'Content-Type': file.type }, method: 'POST', signal: options.signal },
     zListingPhoto,
     'Could not upload that photo.',
   );
@@ -564,16 +564,37 @@ export async function removeListingVideo(listingId: string, media: StreamedMedia
   if (!response.ok) throw await problemFrom(response, `Could not remove the ${MEDIA_NAME[media]}.`);
 }
 
+/** How many times one step of a video upload is sent before giving up. */
+const UPLOAD_TRIES = 3;
+
+/**
+ * Sends again when no answer came or the server failed, a little later each
+ * time. Only for steps the server can take twice without adding anything.
+ */
+async function retried<T>(send: (attempt: number) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await send(attempt);
+    } catch (error) {
+      const isDropped = error instanceof TypeError || (error instanceof ApiError && error.status >= 500);
+      if (signal?.aborted || !isDropped || attempt === UPLOAD_TRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+      signal?.throwIfAborted();
+    }
+  }
+}
+
 /**
  * Uploads a video (or voice-over) in the pieces the API asks for, in order,
  * reporting the share sent so far. Pieces keep each request under the
- * proxy's body limit.
+ * proxy's body limit. A dropped piece is sent again; `signal` cancels.
  */
 export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
   listingId: string,
   file: File,
   onProgress: (fraction: number) => void,
   media: M = 'video' as M,
+  signal?: AbortSignal,
 ): Promise<MediaFor[M]> {
   const base = `${mediaPath(listingId, media)}/uploads`;
   const { uploadId, pieceBytes } = await request(
@@ -582,6 +603,7 @@ export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }),
+      signal,
     },
     zVideoUpload,
     'Could not start the upload.',
@@ -589,16 +611,26 @@ export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
 
   const pieces = Math.ceil(file.size / pieceBytes);
   for (let index = 0; index < pieces; index += 1) {
-    const response = await apiFetch(`${base}/${uploadId}/pieces/${index}`, {
-      method: 'PUT',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: file.slice(index * pieceBytes, (index + 1) * pieceBytes),
-    });
-    if (!response.ok) throw await problemFrom(response, 'The upload stopped. Try again.');
+    await retried(async (attempt) => {
+      const response = await apiFetch(`${base}/${uploadId}/pieces/${index}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: file.slice(index * pieceBytes, (index + 1) * pieceBytes),
+        signal,
+      });
+      if (response.ok) return;
+      const problem = await problemFrom(response, 'The upload stopped. Try again.');
+      // An earlier try arrived and only its answer was lost.
+      if (attempt > 1 && problem.code === 'PIECE_OUT_OF_ORDER') return;
+      throw problem;
+    }, signal);
     onProgress((index + 1) / pieces);
   }
 
   const schema: { safeParse: (value: unknown) => { success: boolean; data?: MediaFor[M] } } = MEDIA_SCHEMA[media] as never;
-  return request(`${base}/${uploadId}/complete`, { method: 'POST' }, schema, 'Could not finish the upload.');
+  return retried(
+    () => request(`${base}/${uploadId}/complete`, { method: 'POST', signal }, schema, 'Could not finish the upload.'),
+    signal,
+  );
 }

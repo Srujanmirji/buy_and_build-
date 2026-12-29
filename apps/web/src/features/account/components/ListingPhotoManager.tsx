@@ -40,6 +40,9 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  /** Files sent out of those picked, while they go up. */
+  const [sent, setSent] = useState<{ done: number; total: number } | null>(null);
+  const sending = useRef<AbortController | null>(null);
   const kind = propertyKind(propertyType);
   const uid = useId();
   const controlId = (control: 'remove' | 'cover' | 'picker', id: string) => `${uid}-${control}-${id}`;
@@ -124,8 +127,23 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
     }
     void run(
       async () => {
-        // One at a time, so they keep the order they were picked in.
-        for (const file of usable.slice(0, room)) await uploadListingPhoto(listingId, file, { kind: as });
+        const batch = usable.slice(0, room);
+        const controller = new AbortController();
+        sending.current = controller;
+        try {
+          // One at a time, so they keep the order they were picked in.
+          for (const [done, file] of batch.entries()) {
+            setSent({ done, total: batch.length });
+            controller.signal.throwIfAborted();
+            await uploadListingPhoto(listingId, file, { kind: as, signal: controller.signal });
+          }
+        } catch (cause) {
+          // Never sent again by itself: it may have arrived, and the reloaded list shows what did.
+          if (controller.signal.aborted) throw new Error('Upload cancelled. The list shows what arrived.');
+          throw cause;
+        } finally {
+          setSent(null);
+        }
       },
       usable.length > room
         ? `Added ${room}; a listing holds ${max} ${noun}.`
@@ -173,8 +191,20 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
         </p>
       )}
       <p role="status" className="text-xs font-semibold text-on-surface-variant">
-        {isBusy ? 'Saving…' : status}
+        {sent
+          ? `Uploading ${sent.done + 1} of ${sent.total} (${Math.round((sent.done / sent.total) * 100)}% done)…`
+          : isBusy
+            ? 'Saving…'
+            : status}
       </p>
+      {sent && (
+        <div className="flex flex-wrap items-center gap-3">
+          <progress value={sent.done} max={sent.total} className="w-full max-w-md" aria-label="Upload progress" />
+          <button type="button" onClick={() => sending.current?.abort()} className={BUTTON}>
+            Cancel upload
+          </button>
+        </div>
+      )}
 
       {media === null ? (
         error ? (
