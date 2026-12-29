@@ -86,12 +86,14 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
               </label>
               <Input
                 id="businessName"
+                aria-invalid={errors.businessName ? true : undefined}
+                aria-describedby={errors.businessName ? 'businessName-error' : undefined}
                 value={formData.businessName}
                 onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
                 placeholder="Enter full registered business name"
               />
               {errors.businessName && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">{errors.businessName}</p>
+                <p id="businessName-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">{errors.businessName}</p>
               )}
             </div>
 
@@ -105,6 +107,8 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
                 </label>
                 <select
                   id="businessType"
+                  aria-invalid={errors.businessType ? true : undefined}
+                  aria-describedby={errors.businessType ? 'businessType-error' : undefined}
                   value={formData.businessType}
                   onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
                   className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -118,7 +122,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
                   <option value="Private Limited Company">Private Limited Company</option>
                 </select>
                 {errors.businessType && (
-                  <p className="text-xs text-rose-600 font-semibold mt-1">{errors.businessType}</p>
+                  <p id="businessType-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">{errors.businessType}</p>
                 )}
               </div>
 
@@ -128,12 +132,14 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
                 </label>
                 <Input
                   id="gstin"
+                  aria-invalid={errors.gstin ? true : undefined}
+                  aria-describedby={errors.gstin ? 'gstin-error' : undefined}
                   value={formData.gstin || ''}
                   onChange={(e) => setFormData({ ...formData, gstin: e.target.value })}
                   placeholder="29AAAAA0000A1Z5"
                 />
                 {errors.gstin && (
-                  <p className="text-xs text-rose-600 font-semibold mt-1">{errors.gstin}</p>
+                  <p id="gstin-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">{errors.gstin}</p>
                 )}
               </div>
             </div>
@@ -186,6 +192,8 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
               </label>
               <textarea
                 id="registeredAddress"
+                aria-invalid={errors.registeredAddress ? true : undefined}
+                aria-describedby={errors.registeredAddress ? 'registeredAddress-error' : undefined}
                 rows={2}
                 value={formData.registeredAddress}
                 onChange={(e) => setFormData({ ...formData, registeredAddress: e.target.value })}
@@ -193,7 +201,7 @@ export function BusinessStep({ initialData, onNext, onBack, onSaveDraft }: Busin
                 className="w-full p-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
               {errors.registeredAddress && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">
+                <p id="registeredAddress-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">
                   {errors.registeredAddress}
                 </p>
               )}

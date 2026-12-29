@@ -51,7 +51,10 @@ export function SellingTypeStep({
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
+        <div
+          role="alert"
+          className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl"
+        >
           <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}

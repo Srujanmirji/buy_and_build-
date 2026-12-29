@@ -89,12 +89,20 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
           </label>
           <Input
             id="accountHolderName"
+            aria-invalid={errors.accountHolderName ? true : undefined}
+            aria-describedby={errors.accountHolderName ? 'accountHolderName-error' : undefined}
             value={formData.accountHolderName}
             onChange={(e) => setFormData({ ...formData, accountHolderName: e.target.value })}
             placeholder="Sterling Building Materials LLP"
           />
           {errors.accountHolderName && (
-            <p className="text-xs text-rose-600 font-semibold mt-1">{errors.accountHolderName}</p>
+            <p
+              id="accountHolderName-error"
+              role="alert"
+              className="text-xs text-rose-600 font-semibold mt-1"
+            >
+              {errors.accountHolderName}
+            </p>
           )}
         </div>
 
@@ -105,12 +113,20 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
             </label>
             <Input
               id="bankName"
+              aria-invalid={errors.bankName ? true : undefined}
+              aria-describedby={errors.bankName ? 'bankName-error' : undefined}
               value={formData.bankName}
               onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
               placeholder="HDFC Bank"
             />
             {errors.bankName && (
-              <p className="text-xs text-rose-600 font-semibold mt-1">{errors.bankName}</p>
+              <p
+                id="bankName-error"
+                role="alert"
+                className="text-xs text-rose-600 font-semibold mt-1"
+              >
+                {errors.bankName}
+              </p>
             )}
           </div>
 
@@ -120,12 +136,20 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
             </label>
             <Input
               id="ifscCode"
+              aria-invalid={errors.ifscCode ? true : undefined}
+              aria-describedby={errors.ifscCode ? 'ifscCode-error' : undefined}
               value={formData.ifscCode}
               onChange={(e) => setFormData({ ...formData, ifscCode: e.target.value })}
               placeholder="HDFC0000123"
             />
             {errors.ifscCode && (
-              <p className="text-xs text-rose-600 font-semibold mt-1">{errors.ifscCode}</p>
+              <p
+                id="ifscCode-error"
+                role="alert"
+                className="text-xs text-rose-600 font-semibold mt-1"
+              >
+                {errors.ifscCode}
+              </p>
             )}
           </div>
         </div>
@@ -137,12 +161,20 @@ export function BankStep({ initialData, onNext, onBack, onSaveDraft }: BankStepP
             </label>
             <Input
               id="accountNumber"
+              aria-invalid={errors.accountNumber ? true : undefined}
+              aria-describedby={errors.accountNumber ? 'accountNumber-error' : undefined}
               value={formData.accountNumber}
               onChange={(e) => setFormData({ ...formData, accountNumber: e.target.value })}
               placeholder="•••• •••• 8890"
             />
             {errors.accountNumber && (
-              <p className="text-xs text-rose-600 font-semibold mt-1">{errors.accountNumber}</p>
+              <p
+                id="accountNumber-error"
+                role="alert"
+                className="text-xs text-rose-600 font-semibold mt-1"
+              >
+                {errors.accountNumber}
+              </p>
             )}
           </div>
 
