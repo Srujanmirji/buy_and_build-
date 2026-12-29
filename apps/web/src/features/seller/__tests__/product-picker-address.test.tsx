@@ -41,3 +41,24 @@ test('the open shelf and the search come from the address and go back to it', as
   fireEvent.click(screen.getByRole('button', { name: 'All categories' }));
   await waitFor(() => expect(router.state.location.search).toBe('?pick-q=ultra'));
 });
+
+test('a search typed again after "Show more" starts at its first page', async () => {
+  vi.spyOn(api, 'fetchSellerShelves').mockResolvedValue(SHELVES as never);
+  const item = { id: 'sku-1', name: 'OPC 53', brand: 'ACC', category: 'cement', unit: 'bag' };
+  const fetch = vi.fn().mockResolvedValue({ items: [item], total: 2 });
+  const router = createMemoryRouter(
+    [{ path: '/', element: <ProductPicker chosen={[]} onChange={() => {}} fetchProducts={fetch} /> }],
+    { initialEntries: ['/?pick-q=acc'] },
+  );
+  render(<RouterProvider router={router} />);
+  const asked = (query: object) =>
+    waitFor(() => expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining(query), expect.anything()));
+
+  fireEvent.click(await screen.findByRole('button', { name: /Show more/ }));
+  await asked({ q: 'acc', page: 2 });
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'acc s' } });
+  await asked({ q: 'acc s', page: 1 });
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'acc' } });
+
+  await asked({ q: 'acc', page: 1 });
+});

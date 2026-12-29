@@ -49,6 +49,8 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
   const list = JSON.stringify([categorySlug, shelfSlug, query]);
   const [shown, setShown] = useState({ list, page: 1 });
   const page = shown.list === list ? shown.page : 1;
+  // Forget it once the list changes, or coming back to the list would resume part way.
+  if (shown.list !== list) setShown({ list, page: 1 });
   const [results, setResults] = useState<SellerProduct[]>([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -114,7 +116,6 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
       'pick-sub': next.sub?.slug,
       'pick-type': next.type?.slug,
     });
-    setShown({ list, page: 1 });
     setNotice('');
   };
 
