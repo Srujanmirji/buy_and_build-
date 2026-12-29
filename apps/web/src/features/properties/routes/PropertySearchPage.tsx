@@ -44,6 +44,8 @@ import { SearchPagination } from '../components/SearchPagination';
 export const PAGE_SIZE = 24;
 /** The inline ad follows this many results, or the last one on a shorter page. */
 const INLINE_AD_AFTER = 6;
+/** Photos of this many results load at once; the rest wait until scrolled to. */
+const FIRST_SCREEN_CARDS = 3;
 
 const TAB_NOUN = {
   buy: 'Properties for sale',
@@ -123,6 +125,8 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
   const tab = tabFromParams(params);
   const page = pageFromParams(params);
   const filterCount = activeFilterCount(filterStateFromParams(params));
+  // The city, tab, order and layout narrow nothing, so there is nothing to clear in them.
+  const canClear = [...params.keys()].some((key) => !['city', 'tab', 'sort', 'view'].includes(key));
   const drawer = useRef<HTMLDialogElement>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -384,12 +388,20 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
             <div className="property-empty" role="status" data-testid="listings-empty">
               <PropertyIcon name="search" />
               <h2>No properties match this search yet.</h2>
-              <p>Try another city, a wider budget, or fewer filters.</p>
+              <p>
+                {canClear
+                  ? 'Try another city, a wider budget, or fewer filters.'
+                  : 'Try another city, or tell us what you are looking for.'}
+              </p>
               <Link
                 className="property-outline-button"
-                to={`/properties/search?${new URLSearchParams({ city })}`}
+                to={
+                  canClear
+                    ? `/properties/search?${new URLSearchParams({ city })}`
+                    : '/properties/requirements/new'
+                }
               >
-                Clear filters
+                {canClear ? 'Clear filters' : 'Post a requirement'}
                 <PropertyIcon name="arrow" />
               </Link>
             </div>
@@ -403,9 +415,9 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
                 {results.items.map((listing, index) => (
                   <Fragment key={listing.id}>
                     {view === 'list' ? (
-                      <PropertyListCard listing={listing} />
+                      <PropertyListCard listing={listing} isFirstScreen={index < FIRST_SCREEN_CARDS} />
                     ) : (
-                      <PropertyCard listing={listing} />
+                      <PropertyCard listing={listing} isFirstScreen={index < FIRST_SCREEN_CARDS} />
                     )}
                     {index === Math.min(INLINE_AD_AFTER, results.items.length) - 1 && (
                       <AdSlot placement="property_search_inline" city={city} variant="banner" />

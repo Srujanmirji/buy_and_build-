@@ -130,6 +130,14 @@ export function SellerEarningsPage() {
             <EmptyState
               title="Nothing earned yet"
               description="When a buyer pays for something you sell, it appears here."
+              action={
+                <Link
+                  to="/seller/materials"
+                  className="inline-flex min-h-[44px] items-center rounded-xl bg-primary px-5 text-sm font-bold text-on-primary"
+                >
+                  Set prices and delivery areas
+                </Link>
+              }
             />
           ) : result.items.length === 0 ? (
             <Card>

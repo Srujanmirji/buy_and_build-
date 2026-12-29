@@ -14628,7 +14628,12 @@ export type GetProfessionalPortfolioImageData = {
         id: string;
         file: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * A smaller WebP copy at this width; the original when there is none.
+         */
+        w?: 480 | 1600;
+    };
     url: '/v1/services/portfolio/{id}/image/{file}';
 };
 
@@ -16188,7 +16193,12 @@ export type GetProjectMediaFileData = {
     path: {
         mediaId: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * A smaller WebP copy at this width; the original when there is none. A floor plan is never served below 1600.
+         */
+        w?: 480 | 1600;
+    };
     url: '/v1/projects/media/{mediaId}';
 };
 

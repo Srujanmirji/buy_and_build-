@@ -148,7 +148,13 @@ function PropertyResults({ loaderData }: { loaderData?: ListingSearchLoaderData 
           <div className="property-empty" role="status" data-testid="listings-empty">
             <PropertyIcon name="search" />
             <h3>No properties match this search yet.</h3>
-            <p>Try another city, or remove a filter.</p>
+            <p>{isFiltered ? 'Try another city, or remove a filter.' : 'Try another city, or post yours.'}</p>
+            {!isFiltered && (
+              <Link className="property-outline-button" to="/properties/post">
+                Post a property
+                <PropertyIcon name="arrow" />
+              </Link>
+            )}
             {isFiltered && (
               <Link
                 className="property-outline-button"

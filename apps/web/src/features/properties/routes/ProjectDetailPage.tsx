@@ -14,6 +14,7 @@ import { ProjectEnquiryForm } from '../components/ProjectEnquiryForm';
 import { ReportProject } from '../components/ReportPage';
 import { propertyTypeLabel } from '../listing-facts';
 import { bhkSummary, constructionLabel, possessionLabel, priceRange } from '../project-display';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   return loaded(fetchPublicProject(params.projectCode ?? '', visitorHeaders(request)));
@@ -173,7 +174,7 @@ export function ProjectDetailPage() {
                 {floorPlans.map((plan, index) => (
                   <li key={plan.id}>
                     <a href={plan.url} target="_blank" rel="noopener noreferrer">
-                      <img src={plan.url} alt={`${project.name}, floor plan ${index + 1}`} loading="lazy" />
+                      <img src={photoAt(plan.url, 480)} alt={`${project.name}, floor plan ${index + 1}`} loading="lazy" />
                     </a>
                   </li>
                 ))}

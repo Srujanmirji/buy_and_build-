@@ -8,8 +8,8 @@ import { R2Blobs, r2Settings } from './r2-blobs.js';
 import { StorageService } from './storage.service.js';
 
 /**
- * Makes the smaller WebP copies for listing photos uploaded before copies
- * existed. Until it reaches a photo, that photo is served whole.
+ * Makes the smaller WebP copies for listing, project and portfolio pictures
+ * uploaded before copies existed. Until it reaches a picture, it is served whole.
  *
  *   tsx src/platform/storage/backfill-photo-sizes.ts --dry-run   count only
  *   tsx src/platform/storage/backfill-photo-sizes.ts             make copies
@@ -27,6 +27,15 @@ export interface BackfillReport {
 }
 
 type Storage = Pick<StorageService, 'read' | 'readSized' | 'saveSized'>;
+
+/** Every stored picture that is asked for at a width. A portfolio link to another site is not ours to copy. */
+export const SIZED_PICTURES = `
+  select storage_key from estate.listing_media where kind = 'photo' and storage_key is not null
+  union all
+  select storage_key from estate.project_media
+  union all
+  select 'professional_portfolio/' || split_part(image_url, '/image/', 2) from trades.professional_portfolio
+   where image_url like '/v1/services/portfolio/%/image/%'`;
 
 export async function backfillPhotoSizes(
   keys: string[],
@@ -72,9 +81,7 @@ async function main() {
   if (!settings && !root) throw new Error('Set FILE_STORAGE=r2 with the four R2_* settings, or STORAGE_ROOT');
 
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
-  const { rows } = await pool.query<{ storage_key: string }>(
-    `select storage_key from estate.listing_media where kind = 'photo' and storage_key is not null`,
-  );
+  const { rows } = await pool.query<{ storage_key: string }>(SIZED_PICTURES);
   await pool.end();
 
   const isDryRun = process.argv.includes('--dry-run');

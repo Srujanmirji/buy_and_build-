@@ -9324,6 +9324,12 @@ export const zGetProfessionalPortfolioImagePath = z.object({
     file: z.string()
 });
 
+export const zGetProfessionalPortfolioImageQuery = z.object({
+    w: z.union([z.literal(480), z.literal(1600)]).register(z.globalRegistry, {
+        description: 'A smaller WebP copy at this width; the original when there is none.'
+    }).optional()
+});
+
 /**
  * Portfolio image
  */
@@ -9829,6 +9835,12 @@ export const zRemoveProjectMediaResponse = z.void().register(z.globalRegistry, {
 
 export const zGetProjectMediaFilePath = z.object({
     mediaId: z.uuid()
+});
+
+export const zGetProjectMediaFileQuery = z.object({
+    w: z.union([z.literal(480), z.literal(1600)]).register(z.globalRegistry, {
+        description: 'A smaller WebP copy at this width; the original when there is none. A floor plan is never served below 1600.'
+    }).optional()
 });
 
 /**

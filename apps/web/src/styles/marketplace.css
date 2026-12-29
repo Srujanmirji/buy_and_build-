@@ -337,10 +337,14 @@
   flex-shrink: 0;
   color: var(--marketplace-muted);
 }
+/* The field, not its frame, fills the height: all of it takes a tap. */
+.marketplace-search-input > div {
+  padding-block: 0;
+}
 .marketplace-search-input input {
   min-width: 0;
+  min-height: 2.75rem;
   width: 100%;
-  padding-block: 0.25rem;
   background: transparent;
   color: var(--marketplace-ink);
   font-size: var(--marketplace-small);
@@ -518,11 +522,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
   width: 2.75rem;
   height: 2.75rem;
+  cursor: pointer;
   border-radius: var(--marketplace-radius-pill);
   background: var(--marketplace-white);
   color: var(--marketplace-ink);
@@ -1445,5 +1447,23 @@ ul.discovery-grid > li > .marketplace-category-card {
   .marketplace-search-input > div,
   .marketplace-search-location button {
     border-color: var(--marketplace-ink);
+  }
+}
+
+/* A wait shorter than 200ms shows no loading state. Only the start is hidden
+   (backwards fill), so it can never stay invisible; the delay still applies
+   with reduced motion, which shortens the duration only. */
+.appear-late {
+  animation: appear-late 150ms ease 200ms backwards;
+}
+/* A skeleton already pulses: both are named, or one would replace the other. */
+.appear-late.animate-pulse {
+  animation:
+    pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 350ms infinite,
+    appear-late 150ms ease 200ms backwards;
+}
+@keyframes appear-late {
+  from {
+    opacity: 0;
   }
 }

@@ -12,7 +12,7 @@ import { Photo } from '@/features/ui/Photo';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { API_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
+import { imageUri, smallCopy } from '@/lib/images';
 import { radius, scale, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import {
@@ -125,7 +125,7 @@ function Column({ listing, onRemove }: { listing: PublicListing; onRemove: () =>
       >
         <View style={styles.photo}>
           <Photo
-            source={imageUri(listing.coverImageUrl, API_BASE_URL)}
+            source={smallCopy(imageUri(listing.coverImageUrl, API_BASE_URL))}
             emptyColor={c.tint}
             emptyLabel="No photo"
             iconSize={24}

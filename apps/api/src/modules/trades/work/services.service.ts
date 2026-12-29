@@ -53,6 +53,8 @@ export class ServicesService {
     private readonly repository: ServicesRepository,
     private readonly notifications?: Pick<NotificationsService, 'record'>,
     private readonly audit?: Pick<AuditRepository, 'record'>,
+    /** Drops the cached public page of a business our team reviewed. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
   async notify(store: ServicesRepository, userId: string, title: string) {
     await this.notifications?.record(store.executor, {
@@ -109,7 +111,8 @@ export class ServicesService {
   }
   async reviewProvider(userId: string, id: string, input: ServiceProviderReview) {
     const result = await this.repository.reviewProvider(id, userId, input);
-    if (!result) missing();
+    if (!result) return missing();
+    await this.forgetPublic?.(result.listingCode);
     await this.audit?.record({
       action: 'service.provider_reviewed',
       actorUserId: userId,
@@ -118,7 +121,7 @@ export class ServicesService {
       // Not the old isVerified field: it is ignored, and the log says what happened.
       detail: { status: input.status, reason: input.reason },
     });
-    return result;
+    return { id: result.id };
   }
   providerReviewList() {
     return this.repository.providerReviewList();

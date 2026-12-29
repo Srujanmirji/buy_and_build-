@@ -7,6 +7,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { fileURLToPath } from 'node:url';
 import { ServicesRepository } from './services.repository.js';
 import { ServicesService } from './services.service.js';
+import { ProviderReportsRepository } from '../provider-reports.repository.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { NotificationsRepository } from '../../notifications/notifications.repository.js';
 
@@ -540,6 +541,51 @@ test('a request sent again with the same key is the first one, told to each busi
 
     // An app that sends no key keeps working, each send its own request.
     assert.equal(await count('trades.service_requests'), 11);
+  } finally {
+    await x.pg.close();
+  }
+});
+
+test('a pause by our team or from reports drops the cached public page', async () => {
+  const x = await setup();
+  try {
+    const forgotten: string[] = [];
+    const forget = async (code: string) => void forgotten.push(code);
+    const db = drizzle(x.pg) as never;
+    const service = new ServicesService(new ServicesRepository(db), undefined, undefined, forget);
+
+    const reviewed = await service.reviewProvider(x.stranger, x.provider, {
+      status: 'paused',
+      reason: 'Paused while we check it',
+    });
+    assert.deepEqual(reviewed, { id: x.provider });
+    assert.deepEqual(forgotten.splice(0), ['SRV-TEST']);
+
+    await x.pg.query(`update trades.providers set status = 'published' where id = $1`, [
+      x.provider,
+    ]);
+    const reports = new ProviderReportsRepository(db, forget);
+    const resolve = (takeDownReason: string | null) =>
+      reports.resolve({
+        subjectId: x.provider,
+        resolution: takeDownReason ? 'actioned' : 'dismissed',
+        takeDownReason,
+        resolvedBy: x.stranger,
+      });
+    const report = () =>
+      reports.report({
+        code: 'SRV-TEST',
+        reporterUserId: x.customer,
+        reason: 'wrong_info',
+        note: null,
+      });
+
+    await report();
+    await resolve(null);
+    assert.deepEqual(forgotten, [], 'dismissing reports leaves the page as it is');
+    await report();
+    await resolve('Taken down after reports');
+    assert.deepEqual(forgotten, ['SRV-TEST']);
   } finally {
     await x.pg.close();
   }

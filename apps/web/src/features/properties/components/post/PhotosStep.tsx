@@ -180,7 +180,7 @@ export function PhotosStep({
             <ul className="property-post-thumbs" aria-label="Photos you picked">
               {photos.map((photo, index) => (
                 <li key={photo.id}>
-                  <img src={photoAt(photo.url, 480)} alt={`Photo ${index + 1}`} />
+                  <img src={photoAt(photo.url, 480)} alt={`Photo ${index + 1}`} loading="lazy" />
                   {index === 0 ? <span className="property-post-cover">Cover</span> : null}
                   {state(photo, `photo ${index + 1}`)}
                   <PhotoTagSelect
@@ -252,7 +252,7 @@ export function PhotosStep({
               <ul className="property-post-thumbs" aria-label="Floor plans you picked">
                 {floorPlans.map((plan, index) => (
                   <li key={plan.id}>
-                    <img src={photoAt(plan.url, 480)} alt={`Floor plan ${index + 1}`} />
+                    <img src={photoAt(plan.url, 480)} alt={`Floor plan ${index + 1}`} loading="lazy" />
                     {state(plan, `floor plan ${index + 1}`)}
                     <div>
                       <button

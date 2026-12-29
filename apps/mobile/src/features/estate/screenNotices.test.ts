@@ -1,0 +1,313 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
+import ts from 'typescript';
+import * as images from '../../lib/images.ts';
+import { tabMethod } from '../navigation/sections.ts';
+
+const anything = (): unknown =>
+  new Proxy(function () {}, { get: () => anything(), apply: () => anything() });
+
+interface Drawn {
+  type: unknown;
+  props: Record<string, unknown>;
+}
+
+/** Runs one file with the phone stood in for: node tests cannot load React Native. */
+function load<T = Record<string, (props?: object) => Drawn>>(
+  file: string,
+  stands: Record<string, object>,
+): T {
+  const { outputText } = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.React,
+      jsxFactory: 'h',
+      jsxFragmentFactory: 'null',
+      target: ts.ScriptTarget.ES2022,
+    },
+  });
+  const h = (type: unknown, props: object | null, ...children: unknown[]) => ({
+    type,
+    props: { ...props, children },
+  });
+  const exports = {};
+  new Function('require', 'exports', 'h', outputText)(
+    (name: string) => stands[name] ?? anything(),
+    exports,
+    h,
+  );
+  return exports as T;
+}
+
+const HOME = { listingCode: 'BB-1' };
+
+interface Shortlist {
+  isSaved: (code: string) => boolean;
+  toggle: (listing: object) => void;
+  setSaved: (listing: object, save: boolean) => void;
+}
+
+/** The saved list of a signed-in person whose every change the server refuses. */
+function refusing(loaded?: { items: object[] }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (loaded) client.setQueryData(['shortlist', 'u1'], loaded);
+  const told: string[][] = [];
+  const running: Promise<unknown>[] = [];
+  const refuse = () => Promise.reject(new Error('Try later.'));
+  const { useShortlist: readList } = load<{ useShortlist: () => Shortlist }>('./useShortlist.ts', {
+    'react-native': { Alert: { alert: (...words: string[]) => void told.push(words) } },
+    '@tanstack/react-query': {
+      useQueryClient: () => client,
+      useQuery: () => ({ data: undefined }),
+      useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => ({
+        mutate: (given: unknown) =>
+          void running.push(new MutationObserver(client, options).mutate(given).catch(() => {})),
+      }),
+    },
+    '@/features/reveals/useHiddenCodes': { useHiddenCodes: () => ({ listings: new Set() }) },
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+    './estate.client': { saveListing: refuse, unsaveListing: refuse },
+  });
+  const settled = async () => {
+    await Promise.all(running);
+    const list = client.getQueryData(['shortlist', 'u1']);
+    client.clear();
+    return list;
+  };
+  return { list: readList(), told, settled };
+}
+
+test('a refused tap on a heart says why', async () => {
+  const { list, told, settled } = refusing({ items: [] });
+  list.toggle(HOME);
+  await settled();
+  assert.deepEqual(told, [['Not saved', 'Try later.']]);
+});
+
+test('the Saved tab reports its own refusals, so no alert is added', async () => {
+  const { list, told, settled } = refusing({ items: [HOME] });
+  list.setSaved(HOME, false);
+  await settled();
+  assert.deepEqual(told, []);
+});
+
+test('a refused save on a list that never loaded leaves the heart empty', async () => {
+  const { list, settled } = refusing();
+  list.toggle(HOME);
+  assert.equal(await settled(), undefined);
+});
+
+const isDrawn = (each: unknown): each is Drawn =>
+  typeof each === 'object' && each !== null && 'props' in each;
+
+/** Every element of a drawing, with the file's own parts drawn too. */
+function all(each: unknown): Drawn[] {
+  if (Array.isArray(each)) return each.flatMap(all);
+  if (!isDrawn(each)) return [];
+  const own = typeof each.type === 'function' ? all(each.type(each.props)) : [];
+  return [each, ...own, ...all(each.props.children)];
+}
+
+const PHOTO = '/v1/listings/photos/00000000-0000-0000-0000-000000000000';
+const home = { listingCode: 'BB-1', coverImageUrl: PHOTO, localityPublic: 'Area', city: 'City' };
+const words = () => 'words';
+
+/** The phone, as far as the drawings below ask it. */
+const phone = {
+  'react-native': {
+    StyleSheet: { create: (styles: object) => styles, absoluteFill: {} },
+    useWindowDimensions: () => ({ width: 412, fontScale: 1 }),
+    View: 'View',
+    ScrollView: 'ScrollView',
+    FlatList: 'FlatList',
+  },
+  '@/lib/theme': { scale: 1, textStyles: {}, radius: {}, pageEdge: 16 },
+  '@/lib/config': { API_BASE_URL: 'https://api.test' },
+  '@/lib/images': images,
+  '@/features/ui/Photo': { Photo: 'Photo' },
+};
+
+const SMALL = `https://api.test${PHOTO}?w=480`;
+const photos = (drawn: unknown) =>
+  all(drawn)
+    .filter((each) => each.type === 'Photo')
+    .map((each) => each.props.source);
+
+/** React, for a screen drawn more than once: state is kept between drawings. */
+function hooks() {
+  const slots: unknown[] = [];
+  let slot = 0;
+  return {
+    again: () => void (slot = 0),
+    react: {
+      useState: (initial: unknown) => {
+        const mine = slot++;
+        if (!(mine in slots)) slots[mine] = initial;
+        return [slots[mine], (value: unknown) => void (slots[mine] = value)];
+      },
+    },
+  };
+}
+
+/** The Saved tab holding one home that has been sold. */
+function savedTab(isReduced = false) {
+  const scrolled: object[] = [];
+  const { react, again } = hooks();
+  const { SavedHomes } = load('./SavedHomes.tsx', {
+    ...phone,
+    react: {
+      ...react,
+      useRef: () => ({
+        current: { scrollToOffset: (given: object) => void scrolled.push(given) },
+      }),
+    },
+    '@/lib/motion': { useReduceMotion: () => isReduced },
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    './useShortlist': {
+      useShortlist: () => ({ query: { data: {} }, setSaved: () => {}, removeGone: () => {} }),
+    },
+    './listingPage': {
+      savedRows: () => [{ kind: 'live', listing: { ...home, isAvailable: false } }],
+    },
+    './listingDisplay': {
+      listingPlace: words,
+      priceParts: () => ({ amount: '1' }),
+      unavailableLabel: words,
+    },
+    './listingCard': { homeName: words, cardTitle: words },
+    '@/features/ui/UndoBar': { UndoBar: 'UndoBar' },
+  });
+  const draw = () => {
+    again();
+    const drawn = all(SavedHomes?.({}));
+    const list = drawn.find((each) => each.type === 'FlatList')?.props as {
+      data: unknown[];
+      renderItem: (given: { item: unknown; index: number }) => Drawn;
+    };
+    const rows = list.data.map((item, index) => list.renderItem({ item, index }));
+    return { drawn, rows };
+  };
+  return Object.assign(draw, { scrolled });
+}
+
+test('a sold home on the Saved tab asks for the small photo', () => {
+  assert.deepEqual(photos(savedTab()().rows), [SMALL]);
+});
+
+test('the row of other homes asks for small photos', () => {
+  const { HomeStrip } = load('./detail/HomeStrip.tsx', {
+    ...phone,
+    '../listingDisplay': { priceParts: () => ({ amount: '1' }) },
+    '../listingCard': { homeName: words },
+  });
+  const strip = HomeStrip?.({ items: [home], bleed: { left: 0, right: 0 } });
+  assert.deepEqual(photos(strip), [SMALL]);
+});
+
+test('compare columns ask for small photos', () => {
+  const { CompareTable } = load('./compare/CompareTable.tsx', {
+    ...phone,
+    '@/features/estate/listingCard': { homeName: words },
+    '@/features/estate/listingDisplay': { priceParts: () => ({ amount: '1' }), postedBy: words },
+    './compareModel': {
+      compareGroups: () => [],
+      compareNoun: words,
+      compareTitle: words,
+      inShort: () => '',
+      seeLabel: words,
+    },
+  });
+  const listing = { ...home, isAvailable: true };
+  assert.deepEqual(photos(CompareTable?.({ listings: [listing, listing] })), [SMALL, SMALL]);
+});
+
+/** The buttons an empty page offers, by their words. */
+const offered = (drawn: unknown) =>
+  all(drawn).flatMap((each) => {
+    const action = each.props.action as { label: string } | undefined;
+    if (action) return [action.label];
+    return each.type === 'Button' ? [each.props.label] : [];
+  });
+
+test('no answers from buyers offers the board', () => {
+  const answers = load<{ default: () => Drawn }>('../../app/requirements/answers.tsx', {
+    ...phone,
+    '@/features/requirements/BoardNothing': { BoardNothing: 'BoardNothing' },
+    '@/lib/useBottomInset': { useBottomInset: () => 0 },
+    '@/features/requirements/useRequirements': {
+      useRequirementAnswers: () => ({ data: [], isPending: false, error: null }),
+    },
+  });
+  const list = all(answers.default()).find((each) => each.type === 'FlatList');
+  const empty = (list?.props.ListEmptyComponent as () => Drawn)();
+  assert.deepEqual(offered(empty), ['See the board']);
+});
+
+test('no numbers seen offers homes to browse, and goes back to them from another section', () => {
+  const went: unknown[][] = [];
+  const { RevealedNumbers } = load('../reveals/RevealedNumbers.tsx', {
+    ...phone,
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    '@/features/ui/StatusBarCover': { useScrolled: () => ({}) },
+    '@/features/ui/HousePanel': { HousePanel: 'HousePanel' },
+    '@/features/ui/Button': { Button: 'Button' },
+    '@/lib/sessionContext': {
+      useSession: () => ({ user: { id: 'u1' }, isRestoring: false, uncheckedReason: null }),
+    },
+    './useReveals': {
+      useRevealedList: () => ({ page: { rows: [], remaining: 5, quota: 5 }, error: null }),
+    },
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useSegments: () => ['(materials)', '(account)', 'revealed'],
+      router: {
+        push: (...to: unknown[]) => went.push(['push', ...to]),
+        dismissTo: (...to: unknown[]) => went.push(['dismissTo', ...to]),
+      },
+    },
+    '@/features/navigation/sections': { tabMethod, accountPath: () => '/account' },
+  });
+  const page = RevealedNumbers?.({});
+  assert.deepEqual(offered(page), ['Browse homes']);
+  const button = all(page).find((each) => each.type === 'Button');
+  (button?.props.onPress as () => void)();
+  assert.deepEqual(went, [['dismissTo', '/discover', { withAnchor: true }]]);
+});
+
+test('a material no shop sells offers to ask our team', () => {
+  const shops = load<{ default: () => Drawn }>('../../app/material/[code]/shops.tsx', {
+    ...phone,
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useLocalSearchParams: () => ({ code: 'SKU-1' }),
+    },
+    '@/lib/useBottomInset': { useBottomInset: () => 0 },
+    '@/features/catalogue/useCatalogue': { useProduct: () => ({ data: {} }) },
+    '@/features/catalogue/grouping': {
+      groupByProduct: () => [{ product: { skuCode: 'SKU-1', name: 'Sand' } }],
+    },
+    '@/features/location/locationStore': { useLocation: () => ({ pincode: '580020' }) },
+    '@/features/marketplace/useMarketplace': {
+      useProductSellers: () => ({ state: { kind: 'none' } }),
+    },
+    '@/features/marketplace/useEnquirySheet': { useEnquirySheet: () => ({}) },
+    '@/features/marketplace/enquiry': { MAX_SELLERS: 5 },
+    '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
+  });
+  assert.deepEqual(offered(shops.default()), ['Ask our team']);
+});
+
+test('Undo scrolls without motion when the phone asks for less', () => {
+  for (const isReduced of [false, true]) {
+    const draw = savedTab(isReduced);
+    const row = all(draw().rows).find((each) => each.props.onRemove);
+    (row?.props.onRemove as () => void)();
+    const bar = draw().drawn.find((each) => each.type === 'UndoBar');
+    (bar?.props.onAction as () => void)();
+    assert.deepEqual(draw.scrolled, [{ offset: 0, animated: !isReduced }]);
+  }
+});

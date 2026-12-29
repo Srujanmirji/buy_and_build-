@@ -1,4 +1,5 @@
 import { UnauthorizedError, UpstreamServiceError } from '../../platform/http/app-error.js';
+import { timed } from '../../platform/observability/outbound.js';
 
 const MSG91_VERIFY_URL = 'https://api.msg91.com/api/v5/widget/verifyAccessToken';
 
@@ -44,16 +45,18 @@ export async function verifyMsg91AccessToken(
   let response: Response;
 
   try {
-    response = await fetchRequest(MSG91_VERIFY_URL, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        authkey: authKey,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ 'access-token': accessToken }),
-      signal: AbortSignal.timeout(MSG91_TIMEOUT_MS),
-    });
+    response = await timed('msg91', () =>
+      fetchRequest(MSG91_VERIFY_URL, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          authkey: authKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ 'access-token': accessToken }),
+        signal: AbortSignal.timeout(MSG91_TIMEOUT_MS),
+      }),
+    );
   } catch (error) {
     throw new UpstreamServiceError(
       'OTP_PROVIDER_UNAVAILABLE',
@@ -148,11 +151,13 @@ async function callMsg91(
   let response: Response;
 
   try {
-    response = await fetchRequest(url, {
-      method,
-      headers: { accept: 'application/json', authkey: authKey },
-      signal: AbortSignal.timeout(MSG91_TIMEOUT_MS),
-    });
+    response = await timed('msg91', () =>
+      fetchRequest(url, {
+        method,
+        headers: { accept: 'application/json', authkey: authKey },
+        signal: AbortSignal.timeout(MSG91_TIMEOUT_MS),
+      }),
+    );
   } catch (error) {
     throw new UpstreamServiceError('OTP_PROVIDER_UNAVAILABLE', 'Could not send a code just now', {
       cause: error,

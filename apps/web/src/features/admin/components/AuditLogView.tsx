@@ -11,14 +11,21 @@ export function AuditLogView() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
-  const hasFilters = Boolean(actionFilter || actorFilter.trim() || fromDate || toDate);
+  // The name box waits for a pause in typing before asking the server.
+  const [actor, setActor] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setActor(actorFilter.trim()), 300);
+    return () => clearTimeout(id);
+  }, [actorFilter]);
+
+  const hasFilters = Boolean(actionFilter || actor || fromDate || toDate);
 
   useEffect(() => {
     let isCurrent = true;
     const request = hasFilters
       ? fetchAuditLog({
           action: actionFilter || undefined,
-          actor: actorFilter.trim() || undefined,
+          actor: actor || undefined,
           from: fromDate ? `${fromDate}T00:00:00+05:30` : undefined,
           to: toDate ? `${toDate}T23:59:59+05:30` : undefined,
         })
@@ -38,7 +45,7 @@ export function AuditLogView() {
     return () => {
       isCurrent = false;
     };
-  }, [hasFilters, actionFilter, actorFilter, fromDate, toDate]);
+  }, [hasFilters, actionFilter, actor, fromDate, toDate]);
 
   return (
     <div className="space-y-6" data-testid="audit-log-view">
@@ -110,6 +117,7 @@ export function AuditLogView() {
             onClick={() => {
               setActionFilter('');
               setActorFilter('');
+              setActor('');
               setFromDate('');
               setToDate('');
             }}

@@ -5,6 +5,7 @@ import { Button } from '@buybuild/ui/Button';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { startFromPincode } from '../../../shared/stores/session.store';
 import { fetchProfile, updateProfile } from '../profile.api';
+import { Skeleton } from '@buybuild/ui/Skeleton';
 
 /**
  * Where a signed-in user edits their own details.
@@ -24,7 +25,7 @@ const DELIVERY_SPEEDS = [
 ] as const;
 
 const inputClass =
-  'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
+  'w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
 
 type TextField = 'fullName' | 'email' | 'city' | 'pincode' | 'addressLine' | 'gstin' | 'deliverySpeed';
 
@@ -90,11 +91,19 @@ export function ProfileForm() {
   };
 
   if (isLoading) {
+    // The form's own shape and height, so what follows it does not jump.
     return (
       <Card>
-        <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
+        <p role="status" className="sr-only">
           Loading your details…
         </p>
+        <Skeleton width="40%" height="1.75rem" />
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {Array.from({ length: MATERIALS_ORDERING ? 8 : 7 }, (_, field) => (
+            <Skeleton key={field} variant="rectangular" height="4.75rem" />
+          ))}
+        </div>
+        <Skeleton variant="rectangular" height="2.75rem" width="9rem" className="mt-6" />
       </Card>
     );
   }

@@ -436,6 +436,18 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-29, what a person is told, and lighter pictures.**
+
+- **A refused save says why.** A heart, Save or Remove that flips back opens the phone's own alert ("Not saved" or
+  "Not removed", then the server's words). The Saved tab keeps its line under the Undo bar. Rejected: a message
+  beside each heart, which a card has no room for.
+- **Thumbnails load the 480 copy:** a sold or rented home on Saved (72 by 72 pt), the row of other homes (190 by
+  122 pt, a little under three pixels a point across on a 3x screen) and Compare's columns (120 pt tall, about 105
+  to 170 pt wide). Rows in a list and full-width cards keep the 1600 copy, because 480 looks soft there.
+- **Three empty pages got their one button:** no answers from buyers goes to the board ("See the board"), no
+  numbers seen goes to "Browse homes", and a material no shop sells offers "Ask our team".
+- **Undo on Saved jumps to the top when the phone asks for less motion,** in place of scrolling there.
+
 **2026-12-27, small leftovers from the page 4 build.**
 
 - **Enquiries with no shop:** an account with no approved shop gets "No shop on this account yet" and a

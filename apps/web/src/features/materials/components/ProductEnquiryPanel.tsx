@@ -193,7 +193,7 @@ export function ProductEnquiryPanel({
               <select
                 value={sort}
                 onChange={(event) => changeSort(event.target.value)}
-                className="min-h-[36px] rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-on-surface"
+                className="min-h-11 rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-on-surface"
               >
                 {SELLER_SORTS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -208,7 +208,7 @@ export function ProductEnquiryPanel({
         {loadError !== '' && (
           <p role="alert" className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-rose-50 p-2 text-xs text-rose-900">
             <span>Prices could not be loaded.</span>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="font-bold underline">
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-11 font-bold underline">
               Try again
             </button>
           </p>
@@ -261,7 +261,7 @@ export function ProductEnquiryPanel({
                       type="button"
                       onClick={() => onEnquire(seller.id)}
                       aria-label={`Enquire with ${seller.businessName}`}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--color-accent)] bg-white px-3 text-xs font-extrabold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent)] hover:text-white"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--color-accent)] bg-white px-3 text-xs font-extrabold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent)] hover:text-white"
                     >
                       <MarketplaceIcon name="message" className="h-3.5 w-3.5" />
                       Enquire

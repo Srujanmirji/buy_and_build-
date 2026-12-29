@@ -3,11 +3,20 @@ import test from 'node:test';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
 import sharp from 'sharp';
 
-import { backfillPhotoSizes } from './backfill-photo-sizes.js';
+import { seed } from '../../test-support/whole-app.js';
+import { closeAfterEach } from '../database/test-databases.js';
+import { backfillPhotoSizes, SIZED_PICTURES } from './backfill-photo-sizes.js';
 import { StorageService } from './storage.service.js';
+
+const track = closeAfterEach();
 
 async function setup() {
   const storage = new StorageService(await mkdtemp(path.join(tmpdir(), 'bnb-backfill-')));
@@ -47,4 +56,26 @@ test('a key whose original is missing is reported, not fatal', async () => {
 
   const report = await backfillPhotoSizes(['listings/00000000-0000-4000-8000-000000000000.jpg'], storage, false);
   assert.equal(report.failed.length, 1);
+});
+
+test('it covers listing, project and portfolio pictures, and only the ones stored here', async () => {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  await migrate(drizzle(pg), {
+    migrationsFolder: fileURLToPath(new URL('../../../db/migrations', import.meta.url)),
+  });
+  const root = await mkdtemp(path.join(tmpdir(), 'bnb-backfill-'));
+  await seed(pg, root);
+  await pg.query(
+    `insert into trades.professional_portfolio (provider_id, title, description, image_url, category, year, city)
+     select provider_id, 'Elsewhere', 'Kept on another site', 'https://example.com/image/a.jpg', category, year, city
+     from trades.professional_portfolio limit 1`,
+  );
+
+  const { rows } = await pg.query<{ storage_key: string }>(SIZED_PICTURES);
+
+  const keys = rows.map((row) => row.storage_key);
+  for (const folder of ['listings/', 'projects/', 'professional_portfolio/']) {
+    assert.ok(keys.some((key) => key.startsWith(folder)), folder);
+  }
+  assert.ok(keys.every((key) => /^[a-z_]+\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(key)), keys.join('\n'));
 });

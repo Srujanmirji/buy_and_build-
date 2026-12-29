@@ -1,8 +1,11 @@
 // @vitest-environment node
+import { createServer, get } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { loaded } from './problem';
 import { searchListings } from './listings-search.api';
 import { searchProjects } from './projects.api';
+import { requestIdOf } from '../lib/server-log';
 import {
   apiFetch,
   checkApiOrigin,
@@ -82,6 +85,32 @@ describe('apiFetch on the server', () => {
     caller.abort();
 
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('the request id of a page', () => {
+  it('is set as the request arrives, and sent with the API calls made to render it', async () => {
+    checkApiOrigin();
+    const sent: (string | undefined)[] = [];
+    const server = createServer((incoming, outgoing) => {
+      // What React Router does: a Request from the incoming headers, then a copy for the loader.
+      const page = new Request('https://site.example/', {
+        headers: incoming.headers as Record<string, string>,
+      });
+      sent.push(visitorHeaders(new Request(page.url, { headers: page.headers }))['x-request-id']);
+      sent.push(requestIdOf(page));
+      outgoing.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+
+    await new Promise((resolve) =>
+      get({ host: '127.0.0.1', port }, (r) => r.resume().on('end', resolve)),
+    );
+    await new Promise((resolve) => server.close(resolve));
+
+    expect(sent[0]).toEqual(expect.any(String));
+    expect(sent[0]).toBe(sent[1]);
   });
 });
 

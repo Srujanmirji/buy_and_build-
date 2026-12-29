@@ -3,6 +3,7 @@ import { createPublicKey, createSign, verify, type JsonWebKeyInput } from 'node:
 type Jwk = JsonWebKeyInput['key'] & { kid?: string };
 
 import type { SubscriptionStatus } from '../billing/billing.schema.js';
+import { timed } from '../../platform/observability/outbound.js';
 
 /**
  * Google Play Billing, from the server, without a client library.
@@ -93,14 +94,16 @@ async function accessToken(config: PlayConfig, now = Date.now()): Promise<string
     JSON.stringify({ aud: TOKEN_URL, exp: issued + 3600, iat: issued, iss: email, scope: SCOPE }),
   )}`;
   const signature = createSign('RSA-SHA256').update(unsigned).sign(privateKey);
-  const response = await fetch(TOKEN_URL, {
-    body: new URLSearchParams({
-      assertion: `${unsigned}.${base64url(signature)}`,
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+  const response = await timed('google', () =>
+    fetch(TOKEN_URL, {
+      body: new URLSearchParams({
+        assertion: `${unsigned}.${base64url(signature)}`,
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      }),
+      method: 'POST',
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     }),
-    method: 'POST',
-    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-  });
+  );
   const body = (await response.json().catch(() => null)) as {
     access_token?: unknown;
     expires_in?: unknown;
@@ -123,14 +126,14 @@ async function playCall(
   path: string,
   init: RequestInit = {},
 ): Promise<unknown> {
-  const response = await fetch(`${API}/${encodeURIComponent(config.packageName)}${path}`, {
-    ...init,
-    headers: {
-      authorization: `Bearer ${await accessToken(config)}`,
-      'content-type': 'application/json',
-    },
-    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-  });
+  const authorization = `Bearer ${await accessToken(config)}`;
+  const response = await timed('google', () =>
+    fetch(`${API}/${encodeURIComponent(config.packageName)}${path}`, {
+      ...init,
+      headers: { authorization, 'content-type': 'application/json' },
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    }),
+  );
   if (!response.ok) throw new PlayError(`Google Play answered ${response.status}`, response.status);
   const text = await response.text();
   return text ? (JSON.parse(text) as unknown) : {};
@@ -260,7 +263,9 @@ let cachedCerts: { fetchedAt: number; keys: Jwk[] } | null = null;
 
 async function googleKeys(now: number) {
   if (cachedCerts && now - cachedCerts.fetchedAt < CERTS_TTL_MS) return cachedCerts.keys;
-  const response = await fetch(CERTS_URL, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+  const response = await timed('google', () =>
+    fetch(CERTS_URL, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }),
+  );
   const body = (await response.json().catch(() => null)) as { keys?: unknown } | null;
   if (!response.ok || !Array.isArray(body?.keys)) {
     throw new PlayError('Could not fetch Google’s signing keys', response.status);

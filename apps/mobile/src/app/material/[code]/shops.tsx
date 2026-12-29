@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialPhoto } from '@/features/catalogue/MaterialPhoto';
@@ -106,6 +106,7 @@ function Compare({ group: { product } }: { group: GroupedProduct }) {
           icon="shop"
           title="No shop has it yet"
           message={`Nobody who serves ${pincode ?? 'your pincode'} sells this yet.`}
+          action={{ label: 'Ask our team', onPress: () => router.push(`/material/${skuCode}/ask`) }}
         />
       );
     }

@@ -77,6 +77,19 @@ describe('the search page: results and URL state', () => {
     expect(titles.indexOf(FIRST.title)).toBeLessThan(titles.indexOf(SECOND.title));
   });
 
+  test('loads the photos of the first three results at once and the rest on scroll', async () => {
+    const items = [1, 2, 3, 4].map((n) => ({
+      ...listing(`PROP-2026-00000${n}`, `Flat ${n}`),
+      coverImageUrl: `/v1/listings/photos/00000000-0000-4000-8000-00000000000${n}`,
+    }));
+    vi.mocked(search.searchListings).mockResolvedValue({ items, total: 4 });
+    const { container } = renderSearch();
+    await screen.findByText('Showing 4 listings');
+
+    const photos = [...container.querySelectorAll('.property-row-photo img')];
+    expect(photos.map((photo) => photo.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'lazy']);
+  });
+
   test('reads the rent tab and the page number from the address', async () => {
     vi.mocked(search.searchListings).mockResolvedValue({ items: [FIRST], total: 60 });
     renderSearch('/properties/search?city=Hubballi&tab=rent&page=2');
@@ -118,11 +131,22 @@ describe('the search page: results and URL state', () => {
 
   test('says so, and offers a way out, when nothing matches', async () => {
     vi.mocked(search.searchListings).mockResolvedValue({ items: [], total: 0 });
-    renderSearch();
+    renderSearch('/properties/search?city=Hubballi&type=apartment');
 
     expect(await screen.findByRole('heading', { name: 'No properties match this search yet.' })).toBeInTheDocument();
     expect(screen.getByText('No published listings match')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Clear filters/ })).toHaveAttribute('href', expect.stringContaining('/properties/search'));
+  });
+
+  test('offers posting a requirement when nothing matches and no filter is set', async () => {
+    vi.mocked(search.searchListings).mockResolvedValue({ items: [], total: 0 });
+    renderSearch('/properties/search?city=Hubballi&tab=rent&sort=PriceLowHigh');
+
+    expect(await screen.findByRole('link', { name: /Post a requirement/ })).toHaveAttribute(
+      'href',
+      '/properties/requirements/new',
+    );
+    expect(screen.queryByRole('link', { name: /Clear filters/ })).not.toBeInTheDocument();
   });
 
   test('shows the failure, and a retry that asks again and recovers', async () => {

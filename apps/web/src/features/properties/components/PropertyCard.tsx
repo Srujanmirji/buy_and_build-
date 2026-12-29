@@ -21,6 +21,8 @@ import { photoAt } from '../../../shared/lib/photo-size';
  */
 interface PropertyCardProps {
   listing: PublicListing;
+  /** Set for the cards in view as the page opens, so their photo is not put off. */
+  isFirstScreen?: boolean;
 }
 
 const FURNISHING_LABEL: Record<string, string> = {
@@ -29,7 +31,7 @@ const FURNISHING_LABEL: Record<string, string> = {
   fully_furnished: 'Furnished',
 };
 
-export function PropertyCard({ listing }: PropertyCardProps) {
+export function PropertyCard({ listing, isFirstScreen }: PropertyCardProps) {
   const href = `/properties/${listing.listingCode}`;
   const isSale = listing.purpose === 'sale';
   const isPg = listing.propertyType === 'pg';
@@ -46,7 +48,11 @@ export function PropertyCard({ listing }: PropertyCardProps) {
       <div className="property-card-photo">
         <Link to={href} tabIndex={-1} aria-hidden="true">
           {listing.coverImageUrl ? (
-            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" />
+            <img
+              src={photoAt(listing.coverImageUrl, 480)}
+              alt=""
+              loading={isFirstScreen ? 'eager' : 'lazy'}
+            />
           ) : (
             // A listing with no photo yet still belongs on the page — but not
             // behind a stock photo that pretends to be it.

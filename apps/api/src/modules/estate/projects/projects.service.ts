@@ -27,6 +27,7 @@ import type { AuditRepository } from '../../admin/audit.repository.js';
 import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { NotificationsService } from '../../notifications/notifications.service.js';
 import { projectReviewed } from '../../notifications/review-messages.js';
+import { makePhotoSizes, type PhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import type {
@@ -46,7 +47,7 @@ const EDITABLE: ReadonlyArray<ProjectRow['status']> = ['draft', 'changes_require
 const BEING_BUILT: ReadonlyArray<ProjectRow['constructionStatus']> = ['upcoming', 'under_construction'];
 
 type Repository = Pick<ProjectsRepository, keyof ProjectsRepository>;
-type Storage = Pick<StorageService, 'save' | 'read' | 'remove'>;
+type Storage = Pick<StorageService, 'save' | 'saveSized' | 'read' | 'readSized' | 'remove'>;
 
 /** "Prestige Group & Sons" → "prestige-group-sons". */
 export function slugify(name: string): string {
@@ -456,21 +457,30 @@ export class ProjectsService {
     }
 
     // Metadata is stripped: a photo's GPS would publish more than the project says.
-    const stored = await this.storage.save('projects', stripImageMetadata(bytes, contentType), contentType);
-    const added = await this.repository.addMedia(
-      {
-        projectId,
-        kind,
-        storageKey: stored.key,
-        contentType: stored.contentType,
-        sizeBytes: stored.sizeBytes,
-      },
-      MAX_PROJECT_MEDIA,
-      (id) => `/v1/projects/media/${id}`,
-    );
-    if (!added) {
+    const clean = stripImageMetadata(bytes, contentType);
+    // Before storage: a photo too large or broken to resize is refused, not kept.
+    const sizes = await makePhotoSizes(clean);
+    const stored = await this.storage.save('projects', clean, contentType);
+    try {
+      await Promise.all(sizes.map((size) => this.storage.saveSized(stored.key, size.width, size.bytes)));
+      const added = await this.repository.addMedia(
+        {
+          projectId,
+          kind,
+          storageKey: stored.key,
+          contentType: stored.contentType,
+          sizeBytes: stored.sizeBytes,
+        },
+        MAX_PROJECT_MEDIA,
+        (id) => `/v1/projects/media/${id}`,
+      );
+      if (!added) {
+        throw new ConflictError('TOO_MANY_IMAGES', `A project can have ${MAX_PROJECT_MEDIA} images. Remove one to add another.`);
+      }
+    } catch (error) {
+      // No row, no file.
       await this.storage.remove(stored.key);
-      throw new ConflictError('TOO_MANY_IMAGES', `A project can have ${MAX_PROJECT_MEDIA} images. Remove one to add another.`);
+      throw error;
     }
     return this.ownView(projectId);
   }
@@ -484,7 +494,8 @@ export class ProjectsService {
     if (removed) await this.storage.remove(removed.storageKey);
   }
 
-  async mediaFile(mediaId: string, viewer: { id: string; staffRoles: readonly StaffRole[] } | null) {
+  /** With a width, the smaller WebP copy; the original for a picture that has none. */
+  async mediaFile(mediaId: string, viewer: { id: string; staffRoles: readonly StaffRole[] } | null, width?: PhotoWidth) {
     const file = await this.repository.findMediaFile(mediaId);
     // An unpublished project's images are the poster's and staff's (who review them);
     // anyone else gets "not found", not "forbidden".
@@ -493,6 +504,11 @@ export class ProjectsService {
       (viewer !== null && (viewer.id === file?.postedByUserId || hasAnyStaffRole(viewer.staffRoles, ['moderator'])));
     if (!file || !isAllowed) {
       throw new NotFoundError('NOT_FOUND', 'Not found.');
+    }
+    if (width !== undefined) {
+      // A floor plan's labels do not survive the card size, so it is never served below 1600.
+      const sized = await this.storage.readSized(file.storageKey, file.kind === 'floor_plan' ? 1600 : width);
+      if (sized !== null) return sized;
     }
     return this.storage.read(file.storageKey);
   }

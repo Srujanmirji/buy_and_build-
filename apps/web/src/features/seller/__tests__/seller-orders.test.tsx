@@ -155,6 +155,10 @@ describe("A seller's orders", () => {
     renderPage();
 
     expect(await screen.findByText('No orders yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Set prices and delivery areas' })).toHaveAttribute(
+      'href',
+      '/seller/materials',
+    );
   });
 
   test('shows the error the server gave', async () => {

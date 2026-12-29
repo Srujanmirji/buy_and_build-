@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -64,5 +67,24 @@ describe('ProjectCard', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('RERA verified')).toBeInTheDocument();
+  });
+
+  it('asks for a card-sized copy of the cover photo', () => {
+    const url = '/v1/listings/photos/00000000-0000-4000-8000-000000000001';
+    const { container } = render(
+      <MemoryRouter>
+        <ProjectCard project={{ ...CARD, coverImageUrl: url }} />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', `${url}?w=480`);
+  });
+});
+
+describe('floor plans', () => {
+  it('hold their room on the page before the picture arrives', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../properties.css'), 'utf8');
+    const rule = css.match(/\.project-plans img \{[^}]*\}/)?.[0];
+    expect(rule).toContain('aspect-ratio: 4 / 3;');
+    expect(rule).toContain('object-fit: contain;');
   });
 });

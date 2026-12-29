@@ -6,7 +6,9 @@ import { formatPropertyPrice } from '@buybuild/utils/formatters';
 import { fetchShortlist } from '../../../shared/api/shortlist.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { setSaved } from '../../../shared/stores/shortlist.store';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { placeName } from '../../../shared/lib/place-name';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * Properties this buyer saved to come back to, newest first.
@@ -66,11 +68,7 @@ export function SavedListings() {
           </div>
         </Card>
       ) : listings === null ? (
-        <Card>
-          <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
-            Loading your saved properties…
-          </p>
-        </Card>
+        <RowsSkeleton label="Loading your saved properties…" height="5.625rem" />
       ) : listings.length + gone.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">
@@ -109,7 +107,7 @@ function SavedRow({ listing, onRemove }: { listing: PublicListing; onRemove: () 
       <Card padding="none" className="p-3 flex items-center gap-3">
         <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
           {listing.coverImageUrl ? (
-            <img src={listing.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <MarketplaceIcon name="home" className="h-6 w-6 text-slate-400" />
           )}

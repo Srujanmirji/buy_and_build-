@@ -16,7 +16,8 @@ import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { UndoBar } from '@/features/ui/UndoBar';
 import { API_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
+import { imageUri, smallCopy } from '@/lib/images';
+import { useReduceMotion } from '@/lib/motion';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { cardTitle, homeName } from './listingCard';
@@ -52,6 +53,7 @@ const keyOf = (row: Item) =>
 export function SavedHomes() {
   const tabSpace = useTabBarSpace();
   const c = useColors();
+  const isReduced = useReduceMotion();
   const { query, setSaved, removeGone, error } = useShortlist();
   const [removed, setRemoved] = useState<PublicListing | null>(null);
   const list = useRef<FlatList<Item>>(null);
@@ -77,7 +79,7 @@ export function SavedHomes() {
     if (!removed) return;
     setSaved(removed, true);
     setRemoved(null);
-    list.current?.scrollToOffset({ offset: 0, animated: true });
+    list.current?.scrollToOffset({ offset: 0, animated: !isReduced });
   };
 
   const renderRow = ({ item: row, index }: { item: Item; index: number }) => {
@@ -113,7 +115,7 @@ export function SavedHomes() {
         name={name}
         place={place}
         price={priceParts(listing).amount}
-        photo={imageUri(listing.coverImageUrl, API_BASE_URL)}
+        photo={smallCopy(imageUri(listing.coverImageUrl, API_BASE_URL))}
         label={`${status}. ${priceParts(listing).amount}, ${name}, ${place}`}
         onRemove={() => remove(listing)}
       />

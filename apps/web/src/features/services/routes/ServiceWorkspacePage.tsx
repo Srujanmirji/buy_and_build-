@@ -593,7 +593,17 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
                     <RequestCard key={r.id} request={r} run={safeRun} busy={busy} />
                   ))
                 ) : (
-                  <p>No service requests yet.</p>
+                  <div>
+                    <p>No service requests yet.</p>
+                    {!admin && businesses.length === 0 ? (
+                      <Link
+                        to="/services"
+                        className="inline-flex min-h-11 items-center font-bold underline"
+                      >
+                        Find a service
+                      </Link>
+                    ) : null}
+                  </div>
                 )}
               </section>
               <section className="space-y-4">

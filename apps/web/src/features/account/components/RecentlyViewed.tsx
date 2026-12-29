@@ -4,7 +4,9 @@ import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { useRecentListings } from '../../../shared/hooks/use-recent-listings';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { placeName } from '../../../shared/lib/place-name';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * The listings this person opened lately, so they can get back to one.
@@ -30,9 +32,12 @@ export function RecentlyViewed({ limit, seeAllTo }: { limit?: number; seeAllTo?:
         ) : null}
       </div>
       {isLoading ? (
-        <p role="status" className="text-sm font-bold text-on-surface-variant">
-          Loading what you viewed…
-        </p>
+        <RowsSkeleton
+          label="Loading what you viewed…"
+          height="5.125rem"
+          rows={2}
+          className="grid gap-2 sm:grid-cols-2"
+        />
       ) : hasFailed ? (
         <p role="alert" className="text-sm font-bold text-error">
           Could not load the listings you viewed. Check your connection and reload.
@@ -67,7 +72,7 @@ function RecentRow({ listing }: { listing: PublicListing }) {
     <Card padding="none" className="flex items-center gap-3 p-3">
       <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
         {listing.coverImageUrl ? (
-          <img src={listing.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
           <MarketplaceIcon name="camera" className="h-5 w-5 text-slate-400" />
         )}

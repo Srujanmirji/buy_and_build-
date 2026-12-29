@@ -70,7 +70,7 @@ export function BlockedPeople() {
 
       {isLoading ? (
         <Card>
-          <div aria-busy="true" aria-label="Loading blocked people" className="space-y-3 py-2">
+          <div aria-busy="true" aria-label="Loading blocked people" className="space-y-3 py-2 min-h-[5rem]">
             <div className="h-4 w-2/3 rounded bg-surface-container-low" />
             <div className="h-4 w-1/2 rounded bg-surface-container-low" />
           </div>

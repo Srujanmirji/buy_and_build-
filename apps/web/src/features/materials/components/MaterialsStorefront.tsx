@@ -105,7 +105,7 @@ export function StorefrontHero() {
       onBlur={() => setIsPaused(false)}
     >
       <div className={`relative overflow-hidden text-white bg-gradient-to-br ${slide.tone}`}>
-        <div className={`${SECTION} py-10 md:py-14 flex items-center gap-8`}>
+        <div className={`${SECTION} pt-10 pb-16 md:pt-14 md:pb-16 flex items-center gap-8`}>
           <div className="max-w-2xl space-y-3" aria-live="polite">
             <p className="text-[11px] font-black uppercase tracking-widest text-amber-300">
               {slide.eyebrow}
@@ -116,7 +116,7 @@ export function StorefrontHero() {
             <p className="text-sm md:text-base text-slate-200 leading-relaxed">{slide.body}</p>
             <Link
               to={slide.to}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 no-underline transition-colors"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 no-underline transition-colors"
             >
               {slide.cta}
               <span aria-hidden="true">→</span>
@@ -141,12 +141,12 @@ export function StorefrontHero() {
           </div>
         </div>
 
-        <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2">
+        <div className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-1">
           <button
             type="button"
             onClick={() => go(index - 1)}
             aria-label="Previous offer"
-            className="h-7 w-7 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer"
+            className="h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer"
           >
             ‹
           </button>
@@ -157,16 +157,21 @@ export function StorefrontHero() {
               onClick={() => setIndex(position)}
               aria-label={`Show offer ${position + 1} of ${SLIDES.length}`}
               aria-current={position === index ? 'true' : undefined}
-              className={`h-2 rounded-full transition-all cursor-pointer ${
-                position === index ? 'w-6 bg-amber-400' : 'w-2 bg-white/40'
-              }`}
-            />
+              className="flex h-11 min-w-8 items-center justify-center cursor-pointer"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2 rounded-full transition-all ${
+                  position === index ? 'w-6 bg-amber-400' : 'w-2 bg-white/40'
+                }`}
+              />
+            </button>
           ))}
           <button
             type="button"
             onClick={() => go(index + 1)}
             aria-label="Next offer"
-            className="h-7 w-7 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer"
+            className="h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer"
           >
             ›
           </button>
@@ -205,7 +210,7 @@ export function BulkStrip() {
         </div>
         <Link
           to="/support?about=Bulk%20order#ticket"
-          className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 no-underline transition-colors"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 no-underline transition-colors"
         >
           Ask for a bulk price
         </Link>
@@ -262,9 +267,15 @@ export function FeaturedProducts({
             </button>
           </div>
         ) : items.length === 0 ? (
-          <p className="col-span-full text-sm text-slate-500">
-            No products to show for this pincode yet. Try another place from the header.
-          </p>
+          <div className="col-span-full text-sm text-slate-500">
+            <p>No products to show for this pincode yet. Try another place from the header.</p>
+            <Link
+              to="/support?about=a%20material%20I%20could%20not%20find#ticket"
+              className="inline-flex min-h-11 items-center font-bold text-emerald-800 underline"
+            >
+              Ask our team
+            </Link>
+          </div>
         ) : (
           items.map((item) => (
             <Link
@@ -526,7 +537,7 @@ export function SellerBand() {
         </div>
         <Link
           to="/seller"
-          className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 no-underline transition-colors"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 no-underline transition-colors"
         >
           Become a seller
         </Link>

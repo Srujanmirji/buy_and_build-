@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
+import express from 'express';
+import sharp from 'sharp';
+
+import { StorageService } from '../../../platform/storage/storage.service.js';
+
+import { createProjectsRouter } from './projects.routes.js';
 import { ProjectsService, slugify, submitProblem } from './projects.service.js';
 
 const DRAFT = {
@@ -490,4 +500,63 @@ test('contact details saved before the check are taken out of what guests read',
   repository['findBuilderByManager'] = async () => ({ ...BUILDER, description: 'Call 98450 12345', website: 'https://wa.me/919845012345' });
   const builder = await service.myBuilder('u1');
   assert.doesNotMatch(JSON.stringify(builder), /98450/);
+});
+
+test('a project picture is kept at the card sizes, served at ?w=, and removed with its copies', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'bnb-project-media-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const storage = new StorageService(root);
+  const rows: { storageKey: string; kind: string }[] = [];
+  const repository = {
+    async findOwn() {
+      return DRAFT;
+    },
+    async addMedia(input: { storageKey: string; kind: string }) {
+      rows.push(input);
+      return input;
+    },
+    async removeMedia() {
+      return rows[0];
+    },
+    async findMediaFile(id: string) {
+      const row = rows[Number(id.slice(-1))];
+      return row ? { ...row, status: 'published', postedByUserId: 'u1' } : null;
+    },
+    async listSummariesByIds() {
+      return [{ project: { ...DRAFT, updatedAt: new Date(), amenities: [], name: '', localityPublic: '', city: '', state: '', description: '' }, builder: BUILDER, bedrooms: [] }];
+    },
+    async listConfigurations() {
+      return [];
+    },
+    async listMedia() {
+      return [];
+    },
+  };
+  const service = new ProjectsService(repository as never, storage, async () => true, undefined, {} as never);
+  const jpeg = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: '#789' } }).jpeg().toBuffer();
+  await service.addMedia('p1', 'u1', 'photo', jpeg, 'image/jpeg');
+  await service.addMedia('p1', 'u1', 'floor_plan', jpeg, 'image/jpeg');
+
+  const app = express().use(createProjectsRouter(service, {} as never));
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const { port } = server.address() as AddressInfo;
+  const get = async (index: number, query: string) => {
+    const response = await fetch(`http://127.0.0.1:${port}/media/00000000-0000-0000-0000-00000000000${index}${query}`);
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=86400');
+    const meta = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+    return `${response.headers.get('content-type')} ${meta.width}`;
+  };
+  assert.equal(await get(0, ''), 'image/jpeg 2000');
+  assert.equal(await get(0, '?w=480'), 'image/webp 480');
+  assert.equal(await get(0, '?w=1600'), 'image/webp 1600');
+  assert.equal(await get(1, '?w=480'), 'image/webp 1600');
+
+  // A picture from before copies existed.
+  rows.push({ storageKey: (await storage.save('projects', jpeg, 'image/jpeg')).key, kind: 'photo' });
+  assert.equal(await get(2, '?w=480'), 'image/jpeg 2000');
+
+  await service.removeMedia('p1', 'm0', 'u1');
+  assert.equal(await storage.readSized(rows[0]!.storageKey, 480), null);
+  assert.equal(await storage.readSized(rows[0]!.storageKey, 1600), null);
 });

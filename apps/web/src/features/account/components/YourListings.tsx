@@ -8,6 +8,7 @@ import { useMyListings } from '../../../shared/hooks/use-my-listings';
 import { LISTING_STATUS } from '../../../shared/lib/listing-status';
 import { MyListingCard } from './MyListingCard';
 import { StatusFilter, countByStatus } from './StatusFilter';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * The properties this account has posted.
@@ -82,11 +83,7 @@ export function YourListings() {
           </div>
         </Card>
       ) : listings === null ? (
-        <Card>
-          <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
-            Loading your listings…
-          </p>
-        </Card>
+        <RowsSkeleton label="Loading your listings…" height="13rem" rows={2} />
       ) : listings.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">

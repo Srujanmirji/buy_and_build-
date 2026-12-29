@@ -9,6 +9,13 @@ describe('photoAt', () => {
     expect(photoAt(PHOTO, 1600)).toBe(`${PHOTO}?w=1600`);
   });
 
+  it('asks for project and portfolio pictures at a width too', () => {
+    const id = 'f9f85110-c321-4141-aa7a-0d4d9adc2035';
+    for (const url of [`/v1/projects/media/${id}`, `/v1/services/portfolio/${id}/image/${id}.jpg`]) {
+      expect(photoAt(url, 480)).toBe(`${url}?w=480`);
+    }
+  });
+
   it('leaves every other image alone', () => {
     expect(photoAt('/images/sample-flat.jpg', 480)).toBe('/images/sample-flat.jpg');
     expect(photoAt('https://images.example.com/a.jpg', 480)).toBe('https://images.example.com/a.jpg');

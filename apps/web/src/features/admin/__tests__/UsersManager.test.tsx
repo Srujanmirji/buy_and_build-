@@ -216,4 +216,17 @@ describe('The verification role', () => {
     expect(screen.getByRole('cell', { name: 'Verification team' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verification team' })).toBeInTheDocument();
   });
+
+  it('asks the server once after typing stops, not on every key', async () => {
+    vi.mocked(fetchAdminUsers).mockReset().mockResolvedValue([USER]);
+    render(<UsersManager />);
+    await screen.findByText('Rajesh Kumar');
+
+    await userEvent.setup().type(screen.getByLabelText('Search accounts'), 'raj');
+
+    await waitFor(() =>
+      expect(fetchAdminUsers).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'raj' })),
+    );
+    expect(fetchAdminUsers).toHaveBeenCalledTimes(2);
+  });
 });

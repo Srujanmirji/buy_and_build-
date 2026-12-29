@@ -127,7 +127,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
           </button>
         </header>
         <div className="property-photo-stage">
-          <img src={photoAt(current.url, 1600)} alt={photoName(index)} />
+          <img src={photoAt(current.url, 1600)} alt={photoName(index)} loading="lazy" />
           {count > 1 && (
             <>
               <button type="button" onClick={() => step(-1)} aria-label="Previous photo" data-side="prev">
@@ -191,7 +191,7 @@ export function ListingMedia({
           className="property-media-video"
           controls
           preload="metadata"
-          poster={photos[0]?.url}
+          poster={photoAt(photos[0]?.url, 1600)}
           aria-label={`${title}, video`}
         >
           <source src={video.url} type={video.contentType} />

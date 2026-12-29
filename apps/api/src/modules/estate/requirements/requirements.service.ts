@@ -83,8 +83,8 @@ export class RequirementsService {
     }
     // Removed between the read and the write.
     if (!updated) throw new ConflictError('REQUIREMENT_REMOVED', 'Our team removed this requirement.');
-    const mine = await this.repository.listMine(userId);
-    return toMine(updated, mine.find((row) => row.requirement.id === id)?.responseCount ?? 0);
+    const [mine] = await this.repository.listMine(userId, id);
+    return toMine(updated, mine?.responseCount ?? 0);
   }
 
   async deleteOwned(userId: string, id: string): Promise<void> {

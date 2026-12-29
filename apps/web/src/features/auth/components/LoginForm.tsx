@@ -272,7 +272,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2.5 cursor-pointer text-xs text-on-surface-variant font-bold">
+                <label className="flex min-h-[44px] items-center gap-2.5 cursor-pointer text-xs text-on-surface-variant font-bold">
                   <input
                     type="checkbox"
                     checked={rememberMe}

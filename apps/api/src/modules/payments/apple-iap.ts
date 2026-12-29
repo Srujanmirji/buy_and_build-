@@ -1,6 +1,7 @@
 import { createSign } from 'node:crypto';
 
 import type { SubscriptionStatus } from '../billing/billing.schema.js';
+import { timed } from '../../platform/observability/outbound.js';
 
 /**
  * Apple in-app purchase (auto-renewable subscriptions), from the server,
@@ -148,12 +149,14 @@ async function statusCall(
   mode: keyof typeof BASE_URL,
   originalTransactionId: string,
 ): Promise<unknown> {
-  const response = await fetch(
-    `${BASE_URL[mode]}/inApps/v1/subscriptions/${encodeURIComponent(originalTransactionId)}`,
-    {
-      headers: { authorization: `Bearer ${apiToken(config)}` },
-      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-    },
+  const response = await timed('apple', () =>
+    fetch(
+      `${BASE_URL[mode]}/inApps/v1/subscriptions/${encodeURIComponent(originalTransactionId)}`,
+      {
+        headers: { authorization: `Bearer ${apiToken(config)}` },
+        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+      },
+    ),
   );
   if (!response.ok) throw new AppleError(`Apple answered ${response.status}`, response.status);
   return response.json();

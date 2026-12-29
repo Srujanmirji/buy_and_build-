@@ -14,7 +14,7 @@ const PROXY_LIMIT_MS = 30_000;
 const SHORT_LIMIT_MS = 400;
 
 /** R2Blobs with its production client options, pointed at a server of our own. */
-async function against(t: TestContext, listener: RequestListener) {
+async function against(t: TestContext, listener: RequestListener, silentMs?: number) {
   const server = createServer(listener);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const options = r2ClientOptions(CONFIG);
@@ -29,7 +29,7 @@ async function against(t: TestContext, listener: RequestListener) {
     server.closeAllConnections();
     server.close();
   });
-  return new R2Blobs(CONFIG, client);
+  return new R2Blobs(CONFIG, client, silentMs);
 }
 
 test('a storage service that accepts a call and never answers fails it', async (t) => {
@@ -108,4 +108,43 @@ test('a write of a few bytes gets the short limit, not the one for a large file'
   ]);
 
   assert.equal(outcome, 'TimeoutError');
+});
+
+test('the server gives up on a file it is reading when storage goes silent part-way', async (t) => {
+  const blobs = await against(
+    t,
+    (request, response) => {
+      if (request.url?.includes('list-type')) {
+        response.writeHead(200, { 'content-type': 'application/xml' });
+        response.end(
+          '<ListBucketResult><Contents><Key>uploads/a.mp4.parts/00000</Key><Size>100</Size></Contents></ListBucketResult>',
+        );
+        return;
+      }
+      // Ten bytes of a hundred, and then nothing.
+      response.writeHead(200, { 'content-length': 100 });
+      response.write(Buffer.alloc(10));
+    },
+    SHORT_LIMIT_MS,
+  );
+  const reads = {
+    head: () => blobs.headOfPieces('uploads/a.mp4', 12),
+    range: () => blobs.readPieces('uploads/a.mp4', 0, 100),
+    join: () => blobs.finishPieces('uploads/a.mp4', 'listings/a.mp4', 'video/mp4', true),
+  };
+
+  for (const [name, read] of Object.entries(reads)) {
+    let timer: NodeJS.Timeout | undefined;
+    const outcome = await Promise.race([
+      read().then(
+        () => 'answered',
+        () => 'failed',
+      ),
+      new Promise<string>((resolve) => {
+        timer = setTimeout(() => resolve('still waiting'), 5_000);
+      }),
+    ]);
+    clearTimeout(timer);
+    assert.equal(outcome, 'failed', name);
+  }
 });

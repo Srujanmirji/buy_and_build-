@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native';
 import type { RequirementAnswer } from '@buybuild/contracts/types';
 import { RefreshError } from '@/features/estate/RefreshError';
@@ -54,6 +55,7 @@ export default function Answers() {
         icon="message"
         title="No answers yet"
         message="When a buyer you responded to answers you, their name and number appear here."
+        action={{ label: 'See the board', onPress: () => router.dismissTo('/requirements/board') }}
       />
     );
   };

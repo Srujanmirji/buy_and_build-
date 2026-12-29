@@ -8636,6 +8636,11 @@ paths:
           required: true
           schema:
             type: string
+        - name: w
+          in: query
+          required: false
+          description: A smaller WebP copy at this width; the original when there is none.
+          schema: { type: integer, enum: [480, 1600] }
       responses:
         '200':
           description: Portfolio image
@@ -9879,11 +9884,22 @@ paths:
       tags: [projects]
       parameters:
         - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: w
+          in: query
+          required: false
+          description: >-
+            A smaller WebP copy at this width; the original when there is none. A floor plan is never
+            served below 1600.
+          schema: { type: integer, enum: [480, 1600] }
       responses:
         '200':
           description: The image.
           content:
             image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
               schema: { type: string, format: binary }
         '404':
           $ref: '#/components/responses/NotFound'

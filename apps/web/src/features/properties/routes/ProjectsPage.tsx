@@ -157,9 +157,9 @@ export function ProjectsPage() {
       ) : (
         <>
           <ul className="project-grid">
-            {items.map((project) => (
+            {items.map((project, index) => (
               <li key={project.projectCode}>
-                <ProjectCard project={project} />
+                <ProjectCard project={project} isFirstScreen={index < 3} />
               </li>
             ))}
           </ul>

@@ -53,7 +53,7 @@ export function ProductDetailTabs({ tabs }: ProductDetailTabsProps) {
               tabIndex={isActive ? 0 : -1}
               onClick={() => setActiveId(tab.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className={`shrink-0 border-b-2 px-1 pb-3 transition-colors hover:text-primary ${
+              className={`min-h-11 shrink-0 border-b-2 px-1 pb-3 transition-colors hover:text-primary ${
                 isActive ? 'border-[var(--color-accent)] text-brand-ink' : 'border-transparent'
               }`}
             >

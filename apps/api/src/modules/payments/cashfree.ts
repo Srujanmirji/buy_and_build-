@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { timed } from '../../platform/observability/outbound.js';
 
 /**
  * Cashfree Payment Gateway, without the SDK.
@@ -127,16 +128,18 @@ export class CashfreeError extends Error {
 }
 
 export async function call(config: CashfreeConfig, path: string, init: RequestInit = {}) {
-  const response = await fetch(`${BASE_URL[config.mode]}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-version': API_VERSION,
-      'x-client-id': config.clientId,
-      'x-client-secret': config.clientSecret,
-    },
-    signal: AbortSignal.timeout(CASHFREE_TIMEOUT_MS),
-  });
+  const response = await timed('cashfree', () =>
+    fetch(`${BASE_URL[config.mode]}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-version': API_VERSION,
+        'x-client-id': config.clientId,
+        'x-client-secret': config.clientSecret,
+      },
+      signal: AbortSignal.timeout(CASHFREE_TIMEOUT_MS),
+    }),
+  );
 
   if (!response.ok) {
     const detail = await response.text().catch(() => '');

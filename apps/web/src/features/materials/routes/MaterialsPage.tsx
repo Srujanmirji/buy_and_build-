@@ -76,7 +76,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         type="button"
         onClick={onRemove}
         aria-label={`Remove filter ${label}`}
-        className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-slate-500 hover:text-slate-900 cursor-pointer"
+        className="-my-3 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:text-slate-900 cursor-pointer"
       >
         ×
       </button>
@@ -446,21 +446,21 @@ export function MaterialsPage() {
           </div>
 
           <div className="w-full md:max-w-xl relative">
-            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 py-2.5 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition shadow-sm">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 border border-slate-200 focus-within:border-brand-ink focus-within:bg-white transition shadow-sm">
               <MarketplaceIcon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => updateFilter('search', e.target.value || null)}
                 placeholder="Search Cement, CenturyPly, Polycab wire, Asian Paints, Sinks..."
-                className="w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                className="min-h-11 w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => updateFilter('search', null)}
                   aria-label="Clear search"
-                  className="text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
+                  className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
                 >
                   <MarketplaceIcon name="close" className="h-4 w-4" />
                 </button>
@@ -541,7 +541,7 @@ export function MaterialsPage() {
                 type="button"
                 onClick={() => setShowAllCategories((current) => !current)}
                 aria-expanded={showAllCategories}
-                className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+                className="min-h-11 text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
               >
                 {showAllCategories ? 'Show fewer categories' : `Show all ${materialCategories.length} categories`}
               </button>
@@ -580,7 +580,7 @@ export function MaterialsPage() {
             onClick={() => setFiltersOpen((current) => !current)}
             aria-expanded={filtersOpen}
             aria-controls="material-filters"
-            className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-black text-slate-900 cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-black text-slate-900 cursor-pointer"
           >
             <MarketplaceIcon name="sliders" className="h-4 w-4" />
             Filters
@@ -609,7 +609,7 @@ export function MaterialsPage() {
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+                  className="min-h-11 text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
                 >
                   Reset all
                 </button>
@@ -618,7 +618,7 @@ export function MaterialsPage() {
                 type="button"
                 onClick={() => setFiltersOpen(false)}
                 aria-label="Close filters"
-                className="lg:hidden text-lg leading-none text-slate-500 cursor-pointer"
+                className="lg:hidden h-11 w-11 text-lg leading-none text-slate-500 cursor-pointer"
               >
                 ×
               </button>
@@ -718,13 +718,13 @@ export function MaterialsPage() {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label htmlFor="materials-sort" className="text-xs font-extrabold text-slate-500">Sort by:</label>
               <select
                 id="materials-sort"
                 value={sortBy}
                 onChange={(e) => updateFilter('sort', SORT_PARAM[e.target.value] === 'relevance' ? null : (SORT_PARAM[e.target.value] ?? null))}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 cursor-pointer"
+                className="min-h-11 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 cursor-pointer"
               >
                 <option value="Relevance">Recommended</option>
                 <option value="PriceLowHigh">Price: Low to High</option>
@@ -739,7 +739,7 @@ export function MaterialsPage() {
                     aria-pressed={layout === each}
                     aria-label={each === 'grid' ? 'Show as grid' : 'Show as list'}
                     onClick={() => updateFilter('layout', each === 'grid' ? null : 'list')}
-                    className={`flex h-8 w-9 items-center justify-center cursor-pointer ${
+                    className={`flex h-11 w-11 items-center justify-center cursor-pointer ${
                       layout === each ? 'bg-[var(--color-accent)] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -817,7 +817,7 @@ export function MaterialsPage() {
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
+                  className="min-h-11 text-xs font-bold text-[var(--color-primary)] hover:underline cursor-pointer"
                 >
                   Clear all
                 </button>
@@ -861,11 +861,18 @@ export function MaterialsPage() {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white cursor-pointer"
+                    className="min-h-11 rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white cursor-pointer"
                   >
                     Clear filters
                   </button>
-                ) : undefined
+                ) : (
+                  <Link
+                    to="/support?about=a%20material%20I%20could%20not%20find#ticket"
+                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white no-underline"
+                  >
+                    Ask our team
+                  </Link>
+                )
               }
             />
           ) : (

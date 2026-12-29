@@ -17,6 +17,7 @@ import {
 } from '../leads';
 import { LeadNote } from './LeadNote';
 import { StatusFilter, countByStatus } from './StatusFilter';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * Who asked for your number — the owner's half of a reveal.
@@ -227,11 +228,7 @@ export function ReceivedReveals() {
       ) : null}
 
       {isLoading ? (
-        <Card>
-          <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
-            Loading…
-          </p>
-        </Card>
+        <RowsSkeleton label="Loading your leads…" height="11rem" />
       ) : error ? (
         <Card>
           <p role="alert" className="text-sm font-bold text-error py-6 text-center">
