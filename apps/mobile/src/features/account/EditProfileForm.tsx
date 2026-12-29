@@ -279,7 +279,8 @@ const styles = StyleSheet.create({
   sides: { paddingHorizontal: pageEdge },
   number: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   wraps: { flexWrap: 'wrap' },
-  grows: { flexGrow: 1, flexShrink: 1 },
+  // No flexShrink: with both, iPhone starts this at no width, so the row never wraps.
+  grows: { flexGrow: 1, maxWidth: '100%' },
   group: { marginTop: 20 },
   save: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   saveStack: { gap: 8 },
