@@ -57,6 +57,22 @@ describe('video upload pieces', () => {
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
+  test('once the last piece is in, a cancel no longer stops the finish', async () => {
+    const controller = new AbortController();
+    const piece = () => new Response(null, { status: 204 });
+    const answers = [started(), piece(), piece(), finished()];
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => answers.shift()!);
+    vi.stubGlobal('fetch', fetch);
+    const cancelWhenSent = (share: number) => {
+      if (share === 1) controller.abort();
+    };
+
+    await expect(
+      uploadListingVideo('a', file, cancelWhenSent, 'video', controller.signal),
+    ).resolves.toMatchObject({ id: UPLOAD_ID });
+    expect(fetch.mock.calls[3]?.[1]?.signal?.aborted).toBeFalsy();
+  });
+
   test('a cancelled upload is not sent again', async () => {
     const controller = new AbortController();
     const fetch = vi

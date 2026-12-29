@@ -579,11 +579,15 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     <div className="flex flex-wrap items-center gap-3">
       <progress value={mediaUpload.fraction} max={1} className="w-full max-w-md" aria-label="Upload progress" />
       <p role="status" className="property-post-hint">
-        Uploading the {mediaUpload.media}… {Math.round(mediaUpload.fraction * 100)}%
+        {mediaUpload.fraction < 1
+          ? `Uploading the ${mediaUpload.media}… ${Math.round(mediaUpload.fraction * 100)}%`
+          : `Finishing the ${mediaUpload.media}…`}
       </p>
-      <button type="button" className="property-outline-button" onClick={() => sendingMedia.current?.abort()}>
-        Cancel upload
-      </button>
+      {mediaUpload.fraction < 1 && (
+        <button type="button" className="property-outline-button" onClick={() => sendingMedia.current?.abort()}>
+          Cancel upload
+        </button>
+      )}
     </div>
   );
 

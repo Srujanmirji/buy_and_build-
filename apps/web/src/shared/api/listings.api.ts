@@ -587,7 +587,8 @@ async function retried<T>(send: (attempt: number) => Promise<T>, signal?: AbortS
 /**
  * Uploads a video (or voice-over) in the pieces the API asks for, in order,
  * reporting the share sent so far. Pieces keep each request under the
- * proxy's body limit. A dropped piece is sent again; `signal` cancels.
+ * proxy's body limit. A dropped piece is sent again. `signal` cancels until
+ * the last piece is in: finishing publishes the file, so it is always heard out.
  */
 export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
   listingId: string,
@@ -629,8 +630,7 @@ export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
   }
 
   const schema: { safeParse: (value: unknown) => { success: boolean; data?: MediaFor[M] } } = MEDIA_SCHEMA[media] as never;
-  return retried(
-    () => request(`${base}/${uploadId}/complete`, { method: 'POST', signal }, schema, 'Could not finish the upload.'),
-    signal,
+  return retried(() =>
+    request(`${base}/${uploadId}/complete`, { method: 'POST' }, schema, 'Could not finish the upload.'),
   );
 }

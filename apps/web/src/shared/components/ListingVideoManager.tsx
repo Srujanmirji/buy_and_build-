@@ -113,10 +113,14 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
       {status.state === 'uploading' && (
         <div role="status" className="space-y-1">
           <progress value={status.fraction} max={1} className="w-full max-w-md" aria-label="Upload progress" />
-          <p className="text-xs font-semibold text-on-surface">Uploading… {Math.round(status.fraction * 100)}%</p>
-          <Button variant="outline" size="md" className="min-h-11 text-xs" onClick={() => sending.current?.abort()}>
-            Cancel upload
-          </Button>
+          <p className="text-xs font-semibold text-on-surface">
+            {status.fraction < 1 ? `Uploading… ${Math.round(status.fraction * 100)}%` : 'Finishing…'}
+          </p>
+          {status.fraction < 1 && (
+            <Button variant="outline" size="md" className="min-h-11 text-xs" onClick={() => sending.current?.abort()}>
+              Cancel upload
+            </Button>
+          )}
         </div>
       )}
 
