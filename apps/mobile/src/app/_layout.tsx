@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CartProvider } from '@/features/cart/cartStore';
 import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
+import { reportGlobalErrors } from '@/lib/reportError';
 import { CrashScreen } from '@/features/errors/CrashScreen';
 import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { isOverModal } from '@/features/navigation/overModal';
@@ -35,6 +36,7 @@ import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
  * expo-system-ui and would draw dark dialogs on a phone set to dark.
  */
 Appearance.setColorScheme('light');
+reportGlobalErrors();
 
 // Kept up until the fonts are ready, or the phone shows an empty screen between the two.
 void SplashScreen.preventAutoHideAsync();
