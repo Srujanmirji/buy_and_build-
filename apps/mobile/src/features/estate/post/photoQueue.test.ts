@@ -361,3 +361,71 @@ test('a photo stored just before it was cancelled is shown again, however late, 
   assert.deepEqual(state().items.map((item) => [item.serverId, item.status]), [['server-9', 'uploaded']]);
   assert.deepEqual(problems, ['That photo was already sent. Remove it if you do not want it.']);
 });
+
+/** A queue whose first try at each photo fails after `sent` of it went; the draft then lists `listed`. */
+async function afterFailedUpload(listed: Awaited<ReturnType<PhotoApi['list']>>, sent = 0.6, cause: Error = new TypeError('No connection.')) {
+  const server = fakeServer(listed);
+  const send = server.api.upload;
+  let isDown = true;
+  server.api.upload = async (listingId, photo, options) => {
+    if (!isDown) return send(listingId, photo, options);
+    options.onProgress?.(sent);
+    throw cause;
+  };
+  server.api.list = async () => [];
+  const set = setUp(server);
+  await set.queue.load('draft-1');
+  await set.queue.add(picked('a'), 'photo');
+  isDown = false;
+  server.api.list = async () => listed;
+  server.calls.length = 0;
+  return set;
+}
+
+const stored = (id: string) => ({ id, url: `/${id}`, kind: 'photo' as const, tag: null, isCover: false });
+
+test('a photo stored without an answer is not sent again, keeps its place and is made the cover', async () => {
+  const { queue, server, state } = await afterFailedUpload([stored('server-9')]);
+  const failed = state().items[0]!;
+  await queue.retry(failed.id);
+  assert.deepEqual(uploads(server.calls), []);
+  assert.deepEqual(state().items.map((item) => [item.id, item.serverId, item.status, item.url, item.uri]), [
+    [failed.id, 'server-9', 'uploaded', '/server-9', null],
+  ]);
+  assert.deepEqual(server.calls, [['update', 'draft-1', 'server-9', { isCover: true }]]);
+  assert.equal(queue.hold(), '');
+});
+
+test('two unknown photos are both shown and the photo goes again', async () => {
+  const { queue, server, state } = await afterFailedUpload([stored('other-1'), stored('other-2')]);
+  await queue.retry(state().items[0]!.id);
+  assert.deepEqual(uploads(server.calls), ['file:///a.jpg']);
+  assert.deepEqual(state().items.map((item) => item.serverId), ['server-1', 'other-1', 'other-2']);
+});
+
+test('a photo refused by the server, or barely sent, goes again without a look at the draft', async () => {
+  for (const [sent, cause] of [
+    [0.6, Object.assign(new Error('Refused.'), { status: 400 })],
+    [0.2, new TypeError('No connection.')],
+  ] as const) {
+    const { queue, server, state } = await afterFailedUpload([stored('server-9')], sent, cause);
+    await queue.retry(state().items[0]!.id);
+    assert.deepEqual(uploads(server.calls), ['file:///a.jpg']);
+    assert.equal(server.calls.some(([name]) => name === 'list'), false);
+    assert.deepEqual(state().items.map((item) => item.serverId), ['server-1']);
+  }
+});
+
+test('a photo stays failed while the draft cannot be read, and is not sent blind', async () => {
+  const { queue, server, state } = await afterFailedUpload([stored('server-9')]);
+  server.api.list = async () => {
+    throw new TypeError('No connection.');
+  };
+  await queue.retry(state().items[0]!.id);
+  assert.deepEqual(uploads(server.calls), []);
+  assert.equal(state().items[0]!.status, 'failed');
+  server.api.list = async () => [stored('server-9')];
+  await queue.retry(state().items[0]!.id);
+  assert.deepEqual(uploads(server.calls), []);
+  assert.deepEqual(state().items.map((item) => item.serverId), ['server-9']);
+});

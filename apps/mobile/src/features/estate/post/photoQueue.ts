@@ -74,6 +74,17 @@ export const mediaHold = (photosHold: string, isVideoPreparing: boolean): string
   photosHold || (isVideoPreparing ? VIDEO_PREPARING_HOLD : '');
 
 const reason = postingFailureMessage;
+type Listed = Awaited<ReturnType<PhotoApi['list']>>[number];
+/** A tile for what the draft holds, drawn from the server so it shows what is really there. */
+const asStored = (base: QueuedPhoto, { id, url, tag }: Listed): QueuedPhoto => ({
+  ...base,
+  url,
+  tag,
+  uri: null,
+  serverId: id,
+  status: 'uploaded',
+  progress: undefined,
+});
 /** Waits between looks at the draft after a late Cancel: storing a big photo can take a while. */
 const SETTLE_MS = [2000, 3000, 5000, 5000];
 /** Android can miss the last progress report, so half and up may be all of it (lib/upload.ts). */
@@ -99,6 +110,8 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
   const removed = new Set<string>();
   /** A cancelled photo may still turn up on the draft. */
   let isSettling = false;
+  /** Uploads that may have arrived but got no answer, by the photo's id, with the tag each was sent with. */
+  const unanswered = new Map<string, ListingPhotoTag | null>();
 
   const emit = () => listener.onChange({ items, busy });
   const change = (next: (list: readonly QueuedPhoto[]) => readonly QueuedPhoto[]) => {
@@ -139,6 +152,15 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     }
   };
 
+  /** What the draft holds of this kind that no tile here stands for. */
+  const unknownStored = (media: readonly Listed[], kind: PhotoKind) =>
+    media.filter(({ id, kind: its }) => its === kind && !removed.has(id) && !items.some((photo) => photo.serverId === id));
+
+  const showStored = (like: QueuedPhoto, media: readonly Listed[], stored: readonly Listed[]) => {
+    cover = media.find((item) => item.isCover)?.id ?? cover;
+    change((list) => [...list, ...stored.map((record) => asStored({ ...like, id: record.id }, record))]);
+  };
+
   /**
    * Cancelling only stops the phone waiting: the photo may be stored already. The
    * draft is asked, and whatever is there is shown again, never hidden.
@@ -150,27 +172,51 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       const media = await api.list(draftId).catch(() => []);
       // Until the draft's own photos are read, one of them would look new.
       if (started !== generation || loadState !== 'done') return;
-      const stored = media.filter(
-        ({ id, kind }) => kind === cancelled.kind && !removed.has(id) && !items.some((photo) => photo.serverId === id),
-      );
+      const stored = unknownStored(media, cancelled.kind);
       if (stored.length === 0) continue;
-      cover = media.find((item) => item.isCover)?.id ?? cover;
-      change((list) => [
-        ...list,
-        ...stored.map(({ id, url, tag }) => ({
-          ...cancelled,
-          id,
-          url,
-          tag,
-          uri: null,
-          serverId: id,
-          status: 'uploaded' as const,
-        })),
-      ]);
+      showStored(cancelled, media, stored);
       listener.onProblem('That photo was already sent. Remove it if you do not want it.');
       await keepCover(draftId);
       return;
     }
+  };
+
+  /**
+   * Before a photo whose answer was lost goes again, the draft is asked. It is
+   * taken as stored only if exactly one unknown photo there can be it; otherwise
+   * it is sent again and the unknown ones are shown too. True when nothing is
+   * left to send now.
+   */
+  const settleUnanswered = async (draftId: string, id: string): Promise<boolean> => {
+    const started = generation;
+    let media: readonly Listed[];
+    try {
+      media = await api.list(draftId);
+    } catch (cause) {
+      if (started === generation) patch(id, { status: 'failed', failure: uploadFailure(cause) });
+      return true;
+    }
+    const photo = find(id);
+    if (started !== generation || !photo) return true;
+    if (loadState !== 'done') return false;
+    const sentTag = unanswered.get(id);
+    unanswered.delete(id);
+    const stored = unknownStored(media, photo.kind);
+    const [only] = stored;
+    const isRival = [...unanswered].some(([other, tag]) => tag === sentTag && find(other)?.kind === photo.kind);
+    if (!only || stored.length > 1 || only.tag !== sentTag || isRival) {
+      if (only) {
+        showStored(photo, media, stored);
+        listener.onProblem('Some photos were already on this listing. Remove any you do not want.');
+      }
+      return false;
+    }
+    cover = media.find((item) => item.isCover)?.id ?? cover;
+    patch(id, { ...asStored(photo, only), tag: photo.tag });
+    // Tagged again since it was sent.
+    if (photo.tag !== only.tag) await sendTag(draftId, photo, only.id, only.tag);
+    await keepCover(draftId);
+    return true;
   };
 
   const uploadWaiting = async (draftId: string) => {
@@ -180,6 +226,11 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       const item = items.find((photo) => photo.status === 'waiting');
       if (!item?.uri) return;
       patch(item.id, { status: 'uploading', progress: 0 });
+      if (unanswered.has(item.id)) {
+        if (await settleUnanswered(draftId, item.id)) continue;
+        // Replaced or removed while the draft was being read.
+        if (started !== generation || !find(item.id)) continue;
+      }
       const controller = new AbortController();
       sending.set(item.id, controller);
       let sent = 0;
@@ -189,15 +240,19 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
         if (find(item.id) && find(item.id)?.progress !== progress) patch(item.id, { progress });
       };
       let uploaded: Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>;
+      const tag = find(item.id)?.tag ?? null;
       try {
         uploaded = await api.upload(draftId, { uri: item.uri, mimeType: item.mimeType }, {
           kind: item.kind,
-          tag: item.tag,
+          tag,
           signal: controller.signal,
           onProgress,
         });
       } catch (cause) {
         if (started === generation) {
+          // No answer at all (a refusal carries a status), after enough was sent for it to be stored.
+          const hasAnswer = typeof (cause as { status?: unknown }).status === 'number';
+          if (!controller.signal.aborted && !hasAnswer && sent >= MAY_HAVE_ARRIVED) unanswered.set(item.id, tag);
           patch(item.id, { status: 'failed', failure: uploadFailure(cause) });
           // A full storage quota or an oversize photo fails the same way every time: say why, once.
           const why = mediaRefusal(cause);
@@ -311,6 +366,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
           }
         }));
       if (!isRemoved) return false;
+      unanswered.delete(id);
       change((list) => list.filter((item) => item.id !== id));
       await keepCover(draftId);
       return true;
@@ -402,6 +458,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     restart(draftId: string): number {
       generation += 1;
       cover = null;
+      unanswered.clear();
       loadState = 'done';
       listingId = draftId;
       const lost = items.filter((item) => !item.uri).length;
