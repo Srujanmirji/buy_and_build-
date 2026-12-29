@@ -2773,7 +2773,7 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 }
 .property-marketplace .property-photo-stage button:focus-visible,
 .property-marketplace .property-photo-viewer .property-photo-close:focus-visible {
-  outline: 3px solid var(--property-white);
+  outline: 3px solid #ffffff;
   outline-offset: 2px;
 }
 .property-photo-stage button[data-side='prev'] {
