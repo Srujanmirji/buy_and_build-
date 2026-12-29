@@ -389,3 +389,35 @@ it('shows where the booking page sits under Services', async () => {
   );
   expect(within(trail).getByText('Book appointment')).toHaveAttribute('aria-current', 'page');
 });
+it('sends a failed project photo again from the message', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
+  vi.mocked(uploadPortfolioImage)
+    .mockReset()
+    .mockRejectedValueOnce(new Error('Upload failed.'))
+    .mockResolvedValue();
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(screen.getByRole('textbox', { name: 'City' }), 'Hubballi');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  const image = new File(['photo'], 'house.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/Or upload a project image/), image);
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  await user.click(await screen.findByRole('button', { name: 'Try the photo again' }));
+  expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  expect(uploadPortfolioImage).toHaveBeenLastCalledWith(
+    '44444444-4444-4444-8444-444444444444',
+    image,
+  );
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
