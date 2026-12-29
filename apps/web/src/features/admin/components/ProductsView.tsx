@@ -449,6 +449,7 @@ function BulkGst({
       <button
         type="button"
         disabled={!isValid || isSaving}
+        aria-describedby={isValid ? undefined : 'bulk-gst-why'}
         onClick={() => {
           setIsSaving(true);
           setFailure('');
@@ -472,6 +473,11 @@ function BulkGst({
       >
         Clear selection
       </button>
+      {!isValid && (
+        <p id="bulk-gst-why" className="text-xs font-medium text-on-surface-variant">
+          Enter a rate from 0 to 100.
+        </p>
+      )}
 
       {failure !== '' && (
         <p role="alert" className="w-full text-sm font-bold text-rose-700">

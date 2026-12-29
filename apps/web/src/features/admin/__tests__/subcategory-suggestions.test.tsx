@@ -60,7 +60,9 @@ describe('Sorting products into sub-categories', () => {
     const decide = vi.spyOn(client, 'decideSubcategorySuggestions').mockResolvedValue(1);
     render(<SubcategorySuggestionsView />);
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Tick Jaquar Overhead Shower' }));
+    const tick = await screen.findByRole('checkbox', { name: 'Tick Jaquar Overhead Shower' });
+    expect(screen.getByRole('button', { name: 'Approve' })).toHaveAccessibleDescription(/Tick the suggestions/);
+    fireEvent.click(tick);
     fireEvent.click(screen.getByRole('button', { name: /Approve 1/ }));
 
     await waitFor(() => expect(decide).toHaveBeenCalledWith([SHOWER.id], 'approve'));

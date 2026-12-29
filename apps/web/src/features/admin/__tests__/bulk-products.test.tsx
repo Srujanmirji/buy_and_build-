@@ -183,6 +183,7 @@ describe('Photos & details', () => {
     render(<BulkProductsView />);
     await user.upload(await screen.findByLabelText('Choose product photos'), [photo('IMG_2031.jpg')]);
     expect(screen.getByRole('button', { name: 'Upload 0 photos' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Upload 0 photos' })).toHaveAccessibleDescription('No photo is ready to upload.');
 
     await user.type(screen.getByLabelText('Product code for IMG_2031.jpg'), 'imp-0001');
     await user.tab();

@@ -349,8 +349,15 @@ function PaymentRow({
             className="w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             placeholder="Refunded in the Cashfree dashboard on 14 Dec"
           />
+          {note.trim().length < 3 && (
+            <p id={`${noteId}-why`} className="text-xs font-medium text-on-surface-variant">
+              Write at least 3 characters to resolve.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={isBusy || note.trim().length < 3}>
+            <Button type="submit" disabled={isBusy || note.trim().length < 3}
+              aria-describedby={note.trim().length < 3 ? `${noteId}-why` : undefined}
+            >
               Resolve
             </Button>
             <Button variant="outline" type="button" onClick={cancel} disabled={isBusy}>

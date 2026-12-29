@@ -229,6 +229,10 @@ describe('The product list in the console', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Select UltraTech/i }));
 
     expect(await screen.findByRole('button', { name: /Apply to 1/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '101' } });
+    expect(screen.getByRole('button', { name: /Apply to 1/i })).toHaveAccessibleDescription(
+      'Enter a rate from 0 to 100.',
+    );
   });
 
   test('with no categories, adding a product is refused and says why', async () => {

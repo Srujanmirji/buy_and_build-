@@ -267,6 +267,7 @@ describe('ListingSearch', () => {
     expect(reason).toHaveAccessibleDescription(/leaves the site at once/);
     const confirm = within(live).getByRole('button', { name: 'Confirm take-down' });
     expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAccessibleDescription('Write the reason to confirm.');
 
     fireEvent.change(reason, { target: { value: '  Fraud complaint from the real owner.  ' } });
     fireEvent.click(confirm);

@@ -104,7 +104,7 @@ export function RefundOrderForm({
         </div>
       </div>
 
-      {problem && (rupees !== '' || reason !== '') && (
+      {problem && (
         <p id={errorId} className="text-xs font-semibold text-slate-600">
           {problem}
         </p>
@@ -121,7 +121,10 @@ export function RefundOrderForm({
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={Boolean(problem)} isLoading={isSending}>
+        <Button type="submit" size="sm" disabled={Boolean(problem)}
+          aria-describedby={problem ? errorId : undefined}
+          isLoading={isSending}
+        >
           {isConfirming ? `Yes, refund ${formatINR(amountPaise)}` : 'Review refund'}
         </Button>
         <Button

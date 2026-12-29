@@ -211,6 +211,7 @@ function MergePanel({
         <button
           type="button"
           disabled={into === '' || isSaving}
+          aria-describedby={into === '' ? 'brand-merge-why' : undefined}
           onClick={() => {
             setIsSaving(true);
             setFailure('');
@@ -238,6 +239,11 @@ function MergePanel({
           Cancel
         </button>
       </div>
+      {into === '' && (
+        <p id="brand-merge-why" className="text-xs font-medium text-on-surface-variant">
+          Choose the brand to keep first.
+        </p>
+      )}
 
       {failure !== '' && (
         <p role="alert" className="text-sm font-bold text-rose-700">

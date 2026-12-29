@@ -238,6 +238,7 @@ function HoldPeriod({
           <button
             type="button"
             disabled={!isValid || isSaving}
+            aria-describedby={isValid ? undefined : 'hold-days-why'}
             onClick={() => {
               setIsSaving(true);
               setFailure('');
@@ -255,6 +256,11 @@ function HoldPeriod({
           >
             {isSaving ? 'Saving…' : 'Save'}
           </button>
+          {!isValid && (
+            <p id="hold-days-why" className="text-xs font-medium text-on-surface-variant">
+              Enter whole days from 0 to 90.
+            </p>
+          )}
 
           {savedAt && (
             <p role="status" className="text-xs font-bold text-emerald-700">

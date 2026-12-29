@@ -201,6 +201,7 @@ describe('What a moderator sees before keeping a listing', () => {
 
     await user.type(reason, 'ab');
     expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAccessibleDescription(/leaves the listing at once/);
     await user.type(reason, 'c phone number on the wall');
     await user.click(confirm);
 

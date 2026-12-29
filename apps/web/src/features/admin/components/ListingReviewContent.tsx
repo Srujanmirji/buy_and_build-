@@ -435,6 +435,7 @@ function RemovalForm({
           type="submit"
           isLoading={isBusy}
           disabled={trimmed.length < REASON_MIN}
+          aria-describedby={trimmed.length < REASON_MIN ? hintId : undefined}
           className="font-black bg-rose-700 text-white hover:bg-rose-800"
         >
           Confirm removal

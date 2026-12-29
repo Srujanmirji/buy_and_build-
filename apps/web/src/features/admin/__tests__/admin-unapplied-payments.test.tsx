@@ -150,6 +150,7 @@ describe('UnappliedPaymentsView', () => {
 
     fireEvent.click(within(card).getByRole('button', { name: 'Resolve another way' }));
     const submit = within(card).getByRole('button', { name: 'Resolve' }) as HTMLButtonElement;
+    expect(submit).toHaveAccessibleDescription('Write at least 3 characters to resolve.');
     expect(submit.disabled).toBe(true);
 
     fireEvent.change(within(card).getByLabelText('What was done instead'), {
