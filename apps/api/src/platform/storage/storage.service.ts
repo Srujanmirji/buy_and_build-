@@ -77,6 +77,8 @@ export type StorageFolder = (typeof FOLDERS)[number];
 /** A phone photo is 2-4MB. Beyond this is a mistake or an attempt to fill the disk. */
 const MAX_BYTES = 8 * 1024 * 1024;
 
+const PDF_HEADER_WITHIN = 1024;
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
@@ -150,7 +152,8 @@ export class StorageService {
       );
     }
 
-    if (extension === 'pdf' && bytes.toString('latin1', 0, 5) !== '%PDF-') {
+    // Some scanners put a few bytes first, and PDF readers look this far for the header.
+    if (extension === 'pdf' && !bytes.subarray(0, PDF_HEADER_WITHIN).includes('%PDF-')) {
       throw new BadRequestError('PDF_UNREADABLE', 'That PDF could not be read. Try another one.');
     }
 
