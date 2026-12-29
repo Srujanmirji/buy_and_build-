@@ -117,7 +117,7 @@ export const AGENT_DOCUMENTS: DocumentApi = {
     if (!parsed.success) throw new Error('The server returned an unexpected response.');
     return parsed.data;
   },
-  async upload(kind, file) {
+  async upload(kind, file, signal) {
     const response = await apiFetch(
       `${APPLICATIONS}/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
       {
@@ -125,6 +125,7 @@ export const AGENT_DOCUMENTS: DocumentApi = {
         credentials: 'include',
         headers: { 'Content-Type': file.type },
         body: file,
+        signal,
       },
     );
     return readDocument(response, 'Could not upload that document.');

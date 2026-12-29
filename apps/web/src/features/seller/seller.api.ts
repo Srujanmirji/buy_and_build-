@@ -260,6 +260,7 @@ export async function fetchMyApplicationDocuments(): Promise<ApplicationDocument
 export async function uploadApplicationDocument(
   kind: string,
   file: File,
+  signal?: AbortSignal,
 ): Promise<ApplicationDocument> {
   const response = await apiFetch(
     `/v1/seller/applications/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
@@ -268,6 +269,7 @@ export async function uploadApplicationDocument(
       credentials: 'include',
       headers: { 'Content-Type': file.type },
       body: file,
+      signal,
     },
   );
 

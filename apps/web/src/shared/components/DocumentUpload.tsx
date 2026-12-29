@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ApplicationDocument } from '@buybuild/contracts/types';
 
 /**
@@ -17,7 +17,7 @@ import type { ApplicationDocument } from '@buybuild/contracts/types';
 /** Where the files go — the seller and the agent applications each pass their own. */
 export interface DocumentApi {
   list: () => Promise<ApplicationDocument[]>;
-  upload: (kind: string, file: File) => Promise<ApplicationDocument>;
+  upload: (kind: string, file: File, signal?: AbortSignal) => Promise<ApplicationDocument>;
   remove: (id: string) => Promise<void>;
 }
 
@@ -139,6 +139,8 @@ function DocumentRow({
 }) {
   const [isBusy, setIsBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const sending = useRef<AbortController | null>(null);
   const inputId = `document-${kind}`;
 
   /**
@@ -154,14 +156,21 @@ function DocumentRow({
     }
 
     setIsBusy(true);
+    setIsSending(true);
     setFailure('');
+    const controller = new AbortController();
+    sending.current = controller;
     api
-      .upload(kind, file)
+      .upload(kind, file, controller.signal)
       .then((saved) => onChanged([saved]))
-      .catch((cause: unknown) =>
-        setFailure(cause instanceof Error ? cause.message : 'Could not upload that.'),
-      )
-      .finally(() => setIsBusy(false));
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) setFailure('Upload cancelled.');
+        else setFailure(cause instanceof Error ? cause.message : 'Could not upload that.');
+      })
+      .finally(() => {
+        setIsBusy(false);
+        setIsSending(false);
+      });
   };
 
   return (
@@ -218,10 +227,22 @@ function DocumentRow({
           </span>
         )}
 
+        {isSending && (
+          <button
+            type="button"
+            onClick={() => sending.current?.abort()}
+            className="min-h-[44px] text-[11px] font-bold text-on-surface-variant underline"
+          >
+            Cancel upload
+          </button>
+        )}
+
         {document !== null && !isBusy && (
           <button
             type="button"
             onClick={() => {
+              if (!window.confirm('Delete this document? It cannot be brought back.')) return;
+              setFailure('');
               setIsBusy(true);
               api
                 .remove(document.id)
