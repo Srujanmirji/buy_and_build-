@@ -104,6 +104,22 @@
 .marketplace-section {
   padding-block: var(--marketplace-section-space);
 }
+/* The long sections under the fold are laid out as they near the screen. The
+   size stands in until then: cards stack on a phone, so it is tallest there. */
+.bnb-home .marketplace-section:not(.marketplace-explore) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100rem;
+}
+@media (min-width: 640px) {
+  .bnb-home .marketplace-section:not(.marketplace-explore) {
+    contain-intrinsic-size: auto 56rem;
+  }
+}
+@media (min-width: 1024px) {
+  .bnb-home .marketplace-section:not(.marketplace-explore) {
+    contain-intrinsic-size: auto 36rem;
+  }
+}
 .marketplace-section-heading {
   display: flex;
   align-items: end;
