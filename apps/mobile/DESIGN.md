@@ -1764,3 +1764,11 @@ registered agent or builder's edit can still go back to review.
 ## 2026-12-29 — Sign out of other devices, on Account
 
 A text link under Sign out, 48 high, asks in a `ConfirmSheet`: "Use this if you lost a phone or signed in on a shared computer. You stay signed in on this phone." The sheet shows busy and why it failed; done, a line under the link says "Signed out of your other devices." and is spoken. The server also forgets every phone's alerts, so this phone sends its token again when alerts are on.
+
+---
+
+## 2026-12-30 — Forms say what is wrong, keep what was typed, and say why a button is off
+
+- **Errors:** About you, the requirement, business and finished-job forms show the message under its field and keep it by the button. It goes when that field is edited, and is spoken.
+- **Leaving:** the business and finished-job forms ask "Discard your changes?". A new business listing is also kept on the phone until it is sent, so closing the app does not lose it; Discard and sign-out clear it.
+- **Buttons that are off:** one muted line says why, at the pincode Show buttons, Delete my account and Save on Edit profile.
