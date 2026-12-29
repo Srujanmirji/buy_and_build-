@@ -595,12 +595,14 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
                 ) : (
                   <div>
                     <p>No service requests yet.</p>
-                    <Link
-                      to="/services"
-                      className="inline-flex min-h-11 items-center font-bold underline"
-                    >
-                      Find a service
-                    </Link>
+                    {!admin && businesses.length === 0 ? (
+                      <Link
+                        to="/services"
+                        className="inline-flex min-h-11 items-center font-bold underline"
+                      >
+                        Find a service
+                      </Link>
+                    ) : null}
                   </div>
                 )}
               </section>
