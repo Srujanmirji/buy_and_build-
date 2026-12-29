@@ -111,7 +111,9 @@ it.each([
 });
 
 it('leaves project photos until they are near the screen', async () => {
-  const media = [{ id: 'm1', url: '/photo.jpg' }] as OwnProject['media'];
+  const media: OwnProject['media'] = [
+    { id: '44444444-4444-4444-8444-444444444444', kind: 'photo', url: '/photo.jpg', isCover: true },
+  ];
   serve([[project({ media })]], () => answer(project()));
   const { container } = render(<ProjectReviewQueue />);
 
