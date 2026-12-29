@@ -71,11 +71,16 @@ export function progressFetch({ signal, onProgress }: UploadOptions) {
 
 const TRIES = 3;
 
+/** A gateway answered for the server, which may have the request all the same. */
+export function isGatewayAnswer(cause: unknown): boolean {
+  const status = cause instanceof Error ? (cause as Error & { status?: number }).status : undefined;
+  return status !== undefined && status >= 502 && status <= 504;
+}
+
 /** No answer, or a gateway's: worth sending again. A refusal from the API is not, nor is one that took minutes already. */
 function isDropped(cause: unknown): boolean {
   if (cause instanceof TypeError) return cause.message !== TIMEOUT_MESSAGE;
-  const status = cause instanceof Error ? (cause as Error & { status?: number }).status : undefined;
-  return status !== undefined && status >= 502 && status <= 504;
+  return isGatewayAnswer(cause);
 }
 
 /** For requests that are safe to repeat: tried three times in all, a little further apart each time. */

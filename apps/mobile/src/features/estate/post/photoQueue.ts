@@ -1,6 +1,6 @@
 import type { ListingPhoto, ListingPhotoTag, OwnListingPhoto } from '@buybuild/contracts/types';
 import { photoHold, type PhotoStatus } from '@buybuild/utils/listing-form/post-photos';
-import type { UploadOptions } from '../../../lib/upload.ts';
+import { isGatewayAnswer, type UploadOptions } from '../../../lib/upload.ts';
 import { postingFailureMessage } from './postingErrors.ts';
 import { mediaRefusal } from './postErrors.ts';
 import { uploadFailure, type PhotoFailure } from './photoTile.ts';
@@ -250,8 +250,8 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
         });
       } catch (cause) {
         if (started === generation) {
-          // No answer at all (a refusal carries a status), after enough was sent for it to be stored.
-          const hasAnswer = typeof (cause as { status?: unknown }).status === 'number';
+          // No answer from the server itself (its refusal carries a status), after enough was sent for it to be stored.
+          const hasAnswer = typeof (cause as { status?: unknown }).status === 'number' && !isGatewayAnswer(cause);
           if (!controller.signal.aborted && !hasAnswer && sent >= MAY_HAVE_ARRIVED) unanswered.set(item.id, tag);
           patch(item.id, { status: 'failed', failure: uploadFailure(cause) });
           // A full storage quota or an oversize photo fails the same way every time: say why, once.
