@@ -45,7 +45,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
   // Only says the place is right; an unknown pincode is still accepted.
   const place = useQuery({
     queryKey: ['pincode-place', draft],
-    queryFn: () => lookupPincode(draft),
+    queryFn: ({ signal }) => lookupPincode(draft, signal),
     enabled: isReady,
     retry: false,
   }).data;

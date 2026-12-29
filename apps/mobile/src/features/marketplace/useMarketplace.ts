@@ -26,8 +26,8 @@ export function useSellersNearby(pincode: string | null) {
 export function useSellerShop(sellerId: string, pincode: string | null, category: string | null) {
   return useInfiniteQuery({
     queryKey: ['seller-shop', sellerId, pincode, category],
-    queryFn: ({ pageParam }) =>
-      getSellerShop(sellerId, { pincode: pincode as string, category, page: pageParam }),
+    queryFn: ({ pageParam, signal }) =>
+      getSellerShop(sellerId, { pincode: pincode as string, category, page: pageParam }, signal),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page * last.limit < last.total ? last.page + 1 : undefined),
     enabled: pincode !== null,
