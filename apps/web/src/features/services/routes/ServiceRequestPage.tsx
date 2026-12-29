@@ -276,6 +276,8 @@ export default function ServiceRequestPage() {
             </Button>
           </div>
           <form
+            // Each way of asking has its own fields: a new form is filled from the draft again.
+            key={mode}
             ref={draft.ref}
             onInput={draft.onInput}
             onSubmit={(e) => void submit(e)}

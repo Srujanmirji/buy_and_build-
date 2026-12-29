@@ -141,6 +141,28 @@ describe('service customer journeys', () => {
     expect(brief()).toHaveValue('Repair the leaking kitchen tap');
     expect(screen.getByRole('textbox', { name: 'Service address' })).toHaveValue('House 12');
   });
+  it('keeps the description through a look at the packages and a return to the page', async () => {
+    const user = userEvent.setup();
+    const page = () => (
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>
+    );
+    const brief = () => screen.getByRole('textbox', { name: 'Describe the work' });
+    const address = () => screen.getByRole('textbox', { name: 'Service address' });
+    const first = render(page());
+    await screen.findByRole('checkbox');
+    await user.type(brief(), 'Repair the leaking kitchen tap');
+    await user.click(screen.getByRole('button', { name: 'Book a package' }));
+    await user.type(address(), 'House 12');
+    await user.click(screen.getByRole('button', { name: 'Request quotes' }));
+    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+    expect(address()).toHaveValue('House 12');
+    first.unmount();
+    render(page());
+    await screen.findByRole('checkbox');
+    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+  });
   it('says a file is uploading, then empties the box after it fails', async () => {
     const request = {
       id: '77777777-7777-4777-8777-777777777777',
