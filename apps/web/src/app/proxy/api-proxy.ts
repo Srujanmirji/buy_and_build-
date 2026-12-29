@@ -41,6 +41,13 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
   headers.set('x-request-id', requestId);
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+  // Given If-None-Match alone, fetch adds `Cache-Control: no-cache`, and the API
+  // then sends the whole answer again. Saying max-age=0 keeps the 304. Only for
+  // public reads: those that carry no sign-in.
+  const isPublicRead = !hasBody && !headers.has('cookie') && !headers.has('authorization');
+  if (isPublicRead && headers.has('if-none-match') && !headers.has('cache-control')) {
+    headers.set('cache-control', 'max-age=0');
+  }
   const isUpload = hasBody && FILE_BODY.test(request.headers.get('content-type') ?? '');
   const isSlow = isUpload || (request.method === 'POST' && VIDEO_FINISH.test(pathname));
   const timeoutMs = isSlow ? UPLOAD_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
