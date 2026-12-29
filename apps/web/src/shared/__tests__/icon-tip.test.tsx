@@ -18,6 +18,6 @@ test('icon buttons carry a name that shows on hover and keyboard focus', () => {
   ]) {
     const button = screen.getByRole('button', { name, hidden: true });
     expect(button).toHaveAttribute('data-tip', tip);
-    expect(button).toHaveClass('hover:after:block', 'focus-visible:after:block');
+    expect(button).toHaveClass('[@media(hover:hover)]:hover:after:block', 'focus-visible:after:block');
   }
 });

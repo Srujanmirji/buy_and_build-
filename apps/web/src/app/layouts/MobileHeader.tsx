@@ -50,6 +50,8 @@ export function MobileHeader() {
           <Link
             to={session ? '/account' : '/auth'}
             data-tip={session ? 'My account' : 'Sign in'}
+            // Named from these two, so the shown tip is not read as a second name.
+            aria-labelledby="mobile-account-name mobile-account-unread"
             className={`marketplace-icon-button relative ${ICON_TIP}`}
           >
             <svg
@@ -64,8 +66,12 @@ export function MobileHeader() {
               <circle cx="12" cy="8" r="3.5" />
               <path d="M5 21c0-8 14-8 14 0" />
             </svg>
-            <span className="sr-only">{session ? 'My account' : 'Sign in'}</span>
-            <UnreadBadge className="absolute right-0 top-0.5" />
+            <span id="mobile-account-name" className="sr-only">
+              {session ? 'My account' : 'Sign in'}
+            </span>
+            <span id="mobile-account-unread">
+              <UnreadBadge className="absolute right-0 top-0.5" />
+            </span>
           </Link>
           <button
             ref={menuButton}

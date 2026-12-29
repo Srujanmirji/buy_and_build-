@@ -26,3 +26,16 @@ test('on a short screen the bars scroll with the page and the cookie box scrolls
     '[@media(max-height:275px)]:relative',
   );
 });
+
+test('the account link is named once, whatever its tip shows', () => {
+  render(
+    <MemoryRouter>
+      <MobileHeader />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+    'aria-labelledby',
+    'mobile-account-name mobile-account-unread',
+  );
+});
