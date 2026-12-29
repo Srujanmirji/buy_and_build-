@@ -109,8 +109,8 @@ function DeleteAccountDialog({ onClose, onDeleted }: { onClose: () => void; onDe
   }, [attempt]);
 
   const confirm = async (code: string) => {
-    const done = await otp.confirm(code, async (accessToken) => {
-      await deleteAccount(accessToken);
+    const done = await otp.confirm(code, async (proof) => {
+      await deleteAccount(proof);
       return true;
     });
     if (!done) return;
@@ -195,8 +195,6 @@ function DeleteAccountDialog({ onClose, onDeleted }: { onClose: () => void; onDe
                 {otp.error}
               </p>
             )}
-            {/* MSG91 mounts its captcha challenge here when one is required. */}
-            <div id="msg91-captcha" />
             <Button type="submit" size="lg" className={`mt-6 w-full ${DANGER}`} isLoading={otp.isSubmitting}>
               Text a code to +91 {otp.phone}
             </Button>

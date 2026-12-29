@@ -38,9 +38,7 @@ describe("An agent's payout account", () => {
     localStorage.clear();
     sessionStorage.clear();
     setSession(AGENT as never);
-    vi.spyOn(otp, 'checkOtpAllowance').mockResolvedValue(undefined);
     vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined);
-    vi.spyOn(otp, 'verifyPhoneOtpToken').mockResolvedValue('msg91-token');
   });
 
   test('with none on file, asks for one, confirms with a code to the account’s number, then shows it masked', async () => {
@@ -64,7 +62,8 @@ describe("An agent's payout account", () => {
       accountName: 'Asha Rao',
       accountNumber: '001234567890',
       ifsc: 'HDFC0001234',
-      accessToken: 'msg91-token',
+      phone: '9845012345',
+      code: '123456',
     });
     expect(screen.getByText('7890')).toBeInTheDocument();
     expect(screen.queryByDisplayValue(/001234567890|0012 3456 7890/)).not.toBeInTheDocument();

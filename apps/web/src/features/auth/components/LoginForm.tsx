@@ -32,8 +32,8 @@ interface LoginFormProps {
 
 export type LoginAudience = 'customer' | 'agent';
 
-/** Shown in sequence while the round trip to MSG91 is in flight. */
-const VERIFY_STAGES = ['Checking your code…', 'Confirming with MSG91…', 'Opening your account…'];
+/** Shown in sequence while the round trip to the server is in flight. */
+const VERIFY_STAGES = ['Checking your code…', 'Confirming your number…', 'Opening your account…'];
 
 type TrustPoint = { icon: MarketplaceIconName; title: string; copy: string };
 
@@ -281,9 +281,6 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                   />
                   Keep me signed in on this device
                 </label>
-
-                {/* MSG91 mounts its captcha challenge here when one is required. */}
-                <div id="msg91-captcha" />
 
                 <Button
                   type="submit"

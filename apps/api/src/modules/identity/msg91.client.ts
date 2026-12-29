@@ -3,13 +3,11 @@ import { UnauthorizedError, UpstreamServiceError } from '../../platform/http/app
 const MSG91_VERIFY_URL = 'https://api.msg91.com/api/v5/widget/verifyAccessToken';
 
 /**
- * The server-sent path, used by the mobile app.
+ * Server-sent codes, which the website and the app sign in with.
  *
- * The browser widget cannot run in React Native, so the app cannot obtain an
- * access token the way the website does. Here the server asks MSG91 to send
- * the code and later asks it to check one — which also means the client never
- * holds anything that proves it verified, and the auth key stays where it has
- * always been.
+ * The server asks MSG91 to send the code and later asks it to check one, so the
+ * client never holds anything that proves it verified, and the auth key stays
+ * on the server.
  */
 const MSG91_SEND_URL = 'https://control.msg91.com/api/v5/otp';
 const MSG91_CHECK_URL = 'https://control.msg91.com/api/v5/otp/verify';
@@ -212,8 +210,8 @@ export async function sendMsg91Otp(
 /**
  * Checks a code with MSG91, returning the number it belongs to.
  *
- * Returns the phone rather than a boolean so it plugs into the same seam the
- * widget path uses: both produce a verified number, and everything downstream
+ * Returns the phone rather than a boolean so it plugs into the same seam as the
+ * access token check: both produce a verified number, and everything downstream
  * — the lock check, the account lookup, the session — is identical.
  */
 export async function verifyMsg91Otp(

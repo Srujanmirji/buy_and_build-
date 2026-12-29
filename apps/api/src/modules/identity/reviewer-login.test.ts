@@ -88,7 +88,7 @@ function build(
   const service = new IdentityService(
     repository as never,
     async () => {
-      throw new Error('the widget path must not be used here');
+      throw new Error('the access token path must not be used here');
     },
     options.withSender ? sender : undefined,
     options.withReviewer === false ? undefined : reviewer,

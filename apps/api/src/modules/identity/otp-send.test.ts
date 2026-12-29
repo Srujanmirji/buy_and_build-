@@ -3,10 +3,7 @@ import test from 'node:test';
 
 import { IdentityService, OTP_MAX_REQUESTS } from './identity.service.js';
 
-/**
- * The server-sent OTP path, used by the mobile app because MSG91's browser
- * widget cannot run in React Native.
- */
+/** Server-sent codes, which the website and the app sign in with. */
 function buildService(options: { lockedUntil?: Date | null; requestCount?: number } = {}) {
   const sent: string[] = [];
   const checked: { phone: string; code: string }[] = [];
@@ -48,7 +45,7 @@ function buildService(options: { lockedUntil?: Date | null; requestCount?: numbe
     service: new IdentityService(
       repository as never,
       async () => {
-        throw new Error('the widget path must not be used here');
+        throw new Error('the access token path must not be used here');
       },
       sender,
     ),
@@ -119,4 +116,32 @@ test('refuses to send when no template is configured, rather than half-working',
   const service = new IdentityService({} as never, async () => 'unused');
 
   await assert.rejects(() => service.sendOtp('9845012345'), /not available right now/i);
+});
+
+test('a number that is not an Indian mobile is refused before it is recorded or texted', async () => {
+  const touched: string[] = [];
+  const service = new IdentityService(
+    {
+      async recordOtpRequest() {
+        touched.push('record');
+        return { lockedUntil: null, requestCount: 1 };
+      },
+    } as never,
+    async () => '',
+    {
+      async send() {
+        touched.push('send');
+      },
+      async verify(phone: string) {
+        return phone;
+      },
+    },
+  );
+
+  // scripts/check-sign-in.mjs relies on this to ask the live site without a text.
+  await assert.rejects(service.sendOtp('0000000000'), {
+    statusCode: 400,
+    code: 'PHONE_NOT_SUPPORTED',
+  });
+  assert.deepEqual(touched, []);
 });

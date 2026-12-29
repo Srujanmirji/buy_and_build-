@@ -105,17 +105,14 @@ describe('a sign-out that does not reach the server', () => {
 
   it('is cancelled before a code is exchanged for a session', async () => {
     const { fetchMock, signal } = await hangingRetry();
-    const answer = (_otp: string, success?: (value: unknown) => void) => success?.({ type: 'success', message: 'token' });
-    Object.assign(window, { sendOtp: answer, retryOtp: answer, verifyOtp: answer });
     let wasCancelled: boolean | undefined;
     fetchMock.mockImplementation(() => {
       wasCancelled = signal?.aborted;
       return Promise.reject(new Error('stop here'));
     });
 
-    await expect(verifyPhoneOtp('123456', true)).rejects.toThrow('stop here');
+    await expect(verifyPhoneOtp('9845012345', '123456', true)).rejects.toThrow('Could not reach');
     expect(wasCancelled).toBe(true);
-    Object.assign(window, { sendOtp: undefined, retryOtp: undefined, verifyOtp: undefined });
   });
 
   it('is given up after a while', async () => {

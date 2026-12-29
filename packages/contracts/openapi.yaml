@@ -54,12 +54,12 @@ paths:
       tags:
         - Authentication
       operationId: verifyMsg91AccessToken
-      summary: Exchange a verified MSG91 access token for a Buy & Build session
+      summary: Sign in with a texted code, for a Buy & Build session
       description: >-
-        Validates the short-lived access token returned by the MSG91 OTP Widget,
-        finds or creates the matching phone user, and sets an opaque session cookie.
-        The MSG91 account Authkey is used only by the server and is never accepted
-        from the client.
+        Checks the number and the code texted to it (/otp/send), or the
+        short-lived access token of the MSG91 OTP Widget, finds or creates the
+        matching phone user, and sets an opaque session cookie. The MSG91 account
+        Authkey is used only by the server and is never accepted from the client.
       requestBody:
         required: true
         content:
@@ -94,8 +94,8 @@ paths:
       operationId: sendOtp
       summary: Text a code to this number
       description: >-
-        For the mobile app, which cannot run MSG91's browser widget. The server
-        asks MSG91 to send the code, so the code never reaches this server and
+        For the website and the mobile app. The server asks MSG91 to send the
+        code, so the code never reaches this server until it is typed back, and
         the client never holds anything proving it verified. Limited as
         /otp/request is, and also to six texts an hour and ten a day to one
         number, whoever asks. Five wrong codes lock the number for an hour,
@@ -123,7 +123,8 @@ paths:
       operationId: requestOtp
       summary: Ask whether a code may be sent to this number
       description: >-
-        Called before the OTP widget sends anything. Each network address may
+        For a page that sends its code with the MSG91 OTP widget: called before
+        the widget sends anything. Each network address may
         ask three times an hour and six times a day for one number. A refusal
         applies to that address only and never locks the number. Counted
         server-side because the widget sends from the browser, so a counter in
@@ -362,8 +363,8 @@ paths:
       operationId: deleteAccount
       summary: Delete the signed-in user's account, confirmed by a fresh OTP
       description: >-
-        Confirmed by a code sent to the account's own number: the website sends
-        the MSG91 widget's `accessToken`, the app sends `phone` and `code`.
+        Confirmed by a code sent to the account's own number: send `phone` and
+        `code`, or the MSG91 widget's `accessToken`.
         Immediate and permanent. Personal details, saved items, saved searches,
         notifications, devices and identity documents are erased; listings,
         projects and businesses are taken down; orders, invoices and ledger rows
@@ -10403,8 +10404,8 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        A fresh OTP for the account's own number. One pair or the other: the
-        website's widget `accessToken`, or the app's `phone` and texted `code`.
+        A fresh OTP for the account's own number. One or the other: `phone` and
+        the texted `code`, or the MSG91 widget's `accessToken`.
       properties:
         accessToken:
           type: string
@@ -10421,10 +10422,10 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Two ways in. The website sends `accessToken`, obtained by MSG91's
-        browser widget. The mobile app cannot run that widget, so it sends
-        `phone` and the `code` that was texted to it and the server checks it
-        with MSG91. Send one pair or the other.
+        Two ways in. The website and the mobile app send `phone` and the `code`
+        that was texted to it, and the server checks it with MSG91. `accessToken`,
+        obtained by MSG91's browser widget, is accepted too. Send one or the
+        other.
       properties:
         accessToken:
           type: string
@@ -10433,7 +10434,7 @@ components:
           description: Short-lived access token returned after MSG91 verifies the OTP.
         phone:
           type: string
-          description: E.164, with the app's `code`.
+          description: E.164, with `code`.
         code:
           type: string
           minLength: 4
@@ -10873,8 +10874,8 @@ components:
       additionalProperties: false
       required: [accountName, accountNumber, ifsc]
       description: >-
-        The account, and a fresh OTP for the account's own number: the
-        website's widget `accessToken`, or `phone` and the texted `code`.
+        The account, and a fresh OTP for the account's own number: `phone` and
+        the texted `code`, or the MSG91 widget's `accessToken`.
       properties:
         accountName: { type: string, minLength: 2, maxLength: 100 }
         accountNumber: { type: string, minLength: 9, maxLength: 30 }

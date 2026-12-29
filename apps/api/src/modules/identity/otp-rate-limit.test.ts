@@ -5,9 +5,8 @@ import type { IdentityRepository } from './identity.repository.js';
 import { IdentityService, normalisePhone, OTP_MAX_REQUESTS } from './identity.service.js';
 
 /**
- * MSG91's widget sends the OTP from the browser, so the server never sees the
- * send. The count therefore cannot live in the page — a locked-out attacker
- * would simply refresh.
+ * The count of requests for a code lives on the server: one kept in the page
+ * would reset on refresh.
  */
 function buildService(overrides: Record<string, unknown> = {}) {
   const seen: { phone?: string } = {};

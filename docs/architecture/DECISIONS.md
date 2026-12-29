@@ -841,3 +841,16 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 
 **Revisit if:** sandbox purchases must not grant membership on the live server, or notifications are ever acted on directly (then verify the JWS chain).
 
+
+---
+
+## 2026-12-29 — The website signs in with server-sent codes, as the app does
+
+**Decision:** the website asks `POST /v1/auth/otp/send` for a code and checks it
+with `phone` + `code`, like the mobile app. It no longer loads MSG91's browser
+widget.
+
+**Why:** one path instead of two, with the same limits on both.
+
+**Kept:** `/v1/auth/otp/request` and the `accessToken` form stay, for pages
+opened before the change and for a rollback.

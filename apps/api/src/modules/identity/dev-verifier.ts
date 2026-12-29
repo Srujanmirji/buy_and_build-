@@ -41,3 +41,21 @@ export async function verifyDevAccessToken(accessToken: string): Promise<string>
 
   return phone;
 }
+
+/** The one code the stand-in sender accepts, for any number. */
+const DEV_CODE = '123456';
+
+/**
+ * Stand-in for MSG91 sending and checking a code, under the same switch as the
+ * verifier above. It texts nothing. The send limits, the wrong-code count and
+ * the lock are the service's own and run as usual.
+ */
+export const devOtpSender = {
+  async send(_phone: string): Promise<void> {},
+  async verify(phone: string, code: string): Promise<string> {
+    if (code !== DEV_CODE) {
+      throw new UnauthorizedError('OTP_VERIFICATION_INVALID', 'That code is wrong or has expired.');
+    }
+    return phone;
+  },
+};

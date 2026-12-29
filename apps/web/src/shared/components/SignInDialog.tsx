@@ -118,9 +118,6 @@ export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialo
               </p>
             )}
 
-            {/* MSG91 mounts its captcha challenge here when one is required. */}
-            <div id="msg91-captcha" />
-
             <Button
               type="submit"
               size="lg"

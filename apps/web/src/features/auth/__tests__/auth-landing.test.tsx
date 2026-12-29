@@ -11,7 +11,7 @@ import type { UserProfile } from '../../../shared/types/auth';
 const USER = { id: 'u1', name: 'Ravi', phone: '9876543210', isOnboarded: true } as UserProfile;
 
 /**
- * Stands in for the OTP form, which needs the MSG91 widget. The behaviour under
+ * Stands in for the OTP form, which talks to the server. The behaviour under
  * test is what AuthPage does with the role it is handed, not how the code was
  * collected.
  */

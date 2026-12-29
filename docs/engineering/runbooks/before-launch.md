@@ -114,8 +114,8 @@ Done:
 1. GitHub → **Watch** → **Custom** → **Issues**, for at least two people.
 2. One time each day, sign in on the live website and in the app with a phone
    the team owns, and note the result. The **Sign-in page check** workflow only
-   sees that the page and MSG91's script load: not a wrong widget id, an expired
-   SMS template or an empty balance.
+   sees that the page loads and that a request for a code reaches a server set
+   up to send one: not an expired SMS template or an empty balance.
 3. The freshness check runs on GitHub's scheduler too. GitHub starts scheduled
    runs late, and switches them off in a public repository that has had no
    activity for 60 days. An uptime or cron monitor outside GitHub that checks

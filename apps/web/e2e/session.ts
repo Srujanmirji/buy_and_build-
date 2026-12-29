@@ -1,10 +1,17 @@
 import { expect, type Page } from '@playwright/test';
 
-import { stubMsg91 } from './msg91';
-
 /** Turns the cookie banner down, the way a visitor who wants only essentials would. */
 export async function declineCookies(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Reject optional' }).click();
+}
+
+/**
+ * Gives each number its own network address, as Railway's edge does for real
+ * visitors. Otherwise a whole run is one address and shares its allowance of texts.
+ */
+async function arriveFromOwnAddress(page: Page, digits: string): Promise<void> {
+  const address = `10.0.${Number(digits.slice(-4, -2))}.${Number(digits.slice(-2))}`;
+  await page.setExtraHTTPHeaders({ 'x-real-ip': address });
 }
 
 /**
@@ -12,7 +19,7 @@ export async function declineCookies(page: Page): Promise<void> {
  * would. Each test passes its own number, so no test inherits another's state.
  */
 export async function signIn(page: Page, digits: string, name: string): Promise<void> {
-  await stubMsg91(page);
+  await arriveFromOwnAddress(page, digits);
   await page.goto('/auth');
   await declineCookies(page);
   await page.getByLabel(/mobile number/i).fill(digits);
@@ -33,7 +40,7 @@ export async function signIn(page: Page, digits: string, name: string): Promise<
  * finished it, so this waits for either and only fills the form when asked.
  */
 export async function signInSeeded(page: Page, digits: string, name: string): Promise<void> {
-  await stubMsg91(page);
+  await arriveFromOwnAddress(page, digits);
   await page.goto('/auth');
   await declineCookies(page);
   await page.getByLabel(/mobile number/i).fill(digits);

@@ -177,7 +177,7 @@ test('the edit form keeps unsaved answers, and does not read the listing over th
   const typed = (price as HTMLInputElement).value;
 
   await refuseSession();
-  // The form has a sign-in dialog of its own, closed: the ids, and MSG91's captcha, must find the open one first.
+  // The form has a sign-in dialog of its own, closed: the ids must find the open one first.
   expect(screen.getByRole('dialog', { name: 'Sign in again to carry on' })).toContainElement(
     document.getElementById('sign-in-dialog-phone'),
   );

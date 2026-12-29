@@ -85,7 +85,6 @@ describe('Real Estate Agent Onboarding Journey', () => {
     ['/agent/login?redirect=%2Fagent%2Fearnings', '/agent/earnings'],
     ['/agent/login?redirect=%2F%5Cevil.com', '/agent/dashboard'],
   ])('signing in at %s stores the agent session and lands on %s', async (entry, landing) => {
-    vi.spyOn(otp, 'checkOtpAllowance').mockResolvedValue({ allowed: true } as never);
     vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined as never);
     vi.spyOn(otp, 'verifyPhoneOtp').mockResolvedValue({
       user: { id: 'u1', phone: '+919876543210', fullName: 'Asha Rao', role: 'agent', buyerRole: null, isOnboarded: true },

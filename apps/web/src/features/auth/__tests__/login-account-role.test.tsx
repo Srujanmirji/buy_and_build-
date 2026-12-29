@@ -23,7 +23,6 @@ const session = (role: 'buyer' | 'agent' | 'admin' | 'driver') => ({
 describe('the role sign-in hands onward', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(otp, 'checkOtpAllowance').mockResolvedValue({ allowed: true } as never);
     vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined as never);
   });
 

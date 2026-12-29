@@ -7,8 +7,6 @@ import { signInAsBuyer } from './sessionTestUtils';
 vi.mock('../shared/api/otp-auth.api', () => ({
   // Sign-in asks the server whether a code may be sent before sending one.
   // Leaving it out of this mock makes it undefined, and the send throws.
-  checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
-  retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
   sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
   verifyPhoneOtp: vi.fn().mockResolvedValue({
     onboardingRequired: true,

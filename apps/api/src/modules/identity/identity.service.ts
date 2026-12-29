@@ -42,9 +42,9 @@ type Repository = Pick<
 >;
 
 interface VerifySessionInput {
-  /** The website's path: a token its MSG91 widget obtained. */
+  /** An MSG91 widget token, from a page loaded before the website sent codes through us. */
   accessToken?: string;
-  /** The app's path: the number, and the code that was texted to it. */
+  /** The website's and the app's path: the number, and the code texted to it. */
   phone?: string;
   code?: string;
   ipAddress?: string;
@@ -185,12 +185,10 @@ export class IdentityService {
     private readonly repository: Repository,
     private readonly verifyAccessToken: (accessToken: string) => Promise<string>,
     /**
-     * The server-sent path, for the mobile app.
+     * Server-sent codes, which the website and the app sign in with.
      *
-     * The browser widget cannot run in React Native, so the app cannot get an
-     * access token the way the website does. Optional so every existing test
-     * constructs the service unchanged, and absent means the app path is not
-     * configured rather than silently broken.
+     * Optional so tests that need no codes construct the service without one,
+     * and absent means sending is not configured rather than silently broken.
      */
     private readonly otpSender?: {
       send: (phone: string) => Promise<void>;
@@ -252,7 +250,7 @@ export class IdentityService {
   /**
    * Texts a code, if this number is allowed one.
    *
-   * The same gate the widget path asks first, plus limits on the number as a
+   * The same gate as /otp/request, plus limits on the number as a
    * whole, on the address that asks and on all texts together. All are checked
    * before the send, so a refusal costs nothing in SMS.
    */
@@ -292,9 +290,10 @@ export class IdentityService {
     /**
      * Two ways in, one outcome.
      *
-     * The website sends an access token its widget obtained; the app sends the
-     * number and the code it received. Both resolve to a verified phone, and
-     * everything below — the account, the session — is identical.
+     * The website and the app send the number and the code it received; a page
+     * loaded earlier may still send an MSG91 access token. Both resolve to a
+     * verified phone, and everything below — the account, the session — is
+     * identical.
      *
      * Only the code path has a lock, inside verifyCodeOrRefuse. The lock stops
      * guessing at a code, and a token is not a guess: MSG91 has already seen
@@ -606,10 +605,10 @@ export class IdentityService {
   /**
    * Records a request for a code and says whether to send one.
    *
-   * MSG91's widget sends the OTP from the browser, so the server never sees
-   * the send itself. This is the gate the client asks first. A client can skip
-   * a call it makes itself, so it holds back our own page and no more: guessing
-   * at a widget code is MSG91's to stop.
+   * For a page that sends its code with MSG91's widget, so the server never
+   * sees the send itself. This is the gate that page asks first. A client can
+   * skip a call it makes itself, so it holds back our own page and no more:
+   * guessing at a widget code is MSG91's to stop.
    *
    * `visitor` is whose allowance is spent, their network address. Callers that
    * cannot say who is asking share one allowance.

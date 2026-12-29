@@ -14,9 +14,9 @@ export async function fetchDeletionCheck(): Promise<AccountDeletionCheck> {
   return parsed.data;
 }
 
-/** Deletes the signed-in account, confirmed by the access token of a fresh OTP. */
-export async function deleteAccount(accessToken: string): Promise<void> {
-  const body: DeleteAccountRequest = { accessToken };
+/** Deletes the signed-in account, confirmed by a code texted to its number. */
+export async function deleteAccount(proof: { phone: string; code: string }): Promise<void> {
+  const body: DeleteAccountRequest = proof;
   const response = await fetch('/v1/auth/me/delete', {
     body: JSON.stringify(body),
     credentials: 'include',
