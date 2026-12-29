@@ -336,9 +336,11 @@ test('a removed saved search can be taken back before the server is told', () =>
     },
     './savedCards': { searchCardWords: () => ({ heading: 'Homes' }) },
   });
+  // The Saved tab keeps the held search, for the count on its switch.
+  let waiting: unknown = null;
   const draw = () => {
     again();
-    const drawn = all(SavedSearches?.({}));
+    const drawn = all(SavedSearches?.({ held: waiting, onHold: (search: unknown) => void (waiting = search) }));
     return {
       rows: drawn.find((each) => each.type === 'FlatList')?.props.data as { id: string }[],
       list: drawn.find((each) => each.type === 'FlatList')?.props as {
@@ -357,4 +359,64 @@ test('a removed saved search can be taken back before the server is told', () =>
   (held.bar?.props.onAction as () => void)();
   assert.deepEqual(draw().rows, [{ id: 's1' }]);
   assert.deepEqual(sent, []);
+});
+
+test('a saved search leaves the list as its removal is sent, and is back if the server says no', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const key = ['saved-searches', 'u1'];
+  const list = [{ id: 's1' }, { id: 's2' }];
+  client.setQueryData(key, list);
+  let refuse = (_error: Error) => {};
+  const { useSavedSearchActions } = load<{
+    useSavedSearchActions: (userId: string) => { remove: { mutate: (id: string) => Promise<unknown> } };
+  }>('./useSavedSearches.ts', {
+    '@tanstack/react-query': {
+      useQueryClient: () => client,
+      useMutation: (options: MutationObserverOptions<unknown, Error, string>) => ({
+        mutate: (id: string) => new MutationObserver(client, options).mutate(id),
+      }),
+    },
+    './savedSearches.client': {
+      deleteSavedSearch: () => new Promise((_done, reject) => void (refuse = reject)),
+    },
+  });
+
+  const sent = useSavedSearchActions('u1').remove.mutate('s1');
+  await new Promise((done) => setTimeout(done));
+  assert.deepEqual(client.getQueryData(key), [{ id: 's2' }]);
+
+  refuse(new Error('Try later.'));
+  await assert.rejects(sent);
+  assert.deepEqual(client.getQueryData(key), list);
+  client.clear();
+});
+
+test('the switch on Saved counts the searches shown, without one that can still be taken back', () => {
+  const { react, again } = hooks();
+  const { default: Saved } = load<{ default: () => Drawn }>('../../app/(properties)/(saved)/saved.tsx', {
+    ...phone,
+    react,
+    'expo-router': { Stack: { Screen: 'Screen' }, useLocalSearchParams: () => ({ show: 'searches' }) },
+    '@/features/estate/SavedSearches': { SavedSearches: 'SavedSearches' },
+    '@/features/estate/listingPage': { savedRows: () => [] },
+    '@/features/estate/useSavedSearches': {
+      useSavedSearches: () => ({ data: [{ id: 's1' }, { id: 's2' }] }),
+    },
+    '@/features/ui/Segmented': { Segmented: 'Segmented' },
+    '@/features/ui/ScreenHeader': { ScreenHeader: 'ScreenHeader' },
+    '@/lib/sessionContext': {
+      useSession: () => ({ user: { id: 'u1' }, isRestoring: false, uncheckedReason: null }),
+    },
+  });
+  const draw = () => {
+    again();
+    const drawn = all(Saved());
+    const options = drawn.find((each) => each.type === 'Segmented')?.props.options as { label: string }[];
+    return { label: options[1]?.label, list: drawn.find((each) => each.type === 'SavedSearches') };
+  };
+
+  const first = draw();
+  assert.equal(first.label, 'Searches 2');
+  (first.list?.props.onHold as (search: object | null) => void)({ id: 's1' });
+  assert.equal(draw().label, 'Searches 1');
 });
