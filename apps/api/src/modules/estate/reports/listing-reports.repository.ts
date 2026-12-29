@@ -157,7 +157,9 @@ export class ListingReportsRepository {
       .from(listingReports)
       .innerJoin(listings, eq(listings.id, listingReports.listingId))
       .where(isNull(listingReports.resolvedAt))
-      .orderBy(asc(listingReports.createdAt));
+      .orderBy(asc(listingReports.createdAt))
+      // A working maximum: closing reports brings the next ones in.
+      .limit(1000);
 
     const byListing = new Map<
       string,

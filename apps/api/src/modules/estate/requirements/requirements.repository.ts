@@ -23,6 +23,9 @@ export type ReplyOutcome = 'sent' | 'gone' | 'already_answered' | 'unreachable';
 
 /** The most answers one read sends a responder. */
 const ANSWERS_LIMIT = 50;
+/** Far above real use: ten can be open at once, and a response is one per lister. */
+const MY_REQUIREMENTS_LIMIT = 200;
+const RESPONSES_LIMIT = 500;
 
 /** A block between two accounts, made by either of them from anywhere. */
 const blockedEitherWay = (first: string, second: string) => sql`exists (
@@ -301,7 +304,8 @@ export class RequirementsRepository {
     return row ?? null;
   }
 
-  async listMine(userId: string) {
+  /** The buyer's newest requirements, or the one named by `id` however old. */
+  async listMine(userId: string, id?: string) {
     return this.database
       .select({
         requirement: buyerRequirements,
@@ -309,8 +313,9 @@ export class RequirementsRepository {
           where r.requirement_id = ${REQUIREMENT_ID} and ${responseShown(sql.raw('r'))})`,
       })
       .from(buyerRequirements)
-      .where(eq(buyerRequirements.userId, userId))
-      .orderBy(desc(buyerRequirements.createdAt));
+      .where(and(eq(buyerRequirements.userId, userId), id ? eq(buyerRequirements.id, id) : undefined))
+      .orderBy(desc(buyerRequirements.createdAt))
+      .limit(MY_REQUIREMENTS_LIMIT);
   }
 
   /**
@@ -494,7 +499,8 @@ export class RequirementsRepository {
           responseShown(sql.raw('"estate"."requirement_responses"')),
         ),
       )
-      .orderBy(desc(requirementResponses.createdAt));
+      .orderBy(desc(requirementResponses.createdAt))
+      .limit(RESPONSES_LIMIT);
   }
 
   /**
