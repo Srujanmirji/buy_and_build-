@@ -12,8 +12,8 @@ import { RowsSkeleton } from './RowsSkeleton';
 function queryOf(url: string) {
   const params = new URL(url, window.location.origin).searchParams;
   if (!params.get('city')) return null;
-  const { sort: _order, ...query } = listingQueryFromParams(params, '', new Date());
-  return query;
+  // Order is not part of a search; an undefined value is not sent.
+  return { ...listingQueryFromParams(params, '', new Date()), sort: undefined };
 }
 
 /**
