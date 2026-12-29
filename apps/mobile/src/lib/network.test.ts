@@ -79,6 +79,7 @@ test('a request nobody wants any more is aborted', async () => {
     older.signal,
   );
   older.abort();
-  await assert.rejects(asked);
+  // Before the time limit could be what stopped it.
   assert.equal(isAborted, true);
+  await assert.rejects(asked);
 });
