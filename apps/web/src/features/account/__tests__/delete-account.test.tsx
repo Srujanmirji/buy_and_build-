@@ -50,6 +50,7 @@ describe('Delete account', () => {
   test('explains, texts the account’s own number, deletes, signs out', async () => {
     vi.spyOn(api, 'fetchDeletionCheck').mockResolvedValue({ canDelete: true, blockers: [] });
     const user = userEvent.setup();
+    sessionStorage.setItem('bnb:draft:request:x', '{}');
     renderSection();
 
     await user.click(screen.getByRole('button', { name: 'Delete account…' }));
@@ -65,6 +66,7 @@ describe('Delete account', () => {
     expect(await screen.findByText('Deleted page')).toBeInTheDocument();
     expect(api.deleteAccount).toHaveBeenCalledWith({ phone: '9845012345', code: '123456' });
     expect(getSession()).toBeNull();
+    expect(sessionStorage.getItem('bnb:draft:request:x')).toBeNull();
   });
 
   test('behind the signed-in guard, it still ends on the page that says it worked', async () => {
