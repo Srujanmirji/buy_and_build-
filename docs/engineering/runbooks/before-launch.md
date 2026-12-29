@@ -57,7 +57,8 @@ Done:
 
 ## 3. Turn on point-in-time recovery
 
-Without it, a mistake at 14:00 can only be undone back to the last dump.
+Without it, a mistake at 14:00 can only be undone back to the last dump. The
+target is to lose at most 1 hour ([restore.md](restore.md)).
 
 1. Railway → the Postgres service → **Backups**. See whether point-in-time
    recovery is offered on the current plan, turn it on, and write down how far

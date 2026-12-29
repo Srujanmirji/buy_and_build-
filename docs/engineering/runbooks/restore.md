@@ -4,10 +4,19 @@ Backups: the **Database backup** workflow (`.github/workflows/db-backup.yml`)
 writes a full `pg_dump` to the private R2 bucket every 6 hours and keeps 30
 days. A run that fails opens a GitHub issue. **Backup freshness** looks at the
 bucket on its own schedule and opens one when the newest file is 12 hours old or
-more, which also catches runs that never started. A restore loses whatever was
-written since the last dump: about 6 hours when GitHub starts the runs on time,
-and it is often hours late. Point-in-time recovery is what brings that to
-minutes (see [before-launch.md](before-launch.md)).
+more, which also catches runs that never started.
+
+## Recovery targets
+
+Be back within **4 hours**, and lose at most **1 hour** of data.
+
+The dumps keep a full copy away from Railway. A restore from one goes back to
+when it was taken, which is 6 hours or more earlier, as GitHub often starts the
+runs late. Meeting the targets needs two more things:
+
+- point-in-time recovery, turned on and tried once, for the 1 hour
+  ([before-launch.md](before-launch.md), section 3)
+- one full restore from start to finish, timed, for the 4 hours
 
 ## Restore into a new database, never over the live one
 
@@ -144,8 +153,9 @@ into a throwaway database on GitHub's runner, never near the live one, and
 checks what came back. It opens an issue when that fails. To run it by hand:
 GitHub → Actions → **Restore drill** → Run workflow. Do that after any change to
 the backups. Its summary gives the line to add below. The load is
-only part of a real restore (all the steps above take longer), whose target is under
-1 hour (RTO).
+only part of a real restore: all the steps above count towards the 4 hours.
+The drill warns about a backup 12 hours old or more, and fails on one 48 hours
+old or more.
 
 | Date       | Who                         | Backup file                     | Tables / users rows        | Minutes       |
 | ---------- | --------------------------- | ------------------------------- | -------------------------- | ------------- |
