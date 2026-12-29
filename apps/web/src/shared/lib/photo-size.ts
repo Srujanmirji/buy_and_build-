@@ -1,10 +1,11 @@
-/** A listing or product photo served by the API; only these have smaller copies. */
-const SIZED_PHOTO = /^\/v1\/(listings|catalogue)\/photos\/[0-9a-f-]{36}$/;
+/** A listing, product, project or portfolio picture served by the API; only these have smaller copies. */
+const SIZED_PHOTO =
+  /^\/v1\/(?:(?:listings|catalogue)\/photos|projects\/media)\/[0-9a-f-]{36}$|^\/v1\/services\/portfolio\/[0-9a-f-]{36}\/image\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/;
 
 /**
- * The address of a listing or product photo at a width the API keeps a WebP copy at:
- * 480 for cards and thumbnails, 1600 for the gallery. Any other image (sample
- * pictures, project media, a photo still being uploaded) comes back unchanged.
+ * The address of such a picture at a width the API keeps a WebP copy at: 480 for cards
+ * and thumbnails, 1600 for the gallery. Any other image (sample pictures, a link
+ * elsewhere, a photo still being uploaded) comes back unchanged.
  */
 export function photoAt<T extends string | null | undefined>(url: T, width: 480 | 1600): T {
   // T is string when a URL came in, and a URL is what goes back out.
