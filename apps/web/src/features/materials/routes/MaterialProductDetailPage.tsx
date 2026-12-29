@@ -575,6 +575,9 @@ export function MaterialProductDetailPage() {
                 <button
                   type="button"
                   disabled={!product.inStock || !isBuyable(product)}
+                  aria-describedby={
+                    !product.inStock || !isBuyable(product) ? 'add-why' : undefined
+                  }
                   onClick={() => {
                     if (!isBuyable(product)) return;
                     addToCart(product, quantity);
@@ -592,6 +595,14 @@ export function MaterialProductDetailPage() {
                   )}
                 </button>
               </div>
+
+              {(!product.inStock || !isBuyable(product)) && (
+                <p id="add-why" className="mt-2 text-xs font-semibold text-on-surface-variant">
+                  {product.inStock
+                    ? 'This has no price yet, so it cannot be ordered.'
+                    : 'Out of stock, so it cannot be ordered right now.'}
+                </p>
+              )}
 
               <button
                 type="button"

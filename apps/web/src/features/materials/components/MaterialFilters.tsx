@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, useId } from 'react';
 import type { CatalogueFacet, CatalogueFacets } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { byDemand } from '../categories';
@@ -261,6 +261,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
     setMax(maxPrice);
   }, [minPrice, maxPrice]);
 
+  const whyId = useId();
   const isBackwards = min !== '' && max !== '' && Number(min) > Number(max);
 
   return (
@@ -298,10 +299,16 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
             />
           </label>
         </div>
-        {isBackwards && <p className="text-[11px] font-bold text-rose-700">The minimum is above the maximum.</p>}
+        {isBackwards && (
+          <p id={whyId} role="alert" className="text-[11px] font-bold text-rose-700">The minimum is above the maximum.</p>
+        )}
+        {!isBackwards && min === minPrice && max === maxPrice && (
+          <p id={whyId} className="text-[11px] font-semibold text-slate-600">Type a new price to apply it.</p>
+        )}
         <button
           type="submit"
           disabled={isBackwards || (min === minPrice && max === maxPrice)}
+          aria-describedby={isBackwards || (min === minPrice && max === maxPrice) ? whyId : undefined}
           className="w-full min-h-11 rounded-lg bg-[var(--color-primary)] py-2 text-xs font-black text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           Apply

@@ -179,6 +179,14 @@ export default function ServiceRequestPage() {
       setUploading(false);
     }
   };
+  const why =
+    mode === 'package'
+      ? !offer || !slotId
+        ? 'Choose a package and a time slot to book.'
+        : ''
+      : selected.length === 0
+        ? 'Choose at least one provider to send your request.'
+        : '';
   if (definition?.niche === 'consultation')
     return (
       <Navigate
@@ -457,10 +465,16 @@ export default function ServiceRequestPage() {
               </div>
             ) : null}
             {uploading ? <p role="status">Uploading your file…</p> : null}
+            {why ? (
+              <p id="request-why" className="text-sm text-on-surface-variant">
+                {why}
+              </p>
+            ) : null}
             <Button
               type="submit"
               isLoading={saving}
               disabled={mode === 'package' ? !offer || !slotId : selected.length === 0}
+              aria-describedby={why ? 'request-why' : undefined}
             >
               {mode === 'quote' ? 'Send request' : 'Request booking'}
             </Button>

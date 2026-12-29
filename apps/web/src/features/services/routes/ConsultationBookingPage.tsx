@@ -387,6 +387,13 @@ export default function ConsultationBookingPage() {
               <p className="service-appointment-payment">
                 Pay your expert directly. No payment is collected by BuyNBuild.
               </p>
+              {!selectedSlot || !mode ? (
+                <p id="appointment-why" className="service-appointment-payment">
+                  {!selectedSlot
+                    ? 'Choose a date and time to continue.'
+                    : 'Choose how you want to meet to continue.'}
+                </p>
+              ) : null}
               <div className="service-appointment-footer">
                 {review ? (
                   <button
@@ -409,6 +416,7 @@ export default function ConsultationBookingPage() {
                   type="submit"
                   className="service-button service-button-primary"
                   disabled={!selectedSlot || !mode || busy}
+                  aria-describedby={!selectedSlot || !mode ? 'appointment-why' : undefined}
                 >
                   {busy
                     ? 'Requesting…'

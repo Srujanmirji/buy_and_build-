@@ -181,6 +181,20 @@ describe('service customer journeys', () => {
     expect(screen.queryByText('Uploading…')).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
+  it('says beside a button that cannot be pressed what is still needed', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    const provider = await screen.findByRole('checkbox');
+    const send = screen.getByRole('button', { name: 'Send request' });
+    expect(send).toBeDisabled();
+    expect(send).toHaveAccessibleDescription('Choose at least one provider to send your request.');
+    await user.click(provider);
+    expect(send).not.toHaveAccessibleDescription();
+  });
   it('says beside the file that it is too large, before anything is sent', async () => {
     const user = userEvent.setup();
     render(

@@ -217,7 +217,16 @@ function JobCard({ job, run, busy }: { job: ServiceJob; run: Run; busy: boolean 
               </label>
             </>
           ) : null}
-          <Button type="submit" disabled={busy || !action}>
+          {action ? null : (
+            <p id={`job-why-${job.id}`} className="text-sm text-on-surface-variant">
+              Choose an action to update the job.
+            </p>
+          )}
+          <Button
+            type="submit"
+            disabled={busy || !action}
+            aria-describedby={action ? undefined : `job-why-${job.id}`}
+          >
             Update job
           </Button>
         </form>
@@ -364,12 +373,23 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
             q.status === 'offered' ? (
               <Button
                 disabled={busy || new Date(q.expiresAt) <= new Date()}
+                aria-describedby={
+                  new Date(q.expiresAt) <= new Date() ? `quote-why-${q.id}` : undefined
+                }
                 onClick={() =>
                   void run(`/quotes/${q.id}/accept`, { idempotencyKey: crypto.randomUUID() })
                 }
               >
                 Accept quote
               </Button>
+            ) : null}
+            {request.viewerRole === 'customer' &&
+            request.status === 'open' &&
+            q.status === 'offered' &&
+            new Date(q.expiresAt) <= new Date() ? (
+              <p id={`quote-why-${q.id}`} className="text-sm">
+                This quote has expired. Ask for a new one in the conversation.
+              </p>
             ) : null}
           </div>
         ))}

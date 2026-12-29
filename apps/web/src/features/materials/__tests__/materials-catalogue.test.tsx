@@ -262,6 +262,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     fireEvent.change(max, { target: { value: '100' } });
     expect(screen.getByText('The minimum is above the maximum.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toHaveAccessibleDescription(/minimum/i);
 
     fireEvent.change(max, { target: { value: '1000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
