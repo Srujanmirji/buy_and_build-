@@ -305,3 +305,14 @@ describe('the Business step', () => {
     await waitFor(() => expect(storedDraft().business.businessName).toBe('New Name'));
   });
 });
+
+test('the saved notice is announced and stays until it is dismissed', async () => {
+  serve(null);
+  visit('business');
+  fireEvent.click(await screen.findByRole('button', { name: 'Save & Continue Later' }));
+
+  const notice = screen.getByText(/Saved on this device/).closest('[role="status"]');
+  expect(notice).toBeInTheDocument();
+  fireEvent.click(within(notice as HTMLElement).getByRole('button', { name: 'Dismiss notice' }));
+  expect(screen.queryByText(/Saved on this device/)).not.toBeInTheDocument();
+});
