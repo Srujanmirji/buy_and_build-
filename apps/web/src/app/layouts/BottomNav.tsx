@@ -78,7 +78,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 left-0 z-50 flex h-16 w-full items-center justify-around rounded-t-2xl border-t border-slate-200 bg-white/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(9,38,52,0.1)] backdrop-blur-xl md:hidden"
+      className="fixed bottom-0 left-0 z-50 flex h-16 w-full items-center justify-around rounded-t-2xl border-t border-slate-200 bg-white/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(9,38,52,0.1)] backdrop-blur-xl md:hidden [@media(max-height:400px)]:relative"
     >
       {items.map((item) => (
         <NavLink
