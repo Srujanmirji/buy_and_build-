@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 
 import express from 'express';
@@ -166,4 +167,35 @@ test('without Redis a shareable read is still marked for the edge', async () => 
   } finally {
     await server.close();
   }
+});
+
+test('a failing Redis is logged with the path, and none of the search or the answer', async () => {
+  const lines: string[] = [];
+  const log = pino({}, { write: (line: string) => void lines.push(line) });
+  // What ioredis throws: the command it refused rides along on the error.
+  const refused = (name: string, ...args: string[]) =>
+    Promise.reject(Object.assign(new Error('OOM'), { command: { name, args } }));
+
+  for (const store of [
+    { get: (key: string) => refused('get', key), set: async () => 'OK' },
+    { get: async () => null, set: (key: string, value: string) => refused('set', key, value) },
+  ]) {
+    const app = express();
+    app.get('/search', responseCache(store, log, 60), (_request, response) => {
+      response.json({ answer: 'the-answer' });
+    });
+    const server = app.listen(0);
+    const { port } = server.address() as AddressInfo;
+    await (await fetch(`http://127.0.0.1:${port}/search?q=typed-words`)).text();
+    server.close();
+  }
+
+  assert.deepEqual(
+    lines.map((line) => JSON.parse(line)).map(({ msg, path, reason }) => ({ msg, path, reason })),
+    [
+      { msg: 'cache read failed', path: '/search', reason: 'OOM' },
+      { msg: 'cache write failed', path: '/search', reason: 'OOM' },
+    ],
+  );
+  assert.doesNotMatch(lines.join(), /typed-words|the-answer/);
 });

@@ -3,14 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { createReadableStreamFromReadable } from '@react-router/node';
 import { renderToPipeableStream } from 'react-dom/server';
 import { ServerRouter } from 'react-router';
-import type { EntryContext, HandleErrorFunction } from 'react-router';
+import type { EntryContext, HandleDataRequestFunction, HandleErrorFunction } from 'react-router';
 
 import { checkApiOrigin } from '@/shared/api/api-origin';
+import { writeAccessLogAsJson } from '@/shared/lib/access-log';
 import { isAdminHost } from '@/shared/lib/admin-host';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
 
 // Once, as the server loads this module.
-if (import.meta.env.PROD) checkApiOrigin();
+if (import.meta.env.PROD) {
+  checkApiOrigin();
+  writeAccessLogAsJson();
+}
 
 /** A render that has not finished by now is a failure, not a slow page. */
 const ABORT_AFTER_MS = 10_000;
@@ -149,6 +153,12 @@ export default function handleRequest(
     setTimeout(abort, ABORT_AFTER_MS);
   });
 }
+
+/** Moving between pages in the browser asks for data only; its answer carries the id too. */
+export const handleDataRequest: HandleDataRequestFunction = (response, { request }) => {
+  response.headers.set('x-request-id', requestIdOf(request));
+  return response;
+};
 
 /**
  * Errors thrown by a loader or action. React Router would print them with
