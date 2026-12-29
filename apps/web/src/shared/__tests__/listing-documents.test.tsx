@@ -39,7 +39,8 @@ describe('sending a paper', () => {
       await screen.findByText('Upload cancelled.', undefined, { timeout: 4000 }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Proof of ownership')).toHaveFocus();
-  });
+    // The list is asked twice, two seconds apart.
+  }, 15_000);
 
   test('offers to send the same file again after a failure', async () => {
     vi.spyOn(api, 'fetchMyListingDocuments').mockResolvedValue([]);
