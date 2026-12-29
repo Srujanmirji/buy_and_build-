@@ -11,6 +11,7 @@ import {
   type ProductQuery,
 } from '../admin.api';
 import { pageAt, pageParam, useUrlPatch } from '../../../shared/hooks/use-url-filter';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 
 const PAGE_SIZE = 50;
 
@@ -1006,7 +1007,8 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             disabled={index === 0}
             onClick={() => move(index, -1)}
             aria-label={`Move specification ${index + 1} up`}
-            className="px-1 text-xs font-bold disabled:opacity-30"
+            data-tip={`Move specification ${index + 1} up`}
+            className={`relative px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
           >
             ↑
           </button>
@@ -1015,7 +1017,8 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             disabled={index === specs.length - 1}
             onClick={() => move(index, 1)}
             aria-label={`Move specification ${index + 1} down`}
-            className="px-1 text-xs font-bold disabled:opacity-30"
+            data-tip={`Move specification ${index + 1} down`}
+            className={`relative px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
           >
             ↓
           </button>

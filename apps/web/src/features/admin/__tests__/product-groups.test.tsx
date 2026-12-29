@@ -81,6 +81,10 @@ describe('Products with options in the console', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Add a product with options' }));
 
     const form = within(screen.getByTestId('product-group-form'));
+    fireEvent.click(form.getByRole('button', { name: '+ Add an option' }));
+    const remove = form.getByRole('button', { name: 'Remove option 2' });
+    expect(remove).toHaveAttribute('data-tip', 'Remove option 2');
+    fireEvent.click(remove);
     fireEvent.change(form.getByLabelText('Option 1 name'), { target: { value: 'Diameter' } });
     fireEvent.change(form.getByLabelText('Find a product to add as an option'), { target: { value: 'JSW TMT' } });
     fireEvent.click(await form.findByRole('button', { name: 'Add tmt-8' }));
