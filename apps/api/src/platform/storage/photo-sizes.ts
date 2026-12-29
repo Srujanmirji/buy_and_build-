@@ -2,6 +2,7 @@ import sharp from 'sharp';
 
 import { BadRequestError } from '../http/app-error.js';
 import { limitAtOnce } from '../runtime/at-once.js';
+import { shareOf } from '../runtime/workers.js';
 
 /**
  * The widths a photo is kept at besides its original.
@@ -29,8 +30,8 @@ export const MAX_PHOTO_PIXELS = 50_000_000;
 /** The longest side a photo may have: a panorama, but not a strip built to defeat the pixel limit. */
 export const MAX_PHOTO_SIDE = 12_000;
 
-/** Decoding a large photo takes a lot of memory, so few are done at once. */
-const resizes = limitAtOnce(2, 24);
+/** Decoding a large photo takes a lot of memory, so few are done at once on a replica. */
+const resizes = limitAtOnce(shareOf(2), shareOf(24));
 
 function tooLarge(): BadRequestError {
   return new BadRequestError(
