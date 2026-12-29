@@ -34,8 +34,6 @@ test('the account link is named once, whatever its tip shows', () => {
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
-    'aria-labelledby',
-    'mobile-account-name mobile-account-unread',
-  );
+  const link = screen.getByRole('link', { name: 'Sign in' });
+  expect(link.querySelector('[data-tip="Sign in"]')).toHaveAttribute('aria-hidden', 'true');
 });

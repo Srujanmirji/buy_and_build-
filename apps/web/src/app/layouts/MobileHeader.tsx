@@ -47,13 +47,13 @@ export function MobileHeader() {
             <MarketplaceIcon name="pin" />
             <span>{selectedCity}</span>
           </button>
-          <Link
-            to={session ? '/account' : '/auth'}
-            data-tip={session ? 'My account' : 'Sign in'}
-            // Named from these two, so the shown tip is not read as a second name.
-            aria-labelledby="mobile-account-name mobile-account-unread"
-            className={`marketplace-icon-button relative ${ICON_TIP}`}
-          >
+          <Link to={session ? '/account' : '/auth'} className="marketplace-icon-button group relative">
+            {/* Hidden from screen readers, so the tip is not read as a second name. */}
+            <span
+              aria-hidden="true"
+              data-tip={session ? 'My account' : 'Sign in'}
+              className={`pointer-events-none absolute inset-0 group-focus-visible:after:block [@media(hover:hover)]:group-hover:after:block ${ICON_TIP}`}
+            />
             <svg
               aria-hidden="true"
               width="20"
@@ -66,12 +66,8 @@ export function MobileHeader() {
               <circle cx="12" cy="8" r="3.5" />
               <path d="M5 21c0-8 14-8 14 0" />
             </svg>
-            <span id="mobile-account-name" className="sr-only">
-              {session ? 'My account' : 'Sign in'}
-            </span>
-            <span id="mobile-account-unread">
-              <UnreadBadge className="absolute right-0 top-0.5" />
-            </span>
+            <span className="sr-only">{session ? 'My account' : 'Sign in'}</span>
+            <UnreadBadge className="absolute right-0 top-0.5" />
           </Link>
           <button
             ref={menuButton}
