@@ -383,7 +383,9 @@ const root = 'html[class~="dark"]';
 const onOrange = orangeGrounds.map((name) => `[class~="bg-${name}"]`).join(', ');
 
 export const variables = {
-  ':root': light,
+  // Named on ::backdrop too: older browsers do not inherit them there, and a
+  // dialog's scrim keeps its light-theme colour in the dark.
+  ':root, ::backdrop': light,
   [root]: darkened,
   [`${root} :is(${onOrange})`]: darkInk,
 };
