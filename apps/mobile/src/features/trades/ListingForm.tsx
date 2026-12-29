@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
 import { Button } from '@/features/ui/Button';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -9,11 +10,12 @@ import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField } from '@/features/ui/TextField';
 import { useFieldInView } from '@/features/ui/useFieldInView';
+import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { CountField, FixedTrade, TradeChoice } from './BusinessFields';
-import { keptFor, type BusinessDraft } from './businessForm';
+import { hasBusinessChanges, keptFor, type BusinessDraft } from './businessForm';
 import { IconRow, RowsCard } from './IconRow';
 import { OtherServices } from './OtherServices';
 
@@ -34,28 +36,45 @@ interface BusinessFormProps {
   isEdit: boolean;
   /** Sends the form. Resolves with what to fix, or null once it has been taken. */
   onSubmit: (draft: BusinessDraft) => Promise<string | null>;
+  /** Leaves the page after a send that was taken, once the discard question is off. */
+  onDone?: () => void;
 }
 
 /** List your business, and the same form filled in for changing one. */
-export function ListingForm({ initial, isEdit, onSubmit }: BusinessFormProps) {
+export function ListingForm({ initial, isEdit, onSubmit, onDone }: BusinessFormProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
   const cover = useKeyboardCover();
   const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
   const fieldInView = useFieldInView(lifted > 0);
-  const [draft, setDraft] = useState(initial);
+  // Kept, because the page may make a new `initial` each time it draws.
+  const [first] = useState(initial);
+  const [draft, setDraft] = useState(first);
+  const [isDone, setDone] = useState(false);
+  // Signed out and on the way to sign-in: leaving asks nothing.
+  const isGuarded = useSession().user !== null && !isDone;
   const [error, setError] = useState('');
   const [isPosting, setPosting] = useState(false);
   const set = (change: Partial<BusinessDraft>) =>
     setDraft((current) => ({ ...current, ...change }));
+  useUnsavedChangesGuard({
+    isDirty: isGuarded && hasBusinessChanges(draft, first),
+    isSaving: isGuarded && isPosting,
+  });
+  // Not from `submit`: the form must first draw without its question, or it would hold this Back.
+  useEffect(() => {
+    if (isDone) onDone?.();
+    // Once, as the send is taken.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDone]);
 
   const submit = async () => {
     setPosting(true);
     setError('');
     const problem = await onSubmit(draft);
     setPosting(false);
-    if (problem === null) return;
+    if (problem === null) return setDone(true);
     // Shown above the button, and spoken: a screen reader does not read text that merely appears.
     setError(problem);
     AccessibilityInfo.announceForAccessibility(problem);

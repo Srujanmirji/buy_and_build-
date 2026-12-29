@@ -78,10 +78,17 @@ function EditBusiness({ code }: { code: string }) {
             return messageOf(cause, 'Could not save your changes.');
           }
           AccessibilityInfo.announceForAccessibility('Saved');
-          router.back();
           return null;
         };
-        return <ListingForm key={code} initial={businessDraft(business)} isEdit onSubmit={submit} />;
+        return (
+          <ListingForm
+            key={code}
+            initial={businessDraft(business)}
+            isEdit
+            onSubmit={submit}
+            onDone={() => router.back()}
+          />
+        );
       }}
     </OwnedBusiness>
   );

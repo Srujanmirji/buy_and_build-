@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildWork, photoProblem, sendWork, workKinds, type WorkDraft } from './jobForm.ts';
+import {
+  buildWork,
+  hasWorkChanges,
+  photoProblem,
+  sendWork,
+  workKinds,
+  type WorkDraft,
+} from './jobForm.ts';
 
 const draft = (over: Partial<WorkDraft> = {}): WorkDraft => ({
   title: 'House with a fitted kitchen',
@@ -94,4 +101,11 @@ test('a job the server refuses leaves nothing to retry but the whole thing', asy
     upload: async () => assert.fail('nothing to upload'),
   });
   assert.deepEqual(result, { ok: false, createdId: null, message: 'Some words are not allowed.' });
+});
+
+test('a job form is changed once something is typed or a photo is chosen', () => {
+  const opened = { title: '', category: '', city: 'Hubballi', year: '2026', description: '' };
+  assert.equal(hasWorkChanges({ ...opened }, opened, false), false);
+  assert.equal(hasWorkChanges({ ...opened, title: 'Kitchen' }, opened, false), true);
+  assert.equal(hasWorkChanges(opened, opened, true), true);
 });
