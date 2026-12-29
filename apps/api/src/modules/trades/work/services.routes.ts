@@ -37,6 +37,7 @@ import type { IdentityService } from '../../identity/identity.service.js';
 import type { ServicesService } from './services.service.js';
 import type { ServicesRepository } from './services.repository.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
+import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import { addVerificationRoutes } from '../verification/verification.routes.js';
 import { VerificationService } from '../verification/verification.service.js';
@@ -223,7 +224,10 @@ export function createServicesRouter(
         );
       if (!Buffer.isBuffer(r.body))
         throw new BadRequestError('FILE_REQUIRED', 'Send a JPEG, PNG, WebP or PDF.');
-      const file = await storage.save('service_requests', r.body, r.get('content-type') ?? '');
+      const type = r.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+      // Every provider asked for a quote opens this file: a photo keeps only its picture.
+      const bytes = type === 'application/pdf' ? r.body : stripImageMetadata(r.body, type);
+      const file = await storage.save('service_requests', bytes, type);
       try {
         s.json(
           await store.transaction(async (tx) => {

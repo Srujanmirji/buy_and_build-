@@ -6,7 +6,7 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { catalogue, serviceOfferings, mutateService, fieldClass } from '../services.api';
 import { findProvider, searchProviders } from '../providers-search.api';
 import { useSelectedPlace, placeLabel } from '../../../shared/stores/location.store';
-import { ApiError } from '../../../shared/api/problem';
+import { ApiError, problemFrom } from '../../../shared/api/problem';
 
 export default function ServiceRequestPage() {
   const [params, setParams] = useSearchParams();
@@ -119,9 +119,9 @@ export default function ServiceRequestPage() {
             body: file,
           }).catch(() => null);
           if (!response?.ok) {
-            setDone(
-              'Your request was saved. The attachment could not upload; add it from My requests.',
-            );
+            const failed = 'The attachment could not upload.';
+            const why = response ? (await problemFrom(response, failed)).message : failed;
+            setDone(`Your request was saved. ${why} You can add a file from My requests.`);
             return;
           }
         }
