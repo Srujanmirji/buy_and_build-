@@ -34,11 +34,15 @@ describe('sending a paper', () => {
 
     const user = await pick();
     await user.click(await screen.findByRole('button', { name: 'Cancel upload' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Checking whether it was sent…');
 
     expect(
       await screen.findByText('Upload cancelled.', undefined, { timeout: 4000 }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Proof of ownership')).toHaveFocus();
+    expect(screen.getByLabelText('Proof of ownership')).toHaveAccessibleDescription(
+      'Upload cancelled.',
+    );
     // The list is asked twice, two seconds apart.
   }, 15_000);
 

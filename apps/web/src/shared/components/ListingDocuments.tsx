@@ -199,6 +199,7 @@ function DocumentRow({
         type="file"
         accept={ACCEPT}
         disabled={isBusy}
+        aria-describedby={note ? `${inputId}-note` : undefined}
         className="mt-2 block w-full text-[11px] font-semibold text-slate-600 file:mr-3 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-black file:text-slate-700 hover:file:bg-slate-200"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -209,7 +210,7 @@ function DocumentRow({
 
       {isBusy && (
         <p role="status" className="text-[11px] font-bold text-slate-600 mt-1">
-          Uploading…
+          {isSending ? 'Uploading…' : 'Checking whether it was sent…'}
         </p>
       )}
       {isSending && (
@@ -223,7 +224,7 @@ function DocumentRow({
       )}
 
       {note && (
-        <p role="alert" className="text-xs font-bold text-rose-900 mt-1">
+        <p id={`${inputId}-note`} role="alert" className="text-xs font-bold text-rose-900 mt-1">
           {note}
         </p>
       )}
