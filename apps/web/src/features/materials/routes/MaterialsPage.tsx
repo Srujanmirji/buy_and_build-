@@ -453,7 +453,7 @@ export function MaterialsPage() {
           </div>
 
           <div className="w-full md:max-w-xl relative">
-            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 border border-slate-200 dark:border-slate-400 focus-within:border-brand-ink focus-within:bg-white transition shadow-sm">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 border border-slate-200 dark:border-slate-400 focus-within:border-brand-ink dark:focus-within:border-emerald-600 focus-within:bg-white transition shadow-sm">
               <MarketplaceIcon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type="text"

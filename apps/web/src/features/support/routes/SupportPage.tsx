@@ -229,7 +229,7 @@ export function SupportPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search help articles..."
-                className="w-full pl-12 pr-24 py-4 rounded-xl text-slate-900 bg-white dark:border dark:border-slate-400 shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-500/40 font-medium text-sm md:text-base placeholder:text-slate-400 border border-emerald-800/40"
+                className="w-full pl-12 pr-24 py-4 rounded-xl text-slate-900 bg-white dark:border-slate-400 dark:focus:border-amber-400 shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-500/40 dark:focus:ring-amber-400 font-medium text-sm md:text-base placeholder:text-slate-400 border border-emerald-800/40"
               />
               <MarketplaceIcon name="search" className="h-5 w-5 shrink-0 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               {searchQuery ? (

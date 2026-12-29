@@ -1431,6 +1431,18 @@ html.dark {
     );
   }
 }
+/* On a tablet they still reach past the middle of it. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  html.dark .marketplace-hero-overlay {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--marketplace-wash) / 98%),
+      rgb(var(--marketplace-wash) / 92%) 45%,
+      rgb(var(--marketplace-wash) / 70%) 68%,
+      rgb(var(--marketplace-wash) / 10%)
+    );
+  }
+}
 
 /* Service categories reuse the explore card inside the discovery grid. The
    list items stretch so every tile in a row is the same height. */
