@@ -4,7 +4,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { Photo } from '@/features/ui/Photo';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { API_BASE_URL } from '@/lib/config';
-import { imageUri } from '@/lib/images';
+import { imageUri, smallCopy } from '@/lib/images';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { homeName } from '../listingCard';
@@ -58,7 +58,7 @@ function StripCard({ item }: { item: PublicListing }) {
         style={({ pressed }) => pressed && styles.pressed}
       >
         <View style={styles.photo}>
-          <Photo source={imageUri(item.coverImageUrl, API_BASE_URL)} emptyLabel="No photo yet" emptyColor={c.tint} iconSize={28} />
+          <Photo source={smallCopy(imageUri(item.coverImageUrl, API_BASE_URL))} emptyLabel="No photo yet" emptyColor={c.tint} iconSize={28} />
         </View>
         <Text style={[textStyles.price, styles.price, { color: c.ink }]}>
           {amount}

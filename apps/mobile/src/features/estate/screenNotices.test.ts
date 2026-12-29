@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
 import ts from 'typescript';
+import * as images from '../../lib/images.ts';
 
 const anything = (): unknown =>
   new Proxy(function () {}, { get: () => anything(), apply: () => anything() });
@@ -95,4 +96,121 @@ test('a refused save on a list that never loaded leaves the heart empty', async 
   const { list, settled } = refusing();
   list.toggle(HOME);
   assert.equal(await settled(), undefined);
+});
+
+const isDrawn = (each: unknown): each is Drawn =>
+  typeof each === 'object' && each !== null && 'props' in each;
+
+/** Every element of a drawing, with the file's own parts drawn too. */
+function all(each: unknown): Drawn[] {
+  if (Array.isArray(each)) return each.flatMap(all);
+  if (!isDrawn(each)) return [];
+  const own = typeof each.type === 'function' ? all(each.type(each.props)) : [];
+  return [each, ...own, ...all(each.props.children)];
+}
+
+const PHOTO = '/v1/listings/photos/00000000-0000-0000-0000-000000000000';
+const home = { listingCode: 'BB-1', coverImageUrl: PHOTO, localityPublic: 'Area', city: 'City' };
+const words = () => 'words';
+
+/** The phone, as far as the drawings below ask it. */
+const phone = {
+  'react-native': {
+    StyleSheet: { create: (styles: object) => styles, absoluteFill: {} },
+    useWindowDimensions: () => ({ width: 412, fontScale: 1 }),
+    View: 'View',
+    ScrollView: 'ScrollView',
+    FlatList: 'FlatList',
+  },
+  '@/lib/theme': { scale: 1, textStyles: {}, radius: {}, pageEdge: 16 },
+  '@/lib/config': { API_BASE_URL: 'https://api.test' },
+  '@/lib/images': images,
+  '@/features/ui/Photo': { Photo: 'Photo' },
+};
+
+const SMALL = `https://api.test${PHOTO}?w=480`;
+const photos = (drawn: unknown) =>
+  all(drawn)
+    .filter((each) => each.type === 'Photo')
+    .map((each) => each.props.source);
+
+/** React, for a screen drawn more than once: state is kept between drawings. */
+function hooks() {
+  const slots: unknown[] = [];
+  let slot = 0;
+  return {
+    again: () => void (slot = 0),
+    react: {
+      useState: (initial: unknown) => {
+        const mine = slot++;
+        if (!(mine in slots)) slots[mine] = initial;
+        return [slots[mine], (value: unknown) => void (slots[mine] = value)];
+      },
+      useRef: () => ({ current: null }),
+    },
+  };
+}
+
+/** The Saved tab holding one home that has been sold. */
+function savedTab() {
+  const { react, again } = hooks();
+  const { SavedHomes } = load('./SavedHomes.tsx', {
+    ...phone,
+    react,
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    './useShortlist': {
+      useShortlist: () => ({ query: { data: {} }, setSaved: () => {}, removeGone: () => {} }),
+    },
+    './listingPage': {
+      savedRows: () => [{ kind: 'live', listing: { ...home, isAvailable: false } }],
+    },
+    './listingDisplay': {
+      listingPlace: words,
+      priceParts: () => ({ amount: '1' }),
+      unavailableLabel: words,
+    },
+    './listingCard': { homeName: words, cardTitle: words },
+    '@/features/ui/UndoBar': { UndoBar: 'UndoBar' },
+  });
+  return () => {
+    again();
+    const drawn = all(SavedHomes?.({}));
+    const list = drawn.find((each) => each.type === 'FlatList')?.props as {
+      data: unknown[];
+      renderItem: (given: { item: unknown; index: number }) => Drawn;
+    };
+    const rows = list.data.map((item, index) => list.renderItem({ item, index }));
+    return { drawn, rows };
+  };
+}
+
+test('a sold home on the Saved tab asks for the small photo', () => {
+  assert.deepEqual(photos(savedTab()().rows), [SMALL]);
+});
+
+test('the row of other homes asks for small photos', () => {
+  const { HomeStrip } = load('./detail/HomeStrip.tsx', {
+    ...phone,
+    '../listingDisplay': { priceParts: () => ({ amount: '1' }) },
+    '../listingCard': { homeName: words },
+  });
+  const strip = HomeStrip?.({ items: [home], bleed: { left: 0, right: 0 } });
+  assert.deepEqual(photos(strip), [SMALL]);
+});
+
+test('compare columns ask for small photos', () => {
+  const { CompareTable } = load('./compare/CompareTable.tsx', {
+    ...phone,
+    '@/features/estate/listingCard': { homeName: words },
+    '@/features/estate/listingDisplay': { priceParts: () => ({ amount: '1' }), postedBy: words },
+    './compareModel': {
+      compareGroups: () => [],
+      compareNoun: words,
+      compareTitle: words,
+      inShort: () => '',
+      seeLabel: words,
+    },
+  });
+  const listing = { ...home, isAvailable: true };
+  assert.deepEqual(photos(CompareTable?.({ listings: [listing, listing] })), [SMALL, SMALL]);
 });
