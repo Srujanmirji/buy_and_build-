@@ -42,6 +42,22 @@ import {
   useSession,
 } from '../../../shared/stores/session.store';
 
+/** Address keys that go when the tab changes, so each tab opens on its first view. */
+const LEFT_WITH_TAB = [
+  'offset',
+  'view',
+  'tickets',
+  'role',
+  'action',
+  'sellers',
+  'product-category',
+  'product-status',
+  'product-needs',
+  'product-page',
+  'sort-category',
+  'sort-page',
+];
+
 export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const session = useSession();
@@ -68,10 +84,9 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set('tab', tabId);
-      // Paging and view belong to the tab being left; Deliveries and Find a
-      // listing both page by `offset`.
-      next.delete('offset');
-      next.delete('view');
+      // Paging, view and these filters belong to the tab being left; Deliveries
+      // and Find a listing both page by `offset`.
+      for (const key of LEFT_WITH_TAB) next.delete(key);
       return next;
     });
   };

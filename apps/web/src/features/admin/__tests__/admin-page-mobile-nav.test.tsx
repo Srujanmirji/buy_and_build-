@@ -81,4 +81,16 @@ describe('Admin console navigation on a phone', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('?tab=premium');
     expect(screen.getByTestId('where')).not.toHaveTextContent('offset');
   });
+
+  test('a tab opens on its own first view, not on the filters it was left with', async () => {
+    const user = userEvent.setup();
+    renderAdmin(
+      '?tab=support&tickets=closed&role=blocked&action=user.&sellers=trading&product-category=cement' +
+        '&product-status=retired&product-needs=gst&product-page=3&sort-category=cement&sort-page=2',
+    );
+
+    await user.selectOptions(screen.getByLabelText('Admin section'), 'premium');
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\?tab=premium$/));
+  });
 });
