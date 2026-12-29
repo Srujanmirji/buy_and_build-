@@ -57,6 +57,29 @@
   --marketplace-section-space: 2rem;
   --marketplace-header-height: 4.5rem;
 }
+html.dark {
+  --marketplace-white: #152b39;
+  --marketplace-page: #0b1b26;
+  --marketplace-wash: 11 27 38;
+  --marketplace-mist: #10232f;
+  --marketplace-ink: #eaf1f5;
+  --marketplace-action-ink: #001722;
+  --marketplace-muted: #a7b8c2;
+  --marketplace-orange: #ff5a00;
+  --marketplace-orange-hover: #ff7a33;
+  --marketplace-orange-on-photo: #ff7a33;
+  --marketplace-orange-text: #ff8f52;
+  --marketplace-peach: #4b2b1a;
+  --marketplace-border: #274250;
+  --marketplace-control-border: #6f8a99;
+  --marketplace-navy: #08151e;
+  --marketplace-dark-muted: #cfdae2;
+  --marketplace-dark-border: #385363;
+  /* The light top edge and navy shadows of the light theme do not read here. */
+  --marketplace-shadow-floating: 0 1px 2px rgb(0 0 0 / 20%);
+  --marketplace-card-shadow: none;
+  --marketplace-card-hover: none;
+}
 .bnb-home {
   width: 100%;
   min-width: 0;
@@ -1393,6 +1416,19 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* On a narrow screen the words run across the whole photograph, so the dark
+   veil stays heavier on the right than the light one. */
+@media (max-width: 767px) {
+  html.dark .marketplace-hero-overlay {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--marketplace-wash) / 97%),
+      rgb(var(--marketplace-wash) / 90%) 50%,
+      rgb(var(--marketplace-wash) / 76%)
+    );
   }
 }
 
