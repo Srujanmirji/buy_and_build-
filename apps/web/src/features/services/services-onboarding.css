@@ -356,7 +356,7 @@
 }
 .professional-field :is(input, select, textarea) {
   width: 100%;
-  border: 1px solid var(--svc-border);
+  border: 1px solid var(--svc-control, var(--svc-border));
   background: var(--svc-background);
   color: var(--svc-ink);
   border-radius: 9px;

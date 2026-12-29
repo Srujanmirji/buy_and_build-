@@ -1323,6 +1323,13 @@ button.property-post-upload:focus-visible {
   margin: 0;
   font-weight: 700;
 }
+/* The two names above are not defined, so light shows the fallbacks. */
+html.dark .property-post-locked {
+  border-color: var(--property-border);
+}
+html.dark .property-post-locked dt {
+  color: var(--property-muted);
+}
 
 /* Very short screens (400% zoom): Back and Continue scroll with the step. */
 @media (max-height: 275px) {
