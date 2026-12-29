@@ -23,3 +23,10 @@
 - Public pages (home, search, listing, place, project, materials) are cached at Vercel's edge (`apps/web/src/shared/lib/public-page-cache.ts`). One cached copy, its nonce included, goes to every visitor until the edge refreshes it (a listing page, and the search, properties and place pages that list them, within about two minutes; other public pages within about 70).
 - So on cached pages the nonce is public, and `script-src` protects no more than `'self'` and the listed hosts. This is accepted: React escapes all listing and user text, and nothing renders user-supplied HTML. If an HTML injection is ever found on a cached page, the nonce does not limit it, so fix the injection first.
 - Moving those pages to a hash- or `strict-dynamic`-based `script-src` would remove the trade-off. It is not a drop-in change, because the inline hydration data differs on every page.
+
+## Sessions and Staff Rights (API)
+
+- A session carries staff rights for 12 hours from sign-in. After that it stays signed in as an ordinary customer, and a staff route ends it (`SESSION_INVALID`).
+- Money and role changes need a sign-in from the last 30 minutes (`STAFF_SIGN_IN_AGAIN`). The website asks for a new code and sends the request again.
+- The website ends a staff session after 30 minutes with nobody using the admin area.
+- `POST /v1/auth/logout-others` ends every other session of the account and removes its push devices. The asking session stays.

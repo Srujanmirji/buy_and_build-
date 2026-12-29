@@ -854,3 +854,18 @@ widget.
 
 **Kept:** `/v1/auth/otp/request` and the `accessToken` form stay, for pages
 opened before the change and for a rollback.
+
+---
+
+## 2026-12-29 — Staff rights last a shorter time than the sign-in
+
+**Decision:** a session carries staff rights for 12 hours from sign-in, and money and role
+changes need a sign-in from the last 30 minutes. Both are read from the session's `created_at`,
+so there is no new column. Past 12 hours the account is still signed in as an ordinary
+customer; only a staff route revokes the session. The website also ends a staff session after
+30 idle minutes in the admin area. Anyone can sign out their other devices.
+
+**Why:** a 30-day sign-in suits customers and is longer than staff work needs.
+
+**Why not a shorter session for staff:** the phone app would sign staff out of their ordinary
+account too.
