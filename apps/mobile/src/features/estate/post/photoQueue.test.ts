@@ -429,3 +429,12 @@ test('a photo stays failed while the draft cannot be read, and is not sent blind
   assert.deepEqual(uploads(server.calls), []);
   assert.deepEqual(state().items.map((item) => item.serverId), ['server-9']);
 });
+
+test('a gateway that answers for the server leaves it open whether the photo was stored', async () => {
+  for (const status of [502, 503, 504]) {
+    const { queue, server, state } = await afterFailedUpload([stored('server-9')], 1, Object.assign(new Error('Bad gateway.'), { status }));
+    await queue.retry(state().items[0]!.id);
+    assert.deepEqual(uploads(server.calls), [], String(status));
+    assert.deepEqual(state().items.map((item) => item.serverId), ['server-9']);
+  }
+});
