@@ -127,7 +127,7 @@ export function SubcategorySuggestionsView() {
           </button>
         </div>
       </div>
-      {ticked.size === 0 && (
+      {ticked.size === 0 && Boolean(items?.length) && (
         <p id="suggestions-why" className="text-xs font-medium text-on-surface-variant">
           Tick the suggestions you want to approve or dismiss.
         </p>
