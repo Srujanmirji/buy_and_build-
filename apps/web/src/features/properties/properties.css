@@ -4707,3 +4707,26 @@ details.property-filter-group {
     transition: none;
   }
 }
+
+/* Very short screens (400% zoom): the bars scroll with the page, as the site header does. */
+@media (max-height: 400px) {
+  .property-header,
+  .property-sticky-nav,
+  .property-search-toolbar {
+    position: relative;
+    top: 0;
+  }
+  .property-contact-bar {
+    position: static;
+  }
+  /* The room held for those bars goes with them. */
+  .property-detail-page {
+    --property-section-offset: 16px;
+  }
+  .property-detail-page.has-contact-bar {
+    padding-bottom: 40px;
+  }
+  .property-similar {
+    scroll-margin-top: var(--property-section-offset);
+  }
+}
