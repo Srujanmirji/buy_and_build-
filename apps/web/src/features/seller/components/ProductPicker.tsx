@@ -5,6 +5,7 @@ import { Input } from '@buybuild/ui/Input';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { useUrlPatch } from '../../../shared/hooks/use-url-filter';
 import { CATEGORY_LABEL } from '../../../shared/lib/catalogue';
 import { displayName, toListed } from '../listed-products';
 import { fetchSellerShelves, type SellerProductQuery } from '../seller.api';
@@ -15,6 +16,8 @@ export const MAX_PRODUCTS = 500;
 const PAGE_SIZE = 50;
 /** The most the API returns in a page, for "Select all". */
 const FULL_PAGE = 100;
+/** The picker's own keys in the address, for a parent to drop on leaving it. */
+export const PICKER_PARAMS = ['pick-category', 'pick-sub', 'pick-type', 'pick-q'];
 
 interface ProductPickerProps {
   chosen: ListedProduct[];
@@ -28,15 +31,24 @@ interface ProductPickerProps {
  *
  * Choosing is all there is to do. Names, photos, details and GST are set by our
  * team, so there is nothing to write and no way to add a product of his own.
+ *
+ * The open shelf and the search are in the URL, so a reload comes back to them.
  */
 export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPickerProps) {
   const [shelves, setShelves] = useState<CatalogueFacet[] | null>(null);
-  const [category, setCategory] = useState<CatalogueFacet | null>(null);
-  const [sub, setSub] = useState<CatalogueFacet | null>(null);
-  const [type, setType] = useState<CatalogueFacet | null>(null);
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [params, patch] = useUrlPatch();
+  const query = (params.get('pick-q') ?? '').trim();
+  const [search, setSearch] = useState(query);
+  // A shelf the address names that is not there is ignored.
+  const category = shelves?.find((shelf) => shelf.slug === params.get('pick-category')) ?? null;
+  const sub = category?.subcategories?.find((shelf) => shelf.slug === params.get('pick-sub')) ?? null;
+  const type = sub?.subcategories?.find((shelf) => shelf.slug === params.get('pick-type')) ?? null;
+  const categorySlug = category?.slug;
+  const shelfSlug = (type ?? sub)?.slug;
+  // "Show more" counts for the list it was pressed on; any other starts at page 1.
+  const list = JSON.stringify([categorySlug, shelfSlug, query]);
+  const [shown, setShown] = useState({ list, page: 1 });
+  const page = shown.list === list ? shown.page : 1;
   const [results, setResults] = useState<SellerProduct[]>([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -59,16 +71,15 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
 
   // The search waits for a pause in typing, so each letter isn't a request.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setQuery(search.trim());
-      setPage(1);
-    }, 300);
+    if (search.trim() === query) return;
+    const timer = setTimeout(() => patch({ 'pick-q': search.trim() || undefined }), 300);
     return () => clearTimeout(timer);
-  }, [search]);
+    // `params` too, so a shelf opened while the timer runs is kept.
+  }, [search, query, params]);
 
-  const categorySlug = category?.slug;
-  const shelfSlug = (type ?? sub)?.slug;
-  const isBrowsing = categorySlug !== undefined || query !== '';
+  // A shelf in the address has no name until the shelves load: wait, not fetch everything.
+  const isFindingShelf = shelves === null && params.has('pick-category');
+  const isBrowsing = !isFindingShelf && (categorySlug !== undefined || query !== '');
 
   useEffect(() => {
     if (!isBrowsing) return;
@@ -98,10 +109,12 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
   const chosenIds = new Set(chosen.map((product) => product.skuId));
 
   const open = (next: { category?: CatalogueFacet | null; sub?: CatalogueFacet | null; type?: CatalogueFacet | null }) => {
-    if (next.category !== undefined) setCategory(next.category);
-    setSub(next.sub ?? null);
-    setType(next.type ?? null);
-    setPage(1);
+    patch({
+      'pick-category': (next.category === undefined ? category : next.category)?.slug,
+      'pick-sub': next.sub?.slug,
+      'pick-type': next.type?.slug,
+    });
+    setShown({ list, page: 1 });
     setNotice('');
   };
 
@@ -254,7 +267,7 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
                 ))}
               </ul>
               {results.length < total && (
-                <Button variant="outline" size="sm" disabled={isLoading} onClick={() => setPage(page + 1)} className="w-full">
+                <Button variant="outline" size="sm" disabled={isLoading} onClick={() => setShown({ list, page: page + 1 })} className="w-full">
                   {isLoading ? 'Loading…' : `Show more (${total - results.length} left)`}
                 </Button>
               )}

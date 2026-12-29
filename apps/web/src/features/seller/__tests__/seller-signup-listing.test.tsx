@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { SellerApplicationCard } from '../../admin/components/SellerApplicationCard';
 import * as adminClient from '../../admin/admin.api';
 import { DeliveryAreasStep } from '../components/steps/DeliveryAreasStep';
@@ -111,7 +112,7 @@ describe('Choosing products in signup', () => {
     vi.spyOn(client, 'fetchSellerShelves').mockResolvedValue(SHELVES);
     const fetchProducts = vi.spyOn(client, 'fetchApplicantProducts').mockResolvedValue(pageOf(items));
     const onNext = vi.fn();
-    render(<ProductsStep onNext={onNext} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+    render(<ProductsStep onNext={onNext} onBack={vi.fn()} onSaveDraft={vi.fn()} />, { wrapper: MemoryRouter });
     return { fetchProducts, onNext };
   };
   const openCement = async () => fireEvent.click(await screen.findByRole('button', { name: /^Cement/ }));
@@ -212,7 +213,7 @@ describe('Choosing products in signup', () => {
     vi.mocked(client.fetchSellerShelves).mockReset().mockRejectedValueOnce(new Error('Could not load the categories.')).mockResolvedValue(SHELVES);
     vi.mocked(client.fetchApplicantProducts).mockRejectedValueOnce(new Error('Could not load the product list.'));
     cleanup();
-    render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />);
+    render(<ProductsStep onNext={vi.fn()} onBack={vi.fn()} onSaveDraft={vi.fn()} />, { wrapper: MemoryRouter });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await openCement();
