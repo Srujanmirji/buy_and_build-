@@ -135,6 +135,12 @@ html.dark {
   color-scheme: dark;
 }
 
+/* A framed page of someone else's is light, and a light page framed by a dark one
+   gets an opaque white ground. This keeps the payment window see-through. */
+html.dark iframe {
+  color-scheme: light;
+}
+
 /* A field with no ground of its own. */
 :where(html.dark)
   :where(
