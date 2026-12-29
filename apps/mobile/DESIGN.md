@@ -1772,3 +1772,8 @@ A text link under Sign out, 48 high, asks in a `ConfirmSheet`: "Use this if you 
 - **Errors:** About you, the requirement, business and finished-job forms show the message under its field and keep it by the button. It goes when that field is edited, and is spoken.
 - **Leaving:** the business and finished-job forms ask "Discard your changes?". A new business listing is also kept on the phone until it is sent, so closing the app does not lose it; Discard and sign-out clear it.
 - **Buttons that are off:** one muted line says why, at the pincode Show buttons, Delete my account and Save on Edit profile.
+
+## 2026-12-30 — Large text on Edit profile and Delete my account
+
+- When text is large for the screen (`isCramped`), the phone number row on Edit profile wraps, and the buttons of the Delete my account sheet scroll with its content instead of staying pinned. At normal sizes both look as before.
+- On Android the app keeps running when the phone's text size changes (`plugins/text-size.js`), so choosing a photo still works afterwards. Changing the display size still restarts the screen.
