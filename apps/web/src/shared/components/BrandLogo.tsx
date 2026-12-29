@@ -43,6 +43,8 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
           className={compact ? 'h-3.5 w-auto' : 'h-4 w-auto'}
           width={624}
           height={312}
+          // Kept out of the way of the page's main photo.
+          fetchPriority="low"
         />
       </span>
       <span className="whitespace-nowrap leading-none">Buy N Build</span>
