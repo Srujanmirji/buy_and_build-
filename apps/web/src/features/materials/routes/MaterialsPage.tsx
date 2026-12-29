@@ -868,14 +868,14 @@ export function MaterialsPage() {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="min-h-11 rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white cursor-pointer"
+                    className="min-h-11 rounded-full bg-primary px-5 py-2 text-xs font-black text-white cursor-pointer"
                   >
                     Clear filters
                   </button>
                 ) : (
                   <Link
                     to="/support?about=a%20material%20I%20could%20not%20find#ticket"
-                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white no-underline"
+                    className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-xs font-black text-white no-underline"
                   >
                     Ask our team
                   </Link>
@@ -958,7 +958,7 @@ export function MaterialsPage() {
       )}
 
       {MATERIALS_ORDERING && isCartDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-sm flex justify-end">
+        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 dark:bg-[#040C12]/65 backdrop-blur-sm flex justify-end">
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between transform transition-transform animate-in slide-in-from-right duration-200">
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">

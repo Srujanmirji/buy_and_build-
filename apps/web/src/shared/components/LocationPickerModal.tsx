@@ -157,7 +157,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     <dialog
       ref={dialogRef}
       aria-labelledby="location-modal-title"
-      className="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 p-0 text-inherit bg-slate-900/60 backdrop-blur-sm backdrop:bg-transparent"
+      className="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 p-0 text-inherit bg-slate-900/60 dark:bg-[#040C12]/65 backdrop-blur-sm backdrop:bg-transparent"
       data-testid="location-picker-modal"
       onClose={(event) => {
         // Closed by the browser (Escape). A close that was opened again since is not one.

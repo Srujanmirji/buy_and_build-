@@ -210,7 +210,7 @@ export function MaterialCategoryPage() {
             action={
               <Link
                 to="/materials"
-                className="inline-flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white no-underline"
+                className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-xs font-black text-white no-underline"
               >
                 Back to all materials
               </Link>
