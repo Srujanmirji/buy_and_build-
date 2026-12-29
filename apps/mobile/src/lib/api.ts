@@ -36,12 +36,13 @@ function send(
   init: RequestInit,
   limitMs?: number,
   transport: (url: string, init: RequestInit) => Promise<Response> = fetch,
+  cancel?: AbortSignal,
 ): Promise<{ response: Response; json: unknown }> {
   return reachServer(async (signal) => {
     const response = await transport(`${API_BASE_URL}${path}`, { ...init, signal });
     const json: unknown = await response.json().catch(() => null);
     return { response, json };
-  }, limitMs);
+  }, limitMs, cancel);
 }
 
 /**
@@ -71,6 +72,8 @@ interface RequestOptions {
   headers?: Record<string, string>;
   /** For a request the server needs longer than usual to answer. */
   limitMs?: number;
+  /** React Query's signal, so an older search is dropped when a newer one is asked. */
+  signal?: AbortSignal;
 }
 
 export async function apiRequest<T>(
@@ -86,6 +89,7 @@ export async function apiRequest<T>(
     fallbackError = 'Something went wrong.',
     headers: extraHeaders = {},
     limitMs,
+    signal,
   } = options;
 
   const headers: Record<string, string> = { ...extraHeaders, ...APP_HEADERS, Accept: 'application/json' };
@@ -99,6 +103,8 @@ export async function apiRequest<T>(
     path,
     { method, headers, body: body === undefined ? undefined : JSON.stringify(body) },
     limitMs,
+    undefined,
+    signal,
   );
 
   if (!response.ok) {

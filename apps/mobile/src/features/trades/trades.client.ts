@@ -44,9 +44,14 @@ export type Trade = PublicProvider['category'];
  * reveal is for — so nothing on the browse screens can leak a contact.
 
  */
-export function searchProviders(filter: ProviderFilter, offset = 0): Promise<ProviderSearchResult> {
+export function searchProviders(
+  filter: ProviderFilter,
+  offset = 0,
+  signal?: AbortSignal,
+): Promise<ProviderSearchResult> {
   return apiRequest(providerSearchPath(filter, offset), parsedList(zProviderSearchResult), {
     anonymous: true,
+    signal,
     fallbackError: 'Could not load services.',
   });
 }
