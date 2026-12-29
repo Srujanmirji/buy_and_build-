@@ -117,7 +117,6 @@ test('server-set fields sent to the ordinary write routes change nothing', async
       { fullName: 'A new name', city: 'Hubballi', pincode: '580021' },
     ],
     ['owner', 'PATCH', `/v1/listings/${ids.listingId}`, { title: 'A new title' }],
-    ['owner', 'PATCH', `/v1/listings/${ids.listingId}/pause`, { isPaused: false }],
     ['builder', 'PUT', '/v1/projects/my-builder', { name: 'Audit Builders' }],
     [
       'builder',
@@ -142,14 +141,20 @@ test('server-set fields sent to the ordinary write routes change nothing', async
     const { status, text } = await send(who, method, path, { ...extras, ...body });
     // A route may refuse the extras outright; it must still take the change without them.
     const answer = status === 400 ? await send(who, method, path, body) : { status, text };
-    // Resuming what is not paused is refused as a state, after the body was read.
-    const wanted = path.endsWith('/pause') ? [409] : [200];
-    assert.ok(
-      wanted.includes(answer.status),
-      `${method} ${path} -> ${answer.status} ${answer.text}`,
-    );
+    assert.equal(answer.status, 200, `${method} ${path} -> ${answer.text}`);
     assert.deepEqual(await snapshot(), before, `${method} ${path}`);
   }
+
+  // Pausing and resuming: both writes, after which every column is back as it was.
+  const beforePause = await snapshot();
+  for (const isPaused of [true, false]) {
+    const answer = await send('owner', 'PATCH', `/v1/listings/${ids.listingId}/pause`, {
+      ...extras,
+      isPaused,
+    });
+    assert.equal(answer.status, 200, `pause ${isPaused} -> ${answer.text}`);
+  }
+  assert.deepEqual(await snapshot(), beforePause, 'pause and resume');
 
   // A new listing takes its owner and state from the server, not from the body.
   const created = await send('buyer', 'POST', '/v1/listings', {
