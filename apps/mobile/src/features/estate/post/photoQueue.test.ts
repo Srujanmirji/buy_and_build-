@@ -51,7 +51,7 @@ function fakeServer(listed: Awaited<ReturnType<PhotoApi['list']>> = []) {
 function setUp(server = fakeServer()) {
   const problems: string[] = [];
   let state: PhotoQueueState = { items: [], busy: new Set() };
-  const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => problems.push(message) });
+  const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => problems.push(message) }, 0);
   return { queue, server, problems, state: () => state };
 }
 
@@ -334,4 +334,22 @@ test('a photo says how far it has got, and removing it stops the upload', async 
   await done;
   assert.equal(stopped?.aborted, true);
   assert.deepEqual([state().items, problems], [[], []]);
+});
+
+test('a photo stored just before it was cancelled is shown again, not hidden', async () => {
+  const server = fakeServer();
+  server.api.upload = (_listingId, _photo, options) =>
+    new Promise((_resolve, reject) => {
+      options.signal?.addEventListener('abort', () => reject(new Error('Upload cancelled.')));
+    });
+  const { queue, state, problems } = setUp(server);
+  await queue.load('draft-1');
+  const done = queue.add(picked('a'), 'photo');
+  await flush();
+  server.api.list = async () => [{ id: 'server-9', url: '/9', kind: 'photo', tag: null, isCover: true }];
+
+  await queue.remove(state().items[0]?.id ?? '');
+  await done;
+  assert.deepEqual(state().items.map((item) => [item.serverId, item.status]), [['server-9', 'uploaded']]);
+  assert.deepEqual(problems, ['That photo was already sent. Remove it if you do not want it.']);
 });

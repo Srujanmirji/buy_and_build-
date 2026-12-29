@@ -73,10 +73,12 @@ export const mediaHold = (photosHold: string, isVideoPreparing: boolean): string
   photosHold || (isVideoPreparing ? VIDEO_PREPARING_HOLD : '');
 
 const reason = postingFailureMessage;
+/** How long a file the phone had already handed over may take to be stored after Cancel. */
+const SETTLE_MS = 2000;
 
 export type PhotoQueue = ReturnType<typeof createPhotoQueue>;
 
-export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
+export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, settleMs = SETTLE_MS) {
   let items: readonly QueuedPhoto[] = [];
   let busy: ReadonlySet<string> = new Set();
   let listingId = '';
@@ -130,6 +132,26 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
     }
   };
 
+  /**
+   * Cancelling only stops the phone waiting: the photo may be stored already. The
+   * draft is asked, and one that is there is shown again, never hidden.
+   */
+  const showIfStored = async (draftId: string, cancelled: QueuedPhoto) => {
+    const started = generation;
+    await new Promise((resolve) => setTimeout(resolve, settleMs));
+    const media = await api.list(draftId).catch(() => []);
+    // Until the draft's own photos are read, one of them would look new.
+    if (started !== generation || loadState !== 'done') return;
+    const stored = media.find((item) => item.kind === cancelled.kind && !items.some((photo) => photo.serverId === item.id));
+    if (!stored) return;
+    if (stored.isCover) cover = stored.id;
+    change((list) => [
+      ...list,
+      { ...cancelled, tag: stored.tag, url: stored.url, uri: null, serverId: stored.id, status: 'uploaded' as const },
+    ]);
+    listener.onProblem('That photo was already sent. Remove it if you do not want it.');
+  };
+
   const uploadWaiting = async (draftId: string) => {
     const started = generation;
     for (;;) {
@@ -157,6 +179,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
           // A full storage quota or an oversize photo fails the same way every time: say why, once.
           const why = mediaRefusal(cause);
           if (why) listener.onProblem(why);
+          if (controller.signal.aborted) await showIfStored(draftId, item);
         }
         continue;
       }
