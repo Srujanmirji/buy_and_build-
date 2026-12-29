@@ -7,7 +7,7 @@ Both services write JSON lines, and a line about a request carries its `requestI
 - The web server takes the caller's `x-request-id` if it has one (at most 128 characters). Otherwise it makes a UUID.
 - Every page it renders, and every data request (`….data`) made when moving between pages, returns that id in the `x-request-id` response header.
 - The `/v1` proxy sends the id to the API, and the API logs under the same id. The API returns it to the browser, which shows it in the network tab.
-- API calls a page's loaders make while rendering on the server get their own ids. They are not linked to the page's id.
+- API calls a page's loaders make while rendering on the server are sent under the page's id too, so one search finds the page and its calls.
 
 ## What is logged
 

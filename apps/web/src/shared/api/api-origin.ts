@@ -1,3 +1,5 @@
+import type { IncomingMessage } from 'node:http';
+
 /**
  * Where `/v1` is, from wherever the code happens to be running.
  *
@@ -127,12 +129,34 @@ function logError(msg: string, details: Record<string, unknown>): void {
   process.stderr.write(`${JSON.stringify({ level: 50, time: Date.now(), msg, ...details })}\n`);
 }
 
+/** The API accepts ids up to this length and replaces longer ones. */
+const MAX_REQUEST_ID_LENGTH = 128;
+
 /**
- * Run once as the server starts. It only logs: a wrong guess about the address
+ * Give every incoming request an `x-request-id` before anything reads it.
+ * React Router hands loaders a copy of the request, so an id chosen later
+ * would differ between a page and the API calls made to render it.
+ */
+function stampVisits(): void {
+  // Asked for this way because this module is also built for the browser.
+  process
+    .getBuiltinModule('node:diagnostics_channel')
+    .subscribe('http.server.request.start', (message) => {
+      const { headers } = (message as { request: IncomingMessage }).request;
+      const supplied = String(headers['x-request-id'] ?? '').trim();
+      if (!supplied || supplied.length > MAX_REQUEST_ID_LENGTH) {
+        headers['x-request-id'] = crypto.randomUUID();
+      }
+    });
+}
+
+/**
+ * Run once as the server starts. Apart from that it only logs: a wrong guess about the address
  * must not take the site down. Over the API's public address Railway's edge
  * replaces X-Real-IP, and every visitor shares one rate limit.
  */
 export function checkApiOrigin(): void {
+  stampVisits();
   const origin = process.env.API_ORIGIN;
   if (!origin) {
     logError('API_ORIGIN is not set, so pages cannot be rendered from the API', {});
@@ -147,12 +171,12 @@ export function checkApiOrigin(): void {
 }
 
 /**
- * The visitor's address, for a loader to send with its own API calls.
+ * The visitor's address and the page's request id, for a loader to send with its own API calls.
  *
  * The API counts requests per address. A loader's call comes from this server,
  * so without this every page rendered here would spend one shared allowance.
  * Railway's edge sets X-Real-IP on the way in, replacing any the visitor sent,
- * and it is the only header passed on (app/proxy/api-proxy.ts trusts it too).
+ * and the API trusts it (app/proxy/api-proxy.ts passes it on too).
  *
  * It arrives only when API_ORIGIN is the API's private address. Over its
  * public one the edge replaces the header again, with this server's address,
@@ -161,6 +185,8 @@ export function checkApiOrigin(): void {
 export function visitorHeaders(request: Request): Record<string, string> {
   const address = request.headers.get('x-real-ip');
   const headers: Record<string, string> = address ? { 'x-real-ip': address } : {};
+  const requestId = request.headers.get('x-request-id');
+  if (requestId) headers['x-request-id'] = requestId;
   visitorSignals.set(headers, request.signal);
   return headers;
 }
