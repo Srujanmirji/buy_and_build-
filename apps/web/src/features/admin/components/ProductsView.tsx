@@ -595,7 +595,7 @@ function ProductTable({
           {products.map((product) => (
             <tr
               key={product.id}
-              className={`border-t border-outline-variant ${product.isActive ? '' : 'opacity-55'}`}
+              className={`border-t border-outline-variant ${product.isActive ? '' : 'opacity-55 dark:opacity-75'}`}
             >
               <td className="p-3">
                 <input

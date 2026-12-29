@@ -300,7 +300,7 @@ function BrandRow({
   const hasChanged = name.trim() !== brand.name && name.trim() !== '';
 
   return (
-    <tr className={`border-t border-outline-variant ${brand.isActive ? '' : 'opacity-55'}`}>
+    <tr className={`border-t border-outline-variant ${brand.isActive ? '' : 'opacity-55 dark:opacity-75'}`}>
       <td className="p-3">
         <input
           aria-label={`Name for ${brand.name}`}
