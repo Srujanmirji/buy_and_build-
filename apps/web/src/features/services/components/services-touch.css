@@ -31,6 +31,10 @@
   min-width: 44px;
   min-height: 44px;
 }
+/* The bigger tap area reaches into the panel's edge, so the × stays in line with it. */
+.services-reference .service-filter-close {
+  margin: -10px -16px -10px 0;
+}
 .services-reference .svc-row-links {
   gap: 8px 12px;
 }

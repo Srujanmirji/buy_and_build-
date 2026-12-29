@@ -149,7 +149,9 @@ export function AgentOnboardingLayout({
                   </button>
                 );
               })}
-              <p className="pt-1 text-[11px] font-medium text-slate-600">A step opens once the ones before it are done.</p>
+              {furthestStepIndex < ONBOARDING_STEPS.length - 1 && (
+                <p className="pt-1 text-[11px] font-medium text-slate-600">A step opens once the ones before it are done.</p>
+              )}
             </nav>
           </div>
 

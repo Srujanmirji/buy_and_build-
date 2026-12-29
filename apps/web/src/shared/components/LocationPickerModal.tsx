@@ -195,7 +195,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
               onClick={onClose}
               aria-label="Close location modal"
               data-tip="Close"
-              className={`relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors ${ICON_TIP}`}
+              className={`relative -mr-3 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors ${ICON_TIP}`}
             >
               <MarketplaceIcon name="close" className="h-5 w-5" />
             </button>

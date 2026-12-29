@@ -108,7 +108,9 @@ export function SellerWizardLayout({
                   </button>
                 );
               })}
-              <p className="pt-1 text-[11px] font-medium text-slate-600">A step opens once the ones before it are done.</p>
+              {steps.some((st) => st.name !== activeStep && !isStepDone(steps, st.name, activeStep)) && (
+                <p className="pt-1 text-[11px] font-medium text-slate-600">A step opens once the ones before it are done.</p>
+              )}
             </nav>
 
             <div className="hidden lg:block pt-4 border-t border-slate-100 text-center">
