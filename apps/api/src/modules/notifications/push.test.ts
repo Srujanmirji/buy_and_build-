@@ -328,7 +328,7 @@ test('alerts expiring unsent or waiting too long are warned about, in counts and
 
   await app.notify(me);
   await service.sweep();
-  assert.deepEqual(lines, []);
+  assert.equal(lines.length, 0);
 
   // One past the hour, and one whose sender is still holding it after ten minutes.
   await app.notify(me, { minutesOld: 61 });
