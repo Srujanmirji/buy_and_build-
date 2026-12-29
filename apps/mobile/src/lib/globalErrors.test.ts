@@ -5,7 +5,7 @@ import { catchGlobalErrors, type ErrorSources } from './globalErrors.ts';
 function app(report?: (error: Error) => void) {
   const reported: string[] = [];
   const passedOn: unknown[] = [];
-  let handler = (error: unknown) => void passedOn.push(error);
+  let handler: (error: unknown) => void = (error) => void passedOn.push(error);
   let reject: (id: number, rejection: unknown) => void = () => {};
   const sources: ErrorSources = {
     report: report ?? ((error) => void reported.push(error.message)),
