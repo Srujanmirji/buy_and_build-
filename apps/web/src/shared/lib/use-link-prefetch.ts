@@ -12,14 +12,26 @@ function read(): 'intent' | 'none' {
 }
 
 /**
- * The `prefetch` value for a main navigation link or a listing card: fetch
- * ahead on hover, focus or touch, unless the visitor saves data or is on 2G.
- * The server and the first browser render say 'none', so hydration matches.
+ * The `prefetch` value for a main navigation link: fetch ahead on hover, focus
+ * or touch, unless the visitor saves data or is on 2G. The server and the first
+ * browser render say 'none', so hydration matches.
  *
- * For pages without a loader, where this fetches code alone, and for the
- * listing page, whose loader only reads. Intent only, never viewport: a list
- * would ask for every listing on it.
+ * Only for pages without a loader, where this fetches code alone. A page's data
+ * answers `max-age=0`, so fetching it early may fetch it twice.
  */
 export function useLinkPrefetch(): 'intent' | 'none' {
   return useSyncExternalStore(subscribe, read, () => 'none' as const);
+}
+
+/**
+ * The same for a listing card, whose page has a loader that only reads. Not on
+ * a touch screen: a thumb that scrolls from a card counts as a touch, and would
+ * ask for a page at each swipe.
+ */
+export function useCardPrefetch(): 'intent' | 'none' {
+  return useSyncExternalStore(
+    subscribe,
+    () => (window.matchMedia?.('(hover: none)').matches ? 'none' : read()),
+    () => 'none' as const,
+  );
 }

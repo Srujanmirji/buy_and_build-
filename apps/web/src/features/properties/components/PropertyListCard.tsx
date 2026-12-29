@@ -18,7 +18,7 @@ import { cardBadges, headlineArea } from '../listing-details';
 import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { photoAt } from '../../../shared/lib/photo-size';
-import { useLinkPrefetch } from '../../../shared/lib/use-link-prefetch';
+import { useCardPrefetch } from '../../../shared/lib/use-link-prefetch';
 
 type IconName = Parameters<typeof PropertyIcon>[0]['name'];
 
@@ -59,7 +59,7 @@ export function PropertyListCard({
   const bhk = listing.bedrooms != null ? `${listing.bedrooms} BHK` : null;
   const badges = cardBadges(listing);
   const baths = listing.bathrooms ? `${listing.bathrooms} Bath` : null;
-  const prefetch = useLinkPrefetch();
+  const prefetch = useCardPrefetch();
 
   // A PG is beds, food and who it takes, not BHK and floor area.
   const pgSpecs: Spec[] = [
