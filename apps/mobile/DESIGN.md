@@ -1777,3 +1777,9 @@ A text link under Sign out, 48 high, asks in a `ConfirmSheet`: "Use this if you 
 
 - When text is large for the screen (`isCramped`), the phone number row on Edit profile wraps, and the buttons of the Delete my account sheet scroll with its content instead of staying pinned. At normal sizes both look as before.
 - On Android the app keeps running when the phone's text size changes (`plugins/text-size.js`), so choosing a photo still works afterwards. Changing the display size still restarts the screen.
+
+---
+
+## 2026-12-30 — Undo for a removed saved search
+
+Removing a search on Saved shows the same `UndoBar` as a removed home, under the switch: "Removed <search>". The row leaves at once, and the removal is sent on the next removal, on leaving the list or when the app goes to the background (as for unblocking). No timer.

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
 import ts from 'typescript';
 import * as images from '../../lib/images.ts';
+import * as pendingUnblock from '../reveals/pendingUnblock.ts';
 import { tabMethod } from '../navigation/sections.ts';
 
 const anything = (): unknown =>
@@ -144,7 +145,7 @@ function hooks() {
     react: {
       useState: (initial: unknown) => {
         const mine = slot++;
-        if (!(mine in slots)) slots[mine] = initial;
+        if (!(mine in slots)) slots[mine] = typeof initial === 'function' ? initial() : initial;
         return [slots[mine], (value: unknown) => void (slots[mine] = value)];
       },
     },
@@ -310,4 +311,45 @@ test('Undo scrolls without motion when the phone asks for less', () => {
     (bar?.props.onAction as () => void)();
     assert.deepEqual(draw.scrolled, [{ offset: 0, animated: !isReduced }]);
   }
+});
+
+test('a removed saved search can be taken back before the server is told', () => {
+  const sent: string[] = [];
+  const { react, again } = hooks();
+  const { SavedSearches } = load('./SavedSearches.tsx', {
+    ...phone,
+    react: { ...react, useCallback: (fn: unknown) => fn, useEffect: () => {} },
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    '@/features/ui/UndoBar': { UndoBar: 'UndoBar' },
+    '@/features/reveals/pendingUnblock': pendingUnblock,
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+    './useSavedSearches': {
+      useSavedSearches: () => ({ data: [{ id: 's1' }] }),
+      useSavedSearchActions: () => ({
+        remove: { mutate: (id: string) => void sent.push(id), reset: () => {} },
+      }),
+    },
+    './savedCards': { searchCardWords: () => ({ heading: 'Homes' }) },
+  });
+  const draw = () => {
+    again();
+    const drawn = all(SavedSearches?.({}));
+    return {
+      rows: drawn.find((each) => each.type === 'FlatList')?.props.data as { id: string }[],
+      list: drawn.find((each) => each.type === 'FlatList')?.props as {
+        renderItem: (given: { item: unknown }) => Drawn;
+      },
+      bar: drawn.find((each) => each.type === 'UndoBar'),
+    };
+  };
+
+  const first = draw();
+  (first.list.renderItem({ item: first.rows[0] }).props.onRemove as () => void)();
+  const held = draw();
+  assert.deepEqual(held.rows, []);
+  assert.equal(held.bar?.props.message, 'Removed Homes');
+
+  (held.bar?.props.onAction as () => void)();
+  assert.deepEqual(draw().rows, [{ id: 's1' }]);
+  assert.deepEqual(sent, []);
 });
