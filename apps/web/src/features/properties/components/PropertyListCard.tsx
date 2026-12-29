@@ -18,6 +18,7 @@ import { cardBadges, headlineArea } from '../listing-details';
 import { PropertyIcon } from './PropertyIcon';
 import { SellerVerificationBadge } from './SellerVerificationBadge';
 import { photoAt } from '../../../shared/lib/photo-size';
+import { useLinkPrefetch } from '../../../shared/lib/use-link-prefetch';
 
 type IconName = Parameters<typeof PropertyIcon>[0]['name'];
 
@@ -58,6 +59,7 @@ export function PropertyListCard({
   const bhk = listing.bedrooms != null ? `${listing.bedrooms} BHK` : null;
   const badges = cardBadges(listing);
   const baths = listing.bathrooms ? `${listing.bathrooms} Bath` : null;
+  const prefetch = useLinkPrefetch();
 
   // A PG is beds, food and who it takes, not BHK and floor area.
   const pgSpecs: Spec[] = [
@@ -89,7 +91,7 @@ export function PropertyListCard({
   return (
     <article className="property-row-card">
       <div className="property-row-photo">
-        <Link to={href} tabIndex={-1} aria-hidden="true">
+        <Link to={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true">
           {listing.coverImageUrl ? (
             <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading={isFirstScreen ? 'eager' : 'lazy'} />
           ) : (
@@ -106,7 +108,7 @@ export function PropertyListCard({
         <div className="property-row-head">
           <div>
             <h3>
-              <Link to={href}>{listing.title}</Link>
+              <Link to={href} prefetch={prefetch}>{listing.title}</Link>
             </h3>
             <p>
               {propertyTypeLabel(listing.propertyType)} for {isSale ? 'sale' : 'rent'} in {place}

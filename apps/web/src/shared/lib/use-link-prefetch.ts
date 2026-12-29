@@ -12,12 +12,13 @@ function read(): 'intent' | 'none' {
 }
 
 /**
- * The `prefetch` value for a main navigation link: fetch ahead on hover, focus
- * or touch, unless the visitor saves data or is on 2G. The server and the first
- * browser render say 'none', so hydration matches.
+ * The `prefetch` value for a main navigation link or a listing card: fetch
+ * ahead on hover, focus or touch, unless the visitor saves data or is on 2G.
+ * The server and the first browser render say 'none', so hydration matches.
  *
- * Only for pages without a loader, where this fetches code alone. A page's data
- * answers `max-age=0`, so fetching it early would likely fetch it twice.
+ * For pages without a loader, where this fetches code alone, and for the
+ * listing page, whose loader only reads. Intent only, never viewport: a list
+ * would ask for every listing on it.
  */
 export function useLinkPrefetch(): 'intent' | 'none' {
   return useSyncExternalStore(subscribe, read, () => 'none' as const);
