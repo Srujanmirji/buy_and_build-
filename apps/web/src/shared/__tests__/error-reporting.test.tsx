@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
+import { watchWindowErrors } from '../api/report-error';
 
 /**
  * A production crash used to be invisible unless a user thought to mention
@@ -60,5 +61,37 @@ describe('Crash reporting', () => {
     renderCrash();
 
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+  });
+});
+
+describe('Errors outside a page crash', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const fault = (frame: string, message = 'late timer broke') =>
+    Object.assign(new Error(message), { stack: `Error: ${message}\n    at run (${frame}:3:7)` });
+
+  it("reports a few of this site's own faults, without noise or query strings", () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error('down'));
+    vi.stubGlobal('fetch', fetchMock);
+    const target = new EventTarget();
+    watchWindowErrors(target);
+    const own = `${window.location.origin}/assets/app.js?q=zq7searchterm`;
+    const reject = (reason: unknown) =>
+      target.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }));
+    const raise = (error: unknown) =>
+      target.dispatchEvent(Object.assign(new Event('error'), { error }));
+
+    raise(undefined);
+    raise(fault('chrome-extension://abc/content.js'));
+    reject(Object.assign(fault(own), { name: 'AbortError' }));
+    reject(Object.assign(new TypeError('Failed to fetch'), { stack: own }));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    raise(fault(own));
+    for (let i = 0; i < 5; i += 1) reject(fault(own));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const body = fetchMock.mock.calls[0]![1].body as string;
+    expect(body).toContain('/assets/app.js:3:7');
+    expect(body).not.toContain('zq7searchterm');
   });
 });
