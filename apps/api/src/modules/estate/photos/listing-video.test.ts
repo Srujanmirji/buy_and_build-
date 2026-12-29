@@ -240,3 +240,24 @@ test('a piece that lands after its upload was deleted is removed, not left behin
   assert.equal(calls.appendPiece.length, 1);
   assert.deepEqual(calls.remove, ['uploads/a.mp4']);
 });
+
+test('one finished upload is joined at a time, and the next waits its turn', async () => {
+  const { service, calls } = build();
+  let finishedWhenFirstAnswered = 0;
+
+  const first = service.complete('lst-1', 'owner-1', 'up-1').then(() => {
+    finishedWhenFirstAnswered = calls.finishVideo!.length;
+  });
+  await Promise.all([first, service.complete('lst-1', 'owner-1', 'up-2')]);
+
+  assert.equal(finishedWhenFirstAnswered, 1);
+  assert.equal(calls.finishVideo!.length, 2);
+});
+
+test('a finish waits its turn however many are ahead of it', async () => {
+  const { service } = build({ arrived: 5_000_000 });
+  const results = await Promise.allSettled(
+    Array.from({ length: 12 }, (_, i) => service.complete('lst-1', 'owner-1', `up-${i}`)),
+  );
+  assert.deepEqual(results.filter((result) => result.status === 'rejected'), []);
+});

@@ -21,6 +21,16 @@ test('a large photo gets a WebP copy at each width, keeping its shape', async ()
   }
 });
 
+test('a burst of photos past the line is asked to try again, and the rest are all resized', async () => {
+  const bytes = await photo(40, 30);
+
+  const answers = await Promise.allSettled(Array.from({ length: 27 }, () => makePhotoSizes(bytes)));
+
+  assert.equal(answers.filter((answer) => answer.status === 'fulfilled').length, 26);
+  assert.equal(answers[26]!.status, 'rejected');
+  assert.equal((await makePhotoSizes(bytes)).length, PHOTO_WIDTHS.length);
+});
+
 test('a small photo is never enlarged', async () => {
   const sizes = await makePhotoSizes(await photo(400, 300));
 

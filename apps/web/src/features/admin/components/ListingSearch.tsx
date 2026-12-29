@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import type { AdminListing, AdminListingPage } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { formatPhone } from '@buybuild/utils/formatters';
@@ -58,7 +58,11 @@ type Notice = { tone: 'success' | 'error'; text: string };
 /** `canTakeDown`: this person's role may, as the server checks again. */
 export function ListingSearch({ canTakeDown }: { canTakeDown: boolean }) {
   const [params, setParams] = useSearchParams();
-  const q = params.get('q') ?? '';
+  const location = useLocation();
+  // Typed text can be an owner's number, so it is kept with the history entry and
+  // not in the address. A link may still name a listing code with `?q=`.
+  const typed = (location.state as { q?: string } | null)?.q;
+  const q = typed ?? params.get('q') ?? '';
   const rawStatus = params.get('status') ?? '';
   // A hand-edited or stale link names no status rather than failing every load.
   const status = STATUS_FILTERS.includes(rawStatus) ? rawStatus : '';
@@ -114,26 +118,33 @@ export function ListingSearch({ canTakeDown }: { canTakeDown: boolean }) {
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      for (const name of ['q', 'status', 'city']) {
-        const value = String(form.get(name) ?? '').trim();
-        if (value) next.set(name, value);
-        else next.delete(name);
-      }
-      next.delete('offset');
-      return next;
-    });
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const name of ['status', 'city']) {
+          const value = String(form.get(name) ?? '').trim();
+          if (value) next.set(name, value);
+          else next.delete(name);
+        }
+        next.delete('q');
+        next.delete('offset');
+        return next;
+      },
+      { state: { q: String(form.get('q') ?? '').trim() } },
+    );
   };
 
   const goTo = (nextOffset: number) => {
     shouldFocusResults.current = true;
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (nextOffset > 0) next.set('offset', String(nextOffset));
-      else next.delete('offset');
-      return next;
-    });
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextOffset > 0) next.set('offset', String(nextOffset));
+        else next.delete('offset');
+        return next;
+      },
+      { state: location.state },
+    );
   };
 
   const markTakenDown = (listing: AdminListing, reason: string) => {
@@ -179,9 +190,9 @@ export function ListingSearch({ canTakeDown }: { canTakeDown: boolean }) {
         )}
       </div>
 
-      {/* Keyed on the URL so going back in history refills the form too. */}
+      {/* Keyed on the search so going back in history refills the form too. */}
       <form
-        key={params.toString()}
+        key={`${params}|${q}`}
         onSubmit={search}
         className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
       >

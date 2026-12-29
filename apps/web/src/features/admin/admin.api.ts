@@ -116,21 +116,37 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
 }
 
 
+/**
+ * A staff list, with its filters. Typed text can be a phone number, so a search
+ * that carries it sends the filters in a body and keeps them out of the address.
+ */
+function staffList(path: string, filters: object, typed: 'q' | 'actor' = 'q'): Promise<Response> {
+  const input: Record<string, string> = {};
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') input[key] = String(value);
+  }
+
+  if (input[typed]) {
+    return apiFetch(`${path}/search`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+  }
+  const query = new URLSearchParams(input).toString();
+  return apiFetch(query ? `${path}?${query}` : path, { credentials: 'include' });
+}
+
 export type AuditLogFilters = NonNullable<GetAuditLogData['query']>;
 
 /** What admins have done. Append-only server-side; this only reads it. */
 export async function fetchAuditLog(filters: AuditLogFilters = {}): Promise<AuditEntry[]> {
-  const params = new URLSearchParams();
-  if (filters.action) params.set('action', filters.action);
-  if (filters.actor) params.set('actor', filters.actor);
-  if (filters.from) params.set('from', filters.from);
-  if (filters.to) params.set('to', filters.to);
-  if (filters.limit !== undefined) params.set('limit', String(filters.limit));
-  if (filters.offset !== undefined && filters.offset > 0) params.set('offset', String(filters.offset));
-  const qs = params.toString();
-  const response = await apiFetch(`/v1/admin/audit-log${qs ? `?${qs}` : ''}`, {
-    credentials: 'include',
-  });
+  const response = await staffList(
+    '/v1/admin/audit-log',
+    { ...filters, offset: filters.offset || undefined },
+    'actor',
+  );
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -264,9 +280,7 @@ export interface MembershipFilters {
 }
 
 export async function fetchAdminMemberships(filters: MembershipFilters): Promise<AdminMembershipList> {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
-  const response = await apiFetch(`/v1/admin/memberships?${query}`, { credentials: 'include' });
+  const response = await staffList('/v1/admin/memberships', filters);
   if (!response.ok) throw await problemFrom(response, 'Could not load memberships.');
 
   const parsed = zAdminMembershipList.safeParse(await response.json());
@@ -307,12 +321,7 @@ export type AdminListingFilters = {
 };
 
 export async function fetchAdminListings(filters: AdminListingFilters): Promise<AdminListingPage> {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    if (value !== undefined && value !== '') params.set(key, String(value));
-  }
-
-  const response = await apiFetch(`/v1/admin/listings?${params}`, { credentials: 'include' });
+  const response = await staffList('/v1/admin/listings', filters);
   if (!response.ok) throw await problemFrom(response, 'Could not load listings.');
 
   const parsed = zAdminListingPage.safeParse(await response.json());
@@ -371,12 +380,7 @@ export async function fetchAdminUsers(filters: {
   role?: string;
   status?: string;
 } = {}): Promise<AdminUser[]> {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    if (value !== undefined && value !== '') params.set(key, value);
-  }
-
-  const response = await apiFetch(`/v1/admin/users?${params}`, { credentials: 'include' });
+  const response = await staffList('/v1/admin/users', filters);
   if (!response.ok) throw await problemFrom(response, 'Could not load accounts.');
 
   const json: unknown = await response.json();

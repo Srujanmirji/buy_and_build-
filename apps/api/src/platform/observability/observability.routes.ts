@@ -2,6 +2,8 @@ import { zClientErrorReport } from '@buybuild/contracts/schemas';
 import { Router } from 'express';
 import type { Logger } from 'pino';
 
+import { maskPersonal } from './crash-logging.js';
+
 /**
  * Crashes that happened in someone's browser.
  *
@@ -23,9 +25,9 @@ export function createObservabilityRouter(logger: Logger): Router {
     } else {
       logger.error(
         {
-          clientError: parsed.data,
+          clientError: maskPersonal(parsed.data),
           requestId: response.locals.requestId,
-          userAgent: request.get('user-agent'),
+          userAgent: maskPersonal(request.get('user-agent')),
         },
         'client crash',
       );

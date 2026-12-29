@@ -158,7 +158,7 @@ describe('ListingSearch', () => {
     expect(fetchAdminListings).toHaveBeenCalledTimes(2);
   });
 
-  it('puts a new search in the URL, keeping the tab and starting from the first page', async () => {
+  it('puts a new search’s filters in the URL but not the typed text, from the first page', async () => {
     vi.mocked(fetchAdminListings).mockResolvedValue(pageOf([]));
     renderAt('?tab=listings&offset=50');
     await screen.findByText('Nothing on this page.');
@@ -170,10 +170,9 @@ describe('ListingSearch', () => {
     fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Dharwad' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
-    await waitFor(() => expect(where().get('q')).toBe('PROP-2026-000001'));
+    await waitFor(() => expect(where().get('status')).toBe('rejected'));
     expect(Object.fromEntries(where())).toEqual({
       tab: 'listings',
-      q: 'PROP-2026-000001',
       status: 'rejected',
       city: 'Dharwad',
     });
@@ -186,6 +185,28 @@ describe('ListingSearch', () => {
         limit: 25,
       }),
     );
+  });
+
+  it('keeps what was typed while paging, though the address never has it', async () => {
+    vi.mocked(fetchAdminListings).mockResolvedValue(pageOf([LIVE], true));
+    renderAt('?tab=listings');
+    await screen.findByText(LIVE.listingCode);
+
+    fireEvent.change(screen.getByLabelText('Code, owner phone, title or name'), {
+      target: { value: '98450 12345' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next page' }));
+
+    await waitFor(() =>
+      expect(fetchAdminListings).toHaveBeenLastCalledWith({
+        q: '98450 12345',
+        offset: 25,
+        limit: 25,
+      }),
+    );
+    expect(where().has('q')).toBe(false);
+    expect(screen.getByLabelText('Code, owner phone, title or name')).toHaveValue('98450 12345');
   });
 
   it('pages forward and back with the offset in the URL, landing on the new page', async () => {

@@ -113,6 +113,25 @@ test('the first photo is the cover, and what is stored has no location in it', a
   assert.equal((await readStored(first.id)).includes(GPS), false);
 });
 
+test('every change to photos and videos drops the cached public page', async () => {
+  const { repository, listing, owner, storage } = await setup();
+  const dropped: string[] = [];
+  const forget = async (code: string) => void dropped.push(code);
+  const photos = new ListingPhotosService(repository, storage, forget);
+  const videos = new ListingVideoService(repository, storage, LISTING_VOICE_OVER, forget);
+  const bytes = Buffer.from('ID3\x04rest of a tag', 'latin1');
+
+  const photo = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');
+  await photos.update(listing.id, photo.id, owner, { tag: null });
+  await photos.remove(listing.id, photo.id, owner);
+  const { uploadId } = await videos.start(listing.id, owner, { contentType: 'audio/mpeg', sizeBytes: bytes.length });
+  await videos.piece(listing.id, owner, uploadId, 0, bytes);
+  await videos.complete(listing.id, owner, uploadId);
+  await videos.remove(listing.id, owner);
+
+  assert.deepEqual(dropped, Array.from({ length: 5 }, () => listing.listingCode));
+});
+
 test("someone else's listing is not found, for every photo action", async () => {
   const { photos, listing, owner, stranger } = await setup();
   const mine = await photos.add(listing.id, owner, phonePhoto(), 'image/jpeg');

@@ -7,7 +7,7 @@ import {
   zSetUserBlockedRequest,
 } from '@buybuild/contracts/schemas';
 import type { FiscalMode, RevenueGranularity, StaffRole } from '@buybuild/contracts/types';
-import { Router } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
 
 import { erasedPhone } from '../identity/erased-phone.js';
 import type { IdentityService } from '../identity/identity.service.js';
@@ -137,6 +137,11 @@ function requireAnyConsoleStaff(identity: Identity, token: string | undefined) {
   return identity.requireAdmin(token);
 }
 
+/** A search comes as a query string, or as a body so that what was typed stays out of the address. */
+function searchInput(request: Request): Record<string, unknown> {
+  return request.method === 'POST' ? (request.body ?? {}) : request.query;
+}
+
 /** Admin-gated server-side. Hiding the tab only ever hid the tab. */
 export function createAdminRouter(
   repository: AdminRepository,
@@ -186,21 +191,24 @@ export function createAdminRouter(
     response.status(200).json(await repository.listPendingKyc());
   });
 
-  router.get('/audit-log', async (request, response) => {
+  const listAudit: RequestHandler = async (request, response) => {
     await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const input = searchInput(request);
 
-    const action = typeof request.query.action === 'string' && request.query.action.trim() ? request.query.action.trim() : undefined;
-    const actor = typeof request.query.actor === 'string' && request.query.actor.trim() ? request.query.actor.trim() : undefined;
-    const from = typeof request.query.from === 'string' && !Number.isNaN(Date.parse(request.query.from)) ? new Date(request.query.from) : undefined;
-    const to = typeof request.query.to === 'string' && !Number.isNaN(Date.parse(request.query.to)) ? new Date(request.query.to) : undefined;
-    const limit = wholeParam(request.query as Record<string, unknown>, 'limit', 100, 1, 200);
-    const offset = wholeParam(request.query as Record<string, unknown>, 'offset', 0, 0, 10_000);
+    const action = typeof input.action === 'string' && input.action.trim() ? input.action.trim() : undefined;
+    const actor = typeof input.actor === 'string' && input.actor.trim() ? input.actor.trim() : undefined;
+    const from = typeof input.from === 'string' && !Number.isNaN(Date.parse(input.from)) ? new Date(input.from) : undefined;
+    const to = typeof input.to === 'string' && !Number.isNaN(Date.parse(input.to)) ? new Date(input.to) : undefined;
+    const limit = wholeParam(input, 'limit', 100, 1, 200);
+    const offset = wholeParam(input, 'offset', 0, 0, 10_000);
 
-    const hasFilters = action !== undefined || actor !== undefined || from !== undefined || to !== undefined || offset > 0 || request.query.limit !== undefined;
+    const hasFilters = action !== undefined || actor !== undefined || from !== undefined || to !== undefined || offset > 0 || input.limit !== undefined;
     response
       .status(200)
       .json(hasFilters ? await audit.list({ action, actor, from, to, limit, offset }) : await audit.list());
-  });
+  };
+  router.get('/audit-log', listAudit);
+  router.post('/audit-log/search', listAudit);
 
   router.get('/delivery-areas', async (request, response) => {
     await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
@@ -738,15 +746,17 @@ export function createAdminRouter(
     });
   });
 
-  router.get('/listings', async (request, response) => {
+  const listListings: RequestHandler = async (request, response) => {
     await requireRoles(identity, readSessionToken(request), ['moderator', 'support']);
-    const { rows, hasMore } = await repository.searchListings(readListingSearch(request.query));
+    const { rows, hasMore } = await repository.searchListings(readListingSearch(searchInput(request)));
 
     response.status(200).json({
       items: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
       hasMore,
     });
-  });
+  };
+  router.get('/listings', listListings);
+  router.post('/listings/search', listListings);
 
   /** Paid orders not yet delivered, or refunded while out (`?view=returns`). */
   router.get('/deliveries', async (request, response) => {
@@ -763,17 +773,18 @@ export function createAdminRouter(
     });
   });
 
-  router.get('/users', async (request, response) => {
+  const listUsers: RequestHandler = async (request, response) => {
     await requireRoles(identity, readSessionToken(request), [
       'moderator',
       'support',
       'catalogue_ops',
     ]);
 
+    const { q, role, status } = searchInput(request);
     const rows = await repository.listUsers({
-      query: typeof request.query.q === 'string' ? request.query.q : undefined,
-      role: typeof request.query.role === 'string' ? request.query.role : undefined,
-      status: typeof request.query.status === 'string' ? request.query.status : undefined,
+      query: typeof q === 'string' ? q : undefined,
+      role: typeof role === 'string' ? role : undefined,
+      status: typeof status === 'string' ? status : undefined,
       headAdminPhones: identity.headAdminPhones,
     });
 
@@ -805,7 +816,9 @@ export function createAdminRouter(
         };
       }),
     );
-  });
+  };
+  router.get('/users', listUsers);
+  router.post('/users/search', listUsers);
 
   /**
    * Disabling an account ends it immediately: sign-in refuses it and every
@@ -1181,14 +1194,15 @@ export function createAdminRouter(
 
   if (billing) {
     /** Who holds a membership and from which store. Support looks one up when a member writes in. */
-    router.get('/memberships', async (request, response) => {
+    const listMemberships: RequestHandler = async (request, response) => {
       await requireRoles(identity, readSessionToken(request), ['support']);
+      const { gateway, plan, status, q } = searchInput(request);
 
       const list = await billing.listForAdmin({
-        gateway: readOneOf(request.query.gateway, zAdminMembership.shape.gateway.options, 'gateway'),
-        plan: readOneOf(request.query.plan, zAdminMembership.shape.plan.options, 'plan'),
-        status: readOneOf(request.query.status, zAdminMembership.shape.status.options, 'status'),
-        query: typeof request.query.q === 'string' && request.query.q.trim() ? request.query.q.trim().slice(0, 80) : undefined,
+        gateway: readOneOf(gateway, zAdminMembership.shape.gateway.options, 'gateway'),
+        plan: readOneOf(plan, zAdminMembership.shape.plan.options, 'plan'),
+        status: readOneOf(status, zAdminMembership.shape.status.options, 'status'),
+        query: typeof q === 'string' && q.trim() ? q.trim().slice(0, 80) : undefined,
       });
 
       response.status(200).json({
@@ -1208,7 +1222,9 @@ export function createAdminRouter(
           createdAt: row.createdAt.toISOString(),
         })),
       });
-    });
+    };
+    router.get('/memberships', listMemberships);
+    router.post('/memberships/search', listMemberships);
   }
 
   if (revenueSheets) {
