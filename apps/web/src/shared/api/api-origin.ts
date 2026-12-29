@@ -22,19 +22,33 @@ export function apiUrl(path: string): string {
 /** Longer than any page's read should take, so only a slow or hung API reaches it. */
 const SERVER_TIMEOUT_MS = 8_000;
 
+/** A little past the web server's own limits (app/proxy/api-proxy.ts), so that its answer arrives first. */
+const BROWSER_TIMEOUT_MS = 35_000;
+const BROWSER_UPLOAD_TIMEOUT_MS = 4.5 * 60_000;
+
+/** Finishing a video reads every stored piece back, which slow storage can stretch past the usual limit. */
+export const VIDEO_FINISH = /^\/v1\/listings\/[^/]+\/video\/uploads\/[^/]+\/complete$/;
+
+export const OFFLINE_MESSAGE = 'You seem to be offline. Check your connection and try again.';
+/** For a read, which is safe to ask again. */
+export const SLOW_MESSAGE = 'This is taking too long. Check your connection and try again.';
+/** For a change, which may have arrived. */
+export const UNANSWERED_MESSAGE =
+  'No answer came back. Check whether it went through before you try again.';
+
 /** The abort signal of the visit each set of `visitorHeaders` was made for. */
 const visitorSignals = new WeakMap<object, AbortSignal>();
 
 /**
  * `fetch` for the API: every call that a page render can make goes through here.
  *
- * In the browser it is plain `fetch`, and the web server's proxy sets the
- * limit. On the server the call ends when the visitor leaves (the caller's
+ * In the browser it has a time limit, and a failure to get an answer is put in
+ * words a person can act on (see `browserFetch`). On the server the call ends when the visitor leaves (the caller's
  * signal, or the one behind `visitorHeaders`) or after eight seconds, which
  * answers 503 so the page shows the error screen rather than loading for ever.
  */
 export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  if (!import.meta.env.SSR) return fetch(path, init);
+  if (!import.meta.env.SSR) return browserFetch(path, init);
 
   const timeout = AbortSignal.timeout(SERVER_TIMEOUT_MS);
   const caller = init?.signal ?? (init?.headers ? visitorSignals.get(init.headers) : undefined);
@@ -52,6 +66,59 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<Respon
       { type: 'about:blank', title: 'Service Unavailable', status: 503 },
       { status: 503, headers: { 'Content-Type': 'application/problem+json' } },
     );
+  }
+}
+
+/**
+ * `fetch` that never waits for ever. What it throws is still a TypeError, as
+ * `fetch`'s own is, which is how the app tells "no answer" from a refusal. A
+ * caller's own abort passes through untouched.
+ */
+async function browserFetch(path: string, init?: RequestInit): Promise<Response> {
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const isRead = method === 'GET' || method === 'HEAD';
+  const body = init?.body;
+  const isSlow =
+    body instanceof Blob ||
+    body instanceof ArrayBuffer ||
+    (method === 'POST' && VIDEO_FINISH.test(path.split('?')[0]));
+
+  // By hand, because older iPhones have no AbortSignal.any.
+  const controller = new AbortController();
+  const caller = init?.signal;
+  const follow = () => controller.abort(caller?.reason);
+  if (caller?.aborted) follow();
+  caller?.addEventListener('abort', follow, { once: true });
+
+  // Read before the call: a connection lost after a change was sent is another matter.
+  const wasOffline = navigator.onLine === false;
+  let isLate = false;
+  const timer = setTimeout(
+    () => {
+      isLate = true;
+      controller.abort();
+    },
+    isSlow ? BROWSER_UPLOAD_TIMEOUT_MS : BROWSER_TIMEOUT_MS,
+  );
+
+  try {
+    const response = await fetch(path, { ...init, signal: controller.signal });
+    // A file being downloaded may rightly take longer than any limit. The
+    // caller's signal is still followed, so it can be stopped.
+    if (!response.headers?.get('content-type')?.includes('json')) return response;
+
+    // Read here, under the limit: callers take a body that fails to read as empty.
+    const json = await response.arrayBuffer();
+    caller?.removeEventListener('abort', follow);
+    return new Response(json.byteLength ? json : null, response);
+  } catch (error) {
+    caller?.removeEventListener('abort', follow);
+    if (caller?.aborted) throw error;
+    const isSafeToRepeat = isRead || (wasOffline && !isLate);
+    const again = isLate ? SLOW_MESSAGE : OFFLINE_MESSAGE;
+    throw new TypeError(isSafeToRepeat ? again : UNANSWERED_MESSAGE, { cause: error });
+  } finally {
+    clearTimeout(timer);
   }
 }
 

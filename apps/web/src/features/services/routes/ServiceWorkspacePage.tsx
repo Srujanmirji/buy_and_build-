@@ -22,6 +22,7 @@ import { catalogue, workspace, mutateService, serviceCall, fieldClass } from '..
 import { myBusinesses } from '../../../shared/api/businesses.api';
 import { problemFrom } from '../../../shared/api/problem';
 import { effectiveSessionStaffRoles, useSession } from '../../../shared/stores/session.store';
+import { apiFetch } from '../../../shared/api/api-origin';
 
 const label = (s: string) => s.replaceAll('_', ' ');
 const value = (f: FormData, key: string) => String(f.get(key) ?? '').trim();
@@ -309,7 +310,7 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
               const file = e.target.files?.[0];
               if (!file) return;
               setAttachmentError('');
-              void fetch(`/v1/services/requests/${request.id}/attachment`, {
+              void apiFetch(`/v1/services/requests/${request.id}/attachment`, {
                 method: 'PUT',
                 credentials: 'include',
                 headers: { 'Content-Type': file.type, 'x-file-name': file.name },

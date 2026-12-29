@@ -5,6 +5,7 @@ import type {
   ProviderSearchResult,
   PublicProvider,
 } from '@buybuild/contracts/types';
+import { apiFetch } from '../../shared/api/api-origin';
 
 export interface ProviderFilters {
   area?: string;
@@ -26,7 +27,7 @@ export async function searchProviders(filters: ProviderFilters): Promise<Provide
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
 
-  const response = await fetch(`/v1/providers/search?${params}`);
+  const response = await apiFetch(`/v1/providers/search?${params}`);
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -45,7 +46,7 @@ export async function searchProviders(filters: ProviderFilters): Promise<Provide
  * decides all three, and would ignore them anyway.
  */
 export async function listProvider(input: ListProviderRequest): Promise<PublicProvider> {
-  const response = await fetch('/v1/providers', {
+  const response = await apiFetch('/v1/providers', {
     body: JSON.stringify(input),
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -63,7 +64,7 @@ export async function listProvider(input: ListProviderRequest): Promise<PublicPr
 }
 
 export async function findProvider(code: string): Promise<PublicProvider> {
-  const response = await fetch(`/v1/providers/${encodeURIComponent(code)}`);
+  const response = await apiFetch(`/v1/providers/${encodeURIComponent(code)}`);
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the chosen provider.');
   return zPublicProvider.parse(json);

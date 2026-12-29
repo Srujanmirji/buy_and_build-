@@ -32,7 +32,9 @@ The web error lines use `level: 50`, which is pino's error level, so a filter on
 
 ## Not set up yet
 
-These need the Railway dashboard, not code:
+`/health/recent` on the API answers 503 when, in the last five minutes, at least three requests and 5% of them failed with a 5xx (`ERRORS_HIGH`), or more than 5% of at least 20 reads took over two seconds to start answering (`SLOW`). An outside monitor can watch it ([before launch](before-launch.md), section 6). It does not say which route, and a file cut off part-way is only in the log (`response failed part-way`). Each copy of the API counts only the requests it answered, so in a quiet hour a fault may not reach those minimums; then `/health` and the home page are what the monitor has.
+
+The per-route view is still missing. It needs the Railway dashboard, not code:
 
 - A log drain that sends both services to one store, with at least 14 days of retention.
 - A saved view of 5xx count and p95 `durationMs` per `route`, used as the alert source.

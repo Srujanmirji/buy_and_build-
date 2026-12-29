@@ -49,6 +49,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /health/recent:
+    get:
+      tags:
+        - Infrastructure
+      operationId: getRecentHealth
+      summary: Check whether requests have been failing or slow in the last five minutes
+      responses:
+        '200':
+          description: Requests have been answering normally.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Too many requests failed, or too many reads were slow to answer.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /v1/auth/msg91/verify:
     post:
       tags:

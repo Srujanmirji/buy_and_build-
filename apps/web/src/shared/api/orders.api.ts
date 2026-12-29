@@ -25,7 +25,7 @@ async function request<T>(
   schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
   fallback: string,
 ): Promise<T> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {

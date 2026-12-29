@@ -5,7 +5,9 @@ name: Post-deploy smoke
 # service may already be on the new code. When one succeeds,
 # check from outside that the public URLs answer: /health now also proves the
 # API reaches Postgres. Set the SMOKE_API_URL and SMOKE_WEB_URL repository
-# variables (Settings → Variables) to the production origins.
+# variables (Settings → Variables) to the production origins. With the
+# RAILWAY_ROLLBACK_TOKEN secret set, a failed check also puts the last good
+# version back (docs/engineering/runbooks/rollback.md).
 on:
   deployment_status:
   workflow_dispatch:
@@ -25,10 +27,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The branch, not the deployed commit: an older one may not have the script.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
       - name: Open an issue
         # Event fields reach the shell only as variables, never as script text.
         env:
           GH_TOKEN: ${{ github.token }}
+          ALERT_USER: ${{ vars.ALERT_GITHUB_USER || github.repository_owner }}
           TITLE: Production deploy failed
           ENVIRONMENT: ${{ github.event.deployment.environment }}
           SHA: ${{ github.event.deployment.sha }}
@@ -36,18 +44,18 @@ jobs:
         run: |
           set -euo pipefail
           BODY="A deploy to $ENVIRONMENT failed for commit $SHA on $(date -u +%Y-%m-%dT%H:%MZ). Log: ${LOG_URL:-see the Railway dashboard}. The old version is still serving. If the website deployed and the API did not, the site may be ahead of its server: redeploy or roll back (docs/engineering/runbooks/rollback.md)."
-          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
-            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
-          if [ -n "$OPEN" ]; then
-            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
-          fi
+          scripts/open-issue.sh "$TITLE" "$BODY"
 
   smoke:
     if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # The checks, then up to 5 minutes waiting for the other service to deploy.
+    timeout-minutes: 20
+    # One at a time: one merge deploys two services, and two failed checks at
+    # once would both roll back. On the job and not the workflow, so that an
+    # event the `if` turns away never replaces a waiting run.
+    concurrency:
+      group: post-deploy-smoke
     env:
       API_URL: ${{ vars.SMOKE_API_URL }}
       WEB_URL: ${{ vars.SMOKE_WEB_URL }}
@@ -71,12 +79,40 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 10 --max-time 30 "$WEB_URL/v1/geo/areas?district=Dharwad" \
             | grep '"areas":\["' > /dev/null
 
+      - uses: actions/checkout@v7
+        if: failure()
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          # Every commit, to compare the migrations of two of them.
+          fetch-depth: 0
+
+      # Not after a run by hand, nor when the variables above are missing. It may
+      # fail without stopping the issue below, which says what it did.
+      - name: Put the last good version back
+        id: roll-back
+        if: failure() && github.event_name == 'deployment_status' && env.API_URL != '' && env.WEB_URL != ''
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: bash
+        env:
+          RAILWAY_ROLLBACK_TOKEN: ${{ secrets.RAILWAY_ROLLBACK_TOKEN }}
+          FAILED_SHA: ${{ github.event.deployment.sha }}
+        run: node scripts/roll-back.mjs 2>&1 | tee "$RUNNER_TEMP/roll-back.txt"
+
       - name: Open an issue when production fails
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          ALERT_USER: ${{ vars.ALERT_GITHUB_USER || github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ROLL_BACK: ${{ steps.roll-back.outcome }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "Post-deploy smoke failed $(date -u +%Y-%m-%dT%H:%MZ)" \
-            --body "Production did not answer after a deploy: $RUN_URL. Roll back with docs/engineering/runbooks/rollback.md if it is not already recovering."
+          set -euo pipefail
+          DONE=$(cat "$RUNNER_TEMP/roll-back.txt" 2>/dev/null || true)
+          if [ "$ROLL_BACK" = skipped ]; then
+            DONE="Nothing was rolled back: a run started by hand never rolls back, nor does one with SMOKE_API_URL or SMOKE_WEB_URL missing."
+          fi
+          DONE=${DONE:-"The roll-back step stopped without saying what it did. Read the run, and Railway's deployments."}
+          BODY=$(printf '%s\n\n%s\n\n%s' "Production did not answer after a deploy: $RUN_URL." "$DONE" \
+            "See docs/engineering/runbooks/rollback.md.")
+          scripts/open-issue.sh "Post-deploy smoke failed" "$BODY"

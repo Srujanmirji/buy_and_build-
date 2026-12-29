@@ -25,10 +25,10 @@ describe('Signing out', () => {
 
     await signOut();
 
-    expect(fetchMock).toHaveBeenCalledWith('/v1/auth/logout', {
-      method: 'POST',
-      credentials: 'include',
-    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/v1/auth/logout',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    );
     expect(getSession()).toBeNull();
   });
 

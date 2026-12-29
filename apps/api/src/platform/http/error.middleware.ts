@@ -48,6 +48,39 @@ function isDatabaseUnreachable(error: unknown): boolean {
 }
 
 /**
+ * Whether a database statement or a call to another service ran out of time.
+ * 57014 is Postgres cancelling a statement; TimeoutError is AbortSignal.timeout.
+ */
+function isTimedOut(error: unknown): boolean {
+  let current = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+    if (current.name === 'TimeoutError' || ('code' in current && current.code === '57014')) return true;
+    current = current.cause;
+  }
+  return false;
+}
+
+/** The 503 for a failure that is the service's and not a bug, or nothing. */
+function unavailable(error: unknown, method: string): AppError | undefined {
+  if (isDatabaseUnreachable(error)) {
+    return new ServiceUnavailableError(
+      'SERVICE_UNAVAILABLE',
+      'The service is temporarily unavailable. Please try again in a few minutes.',
+      { cause: error },
+    );
+  }
+  if (!isTimedOut(error)) return undefined;
+  // A change may have been made before the time ran out.
+  return new ServiceUnavailableError(
+    'TIMED_OUT',
+    method === 'GET' || method === 'HEAD'
+      ? 'This is taking too long. Please try again in a minute.'
+      : 'This took too long to answer. Check whether it went through before you try again.',
+    { cause: error },
+  );
+}
+
+/**
  * A request Express itself refused before any route saw it: a body too large
  * or undecodable, or an address with a bad percent sign.
  *
@@ -98,16 +131,10 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     const appError =
       error instanceof AppError
         ? error
-        : (refusedRequest(error) ??
-          (isDatabaseUnreachable(error)
-            ? new ServiceUnavailableError(
-                'SERVICE_UNAVAILABLE',
-                'The service is temporarily unavailable. Please try again in a few minutes.',
-                { cause: error },
-              )
-            : undefined));
+        : (refusedRequest(error) ?? unavailable(error, request.method));
 
     if (appError) {
+      response.locals.errorCode = appError.code;
       if (appError instanceof TooManyRequestsError) {
         response.setHeader('retry-after', appError.retryAfterSeconds);
       }

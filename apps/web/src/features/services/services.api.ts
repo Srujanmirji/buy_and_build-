@@ -16,7 +16,16 @@ export async function serviceCall<T>(
     ...options,
   });
   const json: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw problemError(response, json, 'Could not load services.');
+  if (!response.ok) {
+    const isChange = options.method !== undefined;
+    throw problemError(
+      response,
+      json,
+      isChange
+        ? 'Something went wrong. Check whether it went through before you try again.'
+        : 'Could not load services.',
+    );
+  }
   const parsed = schema.safeParse(json);
   if (!parsed.success || parsed.data === undefined)
     throw new Error('The server returned an unexpected response.');
@@ -37,7 +46,7 @@ export const mutateService = (path: string, body: unknown, method = 'POST') =>
     body: JSON.stringify(body),
   });
 export async function uploadPortfolioImage(id: string, file: File): Promise<void> {
-  const response = await fetch(`/v1/services/portfolio/${encodeURIComponent(id)}/image`, {
+  const response = await apiFetch(`/v1/services/portfolio/${encodeURIComponent(id)}/image`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': file.type },

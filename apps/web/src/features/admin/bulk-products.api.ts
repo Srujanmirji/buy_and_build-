@@ -4,6 +4,7 @@ import { problemFrom } from '../../shared/api/problem';
 import { fetchAdminProducts } from './admin.api';
 import type { NewProduct } from './new-products-sheet';
 import type { DetailsChange, PhotoTarget } from './product-sheet';
+import { apiFetch } from '../../shared/api/api-origin';
 
 /** The API takes a hundred at a time; fewer keeps a long sheet under its size limit. */
 const ROWS_AT_ONCE = 50;
@@ -12,7 +13,7 @@ const WAIT_WHEN_BUSY_MS = 15_000;
 const TRIES_WHEN_BUSY = 8;
 
 export async function fetchProductDetails(): Promise<ProductDetailsRow[]> {
-  const response = await fetch('/v1/admin/products/details', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/products/details', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the products.');
 
   const body = (await response.json()) as { items?: unknown };
@@ -72,7 +73,7 @@ export async function setBrandOnSale(brand: string, isActive: boolean): Promise<
 
 function postPatiently(url: string, body: unknown): Promise<Response> {
   return patiently(() =>
-    fetch(url, {
+    apiFetch(url, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -87,7 +88,7 @@ export async function uploadProductPhoto(file: File, target: PhotoTarget): Promi
     position: String(target.position),
   });
   const response = await patiently(() =>
-    fetch(`/v1/admin/products/photos?${query.toString()}`, {
+    apiFetch(`/v1/admin/products/photos?${query.toString()}`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': file.type },

@@ -11,6 +11,7 @@ import type {
 const ANSWER_TIMEOUT_MS = 30_000;
 
 async function exchange(path: string, body: object, signal: AbortSignal, fallback: string) {
+  // eslint-disable-next-line no-restricted-globals -- post() below sets its own limit and words
   const response = await fetch(path, {
     body: JSON.stringify(body),
     credentials: 'include',

@@ -1,6 +1,7 @@
 import { problemError } from '../../shared/api/problem';
 import { zUserProfile } from '@buybuild/contracts/schemas';
 import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/types';
+import { apiFetch } from '../../shared/api/api-origin';
 
 /**
  * The signed-in user's own record.
@@ -9,7 +10,7 @@ import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/type
  * because an id in the request is an id someone can change.
  */
 async function request(path: string, init: RequestInit): Promise<UserProfile> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {

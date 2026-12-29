@@ -1,10 +1,11 @@
 import { zSavedSearch } from '@buybuild/contracts/schemas';
 import type { SavedSearch } from '@buybuild/contracts/types';
 import { problemFrom } from './problem';
+import { apiFetch } from './api-origin';
 
 /** The signed-in buyer's saved searches, which alert them to new matches. */
 export async function fetchSavedSearches(): Promise<SavedSearch[]> {
-  const response = await fetch('/v1/listings/saved-searches', { credentials: 'include' });
+  const response = await apiFetch('/v1/listings/saved-searches', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load your saved searches.');
   const parsed = zSavedSearch.array().safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
@@ -21,7 +22,7 @@ export async function saveSearch(input: {
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   );
-  const response = await fetch('/v1/listings/saved-searches', {
+  const response = await apiFetch('/v1/listings/saved-searches', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -34,7 +35,7 @@ export async function saveSearch(input: {
 }
 
 export async function deleteSavedSearch(id: string): Promise<void> {
-  const response = await fetch(`/v1/listings/saved-searches/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/v1/listings/saved-searches/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     credentials: 'include',
   });

@@ -7,6 +7,7 @@ import type {
   ResolvePageReportsResult,
   ResolveSubjectReportsRequest,
 } from '@buybuild/contracts/types';
+import { apiFetch } from './api-origin';
 
 /**
  * Reports on materials, service businesses, buyer requirements, the responses to
@@ -35,7 +36,7 @@ const LOAD_FAILED: Record<ReportedKind, string> = {
 type Schema<T> = { safeParse: (value: unknown) => { success: boolean; data?: T } };
 
 async function request<T>(path: string, init: RequestInit, schema: Schema<T>, fallback: string): Promise<T> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, fallback);
   const parsed = schema.safeParse(json);

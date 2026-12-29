@@ -11,10 +11,12 @@ describe('problemMessage', () => {
     ).toBe('You have used all 5.');
   });
 
-  it('falls back to the short title when there is no detail', () => {
-    expect(problemMessage({ type: 'about:blank', title: 'Conflict', status: 409, code: 'QUOTA' }, 'fallback')).toBe(
-      'Conflict',
+  it('uses the caller’s sentence rather than the short title when there is no detail', () => {
+    expect(problemMessage({ type: 'about:blank', title: 'Gateway Timeout', status: 504, code: 'X' }, 'fallback')).toBe(
+      'fallback',
     );
+    // What the web server's proxy sends: no code at all.
+    expect(problemMessage({ type: 'about:blank', title: 'Bad Gateway', status: 502 }, 'fallback')).toBe('fallback');
   });
 
   it('uses the caller’s fallback for anything that is not a problem document', () => {
@@ -54,7 +56,7 @@ describe('ApiError', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toBeInstanceOf(Error);
     expect(error.status).toBe(503);
-    expect(error.message).toBe('Service Unavailable');
+    expect(error.message).toBe('Could not load listings.');
     expect(error.code).toBe('SERVICE_UNAVAILABLE');
   });
 

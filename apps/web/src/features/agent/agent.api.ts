@@ -12,6 +12,7 @@ import type {
   SubmitAgentApplicationRequest,
 } from '@buybuild/contracts/types';
 import type { DocumentApi } from '../../shared/components/DocumentUpload';
+import { apiFetch } from '../../shared/api/api-origin';
 
 /**
  * Whether this account may use the agent workspace.
@@ -23,7 +24,7 @@ import type { DocumentApi } from '../../shared/components/DocumentUpload';
  * authentication at all.
  */
 export async function fetchAgentStanding(): Promise<AgentStanding> {
-  const response = await fetch('/v1/referral/agents/me', { credentials: 'include' });
+  const response = await apiFetch('/v1/referral/agents/me', { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -47,7 +48,7 @@ async function readStatus(response: Response, fallback: string): Promise<AgentAp
 
 /** This account's agent application, or null if it has not started one. */
 export async function fetchMyAgentApplication(): Promise<AgentApplicationStatus | null> {
-  const response = await fetch(`${APPLICATIONS}/mine`, { credentials: 'include' });
+  const response = await apiFetch(`${APPLICATIONS}/mine`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load your application.');
 
   const json: unknown = await response.json();
@@ -62,7 +63,7 @@ export async function fetchMyAgentApplication(): Promise<AgentApplicationStatus 
 export async function startAgentApplication(
   agentType: AgentApplicationType,
 ): Promise<AgentApplicationStatus> {
-  const response = await fetch(`${APPLICATIONS}/draft`, {
+  const response = await apiFetch(`${APPLICATIONS}/draft`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -78,7 +79,7 @@ export async function startAgentApplication(
 export async function submitAgentApplication(
   application: SubmitAgentApplicationRequest,
 ): Promise<AgentApplicationStatus> {
-  const response = await fetch(APPLICATIONS, {
+  const response = await apiFetch(APPLICATIONS, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -89,7 +90,7 @@ export async function submitAgentApplication(
 
 /** An approved agent adds or changes their RERA registration; empty number clears it. */
 export async function setMyAgentRera(number: string, state: string): Promise<AgentApplicationStatus> {
-  const response = await fetch(`${APPLICATIONS}/rera`, {
+  const response = await apiFetch(`${APPLICATIONS}/rera`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -109,7 +110,7 @@ async function readDocument(response: Response, fallback: string): Promise<Appli
 /** The agent application's scans, for the shared DocumentUpload. */
 export const AGENT_DOCUMENTS: DocumentApi = {
   async list() {
-    const response = await fetch(`${APPLICATIONS}/documents`, { credentials: 'include' });
+    const response = await apiFetch(`${APPLICATIONS}/documents`, { credentials: 'include' });
     if (!response.ok) throw await problemFrom(response, 'Could not load your documents.');
 
     const parsed = zApplicationDocument.array().safeParse(await response.json());
@@ -117,7 +118,7 @@ export const AGENT_DOCUMENTS: DocumentApi = {
     return parsed.data;
   },
   async upload(kind, file) {
-    const response = await fetch(
+    const response = await apiFetch(
       `${APPLICATIONS}/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
       {
         method: 'PUT',
@@ -129,7 +130,7 @@ export const AGENT_DOCUMENTS: DocumentApi = {
     return readDocument(response, 'Could not upload that document.');
   },
   async remove(id) {
-    const response = await fetch(`${APPLICATIONS}/documents/${encodeURIComponent(id)}`, {
+    const response = await apiFetch(`${APPLICATIONS}/documents/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       credentials: 'include',
     });

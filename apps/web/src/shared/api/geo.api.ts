@@ -1,6 +1,7 @@
 import { problemError } from './problem';
 import { zDistrictAreas, zPincodePlace, zPlace, zPlaceSuggestion } from '@buybuild/contracts/schemas';
 import type { DistrictAreas, PincodePlace, Place, PlaceSuggestion } from '@buybuild/contracts/types';
+import { apiFetch } from './api-origin';
 
 /**
  * Places, from the India Post dataset the server holds.
@@ -14,7 +15,7 @@ async function get<T>(
   schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
   fallback: string,
 ): Promise<T> {
-  const response = await fetch(path);
+  const response = await apiFetch(path);
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {

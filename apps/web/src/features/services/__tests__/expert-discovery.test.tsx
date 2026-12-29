@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import ExpertsPage from '../routes/ExpertsPage';
 import ProviderEnquiryPage from '../routes/ProviderEnquiryPage';
+import { OFFLINE_MESSAGE } from '../../../shared/api/api-origin';
 afterEach(() => vi.unstubAllGlobals());
 describe('expert and service-provider discovery', () => {
   it('shows real empty results and URL-backed expert filters without fake prices', async () => {
@@ -31,7 +32,7 @@ describe('expert and service-provider discovery', () => {
         <ExpertsPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
+    expect(await screen.findByRole('alert')).toHaveTextContent(OFFLINE_MESSAGE);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
   it('starts provider onboarding through the existing account sign-in flow', async () => {

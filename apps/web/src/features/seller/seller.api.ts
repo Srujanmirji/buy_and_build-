@@ -27,6 +27,7 @@ import type {
 import type { DocumentApi } from '../../shared/components/DocumentUpload';
 import { toOffers } from './listed-products';
 import type { SellerApplication } from './types';
+import { apiFetch } from '../../shared/api/api-origin';
 
 /**
  * What actually leaves the browser.
@@ -54,7 +55,7 @@ function withoutCredentials(application: SellerApplication) {
 export async function submitSellerApplication(
   application: SellerApplication,
 ): Promise<SellerApplicationStatus> {
-  const response = await fetch('/v1/seller/applications', {
+  const response = await apiFetch('/v1/seller/applications', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -72,7 +73,7 @@ export async function submitSellerApplication(
 
 /** Null only when the server says this account has never applied; anything else it cannot tell throws. */
 export async function fetchMySellerApplication(): Promise<SellerApplicationStatus | null> {
-  const response = await fetch('/v1/seller/applications/mine', { credentials: 'include' });
+  const response = await apiFetch('/v1/seller/applications/mine', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not check your application.');
 
   const parsed = zSellerApplicationStatus.nullable().safeParse(await response.json());
@@ -87,7 +88,7 @@ export async function fetchMySellerApplication(): Promise<SellerApplicationStatu
  * ordinary case for most visitors rather than an error worth shouting about.
  */
 export async function fetchSellerWorkspace(): Promise<SellerWorkspace> {
-  const response = await fetch('/v1/seller/me', { credentials: 'include' });
+  const response = await apiFetch('/v1/seller/me', { credentials: 'include' });
 
   if (!response.ok) {
     throw await problemFrom(response, 'Could not load your seller account.');
@@ -140,7 +141,7 @@ async function fetchProductPage(path: string, query: SellerProductQuery): Promis
   }
   const suffix = params.toString() === '' ? '' : `?${params}`;
 
-  const response = await fetch(`${path}${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`${path}${suffix}`, { credentials: 'include' });
 
   if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
 
@@ -151,7 +152,7 @@ async function fetchProductPage(path: string, query: SellerProductQuery): Promis
 
 /** The categories to choose products from, each with its sub-categories and types. */
 export async function fetchSellerShelves(): Promise<CatalogueFacet[]> {
-  const response = await fetch('/v1/seller/shelves', { credentials: 'include' });
+  const response = await apiFetch('/v1/seller/shelves', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the categories.');
 
   const parsed = zCatalogueFacet.array().safeParse(await response.json());
@@ -161,7 +162,7 @@ export async function fetchSellerShelves(): Promise<CatalogueFacet[]> {
 
 /** Adds or changes many of this seller's products at once; one with no price waits in his shop. */
 export async function saveSellerProducts(offers: ListedOffer[]): Promise<void> {
-  const response = await fetch('/v1/seller/products', {
+  const response = await apiFetch('/v1/seller/products', {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -172,7 +173,7 @@ export async function saveSellerProducts(offers: ListedOffer[]): Promise<void> {
 
 /** Takes products out of this seller's shop. */
 export async function removeSellerProducts(skuIds: string[]): Promise<void> {
-  const response = await fetch('/v1/seller/products/remove', {
+  const response = await apiFetch('/v1/seller/products/remove', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -188,7 +189,7 @@ export async function removeSellerProducts(skuIds: string[]): Promise<void> {
  * partial answer lets the two sides drift.
  */
 export async function saveSellerPincodes(pincodes: string[]): Promise<string[]> {
-  const response = await fetch('/v1/seller/pincodes', {
+  const response = await apiFetch('/v1/seller/pincodes', {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -203,7 +204,7 @@ export async function saveSellerPincodes(pincodes: string[]): Promise<string[]> 
 
 /** This seller's price for one product. Sending it again updates it. */
 export async function saveSellerOffer(offer: SaveOfferRequest): Promise<void> {
-  const response = await fetch('/v1/seller/offers', {
+  const response = await apiFetch('/v1/seller/offers', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -223,7 +224,7 @@ export async function saveSellerDelivery(terms: {
   deliveryFeePaise: number | null;
   freeAbovePaise: number | null;
 }): Promise<void> {
-  const response = await fetch('/v1/seller/delivery', {
+  const response = await apiFetch('/v1/seller/delivery', {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -241,7 +242,7 @@ export async function saveSellerDelivery(terms: {
  * returning an Aadhaar card is a second route that has to be right.
  */
 export async function fetchMyApplicationDocuments(): Promise<ApplicationDocument[]> {
-  const response = await fetch('/v1/seller/applications/documents', { credentials: 'include' });
+  const response = await apiFetch('/v1/seller/applications/documents', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load your documents.');
 
   const parsed = zApplicationDocument.array().safeParse(await response.json());
@@ -260,7 +261,7 @@ export async function uploadApplicationDocument(
   kind: string,
   file: File,
 ): Promise<ApplicationDocument> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/v1/seller/applications/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
     {
       method: 'PUT',
@@ -278,7 +279,7 @@ export async function uploadApplicationDocument(
 }
 
 export async function removeApplicationDocument(id: string): Promise<void> {
-  const response = await fetch(`/v1/seller/applications/documents/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/v1/seller/applications/documents/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     credentials: 'include',
   });
@@ -317,7 +318,7 @@ export async function fetchSellerOrders(query: SellerOrderQuery = {}): Promise<S
   }
   const suffix = params.toString() === '' ? '' : `?${params}`;
 
-  const response = await fetch(`/v1/seller/orders${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/seller/orders${suffix}`, { credentials: 'include' });
 
   if (!response.ok) throw await problemFrom(response, 'Could not load your orders.');
 
@@ -338,7 +339,7 @@ export async function fetchSellerStatement(
   if (query.limit !== undefined) params.set('limit', String(query.limit));
   const suffix = params.toString() === '' ? '' : `?${params}`;
 
-  const response = await fetch(`/v1/seller/statement${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/seller/statement${suffix}`, { credentials: 'include' });
 
   if (!response.ok) throw await problemFrom(response, 'Could not load your earnings.');
 
@@ -366,7 +367,7 @@ export async function fetchSellerEnquiries(query: SellerEnquiryQuery = {}): Prom
   }
   const suffix = params.toString() === '' ? '' : `?${params}`;
 
-  const response = await fetch(`/v1/seller/enquiries${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/seller/enquiries${suffix}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load your enquiries.');
 
   const parsed = zSellerEnquiryPage.safeParse(await response.json());
@@ -379,7 +380,7 @@ export async function setSellerEnquiryStatus(
   enquiryId: string,
   status: SellerEnquiryStatus,
 ): Promise<SellerEnquiry> {
-  const response = await fetch(`/v1/seller/enquiries/${encodeURIComponent(enquiryId)}/status`, {
+  const response = await apiFetch(`/v1/seller/enquiries/${encodeURIComponent(enquiryId)}/status`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

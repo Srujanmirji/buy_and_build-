@@ -1,6 +1,7 @@
 import type { ProviderStatusChange, UpdateProviderRequest } from '@buybuild/contracts/types';
 import { zOwnProvider } from '@buybuild/contracts/schemas';
 import { problemError } from './problem';
+import { apiFetch } from './api-origin';
 
 /**
  * The provider listings the signed-in account owns. Two features need it —
@@ -8,7 +9,7 @@ import { problemError } from './problem';
  * business dashboard — so it lives here rather than in either of them.
  */
 export async function myBusinesses() {
-  const response = await fetch('/v1/providers/mine', { credentials: 'include' });
+  const response = await apiFetch('/v1/providers/mine', { credentials: 'include' });
   const json: unknown = await response.json();
   if (!response.ok) throw problemError(response, json, 'Could not load your businesses.');
   return zOwnProvider.array().parse(json);
@@ -16,7 +17,7 @@ export async function myBusinesses() {
 
 /** The owner edits a business. Only the fields given change; the trade never does. */
 export async function updateBusiness(listingCode: string, changes: UpdateProviderRequest) {
-  const response = await fetch(`/v1/providers/mine/${encodeURIComponent(listingCode)}`, {
+  const response = await apiFetch(`/v1/providers/mine/${encodeURIComponent(listingCode)}`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
@@ -32,7 +33,7 @@ export async function changeBusinessStatus(
   listingCode: string,
   action: ProviderStatusChange['action'],
 ) {
-  const response = await fetch(`/v1/providers/mine/${encodeURIComponent(listingCode)}/status`, {
+  const response = await apiFetch(`/v1/providers/mine/${encodeURIComponent(listingCode)}/status`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'content-type': 'application/json' },

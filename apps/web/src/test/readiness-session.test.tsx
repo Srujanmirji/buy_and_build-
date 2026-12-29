@@ -33,6 +33,8 @@ async function refuseSession() {
       }),
       'Could not load.',
     );
+    // The session check this starts is not awaited: let it end in here, where React expects updates.
+    await new Promise((resolve) => setTimeout(resolve));
   });
   await screen.findByRole('button', { name: 'Sign in' });
 }

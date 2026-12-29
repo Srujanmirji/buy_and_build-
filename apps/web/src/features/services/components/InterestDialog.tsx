@@ -6,9 +6,10 @@ import { SignInDialog } from '../../../shared/components/SignInDialog';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import { useSession } from '../../../shared/stores/session.store';
 import { ServicesDialog } from './ReferenceServices';
+import { apiFetch } from '../../../shared/api/api-origin';
 
 async function sendInterest(listingCode: string, service: string, area: string) {
-  const response = await fetch(`/v1/providers/${encodeURIComponent(listingCode)}/interest`, {
+  const response = await apiFetch(`/v1/providers/${encodeURIComponent(listingCode)}/interest`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

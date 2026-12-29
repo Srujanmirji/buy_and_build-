@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LoaderFunctionArgs } from 'react-router';
 
 import { action, loader } from '../app/proxy/api-proxy';
+import { UNANSWERED_MESSAGE } from '../shared/api/api-origin';
 
 /** A fetch that never answers, the way a hung API looks from here. */
 function hangingFetch() {
@@ -75,5 +76,19 @@ describe('the /v1 proxy', () => {
     await vi.advanceTimersByTimeAsync(4 * 60_000);
     await answer;
     expect(status).toBe(504);
+  });
+
+  it.each([
+    ['POST', UNANSWERED_MESSAGE],
+    ['GET', undefined],
+  ])('says that a %s with no answer may have gone through: %s', async (method, detail) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+    const request = new Request('http://localhost/v1/orders', { method });
+
+    const response = await action({ request, params: {}, context: {} } as LoaderFunctionArgs);
+
+    expect(response.status).toBe(502);
+    expect(((await response.json()) as { detail?: string }).detail).toBe(detail);
   });
 });

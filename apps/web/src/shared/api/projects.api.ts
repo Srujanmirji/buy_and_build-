@@ -192,7 +192,7 @@ export function uploadProjectMedia(projectId: string, kind: 'photo' | 'floor_pla
 }
 
 export async function removeProjectMedia(projectId: string, mediaId: string): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/v1/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(mediaId)}`,
     { method: 'DELETE', credentials: 'include' },
   );

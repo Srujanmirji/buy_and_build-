@@ -2,13 +2,14 @@ import { zBlockedPeople, zBlockedPerson } from '@buybuild/contracts/schemas';
 import type { BlockRequest, BlockedPerson } from '@buybuild/contracts/types';
 
 import { problemFrom } from './problem';
+import { apiFetch } from './api-origin';
 
 /**
  * Blocking people (App Review 1.2). A block is named by what the user saw —
  * a lead, a listing, a builder — never by an id of the person.
  */
 export async function blockUser(request: BlockRequest): Promise<BlockedPerson> {
-  const response = await fetch('/v1/blocks', {
+  const response = await apiFetch('/v1/blocks', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -22,7 +23,7 @@ export async function blockUser(request: BlockRequest): Promise<BlockedPerson> {
 }
 
 export async function unblockUser(blockId: string): Promise<void> {
-  const response = await fetch(`/v1/blocks/${encodeURIComponent(blockId)}`, {
+  const response = await apiFetch(`/v1/blocks/${encodeURIComponent(blockId)}`, {
     method: 'DELETE',
     credentials: 'include',
   });
@@ -30,7 +31,7 @@ export async function unblockUser(blockId: string): Promise<void> {
 }
 
 export async function fetchBlockedPeople(): Promise<BlockedPerson[]> {
-  const response = await fetch('/v1/blocks', { credentials: 'include' });
+  const response = await apiFetch('/v1/blocks', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the people you blocked.');
 
   const parsed = zBlockedPeople.safeParse(await response.json());

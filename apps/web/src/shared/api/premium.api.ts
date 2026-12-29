@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Premium } from '@buybuild/contracts/types';
 import { zPremium } from '@buybuild/contracts/schemas';
+import { apiFetch } from './api-origin';
 
 /**
  * Whether we are selling membership, and for how much.
@@ -23,7 +24,7 @@ function announce(): void {
 }
 
 export async function fetchPremium(): Promise<Premium> {
-  const response = await fetch('/v1/premium', { credentials: 'include' });
+  const response = await apiFetch('/v1/premium', { credentials: 'include' });
   if (!response.ok) throw new Error('Could not load membership details.');
 
   const parsed = zPremium.safeParse(await response.json());
@@ -45,7 +46,7 @@ function load(): void {
 }
 
 export async function acknowledgePremiumNotice(): Promise<void> {
-  await fetch('/v1/premium/notice/ack', { method: 'POST', credentials: 'include' });
+  await apiFetch('/v1/premium/notice/ack', { method: 'POST', credentials: 'include' });
 
   if (cached !== null) {
     cached = { ...cached, priceNotice: null };

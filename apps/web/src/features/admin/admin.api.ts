@@ -93,6 +93,7 @@ import type {
   ProductGroupSuggestion,
   SaveProductGroupRequest,
 } from '@buybuild/contracts/types';
+import { apiFetch } from '../../shared/api/api-origin';
 
 /**
  * The dashboard's figures, from the database.
@@ -102,7 +103,7 @@ import type {
  * them. An admin reading that had no way to tell it from a real reading.
  */
 export async function fetchAdminOverview(): Promise<AdminOverview> {
-  const response = await fetch('/v1/admin/overview', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/overview', { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -127,7 +128,7 @@ export async function fetchAuditLog(filters: AuditLogFilters = {}): Promise<Audi
   if (filters.limit !== undefined) params.set('limit', String(filters.limit));
   if (filters.offset !== undefined && filters.offset > 0) params.set('offset', String(filters.offset));
   const qs = params.toString();
-  const response = await fetch(`/v1/admin/audit-log${qs ? `?${qs}` : ''}`, {
+  const response = await apiFetch(`/v1/admin/audit-log${qs ? `?${qs}` : ''}`, {
     credentials: 'include',
   });
   const json: unknown = await response.json().catch(() => null);
@@ -148,7 +149,7 @@ export async function fetchAuditLog(filters: AuditLogFilters = {}): Promise<Audi
 }
 
 export async function fetchDeliveryAreas(): Promise<DeliveryArea[]> {
-  const response = await fetch('/v1/admin/delivery-areas', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/delivery-areas', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load delivery areas.');
 
   const json: unknown = await response.json();
@@ -165,7 +166,7 @@ export async function setDeliveryArea(
   pincode: string,
   input: { baseFeePaise: number; freeAbovePaise: number | null; isServiceable: boolean },
 ): Promise<DeliveryArea> {
-  const response = await fetch(`/v1/admin/delivery-areas/${pincode}`, {
+  const response = await apiFetch(`/v1/admin/delivery-areas/${pincode}`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -179,7 +180,7 @@ export async function setDeliveryArea(
 }
 
 export async function clearDeliveryArea(pincode: string): Promise<void> {
-  const response = await fetch(`/v1/admin/delivery-areas/${pincode}`, {
+  const response = await apiFetch(`/v1/admin/delivery-areas/${pincode}`, {
     method: 'DELETE',
     credentials: 'include',
   });
@@ -187,7 +188,7 @@ export async function clearDeliveryArea(pincode: string): Promise<void> {
 }
 
 export async function fetchAdminPremium(): Promise<AdminPremium> {
-  const response = await fetch('/v1/admin/premium', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/premium', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load membership settings.');
 
   const parsed = zAdminPremium.safeParse(await response.json());
@@ -205,7 +206,7 @@ export async function saveAdminPremium(input: {
   isOwnerBillingEnabled: boolean;
   ownerPricePaise: number;
 }): Promise<AdminPremium> {
-  const response = await fetch('/v1/admin/premium', {
+  const response = await apiFetch('/v1/admin/premium', {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -219,7 +220,7 @@ export async function saveAdminPremium(input: {
 }
 
 export async function fetchAdminLedger(): Promise<AdminLedger> {
-  const response = await fetch('/v1/admin/ledger', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/ledger', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the ledger.');
 
   const parsed = zAdminLedger.safeParse(await response.json());
@@ -232,7 +233,7 @@ export async function fetchAdminLedger(): Promise<AdminLedger> {
  * amount against what is left to refund; this only carries the request.
  */
 export async function refundOrder(orderCode: string, input: RefundRequest): Promise<Refund> {
-  const response = await fetch(`/v1/admin/orders/${encodeURIComponent(orderCode)}/refunds`, {
+  const response = await apiFetch(`/v1/admin/orders/${encodeURIComponent(orderCode)}/refunds`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -247,7 +248,7 @@ export async function refundOrder(orderCode: string, input: RefundRequest): Prom
 
 /** Payments Cashfree took that no order could take, still to refund. */
 export async function fetchUnappliedPayments(): Promise<UnappliedPayment[]> {
-  const response = await fetch('/v1/admin/unapplied-payments', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/unapplied-payments', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load payments to refund.');
 
   const parsed = zUnappliedPaymentList.safeParse(await response.json());
@@ -265,7 +266,7 @@ export interface MembershipFilters {
 export async function fetchAdminMemberships(filters: MembershipFilters): Promise<AdminMembershipList> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
-  const response = await fetch(`/v1/admin/memberships?${query}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/admin/memberships?${query}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load memberships.');
 
   const parsed = zAdminMembershipList.safeParse(await response.json());
@@ -274,7 +275,7 @@ export async function fetchAdminMemberships(filters: MembershipFilters): Promise
 }
 
 async function actOnUnappliedPayment(path: string, fallback: string, body?: unknown): Promise<UnappliedPayment> {
-  const response = await fetch(`/v1/admin/unapplied-payments/${path}`, {
+  const response = await apiFetch(`/v1/admin/unapplied-payments/${path}`, {
     method: 'POST',
     credentials: 'include',
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
@@ -311,7 +312,7 @@ export async function fetchAdminListings(filters: AdminListingFilters): Promise<
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
 
-  const response = await fetch(`/v1/admin/listings?${params}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/admin/listings?${params}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load listings.');
 
   const parsed = zAdminListingPage.safeParse(await response.json());
@@ -329,7 +330,7 @@ export async function fetchAdminDeliveries(query: {
   if (query.offset > 0) params.set('offset', String(query.offset));
   const search = params.toString();
 
-  const response = await fetch(`/v1/admin/deliveries${search ? `?${search}` : ''}`, {
+  const response = await apiFetch(`/v1/admin/deliveries${search ? `?${search}` : ''}`, {
     credentials: 'include',
   });
   if (!response.ok) throw await problemFrom(response, 'Could not load deliveries.');
@@ -341,7 +342,7 @@ export async function fetchAdminDeliveries(query: {
 
 /** Collected from the seller, by the signed-in admin (the delivery route admits admins). */
 export async function markCollected(orderCode: string): Promise<void> {
-  const response = await fetch(`/v1/delivery/orders/${encodeURIComponent(orderCode)}/dispatch`, {
+  const response = await apiFetch(`/v1/delivery/orders/${encodeURIComponent(orderCode)}/dispatch`, {
     method: 'POST',
     credentials: 'include',
   });
@@ -353,7 +354,7 @@ export async function markCollected(orderCode: string): Promise<void> {
 
 /** Handed over, proven by the code the customer reads off their order. */
 export async function markDelivered(orderCode: string, deliveryCode: string): Promise<void> {
-  const response = await fetch(`/v1/delivery/orders/${encodeURIComponent(orderCode)}/deliver`, {
+  const response = await apiFetch(`/v1/delivery/orders/${encodeURIComponent(orderCode)}/deliver`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -375,7 +376,7 @@ export async function fetchAdminUsers(filters: {
     if (value !== undefined && value !== '') params.set(key, value);
   }
 
-  const response = await fetch(`/v1/admin/users?${params}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/admin/users?${params}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load accounts.');
 
   const json: unknown = await response.json();
@@ -394,7 +395,7 @@ export async function setUserDisabled(
   isDisabled: boolean,
   reason?: string,
 ): Promise<void> {
-  const response = await fetch(`/v1/admin/users/${userId}/disabled`, {
+  const response = await apiFetch(`/v1/admin/users/${userId}/disabled`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -405,7 +406,7 @@ export async function setUserDisabled(
 }
 
 export async function setUserVerifier(userId: string, verifier: boolean): Promise<void> {
-  const response = await fetch(`/v1/admin/users/${userId}/role`, {
+  const response = await apiFetch(`/v1/admin/users/${userId}/role`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -416,7 +417,7 @@ export async function setUserVerifier(userId: string, verifier: boolean): Promis
 }
 
 export async function fetchSellerApplications(): Promise<SellerApplicationReview[]> {
-  const response = await fetch('/v1/admin/seller-applications', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/seller-applications', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load seller applications.');
 
   const json: unknown = await response.json();
@@ -434,7 +435,7 @@ export async function reviewSellerApplication(
   decision: 'approved' | 'rejected' | 'more_info_required',
   feedback: string,
 ): Promise<void> {
-  const response = await fetch(`/v1/admin/seller-applications/${id}/review`, {
+  const response = await apiFetch(`/v1/admin/seller-applications/${id}/review`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -445,7 +446,7 @@ export async function reviewSellerApplication(
 }
 
 export async function fetchAgentApplications(): Promise<AgentApplicationReview[]> {
-  const response = await fetch('/v1/agent-applications/admin', { credentials: 'include' });
+  const response = await apiFetch('/v1/agent-applications/admin', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load agent applications.');
 
   const parsed = zAgentApplicationReview.array().safeParse(await response.json());
@@ -454,7 +455,7 @@ export async function fetchAgentApplications(): Promise<AgentApplicationReview[]
 }
 
 export async function fetchApprovedAgents(): Promise<ApprovedAgent[]> {
-  const response = await fetch('/v1/agent-applications/admin/approved', { credentials: 'include' });
+  const response = await apiFetch('/v1/agent-applications/admin/approved', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load approved agents.');
 
   const parsed = zApprovedAgent.array().safeParse(await response.json());
@@ -464,7 +465,7 @@ export async function fetchApprovedAgents(): Promise<ApprovedAgent[]> {
 
 /** Grants or revokes the Buy N Build Verified Agent designation, with a reason. */
 export async function setAgentDesignation(id: string, grant: boolean, reason: string): Promise<ApprovedAgent> {
-  const response = await fetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/designation`, {
+  const response = await apiFetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/designation`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -488,7 +489,7 @@ export async function verifyAgentRera(
   reraNumber: string,
   reraState: string | null,
 ): Promise<AgentRera> {
-  const response = await fetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/rera-verified`, {
+  const response = await apiFetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/rera-verified`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -507,7 +508,7 @@ export async function reviewAgentApplication(
   decision: 'approved' | 'rejected' | 'more_info_required',
   feedback: string,
 ): Promise<void> {
-  const response = await fetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/review`, {
+  const response = await apiFetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/review`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -521,7 +522,7 @@ export async function reviewAgentApplication(
 export async function fetchAgentApplicationDocuments(
   applicationId: string,
 ): Promise<ApplicationDocument[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/v1/agent-applications/admin/${encodeURIComponent(applicationId)}/documents`,
     { credentials: 'include' },
   );
@@ -533,7 +534,7 @@ export async function fetchAgentApplicationDocuments(
 }
 
 export async function fetchSupportTickets(): Promise<SupportTicket[]> {
-  const response = await fetch('/v1/admin/support-tickets', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/support-tickets', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load support tickets.');
 
   const json: unknown = await response.json();
@@ -551,7 +552,7 @@ export async function respondToTicket(
   status: 'answered' | 'closed',
   note: string,
 ): Promise<void> {
-  const response = await fetch(`/v1/admin/support-tickets/${id}/respond`, {
+  const response = await apiFetch(`/v1/admin/support-tickets/${id}/respond`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -562,7 +563,7 @@ export async function respondToTicket(
 }
 
 export async function fetchSellers(): Promise<AdminSeller[]> {
-  const response = await fetch('/v1/admin/sellers', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/sellers', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load sellers.');
 
   const parsed = zAdminSeller.array().safeParse(await response.json());
@@ -580,7 +581,7 @@ export async function setSellerCommission(
   sellerId: string,
   commissionBp: number,
 ): Promise<AdminSeller> {
-  const response = await fetch(`/v1/admin/sellers/${sellerId}/commission`, {
+  const response = await apiFetch(`/v1/admin/sellers/${sellerId}/commission`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -594,7 +595,7 @@ export async function setSellerCommission(
 }
 
 export async function fetchAdminCategories(): Promise<Category[]> {
-  const response = await fetch('/v1/admin/categories', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/categories', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load categories.');
 
   const parsed = zCategory.array().safeParse(await response.json());
@@ -620,7 +621,7 @@ export async function fetchSubcategorySuggestions(query: {
   if (query.page) params.set('page', String(query.page));
   if (query.limit) params.set('limit', String(query.limit));
   const suffix = params.toString() === '' ? '' : `?${params}`;
-  const response = await fetch(`/v1/admin/subcategory-suggestions${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/admin/subcategory-suggestions${suffix}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the suggestions.');
 
   const json = (await response.json()) as Partial<SubcategorySuggestionPage>;
@@ -631,7 +632,7 @@ export async function fetchSubcategorySuggestions(query: {
 
 /** Approve or dismiss up to 200 at once; returns how many were still waiting. */
 export async function decideSubcategorySuggestions(ids: string[], decision: 'approve' | 'dismiss'): Promise<number> {
-  const response = await fetch('/v1/admin/subcategory-suggestions/decide', {
+  const response = await apiFetch('/v1/admin/subcategory-suggestions/decide', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -644,7 +645,7 @@ export async function decideSubcategorySuggestions(ids: string[], decision: 'app
 
 /** Every sub-category, retired included, with how many products each has. */
 export async function fetchAdminSubcategories(): Promise<AdminSubcategory[]> {
-  const response = await fetch('/v1/admin/subcategories', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/subcategories', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load sub-categories.');
 
   const parsed = zAdminSubcategory.array().safeParse(await response.json());
@@ -661,7 +662,7 @@ export async function saveSubcategory(input: {
   sortOrder?: number;
   isActive?: boolean;
 }): Promise<AdminSubcategory> {
-  const response = await fetch('/v1/admin/subcategories', {
+  const response = await apiFetch('/v1/admin/subcategories', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -681,7 +682,7 @@ export async function saveCategory(input: {
   sortOrder?: number;
   isActive?: boolean;
 }): Promise<Category> {
-  const response = await fetch('/v1/admin/categories', {
+  const response = await apiFetch('/v1/admin/categories', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -717,7 +718,7 @@ export async function fetchAdminProducts(query: ProductQuery = {}): Promise<Admi
   }
   const suffix = params.toString() === '' ? '' : `?${params}`;
 
-  const response = await fetch(`/v1/admin/products${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/admin/products${suffix}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load products.');
 
   const parsed = zAdminProductPage.safeParse(await response.json());
@@ -727,7 +728,7 @@ export async function fetchAdminProducts(query: ProductQuery = {}): Promise<Admi
 
 /** One GST rate across a category, or across the products a person ticked. */
 export async function setGstForProducts(body: SetGstRequest): Promise<number> {
-  const response = await fetch('/v1/admin/products/gst', {
+  const response = await apiFetch('/v1/admin/products/gst', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -744,7 +745,7 @@ export async function setGstForProducts(body: SetGstRequest): Promise<number> {
 /** Products with options, each with its options. */
 export async function fetchProductGroups(q = ''): Promise<AdminProductGroup[]> {
   const suffix = q.trim() === '' ? '' : `?${new URLSearchParams({ q: q.trim() })}`;
-  const response = await fetch(`/v1/admin/product-groups${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/admin/product-groups${suffix}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load products with options.');
 
   const parsed = zAdminProductGroup.array().safeParse(((await response.json()) as { items?: unknown }).items);
@@ -754,7 +755,7 @@ export async function fetchProductGroups(q = ''): Promise<AdminProductGroup[]> {
 
 /** Products with options the catalogue script suggests, waiting for the team. */
 export async function fetchProductGroupSuggestions(): Promise<ProductGroupSuggestion[]> {
-  const response = await fetch('/v1/admin/product-group-suggestions', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/product-group-suggestions', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the suggestions.');
 
   const parsed = zProductGroupSuggestion.array().safeParse(((await response.json()) as { items?: unknown }).items);
@@ -764,7 +765,7 @@ export async function fetchProductGroupSuggestions(): Promise<ProductGroupSugges
 
 /** Not suggested again, however often the script runs. */
 export async function dismissProductGroupSuggestion(id: string): Promise<void> {
-  const response = await fetch(`/v1/admin/product-group-suggestions/${encodeURIComponent(id)}/dismiss`, {
+  const response = await apiFetch(`/v1/admin/product-group-suggestions/${encodeURIComponent(id)}/dismiss`, {
     method: 'POST',
     credentials: 'include',
   });
@@ -772,7 +773,7 @@ export async function dismissProductGroupSuggestion(id: string): Promise<void> {
 }
 
 export async function saveProductGroup(input: SaveProductGroupRequest): Promise<AdminProductGroup> {
-  const response = await fetch('/v1/admin/product-groups', {
+  const response = await apiFetch('/v1/admin/product-groups', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -786,7 +787,7 @@ export async function saveProductGroup(input: SaveProductGroupRequest): Promise<
 }
 
 export async function saveProduct(input: SaveProductRequest): Promise<AdminProduct> {
-  const response = await fetch('/v1/admin/products', {
+  const response = await apiFetch('/v1/admin/products', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -807,7 +808,7 @@ export async function saveProduct(input: SaveProductRequest): Promise<AdminProdu
  * two days and three, and hold-and-release could not wait for him.
  */
 export async function fetchPayoutSettings(): Promise<PayoutSettings> {
-  const response = await fetch('/v1/admin/payouts/settings', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/payouts/settings', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the payout settings.');
 
   const parsed = zPayoutSettings.safeParse(await response.json());
@@ -816,7 +817,7 @@ export async function fetchPayoutSettings(): Promise<PayoutSettings> {
 }
 
 export async function savePayoutHoldDays(holdDays: number): Promise<PayoutSettings> {
-  const response = await fetch('/v1/admin/payouts/settings', {
+  const response = await apiFetch('/v1/admin/payouts/settings', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -831,7 +832,7 @@ export async function savePayoutHoldDays(holdDays: number): Promise<PayoutSettin
 
 /** What every seller is owed, split by whether it can be paid yet. */
 export async function fetchSellerBalances(): Promise<SellerBalance[]> {
-  const response = await fetch('/v1/admin/payouts/balances', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/payouts/balances', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load seller balances.');
 
   const parsed = zSellerBalance.array().safeParse(await response.json());
@@ -851,7 +852,7 @@ export async function fetchPayoutsDue(
   if (query.page && query.page > 1) params.set('page', String(query.page));
   const search = params.toString();
 
-  const response = await fetch(`/v1/admin/payouts/due${search ? `?${search}` : ''}`, {
+  const response = await apiFetch(`/v1/admin/payouts/due${search ? `?${search}` : ''}`, {
     credentials: 'include',
   });
   if (!response.ok) throw await problemFrom(response, 'Could not load what is due.');
@@ -863,7 +864,7 @@ export async function fetchPayoutsDue(
 
 /** Records a bank transfer to a seller against the orders it paid for. */
 export async function recordPayout(input: PayoutRequest): Promise<PayoutBatch> {
-  const response = await fetch('/v1/admin/payouts', {
+  const response = await apiFetch('/v1/admin/payouts', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -879,7 +880,7 @@ export async function recordPayout(input: PayoutRequest): Promise<PayoutBatch> {
 
 /** Every brand, with how many products carry it. */
 export async function fetchAdminBrands(): Promise<AdminBrand[]> {
-  const response = await fetch('/v1/admin/brands', { credentials: 'include' });
+  const response = await apiFetch('/v1/admin/brands', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load brands.');
 
   const parsed = zAdminBrand.array().safeParse(await response.json());
@@ -888,7 +889,7 @@ export async function fetchAdminBrands(): Promise<AdminBrand[]> {
 }
 
 export async function saveBrand(body: SaveBrandRequest): Promise<AdminBrand> {
-  const response = await fetch('/v1/admin/brands', {
+  const response = await apiFetch('/v1/admin/brands', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -903,7 +904,7 @@ export async function saveBrand(body: SaveBrandRequest): Promise<AdminBrand> {
 
 /** Folds one brand into another. The duplicate goes; its products move. */
 export async function mergeBrands(body: MergeBrandsRequest): Promise<{ moved: number; into: string }> {
-  const response = await fetch('/v1/admin/brands/merge', {
+  const response = await apiFetch('/v1/admin/brands/merge', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -930,7 +931,7 @@ export async function mergeBrands(body: MergeBrandsRequest): Promise<{ moved: nu
 export async function fetchApplicationDocuments(
   applicationId: string,
 ): Promise<ApplicationDocument[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/v1/admin/seller-applications/${encodeURIComponent(applicationId)}/documents`,
     { credentials: 'include' },
   );
@@ -952,7 +953,7 @@ export async function fetchRevenueSheet(
   if (query.from) params.set('from', query.from);
   if (query.to) params.set('to', query.to);
 
-  const response = await fetch(`/v1/admin/revenue-sheets?${params}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/admin/revenue-sheets?${params}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load revenue sheets.');
 
   const parsed = zRevenueSheetResponse.safeParse(await response.json());
@@ -977,7 +978,7 @@ export function revenueSheetCsvUrl(
 export async function downloadRevenueSheetCsv(
   query: Parameters<typeof revenueSheetCsvUrl>[0],
 ): Promise<void> {
-  const response = await fetch(revenueSheetCsvUrl(query), { credentials: 'include' });
+  const response = await apiFetch(revenueSheetCsvUrl(query), { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not export this sheet.');
 
   const url = URL.createObjectURL(await response.blob());
@@ -1001,7 +1002,7 @@ export async function fetchPayoutHistory(
   if (query.limit) params.set('limit', String(query.limit));
   const qs = params.toString();
 
-  const response = await fetch(`/v1/admin/payouts/history${qs ? `?${qs}` : ''}`, {
+  const response = await apiFetch(`/v1/admin/payouts/history${qs ? `?${qs}` : ''}`, {
     credentials: 'include',
   });
   if (!response.ok) throw await problemFrom(response, 'Could not load payout history.');
@@ -1015,7 +1016,7 @@ export async function setUserStaffRoles(
   userId: string,
   staffRoles: StaffRole[],
 ): Promise<StaffRolesResult> {
-  const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/staff-roles`, {
+  const response = await apiFetch(`/v1/admin/users/${encodeURIComponent(userId)}/staff-roles`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -1031,7 +1032,7 @@ export async function setUserBlocked(
   userId: string,
   input: SetUserBlockedRequest,
 ): Promise<UserBlockResult> {
-  const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/blocked`, {
+  const response = await apiFetch(`/v1/admin/users/${encodeURIComponent(userId)}/blocked`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -1047,7 +1048,7 @@ export async function setUserDriver(
   userId: string,
   driver: boolean,
 ): Promise<UserDriverResult> {
-  const response = await fetch(`/v1/admin/users/${encodeURIComponent(userId)}/driver`, {
+  const response = await apiFetch(`/v1/admin/users/${encodeURIComponent(userId)}/driver`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -1063,7 +1064,7 @@ export async function setSellerStatus(
   sellerId: string,
   input: SetSellerStatusRequest,
 ): Promise<SellerStatusResult> {
-  const response = await fetch(`/v1/admin/sellers/${encodeURIComponent(sellerId)}/status`, {
+  const response = await apiFetch(`/v1/admin/sellers/${encodeURIComponent(sellerId)}/status`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

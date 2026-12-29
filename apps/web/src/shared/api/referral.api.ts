@@ -27,6 +27,7 @@ import type {
   UpdateReferralSettingsRequest,
   WithdrawalRequest,
 } from '@buybuild/contracts/types';
+import { apiFetch } from './api-origin';
 
 /**
  * Referral money, read from the server.
@@ -42,7 +43,7 @@ async function readProblem(response: Response, fallback: string): Promise<never>
 }
 
 export async function fetchReferralSummary(): Promise<ReferralSummary> {
-  const response = await fetch('/v1/referral/me', { credentials: 'include' });
+  const response = await apiFetch('/v1/referral/me', { credentials: 'include' });
 
   if (!response.ok) {
     await readProblem(response, 'Could not load your referral earnings.');
@@ -63,7 +64,7 @@ export async function fetchReferralSummary(): Promise<ReferralSummary> {
  * that could name its own figure is a client asking to be paid anything.
  */
 export async function requestWithdrawal(): Promise<WithdrawalRequest> {
-  const response = await fetch('/v1/referral/withdrawals', {
+  const response = await apiFetch('/v1/referral/withdrawals', {
     credentials: 'include',
     method: 'POST',
   });
@@ -95,7 +96,7 @@ async function adminRequest<T>(
   schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
   fallback: string,
 ): Promise<T> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   if (!response.ok) await readProblem(response, fallback);
 
   const parsed = schema.safeParse(await response.json().catch(() => null));
@@ -194,7 +195,7 @@ export function checkReferralCode(agentCode: string): Promise<ReferralCodeCheck>
 
 /** The bank account the signed-in agent is paid to, masked: never the full number. */
 export async function fetchMyPayoutAccount(): Promise<MyPayoutAccount> {
-  const response = await fetch('/v1/referral/me/payout-account', { credentials: 'include' });
+  const response = await apiFetch('/v1/referral/me/payout-account', { credentials: 'include' });
   if (!response.ok) await readProblem(response, 'Could not load your payout account.');
 
   const parsed = zMyPayoutAccount.safeParse(await response.json().catch(() => null));
@@ -209,7 +210,7 @@ export async function fetchMyPayoutAccount(): Promise<MyPayoutAccount> {
 export async function setMyPayoutAccount(
   details: SetPayoutAccountRequest & Required<Pick<SetPayoutAccountRequest, 'phone' | 'code'>>,
 ): Promise<PayoutAccount> {
-  const response = await fetch('/v1/referral/me/payout-account', {
+  const response = await apiFetch('/v1/referral/me/payout-account', {
     body: JSON.stringify(details),
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

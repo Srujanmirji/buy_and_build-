@@ -111,7 +111,11 @@ Done:
 
 ## 6. Make sure someone hears the alarm
 
-1. GitHub → **Watch** → **Custom** → **Issues**, for at least two people.
+1. Every alarm opens a GitHub issue assigned to one person, and GitHub emails
+   them. That person is the owner of the repository, or the GitHub login in the
+   repository variable `ALERT_GITHUB_USER`. A company account cannot be
+   assigned an issue, so set the variable before moving the repository to one.
+   For a second person: GitHub → **Watch** → **Custom** → **Issues**.
 2. One time each day, sign in on the live website and in the app with a phone
    the team owns, and note the result. The **Sign-in page check** workflow only
    sees that the page loads and that a request for a code reaches a server set
@@ -120,6 +124,19 @@ Done:
    runs late, and switches them off in a public repository that has had no
    activity for 60 days. An uptime or cron monitor outside GitHub that checks
    the bucket would not share either weakness.
+4. Set up an outside uptime monitor on three addresses, every five minutes,
+   emailing the team. Any answer that is not 2xx means down.
+   - the home page of the website
+   - `/health` on the API: is it up, database included
+   - `/health/recent` on the API: have requests been failing or slow in the
+     last five minutes
+
+   UptimeRobot's free plan allows commercial use and needs no card (its pricing
+   page, read 29 Dec 2026).
+
+5. In the Railway dashboard, add monitors for CPU, memory and disk. They need
+   the Pro plan
+   ([Railway's docs](https://docs.railway.com/observability/explorer-and-dashboards)).
 
 Done:
 

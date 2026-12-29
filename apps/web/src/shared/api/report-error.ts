@@ -26,6 +26,7 @@ export function reportClientError(error: unknown): void {
   // Fire and forget. The app is already broken; a failed report must not make
   // it worse, and there is nobody left to show an error about the error.
   try {
+    // eslint-disable-next-line no-restricted-globals -- a keepalive beacon that nobody waits for
     void fetch('/v1/client-errors', {
       body: JSON.stringify(report),
       headers: { 'Content-Type': 'application/json' },
