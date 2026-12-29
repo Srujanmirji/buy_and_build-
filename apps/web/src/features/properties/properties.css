@@ -536,7 +536,8 @@
 .property-hero-arrows button:hover {
   background: var(--property-orange-pale);
 }
-.property-hero-arrows button:first-child {
+/* The arrow turns, not the button, so the button's name reads upright. */
+.property-hero-arrows button:first-child svg {
   transform: rotate(180deg);
 }
 .property-hero-arrows > span {
@@ -2558,7 +2559,7 @@
 .property-marketplace .property-gallery button:focus-visible {
   outline: none;
 }
-.property-gallery button:focus-visible::after {
+.property-gallery button:not([data-tip]):focus-visible::after {
   content: '';
   position: absolute;
   inset: 6px;
@@ -2704,6 +2705,14 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
+  /* Controls, not photo tiles: their own size, and their name may hang outside. */
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+.property-marketplace .property-photo-stage button:focus-visible {
+  outline: 3px solid var(--property-white);
+  outline-offset: 2px;
 }
 .property-photo-stage button[data-side='prev'] {
   left: 16px;

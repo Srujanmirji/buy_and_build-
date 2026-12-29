@@ -7,6 +7,7 @@ import {
   type MarketplaceIconName,
 } from '../../../shared/components/MarketplaceIcon';
 import type { MaterialSKU } from '../../../shared/types/materials';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { categoryPath } from '../categories';
 import { MaterialArt, ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt } from '../../../shared/lib/photo-size';
@@ -146,7 +147,9 @@ export function StorefrontHero() {
             type="button"
             onClick={() => go(index - 1)}
             aria-label="Previous offer"
-            className="h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer"
+            data-tip="Previous offer"
+            // Above the arrow: the banner clips whatever hangs below it.
+            className={`relative h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`}
           >
             ‹
           </button>
@@ -171,7 +174,9 @@ export function StorefrontHero() {
             type="button"
             onClick={() => go(index + 1)}
             aria-label="Next offer"
-            className="h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer"
+            data-tip="Next offer"
+            // Above the arrow: the banner clips whatever hangs below it.
+            className={`relative h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`}
           >
             ›
           </button>

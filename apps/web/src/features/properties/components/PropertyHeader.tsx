@@ -4,6 +4,7 @@ import { useSession } from '../../../shared/stores/session.store';
 import { AccountMenu } from './AccountMenu';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
 import { UnreadBadge } from '../../../shared/components/UnreadBadge';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { LocationPickerModal } from '../../../shared/components/LocationPickerModal';
 import { tabFromParams } from '../property-filters';
 import { propertyUrl } from '../property-search';
@@ -216,7 +217,7 @@ export function PropertyHeader() {
             defaultValue={params.get('q') || ''}
             placeholder="Search locality, project or landmark"
           />
-          <button type="submit" aria-label="Search properties">
+          <button type="submit" aria-label="Search properties" data-tip="Search properties" className={`relative ${ICON_TIP}`}>
             <PropertyIcon name="search" />
           </button>
         </form>
@@ -237,14 +238,15 @@ export function PropertyHeader() {
           {session ? (
             <AccountMenu session={session} />
           ) : (
-            <Link className="property-icon-button" to="/auth" aria-label="Login / Register">
+            <Link className={`property-icon-button relative ${ICON_TIP}`} to="/auth" aria-label="Login / Register" data-tip="Login / Register">
               <PropertyIcon name="user" />
             </Link>
           )}
           <button
-            className="property-icon-button property-mobile-toggle"
+            className={`property-icon-button property-mobile-toggle relative ${ICON_TIP}`}
             type="button"
             aria-label="Open property navigation"
+            data-tip="Open property navigation"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
           >
@@ -273,9 +275,10 @@ export function PropertyHeader() {
         <div className="property-drawer-heading">
           <PropertyBrand />
           <button
-            className="property-icon-button"
+            className={`property-icon-button relative ${ICON_TIP}`}
             type="button"
             aria-label="Close property navigation"
+            data-tip="Close property navigation"
             onClick={() => setMobileOpen(false)}
           >
             <PropertyIcon name="close" />
