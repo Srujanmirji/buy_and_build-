@@ -218,4 +218,11 @@ describe('the owner’s photo manager', () => {
     expect(await region.findByRole('alert')).toHaveTextContent('Upload cancelled.');
     expect(upload).toHaveBeenCalledTimes(1);
   });
+
+  test('loads the pictures only as they come into view', async () => {
+    vi.spyOn(listingsApi, 'fetchListingPhotos').mockResolvedValue([photo('p1'), photo('f1', { kind: 'floor_plan' })]);
+    const region = renderManager();
+
+    for (const picture of await region.findAllByRole('img')) expect(picture).toHaveAttribute('loading', 'lazy');
+  });
 });

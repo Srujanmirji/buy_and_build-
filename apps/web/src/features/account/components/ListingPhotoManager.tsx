@@ -229,6 +229,7 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                     <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
                       <img
                         src={photo.url}
+                        loading="lazy"
                         alt={`${title}, photo ${index + 1}`}
                         className={isRemoved ? 'h-full w-full object-cover opacity-40' : 'h-full w-full object-cover'}
                       />
@@ -317,6 +318,7 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                   <div className="aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
                     <img
                       src={plan.url}
+                      loading="lazy"
                       alt={`${title}, floor plan ${index + 1}`}
                       className={plan.removedReason === null ? 'h-full w-full object-contain' : 'h-full w-full object-contain opacity-40'}
                     />
