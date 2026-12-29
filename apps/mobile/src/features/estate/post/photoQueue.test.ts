@@ -537,3 +537,18 @@ test('several failed photos removed together are asked about once, and all that 
   await queue.drain();
   assert.deepEqual([looks, state().items.map((item) => item.serverId), queue.hold()], [2, ['server-8', 'server-9'], '']);
 });
+
+test('a photo is looked for before every new try until it is up, not only the first', async () => {
+  const { queue, server, state } = await afterFailedUpload([]);
+  const send = server.api.upload;
+  server.api.upload = async () => {
+    throw new TypeError('No connection.');
+  };
+  await queue.retry(state().items[0]!.id);
+  assert.equal(state().items[0]!.status, 'failed');
+  server.api.upload = send;
+  // The first copy took longer to store than the second try took to fail.
+  server.api.list = async () => [stored('server-9')];
+  await queue.retry(state().items[0]!.id);
+  assert.deepEqual([uploads(server.calls), state().items.map((item) => item.serverId)], [[], ['server-9']]);
+});
