@@ -54,6 +54,8 @@ export class PushService {
 
   async sweep(): Promise<{ expired: number; claimed: number }> {
     const expired = await this.repository.expireStale();
+    // Read before sending, so a sweeper that stalled and is catching up still says so.
+    const oldestSeconds = await this.repository.oldestWaitingSeconds();
     let claimed = 0;
     for (let batch = 0; batch < MAX_BATCHES_PER_SWEEP; batch += 1) {
       const rows = await this.repository.claim(BATCH);
@@ -61,7 +63,6 @@ export class PushService {
       if (rows.length > 0) await this.deliver(rows);
       if (rows.length < BATCH) break;
     }
-    const oldestSeconds = await this.repository.oldestWaitingSeconds();
     if (expired > 0 || oldestSeconds > LATE_AFTER_SECONDS) {
       this.logger.warn({ expired, oldestSeconds }, 'alerts are not going out in time');
     }

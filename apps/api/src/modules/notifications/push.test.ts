@@ -340,6 +340,13 @@ test('alerts expiring unsent or waiting too long are warned about, in counts and
   assert.deepEqual(Object.keys(lines[0]!.detail), ['expired', 'oldestSeconds']);
   assert.equal(lines[0]!.detail.expired, 1);
   assert.ok((lines[0]!.detail.oldestSeconds as number) >= 600);
+
+  // Late, but sent by this very sweep: still said.
+  const late = await app.notify(me, { minutesOld: 10 });
+  await service.sweep();
+  assert.equal((await app.row(late)).push_status, 'sent');
+  assert.ok((lines.at(-1)!.detail.oldestSeconds as number) >= 600);
+  assert.equal(lines.at(-1)!.detail.expired, 0);
 });
 
 test('150 notifications go in two requests', async () => {
