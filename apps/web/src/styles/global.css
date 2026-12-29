@@ -116,6 +116,46 @@
   }
 }
 
+/*
+ * The dark theme. Outside the layers so Tailwind never drops it, and weighted so
+ * that any class on a field still wins over its ground here.
+ */
+html.dark {
+  --color-surface: #0b1b26;
+  --color-surface-container: #152b39;
+  --color-primary: #7cc3e3;
+  --color-primary-hover: #a3d6ec;
+  --color-secondary: #eaf1f5;
+  --color-accent: #ff6e42;
+  --color-on-primary: #0b1b26;
+  --color-text-primary: #eaf1f5;
+  --color-text-secondary: #a7b8c2;
+  --color-border: #3a5665;
+  --image-edge: rgb(255 255 255 / 0.08);
+  color-scheme: dark;
+}
+
+/* A field with no ground of its own. */
+:where(html.dark)
+  :where(
+    input:not(
+        [type='button'],
+        [type='checkbox'],
+        [type='color'],
+        [type='file'],
+        [type='image'],
+        [type='radio'],
+        [type='range'],
+        [type='reset'],
+        [type='submit']
+      ),
+    select,
+    textarea
+  ) {
+  background-color: #10232f;
+  color: inherit;
+}
+
 /* Reduced motion preference support */
 @media (prefers-reduced-motion: reduce) {
   *,
