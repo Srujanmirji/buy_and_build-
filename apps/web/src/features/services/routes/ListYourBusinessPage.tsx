@@ -109,7 +109,7 @@ export function ListYourBusinessPage() {
     if (params.get('category')) fallback.category = params.get('category')!;
     let restored = fallback;
     try {
-      restored = restoreProfessionalDraft(sessionStorage.getItem(draftKey), fallback);
+      restored = restoreProfessionalDraft(localStorage.getItem(draftKey), fallback);
     } catch {
       /* Storage is optional. */
     }
@@ -133,7 +133,7 @@ export function ListYourBusinessPage() {
   useEffect(() => {
     if (!ready || !draftKey || complete) return;
     try {
-      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      localStorage.setItem(draftKey, JSON.stringify(draft));
     } catch {
       /* Blocked storage never prevents registration. */
     }
@@ -342,7 +342,7 @@ export function ListYourBusinessPage() {
       setCreatedBusiness(business);
       await mutateService(`/professionals/${business.id}/profile`, professionalInput(draft), 'PUT');
       try {
-        sessionStorage.removeItem(draftKey);
+        localStorage.removeItem(draftKey);
       } catch {
         /* Storage is optional. */
       }

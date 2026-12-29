@@ -212,7 +212,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
       'href',
       '/services/workspace',
     );
-    expect(sessionStorage.getItem('buybuild-professional-draft:owner-one:provider')).toBeNull();
+    expect(localStorage.getItem('buybuild-professional-draft:owner-one:provider')).toBeNull();
   });
   it('saves multiple expert roles and consultation modes using real profile fields', async () => {
     const user = userEvent.setup();
@@ -268,6 +268,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     const first = mount();
     await user.type(await screen.findByLabelText('Name'), 'Saved Draft');
     first.unmount();
+    sessionStorage.clear(); // the tab closed
     const second = mount();
     expect(await screen.findByDisplayValue('Saved Draft')).toBeInTheDocument();
     second.unmount();
