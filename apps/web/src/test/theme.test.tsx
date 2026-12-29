@@ -140,6 +140,8 @@ describe('theme.js', () => {
       </html>
     );
     const sent = new DOMParser().parseFromString(renderToString(page), 'text/html');
+    // `screen` holds on to this body, so it goes back afterwards.
+    const before = [...root.childNodes];
     root.innerHTML = sent.documentElement.innerHTML;
     load({ stored: 'dark' });
     const errors = vi.spyOn(console, 'error');
@@ -153,8 +155,7 @@ describe('theme.js', () => {
     expect(isDark()).toBe(true);
     errors.mockRestore();
     act(() => app.unmount());
-    // Unmounting a document root takes the body with it.
-    root.innerHTML = '<head></head><body></body>';
+    root.replaceChildren(...before);
   });
 
   it('is kept when a person signs out, as the chosen city is', () => {
