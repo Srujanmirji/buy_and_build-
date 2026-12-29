@@ -32,7 +32,7 @@ function buildService(overrides: Partial<IdentityRepository> = {}) {
     async findUserBySessionToken(tokenHash: Buffer) {
       // The service must hash the token; a repository never sees the raw value.
       assert.equal(tokenHash.length, 32);
-      return { ...USER };
+      return { ...USER, sessionCreatedAt: new Date() };
     },
     async completeOnboarding(userId: string, input: OnboardingInput) {
       calls.savedFor = userId;
@@ -83,7 +83,7 @@ test('refuses an unknown, expired or revoked session', async () => {
 test('refuses a disabled account holding a live cookie', async () => {
   const { calls, service } = buildService({
     async findUserBySessionToken() {
-      return { ...USER, disabledAt: new Date() };
+      return { ...USER, disabledAt: new Date(), sessionCreatedAt: new Date() };
     },
   });
 
@@ -99,7 +99,7 @@ test('onboarding writes against the session owner, never a client-supplied id', 
   // lookup, so a caller cannot onboard — or overwrite — somebody else.
   const { calls, service } = buildService({
     async findUserBySessionToken() {
-      return { ...USER, id: '22222222-2222-4222-8222-222222222222' };
+      return { ...USER, id: '22222222-2222-4222-8222-222222222222', sessionCreatedAt: new Date() };
     },
   });
 

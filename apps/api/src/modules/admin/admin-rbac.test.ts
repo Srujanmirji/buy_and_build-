@@ -99,7 +99,7 @@ function makeApp(
   ]);
 
   const identityRepo = {
-    async findUserBySessionToken(): Promise<IdentityUser> {
+    async findUserBySessionToken(): Promise<IdentityUser & { sessionCreatedAt: Date }> {
       return {
         id: callerId,
         phone: callerPhone,
@@ -112,6 +112,7 @@ function makeApp(
         blockedAt: null,
         blockedReason: null,
         staffRoles: callerRoles,
+        sessionCreatedAt: new Date(),
       };
     },
   } as unknown as IdentityRepository;

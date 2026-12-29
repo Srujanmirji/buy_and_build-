@@ -184,9 +184,13 @@ export class PhoneChangeService {
     return { user, phone };
   }
 
-  private ordinaryOrRefuse(account: Pick<LockedAccount, 'phone' | 'role' | 'staffRoles'>): void {
+  private ordinaryOrRefuse(
+    account: Pick<LockedAccount, 'phone' | 'role' | 'staffRoles'> & { isStaffSessionOver?: boolean },
+  ): void {
     if (
       account.role !== 'buyer' ||
+      // Its roles are left out of an old session, but it is still a staff account.
+      account.isStaffSessionOver ||
       effectiveStaffRoles(account, this.identity.headAdminPhones).length > 0 ||
       this.identity.isReviewerPhone(account.phone)
     ) {

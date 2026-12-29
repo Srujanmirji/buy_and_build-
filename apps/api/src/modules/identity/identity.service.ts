@@ -22,6 +22,8 @@ import { effectiveStaffRoles, hasAnyStaffRole } from './staff-roles.js';
 
 const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
 const BROWSER_SESSION_MS = 24 * 60 * 60 * 1_000;
+/** A session this old keeps its sign-in but no longer carries staff rights. */
+const STAFF_SESSION_MS = 12 * 60 * 60 * 1_000;
 
 type Repository = Pick<
   IdentityRepository,
@@ -355,6 +357,9 @@ export class IdentityService {
    *
    * A disabled account is rejected here too — otherwise a user disabled after
    * signing in would keep working until their cookie happened to expire.
+   *
+   * Past STAFF_SESSION_MS a staff account comes back with no staff roles, so
+   * whatever reads them treats it as an ordinary customer.
    */
   async requireUser(sessionToken: string | undefined) {
     if (!sessionToken) {
@@ -371,12 +376,35 @@ export class IdentityService {
       throw new UnauthorizedError('ACCOUNT_DISABLED', 'This account is disabled');
     }
 
+    const staffRoles = effectiveStaffRoles(user, this.headAdminPhones);
+    const isStaffSessionOver =
+      staffRoles.length > 0 && Date.now() - user.sessionCreatedAt.getTime() > STAFF_SESSION_MS;
+
     return {
       ...user,
       blockedAt: user.blockedAt ?? null,
       blockedReason: user.blockedReason ?? null,
-      staffRoles: effectiveStaffRoles(user, this.headAdminPhones),
+      isStaffSessionOver,
+      staffRoles: isStaffSessionOver ? [] : staffRoles,
     };
+  }
+
+  /**
+   * requireUser for the staff gates, which end a staff session that is over.
+   *
+   * Revoked, not only refused: the website answers SESSION_INVALID by asking
+   * /v1/auth/me, and opens its sign-in window only if that answers 401 too.
+   */
+  private async requireStaffSession(sessionToken: string | undefined) {
+    const user = await this.requireUser(sessionToken);
+    if (user.isStaffSessionOver) {
+      await this.logout(sessionToken);
+      throw new UnauthorizedError(
+        'SESSION_INVALID',
+        'Your staff session has ended. Sign in again.',
+      );
+    }
+    return user;
   }
 
   /**
@@ -670,7 +698,7 @@ export class IdentityService {
     sessionToken: string | undefined,
     allowed: readonly StaffRole[],
   ) {
-    const user = await this.requireUser(sessionToken);
+    const user = await this.requireStaffSession(sessionToken);
     if (!hasAnyStaffRole(user.staffRoles, allowed)) {
       throw new ForbiddenError(
         'STAFF_ROLE_REQUIRED',
@@ -682,7 +710,7 @@ export class IdentityService {
 
   /** Admits any internal staff account holding at least one console role. */
   async requireAnyStaff(sessionToken: string | undefined) {
-    const user = await this.requireUser(sessionToken);
+    const user = await this.requireStaffSession(sessionToken);
     if (user.staffRoles.length === 0) {
       throw new ForbiddenError(
         'STAFF_ROLE_REQUIRED',
@@ -693,7 +721,7 @@ export class IdentityService {
   }
 
   async requireAdmin(sessionToken: string | undefined) {
-    const user = await this.requireUser(sessionToken);
+    const user = await this.requireStaffSession(sessionToken);
 
     if (!user.staffRoles.includes('head_admin')) {
       throw new ForbiddenError('ADMIN_REQUIRED', 'This action requires an administrator account');
@@ -704,7 +732,7 @@ export class IdentityService {
 
   /** The verification team, and head admins: whoever may check identity applications. */
   async requireVerifier(sessionToken: string | undefined) {
-    const user = await this.requireUser(sessionToken);
+    const user = await this.requireStaffSession(sessionToken);
 
     if (!hasAnyStaffRole(user.staffRoles, ['verifier'])) {
       throw new ForbiddenError('VERIFIER_REQUIRED', 'This action is for the verification team');

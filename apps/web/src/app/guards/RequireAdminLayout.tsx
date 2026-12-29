@@ -2,6 +2,7 @@ import { Outlet } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 import { LoadingFallback } from '../../shared/components/LoadingFallback';
 import { RequireAuth } from './RequireAuth';
+import { StaffSessionWatch } from './StaffSessionWatch';
 import { useIsHydrated } from '../../shared/hooks/use-is-hydrated';
 import { isAdminRouteServed } from '../../shared/lib/admin-host';
 
@@ -30,6 +31,7 @@ export default function RequireAdminLayout() {
 
   return (
     <RequireAuth role="admin">
+      <StaffSessionWatch />
       <Outlet />
     </RequireAuth>
   );

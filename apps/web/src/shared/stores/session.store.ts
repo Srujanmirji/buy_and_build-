@@ -231,7 +231,20 @@ export async function signOut(): Promise<void> {
   // same key, or a retry could place a second order.
   clearCheckoutAttempt();
   clearSession();
-  if (isRevoked) return;
+  if (!isRevoked) rememberPendingSignOut();
+}
+
+/**
+ * Ends a session nobody is using. As when the server refuses one, what was
+ * typed is kept and the person signs in again.
+ */
+export async function endIdleSession(): Promise<void> {
+  const isRevoked = await revokeSession();
+  clearSession({ keepSellerDraft: true });
+  if (!isRevoked) rememberPendingSignOut();
+}
+
+function rememberPendingSignOut(): void {
   try {
     localStorage.setItem(SIGN_OUT_PENDING_KEY, '1');
   } catch {

@@ -201,7 +201,9 @@ export class IdentityRepository {
    * so an expired or revoked session simply has no row to return — there is no
    * branch where a caller can forget to test the flag.
    */
-  async findUserBySessionToken(tokenHash: Buffer): Promise<IdentityUser | null> {
+  async findUserBySessionToken(
+    tokenHash: Buffer,
+  ): Promise<(IdentityUser & { sessionCreatedAt: Date }) | null> {
     const [row] = await this.database
       .select({
         blockedAt: users.blockedAt,
@@ -214,6 +216,7 @@ export class IdentityRepository {
         isOnboarded: users.isOnboarded,
         phone: users.phone,
         role: users.role,
+        sessionCreatedAt: sessions.createdAt,
         staffRoles: STAFF_ROLES_SQL,
       })
       .from(sessions)
