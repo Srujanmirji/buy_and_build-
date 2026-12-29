@@ -14,6 +14,7 @@ import { LISTING_STATUS, renewalDue } from '../../../shared/lib/listing-status';
 import { ListingPhotoManager } from './ListingPhotoManager';
 import { ListingStrengthBar, type StrengthAction } from './ListingStrengthBar';
 import { MoreMenu, type MoreMenuItem } from './MoreMenu';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 const ACTION =
   'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant px-3.5 text-sm font-bold text-on-surface no-underline cursor-pointer hover:bg-surface-container-low';
@@ -89,7 +90,7 @@ export function MyListingCard({
       <div className="flex gap-4">
         <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
           {listing.coverImageUrl ? (
-            <img src={listing.coverImageUrl} alt="" className="h-full w-full object-cover" />
+            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <MarketplaceIcon name="camera" className="h-6 w-6 text-slate-400" />
           )}

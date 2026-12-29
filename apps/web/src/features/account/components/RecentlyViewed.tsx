@@ -4,6 +4,7 @@ import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { useRecentListings } from '../../../shared/hooks/use-recent-listings';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { placeName } from '../../../shared/lib/place-name';
 
 /**
@@ -67,7 +68,7 @@ function RecentRow({ listing }: { listing: PublicListing }) {
     <Card padding="none" className="flex items-center gap-3 p-3">
       <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
         {listing.coverImageUrl ? (
-          <img src={listing.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
           <MarketplaceIcon name="camera" className="h-5 w-5 text-slate-400" />
         )}
