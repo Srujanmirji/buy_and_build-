@@ -192,7 +192,7 @@ describe('my requirements', () => {
 });
 
 describe('browse buyer requirements', () => {
-  it('holds the shape of the cards while the list loads', () => {
+  test('holds the shape of the cards while the list loads', () => {
     vi.spyOn(api, 'browseRequirements').mockReturnValue(new Promise(() => {}));
     renderAt(<BrowseRequirementsPage />);
     const loading = screen.getByRole('status', { name: 'Loading requirements' });
