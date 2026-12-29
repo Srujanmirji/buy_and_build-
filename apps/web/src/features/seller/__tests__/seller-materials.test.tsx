@@ -322,6 +322,24 @@ describe('My products', () => {
     expect(fetchProducts).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
   });
 
+  test('a search typed on a later page asks once, for page 1, and does not move the page', async () => {
+    fetchProducts.mockResolvedValue(productPage([PRICED], { ...counts, total: 120 }) as never);
+    const router = renderPage('/seller/materials?products-page=2');
+    const box = await screen.findByLabelText('Search your products');
+    fetchProducts.mockClear();
+
+    fireEvent.change(box, { target: { value: 'cement' } });
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+
+    expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
+    expect(fetchProducts).toHaveBeenCalledTimes(1);
+    expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ page: 1, q: 'cement' }));
+    expect(router.state.preventScrollReset).toBe(true);
+    // Page 2 of what was found can still be opened.
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
+  });
+
   test('a price is changed with what buyers will see, keeping the minimum order', async () => {
     const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined);
     at('/seller/materials');

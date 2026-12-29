@@ -115,7 +115,9 @@ function Shop({
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [params, patch] = useUrlPatch();
-  const page = pageAt(params, 'products-page');
+  // A new search starts at page 1 at once, not when the address has caught up, so it is asked for once.
+  const [searchedAt, setSearchedAt] = useState<URLSearchParams>();
+  const page = searchedAt === params ? 1 : pageAt(params, 'products-page');
   const setPage = (next: number) => patch({ 'products-page': pageParam(next) });
   const [found, setFound] = useState<SellerProductPage | null>(null);
   const [error, setError] = useState('');
@@ -127,10 +129,12 @@ function Shop({
     if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
+      setSearchedAt(params);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+    // `params` too, so a page turned while the timer runs is not kept.
+  }, [search, query, params]);
 
   useEffect(() => {
     let isCurrent = true;

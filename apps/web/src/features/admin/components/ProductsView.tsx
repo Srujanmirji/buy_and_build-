@@ -75,7 +75,9 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
   const category = params.get('product-category') ?? undefined;
   const status = (['active', 'retired'] as const).find((s) => s === params.get('product-status'));
   const needs = (['brand', 'gst'] as const).find((n) => n === params.get('product-needs'));
-  const pageNumber = pageAt(params, 'product-page');
+  // A new search starts at page 1 at once, not when the address has caught up, so it is asked for once.
+  const [searchedAt, setSearchedAt] = useState<URLSearchParams>();
+  const pageNumber = searchedAt === params ? 1 : pageAt(params, 'product-page');
   const query = useMemo<ProductQuery>(
     () => ({ page: pageNumber, limit: PAGE_SIZE, q, category, status, needs }),
     [pageNumber, q, category, status, needs],
@@ -84,7 +86,10 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
 
   const narrow = (change: Partial<ProductQuery>) => {
     setSelected(new Set());
-    if ('q' in change) setQ(change.q);
+    if ('q' in change) {
+      setQ(change.q);
+      setSearchedAt(params);
+    }
     const next: Record<string, string | undefined> = { 'product-page': pageParam(change.page ?? 1) };
     if ('category' in change) next['product-category'] = change.category;
     if ('status' in change) next['product-status'] = change.status === 'all' ? undefined : change.status;
