@@ -49,6 +49,16 @@ describe('Crash reporting', () => {
     expect(fetchMock.mock.calls[0]![1].headers['X-Web-Version']).toBe('abc1234def56');
   });
 
+  it('names no build when the commit is not known', () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    renderCrash();
+
+    expect(fetchMock.mock.calls[0]![1].headers).not.toHaveProperty('X-Web-Version');
+  });
+
   it('sends the path but never the query string', async () => {
     // A query string carries whatever the user typed into a search box.
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));

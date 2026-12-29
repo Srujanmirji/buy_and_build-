@@ -16,7 +16,8 @@ import path from 'node:path';
  * writes the web's settings from Doppler to apps/web/.env.
  */
 // The commit Railway builds, which crash reports name. Railway sets it itself.
-process.env.VITE_WEB_VERSION ??= process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 12);
+const commit = process.env.RAILWAY_GIT_COMMIT_SHA;
+if (commit) process.env.VITE_WEB_VERSION ??= commit.slice(0, 12);
 
 export default defineConfig({
   plugins: process.env.VITEST ? [react()] : [reactRouter()],
