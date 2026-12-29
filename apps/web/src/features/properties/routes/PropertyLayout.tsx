@@ -21,7 +21,8 @@ export function PropertyLayout() {
       <RouteFocus />
       <NavigationStatus />
       <PropertyHeader />
-      <main id="main-content" tabIndex={-1}>
+      {/* A screen tall at least, for the reason AppShell gives. */}
+      <main id="main-content" tabIndex={-1} className="min-h-[100svh]">
         <Suspense fallback={<LoadingFallback />}>
           <Outlet />
         </Suspense>
