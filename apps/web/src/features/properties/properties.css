@@ -4709,8 +4709,8 @@ details.property-filter-group {
   }
 }
 
-/* Very short screens (400% zoom): the bars scroll with the page, as the site header does. */
-@media (max-height: 275px) {
+/* Short screens (400% zoom, a phone held sideways): three pinned bars would cover half the page. */
+@media (max-height: 400px) {
   .property-header,
   .property-sticky-nav,
   .property-search-toolbar {
