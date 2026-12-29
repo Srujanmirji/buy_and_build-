@@ -45,6 +45,8 @@ function useDocuments(listingId: string) {
     }
     setProblems((now) => ({ ...now, [kind]: result.message }));
     setFailed((now) => ({ ...now, [kind]: file }));
+    // A cancelled or dropped paper may be stored already: show what is really on file.
+    void documents.refetch();
     AccessibilityInfo.announceForAccessibility(result.message);
   };
 
