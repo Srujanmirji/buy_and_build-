@@ -43,6 +43,7 @@ async function setup(t: { after(fn: () => void): void }) {
     headAdminPhones: [],
     isProtectedHeadAdminPhone: () => false,
     requireAdmin: async () => ({ id: admin, role: 'admin' }),
+    requireRecentStaffRole: async () => ({ id: admin, role: 'admin' }),
   };
   const audit = {
     record: async () => {},
