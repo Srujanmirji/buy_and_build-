@@ -165,6 +165,12 @@ export const PRIVATE = ['PRIVATE-ADDRESS-7Q', 'PRIVATE-UNIT-7Q', 'ZZZPA7777Q', '
 /** A throwaway key, so the payout-account route can open what the seed sealed. */
 export const PAYOUT_KEY = Buffer.alloc(32, 7);
 
+/**
+ * Switches that otherwise answer before anything is looked up, which would make
+ * a sweep's refusals mean nothing.
+ */
+export const SWEEP_ENV = { MATERIALS_ORDERING: 'true', CASHFREE_CLIENT_ID: 'test-only', CASHFREE_CLIENT_SECRET: 'test-only' };
+
 export type Row = Record<string, unknown>;
 
 export async function seed(pg: PGlite, storageDir: string) {

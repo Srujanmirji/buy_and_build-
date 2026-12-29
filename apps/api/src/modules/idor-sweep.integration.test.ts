@@ -13,7 +13,8 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import sharp from 'sharp';
 
 import { closeAfterEach } from '../platform/database/test-databases.js';
-import { buildApp, seed } from '../test-support/whole-app.js';
+import { recordMounts, watchRoutes } from '../test-support/route-walk.js';
+import { buildApp, seed, SWEEP_ENV } from '../test-support/whole-app.js';
 import { hashSessionToken } from './identity/identity.service.js';
 import { NotificationsRepository } from './notifications/notifications.repository.js';
 import { NotificationsService } from './notifications/notifications.service.js';
@@ -782,38 +783,6 @@ function open(ids: Ids): Public[] {
   ];
 }
 
-interface Layer {
-  route?: { path: string; stack: { method?: string; handle: Handler }[] };
-  handle: { stack?: Layer[] };
-}
-type Handler = (request: unknown, response: unknown, next: unknown) => unknown;
-
-/** Every registered method + `:param` path, each wrapped to record that a request reached it. */
-function watchParamRoutes(stack: Layer[], reached: Set<string>, found: string[] = []) {
-  for (const layer of stack) {
-    if (layer.route) {
-      if (!String(layer.route.path).includes(':')) continue;
-      const seen = new Set<string>();
-      for (const step of layer.route.stack) {
-        const method = step.method?.toUpperCase();
-        if (!method || seen.has(method)) continue;
-        seen.add(method);
-        // Indexed: many routers reuse a path such as /:id.
-        const name = `${found.length}: ${method} ${layer.route.path}`;
-        found.push(name);
-        const original = step.handle;
-        step.handle = (request, response, next) => {
-          reached.add(name);
-          return original(request, response, next);
-        };
-      }
-    } else if (layer.handle.stack) {
-      watchParamRoutes(layer.handle.stack, reached, found);
-    }
-  }
-  return found;
-}
-
 /** Everything the app stores, as one value per table. Sessions move on any authenticated call. */
 async function fingerprint(pg: PGlite, tables: string[]) {
   const sql = tables
@@ -824,10 +793,8 @@ async function fingerprint(pg: PGlite, tables: string[]) {
 }
 
 test('every route with an id in its path refuses somebody who has no claim on the resource', async (t) => {
-  // Both switches answer before any order is looked up, which would make the refusals mean nothing.
-  const env = { MATERIALS_ORDERING: 'true', CASHFREE_CLIENT_ID: 'test-only', CASHFREE_CLIENT_SECRET: 'test-only' };
-  const saved = Object.keys(env).map((key) => [key, process.env[key]] as const);
-  Object.assign(process.env, env);
+  const saved = Object.keys(SWEEP_ENV).map((key) => [key, process.env[key]] as const);
+  Object.assign(process.env, SWEEP_ENV);
   const storageDir = await mkdtemp(join(tmpdir(), 'bnb-idor-'));
   t.after(() => {
     for (const [key, value] of saved) {
@@ -841,7 +808,9 @@ test('every route with an id in its path refuses somebody who has no claim on th
   await migrate(db, { migrationsFolder });
   const ids = await seedRivals(pg, await seed(pg, storageDir));
 
+  const stopRecording = recordMounts();
   const app = buildApp(db as never, storageDir, new NotificationsService(new NotificationsRepository()));
+  stopRecording();
   const server = app.listen(0);
   t.after(() => server.close());
   const { port } = server.address() as AddressInfo;
@@ -882,7 +851,9 @@ test('every route with an id in its path refuses somebody who has no claim on th
   const tables = rows.map((row) => row.name);
 
   const reached = new Set<string>();
-  const registered = watchParamRoutes((app.router as unknown as { stack: Layer[] }).stack, reached);
+  const registered = watchRoutes(app, reached)
+    .filter((route) => route.path.includes(':'))
+    .map((route) => route.name);
   const problems: string[] = [];
   const rowsUnderTest = guarded(ids, uploads);
 
