@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   UPLOAD_CANCELLED,
   progressFetch,
   retryDropped,
   sendInPieces,
+  sentFraction,
   uploadMessageColor,
 } from './upload.ts';
 
@@ -128,4 +130,19 @@ test('a cancelled upload is not shown in the colour of an error', () => {
     'ink',
   );
   assert.equal(uploadMessageColor('Could not upload that file. Try again.'), 'danger');
+});
+
+test('Android counts each byte twice, so half of what it says is what was sent', () => {
+  assert.equal(sentFraction(50, 100, 'ios'), 0.5);
+  assert.equal(sentFraction(100, 100, 'android'), 0.5);
+  assert.equal(sentFraction(200, 100, 'android'), 1);
+  assert.equal(sentFraction(120, 100, 'ios'), 1);
+});
+
+test('React Native still counts twice on Android: once this fails, sentFraction need not halve', () => {
+  const file =
+    '../../../../node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/network/ProgressRequestBody.kt';
+  const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+  // FilterOutputStream's own array write calls the one-byte write, which counts as well.
+  assert.match(source, /super\.write\(data, offset, byteCount\)\s+count \+= byteCount/);
 });

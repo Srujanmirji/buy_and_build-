@@ -22,6 +22,15 @@ export function stopIfCancelled(signal?: AbortSignal): void {
   if (signal?.aborted) throw new Error(UPLOAD_CANCELLED);
 }
 
+/**
+ * How much of a request has gone, from 0 to 1. React Native 0.86 counts every
+ * byte twice on Android (its ProgressRequestBody.kt), so there it is halved; a
+ * test fails once React Native counts right.
+ */
+export function sentFraction(loaded: number, total: number, os = process.env.EXPO_OS): number {
+  return Math.min(1, loaded / total / (os === 'android' ? 2 : 1));
+}
+
 /** fetch for one upload, by XMLHttpRequest: fetch cannot say how much has been sent. */
 export function progressFetch({ signal, onProgress }: UploadOptions) {
   return (url: string, init: RequestInit): Promise<Response> =>
@@ -41,7 +50,9 @@ export function progressFetch({ signal, onProgress }: UploadOptions) {
         request.setRequestHeader(name, value);
       }
       request.upload.onprogress = (event) => {
-        if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
+        if (event.lengthComputable && event.total > 0) {
+          onProgress?.(sentFraction(event.loaded, event.total));
+        }
       };
       request.onload = () => {
         settle();
