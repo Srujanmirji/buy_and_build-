@@ -27,6 +27,7 @@ import {
   type SentText,
 } from '@buybuild/utils/listing-form/post-draft';
 import { ListingDocuments } from '../../../shared/components/ListingDocuments';
+import { LeaveGuard } from '../../../shared/components/LeaveGuard';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
@@ -198,13 +199,15 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   /** Counts changed answers, so a save only clears the mark if nothing was typed while it ran. */
   const changes = useRef(0);
+  /** Editing a posted listing: the count at its last save. */
+  const savedChanges = useRef(0);
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => {
       // A step can write back what is already there (the pincode's city): that is not a change.
       const isChange = Object.entries(patch).some(([key, value]) => current[key as keyof OwnerListingDraft] !== value);
-      if (isChange && !isEditing) {
+      if (isChange) {
         changes.current += 1;
-        markUnsent(true);
+        if (!isEditing) markUnsent(true);
       }
       return { ...current, ...patch };
     });
@@ -420,6 +423,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
           isAwaitingCheck.current = (await updateListing(id, changed)).status === 'pending_review';
         }
         baseline.current = { ...baseline.current, ...changed };
+        savedChanges.current = changesSent;
         sentText.current = {
           title: changed.title ?? sentText.current.title,
           description: changed.description ?? sentText.current.description,
@@ -798,6 +802,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             </p>
           ) : null}
 
+          {isEditing && changes.current !== savedChanges.current ? (
+            <LeaveGuard isLeaving={() => changes.current === savedChanges.current} />
+          ) : null}
           {mediaProgress}
 
           <div className="property-post-actions">

@@ -15,6 +15,7 @@ import {
   type RequirementDraft,
   type RequirementErrors,
 } from '../../requirement-form';
+import { LeaveGuard } from '../../../../shared/components/LeaveGuard';
 
 const INTENT_OPTIONS = [
   { value: 'buy', label: 'Buy' },
@@ -43,6 +44,9 @@ interface RequirementFormProps {
  */
 export function RequirementForm({ initial, saved, submitLabel, busyLabel, onSubmit }: RequirementFormProps) {
   const [draft, setDraft] = useState(initial);
+  const [start] = useState(() => JSON.stringify(initial));
+  /** Only an edit: a new requirement is kept as a draft. */
+  const hasUnsaved = saved !== undefined && JSON.stringify(draft) !== start;
   const [errors, setErrors] = useState<RequirementErrors>({});
   const [attempt, setAttempt] = useState(0);
   const [isSending, setIsSending] = useState(false);
@@ -97,6 +101,7 @@ export function RequirementForm({ initial, saved, submitLabel, busyLabel, onSubm
         void submit();
       }}
     >
+      {hasUnsaved ? <LeaveGuard isLeaving={() => sendingRef.current} /> : null}
       {problems.length > 0 ? (
         <p className="property-post-error property-post-submit-error" role="alert">
           {problems.length === 1 ? 'One answer needs fixing below.' : `${problems.length} answers need fixing below.`}

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { Listing, OwnedListing, PublicListing } from '@buybuild/contracts/types';
 import { toListingRequest } from '@buybuild/utils/listing-form/listing-request';
 import {
@@ -80,16 +80,17 @@ function owned(draft: OwnerListingDraft, status: OwnedListing['status'] = 'publi
   };
 }
 
+// A data router, which the unsaved-changes guard needs.
 function renderEdit(step = '') {
-  return render(
-    <MemoryRouter initialEntries={[`/properties/edit/l-1${step ? `?step=${step}` : ''}`]}>
-      <Routes>
-        <Route path="/properties/edit/:listingId" element={<PostPropertyPage editListingId="l-1" />} />
-        <Route path="/properties/post" element={<p>The post form</p>} />
-        <Route path="/account/listings" element={<SavedNotice />} />
-      </Routes>
-    </MemoryRouter>,
+  const router = createMemoryRouter(
+    [
+      { path: '/properties/edit/:listingId', element: <PostPropertyPage editListingId="l-1" /> },
+      { path: '/properties/post', element: <p>The post form</p> },
+      { path: '/account/listings', element: <SavedNotice /> },
+    ],
+    { initialEntries: [`/properties/edit/l-1${step ? `?step=${step}` : ''}`] },
   );
+  return render(<RouterProvider router={router} />);
 }
 
 async function continueTo(user: ReturnType<typeof userEvent.setup>, heading: RegExp) {
@@ -274,5 +275,17 @@ describe('editing a posted listing in the post form', () => {
 
   test('every property type is offered under its category: eighteen in all', () => {
     expect(CATEGORIES.flatMap((category) => category.types.map((type) => type.value))).toHaveLength(18);
+  });
+
+  test('asks before leaving an edit that is not saved yet, and stays on No', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderEdit('photos');
+
+    await user.type(await screen.findByLabelText('Listing title'), ' with a balcony');
+    await user.click(screen.getByRole('link', { name: 'Back to my listings' }));
+
+    expect(confirm).toHaveBeenCalledWith('You have changes that are not saved. Leave without saving?');
+    expect(screen.getByRole('link', { name: 'Back to my listings' })).toBeInTheDocument();
   });
 });

@@ -6,6 +6,7 @@ import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { startFromPincode } from '../../../shared/stores/session.store';
 import { fetchProfile, updateProfile } from '../profile.api';
 import { Skeleton } from '@buybuild/ui/Skeleton';
+import { LeaveGuard } from '../../../shared/components/LeaveGuard';
 
 /**
  * Where a signed-in user edits their own details.
@@ -124,6 +125,7 @@ export function ProfileForm() {
 
   return (
     <Card>
+      {isDirty && <LeaveGuard />}
       <form onSubmit={handleSave} data-testid="profile-form">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
