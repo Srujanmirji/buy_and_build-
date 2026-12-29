@@ -59,7 +59,7 @@ export function ProjectMediaManager({
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {media.map((item) => (
             <li key={item.id} className="space-y-1">
-              <img src={photoAt(item.url, 480)} alt="" className="aspect-[4/3] w-full rounded-lg border border-slate-200 object-cover" />
+              <img src={photoAt(item.url, 480)} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-lg border border-slate-200 object-cover" />
               <p className="text-xs font-bold text-slate-700">
                 {item.kind === 'floor_plan' ? 'Floor plan' : item.isCover ? 'Cover photo' : 'Photo'}
               </p>

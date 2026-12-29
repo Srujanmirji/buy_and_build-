@@ -100,7 +100,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
               onClick={() => open(at + 1)}
               aria-label={showsRest ? `Open all ${count} photos` : `Open ${photoName(at + 1)}`}
             >
-              <img src={photoAt(photo.url, 480)} alt="" loading="lazy" />
+              <img src={photoAt(photo.url, 480)} alt="" />
               {showsRest && <span className="property-gallery-rest">+{hiddenCount} photos</span>}
             </button>
           );
@@ -127,7 +127,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
           </button>
         </header>
         <div className="property-photo-stage">
-          <img src={photoAt(current.url, 1600)} alt={photoName(index)} />
+          <img src={photoAt(current.url, 1600)} alt={photoName(index)} loading="lazy" />
           {count > 1 && (
             <>
               <button type="button" onClick={() => step(-1)} aria-label="Previous photo" data-side="prev">

@@ -72,9 +72,9 @@ export function BuilderPage() {
       ) : (
         <div className="builder-page-layout">
           <ul className="project-grid">
-            {projects.map((project) => (
+            {projects.map((project, index) => (
               <li key={project.projectCode}>
-                <ProjectCard project={project} />
+                <ProjectCard project={project} isFirstScreen={index < 3} />
               </li>
             ))}
           </ul>

@@ -9,7 +9,14 @@ import { bhkSummary, constructionLabel, possessionLabel, priceRange } from '../p
  * mix from its unit types, and where it is in construction. No contact here;
  * enquiries happen on the project page, behind the reveal flow.
  */
-export function ProjectCard({ project }: { project: ProjectCardData }) {
+export function ProjectCard({
+  project,
+  isFirstScreen,
+}: {
+  project: ProjectCardData;
+  /** Set for the cards in view as the page opens, so their photo is not put off. */
+  isFirstScreen?: boolean;
+}) {
   const href = `/properties/projects/${project.projectCode}`;
   const possession = possessionLabel(project.possessionDate);
 
@@ -17,7 +24,7 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
     <article className="project-card">
       <Link to={href} className="project-card-photo" tabIndex={-1} aria-hidden="true">
         {project.coverImageUrl ? (
-          <img src={photoAt(project.coverImageUrl, 480)} alt="" loading="lazy" />
+          <img src={photoAt(project.coverImageUrl, 480)} alt="" loading={isFirstScreen ? 'eager' : 'lazy'} />
         ) : (
           <span className="property-card-placeholder">
             <PropertyIcon name="building" />

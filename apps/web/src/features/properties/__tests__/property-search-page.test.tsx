@@ -77,6 +77,19 @@ describe('the search page: results and URL state', () => {
     expect(titles.indexOf(FIRST.title)).toBeLessThan(titles.indexOf(SECOND.title));
   });
 
+  test('loads the photos of the first three results at once and the rest on scroll', async () => {
+    const items = [1, 2, 3, 4].map((n) => ({
+      ...listing(`PROP-2026-00000${n}`, `Flat ${n}`),
+      coverImageUrl: `/v1/listings/photos/00000000-0000-4000-8000-00000000000${n}`,
+    }));
+    vi.mocked(search.searchListings).mockResolvedValue({ items, total: 4 });
+    const { container } = renderSearch();
+    await screen.findByText('Showing 4 listings');
+
+    const photos = [...container.querySelectorAll('.property-row-photo img')];
+    expect(photos.map((photo) => photo.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'lazy']);
+  });
+
   test('reads the rent tab and the page number from the address', async () => {
     vi.mocked(search.searchListings).mockResolvedValue({ items: [FIRST], total: 60 });
     renderSearch('/properties/search?city=Hubballi&tab=rent&page=2');

@@ -44,6 +44,8 @@ import { SearchPagination } from '../components/SearchPagination';
 export const PAGE_SIZE = 24;
 /** The inline ad follows this many results, or the last one on a shorter page. */
 const INLINE_AD_AFTER = 6;
+/** Photos of this many results load at once; the rest wait until scrolled to. */
+const FIRST_SCREEN_CARDS = 3;
 
 const TAB_NOUN = {
   buy: 'Properties for sale',
@@ -403,9 +405,9 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
                 {results.items.map((listing, index) => (
                   <Fragment key={listing.id}>
                     {view === 'list' ? (
-                      <PropertyListCard listing={listing} />
+                      <PropertyListCard listing={listing} isFirstScreen={index < FIRST_SCREEN_CARDS} />
                     ) : (
-                      <PropertyCard listing={listing} />
+                      <PropertyCard listing={listing} isFirstScreen={index < FIRST_SCREEN_CARDS} />
                     )}
                     {index === Math.min(INLINE_AD_AFTER, results.items.length) - 1 && (
                       <AdSlot placement="property_search_inline" city={city} variant="banner" />

@@ -41,7 +41,14 @@ interface Spec {
  * the poster's own settings decide whether a number is shown; no number is in
  * the search results at all.
  */
-export function PropertyListCard({ listing }: { listing: PublicListing }) {
+export function PropertyListCard({
+  listing,
+  isFirstScreen,
+}: {
+  listing: PublicListing;
+  /** Set for the cards in view as the page opens, so their photo is not put off. */
+  isFirstScreen?: boolean;
+}) {
   const href = `/properties/${listing.listingCode}`;
   const isSale = listing.purpose === 'sale';
   const isPg = listing.propertyType === 'pg';
@@ -84,7 +91,7 @@ export function PropertyListCard({ listing }: { listing: PublicListing }) {
       <div className="property-row-photo">
         <Link to={href} tabIndex={-1} aria-hidden="true">
           {listing.coverImageUrl ? (
-            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" />
+            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading={isFirstScreen ? 'eager' : 'lazy'} />
           ) : (
             <span className="property-card-placeholder">
               <PropertyIcon name={isSale ? 'home' : 'key'} />
