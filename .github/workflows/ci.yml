@@ -250,21 +250,58 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  # Only the commits this pull request adds. The release is pinned and checked
+  # against its own checksums file before it runs; --redact keeps any match out
+  # of the public log. The job runs on every push, so `verify` can require it.
+  secrets:
+    name: No secrets in this pull request
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - name: Get gitleaks
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          RELEASE="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
+          ARCHIVE="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "$RELEASE/$ARCHIVE"
+          curl -fsSLO "$RELEASE/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $ARCHIVE\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "$ARCHIVE" gitleaks
+      # remerge: also what a merge commit changed by hand.
+      - name: Scan the pull request's commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        # gitleaks passes when git itself fails, so the range is checked first.
+        run: |
+          set -euo pipefail
+          git rev-list --count "$BASE..$HEAD"
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --log-opts="--diff-merges=remerge $BASE..$HEAD" .
+
   # Branch protection requires a check with exactly this name. It passes only
   # when every job above passed, so the rule keeps meaning "all of CI is green".
   verify:
     name: Typecheck, lint, test, build
-    needs: [checks, backend-tests, migrations, app-bundle, lock-tests, e2e]
+    needs: [checks, backend-tests, migrations, app-bundle, lock-tests, e2e, secrets]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
         run: |
           echo "checks: ${{ needs.checks.result }}, backend tests: ${{ needs.backend-tests.result }}, lock tests: ${{ needs.lock-tests.result }}, e2e: ${{ needs.e2e.result }}"
-          echo "migrations: ${{ needs.migrations.result }}, app bundles: ${{ needs.app-bundle.result }}"
+          echo "migrations: ${{ needs.migrations.result }}, app bundles: ${{ needs.app-bundle.result }}, secrets: ${{ needs.secrets.result }}"
           test "${{ needs.checks.result }}" = success
           test "${{ needs.backend-tests.result }}" = success
           test "${{ needs.migrations.result }}" = success
           test "${{ needs.app-bundle.result }}" = success
           test "${{ needs.lock-tests.result }}" = success
           test "${{ needs.e2e.result }}" = success
+          test "${{ needs.secrets.result }}" = success
