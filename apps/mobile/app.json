@@ -60,6 +60,7 @@
       "./plugins/push-entitlement.js",
       "./plugins/camera-optional.js",
       "./plugins/whole-words.js",
+      "./plugins/text-size.js",
       [
         "expo-notifications",
         { "defaultChannel": "default", "icon": "./assets/icon/notification.png", "color": "#FF5A00" }
