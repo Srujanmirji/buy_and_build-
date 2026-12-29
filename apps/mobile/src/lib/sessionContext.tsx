@@ -9,6 +9,7 @@ import { recentStore } from '@/features/estate/recent/recentHomes';
 import { removePushDevice } from '@/features/notifications/notifications.client';
 import { signOutInOrder, within } from '@/features/notifications/push';
 import { REMOVE_WAIT_MS, tokenToRemove } from '@/features/notifications/pushDevice';
+import { listingDraft } from '@/features/trades/listingDraft';
 import { apiRequest, parsedWith } from './api';
 import {
   clearSessionToken,
@@ -81,6 +82,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     latest.current += 1;
     void recentStore.clear().catch(() => undefined);
     void picksStore.clear().catch(() => undefined);
+    void listingDraft.clear().catch(() => undefined);
     queryClient.clear();
     // A read racing the delete must not bring the old picks back.
     queryClient.setQueryData(PICKS_KEY, []);
