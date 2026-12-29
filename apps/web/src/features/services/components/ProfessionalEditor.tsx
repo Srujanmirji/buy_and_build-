@@ -5,7 +5,7 @@ import { Button } from '@buybuild/ui/Button';
 import { serviceCall, mutateService, uploadPortfolioImage, fieldClass } from '../services.api';
 import { useSession } from '../../../shared/stores/session.store';
 import { useFormDraft } from '../use-form-draft';
-const photoError = (why: string) => `Your project was saved without its photo. ${why}`;
+type FailedPhoto = { id: string; file: File; why: string };
 export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[] }) {
   const [chosen, setChosen] = useState(businesses[0]?.id ?? ''),
     [data, setData] = useState<ProfessionalSettings | null>(null),
@@ -15,8 +15,8 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
-    // The photo of a saved project that did not upload, to send again.
-    [failedPhoto, setFailedPhoto] = useState<{ id: string; file: File } | null>(null),
+    // The photo of a saved project that did not upload, to send again, and why.
+    [failedPhoto, setFailedPhoto] = useState<FailedPhoto | null>(null),
     [attempt, retry] = useState(0);
   const business = businesses.find((b) => b.id === chosen);
   const draftKey = `bnb:draft:portfolio:${useSession()?.user.id ?? ''}:${chosen}`;
@@ -48,6 +48,8 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
     setNotice('');
     try {
       await mutateService(path, input, method);
+      // A removed project has no photo left to send.
+      setFailedPhoto((photo) => (path === `/portfolio/${photo?.id}` ? null : photo));
       setNotice('Saved.');
       retry((n) => n + 1);
     } catch (e) {
@@ -56,17 +58,17 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       setBusy(false);
     }
   };
-  const retryPhoto = async ({ id, file }: { id: string; file: File }) => {
+  const retryPhoto = async ({ id, file }: FailedPhoto) => {
     setBusy(true);
     setUploading(true);
-    setError('');
     try {
       await uploadPortfolioImage(id, file);
       setFailedPhoto(null);
       setNotice('Saved.');
       retry((n) => n + 1);
     } catch (e) {
-      setError(photoError(e instanceof Error ? e.message : 'Could not upload the project image.'));
+      const why = e instanceof Error ? e.message : 'Could not upload the project image.';
+      setFailedPhoto({ id, file, why });
     } finally {
       setUploading(false);
       setBusy(false);
@@ -80,11 +82,6 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
         className="text-sm text-rose-800 md:col-span-2"
       >
         {error}
-        {at === 'project' && failedPhoto ? (
-          <Button variant="ghost" disabled={busy} onClick={() => void retryPhoto(failedPhoto)}>
-            Try the photo again
-          </Button>
-        ) : null}
       </p>
     ) : null;
   const expert = business?.category === 'expert_advisory',
@@ -263,7 +260,6 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                 setBusy(true);
                 setError('');
                 setNotice('');
-                setFailedPhoto(null);
                 void (async () => {
                   let isCreated = false;
                   let createdId = '';
@@ -282,14 +278,15 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                       setUploading(true);
                       await uploadPortfolioImage(item.id, image);
                     }
+                    setFailedPhoto(null);
                     setNotice('Saved.');
                   } catch (cause) {
                     const box = form.elements.namedItem('image') as HTMLInputElement;
                     box.value = '';
                     const why =
                       cause instanceof Error ? cause.message : 'Could not save the project.';
-                    if (isCreated && image) setFailedPhoto({ id: createdId, file: image });
-                    setError(isCreated ? photoError(why) : why);
+                    if (isCreated && image) setFailedPhoto({ id: createdId, file: image, why });
+                    else setError(why);
                   } finally {
                     setUploading(false);
                     // A saved project leaves the form, so a second press cannot add it twice.
@@ -376,6 +373,20 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               </label>
               {reason('image')}
               {reason('project')}
+              {failedPhoto ? (
+                <div className="text-sm md:col-span-2">
+                  <p role="alert" className="text-rose-800">
+                    Your project was saved without its photo. {failedPhoto.why}
+                  </p>
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void retryPhoto(failedPhoto)}
+                  >
+                    Try the photo again
+                  </Button>
+                </div>
+              ) : null}
               {uploading ? (
                 <p role="status" className="text-sm md:col-span-2">
                   Uploading…
@@ -399,7 +410,6 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   disabled={busy}
                   onClick={() => {
                     if (window.confirm(`Remove “${p.title}” for good? This cannot be undone.`)) {
-                      if (failedPhoto?.id === p.id) setFailedPhoto(null);
                       void save(`/portfolio/${p.id}`, null, 'DELETE');
                     }
                   }}
