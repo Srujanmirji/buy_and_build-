@@ -141,6 +141,46 @@ describe('service customer journeys', () => {
     expect(brief()).toHaveValue('Repair the leaking kitchen tap');
     expect(screen.getByRole('textbox', { name: 'Service address' })).toHaveValue('House 12');
   });
+  it('says a file is uploading, then empties the box after it fails', async () => {
+    const request = {
+      id: '77777777-7777-4777-8777-777777777777',
+      serviceName: 'Plumbing',
+      status: 'open' as const,
+      viewerRole: 'customer' as const,
+      pincode: '580021',
+      brief: 'Repair the tap',
+      address: 'House 12',
+      preferredDate: null,
+      recipients: [{ id: provider.id, name: 'Local Plumbing' }],
+      attachments: [],
+      quotes: [],
+      messages: [],
+    };
+    vi.mocked(workspace).mockResolvedValue({
+      requests: [request as never],
+      jobs: [],
+      offerings: [],
+    });
+    let fail: () => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((_, reject) => (fail = () => reject(new Error('offline'))))),
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ServiceWorkspacePage />
+      </MemoryRouter>,
+    );
+    const box = await screen.findByLabelText(/Attach a brief\/photo/);
+    await user.upload(box, new File(['a'], 'a.pdf', { type: 'application/pdf' }));
+    expect(screen.getByText('Uploading…')).toHaveAttribute('role', 'status');
+    fail();
+    expect(await screen.findByRole('alert')).toHaveTextContent('No answer came back');
+    expect(box).toHaveValue('');
+    expect(screen.queryByText('Uploading…')).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
   it('says beside the file that it is too large, before anything is sent', async () => {
     const user = userEvent.setup();
     render(

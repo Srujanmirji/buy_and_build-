@@ -13,6 +13,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
     [errorAt, setErrorAt] = useState<'load' | 'profile' | 'project' | 'image' | 'remove'>('load'),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
+    [uploading, setUploading] = useState(false),
     [attempt, retry] = useState(0);
   const business = businesses.find((b) => b.id === chosen);
   const draftKey = `bnb:draft:portfolio:${useSession()?.user.id ?? ''}:${chosen}`;
@@ -255,9 +256,14 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                       city: f.get('city'),
                     });
                     isCreated = true;
-                    if (image?.size) await uploadPortfolioImage(item.id, image);
+                    if (image?.size) {
+                      setUploading(true);
+                      await uploadPortfolioImage(item.id, image);
+                    }
                     setNotice('Saved.');
                   } catch (cause) {
+                    const box = form.elements.namedItem('image') as HTMLInputElement;
+                    box.value = '';
                     const why =
                       cause instanceof Error ? cause.message : 'Could not save the project.';
                     setError(
@@ -266,6 +272,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                         : why,
                     );
                   } finally {
+                    setUploading(false);
                     // A saved project leaves the form, so a second press cannot add it twice.
                     if (isCreated) {
                       form.reset();
@@ -350,6 +357,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               </label>
               {reason('image')}
               {reason('project')}
+              {uploading ? (
+                <p role="status" className="text-sm md:col-span-2">
+                  Uploading…
+                </p>
+              ) : null}
               <Button type="submit" disabled={busy}>
                 Add project
               </Button>

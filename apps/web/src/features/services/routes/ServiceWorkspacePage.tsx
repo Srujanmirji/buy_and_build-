@@ -276,6 +276,7 @@ function JobCard({ job, run, busy }: { job: ServiceJob; run: Run; busy: boolean 
 function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run; busy: boolean }) {
   const [recipient, setRecipient] = useState(request.recipients[0]?.id ?? '');
   const [attachmentError, setAttachmentError] = useState('');
+  const [uploading, setUploading] = useState(false);
   return (
     <article className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
       <h3 className="text-xl font-bold">{request.serviceName}</h3>
@@ -306,10 +307,14 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
             className={fieldClass}
+            disabled={uploading}
+            aria-describedby={attachmentError ? `attachment-${request.id}` : undefined}
             onChange={(e) => {
-              const file = e.target.files?.[0];
+              const box = e.target;
+              const file = box.files?.[0];
               if (!file) return;
               setAttachmentError('');
+              setUploading(true);
               void apiFetch(`/v1/services/requests/${request.id}/attachment`, {
                 method: 'PUT',
                 credentials: 'include',
@@ -326,10 +331,20 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
                 })
                 .catch((err: unknown) =>
                   setAttachmentError(err instanceof Error ? err.message : 'Upload failed.'),
-                );
+                )
+                .finally(() => {
+                  // Emptied, so the same file can be chosen again.
+                  box.value = '';
+                  setUploading(false);
+                });
             }}
           />
-          {attachmentError ? <span role="alert">{attachmentError}</span> : null}
+          {uploading ? <span role="status">Uploading…</span> : null}
+          {attachmentError ? (
+            <span role="alert" id={`attachment-${request.id}`}>
+              {attachmentError}
+            </span>
+          ) : null}
         </label>
       ) : null}
       <div className="grid gap-3 md:grid-cols-2">

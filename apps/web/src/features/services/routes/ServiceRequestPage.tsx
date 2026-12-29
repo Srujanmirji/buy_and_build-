@@ -27,6 +27,7 @@ export default function ServiceRequestPage() {
     [fileError, setFileError] = useState(''),
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
+    [uploading, setUploading] = useState(false),
     [done, setDone] = useState(''),
     [mode, setMode] = useState('quote'),
     [attempt, retry] = useState(0),
@@ -126,6 +127,7 @@ export default function ServiceRequestPage() {
         });
         const file = form.get('attachment');
         if (file instanceof File && file.size) {
+          setUploading(true);
           // The request is already sent: a dropped connection here must not offer to send it again.
           const response = await apiFetch(`/v1/services/requests/${result.id}/attachment`, {
             method: 'PUT',
@@ -174,6 +176,7 @@ export default function ServiceRequestPage() {
       }
     } finally {
       setSaving(false);
+      setUploading(false);
     }
   };
   if (definition?.niche === 'consultation')
@@ -453,6 +456,7 @@ export default function ServiceRequestPage() {
                 {error}
               </div>
             ) : null}
+            {uploading ? <p role="status">Uploading your file…</p> : null}
             <Button
               type="submit"
               isLoading={saving}
