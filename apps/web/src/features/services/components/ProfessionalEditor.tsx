@@ -211,13 +211,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               </Button>
             </form>
           </details>
-          <details
-            className="rounded-2xl border bg-white p-5"
-            key={draftKey}
-            ref={(el) => {
-              if (el && sessionStorage.getItem(draftKey)) el.open = true;
-            }}
-          >
+          <details className="rounded-2xl border bg-white p-5" key={draftKey}>
             <summary className="font-bold cursor-pointer">Add a portfolio project</summary>
             <form
               ref={draft.ref}

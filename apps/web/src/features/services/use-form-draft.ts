@@ -14,6 +14,9 @@ export function useFormDraft(key: string) {
       } catch {
         // No storage, or not ours: start empty.
       }
+      // A form folded away is opened, so what was kept is in sight.
+      const fold = form.closest('details');
+      if (fold && Object.keys(saved).length) fold.open = true;
       for (const [name, value] of Object.entries(saved)) {
         const field = form.elements.namedItem(name);
         if (
