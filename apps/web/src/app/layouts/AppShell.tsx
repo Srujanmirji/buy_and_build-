@@ -13,7 +13,7 @@ import { StorageNotice } from '../../shared/components/StorageNotice';
 
 export function AppShell() {
   return (
-    <div className="min-h-screen min-w-0 flex flex-col bg-surface text-on-surface antialiased max-w-full pb-20 md:pb-0 [@media(max-height:400px)]:pb-0">
+    <div className="min-h-screen min-w-0 flex flex-col bg-surface text-on-surface antialiased max-w-full pb-20 md:pb-0 [@media(max-height:275px)]:pb-0">
       {/* A client-side navigation keeps the old scroll position, so moving from
         halfway down a listing page to a new one lands you halfway down that
         one. React Router's own component handles it, and unlike a

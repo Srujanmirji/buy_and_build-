@@ -24,7 +24,7 @@ export function MobileHeader() {
 
   return (
     <header
-      className="marketplace-mobile-header [@media(max-height:400px)]:!relative"
+      className="marketplace-mobile-header [@media(max-height:275px)]:!relative"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && menuOpen) {
           setMenuOpen(false);

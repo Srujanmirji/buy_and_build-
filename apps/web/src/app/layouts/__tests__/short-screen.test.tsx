@@ -21,8 +21,8 @@ test('on a short screen the bars scroll with the page and the cookie box scrolls
     'overflow-y-auto',
     'max-h-[calc(100dvh-6rem)]',
   );
-  expect(screen.getByRole('banner')).toHaveClass('[@media(max-height:400px)]:!relative');
+  expect(screen.getByRole('banner')).toHaveClass('[@media(max-height:275px)]:!relative');
   expect(screen.getByRole('navigation', { name: 'Mobile Navigation' })).toHaveClass(
-    '[@media(max-height:400px)]:relative',
+    '[@media(max-height:275px)]:relative',
   );
 });
