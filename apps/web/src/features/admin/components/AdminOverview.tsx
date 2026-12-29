@@ -205,7 +205,7 @@ export function AdminOverview({
           <button
             type="button"
             onClick={() => onNavigateTab('revenue')}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-brand-ink text-white text-xs font-bold cursor-pointer border-none hover:opacity-90"
+            className="self-start sm:self-auto px-4 py-2 min-h-[44px] rounded-xl bg-brand-ink text-white text-xs font-bold cursor-pointer border-none hover:opacity-90"
           >
             Open Revenue Sheets →
           </button>
@@ -367,7 +367,7 @@ export function AdminOverview({
               <button
                 type="button"
                 onClick={() => onNavigateTab('kyc')}
-                className="text-xs font-extrabold text-brand-ink hover:underline cursor-pointer"
+                className="min-h-[44px] text-xs font-extrabold text-brand-ink hover:underline cursor-pointer"
               >
                 View All
               </button>

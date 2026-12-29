@@ -106,7 +106,7 @@ export function SellerOnboardingLanding({
                 <button
                   type="button"
                   onClick={() => onStartSelling(SELLER_TYPES)}
-                  className="bg-amber-500 hover:bg-amber-400 text-brand-ink font-black text-xs px-5 py-2.5 rounded-xl border-none shadow-md cursor-pointer shrink-0 transition-colors"
+                  className="bg-amber-500 hover:bg-amber-400 text-brand-ink font-black text-xs px-5 py-2.5 min-h-[44px] rounded-xl border-none shadow-md cursor-pointer shrink-0 transition-colors"
                 >
                   Start Seller Setup →
                 </button>
@@ -152,7 +152,7 @@ export function SellerOnboardingLanding({
             <button
               type="button"
               onClick={onContinueApplication}
-              className="w-full sm:w-auto text-slate-200 border border-slate-600 bg-slate-800/90 hover:bg-slate-700 text-xs font-bold px-6 py-3 rounded-xl transition-colors shadow-md cursor-pointer"
+              className="w-full sm:w-auto text-slate-200 border border-slate-600 bg-slate-800/90 hover:bg-slate-700 text-xs font-bold px-6 py-3 min-h-[44px] rounded-xl transition-colors shadow-md cursor-pointer"
             >
               Continue Existing Application
             </button>
