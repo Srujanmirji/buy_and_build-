@@ -10,7 +10,7 @@ import {
   setGstForProducts,
   type ProductQuery,
 } from '../admin.api';
-import { pageParam, useUrlFilters } from '../../../shared/lib/use-url-filters';
+import { pageAt, pageParam, useUrlPatch } from '../../../shared/hooks/use-url-filter';
 
 const PAGE_SIZE = 50;
 
@@ -71,11 +71,11 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
   const [q, setQ] = useState<string>();
   // Category, status, what needs doing and the page live in the address; the
   // typed search does not.
-  const { params, update, choice, pageAt } = useUrlFilters();
+  const [params, patch] = useUrlPatch();
   const category = params.get('product-category') ?? undefined;
-  const status = choice('product-status', ['all', 'active', 'retired']);
-  const needs = choice('product-needs', ['brand', 'gst']);
-  const pageNumber = pageAt('product-page');
+  const status = (['active', 'retired'] as const).find((s) => s === params.get('product-status'));
+  const needs = (['brand', 'gst'] as const).find((n) => n === params.get('product-needs'));
+  const pageNumber = pageAt(params, 'product-page');
   const query = useMemo<ProductQuery>(
     () => ({ page: pageNumber, limit: PAGE_SIZE, q, category, status, needs }),
     [pageNumber, q, category, status, needs],
@@ -89,7 +89,7 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
     if ('category' in change) next['product-category'] = change.category;
     if ('status' in change) next['product-status'] = change.status === 'all' ? undefined : change.status;
     if ('needs' in change) next['product-needs'] = change.needs;
-    update(next);
+    patch(next);
   };
 
   const load = useCallback(async () => {
@@ -149,6 +149,13 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
 
   const lastPage = Math.max(1, Math.ceil(total / (query.limit ?? PAGE_SIZE)));
   const currentPage = query.page ?? 1;
+
+  // A page kept in the address can be past the end by now: go to the last one.
+  useEffect(() => {
+    if (!isLoading && products.length === 0 && total > 0 && currentPage > lastPage) {
+      patch({ 'product-page': pageParam(lastPage) });
+    }
+  }, [isLoading, products.length, total, currentPage, lastPage]);
 
   if (isLoading) return <p className="text-sm text-on-surface-variant">Loading the catalogue…</p>;
 

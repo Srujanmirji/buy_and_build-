@@ -8,7 +8,7 @@ import {
   setUserStaffRoles,
   setUserVerifier,
 } from '../admin.api';
-import { useUrlFilters } from '../../../shared/lib/use-url-filters';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { ReasonDialog } from './ReasonDialog';
 import { getStaffCapabilities, STAFF_ROLE_LIST, STAFF_ROLE_META } from '../staff-permissions';
 
@@ -42,8 +42,11 @@ export function UsersManager({
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const { choice, update } = useUrlFilters();
-  const roleFilter = choice('role', ROLE_FILTERS.map((filter) => filter.id)) ?? '';
+  const [roleFilter, setRoleFilter] = useUrlFilter(
+    'role',
+    '',
+    ROLE_FILTERS.map((filter) => filter.id),
+  );
   const [busyId, setBusyId] = useState('');
 
   // Inline dialogs / drawers per row
@@ -208,7 +211,7 @@ export function UsersManager({
             <button
               key={filter.id}
               type="button"
-              onClick={() => update({ role: filter.id })}
+              onClick={() => setRoleFilter(filter.id)}
               className={`px-3 py-1.5 rounded-full cursor-pointer transition border ${
                 roleFilter === filter.id
                   ? 'bg-brand-ink text-white border-brand-ink'

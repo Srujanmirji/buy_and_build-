@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AdminSeller, StaffRole } from '@buybuild/contracts/types';
 import { fetchSellers, setSellerCommission, setSellerStatus } from '../admin.api';
-import { useUrlFilters } from '../../../shared/lib/use-url-filters';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { getStaffCapabilities } from '../staff-permissions';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
@@ -29,8 +29,7 @@ export function SellersView({
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const { choice, update } = useUrlFilters();
-  const filter = choice('sellers', SELLER_FILTERS) ?? 'all';
+  const [filter, setFilter] = useUrlFilter('sellers', 'all', SELLER_FILTERS);
 
   useEffect(() => {
     let isCurrent = true;
@@ -105,7 +104,7 @@ export function SellersView({
             <button
               key={id}
               type="button"
-              onClick={() => update({ sellers: id === 'all' ? undefined : id })}
+              onClick={() => setFilter(id)}
               className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer border ${
                 filter === id
                   ? 'bg-brand-ink text-white border-brand-ink'

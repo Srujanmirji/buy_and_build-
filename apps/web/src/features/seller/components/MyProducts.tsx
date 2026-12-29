@@ -6,7 +6,7 @@ import { Input } from '@buybuild/ui/Input';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { displayName, problemIn, toOffers } from '../listed-products';
 import { fetchSellableProducts, removeSellerProducts, saveSellerOffer, saveSellerProducts } from '../seller.api';
-import { pageParam, useUrlFilters } from '../../../shared/lib/use-url-filters';
+import { pageAt, pageParam, useUrlPatch } from '../../../shared/hooks/use-url-filter';
 import type { ListedProduct } from '../types';
 import { asTyped, changedBoxes, savedMinimum, useUnsavedPrices, type Typed, type UnsavedPrices } from '../use-unsaved-prices';
 import { GstHint } from './GstHint';
@@ -114,9 +114,9 @@ function Shop({
 }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const { update, pageAt } = useUrlFilters();
-  const page = pageAt('products-page');
-  const setPage = (next: number) => update({ 'products-page': pageParam(next) });
+  const [params, patch] = useUrlPatch();
+  const page = pageAt(params, 'products-page');
+  const setPage = (next: number) => patch({ 'products-page': pageParam(next) });
   const [found, setFound] = useState<SellerProductPage | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -139,8 +139,10 @@ function Shop({
       .then((result) => {
         if (!isCurrent) return;
         setFound(result);
-        // The last product on a page went: show the page before it.
-        if (result.items.length === 0 && page > 1) setPage(page - 1);
+        // Nothing on this page (its last product went, or an old address): show the last one with any.
+        if (result.items.length === 0 && page > 1) {
+          setPage(Math.max(1, Math.min(page - 1, Math.ceil(result.total / PAGE_SIZE))));
+        }
       })
       .catch((cause: unknown) => {
         if (isCurrent) setError(messageOf(cause, 'Could not load your products.'));
