@@ -288,6 +288,7 @@ const cacheStore = redisUrl ? connectRedis(redisUrl, logger) : undefined;
 
 // A take-down, pause, sale, report hide, erasure or delete is not served from Redis for the rest of the TTL.
 const forgetListing = (listingCode: string) => forgetCached(cacheStore, logger, publicListingPaths(listingCode));
+const forgetProvider = (listingCode: string) => forgetCached(cacheStore, logger, publicProviderPaths(listingCode));
 
 // Each module erases its own part, in identity's one transaction.
 const accountDeletion = new AccountDeletionService(
@@ -532,14 +533,12 @@ ordersRouter.use(
 const geoRouter = createGeoRouter(new GeoService(geoRepository), rareReadCache);
 
 const servicesStore = new ServicesRepository(database);
-const tradesService = new TradesService(new TradesRepository(database), notificationsService, (listingCode) =>
-  forgetCached(cacheStore, logger, publicProviderPaths(listingCode)),
-);
+const tradesService = new TradesService(new TradesRepository(database), notificationsService, forgetProvider);
 const tradesRouter = createTradesRouter(tradesService, identityService, publicReadCache);
 tradesRouter.use(
   createSubjectReportsRouter(
     '/:code/reports',
-    new SubjectReportsService('provider', new ProviderReportsRepository(database), auditRepository),
+    new SubjectReportsService('provider', new ProviderReportsRepository(database, forgetProvider), auditRepository),
     identityService,
   ),
 );
@@ -640,7 +639,7 @@ const server = createApp(
     identityService,
     auditRepository,
   ),
-  createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository), identityService, servicesStore, storage, auditRepository),
+  createServicesRouter(new ServicesService(servicesStore, notificationsService, auditRepository, forgetProvider), identityService, servicesStore, storage, auditRepository),
   projectsRouter,
   createBlocksRouter(blocksService, identityService),
   createAdsRouter(
