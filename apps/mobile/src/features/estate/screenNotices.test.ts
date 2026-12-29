@@ -146,17 +146,23 @@ function hooks() {
         if (!(mine in slots)) slots[mine] = initial;
         return [slots[mine], (value: unknown) => void (slots[mine] = value)];
       },
-      useRef: () => ({ current: null }),
     },
   };
 }
 
 /** The Saved tab holding one home that has been sold. */
-function savedTab() {
+function savedTab(isReduced = false) {
+  const scrolled: object[] = [];
   const { react, again } = hooks();
   const { SavedHomes } = load('./SavedHomes.tsx', {
     ...phone,
-    react,
+    react: {
+      ...react,
+      useRef: () => ({
+        current: { scrollToOffset: (given: object) => void scrolled.push(given) },
+      }),
+    },
+    '@/lib/motion': { useReduceMotion: () => isReduced },
     '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
     './useShortlist': {
       useShortlist: () => ({ query: { data: {} }, setSaved: () => {}, removeGone: () => {} }),
@@ -172,7 +178,7 @@ function savedTab() {
     './listingCard': { homeName: words, cardTitle: words },
     '@/features/ui/UndoBar': { UndoBar: 'UndoBar' },
   });
-  return () => {
+  const draw = () => {
     again();
     const drawn = all(SavedHomes?.({}));
     const list = drawn.find((each) => each.type === 'FlatList')?.props as {
@@ -182,6 +188,7 @@ function savedTab() {
     const rows = list.data.map((item, index) => list.renderItem({ item, index }));
     return { drawn, rows };
   };
+  return Object.assign(draw, { scrolled });
 }
 
 test('a sold home on the Saved tab asks for the small photo', () => {
@@ -277,4 +284,15 @@ test('a material no shop sells offers to ask our team', () => {
     '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
   });
   assert.deepEqual(offered(shops.default()), ['Ask our team']);
+});
+
+test('Undo scrolls without motion when the phone asks for less', () => {
+  for (const isReduced of [false, true]) {
+    const draw = savedTab(isReduced);
+    const row = all(draw().rows).find((each) => each.props.onRemove);
+    (row?.props.onRemove as () => void)();
+    const bar = draw().drawn.find((each) => each.type === 'UndoBar');
+    (bar?.props.onAction as () => void)();
+    assert.deepEqual(draw.scrolled, [{ offset: 0, animated: !isReduced }]);
+  }
 });
