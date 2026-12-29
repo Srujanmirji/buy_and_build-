@@ -71,15 +71,18 @@ test.describe('speed budget', () => {
       await open(page, path, ready);
 
       const { lcp, cls } = await readSpeed(page);
-      // As sent over the network, from this site only.
-      const bytes = await page.evaluate(() =>
-        (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
-          .filter((entry) => {
-            const url = new URL(entry.name);
-            return url.origin === location.origin && /\.(js|css)$/.test(url.pathname);
-          })
-          .reduce((total, entry) => total + entry.encodedBodySize, 0),
-      );
+      // As sent over the network, from this site only, each file once.
+      const bytes = await page.evaluate(() => {
+        const sizes = new Map<string, number>();
+        for (const entry of performance.getEntriesByType(
+          'resource',
+        ) as PerformanceResourceTiming[]) {
+          const url = new URL(entry.name);
+          if (url.origin === location.origin && /\.(js|css)$/.test(url.pathname))
+            sizes.set(url.href, Math.max(sizes.get(url.href) ?? 0, entry.encodedBodySize));
+        }
+        return [...sizes.values()].reduce((total, size) => total + size, 0);
+      });
       const measured = `LCP ${Math.round(lcp)} ms, CLS ${cls.toFixed(3)}, JS+CSS ${bytes} bytes`;
       testInfo.annotations.push({ type: 'speed', description: measured });
       process.stdout.write(`speed, ${name}: ${measured}\n`);
