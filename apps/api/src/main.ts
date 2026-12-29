@@ -133,6 +133,7 @@ import { database, databasePool, pingDatabase, waitForDatabase } from './platfor
 import { startScheduledJobs } from './scheduled-jobs.js';
 import { logLostConnections } from './platform/database/lost-connections.js';
 import { serializeError } from './platform/observability/error-serializer.js';
+import { logOutboundCalls } from './platform/observability/outbound.js';
 import { startRuntimeStats } from './platform/observability/runtime-stats.js';
 import { UpstreamServiceError } from './platform/http/app-error.js';
 
@@ -141,6 +142,7 @@ const logger = pino({
   serializers: { err: serializeError },
 });
 logLostConnections(databasePool, logger);
+logOutboundCalls(logger);
 const port = Number.parseInt(process.env.PORT ?? '4000', 10);
 const msg91AuthKey = process.env.MSG91_AUTH_KEY?.trim();
 

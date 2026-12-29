@@ -15,11 +15,14 @@ Both services write JSON lines, and a line about a request carries its `requestI
 | ------- | ------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------ |
 | API     | `request completed`                        | every request                                            | `requestId`, `method`, `path`, `route`, `statusCode`, `durationMs` |
 | web     | `request completed`                        | every request that is not a static file                  | `requestId`, `method`, `path`, `statusCode`, `durationMs`          |
+| API     | `outbound call`                            | MSG91, Cashfree, Apple, Google, Expo or R2 is called     | `service`, `statusCode`, `durationMs`, `error`                     |
 | web     | `render failed`                            | a page throws while rendering (500)                      | `requestId`, `method`, `path`, `statusCode`, `err`                 |
 | web     | `loader or action failed`                  | a loader or action throws                                | `requestId`, `method`, `path`, `err`                               |
 | web     | `API proxy failed` / `API proxy timed out` | the API cannot be reached (502) or takes over 30 s (504) | `requestId`, `method`, `path`, `statusCode`, `err`                 |
 
 The web error lines use `level: 50`, which is pino's error level, so a filter on errors finds lines from both services.
+
+`outbound call` lines have no `requestId`. `durationMs` is the time until the service answered, not until its whole answer had arrived. `error` replaces `statusCode` when there was no answer, and such a line, like a 5xx, is a warning (`level: 40`). No address, body or header is logged.
 
 `path` never includes what follows the `?`: that is where searches go, and staff search by name and phone number.
 

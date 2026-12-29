@@ -1,3 +1,5 @@
+import { timed } from '../../platform/observability/outbound.js';
+
 /**
  * Expo's push endpoint, as a plain POST. No SDK: it would be a dependency for
  * one request.
@@ -80,16 +82,18 @@ async function readErrors(response: Response): Promise<RequestError[]> {
 }
 
 async function sendBatch(messages: PushMessage[], fetchImpl: typeof fetch): Promise<PushTicket[]> {
-  const response = await fetchImpl(EXPO_PUSH_URL, {
-    method: 'POST',
-    headers: {
-      accept: 'application/json',
-      'accept-encoding': 'gzip, deflate',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify(messages),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  const response = await timed('expo', () =>
+    fetchImpl(EXPO_PUSH_URL, {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'accept-encoding': 'gzip, deflate',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(messages),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }),
+  );
   if (!response.ok) {
     const errors = await readErrors(response);
     const groups = byProject(messages, errors);

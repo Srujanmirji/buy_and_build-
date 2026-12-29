@@ -10,6 +10,7 @@ import {
 } from '@aws-sdk/client-s3';
 
 import { ConflictError } from '../http/app-error.js';
+import { timed } from '../observability/outbound.js';
 import type { Blobs } from './blobs.js';
 
 /** The one method of an S3 client used here, so a test can stand in for the network. */
@@ -98,7 +99,8 @@ export class R2Blobs implements Blobs {
 
   constructor(config: Config, client?: S3Like) {
     this.bucket = config.bucket;
-    this.client = client ?? new S3Client(r2ClientOptions(config));
+    const s3: S3Like = client ?? new S3Client(r2ClientOptions(config));
+    this.client = { send: (command, options) => timed('r2', () => s3.send(command, options)) };
   }
 
   async put(key: string, bytes: Buffer, contentType: string): Promise<void> {
