@@ -32,6 +32,7 @@ const PROTECTED = {
   'trades.providers':
     'id, listing_code, posted_by_user_id, status, is_verified, rating_sum, rating_count',
   'trades.service_offerings': 'id, provider_id, service_id',
+  'identity.sellers': 'id, user_id, status, commission_bp',
 };
 
 test('server-set fields sent to the ordinary write routes change nothing', async (t) => {
@@ -133,6 +134,7 @@ test('server-set fields sent to the ordinary write routes change nothing', async
     ['provider', 'PATCH', '/v1/providers/mine/SRV-2026-000901', { about: 'Taps and pipes.' }],
     ['provider', 'PUT', `/v1/services/offerings/${offeringId}`, { title: 'Tap repair' }],
     ['buyer', 'PATCH', `/v1/listings/requirements/${requirementId}`, { areaMinSqft: 500 }],
+    ['seller', 'PUT', '/v1/seller/delivery', { deliveryFeePaise: 100, freeAbovePaise: null }],
   ];
 
   for (const [who, method, path, body] of changes) {
@@ -178,4 +180,58 @@ test('server-set fields sent to the ordinary write routes change nothing', async
     reviewed_at: null,
     status: 'published',
   });
+
+  const creates = [
+    {
+      who: 'buyer',
+      path: '/v1/providers',
+      body: {
+        businessName: 'New Plumbing',
+        category: 'plumbers',
+        city: 'Hubballi',
+        locality: 'Vidyanagar',
+        pincode: '580021',
+      },
+      row: `select posted_by_user_id <> '${stranger}' and id <> '${stranger}' and listing_code <> 'PROP-2026-999999'
+                   and not is_verified and rating_sum = 0 and rating_count = 0 as kept
+              from trades.providers where business_name = 'New Plumbing'`,
+    },
+    {
+      who: 'builder',
+      path: '/v1/projects',
+      body: {
+        name: 'New Towers',
+        constructionStatus: 'under_construction',
+        localityPublic: 'Vidyanagar',
+        city: 'Hubballi',
+        state: 'Karnataka',
+      },
+      row: `select posted_by_user_id <> '${stranger}' and builder_id <> '${stranger}' and status::text = 'draft'
+                   and rera_verified_at is null and published_at is null as kept
+              from estate.projects where name = 'New Towers'`,
+    },
+    {
+      who: 'stranger',
+      path: '/v1/listings/requirements',
+      body: {
+        intent: 'buy',
+        propertyTypes: ['villa'],
+        city: 'Dharwad',
+        contactPreference: 'in_app',
+      },
+      // The stranger is the caller here, so the other account named is the buyer.
+      extra: { userId: ids.listingId, id: ids.listingId },
+      row: `select id <> '${ids.listingId}' and user_id <> '${ids.listingId}' and status::text <> 'published' as kept
+              from estate.buyer_requirements where city = 'Dharwad'`,
+    },
+  ];
+  for (const create of creates) {
+    const { status, text } = await send(create.who, 'POST', create.path, {
+      ...extras,
+      ...create.extra,
+      ...create.body,
+    });
+    assert.equal(status, 201, `${create.path} -> ${text}`);
+    assert.deepEqual((await pg.query(create.row)).rows, [{ kept: true }], create.path);
+  }
 });
