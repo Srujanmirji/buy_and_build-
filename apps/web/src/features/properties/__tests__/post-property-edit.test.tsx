@@ -288,4 +288,18 @@ describe('editing a posted listing in the post form', () => {
     expect(confirm).toHaveBeenCalledWith('You have changes that are not saved. Leave without saving?');
     expect(screen.getByRole('link', { name: 'Back to my listings' })).toBeInTheDocument();
   });
+
+  test('after a save, the browser reads its copies of the listing afresh', async () => {
+    const user = userEvent.setup();
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 204 }));
+    vi.mocked(listingsApi.updateListing).mockResolvedValue({ id: 'l-1', listingCode: 'BB-1' } as Listing);
+    renderEdit('photos');
+
+    await user.type(await screen.findByLabelText('Listing title'), ' with a balcony');
+    await continueTo(user, /Amenities and rules/);
+
+    for (const path of ['/v1/listings/public/BB-1', '/properties/BB-1.data']) {
+      expect(fetch).toHaveBeenCalledWith(path, expect.objectContaining({ cache: 'reload' }));
+    }
+  });
 });

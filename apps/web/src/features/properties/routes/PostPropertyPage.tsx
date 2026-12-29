@@ -27,6 +27,7 @@ import {
   type SentText,
 } from '@buybuild/utils/listing-form/post-draft';
 import { ListingDocuments } from '../../../shared/components/ListingDocuments';
+import { apiFetch } from '../../../shared/api/api-origin';
 import { LeaveGuard } from '../../../shared/components/LeaveGuard';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -106,6 +107,17 @@ type Submission =
   | { state: 'done'; listing: Listing; failedMedia: FailedMedia; isRetrying: boolean };
 
 /** A video that did not go up with the listing, kept to try again. */
+/**
+ * The browser may still hold the listing as it read before an edit (the public
+ * read, and the page's own data): both are read afresh so the next visit, or a
+ * comparison, has the new price.
+ */
+function refreshBrowserCopies(listingCode: string): void {
+  for (const path of [`/v1/listings/public/${listingCode}`, `/properties/${listingCode}.data`]) {
+    void apiFetch(path, { cache: 'reload' }).catch((): null => null);
+  }
+}
+
 type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /** Fields the server refuses by code, and the step each is on; its message goes on the field. */
@@ -420,7 +432,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         // Compared with refused text still in, so text left alone is not taken for text rubbed out.
         const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
         if (Object.keys(changed).length > 0) {
-          isAwaitingCheck.current = (await updateListing(id, changed)).status === 'pending_review';
+          const updated = await updateListing(id, changed);
+          isAwaitingCheck.current = updated.status === 'pending_review';
+          if (updated.listingCode) refreshBrowserCopies(updated.listingCode);
         }
         baseline.current = { ...baseline.current, ...changed };
         savedChanges.current = changesSent;
