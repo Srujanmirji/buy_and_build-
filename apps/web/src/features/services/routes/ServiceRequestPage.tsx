@@ -201,7 +201,7 @@ export default function ServiceRequestPage() {
     );
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-5">
-      <Link to="/services" className="text-primary font-bold">
+      <Link to="/services" className="inline-flex min-h-11 items-center font-bold text-primary">
         ← All services
       </Link>
       <h1 className="font-heading text-3xl font-extrabold">Find the right help</h1>
@@ -294,7 +294,10 @@ export default function ServiceRequestPage() {
                       />{' '}
                       <span className="font-bold">{p.businessName}</span> ·{' '}
                       {[p.locality, p.city].filter(Boolean).join(', ')}{' '}
-                      <Link to={`/services/${p.listingCode}#contact`} className="text-primary ml-3">
+                      <Link
+                        to={`/services/${p.listingCode}#contact`}
+                        className="ml-3 inline-flex min-h-11 items-center text-primary"
+                      >
                         Profile &amp; contact
                       </Link>
                     </label>

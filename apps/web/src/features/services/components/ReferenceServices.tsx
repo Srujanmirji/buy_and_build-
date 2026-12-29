@@ -12,6 +12,7 @@ import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
 import '../../../styles/services-reference.css';
+import './services-touch.css';
 
 export function ServicesDialog({
   title,

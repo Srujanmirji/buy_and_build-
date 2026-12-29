@@ -3,6 +3,7 @@ import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalo
 import { filterValues } from '../directory-catalogue';
 import { AreaFilter } from './AreaFilter';
 import '../../../styles/services-reference.css';
+import './services-touch.css';
 
 export const splitParam = filterValues;
 

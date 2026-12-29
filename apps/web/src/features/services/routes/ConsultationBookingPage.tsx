@@ -7,6 +7,7 @@ import { serviceCall, mutateService } from '../services.api';
 import { ApiError } from '../../../shared/api/problem';
 import { ProfessionalAvatar } from '../components/ReferenceServices';
 import '../../../styles/services-reference.css';
+import '../components/services-touch.css';
 
 const dateKey = (timestamp: string) => {
   const date = new Date(timestamp);

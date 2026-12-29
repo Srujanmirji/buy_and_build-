@@ -132,7 +132,7 @@ export function SellerShopPage() {
             action={
               <Link
                 to="/materials"
-                className="rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white no-underline"
+                className="inline-flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white no-underline"
               >
                 See sellers near you
               </Link>
@@ -149,7 +149,7 @@ export function SellerShopPage() {
             <button
               type="button"
               onClick={() => setAttempt((current) => current + 1)}
-              className="rounded-full bg-rose-900 px-4 py-1.5 text-xs font-black text-white cursor-pointer"
+              className="min-h-11 rounded-full bg-rose-900 px-4 py-1.5 text-xs font-black text-white cursor-pointer"
             >
               Try again
             </button>
@@ -218,7 +218,7 @@ export function SellerShopPage() {
                   <button
                     type="button"
                     onClick={() => setParam('category', null)}
-                    className="rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white cursor-pointer"
+                    className="min-h-11 rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white cursor-pointer"
                   >
                     Show everything
                   </button>
@@ -291,7 +291,7 @@ function CategoryChip({ label, isActive, onClick }: { label: string; isActive: b
       type="button"
       onClick={onClick}
       aria-pressed={isActive}
-      className={`min-h-9 rounded-full border px-3.5 text-xs font-bold transition-colors cursor-pointer ${
+      className={`min-h-11 rounded-full border px-3.5 text-xs font-bold transition-colors cursor-pointer ${
         isActive
           ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
           : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'

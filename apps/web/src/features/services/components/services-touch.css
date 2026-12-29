@@ -1,0 +1,30 @@
+/* Controls on the services pages are at least 44px to tap. */
+.services-reference .service-button,
+.services-reference .svc-btn,
+.services-reference .svc-row-actions .svc-btn,
+.services-reference .svc-promo .svc-promo-btn,
+.services-reference .svc-area-trigger,
+.services-reference .service-view-toggle button,
+.services-reference .service-profile-tabs [role='tab'] {
+  min-height: 44px;
+}
+.services-reference .svc-row-links a,
+.services-reference .svc-row-links button,
+.services-reference .svc-row-specialties button,
+.services-reference .svc-area-chips button,
+.services-reference .svc-area-done,
+.services-reference .svc-interest-chips button,
+.services-reference .svc-trail a,
+.services-reference .svc-trail-chips a,
+.services-reference .service-show-more,
+.services-reference .service-filter-close,
+.services-reference .service-dialog-heading button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.services-reference .svc-row-links {
+  gap: 8px 12px;
+}
