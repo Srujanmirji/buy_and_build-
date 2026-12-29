@@ -1,0 +1,107 @@
+/**
+ * What an upload needs beyond a plain request: how far it has got, a way to
+ * stop it, and another go for a piece the network dropped. Kept free of React
+ * Native so it is tested without a phone.
+ */
+
+export interface UploadOptions {
+  /** Stops the upload. */
+  signal?: AbortSignal;
+  /** How much of the file has been sent, from 0 to 1. */
+  onProgress?: (fraction: number) => void;
+}
+
+export const UPLOAD_CANCELLED = 'Upload cancelled.';
+
+export function stopIfCancelled(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new Error(UPLOAD_CANCELLED);
+}
+
+/** fetch for one upload, by XMLHttpRequest: fetch cannot say how much has been sent. */
+export function progressFetch({ signal, onProgress }: UploadOptions) {
+  return (url: string, init: RequestInit): Promise<Response> =>
+    new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      const abort = () => request.abort();
+      const settle = () => {
+        signal?.removeEventListener('abort', abort);
+        init.signal?.removeEventListener('abort', abort);
+      };
+      const fail = () => {
+        settle();
+        reject(new TypeError('Network request failed'));
+      };
+      request.open(init.method ?? 'POST', url);
+      for (const [name, value] of Object.entries((init.headers ?? {}) as Record<string, string>)) {
+        request.setRequestHeader(name, value);
+      }
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
+      };
+      request.onload = () => {
+        settle();
+        resolve(new Response(request.responseText || null, { status: request.status }));
+      };
+      request.onerror = fail;
+      request.onabort = fail;
+      signal?.addEventListener('abort', abort);
+      init.signal?.addEventListener('abort', abort);
+      request.send(init.body as XMLHttpRequestBodyInit);
+      if (signal?.aborted || init.signal?.aborted) abort();
+    });
+}
+
+const TRIES = 3;
+
+/** No answer, or a gateway's: worth sending again. A refusal from the API is not. */
+function isDropped(cause: unknown): boolean {
+  if (cause instanceof TypeError) return true;
+  const status = cause instanceof Error ? (cause as Error & { status?: number }).status : undefined;
+  return status !== undefined && status >= 502 && status <= 504;
+}
+
+/** For requests that are safe to repeat: tried three times in all, a little further apart each time. */
+export async function retryDropped<T>(
+  send: () => Promise<T>,
+  signal?: AbortSignal,
+  waitMs = 1000,
+): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    stopIfCancelled(signal);
+    try {
+      return await send();
+    } catch (cause) {
+      stopIfCancelled(signal);
+      if (attempt >= TRIES || !isDropped(cause)) throw cause;
+      await new Promise((resolve) => setTimeout(resolve, waitMs * attempt));
+    }
+  }
+}
+
+/**
+ * A file sent in pieces the server writes by position, so one sent again lands
+ * on itself and nothing is doubled.
+ */
+export async function sendInPieces(
+  file: Pick<Blob, 'size' | 'slice'>,
+  pieceBytes: number,
+  send: (index: number, piece: Blob, options: UploadOptions) => Promise<unknown>,
+  { signal, onProgress }: UploadOptions = {},
+  waitMs?: number,
+): Promise<void> {
+  onProgress?.(0);
+  for (let index = 0, start = 0; start < file.size; index += 1, start += pieceBytes) {
+    const piece = file.slice(start, start + pieceBytes);
+    await retryDropped(
+      () =>
+        send(index, piece, {
+          signal,
+          onProgress:
+            onProgress && ((fraction) => onProgress((start + fraction * piece.size) / file.size)),
+        }),
+      signal,
+      waitMs,
+    );
+    onProgress?.((start + piece.size) / file.size);
+  }
+}

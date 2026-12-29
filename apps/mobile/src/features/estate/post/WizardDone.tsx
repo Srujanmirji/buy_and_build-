@@ -3,6 +3,7 @@ import { AccessibilityInfo, type Text } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
+import { useUpload } from '@/lib/useUpload';
 import { EditDone } from './EditDone';
 import { PostDone } from './PostDone';
 import { sendVideo, type FailedVideo } from './publishFlow';
@@ -31,12 +32,13 @@ export function WizardDone({ outcome, draft, photos, token, headingRef, listingC
   const [failedVideo, setFailedVideo] = useState(outcome.failedVideo);
   const [isRetrying, setRetrying] = useState(false);
   const inFlight = useRef(false);
+  const upload = useUpload();
 
   const retry = async () => {
     if (!failedVideo || inFlight.current) return;
     inFlight.current = true;
     setRetrying(true);
-    const still = await sendVideo(outcome.kind === 'posted' ? outcome.listing.id : draft.serverId, failedVideo.video, API);
+    const still = await sendVideo(outcome.kind === 'posted' ? outcome.listing.id : draft.serverId, failedVideo.video, API, upload.start());
     inFlight.current = false;
     setFailedVideo(still);
     setRetrying(false);
@@ -48,6 +50,8 @@ export function WizardDone({ outcome, draft, photos, token, headingRef, listingC
     videoRefusal: failedVideo?.refusal,
     isRetrying,
     onRetry: () => void retry(),
+    percent: upload.percent,
+    onCancel: upload.cancel,
   };
 
   const first = photos.find((photo) => photo.status === 'uploaded');

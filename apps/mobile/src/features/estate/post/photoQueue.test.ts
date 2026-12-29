@@ -314,3 +314,24 @@ test('a video still being prepared holds the step, after anything the photos are
   assert.equal(mediaHold('', true), VIDEO_PREPARING_HOLD);
   assert.equal(mediaHold(PHOTO_FAILED_HOLD, true), PHOTO_FAILED_HOLD);
 });
+
+test('a photo says how far it has got, and removing it stops the upload', async () => {
+  const server = fakeServer();
+  let stopped: AbortSignal | undefined;
+  server.api.upload = (_listingId, _photo, options) =>
+    new Promise((_resolve, reject) => {
+      options.onProgress?.(0.4);
+      stopped = options.signal;
+      options.signal?.addEventListener('abort', () => reject(new Error('Upload cancelled.')));
+    });
+  const { queue, state, problems } = setUp(server);
+  await queue.load('draft-1');
+  const done = queue.add(picked('a'), 'photo');
+  await flush();
+  assert.equal(state().items[0]?.progress, 40);
+
+  assert.equal(await queue.remove(state().items[0]?.id ?? ''), true);
+  await done;
+  assert.equal(stopped?.aborted, true);
+  assert.deepEqual([state().items, problems], [[], []]);
+});

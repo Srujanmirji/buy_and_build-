@@ -7,6 +7,7 @@ import { PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
+import { UploadProgress } from '@/features/ui/UploadProgress';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { DOCUMENT_KINDS } from '../../documents';
@@ -124,7 +125,7 @@ type DocumentProps = (typeof DOCUMENT_KINDS)[number] & { proof: Documents; onAdd
 /** One kind of document: what it is, the file on record, and Add or Replace. */
 function Document({ proof, kind, label, hint, onAdd }: DocumentProps) {
   const c = useColors();
-  const { documents, busy, isPreparing, problems, failed, send } = proof;
+  const { documents, busy, isPreparing, problems, failed, send, percent, cancel } = proof;
   const existing = documents.data?.find((row) => row.kind === kind);
   const retry = failed[kind];
 
@@ -155,7 +156,9 @@ function Document({ proof, kind, label, hint, onAdd }: DocumentProps) {
           />
         </OnFile>
       ) : null}
-      {busy === kind ? (
+      {busy === kind && !isPreparing && percent !== null ? (
+        <UploadProgress percent={percent} onCancel={cancel} />
+      ) : busy === kind ? (
         <Text style={[textStyles.caption, { color: c.muted }]} accessibilityLiveRegion="polite">
           {isPreparing ? 'Preparing…' : 'Uploading…'}
         </Text>

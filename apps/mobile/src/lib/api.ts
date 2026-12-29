@@ -5,6 +5,7 @@ import { readableList } from './readableList';
 import { reportError } from './reportError';
 import { clearRefusedToken, readSessionToken } from './session';
 import { endsSession } from './sessionCheck';
+import { progressFetch, stopIfCancelled, type UploadOptions } from './upload';
 import { noteFailure } from './updateRequired';
 
 /**
@@ -30,9 +31,14 @@ export class ApiError extends Error {
 const APP_HEADERS = { 'X-App-Version': APP_VERSION, 'X-App-Platform': process.env.EXPO_OS ?? '' };
 
 /** The status and body, both inside the time limit: a stalled body is as stuck as a stalled connection. */
-function send(path: string, init: RequestInit, limitMs?: number): Promise<{ response: Response; json: unknown }> {
+function send(
+  path: string,
+  init: RequestInit,
+  limitMs?: number,
+  transport: (url: string, init: RequestInit) => Promise<Response> = fetch,
+): Promise<{ response: Response; json: unknown }> {
   return reachServer(async (signal) => {
-    const response = await fetch(`${API_BASE_URL}${path}`, { ...init, signal });
+    const response = await transport(`${API_BASE_URL}${path}`, { ...init, signal });
     const json: unknown = await response.json().catch(() => null);
     return { response, json };
   }, limitMs);
@@ -154,12 +160,19 @@ export async function apiUpload<T>(
   method: 'POST' | 'PUT' = 'POST',
   /** Extra request headers, for what goes with a file but not in its address. */
   extraHeaders: Record<string, string> = {},
+  upload: UploadOptions = {},
 ): Promise<T> {
   const token = await readSessionToken();
   const headers: Record<string, string> = { ...extraHeaders, ...APP_HEADERS, Accept: 'application/json', 'Content-Type': contentType };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const { response, json } = await send(path, { method, headers, body }, UPLOAD_LIMIT_MS);
+    stopIfCancelled(upload.signal);
+  const transport = upload.signal || upload.onProgress ? progressFetch(upload) : undefined;
+  const { response, json } = await send(path, { method, headers, body }, UPLOAD_LIMIT_MS, transport).catch((cause: unknown) => {
+    // A cancel reaches here worded as a lost connection.
+    stopIfCancelled(upload.signal);
+    throw cause;
+  });
   if (response.ok) return parse(json);
 
   const problem = problemFrom(json, response.status, fallbackError);

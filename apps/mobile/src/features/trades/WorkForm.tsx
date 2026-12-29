@@ -14,11 +14,13 @@ import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextField } from '@/features/ui/TextField';
+import { UploadProgress } from '@/features/ui/UploadProgress';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { useUpload } from '@/lib/useUpload';
 import { addWork, uploadWorkPhoto } from './owner.client';
 import { pickPhoto } from './pickPhoto';
 import { useReloadWork } from './useOwnerPages';
@@ -45,6 +47,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   const [error, setError] = useState('');
   const [isChoosing, setChoosing] = useState(false);
   const [isSending, setSending] = useState(false);
+  const upload = useUpload();
   // Set once the job is on the server and only its photo is left to send.
   const [createdId, setCreatedId] = useState<string | null>(null);
   // Closed while sending: the answer must not close the page underneath as well.
@@ -90,7 +93,7 @@ export function WorkForm({ business }: { business: OwnProvider }) {
       request: built.request,
       photo,
       add: (request) => addWork(business.id, request),
-      upload: uploadWorkPhoto,
+      upload: (id, picked) => uploadWorkPhoto(id, picked, upload.start()),
     });
     // Not awaited: the job is added whether or not the list reloads.
     void reload();
@@ -220,6 +223,9 @@ export function WorkForm({ business }: { business: OwnProvider }) {
             <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
               {error}
             </Text>
+          ) : null}
+          {isSending && upload.percent !== null ? (
+            <UploadProgress percent={upload.percent} onCancel={upload.cancel} />
           ) : null}
           <Button
             label={createdId ? 'Send the photo again' : 'Add this job'}

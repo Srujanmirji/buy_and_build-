@@ -8,9 +8,11 @@ import { Icon } from '@/features/ui/Icon';
 import { PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
+import { UploadProgress } from '@/features/ui/UploadProgress';
 import { radius, textStyles } from '@/lib/theme';
 import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { useColors } from '@/lib/useColors';
+import { useUpload } from '@/lib/useUpload';
 import { CHECK_STATUS, CHECK_TEXT, readReference, referenceShown } from './checkRules';
 import { photoProblem } from './jobForm';
 import { sendCheck } from './owner.client';
@@ -115,6 +117,7 @@ function CheckForm({
   const [error, setError] = useState('');
   const [isChoosing, setChoosing] = useState(false);
   const [isSending, setSending] = useState(false);
+  const upload = useUpload();
   const fail = (message: string) => {
     setError(message);
     AccessibilityInfo.announceForAccessibility(message);
@@ -142,7 +145,7 @@ function CheckForm({
     onSending(true);
     setError('');
     try {
-      const saved = await sendCheck(providerId, kind, file, read.value);
+      const saved = await sendCheck(providerId, kind, file, read.value, upload.start());
       setReference('');
       AccessibilityInfo.announceForAccessibility('Sent. Our team will check it.');
       onSent(saved);
@@ -224,6 +227,9 @@ function CheckForm({
         onPick={choose}
         onClose={() => setChoosing(false)}
       />
+      {isSending && upload.percent !== null ? (
+        <UploadProgress percent={upload.percent} onCancel={upload.cancel} />
+      ) : null}
       <Button label={text.send} isLoading={isSending} onPress={() => void submit()} />
       {canCancel ? (
         <Button label="Cancel" variant="quiet" disabled={isSending} onPress={onCancel} />
