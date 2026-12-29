@@ -232,7 +232,8 @@ const offered = (drawn: unknown) =>
     return each.type === 'Button' ? [each.props.label] : [];
   });
 
-test('no answers from buyers offers the board', () => {
+test('no answers from buyers offers the board, keeping the filters it had', () => {
+  const went: unknown[][] = [];
   const answers = load<{ default: () => Drawn }>('../../app/requirements/answers.tsx', {
     ...phone,
     '@/features/requirements/BoardNothing': { BoardNothing: 'BoardNothing' },
@@ -240,10 +241,14 @@ test('no answers from buyers offers the board', () => {
     '@/features/requirements/useRequirements': {
       useRequirementAnswers: () => ({ data: [], isPending: false, error: null }),
     },
+    'expo-router': { useNavigation: () => ({ popTo: (...given: unknown[]) => void went.push(given) }) },
   });
   const list = all(answers.default()).find((each) => each.type === 'FlatList');
   const empty = (list?.props.ListEmptyComponent as () => Drawn)();
   assert.deepEqual(offered(empty), ['See the board']);
+  const nothing = all(empty).find((each) => each.props.action);
+  (nothing?.props.action as { onPress: () => void }).onPress();
+  assert.deepEqual(went, [['board', undefined, { merge: true }]]);
 });
 
 test('no numbers seen offers homes to browse, and goes back to them from another section', () => {
