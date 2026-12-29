@@ -25,6 +25,8 @@ type Mount = { prefix: string; values?: Record<string, string> };
 
 /** Every file that builds a router, relative to src, and where main.ts and app.ts mount it. */
 const MOUNTS: Record<string, readonly Mount[]> = {
+  // Only passes requests on; listed so a route added there is checked too.
+  'main.ts': [{ prefix: '' }],
   'modules/ads/ads.routes.ts': [{ prefix: '/ads' }],
   'modules/billing/billing.routes.ts': [{ prefix: '/membership' }],
   'modules/blocks/blocks.routes.ts': [{ prefix: '/blocks' }],
