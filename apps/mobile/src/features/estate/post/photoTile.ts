@@ -26,9 +26,17 @@ export interface PhotoTileState {
   canRetry: boolean;
 }
 
-export function photoTile({ status, failure }: { status: PhotoStatus; failure?: PhotoFailure }): PhotoTileState {
+export function photoTile({
+  status,
+  failure,
+  progress,
+}: {
+  status: PhotoStatus;
+  failure?: PhotoFailure;
+  progress?: number;
+}): PhotoTileState {
   if (status !== 'failed') {
-    return { state: status === 'uploaded' ? 'done' : status, label: PHOTO_STATUS_TEXT[status], reason: null, canRetry: false };
+    return { state: status === 'uploaded' ? 'done' : status, label: status === 'uploading' && progress !== undefined ? `Uploading ${progress}%` : PHOTO_STATUS_TEXT[status], reason: null, canRetry: false };
   }
   return {
     state: failure?.isTooLarge ? 'too_large' : 'failed',

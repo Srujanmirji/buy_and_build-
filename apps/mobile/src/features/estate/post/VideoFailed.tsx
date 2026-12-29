@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { notUploaded } from '@buybuild/utils/listing-form/post-health';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
+import { UploadProgress } from '@/features/ui/UploadProgress';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { Block } from './parts';
@@ -11,10 +12,13 @@ export interface VideoFailedProps {
   videoRefusal?: string | null;
   isRetrying: boolean;
   onRetry: () => void;
+  /** How far the retry has got, once it is sending. */
+  percent: number | null;
+  onCancel: () => void;
 }
 
 /** A picked video that did not go up, and the way to send it again. */
-export function VideoFailed({ videoRefusal = null, isRetrying, onRetry }: VideoFailedProps) {
+export function VideoFailed({ videoRefusal = null, isRetrying, onRetry, percent, onCancel }: VideoFailedProps) {
   const c = useColors();
   return (
     <Block>
@@ -32,6 +36,7 @@ export function VideoFailed({ videoRefusal = null, isRetrying, onRetry }: VideoF
       {videoRefusal ? null : (
         <View style={styles.again}>
           <Button label={isRetrying ? 'Uploading the video' : 'Try again'} icon="refresh" onPress={onRetry} isLoading={isRetrying} disabled={isRetrying} />
+          {isRetrying && percent !== null ? <UploadProgress percent={percent} onCancel={onCancel} /> : null}
           <Text style={[textStyles.caption, styles.stay, { color: c.muted }]}>Stay on this page until it finishes.</Text>
         </View>
       )}

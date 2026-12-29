@@ -436,6 +436,10 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-30, uploads say how far they are.** Every upload (photo, floor plan, video, paper, job photo) shows a
+percentage and can be cancelled until the last of it has been sent. A dropped video piece is sent again, up to three
+tries. Rejected: a drawn progress bar, which the boards do not have.
+
 **2026-12-29, what a person is told, and lighter pictures.**
 
 - **A refused save says why.** A heart, Save or Remove that flips back opens the phone's own alert ("Not saved" or

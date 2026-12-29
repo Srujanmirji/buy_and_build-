@@ -14,6 +14,7 @@ import type {
   SavePortfolioItem,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedWith } from '@/lib/api';
+import type { UploadOptions } from '@/lib/upload';
 import { checkHeaders } from './checkRules';
 import { photoProblem } from './jobForm';
 
@@ -51,6 +52,7 @@ export function addWork(providerId: string, body: SavePortfolioItem): Promise<{ 
 export async function uploadWorkPhoto(
   id: string,
   photo: { uri: string; mimeType: string },
+  upload: UploadOptions = {},
 ): Promise<void> {
   // A local file: or content: URI read into a Blob, which fetch sends as the body.
   const blob = await (await fetch(photo.uri)).blob();
@@ -63,6 +65,8 @@ export async function uploadWorkPhoto(
     'Could not upload the photo.',
     parsedWith(zServiceMutationResult),
     'PUT',
+    {},
+    upload,
   );
 }
 
@@ -90,6 +94,7 @@ export async function sendCheck(
   kind: ProviderCheckKind,
   file: { uri: string; mimeType: string; name: string },
   reference: string,
+  upload: UploadOptions = {},
 ): Promise<ProviderVerificationCheck> {
   const blob = await (await fetch(file.uri)).blob();
   const problem = photoProblem({ mimeType: file.mimeType, size: blob.size });
@@ -102,5 +107,6 @@ export async function sendCheck(
     parsedWith(zProviderVerificationCheck),
     'PUT',
     checkHeaders(reference, file.name),
+    upload,
   );
 }

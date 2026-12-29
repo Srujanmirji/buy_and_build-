@@ -1,5 +1,6 @@
 import type { ListingPhoto, ListingPhotoTag, OwnListingPhoto } from '@buybuild/contracts/types';
 import { photoHold, type PhotoStatus } from '@buybuild/utils/listing-form/post-photos';
+import type { UploadOptions } from '../../../lib/upload.ts';
 import { postingFailureMessage } from './postingErrors.ts';
 import { mediaRefusal } from './postErrors.ts';
 import { uploadFailure, type PhotoFailure } from './photoTile.ts';
@@ -28,6 +29,8 @@ export interface QueuedPhoto {
   /** The server's id once it is on the draft. */
   serverId: string | null;
   status: PhotoStatus;
+  /** Percentage sent while uploading. */
+  progress?: number;
   /** Why the last upload failed; gone once it is sent again. */
   failure?: PhotoFailure;
 }
@@ -42,7 +45,7 @@ export interface PhotoApi {
   upload: (
     listingId: string,
     photo: PickedFile,
-    options: { kind: PhotoKind; tag: ListingPhotoTag | null },
+    options: { kind: PhotoKind; tag: ListingPhotoTag | null } & UploadOptions,
   ) => Promise<Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>>;
   list: (listingId: string) => Promise<readonly Pick<OwnListingPhoto, 'id' | 'url' | 'kind' | 'tag' | 'isCover'>[]>;
   update: (listingId: string, photoId: string, patch: { isCover?: true; tag?: ListingPhotoTag | null }) => Promise<unknown>;
@@ -85,6 +88,8 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
   let generation = 0;
   let running: Promise<void> = Promise.resolve();
   let lastKey = 0;
+  /** What stops each upload on its way, by the photo's id. */
+  const sending = new Map<string, AbortController>();
 
   const emit = () => listener.onChange({ items, busy });
   const change = (next: (list: readonly QueuedPhoto[]) => readonly QueuedPhoto[]) => {
@@ -131,10 +136,21 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
       if (started !== generation) return;
       const item = items.find((photo) => photo.status === 'waiting');
       if (!item?.uri) return;
-      patch(item.id, { status: 'uploading' });
+      patch(item.id, { status: 'uploading', progress: 0 });
+      const controller = new AbortController();
+      sending.set(item.id, controller);
+      const onProgress = (fraction: number) => {
+        const progress = Math.floor(fraction * 100);
+        if (find(item.id) && find(item.id)?.progress !== progress) patch(item.id, { progress });
+      };
       let uploaded: Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>;
       try {
-        uploaded = await api.upload(draftId, { uri: item.uri, mimeType: item.mimeType }, { kind: item.kind, tag: item.tag });
+        uploaded = await api.upload(draftId, { uri: item.uri, mimeType: item.mimeType }, {
+          kind: item.kind,
+          tag: item.tag,
+          signal: controller.signal,
+          onProgress,
+        });
       } catch (cause) {
         if (started === generation) {
           patch(item.id, { status: 'failed', failure: uploadFailure(cause) });
@@ -224,6 +240,9 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener) {
     async remove(id: string): Promise<boolean> {
       const photo = find(id);
       if (!photo) return false;
+      // Stopped while there is still something to stop. Once all of it has been sent the server
+      // may keep it, so it is left to arrive and then taken off.
+      if (photo.status === 'uploading' && (photo.progress ?? 0) < 100) sending.get(id)?.abort();
       const serverId = photo.status === 'uploaded' ? photo.serverId : null;
       const draftId = listingId;
       const isRemoved =

@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { UPLOAD_CANCELLED, progressFetch, retryDropped, sendInPieces } from './upload.ts';
+
+const FILE = new Blob([new Uint8Array(10)]);
+
+test('a dropped piece is sent again in the same place, and progress ends at the whole file', async () => {
+  const sent: number[] = [];
+  const seen: number[] = [];
+  let drops = 2;
+  await sendInPieces(
+    FILE,
+    4,
+    async (index, piece, options) => {
+      sent.push(index);
+      if (index === 1 && drops-- > 0) throw new TypeError('offline');
+      options.onProgress?.(0.5);
+      assert.equal(piece.size, index === 2 ? 2 : 4);
+    },
+    { onProgress: (fraction) => seen.push(fraction) },
+    0,
+  );
+
+  assert.deepEqual(sent, [0, 1, 1, 1, 2]);
+  assert.deepEqual(seen, [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1]);
+});
+
+test('it gives up after three tries, and never repeats a refusal', async () => {
+  let tries = 0;
+  const failing = (cause: Error) => () => {
+    tries += 1;
+    return Promise.reject(cause);
+  };
+  await assert.rejects(retryDropped(failing(new TypeError('offline')), undefined, 0), TypeError);
+  assert.equal(tries, 3);
+
+  tries = 0;
+  await assert.rejects(
+    retryDropped(failing(Object.assign(new Error('Too large'), { status: 400 })), undefined, 0),
+  );
+  assert.equal(tries, 1);
+});
+
+test('cancelling stops before the next piece', async () => {
+  const controller = new AbortController();
+  const sent: number[] = [];
+  const upload = sendInPieces(
+    FILE,
+    4,
+    async (index) => {
+      sent.push(index);
+      controller.abort();
+    },
+    { signal: controller.signal },
+  );
+
+  await assert.rejects(upload, { message: UPLOAD_CANCELLED });
+  assert.deepEqual(sent, [0]);
+});
+
+test('the progress request reports what was sent, answers as fetch does, and aborts', async (t) => {
+  let last: FakeRequest | undefined;
+  class FakeRequest {
+    upload: { onprogress?: (event: object) => void } = {};
+    onload?: () => void;
+    onabort?: () => void;
+    status = 201;
+    responseText = '{"id":"a"}';
+    constructor() {
+      last = this;
+    }
+    open() {}
+    setRequestHeader() {}
+    send() {}
+    abort() {
+      this.onabort?.();
+    }
+  }
+  const real = globalThis.XMLHttpRequest;
+  globalThis.XMLHttpRequest = FakeRequest as unknown as typeof XMLHttpRequest;
+  t.after(() => void (globalThis.XMLHttpRequest = real));
+
+  const seen: number[] = [];
+  const answer = progressFetch({ onProgress: (fraction) => seen.push(fraction) })('http://x', {
+    method: 'PUT',
+  });
+  last?.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 });
+  last?.onload?.();
+  const response = await answer;
+  assert.deepEqual([seen, response.status, await response.json()], [[0.25], 201, { id: 'a' }]);
+
+  const controller = new AbortController();
+  const stopped = progressFetch({ signal: controller.signal })('http://x', {});
+  controller.abort();
+  await assert.rejects(stopped, TypeError);
+});

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
@@ -13,6 +14,8 @@ interface WizardFooterProps {
   isReview: boolean;
   isEditing: boolean;
   isSaving: boolean;
+  /** A video on its way up, above the buttons. */
+  upload?: ReactNode;
   /** The pincode is still being checked: there is no city yet, and Next would wrongly say it is unknown. */
   isWaiting: boolean;
   onNext: () => void;
@@ -21,7 +24,7 @@ interface WizardFooterProps {
 }
 
 /** The posting form's button, with Back beside it and what stopped it said above. */
-export function WizardFooter({ saveError, firstError, isReview, isEditing, isSaving, isWaiting, onNext, onBack }: WizardFooterProps) {
+export function WizardFooter({ saveError, firstError, isReview, isEditing, isSaving, upload, isWaiting, onNext, onBack }: WizardFooterProps) {
   const c = useColors();
   const label = saveError ? 'Try again' : isReview ? (isEditing ? 'Save changes' : 'Post listing') : 'Save and continue';
   return (
@@ -36,6 +39,7 @@ export function WizardFooter({ saveError, firstError, isReview, isEditing, isSav
             </Text>
           </View>
         ) : null}
+        {upload}
         <View style={styles.buttons}>
           {onBack ? <Button label="Back" variant="secondary" onPress={onBack} disabled={isSaving} /> : null}
           <View style={styles.words}>
