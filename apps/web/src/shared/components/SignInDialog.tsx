@@ -15,6 +15,8 @@ interface SignInDialogProps {
   onSignedIn: () => void;
   /** The number already signed in, when the person is only confirming that it is them. */
   confirmingPhone?: string;
+  /** False on staff pages: the sign-in ends with the browser, so it never outlasts the one it replaces. */
+  isRemembered?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function SignInDialog({
   title,
   onSignedIn,
   confirmingPhone,
+  isRemembered = true,
 }: SignInDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const phoneInput = useRef<HTMLInputElement>(null);
@@ -54,7 +57,7 @@ export function SignInDialog({
   const submitCode = async (code: string) => {
     // Remembered, as on the sign-in page by default: a buyer comparing homes
     // should not have to sign in again for the next listing.
-    const session = await otp.verify(code, true);
+    const session = await otp.verify(code, isRemembered);
     if (!session) return;
     setSession(toUserProfile(session), session.user.role, session.user.staffRoles);
     onSignedIn();

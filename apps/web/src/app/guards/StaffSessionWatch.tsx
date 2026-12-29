@@ -68,6 +68,7 @@ function ConfirmItIsYou() {
       onSignedIn={() => finish(true)}
       title="Confirm it is you"
       confirmingPhone={ask.phone}
+      isRemembered={false}
     />
   );
 }

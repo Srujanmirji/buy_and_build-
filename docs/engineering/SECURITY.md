@@ -28,5 +28,5 @@
 
 - A session carries staff rights for 12 hours from sign-in. After that it stays signed in as an ordinary customer, and a staff route ends it (`SESSION_INVALID`).
 - Money and role changes need a sign-in from the last 30 minutes (`STAFF_SIGN_IN_AGAIN`). The website asks for a new code and sends the request again.
-- The website ends a staff session after 30 minutes with nobody using the admin area.
+- The website ends a staff session after 30 minutes with nobody using the admin area. The page is hidden until the same person signs in again, then shows what was typed.
 - `POST /v1/auth/logout-others` ends every other session of the account and removes its push devices. The asking session stays.

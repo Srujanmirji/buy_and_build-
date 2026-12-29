@@ -137,20 +137,21 @@ describe('an admin area nobody is using', () => {
     expect(logouts()).toBe(1);
   });
 
-  test('keeps typed text on screen with sign-in over it, and lasts after signing in again', async () => {
+  test('puts the page out of sight behind the sign-in, and brings it back with what was typed', async () => {
     await openAdmin();
     type('two loads of sand');
     await pass(30 * MINUTE);
     expect(screen.getByRole('dialog', { name: 'Sign in again to carry on' })).toHaveAttribute(
       'open',
     );
-    expect(screen.getByLabelText('Note')).toHaveValue('two loads of sand');
+    expect(screen.getByLabelText('Note')).not.toBeVisible();
 
     await pass(5 * MINUTE);
     act(() => void signInAsAdmin());
     await pass(MINUTE);
     expect(logouts()).toBe(1);
     expect(getSession()).not.toBeNull();
+    expect(screen.getByLabelText('Note')).toBeVisible();
     expect(screen.getByLabelText('Note')).toHaveValue('two loads of sand');
   });
 
@@ -234,6 +235,8 @@ describe('a change that needs a recent sign-in', () => {
 
     expect(answer).toHaveBeenCalledWith(200);
     expect(changes()).toBe(2);
+    // Not remembered: it must not outlast a sign-in that ends with the browser.
+    expect(vi.mocked(otp.verifyPhoneOtp).mock.lastCall).toContain(false);
     expect(dialog()).not.toBeInTheDocument();
     expect(screen.getByLabelText('Note')).toHaveValue('two loads of sand');
   });

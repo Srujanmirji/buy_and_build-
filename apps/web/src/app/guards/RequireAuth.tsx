@@ -27,7 +27,10 @@ export function RequireAuth(props: RequireAuthProps) {
   const redirect = encodeURIComponent(location.pathname + location.search);
 
   return (
-    <KeepOnRefusal signedOut={<Navigate to={`/auth?redirect=${redirect}`} replace />}>
+    <KeepOnRefusal
+      signedOut={<Navigate to={`/auth?redirect=${redirect}`} replace />}
+      isStaffPage={props.role !== undefined}
+    >
       <Permitted {...props} />
     </KeepOnRefusal>
   );
