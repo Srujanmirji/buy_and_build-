@@ -5,13 +5,17 @@ import { deleteSavedSearch, fetchSavedSearches, saveSearch } from '../../../shar
 import { listingQueryFromParams } from '../../properties/property-filters';
 import { RowsSkeleton } from './RowsSkeleton';
 
+/** How the app labels a search. Its address can hold fewer filters than the alert watches. */
+const APP_LABEL = /^(To rent|For sale)( in [^·]+)?( · |$)/;
+
 /**
  * The filters a saved address searches for, so a removed search can be saved
- * again. Null when the address names no city: which one was searched is not known.
+ * again. Null when they cannot be told from the address: saved in the app, or
+ * naming no city.
  */
-function queryOf(url: string) {
+function queryOf({ label, url }: SavedSearch) {
   const params = new URL(url, window.location.origin).searchParams;
-  if (!params.get('city')) return null;
+  if (APP_LABEL.test(label) || !params.get('city')) return null;
   // Order is not part of a search; an undefined value is not sent.
   return { ...listingQueryFromParams(params, '', new Date()), sort: undefined };
 }
@@ -41,7 +45,7 @@ export function SavedSearches() {
   useEffect(load, []);
 
   const remove = async (search: SavedSearch) => {
-    const canUndo = queryOf(search.url) !== null;
+    const canUndo = queryOf(search) !== null;
     const warning = `Remove “${search.label}”? This cannot be undone.`;
     if (!canUndo && !window.confirm(warning)) return;
     setRemoveError('');
@@ -49,13 +53,15 @@ export function SavedSearches() {
       await deleteSavedSearch(search.id);
       setSearches((current) => current?.filter((item) => item.id !== search.id) ?? null);
       if (canUndo) setRemoved(search);
+      else heading.current?.focus();
     } catch (cause: unknown) {
       setRemoveError(cause instanceof Error ? cause.message : 'Could not remove this search.');
     }
   };
 
-  const undo = async ({ label, url }: SavedSearch) => {
-    const query = queryOf(url);
+  const undo = async (search: SavedSearch) => {
+    const { label, url } = search;
+    const query = queryOf(search);
     if (!query) return;
     setRemoveError('');
     try {

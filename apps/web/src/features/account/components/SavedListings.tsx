@@ -56,6 +56,7 @@ export function SavedListings() {
       setListings((current) => current?.filter((item) => item.listingCode !== listingCode) ?? null);
       setGone((current) => current.filter((item) => item.listingCode !== listingCode));
       if (canUndo) setRemoved({ listingCode, title });
+      else heading.current?.focus();
     } catch (cause) {
       setRemoveError(cause instanceof Error ? cause.message : 'Could not remove this property.');
     }

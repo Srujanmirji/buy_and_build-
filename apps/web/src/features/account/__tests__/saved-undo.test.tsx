@@ -58,6 +58,7 @@ describe('removing a saved property', () => {
 
     expect(confirm).toHaveBeenCalledTimes(2);
     expect(setSaved).toHaveBeenCalledWith('PROP-1', false);
+    expect(screen.getByRole('heading', { name: 'Saved properties' })).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 });

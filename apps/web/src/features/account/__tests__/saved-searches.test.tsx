@@ -58,13 +58,16 @@ describe('saved searches in the account', () => {
     expect(screen.getByRole('heading', { name: 'Saved searches' })).toHaveFocus();
   });
 
-  it('asks first when the address names no city, as it cannot be put back', async () => {
+  it.each([
+    ['whose address names no city', { ...SEARCH, url: '/properties/search?tab=rent' }],
+    ['saved in the app', { ...SEARCH, label: 'To rent in Dharwad · 2 BHK' }],
+  ])('asks first for one %s, as it cannot be put back', async (_name, search) => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'fetchSavedSearches').mockResolvedValue([{ ...SEARCH, url: '/properties/search?tab=rent' }]);
+    vi.spyOn(api, 'fetchSavedSearches').mockResolvedValue([search]);
     const remove = vi.spyOn(api, 'deleteSavedSearch').mockResolvedValue();
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     renderPage();
-    const button = await screen.findByRole('button', { name: `Remove saved search: ${SEARCH.label}` });
+    const button = await screen.findByRole('button', { name: `Remove saved search: ${search.label}` });
 
     await user.click(button);
     expect(remove).not.toHaveBeenCalled();
@@ -72,6 +75,7 @@ describe('saved searches in the account', () => {
 
     expect(await screen.findByText('No saved searches yet.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Saved searches' })).toHaveFocus();
   });
 
   it('says so and offers a retry when loading fails', async () => {
