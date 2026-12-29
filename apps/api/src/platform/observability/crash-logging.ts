@@ -2,8 +2,12 @@ import type { Logger } from 'pino';
 
 import { serializeError } from './error-serializer.js';
 
-/** Anything long enough to be a phone, Aadhaar or account number, as the app also reads it. */
-const LONG_NUMBER = /\d[\d\s-]{8,}\d/g;
+/**
+ * Anything long enough to be a phone, Aadhaar or account number, also as typed
+ * into an address (%20, +) or in two dotted halves. Other dots are left alone,
+ * so version numbers survive.
+ */
+const LONG_NUMBER = /(?<![\d.])\d{5}\.\d{5}(?![\d.])|\d(?:%20|[\d\s+()-]){8,}\d/g;
 /** Tried only where a word starts, so a very long word cannot stall the process. */
 const EMAIL = /(?<![^\s@/?&=:'"<>()])[^\s@/?&=:'"<>()]+(?:@|%40)[^\s@/?&=:'"<>()%]+\.[A-Za-z]{2,}/g;
 /** Deeper than any error or report goes; also stops a value that holds itself. */

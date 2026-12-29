@@ -23,6 +23,11 @@ test('long numbers and email addresses are replaced; places in a stack are kept'
     maskPersonal('call +91 98450 12345 or asha.rao+1@example.co.in at /u/asha%40example.com'),
     'call +[number] or [email] at /u/[email]',
   );
+  for (const typed of ['98450%2012345', '98450+12345', '98450.12345', '98450)12345'])
+    assert.equal(maskPersonal(`/search?q=${typed}`), '/search?q=[number]');
+  assert.equal(maskPersonal('(98450)12345'), '([number]');
+  const agent = 'Chrome/120.0.6099.129 Safari/537.36';
+  assert.equal(maskPersonal(agent), agent);
   const frame = 'at open (https://example.com/assets/node_modules/@scope/pkg@1.2.3/a.js:1:234567)';
   assert.equal(maskPersonal(frame), frame);
 });
