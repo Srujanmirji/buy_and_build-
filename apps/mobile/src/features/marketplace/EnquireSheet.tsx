@@ -127,6 +127,8 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
   };
 
   const count = picked.length;
+  // A guest's button signs in, so only a signed-in buyer's can be waiting for a shop.
+  const why = user && count === 0 ? 'Pick a shop to send your enquiry.' : '';
   const isNobodySelling =
     !target.seller &&
     Boolean(pincode) &&
@@ -144,13 +146,17 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
       onClose={onClose}
       footer={
         sent || isNobodyToAsk ? undefined : (
-          <Button
-            label={user ? 'Send enquiry' : 'Sign in to send'}
-            accessibilityLabel={user ? `Send enquiry to ${count} ${count === 1 ? 'shop' : 'shops'}` : undefined}
-            onPress={submit}
-            isLoading={send.isPending}
-            disabled={Boolean(user) && count === 0}
-          />
+          <View style={styles.send}>
+            {why ? <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text> : null}
+            <Button
+              label={user ? 'Send enquiry' : 'Sign in to send'}
+              accessibilityLabel={user ? `Send enquiry to ${count} ${count === 1 ? 'shop' : 'shops'}` : undefined}
+              accessibilityHint={why || undefined}
+              onPress={submit}
+              isLoading={send.isPending}
+              disabled={why !== ''}
+            />
+          </View>
         )
       }
     >
@@ -308,6 +314,8 @@ function Problem({ words }: { words: string }) {
 
 const styles = StyleSheet.create({
   form: { gap: 14 },
+  send: { gap: 10 },
+  why: { textAlign: 'center' },
   who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   grow: { flex: 1 },
   product: { flexDirection: 'row', alignItems: 'center', gap: 12 },

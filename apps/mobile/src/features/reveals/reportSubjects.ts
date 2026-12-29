@@ -11,6 +11,10 @@ export type BlockableSubject = { kind: Exclude<ReportSubject['kind'], 'lead' | '
 
 export type ReportBody = ReportListingRequest | ReportPageRequest;
 
+/** Why "Send report" is off, or nothing once a reason is chosen. */
+export const reportWhy = (reason: ReportBody['reason'] | null): string =>
+  reason === null ? 'Choose a reason to send the report.' : '';
+
 type Copy<Reason extends ReportBody['reason']> = {
   reasons: { id: Reason; label: string }[];
   question: string;

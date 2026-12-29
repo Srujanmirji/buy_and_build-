@@ -13,7 +13,7 @@ import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { minTouch, radius, textStyles } from '@/lib/theme';
 import { BlockSheet } from './BlockSheet';
 import { formatPhone, isLeadEdited, leadSubjectLine } from './contactState';
-import { ReportFields, useReportForm } from './ReportForm';
+import { ReportFields, SendReportButton, useReportForm } from './ReportForm';
 import { useSetLeadStatus } from './useReveals';
 
 export interface LeadSheetProps {
@@ -99,12 +99,7 @@ export function LeadSheet({ lead, onClose }: LeadSheetProps) {
   const sendFooter = (
     <View style={styles.footer}>
       {saveError}
-      <Button
-        label="Send report"
-        onPress={sendReport}
-        disabled={report.reason === null}
-        isLoading={report.isSending}
-      />
+      <SendReportButton form={report} onPress={sendReport} />
     </View>
   );
 
