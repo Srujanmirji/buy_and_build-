@@ -4,6 +4,8 @@
  * Native so it is tested without a phone.
  */
 
+import { TIMEOUT_MESSAGE } from './network.ts';
+
 export interface UploadOptions {
   /** Stops the upload. */
   signal?: AbortSignal;
@@ -69,9 +71,9 @@ export function progressFetch({ signal, onProgress }: UploadOptions) {
 
 const TRIES = 3;
 
-/** No answer, or a gateway's: worth sending again. A refusal from the API is not. */
+/** No answer, or a gateway's: worth sending again. A refusal from the API is not, nor is one that took minutes already. */
 function isDropped(cause: unknown): boolean {
-  if (cause instanceof TypeError) return true;
+  if (cause instanceof TypeError) return cause.message !== TIMEOUT_MESSAGE;
   const status = cause instanceof Error ? (cause as Error & { status?: number }).status : undefined;
   return status !== undefined && status >= 502 && status <= 504;
 }
