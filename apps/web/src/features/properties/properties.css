@@ -110,6 +110,10 @@ html.dark .property-marketplace {
 html.dark :is(.builder-card-mark, .project-plans) img {
   background: #f9f9f9;
 }
+/* A dot with no words needs to stand out from the card behind it. */
+html.dark .property-filter-dot {
+  background: var(--property-action);
+}
 /* This ring is drawn inside the chosen button, so it takes the words' colour. */
 html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible {
   outline-color: var(--property-on-selected);
