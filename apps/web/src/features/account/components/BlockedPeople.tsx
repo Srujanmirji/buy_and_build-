@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BlockedPerson } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { fetchBlockedPeople, unblockUser } from '../../../shared/api/blocks.api';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * The people this account has blocked, and the way back (App Review 1.2).
@@ -69,12 +70,7 @@ export function BlockedPeople() {
       ) : null}
 
       {isLoading ? (
-        <Card>
-          <div aria-busy="true" aria-label="Loading blocked people" className="space-y-3 py-2">
-            <div className="h-4 w-2/3 rounded bg-surface-container-low" />
-            <div className="h-4 w-1/2 rounded bg-surface-container-low" />
-          </div>
-        </Card>
+        <RowsSkeleton label="Loading blocked people" height="8rem" rows={1} />
       ) : error ? (
         <Card>
           <p role="alert" className="text-sm font-bold text-error py-6 text-center">

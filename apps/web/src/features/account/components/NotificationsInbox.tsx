@@ -13,6 +13,7 @@ import {
   decrementUnreadNotifications,
   setUnreadNotifications,
 } from '../../../shared/stores/unread-notifications.store';
+import { RowsSkeleton } from './RowsSkeleton';
 
 const PAGE_SIZE = 20;
 
@@ -132,11 +133,7 @@ export function NotificationsInbox() {
 
       {items === null ? (
         error ? null : (
-          <Card>
-            <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
-              Loading your notifications…
-            </p>
-          </Card>
+          <RowsSkeleton label="Loading your notifications…" height="8.25rem" />
         )
       ) : items.length === 0 ? (
         <Card>

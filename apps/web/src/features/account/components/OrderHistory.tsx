@@ -4,6 +4,7 @@ import { Card } from '@buybuild/ui/Card';
 import { fetchMyOrders } from '../../../shared/api/orders.api';
 import { formatINR } from '@buybuild/utils/formatters';
 import { isAwaitingPayment, UnpaidOrderActions } from './UnpaidOrderActions';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * The orders this customer has placed.
@@ -130,11 +131,10 @@ export function OrderHistory() {
 
   if (isLoading) {
     return (
-      <Card>
-        <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
-          Loading your orders…
-        </p>
-      </Card>
+      <section className="space-y-3">
+        <h2 className="font-heading font-black text-lg text-on-surface">Your orders</h2>
+        <RowsSkeleton label="Loading your orders…" height="8rem" />
+      </section>
     );
   }
 

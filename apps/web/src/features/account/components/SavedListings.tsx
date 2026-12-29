@@ -8,6 +8,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { setSaved } from '../../../shared/stores/shortlist.store';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { placeName } from '../../../shared/lib/place-name';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * Properties this buyer saved to come back to, newest first.
@@ -67,11 +68,7 @@ export function SavedListings() {
           </div>
         </Card>
       ) : listings === null ? (
-        <Card>
-          <p role="status" className="text-sm font-bold text-on-surface-variant py-6 text-center">
-            Loading your saved properties…
-          </p>
-        </Card>
+        <RowsSkeleton label="Loading your saved properties…" height="5.625rem" />
       ) : listings.length + gone.length === 0 ? (
         <Card>
           <p className="text-sm text-on-surface-variant py-6 text-center">

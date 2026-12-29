@@ -5,6 +5,7 @@ import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
 import { usePremium } from '../../../shared/api/premium.api';
 import { fetchContactReveals } from '../../../shared/api/reveals.api';
+import { RowsSkeleton } from './RowsSkeleton';
 
 const resetDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 
@@ -63,9 +64,7 @@ export function RevealedContacts() {
           {error}
         </p>
       ) : reveals === null ? (
-        <p role="status" className="text-sm font-bold text-on-surface-variant">
-          Loading your contacts…
-        </p>
+        <RowsSkeleton label="Loading your contacts…" height="6.5rem" />
       ) : reveals.items.length === 0 ? (
         <Card>
           <p className="text-sm font-bold text-on-surface">You have not revealed any numbers yet.</p>

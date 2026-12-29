@@ -6,6 +6,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { useRecentListings } from '../../../shared/hooks/use-recent-listings';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { placeName } from '../../../shared/lib/place-name';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * The listings this person opened lately, so they can get back to one.
@@ -31,9 +32,12 @@ export function RecentlyViewed({ limit, seeAllTo }: { limit?: number; seeAllTo?:
         ) : null}
       </div>
       {isLoading ? (
-        <p role="status" className="text-sm font-bold text-on-surface-variant">
-          Loading what you viewed…
-        </p>
+        <RowsSkeleton
+          label="Loading what you viewed…"
+          height="5.125rem"
+          rows={2}
+          className="grid gap-2 sm:grid-cols-2"
+        />
       ) : hasFailed ? (
         <p role="alert" className="text-sm font-bold text-error">
           Could not load the listings you viewed. Check your connection and reload.

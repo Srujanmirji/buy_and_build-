@@ -12,6 +12,7 @@ import { useIsApprovedSeller } from '../../../shared/hooks/use-is-approved-selle
 import { useSession } from '../../../shared/stores/session.store';
 import { accountActions } from '../account-actions';
 import { RecentlyViewed } from '../components/RecentlyViewed';
+import { RowsSkeleton } from '../components/RowsSkeleton';
 
 export const meta = () => [{ title: 'My Account — Buy N Build' }];
 
@@ -123,9 +124,7 @@ export function AccountOverviewPage() {
           </p>
         )}
         {listings.state === 'loading' ? (
-          <p role="status" className="text-sm font-bold text-on-surface-variant">
-            Checking your listings…
-          </p>
+          <RowsSkeleton label="Checking your listings…" height="2.875rem" rows={1} />
         ) : listings.state === 'failed' ? (
           <p role="alert" className="text-sm font-bold text-error">
             Could not check your listings. <Link to="/account/listings">Open your listings</Link> to try again.
@@ -150,9 +149,7 @@ export function AccountOverviewPage() {
           </Link>
         </div>
         {leads.state === 'loading' ? (
-          <p role="status" className="text-sm font-bold text-on-surface-variant">
-            Loading leads…
-          </p>
+          <RowsSkeleton label="Loading leads…" height="4.875rem" rows={2} className="space-y-2" />
         ) : leads.state === 'failed' ? (
           <p role="alert" className="text-sm font-bold text-error">
             Could not load your leads.

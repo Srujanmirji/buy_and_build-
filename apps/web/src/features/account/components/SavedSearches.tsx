@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { SavedSearch } from '@buybuild/contracts/types';
 import { deleteSavedSearch, fetchSavedSearches } from '../../../shared/api/saved-searches.api';
+import { RowsSkeleton } from './RowsSkeleton';
 
 /**
  * The buyer's saved searches. Each opens with its filters, and the app tells
@@ -51,9 +52,7 @@ export function SavedSearches() {
         </div>
       )}
       {searches === null && !error && (
-        <p role="status" className="text-sm text-on-surface-variant py-4">
-          Loading…
-        </p>
+        <RowsSkeleton label="Loading your saved searches…" height="4.875rem" className="space-y-2" />
       )}
       {searches?.length === 0 && (
         <div className="rounded-xl border border-outline-variant p-6 text-center">
