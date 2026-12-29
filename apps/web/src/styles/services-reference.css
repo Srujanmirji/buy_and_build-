@@ -873,11 +873,12 @@ html.dark
   justify-items: start;
   gap: 16px;
 }
-.service-profile-contact > div {
+/* The contact card only: "Report or block" under it is a quiet link. */
+.service-profile-contact > div:where(:first-child) {
   background: var(--svc-white);
   border-color: var(--svc-border);
 }
-.service-profile-contact button {
+.service-profile-contact > div:where(:first-child) button {
   background: var(--svc-action);
   color: var(--svc-on-action);
 }
