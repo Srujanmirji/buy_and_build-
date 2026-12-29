@@ -34,11 +34,19 @@ export function useFormDraft(key: string) {
     [key],
   );
   const onInput = (event: FormEvent<HTMLFormElement>) => {
-    const typed = [...new FormData(event.currentTarget)].filter(([, v]) => typeof v === 'string');
     // Added to what is kept: a field not on screen just now keeps its text.
-    const kept = { ...readDraft(key), ...Object.fromEntries(typed) };
+    const kept = new Map(Object.entries(readDraft(key)));
+    for (const field of event.currentTarget.elements) {
+      const isText =
+        field instanceof HTMLTextAreaElement ||
+        (field instanceof HTMLInputElement && field.type !== 'file');
+      if (!isText || !field.name) continue;
+      // Left as the page filled it: nothing to keep, so it follows the page next time.
+      if (field.value === field.defaultValue) kept.delete(field.name);
+      else kept.set(field.name, field.value);
+    }
     try {
-      sessionStorage.setItem(key, JSON.stringify(kept));
+      sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(kept)));
     } catch {
       // Storage is off: the form still holds what was typed while it is open.
     }

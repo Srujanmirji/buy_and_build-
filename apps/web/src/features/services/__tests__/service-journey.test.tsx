@@ -163,6 +163,22 @@ describe('service customer journeys', () => {
     await screen.findByRole('checkbox');
     expect(brief()).toHaveValue('Repair the leaking kitchen tap');
   });
+  it('keeps only what was changed, so an untouched pincode follows the chosen place', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('checkbox');
+    const brief = screen.getByRole('textbox', { name: 'Describe the work' });
+    const kept = () => JSON.parse(sessionStorage.getItem('bnb:draft:request:') ?? '{}') as object;
+    await user.type(brief, 'Repair the tap');
+    expect(kept()).toEqual({ brief: 'Repair the tap' });
+    // Rubbed out again: it must not come back.
+    await user.clear(brief);
+    expect(kept()).toEqual({});
+  });
   it('says a file is uploading, then empties the box after it fails', async () => {
     const request = {
       id: '77777777-7777-4777-8777-777777777777',
