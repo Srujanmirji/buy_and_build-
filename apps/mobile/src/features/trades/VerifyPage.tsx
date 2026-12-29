@@ -72,6 +72,8 @@ export function VerifyPage({ business }: { business: OwnProvider }) {
         onSending={(sending) => {
           // Held open: opening another, or a reload, would unmount the form mid-send.
           if (sending) setChosen(kind);
+          // A cancelled or dropped paper may be stored already: show what is really on file.
+          else void refetch();
           setSending(sending);
         }}
         onOpen={() => {
