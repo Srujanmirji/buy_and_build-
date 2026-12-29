@@ -79,8 +79,9 @@ export async function retryDropped<T>(
 }
 
 /**
- * A file sent in pieces the server writes by position, so one sent again lands
- * on itself and nothing is doubled.
+ * A file sent in pieces, in order. The server takes each place once: a piece
+ * sent again may be refused as out of order, meaning the earlier try arrived
+ * and only its answer was lost. Finishing the upload checks the whole size.
  */
 export async function sendInPieces(
   file: Pick<Blob, 'size' | 'slice'>,
@@ -92,13 +93,23 @@ export async function sendInPieces(
   onProgress?.(0);
   for (let index = 0, start = 0; start < file.size; index += 1, start += pieceBytes) {
     const piece = file.slice(start, start + pieceBytes);
+    let isRepeat = false;
     await retryDropped(
-      () =>
-        send(index, piece, {
-          signal,
-          onProgress:
-            onProgress && ((fraction) => onProgress((start + fraction * piece.size) / file.size)),
-        }),
+      async () => {
+        const wasSent = isRepeat;
+        isRepeat = true;
+        try {
+          await send(index, piece, {
+            signal,
+            onProgress:
+              onProgress && ((fraction) => onProgress((start + fraction * piece.size) / file.size)),
+          });
+        } catch (cause) {
+          const code =
+            cause instanceof Error ? (cause as Error & { code?: string }).code : undefined;
+          if (!wasSent || code !== 'PIECE_OUT_OF_ORDER') throw cause;
+        }
+      },
       signal,
       waitMs,
     );
