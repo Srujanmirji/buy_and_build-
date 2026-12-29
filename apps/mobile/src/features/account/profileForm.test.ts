@@ -8,6 +8,7 @@ import {
   draftFrom,
   firstInvalid,
   hasUnsavedProfile,
+  saveWhy,
   unsavedCount,
   leaveDecision,
   profilePatch,
@@ -161,4 +162,9 @@ test('a form is saved only to the account it was opened for', () => {
 test('the first wrong field is the one highest on the form', () => {
   assert.equal(firstInvalid({ gstin: 'x', email: 'x' }), 'email');
   assert.equal(firstInvalid({}), undefined);
+});
+
+test('an untouched profile says why Save is off', () => {
+  assert.equal(saveWhy(0), 'Change a detail to save.');
+  assert.equal(saveWhy(2), '2 changes not saved');
 });

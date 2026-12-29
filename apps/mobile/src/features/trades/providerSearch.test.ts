@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   areaNote,
   canRetryLookup,
+  pincodeWhy,
   providerSearchPath,
   searchArea,
   signInReturn,
@@ -83,4 +84,9 @@ test('a group’s address asks for all of its categories', () => {
   const path = providerSearchPath({ trade: 'pest-control', city: null });
   const category = new URL(path, 'http://x').searchParams.get('category');
   assert.equal(category, 'pest_control_b2b,pest_control,commercial_pest_control,residential_pest_control');
+});
+
+test('Show says what it is waiting for until the pincode is whole', () => {
+  assert.equal(pincodeWhy('580020'), '');
+  assert.equal(pincodeWhy('58'), 'Enter a 6-digit pincode to use Show.');
 });
