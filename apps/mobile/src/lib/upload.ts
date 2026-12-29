@@ -96,8 +96,9 @@ export async function retryDropped<T>(
 
 /**
  * A file sent in pieces, in order. The server takes each place once: a piece
- * sent again may be refused as out of order, meaning the earlier try arrived
- * and only its answer was lost. Finishing the upload checks the whole size.
+ * refused as out of order is there already, and only its answer was lost. That
+ * can be the first try, as Android resends a dropped request by itself.
+ * Finishing the upload checks the whole size.
  */
 export async function sendInPieces(
   file: Pick<Blob, 'size' | 'slice'>,
@@ -109,11 +110,8 @@ export async function sendInPieces(
   onProgress?.(0);
   for (let index = 0, start = 0; start < file.size; index += 1, start += pieceBytes) {
     const piece = file.slice(start, start + pieceBytes);
-    let isRepeat = false;
     await retryDropped(
       async () => {
-        const wasSent = isRepeat;
-        isRepeat = true;
         try {
           await send(index, piece, {
             signal,
@@ -123,7 +121,7 @@ export async function sendInPieces(
         } catch (cause) {
           const code =
             cause instanceof Error ? (cause as Error & { code?: string }).code : undefined;
-          if (!wasSent || code !== 'PIECE_OUT_OF_ORDER') throw cause;
+          if (code !== 'PIECE_OUT_OF_ORDER') throw cause;
         }
       },
       signal,
