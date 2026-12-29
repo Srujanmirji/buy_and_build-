@@ -117,7 +117,8 @@ function Shop({
   const [params, patch] = useUrlPatch();
   // A new search starts at page 1 at once, not when the address has caught up, so it is asked for once.
   const [searchedAt, setSearchedAt] = useState<URLSearchParams>();
-  const page = searchedAt === params ? 1 : pageAt(params, 'products-page');
+  const isCatchingUp = searchedAt === params;
+  const page = isCatchingUp ? 1 : pageAt(params, 'products-page');
   const setPage = (next: number) => patch({ 'products-page': pageParam(next) });
   const [found, setFound] = useState<SellerProductPage | null>(null);
   const [error, setError] = useState('');
@@ -129,7 +130,8 @@ function Shop({
     if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
-      setSearchedAt(params);
+      // Already on page 1: the address does not change, so there is nothing to wait for.
+      if (page > 1) setSearchedAt(params);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
@@ -261,7 +263,7 @@ function Shop({
           <span role="status" className="text-sm font-bold text-on-surface-variant">
             Page {page} of {lastPage}
           </span>
-          <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+          <Button variant="outline" size="sm" disabled={isCatchingUp || page >= lastPage} onClick={() => setPage(page + 1)}>
             Next
           </Button>
         </div>
