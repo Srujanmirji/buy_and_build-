@@ -7,10 +7,8 @@ import { Sheet } from '@/features/ui/Sheet';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { areaNote } from './providerSearch';
+import { areaNote, pincodeWhy } from './providerSearch';
 import type { DirectoryArea } from './useDirectoryArea';
-
-const PINCODE = /^[1-9][0-9]{5}$/;
 
 interface AreaSheetProps {
   isVisible: boolean;
@@ -32,7 +30,8 @@ function AreaForm({ onClose, area }: AreaSheetProps) {
   const c = useColors();
   const { setPincode } = useLocation();
   const [draft, setDraft] = useState(area.pincode ?? '');
-  const isReady = PINCODE.test(draft);
+  const why = pincodeWhy(draft);
+  const isReady = why === '';
 
   const show = () => {
     if (!isReady) return;
@@ -51,7 +50,13 @@ function AreaForm({ onClose, area }: AreaSheetProps) {
       <Text style={[textStyles.body, { color: c.ink }]}>
         {areaNote({ pincode: area.pincode, isAll: area.isAll, district: area.district, hasFailed: area.hasFailed, isListed: area.isReady })}
       </Text>
-      <Button label="Show businesses near me" onPress={show} disabled={!isReady} />
+      {why ? <Text style={[textStyles.note, { color: c.muted }]}>{why}</Text> : null}
+      <Button
+        label="Show businesses near me"
+        onPress={show}
+        disabled={!isReady}
+        accessibilityHint={why || undefined}
+      />
       {area.canRetry && !area.isAll ? (
         <Button label="Look up my pincode again" variant="secondary" onPress={() => void area.retry()} />
       ) : null}

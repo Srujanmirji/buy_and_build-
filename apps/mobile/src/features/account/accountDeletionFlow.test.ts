@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanCode, deletionStage, isCodeReady, wasDeletedAnyway } from './accountDeletionFlow.ts';
+import { cleanCode, confirmWhy, deletionStage, isCodeReady, wasDeletedAnyway } from './accountDeletionFlow.ts';
 
 const can = { canDelete: true, blockers: [] };
 const cannot = { canDelete: false, blockers: [{ kind: 'agent_balance' as const, message: 'Withdraw your balance first.' }] };
@@ -37,4 +37,9 @@ test('a wrong code, or a session refused with no lost delete, is not a deletion'
   assert.equal(wasDeletedAnyway(refused('INVALID_OTP'), true), false);
   assert.equal(wasDeletedAnyway(refused('SESSION_INVALID'), false), false);
   assert.equal(wasDeletedAnyway(new TypeError('offline'), true), false);
+});
+
+test('the delete button says what it is waiting for', () => {
+  assert.equal(confirmWhy('123456'), '');
+  assert.match(confirmWhy('12'), /^Enter the code/);
 });

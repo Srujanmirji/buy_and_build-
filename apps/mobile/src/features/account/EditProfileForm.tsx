@@ -26,7 +26,7 @@ import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { IconRow } from './IconRow';
 import { Initial } from './Initial';
 import { isCramped } from './layoutRules';
-import type { ProfileField } from './profileForm';
+import { saveWhy, type ProfileField } from './profileForm';
 import { RowCard } from './RowCard';
 import { useUnsavedChangesGuard } from './unsavedChanges';
 import { useProfileEditor } from './useProfileEditor';
@@ -215,11 +215,11 @@ export function EditProfileForm({
             </>
           ) : (
             <View style={isStacked ? styles.saveStack : styles.save}>
-              {changes > 0 ? (
+              {changes > 0 || (!editor.isDirty && !toFix && !editor.isSaved) ? (
                 <Text
                   style={[textStyles.labelSmall, !isStacked && styles.unsaved, { color: c.ink }]}
                 >
-                  {changes === 1 ? '1 change not saved' : `${changes} changes not saved`}
+                  {saveWhy(changes)}
                 </Text>
               ) : null}
               <View style={!isStacked && styles.fill}>

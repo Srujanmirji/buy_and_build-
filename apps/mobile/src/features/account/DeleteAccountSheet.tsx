@@ -19,6 +19,7 @@ import { NoteLine } from './NoteLine';
 import { RowCard } from './RowCard';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
 import { useAccountDeletion } from './useAccountDeletion';
+import { confirmWhy } from './accountDeletionFlow';
 
 /** The picture beside Erased, Taken down and Kept, in that order. */
 const GROUP_ICONS: readonly IconName[] = ['trash', 'home', 'receipt'];
@@ -111,10 +112,16 @@ export function DeleteAccountSheet({
     ),
     code: (
       <>
+        {flow.canConfirm ? null : (
+          <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
+            {confirmWhy(flow.code)}
+          </Text>
+        )}
         <Button
           label="Delete my account"
           variant="destructive"
           disabled={!flow.canConfirm}
+          accessibilityHint={confirmWhy(flow.code) || undefined}
           isLoading={flow.isDeleting}
           onPress={flow.confirm}
         />

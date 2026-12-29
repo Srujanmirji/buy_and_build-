@@ -21,6 +21,10 @@ export const cleanCode = (text: string): string => text.replace(/\D/g, '').slice
 
 export const isCodeReady = (code: string): boolean => /^\d{4,8}$/.test(code);
 
+/** Why "Delete my account" is off, or nothing once the code can be sent. */
+export const confirmWhy = (code: string): string =>
+  isCodeReady(code) ? '' : 'Enter the code from the text message to delete your account.';
+
 /**
  * A delete whose reply never arrived may have gone through, and then the next
  * try is refused because the account's sessions went with it. Read by shape:

@@ -91,6 +91,12 @@ export function unsavedCount(draft: ProfileDraft, original: ProfileDraft): numbe
   ).length;
 }
 
+/** Why Save is off, in the place where the count of changes stands. */
+export function saveWhy(changes: number): string {
+  if (changes === 0) return 'Change a detail to save.';
+  return changes === 1 ? '1 change not saved' : `${changes} changes not saved`;
+}
+
 /** A draft belongs to the account it was opened for, and the session can change under an open form. */
 export function canSaveProfile(sessionUserId: string | undefined, profileId: string): boolean {
   return sessionUserId === profileId;
