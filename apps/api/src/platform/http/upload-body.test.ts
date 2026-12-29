@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import test, { type TestContext } from 'node:test';
 
 import express, { type Router } from 'express';
@@ -268,4 +269,31 @@ test('a slow upload that keeps sending is not dropped, nor a route that is slow 
   const waiting = startUpload(port, 'PUT', '/slow', IMAGE, 'ravi');
   waiting.finish();
   assert.equal((await waiting.answer).statusCode, 204);
+});
+
+test('a file whose sender has gone by the time it is whole does not reach the route', async (t) => {
+  let reached = 0;
+  const router = express.Router();
+  router.put(
+    '/file',
+    uploadBody(async () => ({ id: 'asha' }), { type: IMAGE, limit: '8mb' }),
+    (_request, response) => {
+      reached += 1;
+      response.status(204).end();
+    },
+  );
+  const port = await listen(t, router);
+  const head = `PUT /file HTTP/1.1\r\nhost: localhost\r\ncontent-type: ${IMAGE}\r\ncontent-length: 1000\r\n\r\n`;
+
+  const gone = connect(port, 'localhost');
+  gone.end(Buffer.concat([Buffer.from(head), Buffer.alloc(1000)]));
+  gone.resume();
+  await once(gone, 'close');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(reached, 0);
+
+  const stays = startUpload(port, 'PUT', '/file', IMAGE, 'asha');
+  stays.finish();
+  assert.equal((await stays.answer).statusCode, 204);
+  assert.equal(reached, 1);
 });
