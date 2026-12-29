@@ -2559,7 +2559,7 @@
 .property-marketplace .property-gallery button:focus-visible {
   outline: none;
 }
-.property-gallery button:not([data-tip]):focus-visible::after {
+.property-gallery button:not([data-tip], .property-photo-close):focus-visible::after {
   content: '';
   position: absolute;
   inset: 6px;
@@ -2673,6 +2673,9 @@
   font-weight: 700;
 }
 .property-photo-viewer button {
+  /* The viewer sits inside the gallery: these are controls, not photo tiles that fill their box. */
+  width: auto;
+  height: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2686,12 +2689,14 @@
   font-weight: 700;
   cursor: pointer;
 }
-.property-photo-close {
+.property-photo-viewer .property-photo-close {
   padding: 0 16px;
 }
 .property-photo-stage {
   position: relative;
   display: grid;
+  /* One row and column no larger than the space, so a tall photo cannot cover the thumbnails. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   min-height: 0;
   padding: 0 16px;
@@ -2705,12 +2710,11 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  /* Controls, not photo tiles: their own size, and their name may hang outside. */
-  width: auto;
-  height: auto;
+  /* The button's name hangs outside it. */
   overflow: visible;
 }
-.property-marketplace .property-photo-stage button:focus-visible {
+.property-marketplace .property-photo-stage button:focus-visible,
+.property-marketplace .property-photo-viewer .property-photo-close:focus-visible {
   outline: 3px solid var(--property-white);
   outline-offset: 2px;
 }
