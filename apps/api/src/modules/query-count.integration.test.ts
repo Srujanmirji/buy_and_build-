@@ -105,12 +105,120 @@ async function seedSize(pg: PGlite, n: number) {
   );
 }
 
+/**
+ * The signed-in pages of one person with `n` of everything: homes, businesses and projects
+ * of their own, `n` people asking about the homes, and the service work those people sent.
+ */
+async function seedLister(pg: PGlite, n: number) {
+  const tag = `n${n}`;
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into identity.users (phone, full_name) values ($1, $2) returning id`,
+    [`+9172000000${n}`, `Lister ${tag}`],
+  );
+  const lister = rows[0]!.id;
+  await pg.query(
+    `insert into identity.sessions (user_id, token_hash, expires_at) values ($1, $2, '2099-01-01')`,
+    [lister, hashSessionToken(`token-lister-${tag}`)],
+  );
+  await pg.query(
+    `insert into estate.listings (listing_code, posted_by_user_id, purpose, status, title, locality_public,
+       city, state, pincode, property_type, bedrooms, relationship, monthly_rent_paise, published_at)
+     select 'PROP-2026-' || lpad(($2 * 1000 + 500 + i)::text, 6, '0'), $1, 'rent', 'published', 'Home ' || i, 'Centre',
+       'mine-' || $3, 'Karnataka', '999999', 'apartment', 2, 'owner', 1500000, now()
+     from generate_series(1, $2::int) i`,
+    [lister, n, tag],
+  );
+  const listingCode = `'PROP-2026-' || lpad((${n * 1000 + 500} + i)::text, 6, '0')`;
+  await pg.query(
+    `insert into reveals.contact_reveals (user_id, subject_type, subject_code, subject_name, phone, shared_with_owner)
+     select u.id, 'listing', ${listingCode}, 'Home', '+919000000000', true
+     from generate_series(1, ${n}) i join identity.users u on u.full_name = 'Buyer ${tag} ' || i`,
+  );
+  await pg.query(
+    `insert into reveals.enquiries (user_id, subject_type, subject_code, message)
+     select u.id, 'listing', ${listingCode}, 'Is this still available?'
+     from generate_series(1, ${n}) i join identity.users u on u.full_name = 'Buyer ${tag} ' || i`,
+  );
+  await pg.query(
+    `insert into notifications.notifications (user_id, kind, title, body)
+     select $1, 'service_update', 'Notice ' || i, 'Body' from generate_series(1, $2::int) i`,
+    [lister, n],
+  );
+  await pg.query(
+    `insert into estate.saved_searches (user_id, label, url, api_query)
+     select $1, 'Search ' || i, '/properties/search?city=' || i, '{}' from generate_series(1, $2::int) i`,
+    [lister, n],
+  );
+  await pg.query(
+    `with b as (
+       insert into estate.builders (slug, name, managed_by_user_id) values ('builder-' || $3, 'Builders', $1)
+       returning id)
+     insert into estate.projects (project_code, builder_id, posted_by_user_id, status, construction_status,
+       name, locality_public, city, state, published_at)
+     select 'PRJ-2026-' || lpad(($2 * 1000 + i)::text, 6, '0'), b.id, $1, 'draft', 'under_construction',
+       'Towers ' || i, 'Centre', 'mine-' || $3, 'Karnataka', now()
+     from b, generate_series(1, $2::int) i`,
+    [lister, n, tag],
+  );
+  // One business for each buyer, with a package, a slot, and that buyer's request and job.
+  await pg.query(
+    `insert into trades.providers (listing_code, posted_by_user_id, status, business_name, category,
+       locality, city, pincode, published_at)
+     select 'SRV-2026-' || lpad(($2 * 1000 + 500 + i)::text, 6, '0'), $1, 'published', 'Trade ' || i, 'plumbers',
+       'Centre', 'mine-' || $3, '999999', now()
+     from generate_series(1, $2::int) i`,
+    [lister, n, tag],
+  );
+  await pg.query(
+    `with offering as (
+       insert into trades.service_offerings (provider_id, service_id, title, price_paise, unit, inclusions, pincodes)
+       select id, 'plumbers', 'Visit', 15000, 'visit', 'Inspection', array['999999']
+       from trades.providers where posted_by_user_id = $1 returning id)
+     insert into trades.service_slots (offering_id, starts_at, ends_at)
+     select id, '2099-01-01T10:00:00Z', '2099-01-01T11:00:00Z' from offering`,
+    [lister],
+  );
+  const work = [
+    `insert into trades.service_requests (customer_id, service_id, brief, pincode, address)
+     select u.id, 'plumbers', 'Fix a tap ' || p.listing_code, '999999', 'House 1' ${askers()}`,
+    `insert into trades.request_recipients (request_id, provider_id) select r.id, p.id ${requested()}`,
+    `insert into trades.service_quotes (request_id, provider_id, price_paise, scope, exclusions, materials, expires_at)
+     select r.id, p.id, 15000, 'Repair', 'Parts', 'Yours', '2099-01-01' ${requested()}`,
+    `insert into trades.service_messages (request_id, provider_id, sender_id, body)
+     select r.id, p.id, r.customer_id, 'Hello' ${requested()}`,
+    `insert into trades.service_attachments (request_id, storage_key, file_name)
+     select r.id, 'service_requests/' || p.listing_code, 'plan.pdf' ${requested()}`,
+    `insert into trades.service_jobs (customer_id, provider_id, service_id, request_id, price_paise, scope,
+       address, pincode, niche, arrival_code, idempotency_key)
+     select r.customer_id, p.id, 'plumbers', r.id, 15000, 'Repair', 'House 1', '999999', 'plumbing', '123456',
+       gen_random_uuid() ${requested()}`,
+  ];
+  function askers() {
+    return `from generate_series(1, ${n}) i
+      join identity.users u on u.full_name = 'Buyer ${tag} ' || i
+      join trades.providers p on p.listing_code = 'SRV-2026-' || lpad((${n * 1000 + 500} + i)::text, 6, '0')`;
+  }
+  function requested() {
+    return `from trades.service_requests r
+      join trades.providers p on r.brief = 'Fix a tap ' || p.listing_code and p.posted_by_user_id = '${lister}'`;
+  }
+  for (const statement of work) await pg.query(statement);
+  await pg.query(
+    `insert into trades.service_events (job_id, actor_id, action)
+     select j.id, j.customer_id, 'requested' from trades.service_jobs j
+     join trades.providers p on p.id = j.provider_id where p.posted_by_user_id = $1`,
+    [lister],
+  );
+}
+
 type Page = { items: { buyerPhone?: string | null }[]; total?: number };
 type Case = {
   name: string;
   path: (tag: string) => string;
   as: (tag: string) => string | null;
   check?: (items: Page['items']) => void;
+  /** The lists in an answer that holds more than one, and how long each should be for `n`. */
+  lists?: (body: unknown, n: number) => [unknown[], number][];
 };
 
 const anonymous = () => null;
@@ -134,6 +242,30 @@ const cases: Case[] = [
   { name: 'my requirement answers', path: () => '/v1/listings/requirements/answers', as: (t) => `saver-${t}` },
   { name: 'my material enquiries', path: () => '/v1/materials/enquiries', as: (t) => `saver-${t}` },
   { name: 'shortlist', path: () => '/v1/listings/shortlist', as: (t) => `saver-${t}` },
+  {
+    name: 'received leads',
+    path: () => '/v1/contact-reveals/received',
+    as: (t) => `lister-${t}`,
+    // A reveal and a written enquiry for each home.
+    lists: (body, n) => [[(body as Page).items, 2 * n]],
+  },
+  { name: 'my notifications', path: () => '/v1/notifications', as: (t) => `lister-${t}` },
+  { name: 'my listings', path: () => '/v1/listings', as: (t) => `lister-${t}` },
+  { name: 'my saved searches', path: () => '/v1/listings/saved-searches', as: (t) => `lister-${t}` },
+  { name: 'my projects', path: () => '/v1/projects/mine', as: (t) => `lister-${t}` },
+  {
+    name: 'services workspace',
+    path: () => '/v1/services/workspace',
+    as: (t) => `lister-${t}`,
+    lists: (body, n) => {
+      const { offerings, requests, jobs } = body as Record<'offerings' | 'requests' | 'jobs', unknown[]>;
+      return [
+        [offerings, n],
+        [requests, n],
+        [jobs, n],
+      ];
+    },
+  },
 ];
 
 test('hot list routes send the same number of queries for 2 rows as for 15', async (t) => {
@@ -146,6 +278,8 @@ test('hot list routes send the same number of queries for 2 rows as for 15', asy
   await seed(pg, storageDir);
   await seedSize(pg, FEW);
   await seedSize(pg, MANY);
+  await seedLister(pg, FEW);
+  await seedLister(pg, MANY);
 
   let statements: string[] = [];
   const db = drizzle(pg, { logger: { logQuery: (query) => void statements.push(query) } });
@@ -165,7 +299,9 @@ test('hot list routes send the same number of queries for 2 rows as for 15', asy
     assert.equal(response.status, 200, text);
     const body = JSON.parse(text) as Page | Page['items'];
     const items = Array.isArray(body) ? body : body.items;
-    assert.equal(items.length, n, `${route.path(tag)} should return all ${n} seeded rows`);
+    for (const [list, expected] of route.lists?.(body, n) ?? [[items, n] as [unknown[], number]]) {
+      assert.equal(list.length, expected, `${route.path(tag)} should return all ${expected} seeded rows`);
+    }
     route.check?.(items);
     return sent;
   };
