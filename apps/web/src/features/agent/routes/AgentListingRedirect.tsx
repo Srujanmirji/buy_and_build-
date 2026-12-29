@@ -6,6 +6,9 @@ import { useMyAgentApplication } from '../use-my-agent-application';
 /** Applicants who represent a builder or developer post as the builder. */
 const BUILDER_TYPES: readonly string[] = ['developer_representative', 'builder_representative'];
 
+/** One object for every render: `Navigate` starts again whenever its state is a new one. */
+const RETURN_TO_LISTINGS = { returnTo: '/agent/listings' };
+
 /**
  * The agent portal's old listing addresses, now served by the shared post form
  * (the one owners use): a new listing opens it with the poster's role chosen,
@@ -17,9 +20,8 @@ export function AgentListingRedirect() {
   const [params] = useSearchParams();
   const session = useSession();
   const application = useMyAgentApplication(!!session);
-  const state = { returnTo: '/agent/listings' };
 
-  if (listingId) return <Navigate to={editListingPath(listingId)} state={state} replace />;
+  if (listingId) return <Navigate to={editListingPath(listingId)} state={RETURN_TO_LISTINGS} replace />;
 
   // An explicit ?role wins; otherwise the agent's own application says which they are.
   const asked = params.get('role');
@@ -36,7 +38,7 @@ export function AgentListingRedirect() {
       application.phase === 'ready' &&
       BUILDER_TYPES.includes(application.application?.agentType ?? ''));
 
-  return <Navigate to={`/properties/post?role=${isBuilder ? 'builder' : 'agent'}`} state={state} replace />;
+  return <Navigate to={`/properties/post?role=${isBuilder ? 'builder' : 'agent'}`} state={RETURN_TO_LISTINGS} replace />;
 }
 
 export default AgentListingRedirect;
