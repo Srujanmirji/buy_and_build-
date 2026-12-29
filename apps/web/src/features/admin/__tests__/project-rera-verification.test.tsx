@@ -109,3 +109,12 @@ it.each([
   await waitFor(() => expect(screen.queryByText('Lake View')).not.toBeInTheDocument());
   expect(box(/checked on the register/i)).not.toBeChecked();
 });
+
+it('leaves project photos until they are near the screen', async () => {
+  const media = [{ id: 'm1', url: '/photo.jpg' }] as OwnProject['media'];
+  serve([[project({ media })]], () => answer(project()));
+  const { container } = render(<ProjectReviewQueue />);
+
+  await screen.findByRole('button', { name: 'Approve and publish' });
+  expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
+});
