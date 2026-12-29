@@ -69,6 +69,9 @@ export interface PhotoQueueListener {
 /** Hold the step until a saved draft's photos have been read. */
 export const PHOTO_LOADING_HOLD = 'The photos already on this listing are still loading.';
 export const PHOTO_LOAD_HOLD = 'The photos already on this listing did not load. Load them again to go on.';
+/** What Add answered, without the reason that ended when the listing's photos were read. */
+export const standingNote = (note: string, isLoaded: boolean): string =>
+  isLoaded && (note === PHOTO_LOADING_HOLD || note === PHOTO_LOAD_HOLD) ? '' : note;
 export const CANCEL_CHECK_HOLD = 'Checking whether the photo you cancelled was already sent. This takes a few seconds.';
 export const VIDEO_PREPARING_HOLD = 'Your video is still being prepared. Continue once it is added.';
 

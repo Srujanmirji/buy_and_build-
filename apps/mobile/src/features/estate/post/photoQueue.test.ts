@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD } from '@buybuild/utils/listing-form/post-photos';
-import { CANCEL_CHECK_HOLD, PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
+import { CANCEL_CHECK_HOLD, PHOTO_LOADING_HOLD, PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, standingNote, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
 
 type Call = [string, ...unknown[]];
 
@@ -578,4 +578,12 @@ test('a photo found on the draft goes up again from the phone when the draft is 
   await queue.drain();
   assert.deepEqual(uploads(server.calls), ['file:///a.jpg']);
   assert.deepEqual(state().items.map((item) => [item.uri, item.url, item.status]), [['file:///a.jpg', 'file:///a.jpg', 'uploaded']]);
+});
+
+test('the reason Add was refused goes once the photos are read, and other reasons stay', () => {
+  for (const hold of [PHOTO_LOADING_HOLD, PHOTO_LOAD_HOLD]) {
+    assert.equal(standingNote(hold, false), hold);
+    assert.equal(standingNote(hold, true), '');
+  }
+  assert.equal(standingNote('Up to 10 photos. Remove one to add another.', true), 'Up to 10 photos. Remove one to add another.');
 });
