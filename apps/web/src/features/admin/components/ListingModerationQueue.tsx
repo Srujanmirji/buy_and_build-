@@ -168,10 +168,7 @@ export function ListingModerationQueue({ onDecided }: { onDecided?: () => void }
 
       {/* The notice and Refresh stay put while loading again, or when that fails. */}
       {isLoading ? (
-        <div
-          role="status"
-          className="min-h-[100svh] py-16 text-center text-sm font-bold text-slate-500"
-        >
+        <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">
           Loading listings…
         </div>
       ) : loadError ? (
