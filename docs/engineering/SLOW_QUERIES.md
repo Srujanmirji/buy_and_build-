@@ -7,8 +7,9 @@ pincodes. Each statement is the one the repository sends, run with
 `EXPLAIN (ANALYZE, BUFFERS)` on a warm cache; times are the middle of three runs. A laptop
 with one user is not production: compare the numbers with each other, not with a live site.
 
-Also measured, all under 6 ms: listing page, services search (with and without city,
-category and words), sellers near a pincode, and the account pages (under 1 ms).
+Also measured, all under 6 ms: the rest of the listing page, services search (with and
+without city, category and words), sellers near a pincode, and the account pages (under
+1 ms). Next after the five is the listing page's similar listings, about 4 ms (index 4).
 
 ## The five slowest
 
@@ -51,6 +52,13 @@ the code above, and dropped. Sizes are at 20,000 listings.
    ```sql
    create index listings_price_idx on estate.listings
      (purpose, (coalesce(sale_price_paise, monthly_rent_paise)), id)
+     where status = 'published';
+   ```
+
+4. Similar listings on the listing page, 208 kB: 4 ms to 2 ms.
+
+   ```sql
+   create index listings_similar_idx on estate.listings (lower(city), purpose)
      where status = 'published';
    ```
 
