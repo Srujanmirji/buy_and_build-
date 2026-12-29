@@ -21,13 +21,16 @@ export interface ProviderFilters {
 }
 
 /** The public trade directory. Unauthenticated by design. */
-export async function searchProviders(filters: ProviderFilters): Promise<ProviderSearchResult> {
+export async function searchProviders(
+  filters: ProviderFilters,
+  signal?: AbortSignal,
+): Promise<ProviderSearchResult> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
 
-  const response = await apiFetch(`/v1/providers/search?${params}`);
+  const response = await apiFetch(`/v1/providers/search?${params}`, { signal });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {

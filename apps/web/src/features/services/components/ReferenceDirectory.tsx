@@ -44,6 +44,8 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
   const size = 10;
   useEffect(() => {
     let current = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     setLoading(true);
     setError('');
     const query = new URLSearchParams(key);
@@ -53,19 +55,22 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
     if (searchTerms.length) query.set(expert ? 'type' : 'category', searchTerms.join(','));
     if (!query.has('city')) query.set('city', city);
     const request = expert
-      ? serviceCall(`/experts?${query}`, zExpertSearchResult).then((data) => {
+      ? serviceCall(`/experts?${query}`, zExpertSearchResult, { signal }).then((data) => {
           if (current) setExperts(data);
         })
-      : searchProviders({
-          city: query.get('city') || undefined,
-          area: query.get('area') || undefined,
-          category: query.get('category') || undefined,
-          q: query.get('q') || undefined,
-          minRating: query.has('rating') ? Number(query.get('rating')) : undefined,
-          sort: query.get('sort') || 'recent',
-          limit: size,
-          offset: Math.max(0, Math.min(9990, Number(query.get('offset') ?? 0) || 0)),
-        }).then((data) => {
+      : searchProviders(
+          {
+            city: query.get('city') || undefined,
+            area: query.get('area') || undefined,
+            category: query.get('category') || undefined,
+            q: query.get('q') || undefined,
+            minRating: query.has('rating') ? Number(query.get('rating')) : undefined,
+            sort: query.get('sort') || 'recent',
+            limit: size,
+            offset: Math.max(0, Math.min(9990, Number(query.get('offset') ?? 0) || 0)),
+          },
+          signal,
+        ).then((data) => {
           if (current) setProviders(data);
         });
     request
@@ -77,6 +82,7 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
       });
     return () => {
       current = false;
+      controller.abort();
     };
   }, [key, expert, attempt, city]);
   const update = (name: string, value: string) =>

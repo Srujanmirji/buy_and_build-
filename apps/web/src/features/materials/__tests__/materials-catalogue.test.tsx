@@ -102,7 +102,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
         sort: 'price_asc',
         limit: 100,
         offset: 0,
-      }),
+      }), undefined, expect.any(AbortSignal)
     );
     // A brand is a ticked box in the list, and its chip sits above the results.
     expect(await screen.findByRole('checkbox', { name: /UltraTech/ })).toBeChecked();
@@ -143,7 +143,7 @@ describe('Materials shelf, paged and filtered on the server', () => {
     await user.click(screen.getByRole('button', { name: 'Show more' }));
 
     expect(await screen.findByText(/CenturyPly Club Prime/i)).toBeInTheDocument();
-    expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
+    expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }), undefined, expect.any(AbortSignal));
     expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument();
   });
 
@@ -218,7 +218,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     fireEvent.click(within(filters).getByRole('checkbox', { name: /ultratech|UltraTech/ }));
 
     await vi.waitFor(() =>
-      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ brands: ['ultratech'] })),
+      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ brands: ['ultratech'] }), undefined, expect.any(AbortSignal)),
     );
     // The brand list can be searched.
     fireEvent.change(within(filters).getByRole('searchbox', { name: 'Search brands' }), { target: { value: 'zzz' } });
@@ -240,7 +240,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     fireEvent.click(hubli);
 
     await vi.waitFor(() =>
-      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ sellers: [HUBLI] })),
+      expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ sellers: [HUBLI] }), undefined, expect.any(AbortSignal)),
     );
     expect(await screen.findByRole('button', { name: 'Remove filter Hubli Building Mart' })).toBeInTheDocument();
   });
@@ -269,7 +269,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
 
     await vi.waitFor(() =>
       expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(
-        expect.objectContaining({ minPricePaise: 50000, maxPricePaise: 100000 }),
+        expect.objectContaining({ minPricePaise: 50000, maxPricePaise: 100000 }), undefined, expect.any(AbortSignal)
       ),
     );
     expect(screen.getByRole('button', { name: /Remove filter ₹500 – ₹1,000/ })).toBeInTheDocument();
@@ -286,7 +286,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     await vi.waitFor(() =>
       expect(vi.mocked(fetchCatalogueFacets)).toHaveBeenLastCalledWith(
         expect.objectContaining({ category: 'cement' }),
-        { allBrands: true },
+        { allBrands: true, signal: expect.any(AbortSignal) },
       ),
     );
   });
@@ -308,7 +308,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
 
     await vi.waitFor(() =>
       expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(
-        expect.objectContaining({ category: 'cement', subcategories: ['opc'] }),
+        expect.objectContaining({ category: 'cement', subcategories: ['opc'] }), undefined, expect.any(AbortSignal)
       ),
     );
     expect(await screen.findByTestId('shelf-heading')).toHaveTextContent('Ordinary Portland Cement (OPC)');
@@ -332,7 +332,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     shelfAt('/materials?category=cement&subcategory=opc,ppc');
     const asked = (subcategories: string[] | undefined) =>
       vi.waitFor(() =>
-        expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ subcategories })),
+        expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ subcategories }), undefined, expect.any(AbortSignal)),
       );
 
     // OPC is ticked, so it is open; PPC has no types to open to.

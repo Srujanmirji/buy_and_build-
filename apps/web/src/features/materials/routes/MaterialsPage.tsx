@@ -237,8 +237,9 @@ export function MaterialsPage() {
     if (!isBrowsing) return;
     let isCurrent = true;
     setFacetsError('');
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetchCatalogueFacets(shelfQuery, { allBrands })
+      fetchCatalogueFacets(shelfQuery, { allBrands, signal: controller.signal })
         .then((found) => isCurrent && setFacets(found))
         .catch((error: unknown) => {
           if (isCurrent) setFacetsError(error instanceof Error ? error.message : 'Could not load the filters.');
@@ -247,6 +248,7 @@ export function MaterialsPage() {
     return () => {
       isCurrent = false;
       clearTimeout(timer);
+      controller.abort();
     };
   }, [shelfQuery, allBrands, isBrowsing, facetsAttempt]);
   const brandName = (slug: string) =>
@@ -291,14 +293,16 @@ export function MaterialsPage() {
   // The query a "Show more" belongs to: a page that lands after the filters
   // changed belongs to a shelf nobody is looking at any more.
   const currentQuery = useRef(shelfQuery);
+  const moreRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     currentQuery.current = shelfQuery;
     let isCurrent = true;
     setIsCatalogueLoading(true);
     setMoreError('');
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      fetchCataloguePage({ ...shelfQuery, limit: PAGE_SIZE, offset: 0 })
+      fetchCataloguePage({ ...shelfQuery, limit: PAGE_SIZE, offset: 0 }, undefined, controller.signal)
         .then((page) => {
           if (!isCurrent) return;
           setCatalogue(page.items.map(toMaterialSKU));
@@ -320,6 +324,8 @@ export function MaterialsPage() {
     return () => {
       isCurrent = false;
       clearTimeout(timer);
+      controller.abort();
+      moreRequest.current?.abort();
     };
   }, [shelfQuery, catalogueAttempt]);
 
@@ -409,7 +415,8 @@ export function MaterialsPage() {
     const query = shelfQuery;
     setIsLoadingMore(true);
     setMoreError('');
-    fetchCataloguePage({ ...query, limit: PAGE_SIZE, offset: shelf.length })
+    moreRequest.current = new AbortController();
+    fetchCataloguePage({ ...query, limit: PAGE_SIZE, offset: shelf.length }, undefined, moreRequest.current.signal)
       .then((page) => {
         if (currentQuery.current !== query) return;
         setCatalogue((current) => [...current, ...page.items.map(toMaterialSKU)]);
