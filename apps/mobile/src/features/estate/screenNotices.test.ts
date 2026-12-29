@@ -90,3 +90,9 @@ test('the Saved tab reports its own refusals, so no alert is added', async () =>
   await settled();
   assert.deepEqual(told, []);
 });
+
+test('a refused save on a list that never loaded leaves the heart empty', async () => {
+  const { list, settled } = refusing();
+  list.toggle(HOME);
+  assert.equal(await settled(), undefined);
+});

@@ -31,6 +31,12 @@ export function useShortlist() {
   });
   const savedCodes = new Set(query.data?.savedCodes);
 
+  // With nothing loaded there is nothing to put back, and `setQueryData` ignores undefined.
+  const putBack = (before: Shortlist | undefined) =>
+    before
+      ? queryClient.setQueryData(keyFor(userId), before)
+      : void queryClient.resetQueries({ queryKey: keyFor(userId) });
+
   const toggle = useMutation({
     // `isTold`: a heart or a button has nowhere to say why it flipped back.
     mutationFn: ({ listing, save }: { listing: PublicListing; save: boolean; isTold?: boolean }) =>
@@ -49,7 +55,7 @@ export function useShortlist() {
       return { before };
     },
     onError: (error, { save, isTold }, context) => {
-      queryClient.setQueryData(keyFor(userId), context?.before);
+      putBack(context?.before);
       // Spoken by the screen reader as it opens, on both phones.
       if (isTold) Alert.alert(save ? 'Not saved' : 'Not removed', error.message);
     },
@@ -70,7 +76,7 @@ export function useShortlist() {
       }
       return { before };
     },
-    onError: (_error, _code, context) => queryClient.setQueryData(keyFor(userId), context?.before),
+    onError: (_error, _code, context) => putBack(context?.before),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keyFor(userId) }),
   });
 
