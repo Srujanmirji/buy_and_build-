@@ -9,6 +9,7 @@ import type {
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import type { PageReportsRepository, PageSubject } from './page-reports.repository.js';
+import { MAX_OPEN_REPORTS } from '../../reports/subject-reports.js';
 
 type Repository = Pick<PageReportsRepository, 'listOpen' | 'report' | 'resolve'>;
 
@@ -54,7 +55,7 @@ export class PageReportsService {
   }
 
   async openReports(): Promise<ReportedPageSummary[]> {
-    return (await this.repository.listOpen()).map((row) => ({
+    return (await this.repository.listOpen()).slice(0, MAX_OPEN_REPORTS).map((row) => ({
       ...row,
       firstReportedAt: row.firstReportedAt.toISOString(),
     }));

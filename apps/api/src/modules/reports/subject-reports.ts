@@ -64,6 +64,12 @@ const NOT_FOUND: Record<SubjectType, () => NotFoundError> = {
   seller: () => new NotFoundError('SELLER_NOT_FOUND', 'No such seller.'),
 };
 
+/**
+ * The most subjects one staff report list answers with, most-reported first.
+ * The rest appear as these are dealt with.
+ */
+export const MAX_OPEN_REPORTS = 100;
+
 /** Groups report rows into one summary per subject, most-reported first. */
 export function summariseOpenReports(subjectType: ReportedPageSummary['subjectType'], rows: OpenReportRow[]): ReportedPageSummary[] {
   const bySubject = new Map<string, ReportedPageSummary>();
@@ -118,7 +124,7 @@ export class SubjectReportsService {
   }
 
   async openReports(): Promise<ReportedPageSummary[]> {
-    return summariseOpenReports(this.subjectType, await this.store.listOpen());
+    return summariseOpenReports(this.subjectType, await this.store.listOpen()).slice(0, MAX_OPEN_REPORTS);
   }
 
   async resolve(body: ResolveSubjectReportsRequest, adminUserId: string): Promise<ResolvePageReportsResult> {
