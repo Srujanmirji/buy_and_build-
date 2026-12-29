@@ -71,7 +71,9 @@ export function AuditLogView() {
           <select
             aria-label="Filter by action"
             value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value as typeof actionFilter)}
+            onChange={(e) =>
+              setActionFilter(e.target.value as typeof actionFilter, { preventScrollReset: true })
+            }
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
           >
             {AUDIT_ACTION_FILTERS.map((opt) => (
@@ -120,7 +122,7 @@ export function AuditLogView() {
           <button
             type="button"
             onClick={() => {
-              setActionFilter('');
+              setActionFilter('', { preventScrollReset: true });
               setActorFilter('');
               setActor('');
               setFromDate('');

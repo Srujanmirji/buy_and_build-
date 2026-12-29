@@ -71,22 +71,20 @@ export function useUrlFilter(
 /**
  * For a click that changes several keys at once, such as a filter that also
  * goes back to page 1: separate `useUrlFilter` writes would undo each other.
- * An undefined or empty value removes its key.
+ * An undefined or empty value removes its key. The page stays where it is
+ * scrolled, and a change that changes nothing is not a navigation.
  */
 export function useUrlPatch() {
   const [params, setParams] = useSearchParams();
-  const patch = (changes: Record<string, string | undefined>) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value) next.set(key, value);
-          else next.delete(key);
-        }
-        return next;
-      },
-      { replace: true },
-    );
+  const patch = (changes: Record<string, string | undefined>) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    if (next.toString() === params.toString()) return;
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   return [params, patch] as const;
 }
 

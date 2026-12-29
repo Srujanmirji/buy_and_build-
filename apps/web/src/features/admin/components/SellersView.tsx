@@ -104,7 +104,7 @@ export function SellersView({
             <button
               key={id}
               type="button"
-              onClick={() => setFilter(id)}
+              onClick={() => setFilter(id, { preventScrollReset: true })}
               className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer border ${
                 filter === id
                   ? 'bg-brand-ink text-white border-brand-ink'

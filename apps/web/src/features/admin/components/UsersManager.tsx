@@ -211,7 +211,7 @@ export function UsersManager({
             <button
               key={filter.id}
               type="button"
-              onClick={() => setRoleFilter(filter.id)}
+              onClick={() => setRoleFilter(filter.id, { preventScrollReset: true })}
               className={`px-3 py-1.5 rounded-full cursor-pointer transition border ${
                 roleFilter === filter.id
                   ? 'bg-brand-ink text-white border-brand-ink'
