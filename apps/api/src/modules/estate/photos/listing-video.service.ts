@@ -120,8 +120,12 @@ export class ListingVideoService {
    */
   private readonly finishing = new Map<string, Promise<ListingVideo>>();
 
-  /** A finish reads the whole file back, so one upload of this kind is joined at a time. */
-  private readonly joins = limitAtOnce(1, 8);
+  /**
+   * A finish reads the whole file back, so each process joins one upload of this
+   * kind at a time (a replica: one per process). The line has no cap: a waiting
+   * finish holds no file, and refusing it would mean sending the whole file again.
+   */
+  private readonly joins = limitAtOnce(1, Infinity);
 
   constructor(
     private readonly repository: Repository,
