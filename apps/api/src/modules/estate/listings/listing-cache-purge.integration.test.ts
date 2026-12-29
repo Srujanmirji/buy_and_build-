@@ -76,6 +76,14 @@ test('pausing and resuming purge the cached public copies', async () => {
   assert.deepEqual(forgotten, [listing.listingCode, listing.listingCode]);
 });
 
+test('an edit purges the cached public copies', async () => {
+  const { estate, listing, owner, forgotten } = await setup();
+
+  await estate.update(listing.id, owner, { monthlyRentPaise: 16_000_00 });
+
+  assert.deepEqual(forgotten, [listing.listingCode]);
+});
+
 test('marking it sold purges the cached public copies', async () => {
   const { estate, listing, owner, forgotten } = await setup();
 
