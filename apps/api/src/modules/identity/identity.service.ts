@@ -18,7 +18,7 @@ import type {
 } from './identity.repository.js';
 import type { OtpPaidTextLimits, OtpRequestLimits, OtpTextTotals } from './otp-rows.js';
 import type { ReviewerLogin } from './reviewer-login.js';
-import { effectiveStaffRoles, hasAnyStaffRole } from './staff-roles.js';
+import { effectiveStaffRoles, hasAnyStaffRole, staffSignInAgain } from './staff-roles.js';
 
 const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
 const BROWSER_SESSION_MS = 24 * 60 * 60 * 1_000;
@@ -729,7 +729,7 @@ export class IdentityService {
   async requireRecentStaffRole(sessionToken: string | undefined, allowed: readonly StaffRole[]) {
     const user = await this.requireStaffRole(sessionToken, allowed);
     if (Date.now() - user.sessionCreatedAt.getTime() > STAFF_RECENT_SIGN_IN_MS) {
-      throw new ForbiddenError('STAFF_SIGN_IN_AGAIN', 'Enter a new sign-in code to do this.');
+      throw staffSignInAgain();
     }
     return user;
   }

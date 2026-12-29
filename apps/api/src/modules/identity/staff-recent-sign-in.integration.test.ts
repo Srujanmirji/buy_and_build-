@@ -38,6 +38,7 @@ test('every money and role route wants a sign-in from the last 30 minutes', asyn
     ['PUT', `/v1/admin/users/${buyer}/staff-roles`, { staffRoles: ['support'] }],
     ['POST', `/v1/admin/users/${buyer}/role`, { verifier: true }],
     ['POST', `/v1/admin/users/${buyer}/driver`, { driver: true }],
+    ['POST', `/v1/admin/users/${buyer}/disabled`, { isDisabled: false }],
     ['POST', '/v1/admin/payouts', { sellerId: ids.sellerId, reference: 'UTR-1' }],
     ['POST', '/v1/admin/payouts/settings', { holdDays: 3 }],
     ['POST', `/v1/admin/orders/${ORD}/refunds`, { amountPaise: 100, reason: 'Damaged bag' }],

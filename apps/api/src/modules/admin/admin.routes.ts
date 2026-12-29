@@ -815,7 +815,7 @@ export function createAdminRouter(
    * Disabling needs a reason, kept in the audit entry; the account is not shown it.
    */
   router.post('/users/:userId/disabled', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
     const { userId } = request.params;
     const body = (request.body ?? {}) as Record<string, unknown>;
 

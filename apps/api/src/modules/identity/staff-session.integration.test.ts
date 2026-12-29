@@ -68,6 +68,23 @@ test('a staff session older than 12 hours', async (t) => {
     assert.equal((await call(ADMIN, 'GET', papers)).status, 401);
   });
 
+  await t.test(
+    'is asked to sign in again by staff actions that customers and drivers share',
+    async () => {
+      const jobs = await pg.query<{ id: string }>('select id from trades.service_jobs limit 1');
+      const job = `/v1/services/jobs/${jobs.rows[0]!.id}/actions`;
+      await age(ADMIN, 13 * HOUR);
+      for (const [method, path, body] of [
+        ['GET', '/v1/delivery/orders', undefined],
+        ['POST', job, { action: 'start' }],
+      ] as const) {
+        const { status, code } = await call(ADMIN, method, path, body);
+        assert.deepEqual([status, code], [403, 'STAFF_SIGN_IN_AGAIN'], path);
+      }
+      assert.equal((await call('token-buyer', 'GET', '/v1/delivery/orders')).code, 'NOT_A_DRIVER');
+    },
+  );
+
   await t.test('does not let the account move its number', async () => {
     await age(ADMIN, 13 * HOUR);
     const change = new PhoneChangeService(identity, {} as never, {} as never, []);
