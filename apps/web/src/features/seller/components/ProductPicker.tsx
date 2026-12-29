@@ -20,7 +20,7 @@ interface ProductPickerProps {
   chosen: ListedProduct[];
   onChange: (products: ListedProduct[]) => void;
   /** The applicant's catalogue or the seller's: the same shape either way. */
-  fetchProducts: (query: SellerProductQuery) => Promise<SellerProductPage>;
+  fetchProducts: (query: SellerProductQuery, signal?: AbortSignal) => Promise<SellerProductPage>;
 }
 
 /**
@@ -72,27 +72,27 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
 
   useEffect(() => {
     if (!isBrowsing) return;
-    let isCurrent = true;
+    // A newer search cancels this one.
+    const controller = new AbortController();
+    const { signal } = controller;
     setIsLoading(true);
     setLoadError('');
     if (page === 1) setResults([]);
 
-    fetchProducts({ q: query, category: categorySlug, subcategory: shelfSlug, page, limit: PAGE_SIZE })
+    fetchProducts({ q: query, category: categorySlug, subcategory: shelfSlug, page, limit: PAGE_SIZE }, signal)
       .then((found) => {
-        if (!isCurrent) return;
+        if (signal.aborted) return;
         setResults((previous) => (page === 1 ? found.items : [...previous, ...found.items]));
         setTotal(found.total);
       })
       .catch((cause: unknown) => {
-        if (isCurrent) setLoadError(cause instanceof Error ? cause.message : 'Could not load the product list.');
+        if (!signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Could not load the product list.');
       })
       .finally(() => {
-        if (isCurrent) setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       });
 
-    return () => {
-      isCurrent = false;
-    };
+    return () => controller.abort();
   }, [isBrowsing, fetchProducts, query, categorySlug, shelfSlug, page, attempt]);
 
   const chosenIds = new Set(chosen.map((product) => product.skuId));

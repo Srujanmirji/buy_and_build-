@@ -33,26 +33,26 @@ export function useListingSearch(query: ListingFilters, loaderData?: ListingSear
     }
     servedQueryKey.current = undefined;
 
-    let isCurrent = true;
+    // A newer search cancels this one.
+    const controller = new AbortController();
+    const { signal } = controller;
     setIsLoading(true);
 
-    searchListings(JSON.parse(queryKey) as ListingFilters)
+    searchListings(JSON.parse(queryKey) as ListingFilters, undefined, signal)
       .then((found) => {
-        if (!isCurrent) return;
+        if (signal.aborted) return;
         setResults(found);
         setLoadError('');
       })
       .catch((error: unknown) => {
-        if (!isCurrent) return;
+        if (signal.aborted) return;
         setLoadError(error instanceof Error ? error.message : 'Could not load listings.');
       })
       .finally(() => {
-        if (isCurrent) setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       });
 
-    return () => {
-      isCurrent = false;
-    };
+    return () => controller.abort();
   }, [queryKey, attempt]);
 
   return { results, isLoading, loadError, retry: () => setAttempt((count) => count + 1) };
