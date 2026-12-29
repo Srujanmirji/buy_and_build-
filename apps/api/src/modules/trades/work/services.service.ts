@@ -111,7 +111,7 @@ export class ServicesService {
   }
   async reviewProvider(userId: string, id: string, input: ServiceProviderReview) {
     const result = await this.repository.reviewProvider(id, userId, input);
-    if (!result) missing();
+    if (!result) return missing();
     await this.forgetPublic?.(result.listingCode);
     await this.audit?.record({
       action: 'service.provider_reviewed',
