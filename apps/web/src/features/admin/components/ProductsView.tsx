@@ -10,6 +10,7 @@ import {
   setGstForProducts,
   type ProductQuery,
 } from '../admin.api';
+import { pageParam, useUrlFilters } from '../../../shared/lib/use-url-filters';
 
 const PAGE_SIZE = 50;
 
@@ -67,12 +68,28 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
   // What is being asked for. Every change resets to page one, because staying
   // on page nine of a different search shows an empty table and no reason why.
   const [search, setSearch] = useState('');
-  const [query, setQuery] = useState<ProductQuery>({ page: 1, limit: PAGE_SIZE });
+  const [q, setQ] = useState<string>();
+  // Category, status, what needs doing and the page live in the address; the
+  // typed search does not.
+  const { params, update, choice, pageAt } = useUrlFilters();
+  const category = params.get('product-category') ?? undefined;
+  const status = choice('product-status', ['all', 'active', 'retired']);
+  const needs = choice('product-needs', ['brand', 'gst']);
+  const pageNumber = pageAt('product-page');
+  const query = useMemo<ProductQuery>(
+    () => ({ page: pageNumber, limit: PAGE_SIZE, q, category, status, needs }),
+    [pageNumber, q, category, status, needs],
+  );
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
   const narrow = (change: Partial<ProductQuery>) => {
     setSelected(new Set());
-    setQuery((current) => ({ ...current, ...change, page: change.page ?? 1 }));
+    if ('q' in change) setQ(change.q);
+    const next: Record<string, string | undefined> = { 'product-page': pageParam(change.page ?? 1) };
+    if ('category' in change) next['product-category'] = change.category;
+    if ('status' in change) next['product-status'] = change.status === 'all' ? undefined : change.status;
+    if ('needs' in change) next['product-needs'] = change.needs;
+    update(next);
   };
 
   const load = useCallback(async () => {
@@ -121,7 +138,8 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
     if (search === searchedFor) return;
     const id = setTimeout(() => narrow({ q: search }), 300);
     return () => clearTimeout(id);
-  }, [search, searchedFor]);
+    // `params` too, so a filter picked while the timer runs is not written over.
+  }, [search, searchedFor, params]);
 
   const onSaved = (saved: AdminProduct) => {
     setProducts((current) => current.map((p) => (p.id === saved.id ? saved : p)));

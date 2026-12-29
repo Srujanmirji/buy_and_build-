@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render as bareRender, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +14,8 @@ import {
 } from '../admin.api';
 import { UsersManager } from '../components/UsersManager';
 import { SellersView } from '../components/SellersView';
+
+const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
 
 const BUYER = {
   id: 'u-buyer',

@@ -312,6 +312,16 @@ describe('My products', () => {
     for (const name of ['All 2', 'No price 1', 'Out of stock 0']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
   });
 
+  test('the page in the address is the one opened', async () => {
+    fetchProducts.mockResolvedValue(productPage([PRICED], { ...counts, total: 120 }) as never);
+    renderPage('/seller/materials?products-page=2');
+
+    expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
+    // Past the search box's pause: it must not send the list back to page 1.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(fetchProducts).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+  });
+
   test('a price is changed with what buyers will see, keeping the minimum order', async () => {
     const save = vi.spyOn(client, 'saveSellerOffer').mockResolvedValue(undefined);
     at('/seller/materials');

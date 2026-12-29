@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as bareRender, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 // Auto-mocked rather than a hand-listed factory: naming exports by hand is how
@@ -8,6 +9,8 @@ vi.mock('../admin.api');
 import { fetchAuditLog } from '../admin.api';
 import { AUDIT_ACTION_FILTERS } from '../audit-labels';
 import { AuditLogView } from '../components/AuditLogView';
+
+const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
 
 const entry = {
   id: 'e1',

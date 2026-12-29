@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render as bareRender, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { SubcategorySuggestionsView } from '../components/SubcategorySuggestionsView';
 import * as client from '../admin.api';
+
+const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
 
 const SHOWER = {
   id: '11111111-1111-4111-8111-111111111111',

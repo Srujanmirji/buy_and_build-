@@ -6,6 +6,7 @@ import { Input } from '@buybuild/ui/Input';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { displayName, problemIn, toOffers } from '../listed-products';
 import { fetchSellableProducts, removeSellerProducts, saveSellerOffer, saveSellerProducts } from '../seller.api';
+import { pageParam, useUrlFilters } from '../../../shared/lib/use-url-filters';
 import type { ListedProduct } from '../types';
 import { asTyped, changedBoxes, savedMinimum, useUnsavedPrices, type Typed, type UnsavedPrices } from '../use-unsaved-prices';
 import { GstHint } from './GstHint';
@@ -38,6 +39,7 @@ export function MyProducts() {
       const next = new URLSearchParams(current);
       if (products === null) next.delete('products');
       else next.set('products', products);
+      next.delete('products-page');
       return next;
     });
 
@@ -112,13 +114,17 @@ function Shop({
 }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const { update, pageAt } = useUrlFilters();
+  const page = pageAt('products-page');
+  const setPage = (next: number) => update({ 'products-page': pageParam(next) });
   const [found, setFound] = useState<SellerProductPage | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const reload = () => setAttempt((count) => count + 1);
 
   useEffect(() => {
+    // Nothing newly typed: the page in the address stands.
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setPage(1);
