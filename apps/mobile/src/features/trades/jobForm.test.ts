@@ -109,3 +109,10 @@ test('a job form is changed once something is typed or a photo is chosen', () =>
   assert.equal(hasWorkChanges({ ...opened, title: 'Kitchen' }, opened, false), true);
   assert.equal(hasWorkChanges(opened, opened, true), true);
 });
+
+test('a refused job names the field to put the message under', () => {
+  const named = (built: ReturnType<typeof buildWork>) => (built.ok ? null : built.field);
+  assert.equal(named(buildWork(draft({ title: 'a' }), true)), 'title');
+  assert.equal(named(buildWork(draft({ year: '26' }), true)), 'year');
+  assert.equal(named(buildWork(draft(), false)), 'photo');
+});

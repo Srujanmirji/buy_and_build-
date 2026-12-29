@@ -73,7 +73,7 @@ function NewBusiness() {
 
   const submit = async (draft: BusinessDraft) => {
     const built = buildBusiness(draft);
-    if (!built.ok) return built.error;
+    if (!built.ok) return { message: built.error, field: built.field };
     try {
       const sent = await list.mutateAsync(built.request);
       drop();
@@ -82,9 +82,10 @@ function NewBusiness() {
       return null;
     } catch (cause) {
       // Already listing this trade is an answer, not a fault: the server's words name the listing.
-      return cause instanceof ApiError && cause.code === PROVIDER_ALREADY_LISTED
-        ? cause.message
-        : messageOf(cause, 'Could not list your business.');
+      const isListed = cause instanceof ApiError && cause.code === PROVIDER_ALREADY_LISTED;
+      return {
+        message: isListed ? cause.message : messageOf(cause, 'Could not list your business.'),
+      };
     }
   };
 
@@ -107,11 +108,11 @@ function EditBusiness({ code }: { code: string }) {
       {(business) => {
         const submit = async (draft: BusinessDraft) => {
           const built = buildBusinessEdit(draft, business);
-          if (!built.ok) return built.error;
+          if (!built.ok) return { message: built.error, field: built.field };
           try {
             await edit.mutateAsync({ listingCode: code, changes: built.changes });
           } catch (cause) {
-            return messageOf(cause, 'Could not save your changes.');
+            return { message: messageOf(cause, 'Could not save your changes.') };
           }
           AccessibilityInfo.announceForAccessibility('Saved');
           return null;

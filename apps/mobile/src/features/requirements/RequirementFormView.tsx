@@ -11,6 +11,7 @@ import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { useFieldInView } from '@/features/ui/useFieldInView';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
@@ -108,6 +109,7 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
 
   // The button stays on screen while the answer it is about may not be, so the reason is said beside it too.
   const problem = Object.values(errors).find(Boolean) ?? failure;
+  useAnnounce(problem);
 
   return (
     <View style={[styles.screen, { backgroundColor: c.surface, paddingBottom: lifted }]}>
