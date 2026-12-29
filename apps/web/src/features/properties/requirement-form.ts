@@ -6,7 +6,7 @@ import type {
 import { requirementTextProblem } from '@buybuild/contracts/contact-details';
 import { FURNISHING_OPTIONS, POSSESSION_OPTIONS, SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
 import { CATEGORIES } from '@buybuild/utils/listing-form/post-property';
-import { budgetsFor, findBand, type BudgetBand } from './budget-bands';
+import { budgetsFor, findBand, type BudgetBand } from '../../shared/lib/budget-bands';
 
 /**
  * The "what you are looking for" form: its answers, what is wrong with them,

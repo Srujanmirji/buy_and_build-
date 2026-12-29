@@ -10,7 +10,7 @@ import {
   toFields,
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
-import { listingQueryFromParams } from '../property-filters';
+import { listingQueryFromParams } from '../../../shared/lib/property-filters';
 
 const PG: OwnerListingDraft = {
   ...EMPTY_DRAFT,

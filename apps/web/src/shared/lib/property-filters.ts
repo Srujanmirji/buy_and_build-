@@ -2,7 +2,7 @@ import { SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs
 import { AMENITIES, SEARCH_AMENITY_KEYS } from '@buybuild/utils/listing-form/amenities';
 import { FACING_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 import { budgetsFor, findBand } from './budget-bands';
-import type { ListingFilters } from '../../shared/api/listings-search.api';
+import type { ListingFilters } from '../api/listings-search.api';
 
 /**
  * The property filters as the URL holds them, and what they mean to the API.

@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { budgetsFor } from '../budget-bands';
+import { budgetsFor } from '../../../shared/lib/budget-bands';
 import {
   AGE_OPTIONS,
   AREA_STOPS,
@@ -25,7 +25,7 @@ import {
   toggleBhk,
   PG_FOR_FILTERS,
   SHARING_FILTERS,
-} from '../property-filters';
+} from '../../../shared/lib/property-filters';
 import { formatArea } from '@buybuild/utils/formatters';
 import { HOME_TYPES } from '../property-search';
 
