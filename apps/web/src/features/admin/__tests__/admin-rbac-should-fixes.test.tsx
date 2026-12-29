@@ -261,9 +261,10 @@ describe('RevenueSheetsView', () => {
 
     await waitFor(() => expect(click).toHaveBeenCalledOnce());
     expect(createObjectURL).toHaveBeenCalledOnce();
-    expect(fetchCsv).toHaveBeenCalledWith(expect.stringContaining('kind=summary'), {
-      credentials: 'include',
-    });
+    expect(fetchCsv).toHaveBeenCalledWith(
+      expect.stringContaining('kind=summary'),
+      expect.objectContaining({ credentials: 'include' }),
+    );
   });
 });
 

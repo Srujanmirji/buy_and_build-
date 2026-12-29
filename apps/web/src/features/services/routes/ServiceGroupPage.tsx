@@ -14,6 +14,7 @@ import {
   type GroupOption,
 } from '../catalogue-navigation';
 import '../../../styles/services-reference.css';
+import { apiFetch } from '../../../shared/api/api-origin';
 
 export const meta = () => [{ title: 'Services — Buy N Build' }];
 
@@ -28,7 +29,7 @@ function useCategoryCounts(city: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled || city.length < 2) return;
     let current = true;
-    fetch(`/v1/providers/category-counts?city=${encodeURIComponent(city)}`, {
+    apiFetch(`/v1/providers/category-counts?city=${encodeURIComponent(city)}`, {
       credentials: 'include',
     })
       .then((response) => (response.ok ? response.json() : Promise.reject(response)))

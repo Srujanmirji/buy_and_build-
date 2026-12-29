@@ -1,12 +1,13 @@
 import { zMyInterest, zProviderInterestSummary } from '@buybuild/contracts/schemas';
 import { problemError } from './problem';
+import { apiFetch } from './api-origin';
 
 async function getJson<T>(
   path: string,
   schema: { parse: (value: unknown) => T },
   fallback: string,
 ): Promise<T> {
-  const response = await fetch(path, { credentials: 'include' });
+  const response = await apiFetch(path, { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, fallback);
   return schema.parse(json);

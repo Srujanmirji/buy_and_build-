@@ -1,6 +1,7 @@
 import { problemError } from '../../shared/api/problem';
 import { zSessionResponse } from '@buybuild/contracts/schemas';
 import type { CompleteOnboardingRequest, SessionResponse } from '@buybuild/contracts/types';
+import { apiFetch } from '../../shared/api/api-origin';
 
 /**
  * Persists the onboarding answers server-side.
@@ -15,7 +16,7 @@ import type { CompleteOnboardingRequest, SessionResponse } from '@buybuild/contr
 export async function completeOnboarding(
   answers: CompleteOnboardingRequest,
 ): Promise<SessionResponse> {
-  const response = await fetch('/v1/auth/onboarding', {
+  const response = await apiFetch('/v1/auth/onboarding', {
     body: JSON.stringify(answers),
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

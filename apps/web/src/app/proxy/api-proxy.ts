@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
-import { apiUrl } from '@/shared/api/api-origin';
+import { apiUrl, UNANSWERED_MESSAGE, VIDEO_FINISH } from '@/shared/api/api-origin';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
 
 /** Describe a connection between two hops, not the message; never forwarded. */
@@ -13,9 +13,6 @@ const UPSTREAM_TIMEOUT_MS = 30_000;
  * connection takes minutes. Under the five minutes Node gives a whole request.
  */
 const UPLOAD_TIMEOUT_MS = 4 * 60_000;
-
-/** Finishing a video reads every stored piece back, which slow storage can stretch past the usual limit. */
-const VIDEO_FINISH = /^\/v1\/listings\/[^/]+\/video\/uploads\/[^/]+\/complete$/;
 
 /** A file sent as itself: photos, papers, and video whole or in pieces. */
 const FILE_BODY = /^(?:(?:image|audio|video)\/|application\/(?:pdf|octet-stream)\b)/i;
@@ -46,6 +43,17 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
   const isSlow = isUpload || (request.method === 'POST' && VIDEO_FINISH.test(pathname));
   const timeoutMs = isSlow ? UPLOAD_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
 
+  // Only a change needs a sentence of its own: it may have gone through. For a
+  // read, the page's own words about what did not load say more.
+  const unanswered = (status: 502 | 504, title: string) =>
+    Response.json(
+      { type: 'about:blank', title, status, detail: hasBody ? UNANSWERED_MESSAGE : undefined },
+      {
+        status,
+        headers: { 'Content-Type': 'application/problem+json', 'x-request-id': requestId },
+      },
+    );
+
   let upstream: Response;
   try {
     upstream = await fetch(apiUrl(pathname + search), {
@@ -62,22 +70,10 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
     if (request.signal.aborted) throw error;
     if (error instanceof DOMException && error.name === 'TimeoutError') {
       logServerError('API proxy timed out', request, error, 504);
-      return Response.json(
-        { type: 'about:blank', title: 'Gateway Timeout', status: 504 },
-        {
-          status: 504,
-          headers: { 'Content-Type': 'application/problem+json', 'x-request-id': requestId },
-        },
-      );
+      return unanswered(504, 'Gateway Timeout');
     }
     logServerError('API proxy failed', request, error, 502);
-    return Response.json(
-      { type: 'about:blank', title: 'Bad Gateway', status: 502 },
-      {
-        status: 502,
-        headers: { 'Content-Type': 'application/problem+json', 'x-request-id': requestId },
-      },
-    );
+    return unanswered(502, 'Bad Gateway');
   }
 
   const responseHeaders = new Headers(upstream.headers);

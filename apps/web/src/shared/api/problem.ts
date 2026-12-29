@@ -10,14 +10,15 @@ import { zProblem } from '@buybuild/contracts/schemas';
  * a change to how failures are read would have had to be made in all of them.
  *
  * The API answers errors as RFC 9457 problem documents, so `detail` is the
- * sentence written for a person and `title` is the short form. The fallback is
- * for a response that is not one — a proxy's HTML error page, a network
- * failure mid-body.
+ * sentence written for a person. `title` is only the status in words ("Bad
+ * Gateway"), so without a detail the caller's sentence says more. The fallback
+ * is also for a response that is not a problem document — a proxy's HTML error
+ * page.
  */
 export function problemMessage(json: unknown, fallback: string): string {
   const parsed = zProblem.safeParse(json);
 
-  return parsed.success ? (parsed.data.detail ?? parsed.data.title) : fallback;
+  return parsed.success ? (parsed.data.detail ?? fallback) : fallback;
 }
 
 /**

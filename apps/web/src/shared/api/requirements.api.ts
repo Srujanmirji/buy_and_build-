@@ -14,6 +14,7 @@ import type {
   UpdateBuyerRequirementRequest,
 } from '@buybuild/contracts/types';
 import { problemFrom } from './problem';
+import { apiFetch } from './api-origin';
 
 /**
  * Buyer requirements: what a buyer or tenant is looking for, and the
@@ -37,7 +38,7 @@ export interface BrowseFilters {
 }
 
 export async function fetchMyRequirements(): Promise<MyBuyerRequirement[]> {
-  const response = await fetch(`${BASE}/mine`, { credentials: 'include' });
+  const response = await apiFetch(`${BASE}/mine`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load your requirements.');
   const parsed = zMyBuyerRequirement.array().safeParse(await response.json());
   if (!parsed.success) throw new Error(UNREADABLE);
@@ -45,7 +46,7 @@ export async function fetchMyRequirements(): Promise<MyBuyerRequirement[]> {
 }
 
 export async function postRequirement(body: BuyerRequirementRequest): Promise<MyBuyerRequirement> {
-  const response = await fetch(BASE, {
+  const response = await apiFetch(BASE, {
     method: 'POST',
     credentials: 'include',
     headers: JSON_HEADERS,
@@ -58,7 +59,7 @@ export async function postRequirement(body: BuyerRequirementRequest): Promise<My
 }
 
 export async function updateRequirement(id: string, patch: UpdateBuyerRequirementRequest): Promise<MyBuyerRequirement> {
-  const response = await fetch(`${BASE}/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`${BASE}/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     credentials: 'include',
     headers: JSON_HEADERS,
@@ -72,12 +73,12 @@ export async function updateRequirement(id: string, patch: UpdateBuyerRequiremen
 
 /** Deletes it and every response to it, for good. */
 export async function deleteRequirement(id: string): Promise<void> {
-  const response = await fetch(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
+  const response = await apiFetch(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not delete your requirement.');
 }
 
 export async function fetchRequirementResponses(id: string): Promise<RequirementResponse[]> {
-  const response = await fetch(`${BASE}/${encodeURIComponent(id)}/responses`, { credentials: 'include' });
+  const response = await apiFetch(`${BASE}/${encodeURIComponent(id)}/responses`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load the responses.');
   const parsed = zRequirementResponse.array().safeParse(await response.json());
   if (!parsed.success) throw new Error(UNREADABLE);
@@ -92,7 +93,7 @@ export async function browseRequirements(filters: BrowseFilters): Promise<BuyerR
   if (filters.limit !== undefined) query.set('limit', String(filters.limit));
   if (filters.offset) query.set('offset', String(filters.offset));
   const suffix = query.size > 0 ? `?${query}` : '';
-  const response = await fetch(`${BASE}${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`${BASE}${suffix}`, { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load requirements.');
   const parsed = zBuyerRequirementPage.safeParse(await response.json());
   if (!parsed.success) throw new Error(UNREADABLE);
@@ -103,7 +104,7 @@ export async function respondToRequirement(
   id: string,
   body: RespondToRequirementRequest,
 ): Promise<RequirementResponseResult> {
-  const response = await fetch(`${BASE}/${encodeURIComponent(id)}/responses`, {
+  const response = await apiFetch(`${BASE}/${encodeURIComponent(id)}/responses`, {
     method: 'POST',
     credentials: 'include',
     headers: JSON_HEADERS,

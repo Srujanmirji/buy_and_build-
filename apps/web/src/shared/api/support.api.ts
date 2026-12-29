@@ -2,6 +2,7 @@ import { zSupportTicketReceipt } from '@buybuild/contracts/schemas';
 import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import type { SupportTicketReceipt } from '@buybuild/contracts/types';
 import { problemError } from './problem';
+import { apiFetch } from './api-origin';
 
 export interface NewTicket {
   name: string;
@@ -22,7 +23,7 @@ export interface NewTicket {
  * The reference now comes back from the server, after the message is stored.
  */
 export async function openSupportTicket(ticket: NewTicket): Promise<SupportTicketReceipt> {
-  const response = await fetch('/v1/support/tickets', {
+  const response = await apiFetch('/v1/support/tickets', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

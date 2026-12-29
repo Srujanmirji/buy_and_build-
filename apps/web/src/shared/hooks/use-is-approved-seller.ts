@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { zSellerApplicationStatus } from '@buybuild/contracts/schemas';
 import { useSession } from '../stores/session.store';
+import { apiFetch } from '../api/api-origin';
 
 /** Who was asked about and what came back, so moving between pages asks once. */
 let known: { userId: string; isApproved: Promise<boolean> } | null = null;
 
 async function ask(): Promise<boolean> {
-  const response = await fetch('/v1/seller/applications/mine', { credentials: 'include' });
+  const response = await apiFetch('/v1/seller/applications/mine', { credentials: 'include' });
   if (!response.ok) throw new Error('Could not check the seller application.');
   const parsed = zSellerApplicationStatus.nullable().safeParse(await response.json());
   return parsed.success && parsed.data?.status === 'approved';

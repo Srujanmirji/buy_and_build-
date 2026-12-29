@@ -1,6 +1,7 @@
 import { zMembership, zMembershipCheckout } from '@buybuild/contracts/schemas';
 import type { Membership, MembershipCheckout, MembershipPlan } from '@buybuild/contracts/types';
 import { problemError, UnreadableResponseError } from './problem';
+import { apiFetch } from './api-origin';
 
 /**
  * Paid membership. Nothing here sends a price or says what was paid: the
@@ -13,7 +14,7 @@ async function send<T>(
   schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
   fallback: string,
 ): Promise<T> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, fallback);
 

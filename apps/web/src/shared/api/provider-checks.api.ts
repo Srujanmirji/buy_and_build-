@@ -5,6 +5,7 @@ import {
   zProviderVerificationChecks,
 } from '@buybuild/contracts/schemas';
 import { problemError } from './problem';
+import { apiFetch } from './api-origin';
 
 /**
  * The evidence behind the Verified badge. The owner sends it from their
@@ -35,7 +36,7 @@ async function call<T>(
   fallback: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(url, { credentials: 'include', ...init });
+  const response = await apiFetch(url, { credentials: 'include', ...init });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, fallback);
   return schema.parse(json);

@@ -7,6 +7,7 @@ import { catalogue, serviceOfferings, mutateService, fieldClass } from '../servi
 import { findProvider, searchProviders } from '../providers-search.api';
 import { useSelectedPlace, placeLabel } from '../../../shared/stores/location.store';
 import { ApiError, problemFrom } from '../../../shared/api/problem';
+import { apiFetch } from '../../../shared/api/api-origin';
 
 export default function ServiceRequestPage() {
   const [params, setParams] = useSearchParams();
@@ -112,7 +113,7 @@ export default function ServiceRequestPage() {
         const file = form.get('attachment');
         if (file instanceof File && file.size) {
           // The request is already sent: a dropped connection here must not offer to send it again.
-          const response = await fetch(`/v1/services/requests/${result.id}/attachment`, {
+          const response = await apiFetch(`/v1/services/requests/${result.id}/attachment`, {
             method: 'PUT',
             credentials: 'include',
             headers: { 'Content-Type': file.type, 'x-file-name': file.name },

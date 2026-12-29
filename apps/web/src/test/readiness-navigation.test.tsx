@@ -8,6 +8,7 @@ import { AppShell } from '../app/layouts/AppShell';
 import { PropertyLayout } from '../features/properties/routes/PropertyLayout';
 import { RouteErrorBoundary } from '../shared/components/RouteErrorBoundary';
 import * as reportError from '../shared/api/report-error';
+import { SLOW_MESSAGE } from '../shared/api/api-origin';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -84,14 +85,17 @@ describe('the shared pop-up window', () => {
 });
 
 describe('a dropped connection that reaches the error page', () => {
-  test("reads Safari's 'Load failed' as a connection problem, not a crash", async () => {
+  test.each([
+    ["Safari's 'Load failed'", 'Load failed'],
+    ['apiFetch giving up', SLOW_MESSAGE],
+  ])('reads %s as a connection problem, not a crash', async (_name, message) => {
     const report = vi.spyOn(reportError, 'reportClientError').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const router = createMemoryRouter([
       {
         path: '/',
         loader: () => {
-          throw new TypeError('Load failed');
+          throw new TypeError(message);
         },
         element: null,
         errorElement: <RouteErrorBoundary />,

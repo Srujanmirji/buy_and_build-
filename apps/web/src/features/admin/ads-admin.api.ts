@@ -1,6 +1,7 @@
 import { zAdminAd } from '@buybuild/contracts/schemas';
 import type { AdInput, AdminAd, AdPatch } from '@buybuild/contracts/types';
 import { problemFrom } from '../../shared/api/problem';
+import { apiFetch } from '../../shared/api/api-origin';
 
 const UNEXPECTED = 'The server returned an unexpected response.';
 
@@ -12,7 +13,7 @@ async function adFrom(response: Response, fallback: string): Promise<AdminAd> {
 }
 
 function sendJson(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<Response> {
-  return fetch(path, {
+  return apiFetch(path, {
     method,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -21,7 +22,7 @@ function sendJson(method: 'POST' | 'PATCH', path: string, body: unknown): Promis
 }
 
 export async function fetchAdminAds(): Promise<AdminAd[]> {
-  const response = await fetch('/v1/ads/admin', { credentials: 'include' });
+  const response = await apiFetch('/v1/ads/admin', { credentials: 'include' });
   if (!response.ok) throw await problemFrom(response, 'Could not load ads.');
   const parsed = zAdminAd.array().safeParse(await response.json());
   if (!parsed.success) throw new Error(UNEXPECTED);
@@ -41,7 +42,7 @@ export async function updateAd(id: string, patch: AdPatch): Promise<AdminAd> {
 }
 
 export async function setAdImage(id: string, file: File): Promise<AdminAd> {
-  const response = await fetch(`/v1/ads/admin/${encodeURIComponent(id)}/image`, {
+  const response = await apiFetch(`/v1/ads/admin/${encodeURIComponent(id)}/image`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': file.type },
@@ -51,7 +52,7 @@ export async function setAdImage(id: string, file: File): Promise<AdminAd> {
 }
 
 export async function deleteAd(id: string): Promise<void> {
-  const response = await fetch(`/v1/ads/admin/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/v1/ads/admin/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     credentials: 'include',
   });

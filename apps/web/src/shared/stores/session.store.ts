@@ -6,6 +6,7 @@ import { announceBrowserListsChanged, COMPARE, RECENTLY_VIEWED, SAVED_SEARCHES }
 import { clearCart } from './cart.store';
 import { clearCheckoutAttempt } from './checkout-attempt.store';
 import { getStoredPlace, hasChosenPlace, setProfilePlace } from './location.store';
+import { apiFetch } from '../api/api-origin';
 
 /**
  * Single source of truth for "who is signed in".
@@ -207,7 +208,7 @@ export async function startFromPincode(pincode: unknown): Promise<void> {
 async function revokeSession(signal?: AbortSignal): Promise<boolean> {
   try {
     const request: RequestInit = { method: 'POST', credentials: 'include' };
-    return (await fetch('/v1/auth/logout', signal ? { ...request, signal } : request)).ok;
+    return (await apiFetch('/v1/auth/logout', signal ? { ...request, signal } : request)).ok;
   } catch {
     return false;
   }
@@ -296,7 +297,7 @@ export async function verifyStoredSession(): Promise<void> {
   if (import.meta.env.DEV && session.user.id === DEV_DEMO_USER_ID) return;
 
   try {
-    const response = await fetch('/v1/auth/me', { credentials: 'include' });
+    const response = await apiFetch('/v1/auth/me', { credentials: 'include' });
     const body: unknown = response.ok ? await response.json() : null;
     // Signed out or switched accounts while waiting: the answer is about a
     // session that is gone, and must neither restore it nor end the new one.

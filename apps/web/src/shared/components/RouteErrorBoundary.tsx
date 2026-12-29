@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
+import { OFFLINE_MESSAGE, SLOW_MESSAGE, UNANSWERED_MESSAGE } from '../api/api-origin';
 import { reportClientError } from '../api/report-error';
 import { ErrorState } from './ErrorState';
 import { errorKindForStatus, type ErrorKind } from '../lib/error-content';
@@ -23,7 +24,12 @@ export function RouteErrorBoundary() {
   } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     // A thrown fetch on a dead connection is an offline problem, not a bug.
     kind = 'offline';
-  } else if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message)) {
+  } else if (
+    error instanceof TypeError &&
+    // apiFetch's own sentences, and the browser's words for anything else (a page's code not arriving).
+    ([OFFLINE_MESSAGE, SLOW_MESSAGE, UNANSWERED_MESSAGE].includes(error.message) ||
+      /fetch|network|load failed/i.test(error.message))
+  ) {
     kind = 'server_unreachable';
   }
 

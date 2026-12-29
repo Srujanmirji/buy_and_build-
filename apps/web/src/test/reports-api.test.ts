@@ -40,9 +40,10 @@ describe.each(KINDS)('reports on a $kind', ({ kind, send, base }) => {
 
     const listed = answerWith([]);
     await expect(fetchReportedSubjects(kind)).resolves.toEqual([]);
-    expect(listed).toHaveBeenCalledExactlyOnceWith(`${base}/admin/reports`, {
-      credentials: 'include',
-    });
+    expect(listed).toHaveBeenCalledExactlyOnceWith(
+      `${base}/admin/reports`,
+      expect.objectContaining({ credentials: 'include' }),
+    );
     listed.mockRestore();
 
     const resolved = answerWith({ reportsClosed: 1 });

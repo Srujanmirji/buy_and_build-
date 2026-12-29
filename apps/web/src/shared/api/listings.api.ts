@@ -42,6 +42,7 @@ import type {
   ListingVideo,
   ListingVoiceOver,
 } from '@buybuild/contracts/types';
+import { apiFetch } from './api-origin';
 /**
  * Property listings, read from and written to the server.
  *
@@ -56,7 +57,7 @@ async function request<T>(
   schema: { safeParse: (value: unknown) => { success: boolean; data?: T } },
   fallback: string,
 ): Promise<T> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await apiFetch(path, { credentials: 'include', ...init });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -156,7 +157,7 @@ export const MY_LISTINGS_PAGE_SIZE = 100;
  * what came back, so no "Show more" is offered for listings it cannot page.
  */
 export async function fetchMyListingsPage(offset = 0): Promise<{ items: Listing[]; total: number }> {
-  const response = await fetch(`/v1/listings?limit=${MY_LISTINGS_PAGE_SIZE}&offset=${offset}`, {
+  const response = await apiFetch(`/v1/listings?limit=${MY_LISTINGS_PAGE_SIZE}&offset=${offset}`, {
     credentials: 'include',
   });
   const json: unknown = await response.json().catch(() => null);
@@ -278,7 +279,7 @@ export function renewListing(listingId: string): Promise<Listing> {
 
 /** The poster deletes their own listing permanently: details, photos, video and documents. */
 export async function deleteListing(listingId: string): Promise<void> {
-  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}`, {
+  const response = await apiFetch(`/v1/listings/${encodeURIComponent(listingId)}`, {
     method: 'DELETE',
     credentials: 'include',
   });
@@ -417,7 +418,7 @@ export function reviewListingDocuments(
 
 /** A list response, parsed item by item so one bad row is still a failure. */
 async function requestList(path: string, fallback: string): Promise<ListingDocument[]> {
-  const response = await fetch(path, { credentials: 'include' });
+  const response = await apiFetch(path, { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
 
   if (!response.ok) throw problemError(response, json, fallback);
@@ -467,7 +468,7 @@ export function uploadListingPhoto(
  * and media an admin removed (removedReason set).
  */
 export async function fetchListingPhotos(listingId: string): Promise<OwnListingPhoto[]> {
-  const response = await fetch(`/v1/listings/${encodeURIComponent(listingId)}/photos`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/listings/${encodeURIComponent(listingId)}/photos`, { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the photos.');
 
@@ -483,7 +484,7 @@ export async function updateListingPhoto(
   patch: UpdateListingPhotoRequest,
   fallback = 'Could not save that photo.',
 ): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`,
     {
       method: 'PATCH',
@@ -510,7 +511,7 @@ export function setListingPhotoTag(listingId: string, photoId: string, tag: List
  * reason. A 409 means it was already removed, which is the outcome wanted.
  */
 export async function removeListingPhotoByAdmin(listingId: string, photoId: string, reason: string): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/v1/listings/admin/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}/remove`,
     {
       method: 'POST',
@@ -526,7 +527,7 @@ export async function removeListingPhotoByAdmin(listingId: string, photoId: stri
 
 /** Removes a photo; if it was the cover, the next one takes its place. */
 export async function deleteListingPhoto(listingId: string, photoId: string): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/v1/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`,
     { method: 'DELETE', credentials: 'include' },
   );
@@ -546,7 +547,7 @@ export async function fetchListingVideo<M extends StreamedMedia = 'video'>(
   listingId: string,
   media: M = 'video' as M,
 ): Promise<MediaFor[M] | null> {
-  const response = await fetch(mediaPath(listingId, media), { credentials: 'include' });
+  const response = await apiFetch(mediaPath(listingId, media), { credentials: 'include' });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, `Could not load the ${MEDIA_NAME[media]}.`);
   if (json === null) return null;
@@ -556,7 +557,7 @@ export async function fetchListingVideo<M extends StreamedMedia = 'video'>(
 }
 
 export async function removeListingVideo(listingId: string, media: StreamedMedia = 'video'): Promise<void> {
-  const response = await fetch(mediaPath(listingId, media), {
+  const response = await apiFetch(mediaPath(listingId, media), {
     method: 'DELETE',
     credentials: 'include',
   });
@@ -588,7 +589,7 @@ export async function uploadListingVideo<M extends StreamedMedia = 'video'>(
 
   const pieces = Math.ceil(file.size / pieceBytes);
   for (let index = 0; index < pieces; index += 1) {
-    const response = await fetch(`${base}/${uploadId}/pieces/${index}`, {
+    const response = await apiFetch(`${base}/${uploadId}/pieces/${index}`, {
       method: 'PUT',
       credentials: 'include',
       headers: { 'Content-Type': 'application/octet-stream' },

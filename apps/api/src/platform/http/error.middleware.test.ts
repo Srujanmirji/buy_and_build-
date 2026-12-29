@@ -291,3 +291,62 @@ test("an upstream failure that carries a 4xx status is never shown as the caller
 
   assert.equal((await statusFor(upstream)).status, 500);
 });
+
+async function answerFor(method: string, error: unknown) {
+  const app = express();
+  app.use(() => {
+    throw error;
+  });
+  app.use(createErrorHandler(silentLogger));
+
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+
+    const response = await fetch(`http://127.0.0.1:${address.port}/slow`, { method });
+    return { status: response.status, body: method === 'HEAD' ? '' : await response.text() };
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+}
+
+const statementTimeout = new Error('Failed query', {
+  cause: Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }),
+});
+const callTimeout = new Error('Provider call failed', {
+  cause: new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+});
+
+for (const [name, error] of [
+  ['a database statement', statementTimeout],
+  ['an outbound call', callTimeout],
+  ['an unwrapped outbound call', callTimeout.cause],
+] as const) {
+  test(`${name} that timed out answers 503 and says what to do`, async () => {
+    const read = await answerFor('GET', error);
+    const write = await answerFor('POST', error);
+
+    assert.equal(read.status, 503);
+    assert.equal(write.status, 503);
+    assert.equal(JSON.parse(read.body).code, 'TIMED_OUT');
+    assert.equal(JSON.parse(read.body).detail, 'This is taking too long. Please try again in a minute.');
+    assert.equal(
+      JSON.parse(write.body).detail,
+      'This took too long to answer. Check whether it went through before you try again.',
+    );
+    assert.equal((await answerFor('HEAD', error)).status, 503);
+  });
+}
+
+test('an error thrown on purpose keeps its own answer, whatever caused it', async () => {
+  const answer = await answerFor(
+    'POST',
+    new UpstreamServiceError('PROVIDER_DOWN', 'Try later.', { cause: callTimeout.cause }),
+  );
+
+  assert.equal(JSON.parse(answer.body).code, 'PROVIDER_DOWN');
+});

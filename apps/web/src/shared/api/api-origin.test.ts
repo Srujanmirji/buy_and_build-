@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { loaded } from './problem';
 import { searchListings } from './listings-search.api';
 import { searchProjects } from './projects.api';
-import { apiFetch, checkApiOrigin, visitorHeaders } from './api-origin';
+import {
+  apiFetch,
+  checkApiOrigin,
+  OFFLINE_MESSAGE,
+  SLOW_MESSAGE,
+  UNANSWERED_MESSAGE,
+  visitorHeaders,
+} from './api-origin';
 
 /** An API that never answers: it gives up only when its signal does, as `fetch` would. */
 const silentApi = vi.fn(
@@ -79,15 +86,144 @@ describe('apiFetch on the server', () => {
 });
 
 describe('apiFetch in the browser', () => {
-  it('asks this origin, with no time limit of its own', async () => {
+  const browserFetch = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
     vi.stubEnv('SSR', false);
-    const browserFetch = vi.fn().mockResolvedValue(new Response('{}'));
+    browserFetch.mockReset().mockImplementation(silentApi as unknown as typeof fetch);
     vi.stubGlobal('fetch', browserFetch);
+  });
 
-    await apiFetch('/v1/premium', { credentials: 'include' });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-    expect(browserFetch).toHaveBeenCalledWith('/v1/premium', { credentials: 'include' });
-    expect(AbortSignal.timeout).not.toHaveBeenCalled();
+  /** The failure, once it comes; `undefined` while the call is still waiting. */
+  function watch(pending: Promise<unknown>) {
+    const seen: { error?: unknown } = {};
+    pending.catch((error: unknown) => {
+      seen.error = error;
+    });
+    return seen;
+  }
+
+  /** Headers straight away, then a body that only ends when the call is aborted. */
+  const stalledBody = (contentType: string) => async (_url: unknown, init?: RequestInit) =>
+    new Response(
+      new ReadableStream({
+        start(body) {
+          init?.signal?.addEventListener('abort', () => body.error(init.signal?.reason));
+        },
+      }),
+      { headers: { 'Content-Type': contentType } },
+    );
+
+  it('asks this origin and hands back the answer, leaving no timer behind', async () => {
+    browserFetch.mockResolvedValue(Response.json({ ok: 1 }, { status: 201 }));
+
+    const response = await apiFetch('/v1/premium', { credentials: 'include' });
+
+    expect(browserFetch).toHaveBeenCalledWith(
+      '/v1/premium',
+      expect.objectContaining({ credentials: 'include', signal: expect.any(AbortSignal) }),
+    );
+    expect(response.status).toBe(201);
+    expect(response.headers.get('content-type')).toBe('application/json');
+    await expect(response.json()).resolves.toEqual({ ok: 1 });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([
+    ['GET', SLOW_MESSAGE],
+    ['HEAD', SLOW_MESSAGE],
+    ['POST', UNANSWERED_MESSAGE],
+    ['DELETE', UNANSWERED_MESSAGE],
+  ])('gives up on a %s after 35 seconds', async (method, message) => {
+    const seen = watch(apiFetch('/v1/premium', { method }));
+
+    await vi.advanceTimersByTimeAsync(34_999);
+    expect(seen.error).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(seen.error).toBeInstanceOf(TypeError);
+    expect(seen.error).toMatchObject({ message, cause: expect.anything() });
+  });
+
+  it.each([
+    ['a file', '/v1/listings/1/photos', new Blob(['x'])],
+    ['bytes', '/v1/listings/1/photos', new ArrayBuffer(1)],
+    ['finishing a video', '/v1/listings/1/video/uploads/2/complete?x=1', undefined],
+  ])('allows four and a half minutes for %s', async (_name, path, body) => {
+    const seen = watch(apiFetch(path, { method: 'POST', body }));
+
+    await vi.advanceTimersByTimeAsync(269_999);
+    expect(seen.error).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(seen.error).toMatchObject({ message: UNANSWERED_MESSAGE });
+  });
+
+  it('says the visitor is offline when the server is never reached', async () => {
+    const cause = new TypeError('Failed to fetch');
+    browserFetch.mockRejectedValue(cause);
+
+    const error: unknown = await apiFetch('/v1/premium').catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(TypeError);
+    expect(error).toMatchObject({ message: OFFLINE_MESSAGE, cause });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('says a change may have gone through when the connection drops after it was sent', async () => {
+    browserFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(apiFetch('/v1/support', { method: 'POST' })).rejects.toThrow(UNANSWERED_MESSAGE);
+  });
+
+  it('says a change was not sent when there was no connection to begin with', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    browserFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(apiFetch('/v1/support', { method: 'POST' })).rejects.toThrow(OFFLINE_MESSAGE);
+  });
+
+  it.each(['before', 'after'])(
+    'lets the caller abort %s the call starts, unchanged',
+    async (when) => {
+      const caller = new AbortController();
+      if (when === 'before') caller.abort();
+      const seen = watch(apiFetch('/v1/premium', { signal: caller.signal }));
+      caller.abort();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(seen.error).toBe(caller.signal.reason);
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it('ends a JSON answer whose body stalls', async () => {
+    browserFetch.mockImplementation(stalledBody('application/problem+json; charset=utf-8'));
+    const seen = watch(apiFetch('/v1/premium'));
+
+    await vi.advanceTimersByTimeAsync(35_000);
+
+    expect(seen.error).toMatchObject({ message: SLOW_MESSAGE });
+  });
+
+  it('does not cut a download short, and the caller can still stop it', async () => {
+    browserFetch.mockImplementation(stalledBody('text/csv'));
+    const caller = new AbortController();
+
+    const response = await apiFetch('/v1/admin/revenue-sheets.csv', { signal: caller.signal });
+    const seen = watch(response.text());
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+    expect(seen.error).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+    caller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen.error).toBe(caller.signal.reason);
   });
 });
 

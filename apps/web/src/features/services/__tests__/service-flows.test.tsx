@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { ServiceCataloguePanel } from '../components/ServiceCataloguePanel';
+import { OFFLINE_MESSAGE } from '../../../shared/api/api-origin';
 afterEach(() => vi.unstubAllGlobals());
 describe('service flows', () => {
   it('offers real service niches without inventing providers or a fixed price', async () => {
@@ -48,7 +49,7 @@ describe('service flows', () => {
         <ServiceCataloguePanel />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
+    expect(await screen.findByRole('alert')).toHaveTextContent(OFFLINE_MESSAGE);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
