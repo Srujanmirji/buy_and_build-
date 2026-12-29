@@ -189,7 +189,9 @@ export function forgetAfterWrite(
   prefix: string,
 ): RequestHandler {
   return (request, response, next) => {
-    if (store && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+    // A staff search is a POST only to keep what was typed out of the address.
+    const isRead = ['GET', 'HEAD', 'OPTIONS'].includes(request.method) || request.path.endsWith('/search');
+    if (store && !isRead) {
       response.once('finish', () => {
         if (response.statusCode < 300) void forgetUnder(store, logger, prefix);
       });
