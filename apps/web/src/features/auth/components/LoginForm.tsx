@@ -347,7 +347,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                     type="button"
                     disabled={isSubmitting || cooldown > 0}
                     onClick={handleResendOtp}
-                    className="text-xs font-bold text-primary hover:text-on-surface disabled:text-on-surface-variant/60 disabled:cursor-not-allowed cursor-pointer bg-transparent border-none"
+                    className="inline-flex min-h-[44px] items-center text-xs font-bold text-primary hover:text-on-surface disabled:text-on-surface-variant/60 disabled:cursor-not-allowed cursor-pointer bg-transparent border-none"
                   >
                     {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
                   </button>
