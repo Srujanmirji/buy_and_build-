@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PublicProvider, ProfessionalSettings } from '@buybuild/contracts/types';
 import { zProfessionalSettings, zExpertType } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
@@ -33,6 +33,14 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
   const draftKey = `bnb:draft:portfolio:${useSession()?.user.id ?? ''}:${chosen}`;
   const draft = useFormDraft(draftKey);
   const hasBusiness = business !== undefined;
+  // The photo controls go away once it is sent, so focus moves to "Saved.".
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const focusNotice = useRef(false);
+  useEffect(() => {
+    if (!focusNotice.current || !notice) return;
+    focusNotice.current = false;
+    noticeRef.current?.focus();
+  }, [notice]);
   useEffect(() => {
     if (!hasBusiness) return;
     let current = true;
@@ -72,9 +80,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
   const retryPhoto = async ({ id, file }: FailedPhoto) => {
     setBusy(true);
     setUploading(true);
+    setNotice('');
     try {
       await uploadPortfolioImage(id, file);
       setFailedPhoto(null);
+      focusNotice.current = true;
       setNotice('Saved.');
       retry((n) => n + 1);
     } catch (e) {
@@ -134,7 +144,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
           )}
         </div>
       ) : null}
-      {notice ? <p role="status">{notice}</p> : null}
+      {notice ? (
+        <p role="status" ref={noticeRef} tabIndex={-1}>
+          {notice}
+        </p>
+      ) : null}
       {!data && !error ? (
         <p role="status">Loading professional settings…</p>
       ) : data ? (
@@ -387,15 +401,18 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   <label className="block">
                     Choose another photo (JPEG, PNG or WebP, up to 8 MB)
                     <input
-                      className={fieldClass}
+                      className={`${fieldClass} aria-disabled:opacity-50`}
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       aria-describedby="failed-photo"
-                      disabled={busy}
+                      aria-disabled={busy}
+                      onClick={(e) => {
+                        if (busy) e.preventDefault();
+                      }}
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         e.target.value = '';
-                        if (!file) return;
+                        if (!file || busy) return;
                         if (isPhoto(file)) void retryPhoto({ ...failedPhoto, file });
                         else setFailedPhoto({ ...failedPhoto, why: WRONG_PHOTO });
                       }}
@@ -404,8 +421,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   {failedPhoto.canResend ? (
                     <Button
                       variant="ghost"
-                      disabled={busy}
-                      onClick={() => void retryPhoto(failedPhoto)}
+                      className="aria-disabled:opacity-50"
+                      aria-disabled={busy}
+                      onClick={() => {
+                        if (!busy) void retryPhoto(failedPhoto);
+                      }}
                     >
                       Try the photo again
                     </Button>

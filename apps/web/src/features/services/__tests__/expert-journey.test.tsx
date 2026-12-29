@@ -414,7 +414,7 @@ it('sends a failed project photo again from the message', async () => {
   await user.upload(screen.getByLabelText(/Or upload a project image/), image);
   await user.click(screen.getByRole('button', { name: 'Add project' }));
   await user.click(await screen.findByRole('button', { name: 'Try the photo again' }));
-  expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText('Saved.')).toHaveFocus());
   expect(uploadPortfolioImage).toHaveBeenLastCalledWith(
     '44444444-4444-4444-8444-444444444444',
     image,

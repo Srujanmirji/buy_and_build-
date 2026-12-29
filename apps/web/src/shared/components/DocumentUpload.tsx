@@ -144,6 +144,15 @@ function DocumentRow({
   const [isSending, setIsSending] = useState(false);
   const sending = useRef<AbortController | null>(null);
   const inputId = `document-${kind}`;
+  // "Cancel upload" goes away when pressed, so focus returns to the file input.
+  const input = useRef<HTMLInputElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (isBusy || !refocus.current) return;
+    refocus.current = false;
+    // Only if focus was left nowhere; `document` here is the stored paper.
+    if (window.document.activeElement === window.document.body) input.current?.focus();
+  }, [isBusy]);
 
   /**
    * Cancelling only stops the browser waiting: the file may be stored already.
@@ -190,6 +199,7 @@ function DocumentRow({
       .then((saved) => onChanged([saved]))
       .catch((cause: unknown) => {
         if (controller.signal.aborted) {
+          refocus.current = true;
           setIsSending(false);
           return settle();
         }
@@ -234,6 +244,7 @@ function DocumentRow({
         {!isRetired && (
           <input
             id={inputId}
+            ref={input}
             type="file"
             accept={ACCEPT}
             disabled={isBusy}

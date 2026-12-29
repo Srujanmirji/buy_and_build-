@@ -69,6 +69,7 @@ describe('sending a document with the application', () => {
     const alert = await screen.findByRole('alert', {}, { timeout: 4000 });
     expect(alert).toHaveTextContent('Upload cancelled.');
     expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/aadhaar card copy/i)).toHaveFocus());
   });
 
   test('a cancelled file that was stored anyway is shown as sent', async () => {
