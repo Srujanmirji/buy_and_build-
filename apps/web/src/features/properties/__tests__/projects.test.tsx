@@ -65,4 +65,14 @@ describe('ProjectCard', () => {
     );
     expect(screen.getByText('RERA verified')).toBeInTheDocument();
   });
+
+  it('asks for a card-sized copy of the cover photo', () => {
+    const url = '/v1/listings/photos/00000000-0000-4000-8000-000000000001';
+    const { container } = render(
+      <MemoryRouter>
+        <ProjectCard project={{ ...CARD, coverImageUrl: url }} />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', `${url}?w=480`);
+  });
 });

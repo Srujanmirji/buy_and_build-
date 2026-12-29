@@ -191,7 +191,7 @@ export function ListingMedia({
           className="property-media-video"
           controls
           preload="metadata"
-          poster={photos[0]?.url}
+          poster={photoAt(photos[0]?.url, 1600)}
           aria-label={`${title}, video`}
         >
           <source src={video.url} type={video.contentType} />

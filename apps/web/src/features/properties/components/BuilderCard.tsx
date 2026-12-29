@@ -1,6 +1,7 @@
 import type { BuilderDirectoryEntry } from '@buybuild/contracts/types';
 import { Link } from 'react-router';
 import { PropertyIcon } from './PropertyIcon';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 const MAX_CITIES = 3;
 
@@ -31,7 +32,7 @@ export function BuilderCard({ builder }: Props) {
   return (
     <article className="builder-card">
       <div className="builder-card-mark" aria-hidden="true">
-        {builder.logoUrl ? <img src={builder.logoUrl} alt="" width="56" height="56" loading="lazy" /> : builderInitials(builder.name)}
+        {builder.logoUrl ? <img src={photoAt(builder.logoUrl, 480)} alt="" width="56" height="56" loading="lazy" /> : builderInitials(builder.name)}
       </div>
       <div className="builder-card-body">
         <h3>

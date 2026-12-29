@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { ProjectCard as ProjectCardData } from '@buybuild/contracts/types';
 import { PropertyIcon } from './PropertyIcon';
+import { photoAt } from '../../../shared/lib/photo-size';
 import { bhkSummary, constructionLabel, possessionLabel, priceRange } from '../project-display';
 
 /**
@@ -16,7 +17,7 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
     <article className="project-card">
       <Link to={href} className="project-card-photo" tabIndex={-1} aria-hidden="true">
         {project.coverImageUrl ? (
-          <img src={project.coverImageUrl} alt="" loading="lazy" />
+          <img src={photoAt(project.coverImageUrl, 480)} alt="" loading="lazy" />
         ) : (
           <span className="property-card-placeholder">
             <PropertyIcon name="building" />

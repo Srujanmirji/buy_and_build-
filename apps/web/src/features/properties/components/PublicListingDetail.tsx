@@ -30,6 +30,7 @@ import { AMENITIES } from '@buybuild/utils/listing-form/amenities';
 import { placeName } from '../../../shared/lib/place-name';
 import { FURNISHING_ITEMS } from '@buybuild/utils/listing-form/furnishing-items';
 import { useIsOwnListing } from '../use-is-own-listing';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 /**
  * The detail page for a listing that came from the database.
@@ -224,7 +225,7 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
                 {listing.floorPlans.map((plan, index) => (
                   <li key={plan.id}>
                     <a href={plan.url} target="_blank" rel="noopener noreferrer">
-                      <img src={plan.url} alt={`${listing.title}, floor plan ${index + 1}`} loading="lazy" />
+                      <img src={photoAt(plan.url, 480)} alt={`${listing.title}, floor plan ${index + 1}`} loading="lazy" />
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </li>
