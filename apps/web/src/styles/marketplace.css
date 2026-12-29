@@ -518,11 +518,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
   width: 2.75rem;
   height: 2.75rem;
+  cursor: pointer;
   border-radius: var(--marketplace-radius-pill);
   background: var(--marketplace-white);
   color: var(--marketplace-ink);

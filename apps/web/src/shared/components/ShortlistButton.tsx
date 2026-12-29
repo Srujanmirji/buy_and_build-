@@ -10,6 +10,8 @@ interface ShortlistButtonProps {
   title: string;
   /** An icon over a photo, or a labelled button beside the price. */
   variant?: 'overlay' | 'inline';
+  /** The overlay icon's own look, where a card has one. */
+  className?: string;
 }
 
 const SIGN_IN_PROMPT = 'Sign in to save properties';
@@ -18,7 +20,12 @@ const SIGN_IN_PROMPT = 'Sign in to save properties';
  * Save a listing to come back to. Signed out, it asks for sign-in over the
  * page and saves straight after, so the click is not lost.
  */
-export function ShortlistButton({ listingCode, title, variant = 'overlay' }: ShortlistButtonProps) {
+export function ShortlistButton({
+  listingCode,
+  title,
+  variant = 'overlay',
+  className,
+}: ShortlistButtonProps) {
   const session = useSession();
   const { codes } = useShortlist();
   const isSaved = codes.has(listingCode);
@@ -41,7 +48,7 @@ export function ShortlistButton({ listingCode, title, variant = 'overlay' }: Sho
   const heart = (
     <MarketplaceIcon
       name="heart"
-      className={`h-5 w-5 ${isSaved ? 'fill-current text-primary-container' : ''}`}
+      className={`h-5 w-5 ${isSaved && !className ? 'fill-current text-primary-container' : ''}`}
     />
   );
 
@@ -55,7 +62,10 @@ export function ShortlistButton({ listingCode, title, variant = 'overlay' }: Sho
           aria-pressed={isSaved}
           disabled={isBusy}
           onClick={() => (session ? void change(!isSaved) : setIsSigningIn(true))}
-          className="h-11 w-11 rounded-full bg-white/90 text-on-surface shadow-md flex items-center justify-center cursor-pointer transition-colors hover:bg-white disabled:cursor-wait"
+          className={
+            className ??
+            'h-11 w-11 rounded-full bg-white/90 text-on-surface shadow-md flex items-center justify-center cursor-pointer transition-colors hover:bg-white disabled:cursor-wait'
+          }
         >
           {heart}
         </button>

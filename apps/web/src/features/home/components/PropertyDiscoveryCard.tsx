@@ -1,19 +1,10 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { FeaturedProperty } from '../types';
 import { formatPropertyPrice, formatArea } from '@buybuild/utils/formatters';
 import { MarketplaceImage } from './MarketplaceImage';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { ShortlistButton } from '../../../shared/components/ShortlistButton';
 import { photoAt } from '../../../shared/lib/photo-size';
-
-function readSaved(): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem('buybuild_saved_properties_v1') ?? '[]');
-    return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
 
 /**
  * One property on the homepage: photo, what it is, where, and the price.
@@ -22,15 +13,6 @@ function readSaved(): string[] {
  * allowance. A carousel card is for deciding whether to look closer.
  */
 export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
-  // Read after hydration, not during render: the server cannot see
-  // localStorage, so asking there would send every card out unsaved and then
-  // flip the ones that were.
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    setSaved(readSaved().includes(item.id));
-  }, [item.id]);
-  const [saveMessage, setSaveMessage] = useState('');
   return (
     <article className="discovery-card">
       <div className="discovery-card-photo">
@@ -38,30 +20,7 @@ export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
           <MarketplaceImage src={photoAt(item.imageUrl, 480)} alt={item.title} />
         </Link>
         <span className="discovery-photo-badge">{item.badge}</span>
-        <button
-          type="button"
-          className="discovery-save"
-          aria-label={`Save ${item.title}`}
-          aria-pressed={saved}
-          onClick={() => {
-            try {
-              const next = saved
-                ? readSaved().filter((id) => id !== item.id)
-                : [...new Set([...readSaved(), item.id])];
-              localStorage.setItem('buybuild_saved_properties_v1', JSON.stringify(next));
-              setSaved(!saved);
-              setSaveMessage(
-                saved
-                  ? 'Removed from saved properties on this device.'
-                  : 'Property saved on this device.',
-              );
-            } catch {
-              setSaveMessage('Your browser could not save this property.');
-            }
-          }}
-        >
-          <MarketplaceIcon name="heart" />
-        </button>
+        <ShortlistButton listingCode={item.id} title={item.title} className="discovery-save" />
       </div>
       <div className="discovery-card-body">
         <h3>
@@ -92,9 +51,6 @@ export function PropertyDiscoveryCard({ item }: { item: FeaturedProperty }) {
             </span>
           )}
         </div>
-        <p role="status" className="marketplace-sr-only">
-          {saveMessage}
-        </p>
       </div>
     </article>
   );
