@@ -7,6 +7,7 @@ import {
   boardQuery,
   hasBoardFilters,
   applyAnswered,
+  boardFilters,
   mergeBoardPages,
   looserFilters,
   noMatchWords,
@@ -79,4 +80,11 @@ test('no match says the filters, and offers to drop them one at a time', () => {
     [{ ...filters, propertyType: '' }, { ...filters, intent: '' }, { ...filters, city: '' }],
   );
   assert.deepEqual(looserFilters({ intent: 'rent', city: '', propertyType: '' }), []);
+});
+
+test('the filters are read from the route, leaving out what the board does not offer', () => {
+  const filters = { city: 'Hubballi', intent: 'rent', propertyType: 'apartment' };
+  assert.deepEqual(boardFilters(filters), filters);
+  assert.deepEqual(boardFilters({ city: ['a', 'b'], intent: 'lease', propertyType: 'castle' }), NO_BOARD_FILTERS);
+  assert.deepEqual(boardFilters({}), NO_BOARD_FILTERS);
 });

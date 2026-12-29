@@ -1,5 +1,5 @@
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
-import { typeLabel } from './requirementForm.ts';
+import { REQUIREMENT_TYPE_OPTIONS, typeLabel } from './requirementForm.ts';
 
 export const BOARD_PAGE_SIZE = 20;
 /** The API refuses an offset past this. */
@@ -12,6 +12,15 @@ export interface BoardFilters {
 }
 
 export const NO_BOARD_FILTERS: BoardFilters = { city: '', intent: '', propertyType: '' };
+
+/** The filters in the route's params, which a link can carry. What the board does not offer is left out. */
+export function boardFilters({ city, intent, propertyType }: Partial<Record<keyof BoardFilters, unknown>>): BoardFilters {
+  return {
+    city: typeof city === 'string' ? city.trim() : '',
+    intent: intent === 'buy' || intent === 'rent' ? intent : '',
+    propertyType: REQUIREMENT_TYPE_OPTIONS.find(({ value }) => value === propertyType)?.value ?? '',
+  };
+}
 
 export function hasBoardFilters(filters: BoardFilters): boolean {
   return filters.city.trim() !== '' || filters.intent !== '' || filters.propertyType !== '';
