@@ -285,9 +285,9 @@
   color: var(--svc-accent);
 }
 .professional-guide li[aria-current='step'] > span {
-  background: var(--svc-accent);
+  background: var(--svc-accent-fill);
   color: white;
-  border-color: var(--svc-accent);
+  border-color: var(--svc-accent-fill);
 }
 .professional-guide strong,
 .professional-guide small {
@@ -550,7 +550,7 @@
   height: 48px;
   border-radius: 50%;
   color: white;
-  background: var(--svc-accent);
+  background: var(--svc-accent-fill);
   font-size: 24px;
 }
 .professional-complete ul {

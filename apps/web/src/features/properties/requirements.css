@@ -124,9 +124,9 @@
 }
 .requirements-actions button[data-tone='primary'],
 .requirements-filters button[type='submit'] {
-  color: var(--property-white);
-  background: var(--property-action);
-  border-color: var(--property-action);
+  color: var(--property-on-fill);
+  background: var(--property-action-fill);
+  border-color: var(--property-action-fill);
 }
 .requirements-actions button:disabled {
   opacity: 0.7;
@@ -181,7 +181,7 @@
   margin: 0;
 }
 .requirements-actions a[data-tone='primary'] {
-  color: var(--property-white);
-  background: var(--property-action);
-  border-color: var(--property-action);
+  color: var(--property-on-fill);
+  background: var(--property-action-fill);
+  border-color: var(--property-action-fill);
 }

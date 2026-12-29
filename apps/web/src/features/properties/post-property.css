@@ -136,18 +136,18 @@
   font-weight: 600;
 }
 .property-post-steps li[aria-current='step'] > span:first-child {
-  border-color: var(--property-action);
-  background: var(--property-action);
-  color: var(--property-white);
+  border-color: var(--property-action-fill);
+  background: var(--property-action-fill);
+  color: var(--property-on-fill);
 }
 .property-post-steps li[data-done='true'] {
   border-top-color: var(--property-green);
   color: var(--property-ink);
 }
 .property-post-steps li[data-done='true'] > span:first-child {
-  border-color: var(--property-green);
-  background: var(--property-green);
-  color: var(--property-white);
+  border-color: var(--property-green-fill);
+  background: var(--property-green-fill);
+  color: var(--property-on-fill);
 }
 .property-post-steps .property-post-textlink {
   min-height: 44px;
@@ -625,8 +625,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--property-action);
-  color: var(--property-white);
+  background: var(--property-action-fill);
+  color: var(--property-on-fill);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
@@ -715,7 +715,7 @@
   width: 16px;
   height: 16px;
   border: 2px solid rgb(255 255 255 / 40%);
-  border-top-color: var(--property-white);
+  border-top-color: var(--property-on-fill);
   border-radius: 50%;
   animation: property-post-spin 800ms linear infinite;
 }
@@ -838,7 +838,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--property-green);
+  background: var(--property-green-fill);
   /* Filled by scaleX from the left, so the bar animates without relayout. */
   transform-origin: left;
   transition: transform 200ms ease-out;
@@ -945,8 +945,8 @@ button.property-post-upload:focus-visible {
   left: 8px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--property-ink);
-  color: var(--property-white);
+  background: var(--property-ink-fill);
+  color: var(--property-on-fill);
   font-size: var(--property-text-xs);
   font-weight: 600;
 }
@@ -1017,7 +1017,7 @@ button.property-post-upload:focus-visible {
   width: 100%;
   max-width: 480px;
   border-radius: 12px;
-  background: var(--property-ink);
+  background: var(--property-ink-fill);
 }
 .property-post-media audio {
   width: 100%;
@@ -1280,11 +1280,11 @@ button.property-post-upload:focus-visible {
 }
 .property-post-done-strength progress::-webkit-progress-value {
   border-radius: 999px;
-  background: var(--property-green);
+  background: var(--property-green-fill);
 }
 .property-post-done-strength progress::-moz-progress-bar {
   border-radius: 999px;
-  background: var(--property-green);
+  background: var(--property-green-fill);
 }
 /* A link is inline, so its 44px target needs a box of its own. */
 .property-post-done-actions .property-post-textlink {
