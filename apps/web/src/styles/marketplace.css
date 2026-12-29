@@ -1445,3 +1445,21 @@ ul.discovery-grid > li > .marketplace-category-card {
     border-color: var(--marketplace-ink);
   }
 }
+
+/* A wait shorter than 200ms shows no loading state. Only the start is hidden
+   (backwards fill), so it can never stay invisible; the delay still applies
+   with reduced motion, which shortens the duration only. */
+.appear-late {
+  animation: appear-late 150ms ease 200ms backwards;
+}
+/* A skeleton already pulses: both are named, or one would replace the other. */
+.appear-late.animate-pulse {
+  animation:
+    pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 350ms infinite,
+    appear-late 150ms ease 200ms backwards;
+}
+@keyframes appear-late {
+  from {
+    opacity: 0;
+  }
+}

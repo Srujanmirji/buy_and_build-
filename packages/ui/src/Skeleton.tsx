@@ -14,7 +14,8 @@ export function Skeleton({
   style,
   ...props
 }: SkeletonProps) {
-  const baseStyles = 'animate-pulse bg-surface-container-high';
+  // `appear-late` comes from the app's stylesheet: a short wait shows nothing.
+  const baseStyles = 'animate-pulse appear-late bg-surface-container-high';
 
   const variantStyles = {
     text: 'h-4 w-full rounded',
