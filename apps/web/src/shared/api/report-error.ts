@@ -36,10 +36,15 @@ export function reportClientError(error: unknown): void {
         : {}),
     };
 
+    const version = import.meta.env.VITE_WEB_VERSION;
+
     // eslint-disable-next-line no-restricted-globals -- a keepalive beacon that nobody waits for
     void fetch('/v1/client-errors', {
       body: JSON.stringify(report),
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(version ? { 'X-Web-Version': version } : {}),
+      },
       keepalive: true,
       method: 'POST',
     }).catch(() => {});

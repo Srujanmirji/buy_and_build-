@@ -132,16 +132,18 @@ import { createApp } from './app.js';
 import { database, databasePool, pingDatabase, waitForDatabase } from './platform/database/database.js';
 import { startScheduledJobs } from './scheduled-jobs.js';
 import { logLostConnections } from './platform/database/lost-connections.js';
-import { logCrashes } from './platform/observability/crash-logging.js';
+import { logCrashes, withVersion } from './platform/observability/crash-logging.js';
 import { serializeError } from './platform/observability/error-serializer.js';
 import { logOutboundCalls } from './platform/observability/outbound.js';
 import { startRuntimeStats } from './platform/observability/runtime-stats.js';
 import { UpstreamServiceError } from './platform/http/app-error.js';
 
-const logger = pino({
-  level: process.env.LOG_LEVEL ?? 'info',
-  serializers: { err: serializeError },
-});
+const logger = withVersion(
+  pino({
+    level: process.env.LOG_LEVEL ?? 'info',
+    serializers: { err: serializeError },
+  }),
+);
 logCrashes(logger);
 logLostConnections(databasePool, logger);
 logOutboundCalls(logger);

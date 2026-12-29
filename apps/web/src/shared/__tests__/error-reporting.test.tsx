@@ -37,6 +37,18 @@ describe('Crash reporting', () => {
     expect(body.stack).toBeTruthy();
   });
 
+  it('names the build the page came from', () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('VITE_WEB_VERSION', 'abc1234def56');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    renderCrash();
+    vi.unstubAllEnvs();
+
+    expect(fetchMock.mock.calls[0]![1].headers['X-Web-Version']).toBe('abc1234def56');
+  });
+
   it('sends the path but never the query string', async () => {
     // A query string carries whatever the user typed into a search box.
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));

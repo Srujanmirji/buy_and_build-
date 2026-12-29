@@ -15,6 +15,9 @@ import path from 'node:path';
  * Env files are read from this folder, the Vite default: `pnpm env:pull`
  * writes the web's settings from Doppler to apps/web/.env.
  */
+// The commit Railway builds, which crash reports name. Railway sets it itself.
+process.env.VITE_WEB_VERSION ??= process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 12);
+
 export default defineConfig({
   plugins: process.env.VITEST ? [react()] : [reactRouter()],
   resolve: {

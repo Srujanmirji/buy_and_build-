@@ -5,7 +5,7 @@ import test from 'node:test';
 import express from 'express';
 import pino from 'pino';
 
-import { logCrashes, maskPersonal } from './crash-logging.js';
+import { logCrashes, maskPersonal, withVersion } from './crash-logging.js';
 import { serializeError } from './error-serializer.js';
 import { createObservabilityRouter } from './observability.routes.js';
 
@@ -60,6 +60,32 @@ test('every text in a crash report is masked before it is logged', async () => {
   assert.equal(lines.length, 1);
   assert.doesNotMatch(lines[0]!, /9845012345|asha@/);
   assert.equal(lines[0]!.match(/\[number\] \[email\]/g)?.length, 5);
+});
+
+test('lines and website reports name the version that was running', async () => {
+  const { lines, logger } = capture();
+  const versioned = withVersion(logger, { RAILWAY_GIT_COMMIT_SHA: 'abc1234def567890' });
+  const app = express().use(express.json()).use(createObservabilityRouter(versioned));
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    assert(address && typeof address === 'object');
+    for (const sent of ['0123456789ab', 'not a commit'])
+      await fetch(`http://127.0.0.1:${address.port}/client-errors`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-web-version': sent },
+        body: JSON.stringify({ message: 'broke', path: '/' }),
+      });
+  } finally {
+    server.close();
+    await once(server, 'close');
+  }
+
+  const [first, second] = lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+  assert.equal(first!.version, 'abc1234def56');
+  assert.equal(first!.webVersion, '0123456789ab');
+  assert.equal(second!.webVersion, undefined);
 });
 
 for (const [event, reason] of [
