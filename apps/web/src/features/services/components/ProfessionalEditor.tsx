@@ -504,7 +504,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
               ) : null}
               {uploading ? (
                 <p role="status" className="text-sm md:col-span-2">
-                  Uploading…
+                  {uploading === 'sending' ? 'Uploading…' : 'Checking what was sent…'}
                 </p>
               ) : null}
               {uploading === 'sending' ? (

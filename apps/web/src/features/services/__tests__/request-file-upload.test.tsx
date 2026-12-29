@@ -44,6 +44,7 @@ it('cancels a file on its way and sends it again', async () => {
   const upload = hanging();
   vi.mocked(workspace).mockResolvedValue(holding([]));
   const { user, onStored } = await sendThenCancel();
+  expect(screen.getByRole('status')).toHaveTextContent('Checking what was sent…');
 
   const said = await screen.findByRole('alert', {}, { timeout: 4000 });
   expect(said).toHaveTextContent('Upload cancelled.');

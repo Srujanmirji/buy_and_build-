@@ -483,7 +483,11 @@ export default function ServiceRequestPage() {
                 {error}
               </div>
             ) : null}
-            {uploading ? <p role="status">Uploading your file…</p> : null}
+            {uploading ? (
+              <p role="status">
+                {uploading === 'sending' ? 'Uploading your file…' : 'Checking what was sent…'}
+              </p>
+            ) : null}
             {uploading === 'sending' ? (
               <CancelUpload onCancel={() => sending.current?.abort()} />
             ) : null}

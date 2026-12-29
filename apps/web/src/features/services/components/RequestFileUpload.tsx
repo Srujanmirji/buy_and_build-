@@ -100,7 +100,9 @@ export function RequestFileUpload({
           }}
         />
       </label>
-      {state !== 'idle' ? <span role="status">Uploading…</span> : null}
+      {state !== 'idle' ? (
+        <span role="status">{state === 'sending' ? 'Uploading…' : 'Checking what was sent…'}</span>
+      ) : null}
       {state === 'sending' ? <CancelUpload onCancel={() => sending.current?.abort()} /> : null}
       {message ? (
         <span ref={said} tabIndex={-1} role="alert" id={errorId} className="block">
