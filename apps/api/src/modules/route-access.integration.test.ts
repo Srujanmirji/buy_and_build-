@@ -38,6 +38,7 @@ const webhook = 'called by the payment provider; its signature is what is checke
 const PUBLIC: Record<string, string | [status: number, why: string]> = {
   'GET /live': health,
   'GET /health': health,
+  'GET /health/recent': health,
   'POST /v1/auth/msg91/verify': [400, signIn],
   'POST /v1/auth/otp/send': [400, signIn],
   'POST /v1/auth/otp/request': [400, signIn],

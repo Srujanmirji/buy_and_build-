@@ -6233,6 +6233,11 @@ export const zGetLivenessResponse = zHealthResponse;
  */
 export const zGetHealthResponse = zHealthResponse;
 
+/**
+ * Requests have been answering normally.
+ */
+export const zGetRecentHealthResponse = zHealthResponse;
+
 export const zVerifyMsg91AccessTokenBody = zVerifyMsg91AccessTokenRequest;
 
 /**

@@ -51,6 +51,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
   return [
     ['/live', null, 'ok'],
     ['/health', null, 'ok'],
+    ['/health/recent', null, 'ok'],
 
     // Listings and everything hung off them.
     ['/v1/listings/search?city=Hubballi', null, L],

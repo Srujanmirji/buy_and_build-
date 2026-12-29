@@ -10,6 +10,7 @@ import type { IdentityService } from './modules/identity/identity.service.js';
 import { NotFoundError, ServiceUnavailableError } from './platform/http/app-error.js';
 import { requireCurrentApp } from './platform/http/app-version.js';
 import { ipLimit } from './platform/http/ip-limit.js';
+import { RecentRequests } from './platform/observability/recent-requests.js';
 import { shareOf } from './platform/runtime/workers.js';
 import { PAYMENT_WEBHOOK_PATH } from './modules/orders/orders.routes.js';
 import { createErrorHandler } from './platform/http/error.middleware.js';
@@ -37,6 +38,18 @@ export function matchedRoute(request: Request): string | undefined {
 }
 
 const MINUTE_MS = 60_000;
+
+/** Answered 503 on purpose, with nothing broken: something is not switched on, or one person sends too many files. */
+const REFUSED_ON_PURPOSE = new Set<unknown>([
+  'ORDERING_CLOSED',
+  'UPLOADS_BUSY',
+  'WEBHOOK_NOT_CONFIGURED',
+]);
+
+const RECENT_PROBLEMS = {
+  ERRORS_HIGH: 'Too many requests have failed in the last five minutes.',
+  SLOW: 'Too many reads have been slow to answer in the last five minutes.',
+};
 
 /** Per address per replica. Reads are cached and cheap; one address can be a whole carrier's customers. */
 const PRODUCT_SHEET_PATHS = new Set(['/v1/admin/products/details', '/v1/admin/products/import']);
@@ -131,6 +144,8 @@ export function createApp(
     response.status(200).json(body);
   });
 
+  const recent = new RecentRequests();
+
   app.use((request, response, next) => {
     const suppliedRequestId = request.get('x-request-id')?.trim();
     const requestId =
@@ -138,15 +153,37 @@ export function createApp(
         ? suppliedRequestId
         : randomUUID();
     const startedAt = performance.now();
+    let answeredMs = 0;
+    // Left out of the counts: the monitor's own calls, and the 503s it is
+    // given, would otherwise keep the alarm on. Routes ignore case, so this does.
+    const isHealthCheck = /^\/health(\/|$)/i.test(request.path);
 
     response.setHeader('x-request-id', requestId);
     // Time spent in this process, so a client can tell it apart from the network.
     const writeHead = response.writeHead;
     response.writeHead = ((...args: Parameters<typeof writeHead>) => {
-      const durationMs = (performance.now() - startedAt).toFixed(1);
-      if (!response.headersSent) response.setHeader('server-timing', `app;dur=${durationMs}`);
+      answeredMs = performance.now() - startedAt;
+      if (!response.headersSent) {
+        response.setHeader('server-timing', `app;dur=${answeredMs.toFixed(1)}`);
+      }
       return writeHead.apply(response, args);
     }) as typeof writeHead;
+    // 'close' and not 'finish', which does not come when the caller gave up
+    // before the answer. That is no failure, but the wait may have been slow.
+    response.once('close', () => {
+      const { statusCode } = response;
+      const { headers, method } = request;
+      // An address that does not exist says nothing about the ones that do.
+      const isNowhere = !request.route && statusCode < 500;
+      // No page or app of ours sends a read with a body, and its time is the sender's.
+      const isOddRead =
+        method === 'GET' &&
+        (Number(headers['content-length']) > 0 || 'transfer-encoding' in headers);
+      const isExpected = REFUSED_ON_PURPOSE.has(response.locals.errorCode);
+      if (isHealthCheck || isNowhere || isOddRead || isExpected) return;
+      const durationMs = response.headersSent ? answeredMs : performance.now() - startedAt;
+      recent.record({ method, statusCode, durationMs });
+    });
     response.once('finish', () => {
       logger.info(
         {
@@ -174,6 +211,16 @@ export function createApp(
         throw new ServiceUnavailableError('DATABASE_UNAVAILABLE', undefined, { cause: error });
       }
     }
+
+    const body: HealthResponse = { status: 'ok' };
+
+    response.status(200).json(body);
+  });
+
+  // For an outside uptime monitor: red while requests have been failing or slow.
+  app.get('/health/recent', (_request, response) => {
+    const problem = recent.problem();
+    if (problem) throw new ServiceUnavailableError(problem, RECENT_PROBLEMS[problem]);
 
     const body: HealthResponse = { status: 'ok' };
 

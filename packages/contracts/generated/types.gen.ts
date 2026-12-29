@@ -5603,6 +5603,31 @@ export type GetHealthResponses = {
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
 
+export type GetRecentHealthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/health/recent';
+};
+
+export type GetRecentHealthErrors = {
+    /**
+     * Too many requests failed, or too many reads were slow to answer.
+     */
+    503: Problem;
+};
+
+export type GetRecentHealthError = GetRecentHealthErrors[keyof GetRecentHealthErrors];
+
+export type GetRecentHealthResponses = {
+    /**
+     * Requests have been answering normally.
+     */
+    200: HealthResponse;
+};
+
+export type GetRecentHealthResponse = GetRecentHealthResponses[keyof GetRecentHealthResponses];
+
 export type VerifyMsg91AccessTokenData = {
     body: VerifyMsg91AccessTokenRequest;
     path?: never;

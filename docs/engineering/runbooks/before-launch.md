@@ -124,6 +124,19 @@ Done:
    runs late, and switches them off in a public repository that has had no
    activity for 60 days. An uptime or cron monitor outside GitHub that checks
    the bucket would not share either weakness.
+4. Set up an outside uptime monitor on three addresses, every five minutes,
+   emailing the team. Any answer that is not 2xx means down.
+   - the home page of the website
+   - `/health` on the API: is it up, database included
+   - `/health/recent` on the API: have requests been failing or slow in the
+     last five minutes
+
+   UptimeRobot's free plan allows commercial use and needs no card (its pricing
+   page, read 29 Dec 2026).
+
+5. In the Railway dashboard, add monitors for CPU, memory and disk. They need
+   the Pro plan
+   ([Railway's docs](https://docs.railway.com/observability/explorer-and-dashboards)).
 
 Done:
 
