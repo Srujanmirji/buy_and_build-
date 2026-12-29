@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import App from '../root';
+import { apiFetch } from '../shared/api/api-origin';
+import * as otp from '../shared/api/otp-auth.api';
 import RequireAdminLayout from '../app/guards/RequireAdminLayout';
 import { ADMIN_ACTIVITY_KEY } from '../app/guards/StaffSessionWatch';
 import { clearSession, getSession } from '../shared/stores/session.store';
@@ -25,6 +27,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', server);
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -131,5 +134,116 @@ describe('an admin area nobody is using', () => {
 
     await act(async () => void window.dispatchEvent(new Event('online')));
     expect(logouts()).toBe(2);
+  });
+});
+
+describe('a change that needs a recent sign-in', () => {
+  const PHONE = '+919876543210';
+  const session = (id: string) => ({
+    user: {
+      id,
+      phone: PHONE,
+      fullName: 'Ops Admin',
+      role: 'admin',
+      buyerRole: null,
+      isOnboarded: true,
+    },
+    onboardingRequired: false,
+    token: null,
+  });
+  const changes = () => server.mock.calls.filter(([path]) => path === '/v1/admin/payouts').length;
+
+  async function refuseChange(signsInAs = 'user-admin-1') {
+    vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined);
+    vi.spyOn(otp, 'verifyPhoneOtp').mockResolvedValue(session(signsInAs) as never);
+    await openAdmin();
+    act(() => void signInAsAdmin({ phone: PHONE }));
+    type('two loads of sand');
+    server.mockImplementationOnce(async () =>
+      Response.json(
+        { type: 'about:blank', title: 'Forbidden', status: 403, code: 'STAFF_SIGN_IN_AGAIN' },
+        { status: 403 },
+      ),
+    );
+    const answer = vi.fn<(status: number) => void>();
+    await act(async () => {
+      void apiFetch('/v1/admin/payouts', { method: 'POST' }).then((response) =>
+        answer(response.status),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    return answer;
+  }
+
+  async function signInInDialog() {
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Continue' })));
+    await act(
+      async () =>
+        void fireEvent.change(screen.getByRole('textbox', { name: 'Digit 1' }), {
+          target: { value: '123456' },
+        }),
+    );
+    await pass(0);
+  }
+
+  const dialog = () => screen.queryByRole('dialog', { name: 'Confirm it is you' });
+
+  test('asks for a code at the signed-in number, then sends it again with the page as it was', async () => {
+    const answer = await refuseChange();
+    expect(dialog()).toHaveAttribute('open');
+    expect(screen.getByLabelText('Phone number')).toHaveValue('9876543210');
+    expect(screen.queryByText(/New here/)).not.toBeInTheDocument();
+
+    await signInInDialog();
+
+    expect(answer).toHaveBeenCalledWith(200);
+    expect(changes()).toBe(2);
+    expect(dialog()).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Note')).toHaveValue('two loads of sand');
+  });
+
+  test('can be asked a second time', async () => {
+    await refuseChange();
+    await signInInDialog();
+    server.mockImplementationOnce(async () =>
+      Response.json(
+        { status: 403, title: 'Forbidden', type: 'about:blank', code: 'STAFF_SIGN_IN_AGAIN' },
+        { status: 403 },
+      ),
+    );
+    await act(async () => {
+      void apiFetch('/v1/admin/payouts', { method: 'POST' });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
+  test('is not sent again when the window is closed', async () => {
+    const answer = await refuseChange();
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Close' })));
+    await pass(0);
+
+    expect(answer).toHaveBeenCalledWith(403);
+    expect(changes()).toBe(1);
+  });
+
+  test('is not sent again for a different person', async () => {
+    const answer = await refuseChange('user-admin-2');
+    await signInInDialog();
+
+    expect(answer).toHaveBeenCalledWith(403);
+    expect(changes()).toBe(1);
+    expect(screen.getByLabelText('Note')).toHaveValue('');
+  });
+
+  test('gives up the change if the session ends while it is being asked', async () => {
+    const answer = await refuseChange();
+    await pass(30 * MINUTE);
+
+    expect(answer).toHaveBeenCalledWith(403);
+    expect(dialog()).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Sign in again to carry on' })).toHaveAttribute(
+      'open',
+    );
   });
 });

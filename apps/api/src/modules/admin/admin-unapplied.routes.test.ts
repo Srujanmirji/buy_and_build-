@@ -50,6 +50,7 @@ async function withServer(
       if (token !== 'admin') throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
       return { id: 'admin-1' };
     },
+    requireRecentStaffRole: async (token: string | undefined) => identity.requireAdmin(token),
   };
   const audit = { record: async (entry: unknown) => void audited.push(entry) };
   const none = {} as never;

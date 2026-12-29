@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { endIdleSession, getSession } from '../../shared/stores/session.store';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { setStaffSignInPrompt } from '../../shared/api/api-origin';
+import { SignInDialog } from '../../shared/components/SignInDialog';
+import { endIdleSession, getSession, useRefusedUserId } from '../../shared/stores/session.store';
 
 /** When the admin area was last used, in any tab of this browser. */
 export const ADMIN_ACTIVITY_KEY = 'buybuild_admin_active_at_v1';
@@ -12,7 +14,58 @@ const USE_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
 /** Looks after the staff session while the admin area is open. */
 export function StaffSessionWatch() {
   useIdleSignOut();
-  return null;
+  return <ConfirmItIsYou />;
+}
+
+/** Asks for a new sign-in code, over the page, when a change needs a recent one. */
+function ConfirmItIsYou() {
+  const [ask, setAsk] = useState<{ count: number; phone: string; isOpen: boolean } | null>(null);
+  const waiting = useRef<{ userId: string; answer: (isSamePerson: boolean) => void } | null>(null);
+  const refused = useRefusedUserId();
+
+  const finish = useCallback((hasSignedIn: boolean) => {
+    const asked = waiting.current;
+    if (!asked) return;
+    waiting.current = null;
+    // Someone else signing in does not send the first person's change.
+    asked.answer(hasSignedIn && getSession()?.user.id === asked.userId);
+    setAsk((current) => current && { ...current, isOpen: false });
+  }, []);
+
+  useEffect(() => {
+    let count = 0;
+    const unregister = setStaffSignInPrompt(
+      () =>
+        new Promise<boolean>((answer) => {
+          const user = getSession()?.user;
+          if (!user) return answer(false);
+          waiting.current = { userId: user.id, answer };
+          setAsk({ count: ++count, phone: user.phone, isOpen: true });
+        }),
+    );
+    return () => {
+      unregister();
+      finish(false);
+    };
+  }, [finish]);
+
+  // A session that ends meanwhile has its own sign-in over the page.
+  useEffect(() => {
+    if (refused) finish(false);
+  }, [refused, finish]);
+
+  if (!ask) return null;
+  return (
+    <SignInDialog
+      // A new one each time: the last one is still on its code step.
+      key={ask.count}
+      isOpen={ask.isOpen}
+      onClose={() => finish(false)}
+      onSignedIn={() => finish(true)}
+      title="Confirm it is you"
+      confirmingPhone={ask.phone}
+    />
+  );
 }
 
 function readStamp(): number | null {

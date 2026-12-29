@@ -13,6 +13,8 @@ interface SignInDialogProps {
   title: string;
   /** Called once the session is stored, so the caller can finish what was asked. */
   onSignedIn: () => void;
+  /** The number already signed in, when the person is only confirming that it is them. */
+  confirmingPhone?: string;
 }
 
 /**
@@ -22,10 +24,21 @@ interface SignInDialogProps {
  * reading; this keeps them on it and carries on with the action afterwards.
  * A native <dialog>: the browser traps focus, closes on Escape and dims the page.
  */
-export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialogProps) {
+export function SignInDialog({
+  isOpen,
+  onClose,
+  title,
+  onSignedIn,
+  confirmingPhone,
+}: SignInDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const phoneInput = useRef<HTMLInputElement>(null);
   const otp = usePhoneOtp();
+  const { setPhone } = otp;
+
+  useEffect(() => {
+    if (confirmingPhone) setPhone(confirmingPhone);
+  }, [confirmingPhone, setPhone]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -128,17 +141,19 @@ export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialo
               Continue
             </Button>
 
-            <p className="mt-4 text-xs text-on-surface-variant">
-              New here? This creates your account. By continuing you agree to our{' '}
-              <Link to="/terms" className="font-bold text-primary underline-offset-2 hover:underline">
-                Terms
-              </Link>{' '}
-              and{' '}
-              <Link to="/privacy" className="font-bold text-primary underline-offset-2 hover:underline">
-                Privacy Policy
-              </Link>
-              .
-            </p>
+            {!confirmingPhone && (
+              <p className="mt-4 text-xs text-on-surface-variant">
+                New here? This creates your account. By continuing you agree to our{' '}
+                <Link to="/terms" className="font-bold text-primary underline-offset-2 hover:underline">
+                  Terms
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy" className="font-bold text-primary underline-offset-2 hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+            )}
           </form>
         ) : (
           <div className="mt-2">

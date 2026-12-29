@@ -111,6 +111,7 @@ async function serve({
       if (token !== admin) throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
       return { id: token, phone: phones.get(token)! };
     },
+    requireRecentStaffRole: async (token: string | undefined) => identity.requireAdmin(token),
     verifyFreshOtp: codes.verifyFreshOtp.bind(codes),
   };
   const audits: { action: string; detail?: unknown; actorUserId: string | null }[] = [];

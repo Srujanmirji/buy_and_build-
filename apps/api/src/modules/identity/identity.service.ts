@@ -24,6 +24,8 @@ const PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1_000;
 const BROWSER_SESSION_MS = 24 * 60 * 60 * 1_000;
 /** A session this old keeps its sign-in but no longer carries staff rights. */
 const STAFF_SESSION_MS = 12 * 60 * 60 * 1_000;
+/** How lately staff must have signed in to move money or change roles. */
+const STAFF_RECENT_SIGN_IN_MS = 30 * 60 * 1_000;
 
 type Repository = Pick<
   IdentityRepository,
@@ -704,6 +706,18 @@ export class IdentityService {
         'STAFF_ROLE_REQUIRED',
         'Your staff role does not have permission for this action.',
       );
+    }
+    return user;
+  }
+
+  /**
+   * requireStaffRole for money and role changes, which also need a sign-in
+   * made in the last STAFF_RECENT_SIGN_IN_MS.
+   */
+  async requireRecentStaffRole(sessionToken: string | undefined, allowed: readonly StaffRole[]) {
+    const user = await this.requireStaffRole(sessionToken, allowed);
+    if (Date.now() - user.sessionCreatedAt.getTime() > STAFF_RECENT_SIGN_IN_MS) {
+      throw new ForbiddenError('STAFF_SIGN_IN_AGAIN', 'Enter a new sign-in code to do this.');
     }
     return user;
   }
