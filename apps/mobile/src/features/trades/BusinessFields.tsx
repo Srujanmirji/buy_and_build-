@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { TextField } from '@/features/ui/TextField';
+import { Field } from '@/features/estate/post/fields';
 import { TextLink } from '@/features/ui/TextLink';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -76,6 +76,7 @@ interface CountFieldProps {
   maxLength: number;
   isDisabled: boolean;
   onFocus?: () => void;
+  error?: string;
 }
 
 /** A count, in digits only. */
@@ -86,9 +87,11 @@ export function CountField({
   maxLength,
   isDisabled,
   onFocus,
+  error,
 }: CountFieldProps) {
   return (
-    <TextField
+    <Field
+      error={error}
       label={label}
       value={value}
       onChangeText={(text) => onChangeText(text.replace(/\D/g, '').slice(0, maxLength))}

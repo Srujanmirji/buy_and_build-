@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnProvider } from '@buybuild/contracts/types';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
 import type { PickedDocument } from '@/features/estate/post/documents';
+import { Field, FieldError } from '@/features/estate/post/fields';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { OverlapCard } from '@/features/ui/OverlapCard';
@@ -14,7 +15,6 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
-import { TextField } from '@/features/ui/TextField';
 import { UploadProgress } from '@/features/ui/UploadProgress';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
@@ -32,6 +32,7 @@ import {
   sendWork,
   workKinds,
   type WorkDraft,
+  type WorkField,
 } from './jobForm';
 
 /** One finished job: a photo and a few words about it. */
@@ -54,13 +55,18 @@ export function WorkForm({ business }: { business: OwnProvider }) {
   const [draft, setDraft] = useState(first);
   const [isDone, setDone] = useState(false);
   const [photo, setPhoto] = useState<PickedDocument | null>(null);
-  const [error, setError] = useState('');
+  const [problem, setProblem] = useState<{ message: string; field?: WorkField } | null>(null);
   const [isChoosing, setChoosing] = useState(false);
   const [isSending, setSending] = useState(false);
   const upload = useUpload();
   // Set once the job is on the server and only its photo is left to send.
   const [createdId, setCreatedId] = useState<string | null>(null);
-  const set = (change: Partial<WorkDraft>) => setDraft((current) => ({ ...current, ...change }));
+  const set = (change: Partial<WorkDraft>) => {
+    setDraft((current) => ({ ...current, ...change }));
+    // The field being fixed stops being flagged; a new problem waits for Send.
+    setProblem((found) => (found?.field && found.field in change ? null : found));
+  };
+  const errorFor = (field: WorkField) => (problem?.field === field ? problem.message : undefined);
   const isLocked = isSending || createdId !== null;
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const close = () =>
@@ -76,18 +82,18 @@ export function WorkForm({ business }: { business: OwnProvider }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDone]);
 
-  const fail = (message: string) => {
-    setError(message);
+  const fail = (message: string, field?: WorkField) => {
+    setProblem({ message, field });
     AccessibilityInfo.announceForAccessibility(message);
   };
 
   const choose = async (from: PhotoFrom) => {
-    setError('');
+    setProblem(null);
     try {
       const picked = await pickPhoto(from);
       if (!picked) return;
-      const problem = photoProblem(picked);
-      if (problem) return fail(problem);
+      const unusable = photoProblem(picked);
+      if (unusable) return fail(unusable, 'photo');
       setPhoto(picked);
       AccessibilityInfo.announceForAccessibility('Photo chosen.');
     } catch {
@@ -97,9 +103,9 @@ export function WorkForm({ business }: { business: OwnProvider }) {
 
   const submit = async () => {
     const built = buildWork(draft, photo !== null);
-    if (!built.ok) return fail(built.error);
+    if (!built.ok) return fail(built.error, built.field);
     setSending(true);
-    setError('');
+    setProblem(null);
     const sent = await sendWork({
       createdId,
       request: built.request,
@@ -159,9 +165,11 @@ export function WorkForm({ business }: { business: OwnProvider }) {
               </View>
             </View>
           </OverlapCard>
+          <FieldError message={errorFor('photo')} />
         </View>
         <View style={[styles.fields, sides]}>
-          <TextField
+          <Field
+            error={errorFor('title')}
             label="Name of the job"
             onFocus={fieldInView.onLayout}
             value={draft.title}
@@ -184,10 +192,17 @@ export function WorkForm({ business }: { business: OwnProvider }) {
                 />
               ))}
             </View>
+            <FieldError message={errorFor('category')} />
           </View>
-          <View style={styles.pair}>
+          <View
+            style={[
+              styles.pair,
+              (errorFor('city') || errorFor('year')) !== undefined && styles.fromTop,
+            ]}
+          >
             <View style={styles.city}>
-              <TextField
+              <Field
+                error={errorFor('city')}
                 label="City"
                 onFocus={fieldInView.onLayout}
                 value={draft.city}
@@ -197,7 +212,8 @@ export function WorkForm({ business }: { business: OwnProvider }) {
               />
             </View>
             <View style={styles.year}>
-              <TextField
+              <Field
+                error={errorFor('year')}
                 label="Year"
                 onFocus={fieldInView.onLayout}
                 value={draft.year}
@@ -208,7 +224,8 @@ export function WorkForm({ business }: { business: OwnProvider }) {
               />
             </View>
           </View>
-          <TextField
+          <Field
+            error={errorFor('description')}
             label="About the job"
             onFocus={fieldInView.onLayout}
             value={draft.description}
@@ -231,9 +248,9 @@ export function WorkForm({ business }: { business: OwnProvider }) {
       />
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.footer}>
-          {error ? (
+          {problem ? (
             <Text style={[textStyles.note, { color: c.danger }]} accessibilityRole="alert">
-              {error}
+              {problem.message}
             </Text>
           ) : null}
           {isSending && upload.percent !== null ? (
@@ -267,6 +284,8 @@ const styles = StyleSheet.create({
   group: { gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  // A message under one box must not push the other down.
+  fromTop: { alignItems: 'flex-start' },
   city: { flex: 1.5 },
   year: { flex: 1 },
   footer: { gap: 10 },

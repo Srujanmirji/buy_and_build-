@@ -3,19 +3,24 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
+import { Field, FieldError } from '@/features/estate/post/fields';
 import { Button } from '@/features/ui/Button';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
-import { TextField } from '@/features/ui/TextField';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { CountField, FixedTrade, TradeChoice } from './BusinessFields';
-import { hasBusinessChanges, keptFor, type BusinessDraft } from './businessForm';
+import {
+  hasBusinessChanges,
+  keptFor,
+  type BusinessDraft,
+  type BusinessProblem,
+} from './businessForm';
 import { IconRow, RowsCard } from './IconRow';
 import { OtherServices } from './OtherServices';
 
@@ -35,7 +40,7 @@ interface BusinessFormProps {
   /** Editing keeps the trade and says "Save changes". */
   isEdit: boolean;
   /** Sends the form. Resolves with what to fix, or null once it has been taken. */
-  onSubmit: (draft: BusinessDraft) => Promise<string | null>;
+  onSubmit: (draft: BusinessDraft) => Promise<BusinessProblem | null>;
   /** Leaves the page after a send that was taken, once the discard question is off. */
   onDone?: () => void;
   /** What a blank form holds, when `initial` is something kept from before: that counts as typed. */
@@ -67,10 +72,15 @@ export function ListingForm({
   const [isDone, setDone] = useState(false);
   // Signed out and on the way to sign-in: leaving asks nothing.
   const isGuarded = useSession().user !== null && !isDone;
-  const [error, setError] = useState('');
+  const [problem, setProblem] = useState<BusinessProblem | null>(null);
   const [isPosting, setPosting] = useState(false);
-  const set = (change: Partial<BusinessDraft>) =>
+  const set = (change: Partial<BusinessDraft>) => {
     setDraft((current) => ({ ...current, ...change }));
+    // The field being fixed stops being flagged; a new problem waits for Send.
+    setProblem((found) => (found?.field && found.field in change ? null : found));
+  };
+  const errorFor = (field: keyof BusinessDraft) =>
+    problem?.field === field ? problem.message : undefined;
   useUnsavedChangesGuard({
     isDirty: isGuarded && hasBusinessChanges(draft, blank ?? first),
     isSaving: isGuarded && isPosting,
@@ -88,13 +98,13 @@ export function ListingForm({
 
   const submit = async () => {
     setPosting(true);
-    setError('');
-    const problem = await onSubmit(draft);
+    setProblem(null);
+    const found = await onSubmit(draft);
     setPosting(false);
-    if (problem === null) return setDone(true);
-    // Shown above the button, and spoken: a screen reader does not read text that merely appears.
-    setError(problem);
-    AccessibilityInfo.announceForAccessibility(problem);
+    if (found === null) return setDone(true);
+    // Shown under its field and above the button, and spoken: a screen reader does not read text that merely appears.
+    setProblem(found);
+    AccessibilityInfo.announceForAccessibility(found.message);
   };
 
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
@@ -117,7 +127,8 @@ export function ListingForm({
           subtitle={isEdit ? 'Change any detail, then save.' : 'Free. It shows in Services.'}
         />
         <View style={[styles.main, sides]}>
-          <TextField
+          <Field
+            error={errorFor('businessName')}
             label="Business name"
             onFocus={fieldInView.onLayout}
             value={draft.businessName}
@@ -139,6 +150,7 @@ export function ListingForm({
                 isDisabled={isPosting}
               />
             )}
+            <FieldError message={errorFor('category')} />
             <OtherServices
               main={draft.category}
               value={draft.alsoCategories ?? []}
@@ -147,7 +159,7 @@ export function ListingForm({
             />
           </View>
 
-          <TextField
+          <Field
             label="About the business, if you like"
             onFocus={fieldInView.onLayout}
             value={draft.about}
@@ -157,7 +169,13 @@ export function ListingForm({
             editable={!isPosting}
           />
 
-          <Where draft={draft} set={set} isDisabled={isPosting} onFocus={fieldInView.onLayout} />
+          <Where
+            draft={draft}
+            set={set}
+            errorFor={errorFor}
+            isDisabled={isPosting}
+            onFocus={fieldInView.onLayout}
+          />
 
           <View style={[styles.experience, { backgroundColor: c.tint }]}>
             <SectionTitle
@@ -165,9 +183,16 @@ export function ListingForm({
               variant="heading"
               detail="Leave it empty if you are just starting."
             />
-            <View style={styles.pair}>
+            <View
+              style={[
+                styles.pair,
+                (errorFor('experienceYears') || errorFor('projectsCompleted')) !== undefined &&
+                  styles.fromTop,
+              ]}
+            >
               <View style={styles.years}>
                 <CountField
+                  error={errorFor('experienceYears')}
                   label="Years"
                   onFocus={fieldInView.onLayout}
                   value={draft.experienceYears}
@@ -178,6 +203,7 @@ export function ListingForm({
               </View>
               <View style={styles.projects}>
                 <CountField
+                  error={errorFor('projectsCompleted')}
                   label="Jobs finished"
                   onFocus={fieldInView.onLayout}
                   value={draft.projectsCompleted}
@@ -208,9 +234,9 @@ export function ListingForm({
       <StatusBarCover />
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.footer}>
-          {error ? (
+          {problem ? (
             <Text style={[textStyles.body, { color: c.danger }]} accessibilityRole="alert">
-              {error}
+              {problem.message}
             </Text>
           ) : null}
           <Button
@@ -227,25 +253,33 @@ export function ListingForm({
 interface WhereProps {
   draft: BusinessDraft;
   set: (change: Partial<BusinessDraft>) => void;
+  errorFor: (field: keyof BusinessDraft) => string | undefined;
   isDisabled: boolean;
   onFocus: () => void;
 }
 
-function Where({ draft, set, isDisabled, onFocus }: WhereProps) {
+function Where({ draft, set, errorFor, isDisabled, onFocus }: WhereProps) {
   const c = useColors();
   return (
     <View style={styles.group}>
       <SectionTitle title="Where you work from" variant="heading" />
-      <TextField
+      <Field
+        error={errorFor('locality')}
         label="Area"
         onFocus={onFocus}
         value={draft.locality}
         onChangeText={(locality) => set({ locality })}
         editable={!isDisabled}
       />
-      <View style={styles.pair}>
+      <View
+        style={[
+          styles.pair,
+          (errorFor('city') || errorFor('pincode')) !== undefined && styles.fromTop,
+        ]}
+      >
         <View style={styles.half}>
-          <TextField
+          <Field
+            error={errorFor('city')}
             label="City"
             onFocus={onFocus}
             value={draft.city}
@@ -255,7 +289,8 @@ function Where({ draft, set, isDisabled, onFocus }: WhereProps) {
         </View>
         <View style={styles.half}>
           {/* Not optional: it is what places a business in an area. */}
-          <TextField
+          <Field
+            error={errorFor('pincode')}
             label="Pincode"
             onFocus={onFocus}
             value={draft.pincode}
@@ -286,6 +321,8 @@ const styles = StyleSheet.create({
   },
   // By the bottom, so the boxes stay level when one label takes two lines.
   pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  // A message under one box must not push the other down.
+  fromTop: { alignItems: 'flex-start' },
   half: { flex: 1 },
   years: { flex: 1 },
   projects: { flex: 1 },
