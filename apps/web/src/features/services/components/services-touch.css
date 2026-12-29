@@ -16,10 +16,16 @@
 .services-reference .svc-interest-chips button,
 .services-reference .svc-trail a,
 .services-reference .svc-trail-chips a,
-.services-reference .service-show-more,
-.services-reference .service-filter-close,
 .services-reference .service-dialog-heading button {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+/* No display here: the sheet hides the close button on wide screens and centres Show more. */
+.services-reference .service-show-more,
+.services-reference .service-filter-close {
   align-items: center;
   justify-content: center;
   min-width: 44px;
