@@ -131,8 +131,8 @@ function Project({ draft, errors, update }: FieldsProps) {
   const q = useDebounced(draft.projectName.trim().slice(0, MAX_PROJECT_SEARCH), DEBOUNCE_MS);
   const found = useQuery({
     queryKey: ['projects', 'suggest', draft.city, q],
-    queryFn: () =>
-      searchProjectPage({ city: draft.city, q, stage: '', bedrooms: '', builder: '' }, 0),
+    queryFn: ({ signal }) =>
+      searchProjectPage({ city: draft.city, q, stage: '', bedrooms: '', builder: '' }, 0, signal),
     enabled: draft.city !== '' && q.length >= MIN_PROJECT_SEARCH,
   });
   const suggestions = projectSuggestions(found.data?.items ?? [], draft.projectName);

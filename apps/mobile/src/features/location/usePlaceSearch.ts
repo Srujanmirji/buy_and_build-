@@ -11,7 +11,7 @@ export function usePlaceSearch() {
   const asked = useDebounced(suggestQuery(query), 300);
   const found = useQuery({
     queryKey: ['city-suggestions', asked],
-    queryFn: () => suggestPlaces(asked ?? ''),
+    queryFn: ({ signal }) => suggestPlaces(asked ?? '', signal),
     enabled: asked !== null,
     // District and pincode names do not change from one minute to the next.
     staleTime: 60 * 60 * 1000,

@@ -115,11 +115,12 @@ export function searchListings(
   purpose: ListingPurpose,
   filters: SearchFilters,
   offset = 0,
+  signal?: AbortSignal,
 ): Promise<ListingSearchResult> {
   return apiRequest(
     `/v1/listings/search?${searchQuery(purpose, filters, offset)}`,
     parsedList(zListingSearchResult),
-    { anonymous: true, fallbackError: 'Could not load properties.' },
+    { anonymous: true, signal, fallbackError: 'Could not load properties.' },
   );
 }
 

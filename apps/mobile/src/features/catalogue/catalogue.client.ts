@@ -41,7 +41,11 @@ export async function listBasketSkus(
 }
 
 /** One page of the shelf, searched and filtered on the server. */
-export function getShelfPage(filters: ShelfFilters, offset: number): Promise<SkuPage> {
+export function getShelfPage(
+  filters: ShelfFilters,
+  offset: number,
+  signal?: AbortSignal,
+): Promise<SkuPage> {
   return apiRequest(
     `/v1/catalogue/skus?${shelfQuery(filters, offset)}`,
     (json, response) => {
@@ -53,15 +57,16 @@ export function getShelfPage(filters: ShelfFilters, offset: number): Promise<Sku
         cards: cards === null ? undefined : Number(cards),
       };
     },
-    { anonymous: true, fallbackError: 'Could not load the catalogue.' },
+    { anonymous: true, signal, fallbackError: 'Could not load the catalogue.' },
   );
 }
 
 /** The types, brands and sellers to filter by, each with its count of cards. No phone numbers: id, name and count. */
-export function getFacets(filters: ShelfFilters): Promise<CatalogueFacets> {
+export function getFacets(filters: ShelfFilters, signal?: AbortSignal): Promise<CatalogueFacets> {
   // The shelf's own query: the server reads the filters and ignores the page and the order.
   return apiRequest(`/v1/catalogue/facets?${shelfQuery(filters, 0)}`, parsedWith(zCatalogueFacets), {
     anonymous: true,
+    signal,
     fallbackError: 'Could not load the filters.',
   });
 }

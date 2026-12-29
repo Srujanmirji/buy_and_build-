@@ -9,7 +9,7 @@ import { mergeProjectPages, type ProjectFilters } from './projectSearch';
 export function useProjects(city: string, isEnabled: boolean) {
   return useQuery({
     queryKey: ['projects', city],
-    queryFn: () => searchProjects(city),
+    queryFn: ({ signal }) => searchProjects(city, signal),
     enabled: isEnabled,
   });
 }
@@ -18,7 +18,7 @@ export function useProjects(city: string, isEnabled: boolean) {
 export function useProjectPages(filters: ProjectFilters, isEnabled: boolean) {
   return useInfiniteQuery({
     queryKey: ['projects', 'pages', filters],
-    queryFn: ({ pageParam }) => searchProjectPage(filters, pageParam),
+    queryFn: ({ pageParam, signal }) => searchProjectPage(filters, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergeProjectPages(pages).nextOffset ?? undefined,
     select: (data) => mergeProjectPages(data.pages),

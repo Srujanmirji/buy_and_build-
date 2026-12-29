@@ -63,3 +63,22 @@ test('the limit covers reading the answer, not only its headers', async () => {
 test('a write that timed out is never said to be unsent', () => {
   assert.doesNotMatch(TIMEOUT_MESSAGE, /not sent|nothing was sent|offline/i);
 });
+
+test('a request nobody wants any more is aborted', async () => {
+  const older = new AbortController();
+  let isAborted = false;
+  const asked = reachServer(
+    (signal) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          isAborted = true;
+          reject(new Error('Aborted'));
+        });
+      }),
+    1_000,
+    older.signal,
+  );
+  older.abort();
+  await assert.rejects(asked);
+  assert.equal(isAborted, true);
+});

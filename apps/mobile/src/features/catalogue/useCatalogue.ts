@@ -35,7 +35,7 @@ const shelfOptions = (filters: ShelfFilters) =>
   infiniteQueryOptions({
     // The request itself, so a shelf with no choices and one with none ticked are one entry.
     queryKey: ['shelf', filters.pincode, shelfQuery(filters, 0)],
-    queryFn: ({ pageParam }) => getShelfPage(filters, pageParam),
+    queryFn: ({ pageParam, signal }) => getShelfPage(filters, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (last, _pages, offset) => nextOffset(last, offset),
   });
@@ -67,7 +67,7 @@ export function useFacets(search: ShelfSearch, isWanted: boolean) {
 
   return useQuery({
     queryKey: ['catalogue-facets', pincode, shelfQuery({ pincode, ...search }, 0)],
-    queryFn: () => getFacets({ pincode, ...search }),
+    queryFn: ({ signal }) => getFacets({ pincode, ...search }, signal),
     placeholderData: keepPreviousData,
     enabled: isWanted,
   });
