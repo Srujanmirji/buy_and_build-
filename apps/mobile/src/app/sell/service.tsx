@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { usePush } from '@/features/notifications/PushProvider';
+import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
 import { BusinessListed } from '@/features/trades/BusinessListed';
 import {
@@ -17,8 +18,10 @@ import { listingDraft } from '@/features/trades/listingDraft';
 import { OwnedBusiness } from '@/features/trades/OwnedBusiness';
 import { PROVIDER_ALREADY_LISTED } from '@/features/trades/trades.client';
 import { useEditBusiness, useListBusiness } from '@/features/trades/useProviders';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
+import { useColors } from '@/lib/useColors';
 
 const messageOf = (cause: unknown, fallback: string) =>
   cause instanceof Error ? cause.message : fallback;
@@ -27,13 +30,25 @@ const messageOf = (cause: unknown, fallback: string) =>
 export default function ListService() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const block = useAccountBlock();
+  const { isRestoring, uncheckedReason } = useSession();
+  const c = useColors();
   if (block) return <BlockedPage block={block} leading="close" />;
   return (
     <>
       <Stack.Screen
         options={{ title: code ? 'Edit your business' : 'List your business', headerShown: false }}
       />
-      {code ? <EditBusiness code={code} /> : <NewBusiness />}
+      {code ? (
+        <EditBusiness code={code} />
+      ) : // A new listing takes its starting words once, so it waits to know whose they are.
+      isRestoring ? null : uncheckedReason !== null ? (
+        <View style={[styles.screen, { backgroundColor: c.surface }]}>
+          <ScreenHeader leading="close" />
+          <SessionUnchecked />
+        </View>
+      ) : (
+        <NewBusiness />
+      )}
     </>
   );
 }
@@ -131,3 +146,7 @@ function EditBusiness({ code }: { code: string }) {
     </OwnedBusiness>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});
