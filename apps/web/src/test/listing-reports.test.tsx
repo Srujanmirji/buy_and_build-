@@ -245,7 +245,7 @@ describe('the admin view of reports', () => {
 
   test('taking down asks for the reason in a dialog, keeps one that is too short, and moves focus to the result', async () => {
     const { fetchReportedListings, resolveListingReports } = await client();
-    vi.mocked(fetchReportedListings).mockResolvedValue([REPORTED]);
+    vi.mocked(fetchReportedListings).mockResolvedValueOnce([REPORTED]).mockResolvedValue([]);
     vi.mocked(resolveListingReports).mockResolvedValue({
       listingCode: REPORTED.listingCode,
       status: 'rejected',

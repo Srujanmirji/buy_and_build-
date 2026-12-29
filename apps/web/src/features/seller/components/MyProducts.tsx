@@ -10,7 +10,7 @@ import { pageAt, pageParam, useUrlPatch } from '../../../shared/hooks/use-url-fi
 import type { ListedProduct } from '../types';
 import { asTyped, changedBoxes, savedMinimum, useUnsavedPrices, type Typed, type UnsavedPrices } from '../use-unsaved-prices';
 import { GstHint } from './GstHint';
-import { ProductPicker } from './ProductPicker';
+import { PICKER_PARAMS, ProductPicker } from './ProductPicker';
 import { RateList } from './RateList';
 
 const PAGE_SIZE = 50;
@@ -40,6 +40,7 @@ export function MyProducts() {
       if (products === null) next.delete('products');
       else next.set('products', products);
       next.delete('products-page');
+      for (const key of PICKER_PARAMS) next.delete(key);
       return next;
     });
 
