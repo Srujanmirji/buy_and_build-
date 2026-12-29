@@ -67,7 +67,8 @@ export function Footer() {
             <button
               type="button"
               onClick={openCookieSettings}
-              className={`${LEGAL_LINK} cursor-pointer border-none bg-transparent p-0`}
+              // 44px to tap; the negative margin keeps the row's height.
+              className={`${LEGAL_LINK} -my-3 min-h-11 cursor-pointer border-none bg-transparent p-0`}
             >
               Cookie settings
             </button>
