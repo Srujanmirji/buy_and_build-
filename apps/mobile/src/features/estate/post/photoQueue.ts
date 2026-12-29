@@ -62,6 +62,7 @@ export interface PhotoQueueState {
 
 export interface PhotoQueueListener {
   onChange: (state: PhotoQueueState) => void;
+  /** Empty once the last message no longer stands. */
   onProblem: (message: string) => void;
 }
 
@@ -323,6 +324,11 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     }
   };
 
+  /** The person is changing the photos, so the last message is old. Not reading the draft's photos still stands. */
+  const clearProblem = () => {
+    if (loadState !== 'failed') listener.onProblem('');
+  };
+
   const queue = {
     state: (): PhotoQueueState => ({ items, busy }),
     listing: () => listingId,
@@ -331,6 +337,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
 
     /** Picked files, checked already, go to the end of the line. */
     add(files: readonly PickedFile[], kind: PhotoKind) {
+      clearProblem();
       change((list) => [
         ...list,
         ...files.map((file) => {
@@ -353,6 +360,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     /** Only this photo goes again; the rest are where they were. */
     retry(id: string) {
       if (find(id)?.status !== 'failed') return running;
+      clearProblem();
       patch(id, { status: 'waiting', failure: undefined });
       return drain();
     },
@@ -361,6 +369,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     async remove(id: string): Promise<boolean> {
       const photo = find(id);
       if (!photo) return false;
+      clearProblem();
       // Stopped while there is still something to stop. Once all of it has been sent the server
       // may keep it, so it is left to arrive and then taken off.
       if (photo.status === 'uploading' && (photo.progress ?? 0) < 100) sending.get(id)?.abort();
@@ -392,6 +401,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     async makeCover(id: string): Promise<boolean> {
       const photo = find(id);
       if (!photo || photo.kind !== 'photo') return false;
+      clearProblem();
       const moveFirst = () =>
         change((list) => {
           const moved = list.find((item) => item.id === id);
@@ -423,6 +433,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     setTag(id: string, tag: ListingPhotoTag | null): Promise<void> {
       const photo = find(id);
       if (!photo || photo.kind !== 'photo') return Promise.resolve();
+      clearProblem();
       patch(id, { tag });
       if (photo.status !== 'uploaded' || !photo.serverId) return Promise.resolve();
       return sendTag(listingId, { ...photo, tag }, photo.serverId, photo.tag);
