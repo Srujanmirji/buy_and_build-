@@ -261,3 +261,21 @@ describe('managing a business from the dashboard', () => {
     expect(await screen.findByRole('heading', { name: 'Hubli Plumbing Co' })).toBeInTheDocument();
   });
 });
+
+describe('the hint for a business nobody has asked about yet', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+
+  test('offers to share a listing people can open, and not one they cannot', async () => {
+    await renderPage();
+    expect(await screen.findByRole('link', { name: 'Share my listing' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('https://wa.me/'),
+    );
+    cleanup();
+
+    await renderPage({ ...BUSINESS, status: 'pending_review' });
+    await screen.findByText(/No one has tapped/);
+    expect(screen.queryByRole('link', { name: 'Share my listing' })).toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useCallback, useEffect, useState } from 'react';
 import type { Order } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
@@ -166,6 +167,11 @@ export function OrderHistory() {
           <p className="text-sm text-on-surface-variant py-6 text-center" data-testid="orders-empty">
             No orders yet.
           </p>
+          <div className="text-center">
+            <Link to="/materials" className="inline-flex min-h-[44px] items-center text-sm font-bold text-primary">
+              Browse materials
+            </Link>
+          </div>
         </Card>
       ) : (
         <ul className="space-y-3" data-testid="order-history">

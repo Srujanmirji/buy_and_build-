@@ -71,6 +71,9 @@ export function RevealedContacts() {
           <p className="text-xs text-on-surface-variant mt-1">
             Numbers you unlock on a property or a professional are kept here.
           </p>
+          <Link to="/properties" className="mt-1 inline-flex min-h-[44px] items-center text-sm font-bold text-primary">
+            Browse properties
+          </Link>
         </Card>
       ) : (
         <ul className="space-y-3">

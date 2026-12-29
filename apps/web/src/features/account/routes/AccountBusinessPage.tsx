@@ -34,7 +34,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
  * are interested, in what and where — never who. The response carries no names
  * or numbers, so there is nothing here to unhide.
  */
-function InterestPanel({ provider }: { provider: PublicProvider }) {
+function InterestPanel({ provider, shareHref }: { provider: PublicProvider; shareHref?: string }) {
   const [summary, setSummary] = useState<ProviderInterestSummary | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -120,6 +120,11 @@ function InterestPanel({ provider }: { provider: PublicProvider }) {
             <div className="biz-empty">
               <p>No one has tapped “I’m interested” yet.</p>
               <p>Share your listing and add photos of your work to get noticed.</p>
+              {shareHref ? (
+                <a className="svc-btn svc-btn-outline" href={shareHref} target="_blank" rel="noreferrer">
+                  Share my listing
+                </a>
+              ) : null}
             </div>
           ) : (
             <ul className="biz-interest-list">
@@ -283,6 +288,7 @@ export function AccountBusinessPage() {
   const owned = isExample ? null : (current as OwnProvider);
   const isEditing = editing === current.listingCode;
   const shownNotice = notice?.code === current.listingCode ? notice : null;
+  const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   /** Swap in the business as the server now has it, and say what happened. */
   const replace = (next: OwnProvider, message: string) => {
@@ -322,7 +328,7 @@ export function AccountBusinessPage() {
               </Link>
               <a
                 className="svc-btn svc-btn-primary"
-                href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                href={shareHref}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -400,7 +406,7 @@ export function AccountBusinessPage() {
               }
             />
           ) : null}
-          <InterestPanel provider={current} />
+          <InterestPanel provider={current} shareHref={isLive && !isExample ? shareHref : undefined} />
 
           <nav className="biz-quick" aria-label="Manage your business">
             <Link to="/services/workspace">Services and work photos</Link>

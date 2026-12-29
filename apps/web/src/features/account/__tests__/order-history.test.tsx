@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { OrderHistory } from '../components/OrderHistory';
 
 vi.mock('../../../shared/api/orders.api', () => ({ fetchMyOrders: vi.fn() }));
@@ -126,7 +127,12 @@ describe('Order history', () => {
     const { fetchMyOrders } = await import('../../../shared/api/orders.api');
     vi.mocked(fetchMyOrders).mockResolvedValue([] as never);
 
-    render(<OrderHistory />);
+    // The empty list links onward, so it needs a router.
+    render(
+      <MemoryRouter>
+        <OrderHistory />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByTestId('orders-empty')).toBeInTheDocument();
   });
