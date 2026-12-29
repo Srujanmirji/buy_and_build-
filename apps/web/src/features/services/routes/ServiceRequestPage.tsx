@@ -6,10 +6,11 @@ import { formatINR } from '@buybuild/utils/formatters';
 import { catalogue, serviceOfferings, mutateService, fieldClass } from '../services.api';
 import { findProvider, searchProviders } from '../providers-search.api';
 import { useSelectedPlace, placeLabel } from '../../../shared/stores/location.store';
-import { ApiError, problemFrom } from '../../../shared/api/problem';
-import { apiFetch } from '../../../shared/api/api-origin';
+import { ApiError } from '../../../shared/api/problem';
 import { useSession } from '../../../shared/stores/session.store';
 import { useFormDraft } from '../use-form-draft';
+import { sendRequestFile, settleRequestFile } from '../request-file';
+import { CancelUpload } from '../components/CancelUpload';
 
 const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 
@@ -27,7 +28,8 @@ export default function ServiceRequestPage() {
     [fileError, setFileError] = useState(''),
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
-    [uploading, setUploading] = useState(false),
+    // A file on its way can be cancelled; after that, what is stored is asked for.
+    [uploading, setUploading] = useState<false | 'sending' | 'checking'>(false),
     [done, setDone] = useState(''),
     [mode, setMode] = useState('quote'),
     [attempt, retry] = useState(0),
@@ -40,6 +42,13 @@ export default function ServiceRequestPage() {
     '';
   const draft = useFormDraft(`bnb:draft:request:${useSession()?.user.id ?? ''}`);
   const key = useRef(crypto.randomUUID());
+  const sending = useRef<AbortController | null>(null);
+  // "Cancel upload" goes away with the form, so focus moves to what happened.
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  const cancelled = useRef(false);
+  useEffect(() => {
+    if (done && cancelled.current) doneRef.current?.focus();
+  }, [done]);
   // One per service for as long as the page is open: a second try after a lost
   // answer finds the saved request, and another service is another request.
   const requestKeys = useRef<Record<string, string>>({});
@@ -127,19 +136,27 @@ export default function ServiceRequestPage() {
         });
         const file = form.get('attachment');
         if (file instanceof File && file.size) {
-          setUploading(true);
+          setUploading('sending');
+          const controller = new AbortController();
+          sending.current = controller;
           // The request is already sent: a dropped connection here must not offer to send it again.
-          const response = await apiFetch(`/v1/services/requests/${result.id}/attachment`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: { 'Content-Type': file.type, 'x-file-name': file.name },
-            body: file,
-          }).catch(() => null);
-          if (!response?.ok) {
-            const failed = 'The attachment could not upload.';
-            const why = response ? (await problemFrom(response, failed)).message : failed;
+          try {
+            await sendRequestFile(result.id, file, controller.signal);
+          } catch (cause) {
+            let why = 'The attachment could not upload. You can add a file from My requests.';
+            if (controller.signal.aborted) {
+              cancelled.current = true;
+              setUploading('checking');
+              why = {
+                sent: 'The file was already sent.',
+                cancelled: 'Upload cancelled. You can add a file from My requests.',
+                unknown: 'Check My requests for the file before you add it again.',
+              }[await settleRequestFile(result.id, [])];
+            } else if (cause instanceof ApiError) {
+              why = `${cause.message} You can add a file from My requests.`;
+            }
             draft.clear();
-            setDone(`Your request was saved. ${why} You can add a file from My requests.`);
+            setDone(`Your request was saved. ${why}`);
             return;
           }
         }
@@ -202,7 +219,7 @@ export default function ServiceRequestPage() {
     return (
       <div className="max-w-3xl mx-auto p-8">
         <h1 className="text-2xl font-bold">Your service request</h1>
-        <p role="status" className="my-5">
+        <p ref={doneRef} tabIndex={-1} role="status" className="my-5">
           {done}
         </p>
         <Link to="/services/workspace" className="text-primary font-bold">
@@ -467,6 +484,9 @@ export default function ServiceRequestPage() {
               </div>
             ) : null}
             {uploading ? <p role="status">Uploading your file…</p> : null}
+            {uploading === 'sending' ? (
+              <CancelUpload onCancel={() => sending.current?.abort()} />
+            ) : null}
             {why ? (
               <p id="request-why" className="text-sm text-on-surface-variant">
                 {why}
