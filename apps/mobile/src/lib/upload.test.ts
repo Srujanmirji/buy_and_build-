@@ -49,8 +49,13 @@ test('a piece that arrived but whose answer was lost is not asked for again', as
   await sendInPieces(FILE, 4, send, {}, 0);
   assert.equal(stored, FILE.size);
 
-  // Refused on the first try is still a refusal.
-  await assert.rejects(sendInPieces(FILE, 4, send, {}, 0), { code: 'PIECE_OUT_OF_ORDER' });
+  // Android resends a dropped request itself, so the app's first try can be the one told it is stored.
+  await sendInPieces(FILE, 4, send, {}, 0);
+  assert.equal(stored, FILE.size);
+
+  const refuse = () =>
+    Promise.reject(Object.assign(new Error('Gone'), { code: 'UPLOAD_NOT_FOUND' }));
+  await assert.rejects(sendInPieces(FILE, 4, refuse, {}, 0), { code: 'UPLOAD_NOT_FOUND' });
 });
 
 test('it gives up after three tries, and never repeats a refusal', async () => {
