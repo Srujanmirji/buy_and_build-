@@ -39,9 +39,7 @@ function renderSection() {
 describe('Delete account', () => {
   beforeEach(() => {
     setSession(USER);
-    vi.spyOn(otp, 'checkOtpAllowance').mockResolvedValue(undefined);
     vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined);
-    vi.spyOn(otp, 'verifyPhoneOtpToken').mockResolvedValue('msg91-token');
     vi.spyOn(api, 'deleteAccount').mockResolvedValue(undefined);
   });
   afterEach(() => {
@@ -65,7 +63,7 @@ describe('Delete account', () => {
     }
 
     expect(await screen.findByText('Deleted page')).toBeInTheDocument();
-    expect(api.deleteAccount).toHaveBeenCalledWith('msg91-token');
+    expect(api.deleteAccount).toHaveBeenCalledWith({ phone: '9845012345', code: '123456' });
     expect(getSession()).toBeNull();
   });
 

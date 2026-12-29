@@ -143,10 +143,32 @@ describe('service customer journeys', () => {
     expect(sent[0]).toMatch(/^[0-9a-f-]{36}$/);
     expect(sent[1]).toBe(sent[0]);
   });
-  it('says the request was saved when the connection drops during its attachment', async () => {
-    const upload = vi
-      .spyOn(globalThis, 'fetch')
-      .mockRejectedValue(new TypeError('Failed to fetch'));
+  it.each([
+    {
+      when: 'the connection drops during its attachment',
+      answer: () => Promise.reject(new TypeError('Failed to fetch')),
+      says: 'Your request was saved. The attachment could not upload.',
+    },
+    {
+      when: 'its attachment is refused, and why',
+      answer: () =>
+        Promise.resolve(
+          Response.json(
+            {
+              type: 'about:blank',
+              title: 'Bad Request',
+              status: 400,
+              code: 'IMAGE_UNREADABLE',
+              detail: 'That photo could not be read. Try another one.',
+              requestId: 'test',
+            },
+            { status: 400 },
+          ),
+        ),
+      says: 'Your request was saved. That photo could not be read. Try another one.',
+    },
+  ])('says the request was saved when $when', async ({ answer, says }) => {
+    const upload = vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
@@ -173,7 +195,7 @@ describe('service customer journeys', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Send request' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Your request was saved.');
+    expect(await screen.findByRole('status')).toHaveTextContent(says);
     expect(upload).toHaveBeenCalledWith(
       '/v1/services/requests/22222222-2222-4222-8222-222222222222/attachment',
       expect.objectContaining({ method: 'PUT' }),

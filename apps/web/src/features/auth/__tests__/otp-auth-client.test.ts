@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { sendPhoneOtp, verifyPhoneOtp } from '../../../shared/api/otp-auth.api';
+
 const sessionResponse = {
   onboardingRequired: true,
   user: {
@@ -10,98 +12,79 @@ const sessionResponse = {
   },
 };
 
-describe('MSG91 OTP client', () => {
-  const sendOtp = vi.fn((_identifier: string, success?: (value: unknown) => void) =>
-    success?.({ type: 'success' }),
-  );
-  const retryOtp = vi.fn((_channel: string | null, success?: (value: unknown) => void) =>
-    success?.({ type: 'success' }),
-  );
-  const verifyOtp = vi.fn((_otp: string, success?: (value: unknown) => void) =>
-    success?.({ type: 'success', message: 'verified-access-token' }),
-  );
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    headers: { 'Content-Type': 'application/json' },
+    status,
+  });
+
+const problem = (status: number, code: string, detail: string) =>
+  json({ type: 'about:blank', title: 'Refused', status, code, detail }, status);
+
+describe('the sign-in code client', () => {
+  const fetchMock = vi.fn<typeof fetch>();
 
   beforeEach(() => {
-    vi.resetModules();
-    // The client refuses to start without these. They used to come from the
-    // developer's own .env, so this passed on every laptop and failed in CI —
-    // where there is no .env — on every merge to main since August.
-    vi.stubEnv('VITE_MSG91_WIDGET_ID', 'test-widget');
-    vi.stubEnv('VITE_MSG91_TOKEN_AUTH', 'test-token');
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>());
-    Object.defineProperties(window, {
-      retryOtp: { configurable: true, value: retryOtp },
-      sendOtp: { configurable: true, value: sendOtp },
-      verifyOtp: { configurable: true, value: verifyOtp },
-    });
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-    delete window.initSendOTP;
-    delete window.retryOtp;
-    delete window.sendOtp;
-    delete window.verifyOtp;
-    sendOtp.mockClear();
-    retryOtp.mockClear();
-    verifyOtp.mockClear();
   });
 
-  it('sends an Indian mobile number in MSG91 international format', async () => {
-    const { sendPhoneOtp } = await import('../../../shared/api/otp-auth.api');
+  it('asks our server to text the code', async () => {
+    fetchMock.mockResolvedValue(json({ allowed: true, remaining: 2, retryAfterSeconds: 0 }));
 
     await sendPhoneOtp('9845012345');
 
-    expect(sendOtp).toHaveBeenCalledWith(
-      '919845012345',
-      expect.any(Function),
-      expect.any(Function),
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/v1/auth/otp/send',
+      expect.objectContaining({ body: JSON.stringify({ phone: '9845012345' }), method: 'POST' }),
     );
   });
 
-  it('provides the callbacks required when initializing the MSG91 SDK', async () => {
-    delete window.retryOtp;
-    delete window.sendOtp;
-    delete window.verifyOtp;
-    const initSendOTP = vi.fn((_configuration: unknown) => {
-      Object.defineProperties(window, {
-        retryOtp: { configurable: true, value: retryOtp },
-        sendOtp: { configurable: true, value: sendOtp },
-        verifyOtp: { configurable: true, value: verifyOtp },
-      });
-    });
-    Object.defineProperty(window, 'initSendOTP', { configurable: true, value: initSendOTP });
-    const { sendPhoneOtp } = await import('../../../shared/api/otp-auth.api');
+  it.each([
+    [30, 'We cannot send a code just now. Try again in 1 minute.'],
+    [90, 'We cannot send a code just now. Try again in 2 minutes.'],
+    [68_000, 'We cannot send a code just now. Try again in 19 hours.'],
+  ])('says how long to wait when no code may be sent for %i seconds', async (seconds, message) => {
+    fetchMock.mockResolvedValue(json({ allowed: false, remaining: 0, retryAfterSeconds: seconds }));
 
-    await sendPhoneOtp('9845012345');
-
-    expect(initSendOTP).toHaveBeenCalledWith(
-      expect.objectContaining({
-        failure: expect.any(Function),
-        success: expect.any(Function),
-      }),
-    );
+    await expect(sendPhoneOtp('9845012345')).rejects.toThrow(message);
   });
 
-  it('exchanges the verified widget token for a secure backend session', async () => {
-    const fetchMock = vi.mocked(fetch);
+  it('shows the server’s own words when it refuses', async () => {
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify(sessionResponse), {
-        headers: { 'Content-Type': 'application/json' },
-        status: 200,
-      }),
+      problem(429, 'OTP_LOCKED', 'Too many sign-in attempts. Try again in 60 minutes.'),
     );
-    const { verifyPhoneOtp } = await import('../../../shared/api/otp-auth.api');
 
-    const session = await verifyPhoneOtp('123456', false);
+    await expect(verifyPhoneOtp('9845012345', '123456', true)).rejects.toThrow(
+      'Too many sign-in attempts. Try again in 60 minutes.',
+    );
+  });
+
+  it('words a request that never reached the server', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(sendPhoneOtp('9845012345')).rejects.toThrow(
+      'Could not reach Buy N Build. Check your connection and try again.',
+    );
+  });
+
+  it('exchanges the number and code for a session', async () => {
+    fetchMock.mockResolvedValue(json(sessionResponse));
+
+    const session = await verifyPhoneOtp('9845012345', '123456', false);
 
     expect(session).toEqual(sessionResponse);
-    expect(fetchMock).toHaveBeenCalledWith('/v1/auth/msg91/verify', {
-      body: JSON.stringify({ accessToken: 'verified-access-token', rememberMe: false }),
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      method: 'POST',
-    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/v1/auth/msg91/verify',
+      expect.objectContaining({
+        body: JSON.stringify({ phone: '9845012345', code: '123456', rememberMe: false }),
+        credentials: 'include',
+        method: 'POST',
+      }),
+    );
   });
 });

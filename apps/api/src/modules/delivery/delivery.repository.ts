@@ -29,7 +29,7 @@ const DELIVERY_VIEW = {
 
 /** Wrong delivery codes allowed before the code locks. */
 const CODE_TRIES = 5;
-const CODE_LOCK_MINUTES = 60;
+export const CODE_LOCK_MINUTES = 60;
 
 /** Enough open work to choose from, without handing out the whole country's. */
 const OPEN_JOBS_SHOWN = 100;

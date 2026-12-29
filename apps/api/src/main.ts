@@ -29,7 +29,7 @@ import { SellerReportsRepository } from './modules/seller/seller-reports.reposit
 import { ProductReportsRepository } from './modules/catalogue/product-reports.repository.js';
 import { ProviderReportsRepository } from './modules/trades/provider-reports.repository.js';
 import { SubjectReportsService, createSubjectReportsRouter } from './modules/reports/subject-reports.js';
-import { verifyDevAccessToken } from './modules/identity/dev-verifier.js';
+import { devOtpSender, verifyDevAccessToken } from './modules/identity/dev-verifier.js';
 import {
   sendMsg91Otp,
   verifyMsg91AccessToken,
@@ -228,16 +228,18 @@ const identityService = new IdentityService(
       ? (accessToken) => verifyMsg91AccessToken(accessToken, msg91AuthKey)
       : signInUnavailable,
   /**
-   * The app's path. Needs a template id as well as the auth key, because the
-   * server is doing the sending now rather than the browser widget — so it is
-   * absent until both are configured rather than half-working.
+   * Codes for the website and the app. Needs a template id as well as the auth
+   * key, so it is absent until both are configured rather than half-working.
+   * Under the dev bypass nothing is texted.
    */
-  msg91AuthKey && msg91TemplateId
-    ? {
-        send: (phone) => sendMsg91Otp(phone, msg91AuthKey, msg91TemplateId),
-        verify: (phone, code) => verifyMsg91Otp(phone, code, msg91AuthKey),
-      }
-    : undefined,
+  useDevAuthBypass
+    ? devOtpSender
+    : msg91AuthKey && msg91TemplateId
+      ? {
+          send: (phone) => sendMsg91Otp(phone, msg91AuthKey, msg91TemplateId),
+          verify: (phone, code) => verifyMsg91Otp(phone, code, msg91AuthKey),
+        }
+      : undefined,
   reviewerLogin ?? undefined,
   headAdminPhones,
   { ...otpTextCapFromEnv(process.env), logger },

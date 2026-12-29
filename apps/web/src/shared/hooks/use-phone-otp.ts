@@ -2,13 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SessionResponse } from '@buybuild/contracts/types';
 import { mobileDigits } from '@buybuild/utils/formatters';
 import type { UserProfile } from '../types/auth';
-import {
-  checkOtpAllowance,
-  retryPhoneOtp,
-  sendPhoneOtp,
-  verifyPhoneOtp,
-  verifyPhoneOtpToken,
-} from '../api/otp-auth.api';
+import { sendPhoneOtp, verifyPhoneOtp } from '../api/otp-auth.api';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -41,8 +35,8 @@ export function toUserProfile(session: SessionResponse): UserProfile {
 /**
  * The phone-OTP sign-in, without any of its looks.
  *
- * Shared by the sign-in page and the sign-in pop-up so both ask the server for
- * an allowance before every code, and neither can drift into skipping it.
+ * Shared by the sign-in page, the sign-in pop-up and the confirmations made
+ * while signed in, so they send and check codes the same way.
  */
 export function usePhoneOtp() {
   const [phone, setPhoneDigits] = useState('');
@@ -69,8 +63,6 @@ export function usePhoneOtp() {
     setError('');
     setIsSubmitting(true);
     try {
-      // Ask before sending. The server counts requests per number and network address.
-      await checkOtpAllowance(phone);
       await sendPhoneOtp(phone);
       setOtpStep(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
@@ -101,23 +93,23 @@ export function usePhoneOtp() {
 
   /** Signs in: the session, or null when the code was wrong. */
   const verify = (code: string, rememberMe: boolean): Promise<SessionResponse | null> =>
-    submit(code, () => verifyPhoneOtp(code, rememberMe));
+    submit(code, () => verifyPhoneOtp(phone, code, rememberMe));
 
   /**
-   * Confirms something while already signed in: the code's access token is
-   * handed to `use`, never exchanged for a new session.
+   * Confirms something while already signed in: the number and code are
+   * handed to `use`, which sends them with its request. No new session.
    */
-  const confirm = <T,>(code: string, use: (accessToken: string) => Promise<T>): Promise<T | null> =>
-    submit(code, async () => use(await verifyPhoneOtpToken(code)));
+  const confirm = <T,>(
+    code: string,
+    use: (proof: { phone: string; code: string }) => Promise<T>,
+  ): Promise<T | null> => submit(code, () => use({ phone, code }));
 
   const resend = async () => {
     if (cooldown > 0) return;
     setError('');
     setIsSubmitting(true);
     try {
-      // A resend is another code, so it counts the same as the first.
-      await checkOtpAllowance(phone);
-      await retryPhoneOtp();
+      await sendPhoneOtp(phone);
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (cause) {
       setError(getErrorMessage(cause));

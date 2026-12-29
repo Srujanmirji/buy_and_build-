@@ -8,17 +8,17 @@ import { StorageService } from './storage.service.js';
 import { stripImageMetadata } from './strip-metadata.js';
 
 /**
- * Strips listing photos and floor plans stored before the stripper cut JPEGs
- * at their end: those originals can still carry an MPF second picture with
- * its own GPS EXIF, or a motion-photo MP4, after the picture.
+ * Runs today's stripper over pictures already stored: listing photos, floor
+ * plans, and the pictures customers add to a service request.
  *
  *   tsx src/platform/storage/backfill-photo-strip.ts --dry-run   count only
  *   tsx src/platform/storage/backfill-photo-strip.ts             rewrite
  *
  * Safe to run again: a file the stripper no longer changes is left alone.
- * Rewrites an original under its own key and corrects the row's size_bytes;
- * the smaller copies were re-encoded and are clean already. Cached copies of
- * an original (Cache-Control: public) are not purged by this.
+ * Rewrites an original under its own key and keeps no copy, so count first. A
+ * listing photo's row gets its new size_bytes; its smaller copies were
+ * re-encoded and are clean already. Cached copies of an original
+ * (Cache-Control: public) are not purged by this.
  */
 
 export interface RestripReport {
@@ -30,6 +30,14 @@ export interface RestripReport {
 }
 
 type Storage = Pick<StorageService, 'read' | 'replace'>;
+
+/** Every stored picture the stripper is for. PDFs are kept as sent. */
+export const STORED_PICTURES = `
+  select storage_key from estate.listing_media
+   where kind in ('photo', 'floor_plan') and storage_key is not null
+  union all
+  select storage_key from trades.service_attachments
+   where storage_key not like '%.pdf'`;
 
 export async function restripPhotos(keys: string[], storage: Storage, isDryRun: boolean): Promise<RestripReport> {
   const report: RestripReport = { changed: [], unchanged: 0, unreadable: [], failed: [] };
@@ -68,10 +76,7 @@ async function main() {
 
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
   try {
-    const { rows } = await pool.query<{ storage_key: string }>(
-      `select storage_key from estate.listing_media
-        where kind in ('photo', 'floor_plan') and storage_key is not null`,
-    );
+    const { rows } = await pool.query<{ storage_key: string }>(STORED_PICTURES);
 
     const isDryRun = process.argv.includes('--dry-run');
     const storage = new StorageService(settings ? new R2Blobs(settings) : (root as string));
@@ -91,7 +96,7 @@ async function main() {
 
     process.stdout.write(
       [
-        `Photos and floor plans: ${rows.length}`,
+        `Pictures: ${rows.length}`,
         `${isDryRun ? 'Would strip' : 'Stripped'}: ${report.changed.length}`,
         `Already clean: ${report.unchanged}`,
         `Unreadable (left as they are): ${report.unreadable.length}`,

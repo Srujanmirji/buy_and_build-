@@ -114,6 +114,15 @@ export function responseCache(
   return async (request, response, next) => {
     const key = `${KEY_PREFIX}${request.originalUrl}`;
     if (key.length > MAX_KEY_LENGTH) return next();
+    // Not the key or the error whole: they carry what was searched for and the answer.
+    const warn = (error: unknown, message: string) =>
+      logger.warn(
+        {
+          path: request.originalUrl.split('?')[0],
+          reason: error instanceof Error ? error.message : String(error),
+        },
+        message,
+      );
 
     try {
       const hit = await store.get(key);
@@ -125,7 +134,7 @@ export function responseCache(
         return;
       }
     } catch (error) {
-      logger.warn({ err: error, key }, 'cache read failed');
+      warn(error, 'cache read failed');
       return next();
     }
 
@@ -135,7 +144,7 @@ export function responseCache(
         const cached: CachedResponse = { headers: keptHeaders(response), body };
         store
           .set(key, JSON.stringify(cached), 'EX', ttlSeconds)
-          .catch((error: unknown) => logger.warn({ err: error, key }, 'cache write failed'));
+          .catch((error: unknown) => warn(error, 'cache write failed'));
       }
       response.set('x-cache', 'MISS');
       markShareable(response);

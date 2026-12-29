@@ -20,6 +20,7 @@ import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { Button } from '@buybuild/ui/Button';
 import { catalogue, workspace, mutateService, serviceCall, fieldClass } from '../services.api';
 import { myBusinesses } from '../../../shared/api/businesses.api';
+import { problemFrom } from '../../../shared/api/problem';
 import { effectiveSessionStaffRoles, useSession } from '../../../shared/stores/session.store';
 
 const label = (s: string) => s.replaceAll('_', ' ');
@@ -316,7 +317,10 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
               })
                 .then(async (r) => {
                   if (!r.ok)
-                    throw new Error('Attachment could not upload. Check its type and size.');
+                    throw await problemFrom(
+                      r,
+                      'Attachment could not upload. Check its type and size.',
+                    );
                   await run('', null, 'REFRESH');
                 })
                 .catch((err: unknown) =>

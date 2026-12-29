@@ -25,6 +25,7 @@ import {
   OTP_MAX_REQUESTS_PER_DAY,
   OTP_MAX_TEXTS,
   OTP_MAX_TEXTS_PER_DAY,
+  OTP_LOCK_MINUTES,
   OTP_MAX_WRONG_CODES,
 } from './identity.service.js';
 import { verifyMsg91Otp } from './msg91.client.js';
@@ -70,7 +71,13 @@ test('the fifth wrong code locks the number, and the sixth never reaches MSG91',
     await assert.rejects(signIn(), UnauthorizedError);
   }
   await assert.rejects(signIn(), TooManyRequestsError);
-  await assert.rejects(signIn(), TooManyRequestsError);
+  await assert.rejects(signIn(), (error: unknown) => {
+    assert.ok(error instanceof TooManyRequestsError);
+    // Whole seconds left on the lock, for the Retry-After header.
+    const seconds = error.retryAfterSeconds;
+    assert.ok(Number.isInteger(seconds) && seconds >= 1 && seconds <= OTP_LOCK_MINUTES * 60, String(seconds));
+    return true;
+  });
 
   assert.equal(calls.verify, OTP_MAX_WRONG_CODES);
 });

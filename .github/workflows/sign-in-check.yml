@@ -1,11 +1,11 @@
 name: Sign-in page check
 
 # Phone sign-in is the only way into an account, and no other check looks at the
-# live page. This opens it in a real browser and loads MSG91's widget script
-# there (scripts/check-sign-in.mjs, which says what it cannot see). It looks up
-# to three times before it fails, since a deploy takes the site away for a moment.
-# It never sends a text and uses no secret. SMOKE_WEB_URL is the variable
-# smoke.yml uses.
+# live page. This opens it in a real browser and asks the server for a code from
+# there, for a number the server always refuses (scripts/check-sign-in.mjs, which
+# says what it cannot see). It looks up to three times before it fails, since a
+# deploy takes the site away for a moment. It never sends a text and uses no
+# secret. SMOKE_WEB_URL is the variable smoke.yml uses.
 
 on:
   schedule:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   check:
-    name: The live sign-in page can start the widget
+    name: The live sign-in page can ask for a code
     if: github.event_name != 'deployment_status' || github.event.deployment_status.state == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15

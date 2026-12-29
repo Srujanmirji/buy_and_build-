@@ -309,7 +309,7 @@ export const zAccountDeletionCheck = z.object({
 });
 
 /**
- * A fresh OTP for the account's own number. One pair or the other: the website's widget `accessToken`, or the app's `phone` and texted `code`.
+ * A fresh OTP for the account's own number. One or the other: `phone` and the texted `code`, or the MSG91 widget's `accessToken`.
  */
 export const zDeleteAccountRequest = z.object({
     accessToken: z.string().min(1).max(8192).optional(),
@@ -318,18 +318,18 @@ export const zDeleteAccountRequest = z.object({
     }).optional(),
     code: z.string().min(4).max(8).optional()
 }).register(z.globalRegistry, {
-    description: 'A fresh OTP for the account\'s own number. One pair or the other: the website\'s widget `accessToken`, or the app\'s `phone` and texted `code`.'
+    description: 'A fresh OTP for the account\'s own number. One or the other: `phone` and the texted `code`, or the MSG91 widget\'s `accessToken`.'
 });
 
 /**
- * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
+ * Two ways in. The website and the mobile app send `phone` and the `code` that was texted to it, and the server checks it with MSG91. `accessToken`, obtained by MSG91's browser widget, is accepted too. Send one or the other.
  */
 export const zVerifyMsg91AccessTokenRequest = z.object({
     accessToken: z.string().min(1).max(8192).register(z.globalRegistry, {
         description: 'Short-lived access token returned after MSG91 verifies the OTP.'
     }).optional(),
     phone: z.string().register(z.globalRegistry, {
-        description: 'E.164, with the app\'s `code`.'
+        description: 'E.164, with `code`.'
     }).optional(),
     code: z.string().min(4).max(8).register(z.globalRegistry, {
         description: 'The texted code, with `phone`.'
@@ -341,7 +341,7 @@ export const zVerifyMsg91AccessTokenRequest = z.object({
         description: 'A browser gets the session as an HttpOnly cookie and never sees the token. A native app cannot rely on cookie persistence, so it gets the token in the body and no cookie is set. Only ask for `native` from a real app: the token must go straight into the Keychain (expo-secure-store), never into AsyncStorage or JS the page can read.'
     }).optional().default('browser')
 }).register(z.globalRegistry, {
-    description: 'Two ways in. The website sends `accessToken`, obtained by MSG91\'s browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.'
+    description: 'Two ways in. The website and the mobile app send `phone` and the `code` that was texted to it, and the server checks it with MSG91. `accessToken`, obtained by MSG91\'s browser widget, is accepted too. Send one or the other.'
 });
 
 /**
@@ -587,7 +587,7 @@ export const zMyPayoutAccount = z.object({
 });
 
 /**
- * The account, and a fresh OTP for the account's own number: the website's widget `accessToken`, or `phone` and the texted `code`.
+ * The account, and a fresh OTP for the account's own number: `phone` and the texted `code`, or the MSG91 widget's `accessToken`.
  */
 export const zSetPayoutAccountRequest = z.object({
     accountName: z.string().min(2).max(100),
@@ -597,7 +597,7 @@ export const zSetPayoutAccountRequest = z.object({
     phone: z.string().optional(),
     code: z.string().min(4).max(8).optional()
 }).register(z.globalRegistry, {
-    description: 'The account, and a fresh OTP for the account\'s own number: the website\'s widget `accessToken`, or `phone` and the texted `code`.'
+    description: 'The account, and a fresh OTP for the account\'s own number: `phone` and the texted `code`, or the MSG91 widget\'s `accessToken`.'
 });
 
 /**

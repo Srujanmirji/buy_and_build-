@@ -232,10 +232,8 @@ export const otpChallenges = identitySchema.table(
 /**
  * How often a number has asked for a code, and whether it is locked.
  *
- * The OTP itself is sent by MSG91's widget in the browser, so the server never
- * sees the send — which is exactly why this cannot be counted client-side. A
- * counter in the page resets on refresh, and a locked-out attacker would simply
- * reload.
+ * Counted on the server because a counter in the page resets on refresh, and a
+ * locked-out attacker would simply reload.
  *
  * Keyed by phone rather than by IP or session: the thing being protected is a
  * person's number, and the cost of abuse lands on them as unwanted SMS and on

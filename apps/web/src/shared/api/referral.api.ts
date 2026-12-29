@@ -203,11 +203,11 @@ export async function fetchMyPayoutAccount(): Promise<MyPayoutAccount> {
 }
 
 /**
- * Sets or changes the payout account. `accessToken` is a fresh OTP for the
+ * Sets or changes the payout account. `phone` and `code` are a fresh OTP for the
  * account's own number: the server refuses the change without one.
  */
 export async function setMyPayoutAccount(
-  details: SetPayoutAccountRequest & Required<Pick<SetPayoutAccountRequest, 'accessToken'>>,
+  details: SetPayoutAccountRequest & Required<Pick<SetPayoutAccountRequest, 'phone' | 'code'>>,
 ): Promise<PayoutAccount> {
   const response = await fetch('/v1/referral/me/payout-account', {
     body: JSON.stringify(details),

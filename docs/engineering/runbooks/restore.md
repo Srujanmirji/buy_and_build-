@@ -137,11 +137,13 @@ minutes (see [before-launch.md](before-launch.md)).
     `railway config plan` before any later apply, and stop if it would delete or
     create a database.
 
-## Drill (once before launch, then every quarter)
+## Drill (every month by itself)
 
-GitHub → Actions → **Restore drill** → Run workflow. It loads the newest backup
+On the 2nd of each month the **Restore drill** workflow loads the newest backup
 into a throwaway database on GitHub's runner, never near the live one, and
-checks what came back. Its summary gives the line to add below. The load is
+checks what came back. It opens an issue when that fails. To run it by hand:
+GitHub → Actions → **Restore drill** → Run workflow. Do that after any change to
+the backups. Its summary gives the line to add below. The load is
 only part of a real restore (all the steps above take longer), whose target is under
 1 hour (RTO).
 

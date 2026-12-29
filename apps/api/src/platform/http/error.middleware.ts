@@ -108,7 +108,7 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
             : undefined));
 
     if (appError) {
-      if (appError instanceof TooManyRequestsError && appError.retryAfterSeconds !== undefined) {
+      if (appError instanceof TooManyRequestsError) {
         response.setHeader('retry-after', appError.retryAfterSeconds);
       }
 

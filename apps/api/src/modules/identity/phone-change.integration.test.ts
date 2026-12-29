@@ -336,6 +336,7 @@ test('three changes in thirty days, then no more', async () => {
   await assert.rejects(move(me.token, '+919845000005'), {
     statusCode: 429,
     code: 'PHONE_CHANGE_LIMIT',
+    retryAfterSeconds: 30 * 24 * 60 * 60,
   });
   assert.equal(await phoneOf(me.id), '+919845000004');
 

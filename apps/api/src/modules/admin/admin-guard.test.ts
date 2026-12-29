@@ -100,6 +100,11 @@ const ROUTERS: Array<{
         createSubjectReportsRouter('/skus/:code/reports', unreachable, id),
       ],
       [
+        'seller reports',
+        '/v1/catalogue/sellers',
+        createSubjectReportsRouter('/:code/reports', unreachable, id),
+      ],
+      [
         'requirement reports',
         '/v1/listings/requirements',
         createSubjectReportsRouter('/:code/reports', unreachable, id),

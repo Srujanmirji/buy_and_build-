@@ -45,8 +45,8 @@ export function createIdentityRouter(
       );
     }
 
-    // One pair or the other: the website's widget token, or the app's number
-    // and texted code. Neither is not a request anyone can act on.
+    // One or the other: a number and the code texted to it, or an MSG91 access
+    // token. Neither is not a request anyone can act on.
     const hasCode = Boolean(parsed.data.phone && parsed.data.code);
     if (!parsed.data.accessToken && !hasCode) {
       throw new BadRequestError(
@@ -95,7 +95,7 @@ export function createIdentityRouter(
   });
 
   /**
-   * Texts a code. For the app, which cannot run the browser widget.
+   * Texts a code, for the website and the app.
    *
    * Same limit per visitor as /otp/request, and more on what is paid for. All
    * are checked before the send, so a refusal costs nothing in SMS.

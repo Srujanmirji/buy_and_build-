@@ -3,14 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { createReadableStreamFromReadable } from '@react-router/node';
 import { renderToPipeableStream } from 'react-dom/server';
 import { ServerRouter } from 'react-router';
-import type { EntryContext, HandleErrorFunction } from 'react-router';
+import type { EntryContext, HandleDataRequestFunction, HandleErrorFunction } from 'react-router';
 
 import { checkApiOrigin } from '@/shared/api/api-origin';
+import { writeAccessLogAsJson } from '@/shared/lib/access-log';
 import { isAdminHost } from '@/shared/lib/admin-host';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
 
 // Once, as the server loads this module.
-if (import.meta.env.PROD) checkApiOrigin();
+if (import.meta.env.PROD) {
+  checkApiOrigin();
+  writeAccessLogAsJson();
+}
 
 /** A render that has not finished by now is a failure, not a slow page. */
 const ABORT_AFTER_MS = 10_000;
@@ -40,25 +44,21 @@ const CASHFREE_UI_API = 'https://payments-test.cashfree.com https://payments.cas
 export function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
-    // The MSG91 sign-in widget: its script, then its API and the backup host it
-    // falls back to. Its tracking script (pass.hostnsoft.com) stays blocked; the
-    // widget works without it. If captcha is ever switched on for the widget in
-    // MSG91, hCaptcha or reCAPTCHA must be added here too. Google Maps serves
-    // the map picker's and the listing area map's script and data; its tiles
-    // are images, already allowed.
+    // Google Maps serves the map picker's and the listing area map's script and
+    // data; its tiles are images, already allowed.
     //
     // Cashfree's checkout: its script, the API it calls, the iframe the popup
     // runs in, and the form it posts into that iframe. Sandbox and production
     // hosts both, because this page does not know which mode the API runs in.
     // Read from the script itself (sdk.cashfree.com/js/v3/cashfree.js).
-    `script-src 'self' 'nonce-${nonce}' https://verify.msg91.com https://maps.googleapis.com ${CASHFREE_SCRIPT}`,
+    `script-src 'self' 'nonce-${nonce}' https://maps.googleapis.com ${CASHFREE_SCRIPT}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     // blob: is a photo, video or voice note just picked, previewed before it uploads.
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     // places.googleapis.com: the listing page's nearby places (Places API, New).
-    `connect-src 'self' https://control.msg91.com https://msg91backup.phone91.com https://maps.googleapis.com https://places.googleapis.com ${CASHFREE_API} ${CASHFREE_UI_API}`,
+    `connect-src 'self' https://maps.googleapis.com https://places.googleapis.com ${CASHFREE_API} ${CASHFREE_UI_API}`,
     `frame-src 'self' ${CASHFREE_SCRIPT} ${CASHFREE_API}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
@@ -149,6 +149,12 @@ export default function handleRequest(
     setTimeout(abort, ABORT_AFTER_MS);
   });
 }
+
+/** Moving between pages in the browser asks for data only; its answer carries the id too. */
+export const handleDataRequest: HandleDataRequestFunction = (response, { request }) => {
+  response.headers.set('x-request-id', requestIdOf(request));
+  return response;
+};
 
 /**
  * Errors thrown by a loader or action. React Router would print them with

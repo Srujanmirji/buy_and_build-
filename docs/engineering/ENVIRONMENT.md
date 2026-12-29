@@ -22,7 +22,7 @@ Outside Railway:
 | Uploads bucket | Cloudflare R2 | Listing photos and documents, when `FILE_STORAGE=r2`                      |
 | Backup bucket  | Cloudflare R2 | 6-hourly `pg_dump` files, kept 30 days (`.github/workflows/db-backup.yml`) |
 | Payments       | Cashfree      | Online checkout and its webhook                                           |
-| OTP sign-in    | MSG91         | The website widget and the app's OTP                                      |
+| OTP sign-in    | MSG91         | Sign-in codes for the website and the app                                 |
 | Maps           | Google Cloud  | The map picker and nearby places                                          |
 
 No custom domain is attached to any service in the pull: only Railway's generated domains.
@@ -41,7 +41,7 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `IDENTITY_NUMBER_KEY`                                               | not checked    | to take PANs        | yes    | Seals PANs before they are stored: 32 bytes of base64. **A database cannot be read without the key it was written with.** Never replace it. |
 | `PAYOUT_ACCOUNT_KEY`                                                | not checked    | to pay agents       | yes    | Seals agents' bank account numbers, the same way. A key of its own. Never replace it.                                                         |
 | `MSG91_AUTH_KEY`                                                    | yes            | for sign-in         | yes    | MSG91 server key. Without it, sign-in answers "unavailable".                                                                                 |
-| `MSG91_OTP_TEMPLATE_ID`                                             | **no**         | for app sign-in     | no     | DLT-approved OTP template. Until it is set, the mobile app cannot sign in. The website's widget does not need it.                            |
+| `MSG91_OTP_TEMPLATE_ID`                                             | **no**         | for sign-in         | no     | DLT-approved OTP template. Until it is set, nobody can sign in, on the website or in the app.                                                |
 | `OTP_TEXTS_PER_HOUR`, `OTP_TEXTS_PER_DAY`                           | no             | no                  | no     | The most sign-in texts to all numbers together. Default 200 and 1000. The API logs an error at half. Raise them as sign-ups grow, and keep them well above the 30 and 100 that one network address may cause. |
 | `CASHFREE_CLIENT_ID`                                                | **no**         | for online payment  | no     | Cashfree App ID. Without both Cashfree keys, checkout falls back to cash on delivery.                                                        |
 | `CASHFREE_CLIENT_SECRET`                                            | **no**         | for online payment  | yes    | Cashfree Secret Key. Authenticates the API and checks webhook signatures.                                                                    |
@@ -69,7 +69,6 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `API_ORIGIN`                                    | yes        | yes         | The API over the private network: `http://buyandbuild.railway.internal:<port>`.             |
 | `VITE_ADMIN_HOST`                               | **no**     | no          | Hostname of the admin console, e.g. `admin.buynbuild.in`. Unset: the console is at `/admin`. Set: it is at `/` on that host and `/admin` is a 404. Attach the domain first, or nobody can open admin. |
 | `VITE_APP_TITLE`                                | yes        | no          | The site title.                                                                             |
-| `VITE_MSG91_WIDGET_ID`, `VITE_MSG91_TOKEN_AUTH` | yes        | for sign-in | MSG91 OTP widget, client side. Restrict its domains in MSG91.                               |
 | `VITE_GOOGLE_MAPS_API_KEY`                      | yes        | no          | Map picker and nearby places. Restrict it in Google Cloud to our domains and the APIs used. |
 | `VITE_MATERIALS_ORDERING`                       | **no**     | no          | `true` shows the cart and checkout. Set it with the API's `MATERIALS_ORDERING`.             |
 

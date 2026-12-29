@@ -28,8 +28,8 @@ pass `TEST_DATABASE_URL` on to them. Run them with their own command.
 `apps/web/playwright.config.ts` starts the API and a production build of the
 website itself. `apps/api/scripts/e2e-database.mjs` drops and rebuilds a
 database called `bb_e2e` and seeds it; it refuses any server that is not this
-machine. No `.env` file is read and nothing outside this machine is called: the
-one third party in sign-in, MSG91, is replaced by `e2e/msg91.ts`.
+machine. No `.env` file is read and nothing outside this machine is called:
+under `AUTH_DEV_BYPASS` nothing is texted and the sign-in code is `123456`.
 
 Only one run at a time on a machine: every run uses the same ports and database.
 

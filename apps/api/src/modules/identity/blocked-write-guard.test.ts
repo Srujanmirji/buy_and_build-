@@ -144,9 +144,15 @@ function writeRoutes(): string[] {
 
 const BLOCKED = 'blocked-session';
 const ACTIVE = 'active-session';
+const OTHER = 'other-session';
+
+type Answer = { status: number; code?: string; retryAfter?: string };
 
 async function withApp(
-  run: (send: (route: string, token?: string) => Promise<{ status: number; code?: string }>, lookups: () => number) => Promise<void>,
+  run: (
+    send: (route: string, token?: string, address?: string) => Promise<Answer>,
+    lookups: () => number,
+  ) => Promise<void>,
 ) {
   let lookups = 0;
   const real = new IdentityService(null as never, async () => '+919999900001');
@@ -154,8 +160,8 @@ async function withApp(
     requireNotBlocked: real.requireNotBlocked.bind(real),
     requireUser: (async (token: string | undefined) => {
       lookups += 1;
-      if (token !== BLOCKED && token !== ACTIVE) throw new UnauthorizedError('SESSION_INVALID', 'expired');
-      return { blockedAt: token === BLOCKED ? new Date() : null, blockedReason: null };
+      if (token !== BLOCKED && token !== ACTIVE && token !== OTHER) throw new UnauthorizedError('SESSION_INVALID', 'expired');
+      return { id: token, blockedAt: token === BLOCKED ? new Date() : null, blockedReason: null };
     }) as unknown as IdentityService['requireUser'],
   };
 
@@ -175,14 +181,22 @@ async function withApp(
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   try {
-    await run(async (route, token) => {
+    await run(async (route, token, address) => {
       const [method = '', path = ''] = route.split(' ');
       const response = await fetch(`${origin}/v1${path.replace(/:\w+/g, 'x1')}`, {
         method,
-        headers: token ? { authorization: `Bearer ${token}` } : {},
+        headers: {
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...(address ? { 'x-real-ip': address } : {}),
+        },
       });
       const body = (await response.json()) as { code?: string };
-      return { status: response.status, ...(body.code ? { code: body.code } : {}) };
+      const retryAfter = response.headers.get('retry-after');
+      return {
+        status: response.status,
+        ...(body.code ? { code: body.code } : {}),
+        ...(retryAfter ? { retryAfter } : {}),
+      };
     }, () => lookups);
   } finally {
     server.close();
@@ -238,5 +252,36 @@ test('reads, anonymous writes, bad sessions and active accounts pass through', a
     assert.equal((await send('POST /listings', 'expired')).status, 200);
     assert.equal((await send('POST /listings', ACTIVE)).status, 200);
     assert.equal((await send('POST /LISTINGS/', BLOCKED)).code, 'ACCOUNT_BLOCKED');
+  });
+});
+
+test('one account is held to 150 writes a minute, from however many addresses', async () => {
+  await withApp(async (send) => {
+    let visitor = 0;
+    const write = (token?: string, route = 'POST /listings') => {
+      visitor += 1;
+      return send(route, token, `10.1.${visitor >> 8}.${visitor & 255}`);
+    };
+    const statuses = async (count: number, call: () => Promise<Answer>) => {
+      const seen = new Set<number>();
+      for (let i = 0; i < count; i += 1) seen.add((await call()).status);
+      return [...seen];
+    };
+
+    // Reads, exempt writes and writes with no session are not counted.
+    assert.deepEqual(await statuses(160, () => write(ACTIVE, 'GET /listings')), [200]);
+    assert.deepEqual(await statuses(160, () => write(ACTIVE, 'POST /client-errors')), [200]);
+    assert.deepEqual(await statuses(160, () => write()), [200]);
+
+    assert.deepEqual(await statuses(150, () => write(ACTIVE)), [200]);
+
+    const refused = await write(ACTIVE);
+    assert.equal(refused.status, 429);
+    assert.equal(refused.code, 'RATE_LIMITED');
+    assert.equal(refused.retryAfter, '60');
+
+    assert.equal((await write(OTHER)).status, 200);
+    assert.equal((await write(ACTIVE, 'GET /listings')).status, 200);
+    assert.equal((await write(ACTIVE, 'POST /client-errors')).status, 200);
   });
 });

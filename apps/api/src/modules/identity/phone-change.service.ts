@@ -147,6 +147,8 @@ export class PhoneChangeService {
           throw new TooManyRequestsError(
             'PHONE_CHANGE_LIMIT',
             `You can change your number ${MAX_CHANGES} times in ${CHANGE_WINDOW_DAYS} days. Contact support if you need to sooner.`,
+            // The whole window: the most there is to wait.
+            CHANGE_WINDOW_DAYS * 24 * 60 * 60,
           );
         }
         await this.repository.recordPhoneChange(tx, user.id);

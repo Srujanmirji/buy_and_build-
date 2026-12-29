@@ -19,8 +19,6 @@ vi.mock('../onboarding.api', () => ({
 
 vi.mock('../../../shared/api/otp-auth.api', () => ({
   // Sign-in asks the server whether a code may be sent before sending one.
-  checkOtpAllowance: vi.fn().mockResolvedValue(undefined),
-  retryPhoneOtp: vi.fn().mockResolvedValue(undefined),
   sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
   verifyPhoneOtp: vi.fn().mockResolvedValue({
     onboardingRequired: true,
@@ -114,7 +112,7 @@ describe('User Login & Personalization Onboarding System', () => {
     expect(screen.getByText(/Please enter a valid 10-digit mobile number/i)).toBeInTheDocument();
   });
 
-  test('4. Mobile OTP verification accepts a valid MSG91 verification', async () => {
+  test('4. Mobile OTP verification accepts a valid code', async () => {
     // The "Verified" frame holds for 900 ms before the hand-off. On real
     // timers that ate nearly all of findBy's 1 s, so a busy machine failed it.
     // Stepped on the test's clock below instead.

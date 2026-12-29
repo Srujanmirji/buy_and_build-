@@ -216,8 +216,8 @@ function PayoutAccountForm({
   };
 
   const confirm = async (code: string) => {
-    const next = await otp.confirm(code, (accessToken) =>
-      setMyPayoutAccount({ ...toPayoutAccountRequest(fields), accessToken }),
+    const next = await otp.confirm(code, (proof) =>
+      setMyPayoutAccount({ ...toPayoutAccountRequest(fields), ...proof }),
     );
     if (next) onSaved(next);
   };
@@ -352,8 +352,6 @@ function PayoutAccountForm({
           {otp.error}
         </p>
       )}
-      {/* MSG91 mounts its captcha challenge here when one is required. */}
-      <div id="msg91-captcha" />
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"

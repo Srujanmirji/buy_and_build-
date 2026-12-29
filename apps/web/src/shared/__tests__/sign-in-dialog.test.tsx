@@ -41,7 +41,6 @@ function renderCard() {
 describe('the sign-in pop-up on a listing', () => {
   beforeEach(() => {
     clearSession();
-    vi.spyOn(otp, 'checkOtpAllowance').mockResolvedValue({ allowed: true } as never);
     vi.spyOn(otp, 'sendPhoneOtp').mockResolvedValue(undefined);
     vi.spyOn(otp, 'verifyPhoneOtp').mockResolvedValue(SESSION as never);
     vi.spyOn(reveals, 'revealContact').mockResolvedValue({
@@ -79,7 +78,6 @@ describe('the sign-in pop-up on a listing', () => {
     await user.click(continueButton);
 
     await waitFor(() => expect(otp.sendPhoneOtp).toHaveBeenCalledWith('9845012345'));
-    expect(otp.checkOtpAllowance).toHaveBeenCalledBefore(vi.mocked(otp.sendPhoneOtp));
     expect(await screen.findByText(/Enter the code sent to/)).toHaveTextContent('+91 9845012345');
 
     for (const [index, digit] of [...'123456'].entries()) {
@@ -87,6 +85,7 @@ describe('the sign-in pop-up on a listing', () => {
     }
 
     expect(await screen.findByTestId('revealed-contact')).toHaveTextContent('+91 98450 12345');
+    expect(otp.verifyPhoneOtp).toHaveBeenCalledWith('9845012345', '123456', true);
     expect(reveals.revealContact).toHaveBeenCalledWith('listing', 'PROP-2026-000001');
     expect(screen.getByRole('dialog', { hidden: true })).not.toHaveAttribute('open');
   });

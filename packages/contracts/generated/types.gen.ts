@@ -274,7 +274,7 @@ export type AccountDeletionBlocker = {
 };
 
 /**
- * A fresh OTP for the account's own number. One pair or the other: the website's widget `accessToken`, or the app's `phone` and texted `code`.
+ * A fresh OTP for the account's own number. One or the other: `phone` and the texted `code`, or the MSG91 widget's `accessToken`.
  */
 export type DeleteAccountRequest = {
     accessToken?: string;
@@ -286,7 +286,7 @@ export type DeleteAccountRequest = {
 };
 
 /**
- * Two ways in. The website sends `accessToken`, obtained by MSG91's browser widget. The mobile app cannot run that widget, so it sends `phone` and the `code` that was texted to it and the server checks it with MSG91. Send one pair or the other.
+ * Two ways in. The website and the mobile app send `phone` and the `code` that was texted to it, and the server checks it with MSG91. `accessToken`, obtained by MSG91's browser widget, is accepted too. Send one or the other.
  */
 export type VerifyMsg91AccessTokenRequest = {
     /**
@@ -294,7 +294,7 @@ export type VerifyMsg91AccessTokenRequest = {
      */
     accessToken?: string;
     /**
-     * E.164, with the app's `code`.
+     * E.164, with `code`.
      */
     phone?: string;
     /**
@@ -506,7 +506,7 @@ export type MyPayoutAccount = {
 };
 
 /**
- * The account, and a fresh OTP for the account's own number: the website's widget `accessToken`, or `phone` and the texted `code`.
+ * The account, and a fresh OTP for the account's own number: `phone` and the texted `code`, or the MSG91 widget's `accessToken`.
  */
 export type SetPayoutAccountRequest = {
     accountName: string;

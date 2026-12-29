@@ -275,8 +275,9 @@ export class IdentityRepository {
     return this.database.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`otp-request:${phone}`}, 0))`);
 
-      // A code sent now could not be used, so it is not sent. The website's gate
-      // skips this: its sign-in is a token, which this lock does not refuse.
+      // A code sent now could not be used, so it is not sent. The widget's gate
+      // (/otp/request) skips this: that sign-in is a token, which this lock does
+      // not refuse.
       if (perNumber) {
         const [lock] = await tx
           .select({ until: otpChallenges.expiresAt })
@@ -529,8 +530,8 @@ export class IdentityRepository {
   /**
    * Clears the counts once a number has actually signed in.
    *
-   * A live lock for wrong codes stays. It is no obstacle to the owner on the
-   * website, and lifting it would hand whoever is guessing five more tries.
+   * A live lock for wrong codes stays: lifting it would hand whoever is
+   * guessing five more tries.
    * A text stays counted against the total, with nothing left that says whose
    * it was.
    */

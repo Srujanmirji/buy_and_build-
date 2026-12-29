@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 
-import { checkSignIn, MSG91_SCRIPT_URL, untilItPasses } from './check-sign-in.mjs';
+import { checkSignIn, REFUSED_PHONE, SEND_PATH, untilItPasses } from './check-sign-in.mjs';
 
 const FIELD = '<label for="phone">Mobile number</label><input id="phone">';
-const ALLOWS_MSG91 = "script-src 'self' https://verify.msg91.com";
+const OWN_ORIGIN_ONLY = "connect-src 'self'";
+const REFUSAL = { status: 400, body: { code: 'PHONE_NOT_SUPPORTED' } };
 
 let server;
 let origin;
@@ -15,7 +16,17 @@ let page;
 let seen;
 
 before(async () => {
-  server = createServer((request, response) => {
+  server = createServer(async (request, response) => {
+    if (request.method === 'POST') {
+      let sent = '';
+      for await (const chunk of request) sent += chunk;
+      seen.push(`${request.method} ${request.url} ${sent}`);
+      // Never answering is one of the faults the check has to see.
+      if (page.send === null) return;
+      response.writeHead(page.send.status, { 'content-type': 'application/problem+json' });
+      response.end(JSON.stringify(page.send.body));
+      return;
+    }
     seen.push(`${request.method} ${request.url}`);
     response.writeHead(page.status, {
       'content-type': 'text/html',
@@ -26,46 +37,49 @@ before(async () => {
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   origin = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => server.close());
+after(() => {
+  server.closeAllConnections();
+  server.close();
+});
 
-/** The check against a stand-in site, with `script` served as MSG91's. */
-async function check({ status = 200, policy = ALLOWS_MSG91, body = FIELD, script } = {}) {
-  page = { status, policy, body };
+/** The check against a stand-in site, whose server answers a request for a code with `send`. */
+async function check({
+  status = 200,
+  policy = OWN_ORIGIN_ONLY,
+  body = FIELD,
+  send = REFUSAL,
+} = {}) {
+  page = { status, policy, body, send };
   seen = [];
-  return checkSignIn(origin, {
-    waitMs: 1_000,
-    prepare: (context) =>
-      context.route(MSG91_SCRIPT_URL, (route) =>
-        script === null
-          ? route.abort()
-          : route.fulfill({
-              contentType: 'text/javascript',
-              // Calling it is how a text would get sent, so a call is reported.
-              body: script ?? `window.initSendOTP = () => fetch('${origin}/called');`,
-            }),
-      ),
-  });
+  return checkSignIn(origin, { waitMs: 1_000 });
 }
 
-test('a working page passes, and nothing is filled in, sent or started', async () => {
+test('a working page passes, and only asks for a number the server refuses', async () => {
   assert.deepEqual(await check(), []);
   assert.deepEqual(
     seen.filter((request) => request !== 'GET /favicon.ico'),
-    ['GET /auth'],
+    ['GET /auth', `POST ${SEND_PATH} {"phone":"${REFUSED_PHONE}"}`],
   );
 });
 
-test('a security policy that blocks the widget fails', async () => {
-  const problems = await check({ policy: "script-src 'self'" });
-  assert.match(problems.join(), /security policy blocked verify\.msg91\.com/);
+test('a security policy that blocks the request fails', async () => {
+  const problems = await check({ policy: "connect-src 'none'" });
+  assert.match(problems.join(), /could not reach the server/);
 });
 
-test('a widget script that does not load fails', async () => {
-  assert.match((await check({ script: null })).join(), /did not load/);
+test('a server that never answers fails', async () => {
+  assert.match((await check({ send: null })).join(), /could not reach the server/);
 });
 
-test('a widget script that offers nothing to start fails', async () => {
-  assert.match((await check({ script: '' })).join(), /initSendOTP/);
+test('a server that is not set up to send codes fails', async () => {
+  const send = { status: 503, body: { code: 'OTP_SENDER_UNCONFIGURED' } };
+  assert.match((await check({ send })).join(), /503 OTP_SENDER_UNCONFIGURED/);
+});
+
+test('any other answer fails, an accepted number included', async () => {
+  const accepted = { status: 200, body: { allowed: true } };
+  assert.match((await check({ send: accepted })).join(), /answered 200/);
+  assert.match((await check({ send: { status: 404, body: {} } })).join(), /answered 404/);
 });
 
 test('a page without the sign-in form fails', async () => {
@@ -77,7 +91,7 @@ test('an error page fails', async () => {
 });
 
 test('one bad moment, such as a deploy switching over, is not a failure', async () => {
-  const answers = [{ status: 502 }, { script: null }, {}];
+  const answers = [{ status: 502 }, { send: null }, {}];
   let asked = 0;
   assert.deepEqual(await untilItPasses(() => check(answers[asked++]), { waitMs: 0 }), []);
   assert.equal(asked, 3);
@@ -104,10 +118,10 @@ test('a fault that lasts is one, after three looks, and a check that throws coun
   ]);
 });
 
-test('the script checked is the one the website loads', () => {
+test('the path checked is the one the website asks', () => {
   const source = readFileSync(
     new URL('../apps/web/src/shared/api/otp-auth.api.ts', import.meta.url),
     'utf8',
   );
-  assert.ok(source.includes(`'${MSG91_SCRIPT_URL}'`));
+  assert.ok(source.includes(`'${SEND_PATH}'`));
 });

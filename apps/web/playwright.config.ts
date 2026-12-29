@@ -83,10 +83,6 @@ export default defineConfig({
       env: {
         PORT: String(WEB_PORT),
         API_ORIGIN: `http://localhost:${API_PORT}`,
-        // The widget itself is replaced in the tests (e2e/msg91.ts); these only
-        // let the page get as far as loading it.
-        VITE_MSG91_WIDGET_ID: 'e2e',
-        VITE_MSG91_TOKEN_AUTH: 'e2e',
         VITE_GOOGLE_MAPS_API_KEY: '',
         // Materials take enquiries for now and the cart is hidden, but its code
         // is kept for when delivery starts; e2e/checkout.spec.ts keeps it working.
