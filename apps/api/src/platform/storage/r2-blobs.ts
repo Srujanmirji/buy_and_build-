@@ -69,6 +69,32 @@ function isMissing(error: unknown): boolean {
   );
 }
 
+/**
+ * The wait for the next part of a file the server is reading for itself. Not
+ * for a stream sent to a visitor: a paused video player takes nothing for a
+ * long time, and that is no fault.
+ */
+const SILENT_BODY_MS = 12_000;
+
+/** All of a stored file's body, failing if storage stops sending it. */
+async function readWhole(body: Readable | undefined, silentMs: number): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  if (!body) return Buffer.alloc(0);
+  const timer = setTimeout(
+    () => body.destroy(new DOMException('Storage stopped sending the file.', 'TimeoutError')),
+    silentMs,
+  );
+  try {
+    for await (const chunk of body) {
+      timer.refresh();
+      chunks.push(Buffer.from(chunk as Uint8Array));
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  return Buffer.concat(chunks);
+}
+
 /** How the S3 client reaches R2; exported so a test can point the same options at its own server. */
 export function r2ClientOptions(config: Config) {
   return {
@@ -97,7 +123,10 @@ export class R2Blobs implements Blobs {
   private readonly client: S3Like;
   private readonly bucket: string;
 
-  constructor(config: Config, client?: S3Like) {
+  private readonly silentMs: number;
+
+  constructor(config: Config, client?: S3Like, silentMs = SILENT_BODY_MS) {
+    this.silentMs = silentMs;
     this.bucket = config.bucket;
     const s3: S3Like = client ?? new S3Client(r2ClientOptions(config));
     this.client = { send: (command, options) => timed('r2', () => s3.send(command, options)) };
@@ -182,9 +211,7 @@ export class R2Blobs implements Blobs {
 
   async headOfPieces(key: string, length: number): Promise<Buffer> {
     const file = await this.get(partKey(key, 0), { start: 0, end: length - 1 });
-    const chunks: Buffer[] = [];
-    for await (const chunk of file?.stream ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
-    return Buffer.concat(chunks).subarray(0, length);
+    return (await readWhole(file?.stream, this.silentMs)).subarray(0, length);
   }
 
   async readPieces(key: string, start: number, length: number): Promise<Buffer> {
@@ -193,7 +220,7 @@ export class R2Blobs implements Blobs {
       const from = Math.max(start, part.start) - part.start;
       const to = Math.min(start + length, part.start + part.size) - part.start;
       const file = await this.get(part.key, { start: from, end: to - 1 });
-      for await (const chunk of file?.stream ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
+      chunks.push(await readWhole(file?.stream, this.silentMs));
     }
     return Buffer.concat(chunks).subarray(0, length);
   }
@@ -208,9 +235,7 @@ export class R2Blobs implements Blobs {
     }
     for (const part of parts) {
       const file = await this.get(part.key);
-      const chunks: Buffer[] = [];
-      for await (const chunk of file?.stream ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
-      const body = Buffer.concat(chunks);
+      const body = await readWhole(file?.stream, this.silentMs);
       const from = Math.max(offset, part.start);
       const to = Math.min(offset + bytes.length, part.start + part.size);
       bytes.copy(body, from - part.start, from - offset, to - offset);
@@ -247,7 +272,7 @@ export class R2Blobs implements Blobs {
       )) as {
         Body?: Readable;
       };
-      for await (const chunk of out.Body ?? []) chunks.push(Buffer.from(chunk as Uint8Array));
+      chunks.push(await readWhole(out.Body, this.silentMs));
     }
     await this.put(next, Buffer.concat(chunks), contentType);
     if (!keepPieces) await this.remove(key);
