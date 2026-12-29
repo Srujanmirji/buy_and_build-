@@ -51,7 +51,7 @@ function fakeServer(listed: Awaited<ReturnType<PhotoApi['list']>> = []) {
 function setUp(server = fakeServer()) {
   const problems: string[] = [];
   let state: PhotoQueueState = { items: [], busy: new Set() };
-  const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => problems.push(message) }, [0, 0]);
+  const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => (message ? problems.push(message) : (problems.length = 0)) }, [0, 0]);
   return { queue, server, problems, state: () => state };
 }
 
@@ -449,6 +449,23 @@ test('removing a failed photo whose answer was lost shows it again if the draft 
   assert.equal(queue.hold(), '');
   assert.deepEqual(state().items.map((item) => [item.serverId, item.status, item.failure]), [['server-9', 'uploaded', undefined]]);
   assert.deepEqual(problems, [ALREADY_SENT]);
+});
+
+test('a message goes once the photos are changed again, but not while they could not be read', async () => {
+  const { queue, server, state, problems } = await afterFailedUpload([stored('server-9')]);
+  await queue.remove(state().items[0]!.id);
+  await queue.drain();
+  assert.deepEqual(problems, [ALREADY_SENT]);
+  await queue.remove(state().items[0]!.id);
+  assert.deepEqual(problems, []);
+
+  server.api.list = async () => {
+    throw new TypeError('No connection.');
+  };
+  await queue.reload();
+  assert.equal(problems.length, 1);
+  void queue.add(picked('b'), 'photo');
+  assert.equal(problems.length, 1);
 });
 
 test('a photo removed while the draft is being read for it is shown again if it is there', async () => {
