@@ -6032,6 +6032,31 @@ export type LogoutCurrentSessionResponses = {
 
 export type LogoutCurrentSessionResponse = LogoutCurrentSessionResponses[keyof LogoutCurrentSessionResponses];
 
+export type LogoutOtherSessionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/logout-others';
+};
+
+export type LogoutOtherSessionsErrors = {
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+};
+
+export type LogoutOtherSessionsError = LogoutOtherSessionsErrors[keyof LogoutOtherSessionsErrors];
+
+export type LogoutOtherSessionsResponses = {
+    /**
+     * No other session of this account is signed in.
+     */
+    204: void;
+};
+
+export type LogoutOtherSessionsResponse = LogoutOtherSessionsResponses[keyof LogoutOtherSessionsResponses];
+
 export type GetMyReferralSummaryData = {
     body?: never;
     path?: never;

@@ -1751,3 +1751,9 @@ registered agent or builder's edit can still go back to review.
 - **Dark:** the Account row shows only while Premium is on sale or the account already pays; the store is not even connected otherwise. Needs `EXPO_PUBLIC_IAP_PRODUCT_VIEWER` and `EXPO_PUBLIC_IAP_PRODUCT_OWNER` (the store product ids).
 - **UNVERIFIED:** Expo SDK 57 Kotlin and iOS deployment-target settings for expo-iap (its docs validate SDK 58); Android `finishTransaction` after the server already acknowledged; Apple Schedule 2 and Play subscription disclosure wording; the Play offer chosen (first base plan); anything on a real device. A development build and a sandbox purchase are the next check.
 
+
+---
+
+## 2026-12-29 — Sign out of other devices, on Account
+
+A text link under Sign out, 48 high, asks in a `ConfirmSheet`: "Use this if you lost a phone or signed in on a shared computer. You stay signed in on this phone." The sheet shows busy and why it failed; done, a line under the link says "Signed out of your other devices." and is spoken. The server also forgets every phone's alerts, so this phone sends its token again when alerts are on.

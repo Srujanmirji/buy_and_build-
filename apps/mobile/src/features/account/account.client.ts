@@ -17,3 +17,11 @@ export function updateProfile(patch: UpdateProfileRequest): Promise<UserProfile>
     fallbackError: 'Could not save your profile.',
   });
 }
+
+/** 204. Ends every other session and stops alerts to every phone, this one included until it registers again. */
+export function logoutOtherSessions(): Promise<void> {
+  return apiRequest('/v1/auth/logout-others', () => undefined, {
+    method: 'POST',
+    fallbackError: 'Could not sign out your other devices. Try again.',
+  });
+}

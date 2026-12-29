@@ -73,6 +73,7 @@ function buildIdentity(role: 'buyer' | 'agent' | 'admin') {
         isOnboarded: true,
         phone: '+919845012345',
         role,
+        sessionCreatedAt: new Date(),
       };
     },
   } as unknown as IdentityRepository;

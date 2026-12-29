@@ -50,7 +50,8 @@ async function serve(logLines: Record<string, unknown>[] = []) {
   };
   const identity = {
     requireUser: async (token: string | undefined) => {
-      if (token !== 'me') throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
+      const isLive = token === 'me' || (token === 'ends-meanwhile' && calls.length === 0);
+      if (!isLive) throw new UnauthorizedError('UNAUTHENTICATED', 'Sign in');
       return { id: 'user-me' };
     },
   };
@@ -182,6 +183,24 @@ test("registering stores the token against the caller's account", async () => {
 
     assert.equal(response.status, 204);
     assert.deepEqual(app.calls, [{ method: 'register', args: ['user-me', TOKEN, 'ios'] }]);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a session that ends while a phone is being registered leaves no phone behind', async () => {
+  const app = await serve();
+  try {
+    const response = await app.call('/devices', json('PUT', { token: TOKEN, platform: 'ios' }, 'ends-meanwhile'));
+
+    assert.equal(response.status, 401);
+    assert.deepEqual(
+      app.calls.map(({ method, args }) => [method, args[0], args[1]]),
+      [
+        ['register', 'user-me', TOKEN],
+        ['remove', 'user-me', TOKEN],
+      ],
+    );
   } finally {
     await app.close();
   }

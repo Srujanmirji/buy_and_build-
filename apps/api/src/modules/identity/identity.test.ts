@@ -95,6 +95,9 @@ test('identity service stores only a hash of the opaque session token', async ()
     async logout() {
       throw new Error('not used in this test');
     },
+    async logoutOthers() {
+      throw new Error('not used in this test');
+    },
     async requestOtp() {
       throw new Error('not used in this test');
     },
@@ -135,6 +138,9 @@ test('verification route sets a secure opaque session cookie', async () => {
       throw new Error('not used in this test');
     },
     async logout() {
+      throw new Error('not used in this test');
+    },
+    async logoutOthers() {
       throw new Error('not used in this test');
     },
     async requestOtp() {
@@ -212,6 +218,9 @@ test('verification route rejects invalid and malformed request bodies', async ()
       throw new Error('service should not be called');
     },
     async logout() {
+      throw new Error('service should not be called');
+    },
+    async logoutOthers() {
       throw new Error('service should not be called');
     },
     async requestOtp() {

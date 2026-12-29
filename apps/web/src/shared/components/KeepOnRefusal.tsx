@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { HeldSession, useRefusedUserId, useSession, type Session } from '../stores/session.store';
 import { SignInDialog } from './SignInDialog';
@@ -12,11 +12,14 @@ export function KeepOnRefusal({
   children,
   signedOut,
   isOneForm = false,
+  isStaffPage = false,
 }: {
   children: ReactNode;
   signedOut: ReactNode;
   /** One form over several addresses: moving between them keeps it. Otherwise another address is another page. */
   isOneForm?: boolean;
+  /** It shows other people's details, so it is out of sight until the same person signs in. */
+  isStaffPage?: boolean;
 }) {
   const live = useSession();
   const refused = useRefusedUserId();
@@ -44,13 +47,19 @@ export function KeepOnRefusal({
   return (
     <HeldSession value={session}>
       {/* Before the page, so its ids come ahead of any sign-in dialog the page has. */}
-      {isHeld && <SignInAgain />}
-      <Fragment key={session.user.id}>{children}</Fragment>
+      {isHeld && <SignInAgain isRemembered={!isStaffPage} />}
+      <div
+        key={session.user.id}
+        hidden={isHeld && isStaffPage}
+        className={isHeld && isStaffPage ? undefined : 'contents'}
+      >
+        {children}
+      </div>
     </HeldSession>
   );
 }
 
-function SignInAgain() {
+function SignInAgain({ isRemembered }: { isRemembered: boolean }) {
   const [isOpen, setIsOpen] = useState(true);
 
   return (
@@ -72,6 +81,7 @@ function SignInAgain() {
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         title="Sign in again to carry on"
+        isRemembered={isRemembered}
         // Signing in ends the hold, which removes all of this.
         onSignedIn={() => undefined}
       />

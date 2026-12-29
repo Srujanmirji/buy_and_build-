@@ -1,5 +1,5 @@
 import type { StaffRole } from '@buybuild/contracts/types';
-import { hasAnyStaffRole } from '../identity/staff-roles.js';
+import { hasAnyStaffRole, staffSignInAgain } from '../identity/staff-roles.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { orderDelivered, orderDeliveredToSeller, orderDispatched } from '../notifications/order-messages.js';
 import { randomInt } from 'node:crypto';
@@ -33,6 +33,7 @@ interface Driver {
   id: string;
   role: string;
   staffRoles: readonly StaffRole[];
+  isStaffSessionOver?: boolean;
 }
 
 /**
@@ -71,6 +72,7 @@ export class DeliveryService {
    */
   private requireDriver(user: Driver) {
     if (user.role !== 'driver' && !hasAnyStaffRole(user.staffRoles, [])) {
+      if (user.isStaffSessionOver) throw staffSignInAgain();
       throw new ForbiddenError('NOT_A_DRIVER', 'This is for delivery staff.');
     }
   }

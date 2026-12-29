@@ -473,6 +473,24 @@ paths:
               schema:
                 type: string
 
+  /v1/auth/logout-others:
+    post:
+      tags:
+        - Authentication
+      operationId: logoutOtherSessions
+      summary: Sign the account out everywhere except here
+      description: >-
+        Ends every other session of the signed-in account and stops push alerts
+        to its phones. The session that asks stays signed in, and an app
+        registers its phone for alerts again.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: No other session of this account is signed in.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/referral/me:
     get:
       tags:

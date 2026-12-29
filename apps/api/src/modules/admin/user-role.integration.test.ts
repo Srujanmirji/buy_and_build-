@@ -57,6 +57,9 @@ async function setup(
       if (token !== 'admin') throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
       return { id: admin, role: 'admin' };
     },
+    async requireRecentStaffRole(token: string | undefined) {
+      return identity.requireAdmin(token);
+    },
   };
   const none = {} as never;
   const repository = new AdminRepository(db as never);

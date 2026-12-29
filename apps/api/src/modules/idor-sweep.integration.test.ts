@@ -30,7 +30,8 @@ import { NotificationsService } from './notifications/notifications.service.js';
  * and prove the record exists.
  *
  * A new route with a `:param` fails this test until a row below calls it, or it is
- * listed as public with the reason.
+ * listed as public with the reason. A route that takes the id in its body has no
+ * `:param`, so nothing asks for its row: add it by hand.
  */
 const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../db/migrations');
 const track = closeAfterEach();
@@ -529,6 +530,18 @@ function guarded(ids: Ids, uploads: Record<'video' | 'voice-over', string>): Gua
     }),
     provider('PUT', `/v1/services/portfolio/${ids.portfolioId}/image`, png),
     provider('DELETE', `/v1/services/portfolio/${ids.portfolioId}`),
+    // The business is named in the body.
+    provider('POST', '/v1/services/offerings', {
+      body: {
+        providerId: ids.providerId,
+        serviceId: 'plumbers',
+        title: 'Tap fitting',
+        pricePaise: 100,
+        unit: 'visit',
+        inclusions: 'Fitting one tap',
+        pincodes: ['580021'],
+      },
+    }),
     provider('PUT', `/v1/services/offerings/${ids.offeringId}`, { body: { pricePaise: 1 } }),
     provider('PUT', `/v1/services/offerings/${ids.offeringId}/active`, { body: { isActive: false } }),
     provider('POST', `/v1/services/offerings/${ids.offeringId}/slots`, {

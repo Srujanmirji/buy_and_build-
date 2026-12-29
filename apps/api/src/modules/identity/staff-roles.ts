@@ -1,5 +1,6 @@
 import type { StaffRole } from '@buybuild/contracts/types';
 
+import { ForbiddenError } from '../../platform/http/app-error.js';
 import { STAFF_ROLE_VALUES } from './identity.schema.js';
 import { indianMobileOrRefuse } from './identity.service.js';
 
@@ -53,6 +54,11 @@ export function effectiveStaffRoles(
     roles.add('head_admin');
   }
   return [...roles];
+}
+
+/** The website answers this code by asking for a sign-in code and sending the request again. */
+export function staffSignInAgain(): ForbiddenError {
+  return new ForbiddenError('STAFF_SIGN_IN_AGAIN', 'Enter a new sign-in code to do this.');
 }
 
 /** True when the caller is `head_admin` OR holds at least one role in `allowed`. */

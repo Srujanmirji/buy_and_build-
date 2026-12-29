@@ -43,6 +43,9 @@ const identity = {
     await identity.requireUser(token);
     throw new ForbiddenError('ADMIN_REQUIRED', 'Admins only');
   },
+  async requireRecentStaffRole(token: string | undefined) {
+    return identity.requireAdmin(token);
+  },
   async requireVerifier(token: string | undefined) {
     const user = await identity.requireUser(token);
     if (user.role !== 'verifier') throw new ForbiddenError('VERIFIER_REQUIRED', 'Verifiers only');

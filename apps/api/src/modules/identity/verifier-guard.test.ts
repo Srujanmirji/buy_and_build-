@@ -18,6 +18,7 @@ function serviceFor(role: IdentityUser['role']) {
         fullName: null,
         buyerRole: null,
         pincode: null,
+        sessionCreatedAt: new Date(),
       };
     },
   } as unknown as IdentityRepository;

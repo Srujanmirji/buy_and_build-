@@ -42,7 +42,7 @@ function makeUser(overrides: Partial<IdentityUser> = {}): IdentityUser {
 function serviceFor(user: IdentityUser) {
   const repository = {
     async findUserBySessionToken() {
-      return user;
+      return { ...user, sessionCreatedAt: new Date() };
     },
     async findOrCreateVerifiedUser() {
       return user;

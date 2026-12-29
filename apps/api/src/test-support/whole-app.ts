@@ -997,6 +997,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
       identity,
       accountDeletion,
       new PhoneChangeService(identity, identityRepository, notifications, phoneChangeFollowers),
+      new DevicesRepository(db),
     ),
     createReferralRouter(referral, identity),
     estateRouter,

@@ -38,6 +38,24 @@ export const SLOW_MESSAGE = 'This is taking too long. Check your connection and 
 export const UNANSWERED_MESSAGE =
   'No answer came back. Check whether it went through before you try again.';
 
+/** Asks the person for a new sign-in. True once they have signed in as themselves. */
+type StaffSignInPrompt = () => Promise<boolean>;
+
+let staffSignInPrompt: StaffSignInPrompt | null = null;
+/** The prompt on screen, shared by the requests refused while it is there. */
+let pendingSignIn: Promise<boolean> | null = null;
+
+/**
+ * Says how to ask for a new sign-in, for as long as something can show it.
+ * Registered from outside, so that this module needs neither React nor the session.
+ */
+export function setStaffSignInPrompt(prompt: StaffSignInPrompt): () => void {
+  staffSignInPrompt = prompt;
+  return () => {
+    if (staffSignInPrompt === prompt) staffSignInPrompt = null;
+  };
+}
+
 /** The abort signal of the visit each set of `visitorHeaders` was made for. */
 const visitorSignals = new WeakMap<object, AbortSignal>();
 
@@ -50,7 +68,7 @@ const visitorSignals = new WeakMap<object, AbortSignal>();
  * answers 503 so the page shows the error screen rather than loading for ever.
  */
 export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  if (!import.meta.env.SSR) return browserFetch(path, init);
+  if (!import.meta.env.SSR) return signedInFetch(path, init);
 
   const timeout = AbortSignal.timeout(SERVER_TIMEOUT_MS);
   const caller = init?.signal ?? (init?.headers ? visitorSignals.get(init.headers) : undefined);
@@ -69,6 +87,27 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<Respon
       { status: 503, headers: { 'Content-Type': 'application/problem+json' } },
     );
   }
+}
+
+/**
+ * A request the API refuses until the person signs in again is sent once more
+ * after they have. Otherwise the caller gets the refusal, as it came.
+ */
+async function signedInFetch(path: string, init?: RequestInit): Promise<Response> {
+  const response = await browserFetch(path, init);
+  if (response.status !== 403 || !staffSignInPrompt) return response;
+
+  // A copy is read, so the caller can still read the answer.
+  const problem = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { code?: unknown } | null;
+  if (problem?.code !== 'STAFF_SIGN_IN_AGAIN') return response;
+
+  pendingSignIn ??= staffSignInPrompt().finally(() => {
+    pendingSignIn = null;
+  });
+  return (await pendingSignIn) ? browserFetch(path, init) : response;
 }
 
 /**

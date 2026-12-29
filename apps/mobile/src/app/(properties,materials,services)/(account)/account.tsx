@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { router, useFocusEffect, useSegments, type Href } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { logoutOtherSessions } from '@/features/account/account.client';
 import { AccountGuest, CityRow } from '@/features/account/AccountGuest';
 import { AccountHeader } from '@/features/account/AccountHeader';
 import { ActivityGrid } from '@/features/account/ActivityGrid';
@@ -34,7 +35,8 @@ import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { TextLink } from '@/features/ui/TextLink';
 import { LogoLoader } from '@/features/welcome/LogoLoader';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 
 /**
@@ -121,6 +123,7 @@ export default function Account() {
               <Offers />
 
               <SignOut phone={user.phone} onSignOut={leave} />
+              <SignOutOthers />
 
               {/* Every session is already revoked on the server; `leave` forgets the
                   token and everything cached on the phone. */}
@@ -156,6 +159,51 @@ function SignOut({ phone, onSignOut }: { phone: string; onSignOut: () => void })
           cancelLabel="Stay signed in"
           onConfirm={onSignOut}
           onClose={() => setAsking(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const OTHERS_SIGNED_OUT = 'Signed out of your other devices.';
+
+/** For a lost phone or a shared computer. This phone stays signed in. */
+function SignOutOthers() {
+  const c = useColors();
+  const { registerAgain } = usePush();
+  const [isAsking, setAsking] = useState(false);
+  const others = useMutation({
+    mutationFn: logoutOtherSessions,
+    onSuccess: () => setAsking(false),
+    // The server forgets this phone's alerts too. Also after a lost answer, when it may have done so.
+    onSettled: () => void registerAgain(),
+  });
+  useAnnounce(others.isSuccess ? OTHERS_SIGNED_OUT : '');
+
+  return (
+    <View style={styles.remove}>
+      <TextLink
+        label="Sign out of other devices"
+        onPress={() => {
+          others.reset();
+          setAsking(true);
+        }}
+      />
+      {others.isSuccess ? (
+        <Text accessibilityLiveRegion="polite" style={[textStyles.note, { color: c.muted }]}>
+          {OTHERS_SIGNED_OUT}
+        </Text>
+      ) : null}
+      {isAsking ? (
+        <ConfirmSheet
+          isVisible
+          title="Sign out of other devices?"
+          message="Use this if you lost a phone or signed in on a shared computer. You stay signed in on this phone."
+          confirmLabel="Sign out other devices"
+          onConfirm={() => others.mutate()}
+          onClose={() => setAsking(false)}
+          isLoading={others.isPending}
+          error={others.error?.message}
         />
       ) : null}
     </View>

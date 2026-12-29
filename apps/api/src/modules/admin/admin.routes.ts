@@ -90,7 +90,7 @@ function readRateBody(body: unknown): {
   return { baseFeePaise, freeAbovePaise, isServiceable: source.isServiceable };
 }
 
-type Identity = Pick<IdentityService, 'requireAdmin' | 'requireVerifier'> &
+type Identity = Pick<IdentityService, 'requireAdmin' | 'requireRecentStaffRole' | 'requireVerifier'> &
   Partial<
     Pick<
       IdentityService,
@@ -438,7 +438,7 @@ export function createAdminRouter(
   });
 
   router.post('/payouts/settings', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
     const saved = await payouts.setHoldDays(request.body, admin.id);
 
     await audit.record({
@@ -481,7 +481,7 @@ export function createAdminRouter(
    * could be paid twice.
    */
   router.post('/payouts', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['finance']);
     const { replayed, batch } = await payouts.record(request.body, admin.id);
 
     // A replay wrote nothing, so there is nothing new to record.
@@ -655,7 +655,7 @@ export function createAdminRouter(
    * What the platform keeps from one seller. Strictly Head Admin only.
    */
   router.patch('/sellers/:sellerId/commission', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
     // Checked before the audit entry, so a mistyped rate is not logged as a change.
     const parsed = zSetSellerCommissionBody.safeParse(request.body);
     if (!parsed.success) {
@@ -815,7 +815,7 @@ export function createAdminRouter(
    * Disabling needs a reason, kept in the audit entry; the account is not shown it.
    */
   router.post('/users/:userId/disabled', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
     const { userId } = request.params;
     const body = (request.body ?? {}) as Record<string, unknown>;
 
@@ -940,7 +940,7 @@ export function createAdminRouter(
 
   /** Grants or revokes multi-level console staff roles. Strictly Head Admin only. */
   router.put('/users/:userId/staff-roles', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
     const { userId } = request.params;
     const parsed = zSetStaffRolesRequest.safeParse(request.body);
     if (!parsed.success) {
@@ -1002,7 +1002,7 @@ export function createAdminRouter(
 
   /** Grants or revokes the field delivery `driver` role. Head Admin or Catalogue/Delivery Ops. */
   router.post('/users/:userId/driver', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['catalogue_ops']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['catalogue_ops']);
     const { userId } = request.params;
     const { driver } = (request.body ?? {}) as Record<string, unknown>;
 
@@ -1044,7 +1044,7 @@ export function createAdminRouter(
    * unmake an admin, and logged before it changes: no record, no change.
    */
   router.post('/users/:userId/role', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
     const { userId } = request.params;
     const { verifier } = (request.body ?? {}) as Record<string, unknown>;
 
@@ -1088,7 +1088,7 @@ export function createAdminRouter(
   });
 
   router.post('/orders/:orderCode/refunds', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['finance']);
     const { orderCode } = request.params;
 
     const refund = await refunds.refund(orderCode, request.body, admin.id);
@@ -1116,7 +1116,7 @@ export function createAdminRouter(
   });
 
   router.post('/unapplied-payments/:id/refund', async (request, response, next) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['finance']);
     if (!unapplied) return next();
 
     const payment = await unapplied.refund(request.params.id, admin.id);
@@ -1137,7 +1137,7 @@ export function createAdminRouter(
   });
 
   router.post('/unapplied-payments/:id/resolve', async (request, response, next) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['finance']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['finance']);
     if (!unapplied) return next();
 
     const payment = await unapplied.resolve(request.params.id, request.body, admin.id);
@@ -1163,7 +1163,7 @@ export function createAdminRouter(
   });
 
   router.put('/premium', async (request, response) => {
-    const admin = await requireRoles(identity, readSessionToken(request), ['head_admin']);
+    const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
 
     const before = await premium.getForAdmin();
     const after = await premium.save(request.body, admin.id);

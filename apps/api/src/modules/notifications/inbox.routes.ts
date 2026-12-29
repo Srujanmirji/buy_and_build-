@@ -56,6 +56,11 @@ export function createInboxRouter(inbox: Inbox, devices: Devices, identity: Iden
       throw new BadRequestError('INVALID_REQUEST_BODY', 'Send an Expo push token and the platform (android or ios).');
     }
     await devices.register(user.id, parsed.data.token, parsed.data.platform);
+    // A session ended while this was saving had its devices removed too early.
+    await identity.requireUser(readSessionToken(request)).catch(async (error: unknown) => {
+      await devices.remove(user.id, parsed.data.token);
+      throw error;
+    });
 
     response.status(204).end();
   });

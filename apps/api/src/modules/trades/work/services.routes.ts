@@ -1,4 +1,4 @@
-import { hasAnyStaffRole } from '../../identity/staff-roles.js';
+import { hasAnyStaffRole, staffSignInAgain } from '../../identity/staff-roles.js';
 import { ProfessionalsService } from '../professionals/professionals.service.js';
 import {
   zSaveProfessionalProfile,
@@ -193,12 +193,17 @@ export function createServicesRouter(
   router.post('/jobs/:id/actions', async (r, s) => {
     const u = await user(r);
     s.json(
-      await service.action(
-        u.id,
-        uuid(String(r.params.id)),
-        parse(zServiceJobAction, r.body),
-        isServiceSupportAdmin(u),
-      ),
+      await service
+        .action(
+          u.id,
+          uuid(String(r.params.id)),
+          parse(zServiceJobAction, r.body),
+          isServiceSupportAdmin(u),
+        )
+        .catch((error: unknown) => {
+          // Support past its staff session is a stranger to the job until it signs in again.
+          throw u.isStaffSessionOver && error instanceof NotFoundError ? staffSignInAgain() : error;
+        }),
     );
   });
   router.post('/requests/:id/messages', async (r, s) => {

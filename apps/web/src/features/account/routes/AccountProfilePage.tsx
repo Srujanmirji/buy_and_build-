@@ -1,5 +1,6 @@
 import { BlockedPeople } from '../components/BlockedPeople';
 import { DeleteAccount } from '../components/DeleteAccount';
+import { OtherDevices } from '../components/OtherDevices';
 import { ProfileForm } from '../components/ProfileForm';
 
 export const meta = () => [{ title: 'Profile — Buy N Build' }];
@@ -9,6 +10,7 @@ export function AccountProfilePage() {
     <div className="space-y-6">
       <ProfileForm />
       <BlockedPeople />
+      <OtherDevices />
       <DeleteAccount />
     </div>
   );

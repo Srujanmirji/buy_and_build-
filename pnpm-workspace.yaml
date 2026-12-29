@@ -42,6 +42,9 @@ overrides:
   # GHSA-42h4-gpjh-8xhf is fixed only in 4.x; reached through react-native-svg > css-select. css-select 5's default adapter breaks on 4.x;
   # react-native-svg passes its own, so do not call css-select without one.
   domutils: ^4.1.0
+  # Only @hey-api/openapi-ts asks for the older ones. Remove when it moves on.
+  cross-spawn@7.0.6: 7.1.2
+  js-yaml@4.2.0: 4.3.3
   # Expo 57's own versions (expo/bundledNativeModules.json). Nothing here imports them:
   # pnpm installs them as peers of expo-router and Expo links them into the Android and
   # iOS builds, where newer ones do not match expo-modules-core. Raise with the Expo SDK.
@@ -50,13 +53,11 @@ overrides:
   react-native-worklets: 0.10.1
 
 # High-severity advisories CI accepts, because a fix needs a major bump inside
-# Expo's own build tooling (@expo/cli, metro). Each one only runs on a
-# developer's or EAS's machine, never in the app or a server. Remove an entry
-# when the Expo SDK upgrade carries the fix; `pnpm audit` then reports nothing.
+# Expo's own packages. The image-size ones only run on a developer's or EAS's
+# machine, never in the app or a server. Remove an entry when the Expo SDK
+# upgrade carries the fix; `pnpm audit` then reports nothing.
 auditConfig:
   ignoreGhsas:
     - GHSA-5p2g-fcmc-qvqq # image-size 1.x, via metro
     - GHSA-w3rx-r6r6-pgpr # image-size 1.x, via metro
-    - GHSA-mrhx-c7xc-m3w5 # zod 3, via @expo/cli
-    - GHSA-qr28-fpjm-wq7f # decode-uri-component 0.2, via expo
-    - GHSA-rwwr-mcmf-whxp # plist 3, via @expo/config-plugins (iOS project files)
+    - GHSA-qr28-fpjm-wq7f # decode-uri-component 0.2, via expo-router

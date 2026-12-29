@@ -13,6 +13,10 @@ interface SignInDialogProps {
   title: string;
   /** Called once the session is stored, so the caller can finish what was asked. */
   onSignedIn: () => void;
+  /** The number already signed in, when the person is only confirming that it is them. */
+  confirmingPhone?: string;
+  /** False on staff pages: the sign-in ends with the browser, so it never outlasts the one it replaces. */
+  isRemembered?: boolean;
 }
 
 /**
@@ -22,10 +26,22 @@ interface SignInDialogProps {
  * reading; this keeps them on it and carries on with the action afterwards.
  * A native <dialog>: the browser traps focus, closes on Escape and dims the page.
  */
-export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialogProps) {
+export function SignInDialog({
+  isOpen,
+  onClose,
+  title,
+  onSignedIn,
+  confirmingPhone,
+  isRemembered = true,
+}: SignInDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const phoneInput = useRef<HTMLInputElement>(null);
   const otp = usePhoneOtp();
+  const { setPhone } = otp;
+
+  useEffect(() => {
+    if (confirmingPhone) setPhone(confirmingPhone);
+  }, [confirmingPhone, setPhone]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -41,7 +57,7 @@ export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialo
   const submitCode = async (code: string) => {
     // Remembered, as on the sign-in page by default: a buyer comparing homes
     // should not have to sign in again for the next listing.
-    const session = await otp.verify(code, true);
+    const session = await otp.verify(code, isRemembered);
     if (!session) return;
     setSession(toUserProfile(session), session.user.role, session.user.staffRoles);
     onSignedIn();
@@ -128,17 +144,19 @@ export function SignInDialog({ isOpen, onClose, title, onSignedIn }: SignInDialo
               Continue
             </Button>
 
-            <p className="mt-4 text-xs text-on-surface-variant">
-              New here? This creates your account. By continuing you agree to our{' '}
-              <Link to="/terms" className="font-bold text-primary underline-offset-2 hover:underline">
-                Terms
-              </Link>{' '}
-              and{' '}
-              <Link to="/privacy" className="font-bold text-primary underline-offset-2 hover:underline">
-                Privacy Policy
-              </Link>
-              .
-            </p>
+            {!confirmingPhone && (
+              <p className="mt-4 text-xs text-on-surface-variant">
+                New here? This creates your account. By continuing you agree to our{' '}
+                <Link to="/terms" className="font-bold text-primary underline-offset-2 hover:underline">
+                  Terms
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy" className="font-bold text-primary underline-offset-2 hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+            )}
           </form>
         ) : (
           <div className="mt-2">

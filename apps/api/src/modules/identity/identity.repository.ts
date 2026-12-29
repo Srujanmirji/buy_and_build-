@@ -201,7 +201,9 @@ export class IdentityRepository {
    * so an expired or revoked session simply has no row to return — there is no
    * branch where a caller can forget to test the flag.
    */
-  async findUserBySessionToken(tokenHash: Buffer): Promise<IdentityUser | null> {
+  async findUserBySessionToken(
+    tokenHash: Buffer,
+  ): Promise<(IdentityUser & { sessionCreatedAt: Date }) | null> {
     const [row] = await this.database
       .select({
         blockedAt: users.blockedAt,
@@ -214,6 +216,7 @@ export class IdentityRepository {
         isOnboarded: users.isOnboarded,
         phone: users.phone,
         role: users.role,
+        sessionCreatedAt: sessions.createdAt,
         staffRoles: STAFF_ROLES_SQL,
       })
       .from(sessions)
@@ -243,6 +246,16 @@ export class IdentityRepository {
       .update(sessions)
       .set({ revokedAt: new Date() })
       .where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.revokedAt)));
+  }
+
+  /** Revokes every live session of the account but the one kept, in one statement. */
+  async revokeOtherSessions(userId: string, keepTokenHash: Buffer, db: Executor = this.database) {
+    await db
+      .update(sessions)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.tokenHash, keepTokenHash)),
+      );
   }
 
   /**
@@ -779,12 +792,7 @@ export class IdentityRepository {
         .catch((error: unknown) => {
           throw phoneUpdateError(error);
         });
-      await tx
-        .update(sessions)
-        .set({ revokedAt: now })
-        .where(
-          and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.tokenHash, keepTokenHash)),
-        );
+      await this.revokeOtherSessions(userId, keepTokenHash, tx);
     });
   }
 
