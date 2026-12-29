@@ -38,10 +38,23 @@ interface BusinessFormProps {
   onSubmit: (draft: BusinessDraft) => Promise<string | null>;
   /** Leaves the page after a send that was taken, once the discard question is off. */
   onDone?: () => void;
+  /** What a blank form holds, when `initial` is something kept from before: that counts as typed. */
+  blank?: BusinessDraft;
+  /** Told of each change, to keep it. */
+  onChange?: (draft: BusinessDraft) => void;
+  onDiscard?: () => void;
 }
 
 /** List your business, and the same form filled in for changing one. */
-export function ListingForm({ initial, isEdit, onSubmit, onDone }: BusinessFormProps) {
+export function ListingForm({
+  initial,
+  isEdit,
+  onSubmit,
+  onDone,
+  blank,
+  onChange,
+  onDiscard,
+}: BusinessFormProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
@@ -59,9 +72,13 @@ export function ListingForm({ initial, isEdit, onSubmit, onDone }: BusinessFormP
   const set = (change: Partial<BusinessDraft>) =>
     setDraft((current) => ({ ...current, ...change }));
   useUnsavedChangesGuard({
-    isDirty: isGuarded && hasBusinessChanges(draft, first),
+    isDirty: isGuarded && hasBusinessChanges(draft, blank ?? first),
     isSaving: isGuarded && isPosting,
+    onDiscard,
   });
+  useEffect(() => {
+    if (draft !== first) onChange?.(draft);
+  }, [draft, first, onChange]);
   // Not from `submit`: the form must first draw without its question, or it would hold this Back.
   useEffect(() => {
     if (isDone) onDone?.();

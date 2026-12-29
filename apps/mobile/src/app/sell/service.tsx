@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
@@ -13,10 +13,12 @@ import {
   businessDraft,
   type BusinessDraft,
 } from '@/features/trades/businessForm';
+import { listingDraft } from '@/features/trades/listingDraft';
 import { OwnedBusiness } from '@/features/trades/OwnedBusiness';
 import { PROVIDER_ALREADY_LISTED } from '@/features/trades/trades.client';
 import { useEditBusiness, useListBusiness } from '@/features/trades/useProviders';
 import { ApiError } from '@/lib/api';
+import { useSession } from '@/lib/sessionContext';
 
 const messageOf = (cause: unknown, fallback: string) =>
   cause instanceof Error ? cause.message : fallback;
@@ -44,13 +46,38 @@ function NewBusiness() {
   const [listed, setListed] = useState<PublicProvider | null>(null);
   const list = useListBusiness();
   const { offer: offerPush } = usePush();
+  const userId = useSession().user?.id;
+  // Undefined until the phone has said what it kept: the form takes its starting words once.
+  const [kept, setKept] = useState<BusinessDraft>();
+  useEffect(() => {
+    if (userId === undefined) return;
+    let isOpen = true;
+    void listingDraft
+      .read(userId)
+      .catch(() => null)
+      .then((draft) => isOpen && setKept((current) => current ?? draft ?? EMPTY_DRAFT));
+    return () => {
+      isOpen = false;
+    };
+  }, [userId]);
+  // A phone that cannot keep it still sends it.
+  const keep = useCallback(
+    (draft: BusinessDraft) => {
+      if (userId !== undefined) void listingDraft.save(userId, draft).catch(() => undefined);
+    },
+    [userId],
+  );
+  const drop = () => void listingDraft.clear().catch(() => undefined);
   if (listed) return <BusinessListed business={listed} />;
+  if (userId !== undefined && !kept) return null;
 
   const submit = async (draft: BusinessDraft) => {
     const built = buildBusiness(draft);
     if (!built.ok) return built.error;
     try {
-      setListed(await list.mutateAsync(built.request));
+      const sent = await list.mutateAsync(built.request);
+      drop();
+      setListed(sent);
       offerPush();
       return null;
     } catch (cause) {
@@ -61,7 +88,16 @@ function NewBusiness() {
     }
   };
 
-  return <ListingForm initial={EMPTY_DRAFT} isEdit={false} onSubmit={submit} />;
+  return (
+    <ListingForm
+      initial={kept ?? EMPTY_DRAFT}
+      blank={EMPTY_DRAFT}
+      isEdit={false}
+      onSubmit={submit}
+      onChange={keep}
+      onDiscard={drop}
+    />
+  );
 }
 
 function EditBusiness({ code }: { code: string }) {
