@@ -313,6 +313,10 @@ test('the saved notice is announced and stays until it is dismissed', async () =
 
   const notice = screen.getByText(/Saved on this device/).closest('[role="status"]');
   expect(notice).toBeInTheDocument();
+  vi.useFakeTimers();
+  vi.advanceTimersByTime(60_000);
+  vi.useRealTimers();
+  expect(notice).toBeInTheDocument();
   fireEvent.click(within(notice as HTMLElement).getByRole('button', { name: 'Dismiss notice' }));
   expect(screen.queryByText(/Saved on this device/)).not.toBeInTheDocument();
 });
