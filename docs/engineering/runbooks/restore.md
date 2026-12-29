@@ -11,8 +11,8 @@ more, which also catches runs that never started.
 Be back within **4 hours**, and lose at most **1 hour** of data.
 
 The dumps keep a full copy away from Railway. A restore from one goes back to
-when it was taken, which is 6 hours or more earlier, as GitHub often starts the
-runs late. Meeting the targets needs two more things:
+when it was taken: up to about 6 hours earlier, and more when GitHub starts the
+run late. Meeting the targets needs two more things:
 
 - point-in-time recovery, turned on and tried once, for the 1 hour
   ([before-launch.md](before-launch.md), section 3)
