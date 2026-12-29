@@ -75,4 +75,17 @@ describe('AuditLogView', () => {
     const filter = AUDIT_ACTION_FILTERS.find((option) => option.label === label);
     for (const action of actions) expect(action.startsWith(filter?.prefix ?? 'missing')).toBe(true);
   });
+
+  it('asks for a staff name once after typing stops, not on every key', async () => {
+    vi.mocked(fetchAuditLog).mockReset().mockResolvedValue([]);
+    render(<AuditLogView />);
+
+    const box = screen.getByLabelText('Filter by actor');
+    for (const value of ['a', 'as', 'ash']) fireEvent.change(box, { target: { value } });
+
+    await waitFor(() =>
+      expect(fetchAuditLog).toHaveBeenLastCalledWith(expect.objectContaining({ actor: 'ash' })),
+    );
+    expect(fetchAuditLog).toHaveBeenCalledTimes(2);
+  });
 });

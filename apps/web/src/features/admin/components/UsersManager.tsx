@@ -39,6 +39,7 @@ export function UsersManager({
   const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -59,6 +60,12 @@ export function UsersManager({
         : { role: roleFilter },
     [roleFilter],
   );
+
+  // The search box waits for a pause in typing before asking the server.
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(id);
+  }, [search]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -187,8 +194,8 @@ export function UsersManager({
 
       <div className="flex flex-wrap items-center gap-3">
         <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
           placeholder="Search by name or phone"
           aria-label="Search accounts"
           className="flex-1 min-w-[220px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400"
