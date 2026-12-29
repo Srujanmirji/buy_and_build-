@@ -43,24 +43,20 @@ export class SellerReportsRepository implements SubjectReportsStore {
   }
 
   async listOpen(): Promise<OpenReportRow[]> {
-    return (
-      this.database
-        .select({
-          subjectId: sellers.id,
-          // A shop has no code of its own: its page is found by its id.
-          code: sellers.id,
-          name: sellers.businessName,
-          reason: sellerReports.reason,
-          note: sellerReports.note,
-          createdAt: sellerReports.createdAt,
-        })
-        .from(sellerReports)
-        .innerJoin(sellers, eq(sellers.id, sellerReports.sellerId))
-        .where(isNull(sellerReports.resolvedAt))
-        .orderBy(asc(sellerReports.createdAt))
-        // A working maximum: closing reports brings the next ones in.
-        .limit(1000)
-    );
+    return this.database
+      .select({
+        subjectId: sellers.id,
+        // A shop has no code of its own: its page is found by its id.
+        code: sellers.id,
+        name: sellers.businessName,
+        reason: sellerReports.reason,
+        note: sellerReports.note,
+        createdAt: sellerReports.createdAt,
+      })
+      .from(sellerReports)
+      .innerJoin(sellers, eq(sellers.id, sellerReports.sellerId))
+      .where(isNull(sellerReports.resolvedAt))
+      .orderBy(asc(sellerReports.createdAt));
   }
 
   /** A take-down suspends the seller, the same as `SellerRepository.setStatus`. */

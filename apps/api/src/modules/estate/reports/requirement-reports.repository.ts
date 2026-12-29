@@ -118,9 +118,7 @@ export class RequirementReportsRepository implements SubjectReportsStore {
       .from(requirementReports)
       .innerJoin(buyerRequirements, eq(buyerRequirements.id, requirementReports.requirementId))
       .where(isNull(requirementReports.resolvedAt))
-      .orderBy(asc(requirementReports.createdAt))
-      // A working maximum: closing reports brings the next ones in.
-      .limit(1000);
+      .orderBy(asc(requirementReports.createdAt));
     return rows.map(({ city, ...row }) => ({
       ...row,
       code: row.subjectId,
@@ -214,9 +212,7 @@ export class ResponseReportsRepository implements SubjectReportsStore {
       .from(requirementReports)
       .innerJoin(requirementResponses, eq(requirementResponses.id, requirementReports.responseId))
       .where(isNull(requirementReports.resolvedAt))
-      .orderBy(asc(requirementReports.createdAt))
-      // A working maximum: closing reports brings the next ones in.
-      .limit(1000);
+      .orderBy(asc(requirementReports.createdAt));
     const answers = new Set(rows.filter((row) => row.isAnswer).map((row) => row.subjectId));
     return rows
       .filter((row) => row.isAnswer || !answers.has(row.subjectId))

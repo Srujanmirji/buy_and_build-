@@ -43,9 +43,7 @@ export class ProviderReportsRepository implements SubjectReportsStore {
       .from(providerReports)
       .innerJoin(providers, eq(providers.id, providerReports.providerId))
       .where(isNull(providerReports.resolvedAt))
-      .orderBy(asc(providerReports.createdAt))
-      // A working maximum: closing reports brings the next ones in.
-      .limit(1000);
+      .orderBy(asc(providerReports.createdAt));
   }
 
   /** A take-down pauses the business, the same as pausing it in the provider review, and keeps its verified mark. */

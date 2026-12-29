@@ -78,17 +78,13 @@ export class PageReportsRepository {
         .from(pageReports)
         .innerJoin(projects, eq(projects.id, pageReports.projectId))
         .where(isNull(pageReports.resolvedAt))
-        .orderBy(asc(pageReports.createdAt))
-        // A working maximum: closing reports brings the next ones in.
-        .limit(1000),
+        .orderBy(asc(pageReports.createdAt)),
       this.database
         .select({ ...fields, subjectId: builders.id, code: builders.slug, name: builders.name })
         .from(pageReports)
         .innerJoin(builders, eq(builders.id, pageReports.builderId))
         .where(isNull(pageReports.resolvedAt))
-        .orderBy(asc(pageReports.createdAt))
-        // A working maximum: closing reports brings the next ones in.
-        .limit(1000),
+        .orderBy(asc(pageReports.createdAt)),
     ]);
 
     const byPage = new Map<string, OpenPageReports>();

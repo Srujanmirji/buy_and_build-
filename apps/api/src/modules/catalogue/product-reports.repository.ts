@@ -38,9 +38,7 @@ export class ProductReportsRepository implements SubjectReportsStore {
       .from(productReports)
       .innerJoin(skus, eq(skus.id, productReports.skuId))
       .where(isNull(productReports.resolvedAt))
-      .orderBy(asc(productReports.createdAt))
-      // A working maximum: closing reports brings the next ones in.
-      .limit(1000);
+      .orderBy(asc(productReports.createdAt));
   }
 
   async resolve(input: Parameters<SubjectReportsStore['resolve']>[0]): Promise<number> {
