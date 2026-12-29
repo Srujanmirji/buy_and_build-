@@ -4,6 +4,7 @@ import type { ProfessionalDetail } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { serviceCall } from '../services.api';
+import { photoAt } from '../../../shared/lib/photo-size';
 export function ProfessionalProfileTabs({
   code,
   initialData,
@@ -181,7 +182,7 @@ export function ProfessionalProfileTabs({
                 <article key={p.id} className="rounded-2xl border bg-white overflow-hidden">
                   {p.imageUrl ? (
                     <img
-                      src={p.imageUrl}
+                      src={photoAt(p.imageUrl, 1600)}
                       alt={p.title}
                       className="w-full h-56 object-cover"
                       loading="lazy"

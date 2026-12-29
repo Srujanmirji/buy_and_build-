@@ -8,6 +8,7 @@ import { exampleProfessionalDetail, providerPhoto } from '../directory-examples'
 import { serviceCall } from '../services.api';
 import { ProfessionalAvatar } from './ReferenceServices';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
+import { photoAt } from '../../../shared/lib/photo-size';
 
 /**
  * A provider's whole profile as a card over the directory: who they are, how
@@ -164,7 +165,7 @@ export function ProviderProfileCard({
                   <figure key={item.id}>
                     {item.imageUrl ? (
                       <img
-                        src={item.imageUrl}
+                        src={photoAt(item.imageUrl, 480)}
                         alt={item.title}
                         loading="lazy"
                         referrerPolicy="no-referrer"

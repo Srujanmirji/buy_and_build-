@@ -11,6 +11,7 @@ import { pino } from 'pino';
 import sharp from 'sharp';
 
 import { createErrorHandler } from '../../../platform/http/error.middleware.js';
+import { makePhotoSizes } from '../../../platform/storage/photo-sizes.js';
 import { StorageService } from '../../../platform/storage/storage.service.js';
 import { createServicesRouter } from './services.routes.js';
 
@@ -107,4 +108,48 @@ test('a PDF on a service request is stored as sent', async (t) => {
 
   assert.equal((await route.attach(pdf, 'application/pdf')).status, 200);
   assert.deepEqual(await route.stored(), pdf);
+});
+
+test('a portfolio picture is served at the size asked for, and whole without one', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'bnb-portfolio-route-'));
+  const storage = new StorageService(root);
+  const photo = await sharp({
+    create: { width: 800, height: 600, channels: 3, background: '#789' },
+  })
+    .png()
+    .toBuffer();
+  const { key } = await storage.save('professional_portfolio', photo, 'image/png');
+  for (const size of await makePhotoSizes(photo))
+    await storage.saveSized(key, size.width, size.bytes);
+  const address = `/portfolio/${REQUEST}/image/${key.split('/')[1]}`;
+
+  const app = express();
+  app.use(
+    createServicesRouter(
+      {} as never,
+      {} as never,
+      {
+        portfolioItem: async () => ({ providerId: CUSTOMER, imageUrl: `/v1/services${address}` }),
+        provider: async () => ({ status: 'published' }),
+      } as never,
+      storage,
+    ),
+  );
+  app.use(createErrorHandler(pino({ enabled: false })));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(async () => {
+    server.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  await once(server, 'listening');
+  const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}${address}`;
+
+  const typeOf = async (url: string) => {
+    const response = await fetch(url);
+    const { width } = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+    return [response.headers.get('content-type'), width];
+  };
+  assert.deepEqual(await typeOf(`${at}?w=480`), ['image/webp', 480]);
+  assert.deepEqual(await typeOf(at), ['image/png', 800]);
+  assert.deepEqual(await typeOf(`${at}?w=7`), ['image/png', 800]);
 });

@@ -37,6 +37,7 @@ import type { IdentityService } from '../../identity/identity.service.js';
 import type { ServicesService } from './services.service.js';
 import type { ServicesRepository } from './services.repository.js';
 import type { StorageService } from '../../../platform/storage/storage.service.js';
+import { isPhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import { stripImageMetadata } from '../../../platform/storage/strip-metadata.js';
 import type { AuditRepository } from '../../admin/audit.repository.js';
 import { addVerificationRoutes } from '../verification/verification.routes.js';
@@ -341,9 +342,11 @@ export function createServicesRouter(
     },
   );
   router.get('/portfolio/:id/image/:file', async (r, s) => {
+    const asked = Number(r.query.w);
     const file = await professionals.portfolioImage(
       uuid(String(r.params.id)),
       String(r.params.file),
+      isPhotoWidth(asked) ? asked : undefined,
     );
     s.set({
       'Content-Type': file.contentType,
