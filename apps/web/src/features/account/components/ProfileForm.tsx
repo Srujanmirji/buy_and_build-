@@ -253,9 +253,14 @@ export function ProfileForm() {
         )}
 
         <div className="flex items-center gap-3 mt-6">
-          <Button type="submit" variant="primary" isLoading={isSaving} disabled={!isDirty}>
+          <Button type="submit" variant="primary" isLoading={isSaving} disabled={!isDirty} aria-describedby={isDirty ? undefined : 'profile-save-why'}>
             Save changes
           </Button>
+          {!isDirty && (
+            <p id="profile-save-why" className="text-xs font-medium text-on-surface-variant">
+              Change something to save it.
+            </p>
+          )}
           {isDirty && (
             <button
               type="button"

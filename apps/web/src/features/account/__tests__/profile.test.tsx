@@ -131,3 +131,10 @@ test('asks before leaving with changes that are not saved, and stays on No', asy
   expect(screen.getByTestId('profile-form')).toBeInTheDocument();
   confirm.mockRestore();
 });
+
+test('says why Save cannot be pressed yet', async () => {
+  await renderForm();
+
+  expect(screen.getByRole('button', { name: 'Save changes' })).toHaveAccessibleDescription('Change something to save it.');
+});
+
