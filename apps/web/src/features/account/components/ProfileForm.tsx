@@ -4,6 +4,7 @@ import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { startFromPincode } from '../../../shared/stores/session.store';
+import { ApiError } from '../../../shared/api/problem';
 import { fetchProfile, updateProfile } from '../profile.api';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { LeaveGuard } from '../../../shared/components/LeaveGuard';
@@ -30,6 +31,27 @@ const inputClass =
 
 type TextField = 'fullName' | 'email' | 'city' | 'pincode' | 'addressLine' | 'gstin' | 'deliverySpeed';
 
+/** The same rules the server applies (openapi.yaml, UpdateProfileRequest), said per field. */
+const FIELD_CHECKS = [
+  ['fullName', /\S/, 'Enter your name.'],
+  ['email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Enter an email address, like name@example.com.'],
+  ['city', /\S/, 'Enter your city.'],
+  ['pincode', /^[1-9][0-9]{5}$/, 'Enter a 6-digit pincode.'],
+  ['gstin', /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Enter the 15-character GSTIN.'],
+] as const;
+
+type FieldErrors = Partial<Record<TextField, string>>;
+
+/** Only what was touched is sent, so only that is checked. */
+function profileErrors(draft: UpdateProfileRequest): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const [field, pattern, message] of FIELD_CHECKS) {
+    const value = draft[field];
+    if (value !== undefined && !pattern.test(value)) errors[field] = message;
+  }
+  return errors;
+}
+
 export function ProfileForm() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [draft, setDraft] = useState<UpdateProfileRequest>({});
@@ -37,6 +59,7 @@ export function ProfileForm() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     let isCurrent = true;
@@ -69,15 +92,31 @@ export function ProfileForm() {
     return (profile?.[field] as string | null | undefined) ?? '';
   };
 
-  const set = (field: keyof UpdateProfileRequest, next: string | boolean) =>
+  const set = (field: keyof UpdateProfileRequest, next: string | boolean) => {
     setDraft((current) => ({ ...current, [field]: next }));
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  /** What ties an input to the message under it. */
+  const invalid = (field: TextField) =>
+    fieldErrors[field]
+      ? { 'aria-invalid': true, 'aria-describedby': `${field}-error` }
+      : undefined;
 
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isDirty) return;
 
-    setIsSaving(true);
+    const problems = profileErrors(draft);
+    setFieldErrors(problems);
     setError('');
+    const [first] = Object.keys(problems);
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
+
+    setIsSaving(true);
     try {
       const saved = await updateProfile(draft);
       setProfile(saved);
@@ -85,7 +124,12 @@ export function ProfileForm() {
       setDraft({});
       setSavedAt(new Date().toLocaleTimeString('en-IN'));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save your profile.');
+      if (cause instanceof ApiError && cause.code === 'EMAIL_TAKEN') {
+        setFieldErrors({ email: cause.message });
+        document.getElementById('email')?.focus();
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Could not save your profile.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -126,7 +170,8 @@ export function ProfileForm() {
   return (
     <Card>
       {isDirty && <LeaveGuard />}
-      <form onSubmit={handleSave} data-testid="profile-form">
+      {/* Checked on save, so every problem shows on its field. */}
+      <form onSubmit={handleSave} noValidate data-testid="profile-form">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-heading font-black text-lg text-on-surface">Your details</h2>
@@ -144,11 +189,12 @@ export function ProfileForm() {
         </div>
 
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Full name" id="fullName">
+          <Field label="Full name" id="fullName" error={fieldErrors.fullName}>
             <input
               id="fullName"
               className={inputClass}
               value={valueOf('fullName')}
+              {...invalid('fullName')}
               onChange={(event) => set('fullName', event.target.value)}
             />
           </Field>
@@ -161,31 +207,34 @@ export function ProfileForm() {
             <input id="phone" className={`${inputClass} opacity-60`} value={profile.phone} readOnly />
           </Field>
 
-          <Field label="Email" id="email">
+          <Field label="Email" id="email" error={fieldErrors.email}>
             <input
               id="email"
               type="email"
               className={inputClass}
               value={valueOf('email')}
+              {...invalid('email')}
               onChange={(event) => set('email', event.target.value)}
             />
           </Field>
 
-          <Field label="City" id="city">
+          <Field label="City" id="city" error={fieldErrors.city}>
             <input
               id="city"
               className={inputClass}
               value={valueOf('city')}
+              {...invalid('city')}
               onChange={(event) => set('city', event.target.value)}
             />
           </Field>
 
-          <Field label="Pincode" id="pincode">
+          <Field label="Pincode" id="pincode" error={fieldErrors.pincode}>
             <input
               id="pincode"
               inputMode="numeric"
               className={inputClass}
               value={valueOf('pincode')}
+              {...invalid('pincode')}
               onChange={(event) => set('pincode', event.target.value)}
             />
           </Field>
@@ -201,11 +250,12 @@ export function ProfileForm() {
             />
           </Field>
 
-          <Field label="GSTIN" id="gstin" hint={MATERIALS_ORDERING ? 'Optional — needed for a GST tax invoice' : 'Optional'}>
+          <Field label="GSTIN" id="gstin" error={fieldErrors.gstin} hint={MATERIALS_ORDERING ? 'Optional — needed for a GST tax invoice' : 'Optional'}>
             <input
               id="gstin"
               className={inputClass}
               value={valueOf('gstin')}
+              {...invalid('gstin')}
               onChange={(event) => set('gstin', event.target.value.toUpperCase())}
             />
           </Field>
@@ -264,7 +314,10 @@ export function ProfileForm() {
           {isDirty && (
             <button
               type="button"
-              onClick={() => setDraft({})}
+              onClick={() => {
+                setDraft({});
+                setFieldErrors({});
+              }}
               className="min-h-11 min-w-11 text-xs font-bold text-on-surface-variant hover:underline cursor-pointer bg-transparent border-none"
             >
               Discard
@@ -280,11 +333,13 @@ function Field({
   label,
   id,
   hint,
+  error,
   children,
 }: {
   label: string;
   id: string;
   hint?: string;
+  error?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -293,6 +348,11 @@ function Field({
         {label}
       </label>
       {children}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-xs font-bold text-error">
+          {error}
+        </p>
+      )}
       {hint && <p className="text-[11px] text-on-surface-variant font-medium">{hint}</p>}
     </div>
   );

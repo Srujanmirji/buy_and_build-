@@ -76,6 +76,24 @@ describe('Profile', () => {
     await waitFor(() => expect(vi.mocked(updateProfile)).toHaveBeenCalledWith({ email: 'a@b.in' }));
   });
 
+  it('shows each problem beside its field and saves nothing', async () => {
+    const user = userEvent.setup();
+    const { updateProfile } = await import('../profile.api');
+    await renderForm();
+
+    await user.type(screen.getByLabelText(/Email/i), 'not-an-address');
+    await user.clear(screen.getByLabelText(/Pincode/i));
+    await user.click(screen.getByRole('button', { name: /Save changes/i }));
+
+    const email = screen.getByLabelText(/Email/i);
+    expect(email).toHaveAccessibleDescription(/Enter an email address/);
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveFocus();
+    expect(screen.getByLabelText(/Pincode/i)).toHaveAccessibleDescription('Enter a 6-digit pincode.');
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
+    expect(vi.mocked(updateProfile)).not.toHaveBeenCalled();
+  });
+
   it('cannot be saved until something changes', async () => {
     await renderForm();
 
