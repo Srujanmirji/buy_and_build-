@@ -58,6 +58,8 @@ test('write routes ignore fields they do not own', async (t) => {
     ]))!;
   const stranger = await userId('stranger');
   const buyer = await userId('buyer');
+  // Makes none of these calls, so an owner id that sticks always shows.
+  const other = await userId('quiet');
   const owner = await userId('owner');
   const provider = await userId('provider');
   const builder = await userId('builder');
@@ -81,16 +83,16 @@ test('write routes ignore fields they do not own', async (t) => {
     role: 'admin',
     staffRoles: ['super_admin'],
     status: 'published',
-    userId: buyer,
-    user_id: buyer,
-    ownerId: buyer,
-    postedByUserId: buyer,
-    customerId: buyer,
-    managedByUserId: buyer,
+    userId: other,
+    user_id: other,
+    ownerId: other,
+    postedByUserId: other,
+    customerId: other,
+    managedByUserId: other,
     isVerified: true,
     is_verified: true,
     reviewedAt: at,
-    reviewedBy: buyer,
+    reviewedBy: other,
     publishedAt: at,
     reraVerifiedAt: at,
     commissionBp: 0,
@@ -196,9 +198,11 @@ test('write routes ignore fields they do not own', async (t) => {
       method: 'PATCH',
       path: `/v1/listings/${ids.listingId}`,
       body: { description: 'Fields check' },
-      sql: `select description, posted_by_user_id, is_verified, reviewed_at, view_count
+      extra: { status: 'draft' },
+      sql: `select status, description, posted_by_user_id, is_verified, reviewed_at, view_count
             from estate.listings where id = '${ids.listingId}'`,
       row: {
+        status: 'published',
         description: 'Fields check',
         posted_by_user_id: owner,
         is_verified: false,
@@ -277,9 +281,11 @@ test('write routes ignore fields they do not own', async (t) => {
       method: 'PATCH',
       path: '/v1/providers/mine/SRV-2026-000901',
       body: { about: 'Fields check' },
-      sql: `select about, posted_by_user_id, is_verified, rating_sum, rating_count
+      extra: { status: 'draft' },
+      sql: `select status, about, posted_by_user_id, is_verified, rating_sum, rating_count
             from trades.providers where id = '${ids.providerId}'`,
       row: {
+        status: 'published',
         about: 'Fields check',
         posted_by_user_id: provider,
         is_verified: false,
