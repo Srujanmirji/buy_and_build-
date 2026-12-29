@@ -72,6 +72,17 @@ test('a schedule of its own checks the newest backup is under 12 hours old', () 
   assert.ok(steps.some((step) => step.if === 'failure()' && step.run.includes('gh issue create')));
 });
 
+test('every month the newest backup is restored, and an issue is opened when that fails', () => {
+  const drill = workflow('restore-drill.yml');
+
+  assert.deepEqual(drill.on.schedule, [{ cron: '27 3 2 * *' }]);
+  assert.ok('workflow_dispatch' in drill.on, 'it can still be run by hand');
+  assert.equal(drill.permissions.issues, 'write');
+  const alarm = drill.jobs.drill.steps.find((step) => step.run?.includes('gh issue create'));
+  // A run that reaches its time limit is cancelled, not failed.
+  assert.equal(alarm?.if, 'failure() || cancelled()');
+});
+
 test('an encrypted backup counts, and is named in full', () => {
   const newest = `${hoursAgo(2)}.gpg`;
   const result = run(`${line(hoursAgo(20))}\n${line(newest)}\n`);
