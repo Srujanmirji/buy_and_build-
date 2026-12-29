@@ -33,6 +33,8 @@ interface DocumentUploadProps {
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
 const MAX_BYTES = 8 * 1024 * 1024;
+/** How long a cancelled upload is given to show up before the list is read again. */
+const SETTLE_MS = 2000;
 
 export function DocumentUpload({
   kinds,
@@ -144,6 +146,29 @@ function DocumentRow({
   const inputId = `document-${kind}`;
 
   /**
+   * Cancelling only stops the browser waiting: the file may be stored already.
+   * So the list is asked, twice if need be, before the row says anything.
+   */
+  const settle = async () => {
+    const stored = async () => (await api.list()).find((d) => d.kind === kind) ?? null;
+    const isNew = (row: ApplicationDocument | null) =>
+      row !== null && row.uploadedAt !== document?.uploadedAt;
+    try {
+      let row = await stored();
+      if (!isNew(row)) {
+        await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+        row = await stored();
+      }
+      onChanged(row ? [row] : []);
+      setFailure(
+        isNew(row) ? 'It was already sent. Remove it if you do not want it.' : 'Upload cancelled.',
+      );
+    } catch {
+      setFailure('Check whether it was sent before you try again.');
+    }
+  };
+
+  /**
    * Size is checked here as well as on the server.
    *
    * Not instead of — the server's limit is the real one. This one saves an
@@ -164,8 +189,11 @@ function DocumentRow({
       .upload(kind, file, controller.signal)
       .then((saved) => onChanged([saved]))
       .catch((cause: unknown) => {
-        if (controller.signal.aborted) setFailure('Upload cancelled.');
-        else setFailure(cause instanceof Error ? cause.message : 'Could not upload that.');
+        if (controller.signal.aborted) {
+          setIsSending(false);
+          return settle();
+        }
+        setFailure(cause instanceof Error ? cause.message : 'Could not upload that.');
       })
       .finally(() => {
         setIsBusy(false);

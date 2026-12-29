@@ -51,20 +51,47 @@ describe('sending a document with the application', () => {
     expect(screen.getByText(/aadhaar\.pdf/)).toBeInTheDocument();
   });
 
-  test('a file on its way can be cancelled', async () => {
-    vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([]);
+  const sendThenCancel = async () => {
     vi.spyOn(client, 'uploadApplicationDocument').mockImplementation(
       (_kind, _file, signal) =>
         new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(new Error('stopped')))),
     );
-
     render(<DocumentUpload kinds={KINDS} api={API} />);
     await screen.findByText(/Documents/i);
     pick(/aadhaar card copy/i, new File(['x'], 'aadhaar.pdf', { type: 'application/pdf' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+  };
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Upload cancelled.');
+  test('a file on its way can be cancelled', async () => {
+    vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([]);
+    await sendThenCancel();
+
+    const alert = await screen.findByRole('alert', {}, { timeout: 4000 });
+    expect(alert).toHaveTextContent('Upload cancelled.');
     expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
+  });
+
+  test('a cancelled file that was stored anyway is shown as sent', async () => {
+    vi.spyOn(client, 'fetchMyApplicationDocuments')
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([stored()] as never);
+    await sendThenCancel();
+
+    expect(await screen.findByText(/aadhaar\.pdf/, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument();
+    expect(screen.queryByText('Upload cancelled.')).not.toBeInTheDocument();
+  });
+
+  test('after a cancel, a list that cannot be read is not called cancelled', async () => {
+    vi.spyOn(client, 'fetchMyApplicationDocuments')
+      .mockResolvedValueOnce([])
+      .mockRejectedValue(new Error('offline'));
+    await sendThenCancel();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Check whether it was sent before you try again.',
+    );
   });
 
   test('a chosen file is uploaded and then shown as sent', async () => {
