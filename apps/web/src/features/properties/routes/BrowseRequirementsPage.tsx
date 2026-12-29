@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { BlockedPerson, BuyerRequirementPage } from '@buybuild/contracts/types';
+import { Skeleton } from '@buybuild/ui/Skeleton';
 import { ApiError } from '../../../shared/api/problem';
 import { browseRequirements, type BrowseFilters } from '../../../shared/api/requirements.api';
 import { BlockedNotice } from '../../../shared/components/ReportOrBlock';
@@ -177,7 +178,22 @@ export function BrowseRequirementsPage() {
                 {notice}
               </p>
             ) : null}
-            {loaded.state === 'loading' ? <p role="status">Loading requirements…</p> : null}
+            {loaded.state === 'loading' ? (
+              // Shaped like the cards and tall enough to push the footer off screen, so nothing jumps when they arrive.
+              <div role="status" aria-label="Loading requirements">
+                <span className="sr-only">Loading requirements…</span>
+                <ul className="requirements-list" aria-hidden="true">
+                  {[0, 1, 2, 3].map((card) => (
+                    <li key={card} className="requirements-item">
+                      <Skeleton className="h-5 w-3/4" />
+                      <Skeleton className="w-1/3" />
+                      <Skeleton variant="rectangular" className="h-24" />
+                      <Skeleton variant="rectangular" className="h-11 w-32" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {loaded.state === 'failed' ? (
               <div role="alert">
                 <p className="property-post-error">{loaded.message}</p>

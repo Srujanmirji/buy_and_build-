@@ -192,6 +192,13 @@ describe('my requirements', () => {
 });
 
 describe('browse buyer requirements', () => {
+  it('holds the shape of the cards while the list loads', () => {
+    vi.spyOn(api, 'browseRequirements').mockReturnValue(new Promise(() => {}));
+    renderAt(<BrowseRequirementsPage />);
+    const loading = screen.getByRole('status', { name: 'Loading requirements' });
+    expect(loading.querySelectorAll('.requirements-item')).toHaveLength(4);
+  });
+
   test('responds with a message and shows the buyer’s number only from the API’s answer', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
