@@ -4,12 +4,25 @@ import { act, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
+import { createRoutesStub } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Layout } from '../root';
 import { AppearanceControl } from '../shared/components/AppearanceControl';
 import { clearSession } from '../shared/stores/session.store';
 
 const SCRIPT = readFileSync(join(__dirname, '../../public/theme.js'), 'utf8');
 const root = document.documentElement;
+
+const observers: MutationObserver[] = [];
+class TrackedObserver extends MutationObserver {
+  constructor(callback: MutationCallback) {
+    super(callback);
+    observers.push(this);
+  }
+}
+const run = (page: EventTarget) =>
+  new Function('window', 'MutationObserver', SCRIPT)(page, TrackedObserver);
+afterEach(() => observers.splice(0).forEach((observer) => observer.disconnect()));
 
 interface Device {
   isDark?: boolean;
@@ -18,7 +31,7 @@ interface Device {
   hasMatchMedia?: boolean;
 }
 
-/** Runs the script against its own window, so no listener outlives the test. */
+/** Runs the script against its own window, so nothing outlives the test. */
 function load({
   isDark = false,
   stored,
@@ -38,7 +51,7 @@ function load({
     },
   });
   if (hasMatchMedia) Object.assign(page, { matchMedia: () => media });
-  new Function('window', SCRIPT)(page);
+  run(page);
   return {
     store,
     page,
@@ -158,6 +171,44 @@ describe('theme.js', () => {
     root.replaceChildren(...before);
   });
 
+  it('comes back when React rebuilds a document that did not match', async () => {
+    const page = (words: string) => (
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          <meta name="theme-color" content="#FF6E42" />
+        </head>
+        <body>{words}</body>
+      </html>
+    );
+    const sent = new DOMParser().parseFromString(renderToString(page('sent')), 'text/html');
+    const before = [...root.childNodes];
+    root.innerHTML = sent.documentElement.innerHTML;
+    const { choose, setDeviceDark } = load({ isStorageBlocked: true });
+    choose('system');
+    setDeviceDark(true);
+    const recovered = vi.fn();
+    const app = await act(async () =>
+      hydrateRoot(document, page('drawn'), { onRecoverableError: recovered }),
+    );
+    expect(recovered).toHaveBeenCalled();
+    expect(root.dataset.theme).toBe('system');
+    expect(isDark()).toBe(true);
+    expect(themeColours()).toEqual(['#0B1B26', '#FF6E42']);
+    act(() => app.unmount());
+    root.replaceChildren(...before);
+  });
+
+  it('blocks the first paint of every page, ahead of the stylesheets', () => {
+    const Page = createRoutesStub([{ path: '/', Component: () => <Layout>page</Layout> }]);
+    const { head } = new DOMParser().parseFromString(renderToString(<Page />), 'text/html');
+    const script = head.querySelector('script[src="/theme.js"]');
+    expect(script).not.toBeNull();
+    expect(script?.matches('[async], [defer], [type="module"]')).toBe(false);
+    const source = readFileSync(join(__dirname, '../root.tsx'), 'utf8');
+    expect(source.indexOf('src="/theme.js"')).toBeLessThan(source.indexOf('<Links'));
+    expect(source).toContain('<html lang="en" suppressHydrationWarning>');
+  });
+
   it('is kept when a person signs out, as the chosen city is', () => {
     localStorage.setItem('theme', 'dark');
     clearSession();
@@ -177,7 +228,7 @@ describe('AppearanceControl', () => {
       added.push([type, listener]);
       add(type, listener);
     });
-    new Function('window', SCRIPT)(window);
+    run(window);
     spy.mockRestore();
     stop = () => added.forEach(([type, listener]) => window.removeEventListener(type, listener));
   });
