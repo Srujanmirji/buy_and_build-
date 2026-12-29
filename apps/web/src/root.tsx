@@ -34,12 +34,18 @@ export const meta: MetaFunction = () => [
  */
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // theme.js adds the dark class before React reads the document.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="theme-color" content="#FF6E42" />
         <Meta />
+        {/*
+          Blocking, and ahead of the stylesheets, so a dark page is never
+          painted light first. Our own file, which the policy's 'self' allows.
+        */}
+        <script src="/theme.js" />
         {/*
           Stylesheets carry no nonce. The policy allows inline styles already
           (`style-src 'unsafe-inline'`, which the fonts need), so a nonce here

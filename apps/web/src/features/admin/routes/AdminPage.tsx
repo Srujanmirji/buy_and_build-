@@ -36,6 +36,7 @@ import { LedgerView } from '../components/LedgerView';
 import { ReferralAdminView } from '../components/ReferralAdminView';
 import { AbuseQueueView } from '../components/AbuseQueueView';
 import { AdsManagerView } from '../components/AdsManagerView';
+import { AppearanceControl } from '../../../shared/components/AppearanceControl';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import {
   effectiveSessionStaffRoles,
@@ -171,6 +172,8 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
             ))}
           </nav>
         </div>
+
+        <AppearanceControl className="border-t border-slate-100 px-4 py-2 text-slate-700" />
 
         {/* Active staff roles footer */}
         <div className="p-4 border-t border-slate-100 space-y-1.5 bg-slate-50/50">
