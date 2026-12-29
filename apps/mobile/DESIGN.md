@@ -440,6 +440,9 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 percentage and can be cancelled until the last of it has been sent. A dropped video piece is sent again, up to three
 tries. Rejected: a drawn progress bar, which the boards do not have.
 
+- **Removing a photo or floor plan that is already up asks first**, in the app's usual question card. One that never
+  went up is taken off at once.
+
 **2026-12-29, what a person is told, and lighter pictures.**
 
 - **A refused save says why.** A heart, Save or Remove that flips back opens the phone's own alert ("Not saved" or

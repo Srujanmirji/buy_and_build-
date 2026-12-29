@@ -45,3 +45,13 @@ export function photoTile({
     canRetry: failure?.canRetry ?? true,
   };
 }
+
+/**
+ * What to ask before a photo or floor plan is removed, or null when nothing is
+ * lost for good: one that never went up is still on the phone.
+ */
+export function removalQuestion({ status, kind }: { status: PhotoStatus; kind: 'photo' | 'floor_plan' }) {
+  if (status !== 'uploaded') return null;
+  const noun = kind === 'photo' ? 'photo' : 'floor plan';
+  return { title: `Remove this ${noun}?`, message: `The ${noun} is deleted for good. This cannot be undone.` };
+}

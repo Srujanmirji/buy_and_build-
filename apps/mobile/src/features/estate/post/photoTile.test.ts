@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { createPhotoQueue, type PhotoApi, type PhotoQueueState } from './photoQueue.ts';
-import { photoTile } from './photoTile.ts';
+import { photoTile, removalQuestion } from './photoTile.ts';
 
 /** A queue over a server that answers every upload with `failure`, until it is cleared. */
 function setUp() {
@@ -83,4 +83,10 @@ describe('photo tile states', () => {
     assert.equal(item().failure, undefined);
     assert.equal(photoTile(item()).state, 'done');
   });
+});
+
+test('only a photo or plan already on the server is asked about before it is removed', () => {
+  assert.equal(removalQuestion({ status: 'uploaded', kind: 'photo' })?.title, 'Remove this photo?');
+  assert.equal(removalQuestion({ status: 'uploaded', kind: 'floor_plan' })?.title, 'Remove this floor plan?');
+  for (const status of ['waiting', 'uploading', 'failed'] as const) assert.equal(removalQuestion({ status, kind: 'photo' }), null);
 });
