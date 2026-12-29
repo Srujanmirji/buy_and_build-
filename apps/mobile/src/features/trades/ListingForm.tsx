@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { router } from 'expo-router';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,8 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
-import { useFieldInView } from '@/features/ui/useFieldInView';
+import { useScrollIntoView } from '@/features/ui/useFieldInView';
+import { useReduceMotion } from '@/lib/motion';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -65,7 +66,12 @@ export function ListingForm({
   // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
   const cover = useKeyboardCover();
   const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
-  const fieldInView = useFieldInView(lifted > 0);
+  const { scrollProps: fieldInView, showView } = useScrollIntoView(lifted > 0);
+  const isReduced = useReduceMotion();
+  const [spots] = useState(() => new Map<keyof BusinessDraft, View>());
+  const spot = (field: keyof BusinessDraft) => (node: View | null) => {
+    if (node) spots.set(field, node);
+  };
   // Kept, because the page may make a new `initial` each time it draws.
   const [first] = useState(initial);
   const [draft, setDraft] = useState(first);
@@ -95,6 +101,26 @@ export function ListingForm({
     // Once, as the send is taken.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDone]);
+
+  const showWrong = useEffectEvent((field: keyof BusinessDraft) => {
+    const wrong = spots.get(field);
+    if (!wrong) return;
+    // The page runs under the status bar, so the field has to land below it.
+    const belowStatusBar: Parameters<typeof showView>[0] = {
+      measureInWindow: (done) =>
+        wrong.measureInWindow((x, y, width, height) =>
+          done(x, y - insets.top, width, height + insets.top),
+        ),
+    };
+    showView(belowStatusBar, !isReduced);
+  });
+  // A frame later, when the message is laid out under its field.
+  useEffect(() => {
+    const field = problem?.field;
+    if (!field) return undefined;
+    const frame = requestAnimationFrame(() => showWrong(field));
+    return () => cancelAnimationFrame(frame);
+  }, [problem]);
 
   const submit = async () => {
     setPosting(true);
@@ -127,17 +153,19 @@ export function ListingForm({
           subtitle={isEdit ? 'Change any detail, then save.' : 'Free. It shows in Services.'}
         />
         <View style={[styles.main, sides]}>
-          <Field
-            error={errorFor('businessName')}
-            label="Business name"
-            onFocus={fieldInView.onLayout}
-            value={draft.businessName}
-            onChangeText={(businessName) => set({ businessName })}
-            hint="At least 3 letters. People see this name."
-            editable={!isPosting}
-          />
+          <View ref={spot('businessName')} collapsable={false}>
+            <Field
+              error={errorFor('businessName')}
+              label="Business name"
+              onFocus={fieldInView.onLayout}
+              value={draft.businessName}
+              onChangeText={(businessName) => set({ businessName })}
+              hint="At least 3 letters. People see this name."
+              editable={!isPosting}
+            />
+          </View>
 
-          <View style={styles.group}>
+          <View ref={spot('category')} collapsable={false} style={styles.group}>
             <SectionTitle title="Your trade" variant="heading" />
             {isEdit ? (
               <FixedTrade trade={draft.category} />
@@ -175,6 +203,7 @@ export function ListingForm({
             errorFor={errorFor}
             isDisabled={isPosting}
             onFocus={fieldInView.onLayout}
+            spot={spot}
           />
 
           <View style={[styles.experience, { backgroundColor: c.tint }]}>
@@ -190,7 +219,7 @@ export function ListingForm({
                   styles.fromTop,
               ]}
             >
-              <View style={styles.years}>
+              <View ref={spot('experienceYears')} collapsable={false} style={styles.years}>
                 <CountField
                   error={errorFor('experienceYears')}
                   label="Years"
@@ -201,7 +230,7 @@ export function ListingForm({
                   isDisabled={isPosting}
                 />
               </View>
-              <View style={styles.projects}>
+              <View ref={spot('projectsCompleted')} collapsable={false} style={styles.projects}>
                 <CountField
                   error={errorFor('projectsCompleted')}
                   label="Jobs finished"
@@ -256,28 +285,32 @@ interface WhereProps {
   errorFor: (field: keyof BusinessDraft) => string | undefined;
   isDisabled: boolean;
   onFocus: () => void;
+  /** Marks where a field is, to bring it into sight when it is wrong. */
+  spot: (field: keyof BusinessDraft) => (node: View | null) => void;
 }
 
-function Where({ draft, set, errorFor, isDisabled, onFocus }: WhereProps) {
+function Where({ draft, set, errorFor, isDisabled, onFocus, spot }: WhereProps) {
   const c = useColors();
   return (
     <View style={styles.group}>
       <SectionTitle title="Where you work from" variant="heading" />
-      <Field
-        error={errorFor('locality')}
-        label="Area"
-        onFocus={onFocus}
-        value={draft.locality}
-        onChangeText={(locality) => set({ locality })}
-        editable={!isDisabled}
-      />
+      <View ref={spot('locality')} collapsable={false}>
+        <Field
+          error={errorFor('locality')}
+          label="Area"
+          onFocus={onFocus}
+          value={draft.locality}
+          onChangeText={(locality) => set({ locality })}
+          editable={!isDisabled}
+        />
+      </View>
       <View
         style={[
           styles.pair,
           (errorFor('city') || errorFor('pincode')) !== undefined && styles.fromTop,
         ]}
       >
-        <View style={styles.half}>
+        <View ref={spot('city')} collapsable={false} style={styles.half}>
           <Field
             error={errorFor('city')}
             label="City"
@@ -287,7 +320,7 @@ function Where({ draft, set, errorFor, isDisabled, onFocus }: WhereProps) {
             editable={!isDisabled}
           />
         </View>
-        <View style={styles.half}>
+        <View ref={spot('pincode')} collapsable={false} style={styles.half}>
           {/* Not optional: it is what places a business in an area. */}
           <Field
             error={errorFor('pincode')}
