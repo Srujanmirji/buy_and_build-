@@ -66,6 +66,7 @@ export interface PhotoQueueListener {
 /** Hold the step until a saved draft's photos have been read. */
 export const PHOTO_LOADING_HOLD = 'The photos already on this listing are still loading.';
 export const PHOTO_LOAD_HOLD = 'The photos already on this listing did not load. Load them again to go on.';
+export const CANCEL_CHECK_HOLD = 'Checking whether the photo you cancelled was already sent. This takes a few seconds.';
 export const VIDEO_PREPARING_HOLD = 'Your video is still being prepared. Continue once it is added.';
 
 /** Why the step cannot be left yet: the photos' own reason first, then a video the phone is still converting. */
@@ -73,8 +74,10 @@ export const mediaHold = (photosHold: string, isVideoPreparing: boolean): string
   photosHold || (isVideoPreparing ? VIDEO_PREPARING_HOLD : '');
 
 const reason = postingFailureMessage;
-/** How long a file the phone had already handed over may take to be stored after Cancel. */
-const SETTLE_MS = 2000;
+/** Waits between looks at the draft after a late Cancel: storing a big photo can take a while. */
+const SETTLE_MS = [2000, 3000, 5000, 5000];
+/** Android can miss the last progress report, so half and up may be all of it (lib/upload.ts). */
+const MAY_HAVE_ARRIVED = 50;
 
 export type PhotoQueue = ReturnType<typeof createPhotoQueue>;
 
@@ -92,6 +95,10 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
   let lastKey = 0;
   /** What stops each upload on its way, by the photo's id. */
   const sending = new Map<string, AbortController>();
+  /** Server photos taken off here: a list read just before must not bring one back. */
+  const removed = new Set<string>();
+  /** A cancelled photo may still turn up on the draft. */
+  let isSettling = false;
 
   const emit = () => listener.onChange({ items, busy });
   const change = (next: (list: readonly QueuedPhoto[]) => readonly QueuedPhoto[]) => {
@@ -134,22 +141,36 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
 
   /**
    * Cancelling only stops the phone waiting: the photo may be stored already. The
-   * draft is asked, and one that is there is shown again, never hidden.
+   * draft is asked, and whatever is there is shown again, never hidden.
    */
   const showIfStored = async (draftId: string, cancelled: QueuedPhoto) => {
     const started = generation;
-    await new Promise((resolve) => setTimeout(resolve, settleMs));
-    const media = await api.list(draftId).catch(() => []);
-    // Until the draft's own photos are read, one of them would look new.
-    if (started !== generation || loadState !== 'done') return;
-    const stored = media.find((item) => item.kind === cancelled.kind && !items.some((photo) => photo.serverId === item.id));
-    if (!stored) return;
-    if (stored.isCover) cover = stored.id;
-    change((list) => [
-      ...list,
-      { ...cancelled, tag: stored.tag, url: stored.url, uri: null, serverId: stored.id, status: 'uploaded' as const },
-    ]);
-    listener.onProblem('That photo was already sent. Remove it if you do not want it.');
+    for (const wait of settleMs) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      const media = await api.list(draftId).catch(() => []);
+      // Until the draft's own photos are read, one of them would look new.
+      if (started !== generation || loadState !== 'done') return;
+      const stored = media.filter(
+        ({ id, kind }) => kind === cancelled.kind && !removed.has(id) && !items.some((photo) => photo.serverId === id),
+      );
+      if (stored.length === 0) continue;
+      cover = media.find((item) => item.isCover)?.id ?? cover;
+      change((list) => [
+        ...list,
+        ...stored.map(({ id, url, tag }) => ({
+          ...cancelled,
+          id,
+          url,
+          tag,
+          uri: null,
+          serverId: id,
+          status: 'uploaded' as const,
+        })),
+      ]);
+      listener.onProblem('That photo was already sent. Remove it if you do not want it.');
+      await keepCover(draftId);
+      return;
+    }
   };
 
   const uploadWaiting = async (draftId: string) => {
@@ -161,8 +182,10 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       patch(item.id, { status: 'uploading', progress: 0 });
       const controller = new AbortController();
       sending.set(item.id, controller);
+      let sent = 0;
       const onProgress = (fraction: number) => {
         const progress = Math.floor(fraction * 100);
+        sent = progress;
         if (find(item.id) && find(item.id)?.progress !== progress) patch(item.id, { progress });
       };
       let uploaded: Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>;
@@ -179,7 +202,13 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
           // A full storage quota or an oversize photo fails the same way every time: say why, once.
           const why = mediaRefusal(cause);
           if (why) listener.onProblem(why);
-          if (controller.signal.aborted) await showIfStored(draftId, item);
+          if (controller.signal.aborted && sent >= MAY_HAVE_ARRIVED) {
+            isSettling = true;
+            emit();
+            await showIfStored(draftId, item);
+            isSettling = false;
+            emit();
+          }
         }
         continue;
       }
@@ -273,6 +302,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
         (await whileBusy(id, async () => {
           try {
             await api.remove(draftId, serverId);
+            removed.add(serverId);
             if (cover === serverId) cover = null;
             return true;
           } catch (cause) {
@@ -384,7 +414,10 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
 
     drain,
     /** Why the step cannot be left yet, or '' once every photo and plan is on the draft. */
-    hold: (): string => (loadState === 'done' ? photoHold(items) : loadState === 'loading' ? PHOTO_LOADING_HOLD : PHOTO_LOAD_HOLD),
+    hold: (): string => {
+      if (loadState !== 'done') return loadState === 'loading' ? PHOTO_LOADING_HOLD : PHOTO_LOAD_HOLD;
+      return photoHold(items) || (isSettling ? CANCEL_CHECK_HOLD : '');
+    },
   };
   return queue;
 }

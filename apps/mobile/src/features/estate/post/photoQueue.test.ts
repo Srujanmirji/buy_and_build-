@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD } from '@buybuild/utils/listing-form/post-photos';
-import { PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
+import { CANCEL_CHECK_HOLD, PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
 
 type Call = [string, ...unknown[]];
 
@@ -51,7 +51,7 @@ function fakeServer(listed: Awaited<ReturnType<PhotoApi['list']>> = []) {
 function setUp(server = fakeServer()) {
   const problems: string[] = [];
   let state: PhotoQueueState = { items: [], busy: new Set() };
-  const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => problems.push(message) }, 0);
+  const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => problems.push(message) }, [0, 0]);
   return { queue, server, problems, state: () => state };
 }
 
@@ -336,20 +336,28 @@ test('a photo says how far it has got, and removing it stops the upload', async 
   assert.deepEqual([state().items, problems], [[], []]);
 });
 
-test('a photo stored just before it was cancelled is shown again, not hidden', async () => {
+test('a photo stored just before it was cancelled is shown again, however late, and the step waits for it', async () => {
   const server = fakeServer();
   server.api.upload = (_listingId, _photo, options) =>
     new Promise((_resolve, reject) => {
+      options.onProgress?.(0.6);
       options.signal?.addEventListener('abort', () => reject(new Error('Upload cancelled.')));
     });
   const { queue, state, problems } = setUp(server);
   await queue.load('draft-1');
   const done = queue.add(picked('a'), 'photo');
   await flush();
-  server.api.list = async () => [{ id: 'server-9', url: '/9', kind: 'photo', tag: null, isCover: true }];
+  // Still being stored at the first look.
+  let looks = 0;
+  server.api.list = async () => {
+    looks += 1;
+    return looks === 1 ? [] : [{ id: 'server-9', url: '/9', kind: 'photo', tag: null, isCover: true }];
+  };
 
   await queue.remove(state().items[0]?.id ?? '');
+  assert.equal(queue.hold(), CANCEL_CHECK_HOLD);
   await done;
+  assert.equal(queue.hold(), '');
   assert.deepEqual(state().items.map((item) => [item.serverId, item.status]), [['server-9', 'uploaded']]);
   assert.deepEqual(problems, ['That photo was already sent. Remove it if you do not want it.']);
 });
