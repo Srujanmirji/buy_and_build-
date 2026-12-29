@@ -9324,6 +9324,12 @@ export const zGetProfessionalPortfolioImagePath = z.object({
     file: z.string()
 });
 
+export const zGetProfessionalPortfolioImageQuery = z.object({
+    w: z.union([z.literal(480), z.literal(1600)]).register(z.globalRegistry, {
+        description: 'A smaller WebP copy at this width; the original when there is none.'
+    }).optional()
+});
+
 /**
  * Portfolio image
  */

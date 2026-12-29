@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import sharp from 'sharp';
 import { StorageService } from '../../../platform/storage/storage.service.js';
 import { ServicesRepository } from '../work/services.repository.js';
 import { ServicesService } from '../work/services.service.js';
@@ -158,7 +159,8 @@ test('portfolio image upload keeps bytes in shared storage and checks ownership 
   const x = await setup();
   const root = await mkdtemp(path.join(tmpdir(), 'bnb-portfolio-'));
   try {
-    const experts = new ProfessionalsService(x.store, x.work, new StorageService(root));
+    const storage = new StorageService(root);
+    const experts = new ProfessionalsService(x.store, x.work, storage);
     const item = await experts.addPortfolio(x.owner, x.provider, {
       title: 'Residential concept',
       description: 'Original residential planning project',
@@ -167,10 +169,11 @@ test('portfolio image upload keeps bytes in shared storage and checks ownership 
       year: 2026,
       city: 'Hubballi',
     });
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=',
-      'base64',
-    );
+    const png = await sharp({
+      create: { width: 800, height: 600, channels: 3, background: '#789' },
+    })
+      .png()
+      .toBuffer();
     await assert.rejects(experts.uploadPortfolioImage(x.stranger, item.id, png, 'image/png'));
     const saved = await experts.uploadPortfolioImage(x.owner, item.id, png, 'image/png');
     assert.match(saved.imageUrl, new RegExp(`/v1/services/portfolio/${item.id}/image/`));
@@ -181,7 +184,26 @@ test('portfolio image upload keeps bytes in shared storage and checks ownership 
     for await (const chunk of data.stream) size += (chunk as Buffer).length;
     assert.ok(size > 0);
     await assert.rejects(experts.portfolioImage(item.id, 'unrelated.png'));
+    const card = await experts.portfolioImage(item.id, file, 480);
+    assert.equal(card.contentType, 'image/webp');
+    card.stream.destroy();
+    // A picture from before copies existed is served as it is.
+    await storage.remove(`professional_portfolio/${file}`);
+    const old = await storage.save('professional_portfolio', png, 'image/png');
+    const oldFile = old.key.split('/')[1]!;
+    await x.pg.query(`update trades.professional_portfolio set image_url = $1 where id = $2`, [
+      `/v1/services/portfolio/${item.id}/image/${oldFile}`,
+      item.id,
+    ]);
+    const whole = await experts.portfolioImage(item.id, oldFile, 480);
+    assert.equal(whole.contentType, 'image/png');
+    whole.stream.destroy();
+    const next = await experts.uploadPortfolioImage(x.owner, item.id, png, 'image/png');
+    const nextKey = `professional_portfolio/${next.imageUrl.split('/').at(-1)}`;
+    assert.ok((await storage.readSized(nextKey, 1600))?.stream.destroy());
     await experts.removePortfolio(x.owner, item.id);
+    assert.equal(await storage.readSized(nextKey, 480), null);
+    assert.equal(await storage.readSized(nextKey, 1600), null);
     await assert.rejects(experts.portfolioImage(item.id, file));
   } finally {
     await x.pg.close();
