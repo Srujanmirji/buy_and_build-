@@ -93,7 +93,12 @@ export function ProfileForm() {
   };
 
   const set = (field: keyof UpdateProfileRequest, next: string | boolean) => {
-    setDraft((current) => ({ ...current, [field]: next }));
+    setDraft((current) => {
+      const changed = { ...current, [field]: next };
+      // Back to what is saved: nothing to send, and nothing to check.
+      if (next === (profile?.[field] ?? '')) delete changed[field];
+      return changed;
+    });
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   };
 

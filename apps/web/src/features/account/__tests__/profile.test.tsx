@@ -94,6 +94,23 @@ describe('Profile', () => {
     expect(vi.mocked(updateProfile)).not.toHaveBeenCalled();
   });
 
+  it('leaves an optional field alone when what was typed is taken out again', async () => {
+    const user = userEvent.setup();
+    const { updateProfile } = await import('../profile.api');
+    vi.mocked(updateProfile).mockResolvedValue(PROFILE as never);
+    await renderForm();
+
+    await user.type(screen.getByLabelText(/GSTIN/i), '2');
+    await user.clear(screen.getByLabelText(/GSTIN/i));
+    expect(screen.getByRole('button', { name: /Save changes/i })).toBeDisabled();
+
+    await user.type(screen.getByLabelText(/City/i), ' West');
+    await user.click(screen.getByRole('button', { name: /Save changes/i }));
+    await waitFor(() =>
+      expect(vi.mocked(updateProfile)).toHaveBeenCalledWith({ city: 'Hubballi West' }),
+    );
+  });
+
   it('cannot be saved until something changes', async () => {
     await renderForm();
 
