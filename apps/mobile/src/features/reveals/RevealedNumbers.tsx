@@ -79,7 +79,9 @@ export function RevealedNumbers() {
             icon="phone"
             title="No numbers yet"
             message="Open a property or a business to see its owner’s number."
-          />
+          >
+            <Button label="Browse homes" onPress={() => router.push('/discover')} />
+          </HousePanel>
         )}
         {others.length > 0 ? <SectionTitle title="Before that" /> : null}
         {others.map((row) => (

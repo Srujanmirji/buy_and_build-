@@ -214,3 +214,67 @@ test('compare columns ask for small photos', () => {
   const listing = { ...home, isAvailable: true };
   assert.deepEqual(photos(CompareTable?.({ listings: [listing, listing] })), [SMALL, SMALL]);
 });
+
+/** The buttons an empty page offers, by their words. */
+const offered = (drawn: unknown) =>
+  all(drawn).flatMap((each) => {
+    const action = each.props.action as { label: string } | undefined;
+    if (action) return [action.label];
+    return each.type === 'Button' ? [each.props.label] : [];
+  });
+
+test('no answers from buyers offers the board', () => {
+  const answers = load<{ default: () => Drawn }>('../../app/requirements/answers.tsx', {
+    ...phone,
+    '@/features/requirements/BoardNothing': { BoardNothing: 'BoardNothing' },
+    '@/lib/useBottomInset': { useBottomInset: () => 0 },
+    '@/features/requirements/useRequirements': {
+      useRequirementAnswers: () => ({ data: [], isPending: false, error: null }),
+    },
+  });
+  const list = all(answers.default()).find((each) => each.type === 'FlatList');
+  const empty = (list?.props.ListEmptyComponent as () => Drawn)();
+  assert.deepEqual(offered(empty), ['See the board']);
+});
+
+test('no numbers seen offers homes to browse', () => {
+  const { RevealedNumbers } = load('../reveals/RevealedNumbers.tsx', {
+    ...phone,
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    '@/features/ui/StatusBarCover': { useScrolled: () => ({}) },
+    '@/features/ui/HousePanel': { HousePanel: 'HousePanel' },
+    '@/features/ui/Button': { Button: 'Button' },
+    '@/lib/sessionContext': {
+      useSession: () => ({ user: { id: 'u1' }, isRestoring: false, uncheckedReason: null }),
+    },
+    './useReveals': {
+      useRevealedList: () => ({ page: { rows: [], remaining: 5, quota: 5 }, error: null }),
+    },
+  });
+  assert.deepEqual(offered(RevealedNumbers?.({})), ['Browse homes']);
+});
+
+test('a material no shop sells offers to ask our team', () => {
+  const shops = load<{ default: () => Drawn }>('../../app/material/[code]/shops.tsx', {
+    ...phone,
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useLocalSearchParams: () => ({ code: 'SKU-1' }),
+    },
+    '@/lib/useBottomInset': { useBottomInset: () => 0 },
+    '@/features/catalogue/useCatalogue': { useProduct: () => ({ data: {} }) },
+    '@/features/catalogue/grouping': {
+      groupByProduct: () => [{ product: { skuCode: 'SKU-1', name: 'Sand' } }],
+    },
+    '@/features/location/locationStore': { useLocation: () => ({ pincode: '580020' }) },
+    '@/features/marketplace/useMarketplace': {
+      useProductSellers: () => ({ state: { kind: 'none' } }),
+    },
+    '@/features/marketplace/useEnquirySheet': { useEnquirySheet: () => ({}) },
+    '@/features/marketplace/enquiry': { MAX_SELLERS: 5 },
+    '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
+  });
+  assert.deepEqual(offered(shops.default()), ['Ask our team']);
+});
