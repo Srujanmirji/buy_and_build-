@@ -18,6 +18,21 @@ describe('photos and video on a listing', () => {
     expect(html.match(/rel="preload"[^>]*/g)).toEqual([expect.stringContaining('/photos/1.jpg')]);
   });
 
+  it('lets the screen pick the size of the main photo, asked for first and alike in both layouts', () => {
+    const url = '/v1/listings/photos/f9f85110-c321-4141-aa7a-0d4d9adc2035';
+    const photos = [url, url.replace('f9f', 'a9f')].map((at, n) => ({ id: `p${n}`, url: at }));
+    const { container } = render(<ListingMedia title="2 BHK" photos={photos} video={null} />);
+    const [swiped, next] = container.querySelectorAll('.property-gallery-swipe img');
+    const cover = container.querySelector('.property-gallery-mosaic img');
+    for (const main of [swiped, cover]) {
+      expect(main).toHaveAttribute('srcset', `${url}?w=480 480w, ${url}?w=1600 1600w`);
+      expect(main).toHaveAttribute('sizes', '100vw');
+      expect(main).toHaveAttribute('fetchpriority', 'high');
+      expect(main).not.toHaveAttribute('loading');
+    }
+    expect(next).toHaveAttribute('loading', 'lazy');
+  });
+
   it('switches to the video, playable from the listing', async () => {
     const user = userEvent.setup();
     const { container } = render(
