@@ -11,7 +11,7 @@ live site. For the slowest statements on a much larger database see
 ## Data
 
 About 200 listings (four photos each), 100 products, 100 businesses (each with an expert
-profile), 50 projects, 200 accounts, 20 orders of three lines, 30 or more leads and 20
+profile), 50 projects, 200 accounts, 20 orders of three lines, and 30 or more leads and
 notifications for the signed-in test account, and one pincode.
 
 ## How it was measured
@@ -89,5 +89,6 @@ notifications for the signed-in test account, and one pincode.
 No statement was seen running once per row. Where the property detail sends the same
 statement twice, it is for two different kinds of media, however many files there are.
 
-Interest in my business, support tickets, the service workspace, seller enquiries and the
-seller statement had one row at most, so these counts do not show how they behave with many.
+The data above did not grow these reads past one or two rows, so their counts do not show
+how they behave with many: the project page, the expert page, my service businesses, support
+tickets, the service workspace, seller enquiries and the seller statement.
