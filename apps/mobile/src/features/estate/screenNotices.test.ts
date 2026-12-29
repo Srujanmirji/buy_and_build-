@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
 import ts from 'typescript';
 import * as images from '../../lib/images.ts';
+import { tabMethod } from '../navigation/sections.ts';
 
 const anything = (): unknown =>
   new Proxy(function () {}, { get: () => anything(), apply: () => anything() });
@@ -244,7 +245,8 @@ test('no answers from buyers offers the board', () => {
   assert.deepEqual(offered(empty), ['See the board']);
 });
 
-test('no numbers seen offers homes to browse', () => {
+test('no numbers seen offers homes to browse, and goes back to them from another section', () => {
+  const went: unknown[][] = [];
   const { RevealedNumbers } = load('../reveals/RevealedNumbers.tsx', {
     ...phone,
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
@@ -258,8 +260,21 @@ test('no numbers seen offers homes to browse', () => {
     './useReveals': {
       useRevealedList: () => ({ page: { rows: [], remaining: 5, quota: 5 }, error: null }),
     },
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useSegments: () => ['(materials)', '(account)', 'revealed'],
+      router: {
+        push: (...to: unknown[]) => went.push(['push', ...to]),
+        dismissTo: (...to: unknown[]) => went.push(['dismissTo', ...to]),
+      },
+    },
+    '@/features/navigation/sections': { tabMethod, accountPath: () => '/account' },
   });
-  assert.deepEqual(offered(RevealedNumbers?.({})), ['Browse homes']);
+  const page = RevealedNumbers?.({});
+  assert.deepEqual(offered(page), ['Browse homes']);
+  const button = all(page).find((each) => each.type === 'Button');
+  (button?.props.onPress as () => void)();
+  assert.deepEqual(went, [['dismissTo', '/discover', { withAnchor: true }]]);
 });
 
 test('a material no shop sells offers to ask our team', () => {

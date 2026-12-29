@@ -3,7 +3,7 @@ import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasPieces } from '@/features/account/layoutRules';
 import { NoteCard } from '@/features/estate/NoteCard';
-import { accountPath } from '@/features/navigation/sections';
+import { accountPath, tabMethod } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { postedOn } from '@/features/requirements/requirementDisplay';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
@@ -80,7 +80,10 @@ export function RevealedNumbers() {
             title="No numbers yet"
             message="Open a property or a business to see its owner’s number."
           >
-            <Button label="Browse homes" onPress={() => router.push('/discover')} />
+            <Button
+              label="Browse homes"
+              onPress={() => router[tabMethod(segments, 'properties')]('/discover', { withAnchor: true })}
+            />
           </HousePanel>
         )}
         {others.length > 0 ? <SectionTitle title="Before that" /> : null}
