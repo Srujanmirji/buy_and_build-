@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -74,5 +76,14 @@ describe('ProjectCard', () => {
       </MemoryRouter>,
     );
     expect(container.querySelector('img')).toHaveAttribute('src', `${url}?w=480`);
+  });
+});
+
+describe('floor plans', () => {
+  it('hold their room on the page before the picture arrives', () => {
+    const css = readFileSync(fileURLToPath(new URL('../properties.css', import.meta.url)), 'utf8');
+    const rule = css.match(/\.project-plans img \{[^}]*\}/)?.[0];
+    expect(rule).toContain('aspect-ratio: 4 / 3;');
+    expect(rule).toContain('object-fit: contain;');
   });
 });

@@ -4535,6 +4535,9 @@ details.property-filter-group {
 }
 .project-plans img {
   width: 100%;
+  /* The plan's room is held before it arrives, and a plan of any shape fits inside. */
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
   border: 1px solid var(--property-border);
   border-radius: 8px;
   background: var(--property-white);
