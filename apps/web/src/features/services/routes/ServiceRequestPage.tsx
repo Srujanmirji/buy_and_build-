@@ -11,6 +11,8 @@ import { apiFetch } from '../../../shared/api/api-origin';
 import { useSession } from '../../../shared/stores/session.store';
 import { useFormDraft } from '../use-form-draft';
 
+const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+
 export default function ServiceRequestPage() {
   const [params, setParams] = useSearchParams();
   const place = useSelectedPlace();
@@ -20,7 +22,9 @@ export default function ServiceRequestPage() {
     [selected, setSelected] = useState<string[]>(
       params.get('provider') ? [params.get('provider')!] : [],
     ),
+    [loadError, setLoadError] = useState(''),
     [error, setError] = useState(''),
+    [fileError, setFileError] = useState(''),
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
     [done, setDone] = useState(''),
@@ -52,7 +56,7 @@ export default function ServiceRequestPage() {
   useEffect(() => {
     let current = true;
     setLoading(true);
-    setError('');
+    setLoadError('');
     catalogue()
       .then(async (cat) => {
         const d = cat.services.find((s) => s.id === serviceId);
@@ -74,7 +78,7 @@ export default function ServiceRequestPage() {
         }
       })
       .catch((e: unknown) => {
-        if (current) setError(e instanceof Error ? e.message : 'Could not load services.');
+        if (current) setLoadError(e instanceof Error ? e.message : 'Could not load services.');
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -85,9 +89,16 @@ export default function ServiceRequestPage() {
   }, [serviceId, place, attempt, providerCode]);
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const box = event.currentTarget.elements.namedItem('attachment') as HTMLInputElement | null;
+    // Before anything is sent, so the request and its file go together.
+    if ((box?.files?.[0]?.size ?? 0) > MAX_ATTACHMENT_BYTES) {
+      setFileError('This file is over 8 MB. Choose a smaller one.');
+      box?.focus();
+      return;
+    }
     setSaving(true);
     setError('');
-    const form = new FormData(event.currentTarget);
     try {
       if (!definition) throw new Error('Choose a service.');
       let result;
@@ -154,9 +165,12 @@ export default function ServiceRequestPage() {
                 `This package now costs ${formatINR(now.pricePaise)} per ${now.unit}, not ${formatINR(offer.pricePaise)}. Check the new total and book again.`,
               );
           })
-          .catch(() =>
-            setError(`${message} We could not load the current price; use Try again to reload.`),
-          );
+          .catch(() => {
+            setError('');
+            setLoadError(
+              `${message} We could not load the current price; use Try again to reload.`,
+            );
+          });
       }
     } finally {
       setSaving(false);
@@ -195,14 +209,9 @@ export default function ServiceRequestPage() {
         Choose a specialist, request a quote or book a package. Payments go directly to your
         provider.
       </p>
-      {error ? (
-        <div
-          ref={alertRef}
-          tabIndex={-1}
-          role="alert"
-          className="p-4 border border-rose-200 rounded-xl"
-        >
-          {error}{' '}
+      {loadError ? (
+        <div role="alert" className="p-4 border border-rose-200 rounded-xl">
+          {loadError}{' '}
           <Button variant="ghost" onClick={() => retry((n) => n + 1)}>
             Try again
           </Button>
@@ -221,6 +230,7 @@ export default function ServiceRequestPage() {
             setSelected(keepProvider ? [keepProvider] : []);
             setOffering('');
             setSlot('');
+            setError('');
             setParams({
               service: e.target.value,
               ...(keepProvider ? { provider: keepProvider } : {}),
@@ -392,8 +402,16 @@ export default function ServiceRequestPage() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp,application/pdf"
                     className={fieldClass}
+                    aria-invalid={fileError ? true : undefined}
+                    aria-describedby={fileError ? 'request-file-error' : undefined}
+                    onChange={() => setFileError('')}
                   />
                 </label>
+                {fileError ? (
+                  <p id="request-file-error" role="alert" className="text-sm text-rose-800">
+                    {fileError}
+                  </p>
+                ) : null}
               </>
             ) : null}
             <div className="grid md:grid-cols-2 gap-4">
@@ -422,6 +440,16 @@ export default function ServiceRequestPage() {
             <p className="text-sm text-on-surface-variant">
               Your exact address stays private until you accept a quote, or book a package.
             </p>
+            {error ? (
+              <div
+                ref={alertRef}
+                tabIndex={-1}
+                role="alert"
+                className="p-4 border border-rose-200 rounded-xl"
+              >
+                {error}
+              </div>
+            ) : null}
             <Button
               type="submit"
               isLoading={saving}

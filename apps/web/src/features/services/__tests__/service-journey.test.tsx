@@ -115,7 +115,7 @@ describe('service customer journeys', () => {
       'Repair the leaking kitchen tap',
     );
   });
-  it('keeps what was typed through a reload of the providers and a return to the page', async () => {
+  it('keeps what was typed through a refused send and a return to the page', async () => {
     vi.mocked(mutateService).mockRejectedValue(new Error('Provider unavailable'));
     const user = userEvent.setup();
     const page = () => (
@@ -130,14 +130,37 @@ describe('service customer journeys', () => {
     await user.type(screen.getByRole('textbox', { name: 'Service address' }), 'House 12');
     await user.click(screen.getByRole('button', { name: 'Send request' }));
     await screen.findByRole('alert');
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
-    await screen.findByRole('checkbox');
-    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+    // The reason sits with the form, and nothing there reloads it away.
+    expect(screen.getByRole('button', { name: 'Send request' }).closest('form')).toContainElement(
+      screen.getByRole('alert'),
+    );
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     first.unmount();
     render(page());
     await screen.findByRole('checkbox');
     expect(brief()).toHaveValue('Repair the leaking kitchen tap');
     expect(screen.getByRole('textbox', { name: 'Service address' })).toHaveValue('House 12');
+  });
+  it('says beside the file that it is too large, before anything is sent', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('checkbox'));
+    await user.type(screen.getByRole('textbox', { name: 'Describe the work' }), 'Fix the tap now');
+    await user.type(screen.getByRole('textbox', { name: 'Service address' }), 'House 12');
+    await user.type(screen.getByRole('textbox', { name: 'Service pincode' }), '580021');
+    const file = new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'big.pdf', {
+      type: 'application/pdf',
+    });
+    const box = screen.getByLabelText(/Optional photo or brief/);
+    await user.upload(box, file);
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('over 8 MB');
+    expect(box).toHaveAccessibleDescription(/over 8 MB/);
+    expect(mutateService).not.toHaveBeenCalled();
   });
   it('sends a second try with the first try’s key, so a saved request is not repeated', async () => {
     vi.mocked(mutateService).mockRejectedValueOnce(new TypeError('Failed to fetch'));

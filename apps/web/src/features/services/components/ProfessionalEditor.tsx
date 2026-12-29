@@ -9,6 +9,8 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
   const [chosen, setChosen] = useState(businesses[0]?.id ?? ''),
     [data, setData] = useState<ProfessionalSettings | null>(null),
     [error, setError] = useState(''),
+    // Which part of the page the reason belongs beside.
+    [errorAt, setErrorAt] = useState<'load' | 'profile' | 'project' | 'image' | 'remove'>('load'),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [attempt, retry] = useState(0);
@@ -25,8 +27,10 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
         if (current) setData(d);
       })
       .catch((e: unknown) => {
-        if (current)
+        if (current) {
+          setErrorAt('load');
           setError(e instanceof Error ? e.message : 'Could not load professional settings.');
+        }
       });
     return () => {
       current = false;
@@ -34,6 +38,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
   }, [chosen, hasBusiness, attempt]);
   if (!businesses.length) return null;
   const save = async (path: string, input: unknown, method = 'POST') => {
+    setErrorAt(method === 'DELETE' ? 'remove' : 'profile');
     setBusy(true);
     setError('');
     setNotice('');
@@ -47,6 +52,16 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       setBusy(false);
     }
   };
+  const reason = (at: typeof errorAt) =>
+    error && errorAt === at ? (
+      <p
+        role="alert"
+        id={at === 'image' ? 'portfolio-image' : undefined}
+        className="text-sm text-rose-800 md:col-span-2"
+      >
+        {error}
+      </p>
+    ) : null;
   const expert = business?.category === 'expert_advisory',
     profile = data?.profile;
   return (
@@ -70,7 +85,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
           ))}
         </select>
       </label>
-      {error ? (
+      {error && errorAt === 'load' ? (
         <div role="alert">
           {error}
           {data ? null : (
@@ -189,6 +204,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                 A profile does not grant verification. An administrator reviews verification
                 separately.
               </p>
+              {reason('profile')}
               <Button type="submit" disabled={busy}>
                 Save professional profile
               </Button>
@@ -218,9 +234,12 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type) ||
                     image.size > 8 * 1024 * 1024)
                 ) {
+                  setErrorAt('image');
                   setError('Choose a JPEG, PNG or WebP image under 8 MB.');
+                  (form.elements.namedItem('image') as HTMLInputElement).focus();
                   return;
                 }
+                setErrorAt('project');
                 setBusy(true);
                 setError('');
                 setNotice('');
@@ -322,13 +341,21 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   name="image"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
+                  aria-invalid={error && errorAt === 'image' ? true : undefined}
+                  aria-describedby={error && errorAt === 'image' ? 'portfolio-image' : undefined}
+                  onChange={() => {
+                    if (errorAt === 'image') setError('');
+                  }}
                 />
               </label>
+              {reason('image')}
+              {reason('project')}
               <Button type="submit" disabled={busy}>
                 Add project
               </Button>
             </form>
           </details>
+          {reason('remove')}
           <div className="grid gap-3 sm:grid-cols-2">
             {data.portfolio.map((p) => (
               <article className="rounded-xl border bg-white p-4" key={p.id}>
