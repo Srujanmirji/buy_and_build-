@@ -24,6 +24,7 @@ export function SavedListings() {
   /** The last one removed, while it can still be put back. */
   const [removed, setRemoved] = useState<{ listingCode: string; title: string } | null>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   // The pressed Remove is gone: the keyboard goes to the way back.
   useEffect(() => undoButton.current?.focus(), [removed]);
 
@@ -65,6 +66,8 @@ export function SavedListings() {
     try {
       await setSaved(listingCode, true);
       setRemoved(null);
+      // The Undo button goes away: the keyboard goes back to the list.
+      heading.current?.focus();
       await load();
     } catch (cause) {
       setRemoveError(
@@ -75,7 +78,12 @@ export function SavedListings() {
 
   return (
     <section aria-labelledby="saved-listings-heading" className="space-y-3" id="saved-listings">
-      <h2 id="saved-listings-heading" className="font-heading font-black text-lg text-on-surface">
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        id="saved-listings-heading"
+        className="font-heading font-black text-lg text-on-surface"
+      >
         Saved properties
       </h2>
 

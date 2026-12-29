@@ -37,6 +37,7 @@ describe('removing a saved property', () => {
     expect(setSaved).toHaveBeenLastCalledWith('PROP-1', true);
     expect(await screen.findByRole('link', { name: '2 BHK in Vidyanagar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Saved properties' })).toHaveFocus();
   });
 
   test('asks first for a home that is no longer listed, and offers no Undo', async () => {

@@ -1,8 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { SavedSearch } from '@buybuild/contracts/types';
-import { deleteSavedSearch, fetchSavedSearches } from '../../../shared/api/saved-searches.api';
+import { deleteSavedSearch, fetchSavedSearches, saveSearch } from '../../../shared/api/saved-searches.api';
+import { listingQueryFromParams } from '../../properties/property-filters';
 import { RowsSkeleton } from './RowsSkeleton';
+
+/**
+ * The filters a saved address searches for, so a removed search can be saved
+ * again. Null when the address names no city: which one was searched is not known.
+ */
+function queryOf(url: string) {
+  const params = new URL(url, window.location.origin).searchParams;
+  if (!params.get('city')) return null;
+  const { sort: _order, ...query } = listingQueryFromParams(params, '', new Date());
+  return query;
+}
 
 /**
  * The buyer's saved searches. Each opens with its filters, and the app tells
@@ -12,6 +24,14 @@ export function SavedSearches() {
   const [searches, setSearches] = useState<SavedSearch[] | null>(null);
   const [error, setError] = useState('');
 
+  const [removeError, setRemoveError] = useState('');
+  /** The last one removed, while it can still be put back. */
+  const [removed, setRemoved] = useState<SavedSearch | null>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The pressed Remove is gone: the keyboard goes to the way back.
+  useEffect(() => undoButton.current?.focus(), [removed]);
+
   const load = () => {
     setError('');
     fetchSavedSearches()
@@ -20,18 +40,43 @@ export function SavedSearches() {
   };
   useEffect(load, []);
 
-  const remove = async (id: string) => {
+  const remove = async (search: SavedSearch) => {
+    const canUndo = queryOf(search.url) !== null;
+    const warning = `Remove “${search.label}”? This cannot be undone.`;
+    if (!canUndo && !window.confirm(warning)) return;
+    setRemoveError('');
     try {
-      await deleteSavedSearch(id);
-      setSearches((current) => current?.filter((search) => search.id !== id) ?? null);
+      await deleteSavedSearch(search.id);
+      setSearches((current) => current?.filter((item) => item.id !== search.id) ?? null);
+      if (canUndo) setRemoved(search);
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Could not remove this search.');
+      setRemoveError(cause instanceof Error ? cause.message : 'Could not remove this search.');
+    }
+  };
+
+  const undo = async ({ label, url }: SavedSearch) => {
+    const query = queryOf(url);
+    if (!query) return;
+    setRemoveError('');
+    try {
+      const saved = await saveSearch({ label, url, query });
+      setSearches((current) => [saved, ...(current ?? []).filter((item) => item.id !== saved.id)]);
+      setRemoved(null);
+      // The Undo button goes away: the keyboard goes back to the list.
+      heading.current?.focus();
+    } catch (cause: unknown) {
+      setRemoveError(cause instanceof Error ? cause.message : 'Could not save this search again.');
     }
   };
 
   return (
     <section aria-labelledby="saved-searches-heading" className="space-y-3">
-      <h2 id="saved-searches-heading" className="font-heading font-black text-lg text-on-surface">
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        id="saved-searches-heading"
+        className="font-heading font-black text-lg text-on-surface"
+      >
         Saved searches
       </h2>
       <p className="text-sm text-on-surface-variant">
@@ -39,6 +84,24 @@ export function SavedSearches() {
         when new homes match a search, at most once a day. Save a search from any results page.
       </p>
 
+      {removed && (
+        <div role="status" className="flex flex-wrap items-center gap-3">
+          <p className="text-sm font-bold text-on-surface">Removed {removed.label}.</p>
+          <button
+            ref={undoButton}
+            type="button"
+            onClick={() => void undo(removed)}
+            className="min-h-11 rounded-xl border border-outline-variant px-4 text-sm font-bold text-on-surface hover:bg-surface-container-low"
+          >
+            Undo
+          </button>
+        </div>
+      )}
+      {removeError && (
+        <p role="alert" className="text-sm font-bold text-error">
+          {removeError}
+        </p>
+      )}
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 py-2">
           <p className="text-sm font-bold text-error">{error}</p>
@@ -74,7 +137,7 @@ export function SavedSearches() {
               </Link>
               <button
                 type="button"
-                onClick={() => void remove(search.id)}
+                onClick={() => void remove(search)}
                 aria-label={`Remove saved search: ${search.label}`}
                 className="min-h-[44px] rounded-xl px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low"
               >
