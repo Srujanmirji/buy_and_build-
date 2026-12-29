@@ -88,15 +88,10 @@ jobs:
         if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
+          ALERT_USER: ${{ vars.ALERT_GITHUB_USER || github.repository_owner }}
           TITLE: Restore drill failed
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           BODY="The newest Postgres backup was not restored and checked on $(date -u +%Y-%m-%d): $RUN_URL. See which step stopped, fix it, and run the drill again by hand."
-          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
-            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
-          if [ -n "$OPEN" ]; then
-            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
-          fi
+          scripts/open-issue.sh "$TITLE" "$BODY"

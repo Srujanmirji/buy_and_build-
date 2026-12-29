@@ -100,6 +100,10 @@ jobs:
             fi
           done
 
+      # Only for the alarm: a backup must not depend on it.
+      - uses: actions/checkout@v7
+        if: failure()
+
       # Nobody reads Actions emails at 03:00. An open issue stays on the
       # repository's front page until someone closes it; later failures add a
       # comment to it instead of opening four more a day.
@@ -107,15 +111,10 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          ALERT_USER: ${{ vars.ALERT_GITHUB_USER || github.repository_owner }}
           TITLE: Database backup failed
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           BODY="A Postgres backup did not finish on $(date -u +%Y-%m-%d): $RUN_URL. Until one succeeds, the newest restorable copy keeps getting older."
-          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
-            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
-          if [ -n "$OPEN" ]; then
-            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
-          fi
+          scripts/open-issue.sh "$TITLE" "$BODY"

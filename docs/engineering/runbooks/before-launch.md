@@ -111,7 +111,11 @@ Done:
 
 ## 6. Make sure someone hears the alarm
 
-1. GitHub → **Watch** → **Custom** → **Issues**, for at least two people.
+1. Every alarm opens a GitHub issue assigned to one person, and GitHub emails
+   them. That person is the owner of the repository, or the GitHub login in the
+   repository variable `ALERT_GITHUB_USER`. A company account cannot be
+   assigned an issue, so set the variable before moving the repository to one.
+   For a second person: GitHub → **Watch** → **Custom** → **Issues**.
 2. One time each day, sign in on the live website and in the app with a phone
    the team owns, and note the result. The **Sign-in page check** workflow only
    sees that the page loads and that a request for a code reaches a server set

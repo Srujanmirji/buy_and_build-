@@ -25,10 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The branch, not the deployed commit: an older one may not have the script.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
       - name: Open an issue
         # Event fields reach the shell only as variables, never as script text.
         env:
           GH_TOKEN: ${{ github.token }}
+          ALERT_USER: ${{ vars.ALERT_GITHUB_USER || github.repository_owner }}
           TITLE: Production deploy failed
           ENVIRONMENT: ${{ github.event.deployment.environment }}
           SHA: ${{ github.event.deployment.sha }}
@@ -36,13 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           BODY="A deploy to $ENVIRONMENT failed for commit $SHA on $(date -u +%Y-%m-%dT%H:%MZ). Log: ${LOG_URL:-see the Railway dashboard}. The old version is still serving. If the website deployed and the API did not, the site may be ahead of its server: redeploy or roll back (docs/engineering/runbooks/rollback.md)."
-          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
-            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")
-          if [ -n "$OPEN" ]; then
-            gh issue comment "$OPEN" --repo "$GITHUB_REPOSITORY" --body "$BODY"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
-          fi
+          scripts/open-issue.sh "$TITLE" "$BODY"
 
   smoke:
     if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
@@ -71,12 +71,17 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 10 --max-time 30 "$WEB_URL/v1/geo/areas?district=Dharwad" \
             | grep '"areas":\["' > /dev/null
 
+      - uses: actions/checkout@v7
+        if: failure()
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
       - name: Open an issue when production fails
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          ALERT_USER: ${{ vars.ALERT_GITHUB_USER || github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "Post-deploy smoke failed $(date -u +%Y-%m-%dT%H:%MZ)" \
-            --body "Production did not answer after a deploy: $RUN_URL. Roll back with docs/engineering/runbooks/rollback.md if it is not already recovering."
+          scripts/open-issue.sh "Post-deploy smoke failed" \
+            "Production did not answer after a deploy: $RUN_URL. Roll back with docs/engineering/runbooks/rollback.md if it is not already recovering."
