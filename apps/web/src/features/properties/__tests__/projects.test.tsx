@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -81,7 +82,7 @@ describe('ProjectCard', () => {
 
 describe('floor plans', () => {
   it('hold their room on the page before the picture arrives', () => {
-    const css = readFileSync(fileURLToPath(new URL('../properties.css', import.meta.url)), 'utf8');
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../properties.css'), 'utf8');
     const rule = css.match(/\.project-plans img \{[^}]*\}/)?.[0];
     expect(rule).toContain('aspect-ratio: 4 / 3;');
     expect(rule).toContain('object-fit: contain;');
