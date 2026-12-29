@@ -9,6 +9,7 @@ import { createBlockedWriteGuard } from './modules/identity/blocked-write-guard.
 import type { IdentityService } from './modules/identity/identity.service.js';
 import { NotFoundError, ServiceUnavailableError } from './platform/http/app-error.js';
 import { requireCurrentApp } from './platform/http/app-version.js';
+import { compressForApp } from './platform/http/compress-for-app.js';
 import { ipLimit } from './platform/http/ip-limit.js';
 import { RecentRequests } from './platform/observability/recent-requests.js';
 import { shareOf } from './platform/runtime/workers.js';
@@ -227,7 +228,7 @@ export function createApp(
     response.status(200).json(body);
   });
 
-  app.use('/v1', requireCurrentApp(logger));
+  app.use('/v1', compressForApp, requireCurrentApp(logger));
 
   // Cashfree signs the exact bytes of its webhook, so that one route reads its
   // body raw (orders.routes.ts) and the JSON parser leaves it alone.

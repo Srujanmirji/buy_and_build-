@@ -37,6 +37,9 @@ importers:
       '@buybuild/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      compression:
+        specifier: ^1.8.2
+        version: 1.8.2(supports-color@8.1.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)

@@ -32,7 +32,9 @@ async function forward({ request }: LoaderFunctionArgs | ActionFunctionArgs): Pr
   const headers = new Headers(request.headers);
   for (const name of [...HOP_BY_HOP, 'host', 'content-length']) headers.delete(name);
   // Let the API answer uncompressed; this server compresses for the browser.
-  headers.delete('accept-encoding');
+  // Said out loud: left out, fetch asks for gzip itself, and unpacks the body
+  // while the header still says it is packed.
+  headers.set('accept-encoding', 'identity');
   // The API logs under this id and echoes it back, so a failure here and the
   // API's line for the same call can be found together.
   const requestId = requestIdOf(request);
