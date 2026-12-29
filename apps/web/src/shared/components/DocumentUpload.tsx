@@ -197,13 +197,14 @@ function DocumentRow({
     api
       .upload(kind, file, controller.signal)
       .then((saved) => onChanged([saved]))
-      .catch((cause: unknown) => {
+      .catch(async (cause: unknown) => {
         if (controller.signal.aborted) {
           refocus.current = true;
           setIsSending(false);
-          return settle();
+          await settle();
+        } else {
+          setFailure(cause instanceof Error ? cause.message : 'Could not upload that.');
         }
-        setFailure(cause instanceof Error ? cause.message : 'Could not upload that.');
       })
       .finally(() => {
         setIsBusy(false);
