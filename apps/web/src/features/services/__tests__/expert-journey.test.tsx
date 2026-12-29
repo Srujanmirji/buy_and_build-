@@ -350,3 +350,27 @@ it('keeps a portfolio project on screen with the reason when it cannot be saved'
   expect(await screen.findByRole('alert')).toHaveTextContent('Title already used');
   expect(screen.getByRole('textbox', { name: 'Project title' })).toHaveValue('House plan');
 });
+it('asks before a portfolio project is removed for good', async () => {
+  const project = {
+    id: '44444444-4444-4444-8444-444444444444',
+    title: 'House plan',
+    category: 'Residential',
+    year: 2025,
+    city: 'Hubballi',
+  };
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [project as never] });
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByRole('button', { name: 'Remove project' }));
+  expect(ask).toHaveBeenCalledWith(expect.stringContaining('House plan'));
+  expect(mutateService).not.toHaveBeenCalled();
+  ask.mockReturnValue(true);
+  await user.click(screen.getByRole('button', { name: 'Remove project' }));
+  expect(mutateService).toHaveBeenCalledWith(`/portfolio/${project.id}`, null, 'DELETE');
+  ask.mockRestore();
+});

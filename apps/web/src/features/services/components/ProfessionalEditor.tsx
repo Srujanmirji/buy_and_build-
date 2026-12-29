@@ -378,7 +378,10 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                 <Button
                   variant="ghost"
                   disabled={busy}
-                  onClick={() => void save(`/portfolio/${p.id}`, null, 'DELETE')}
+                  onClick={() => {
+                    if (window.confirm(`Remove “${p.title}” for good? This cannot be undone.`))
+                      void save(`/portfolio/${p.id}`, null, 'DELETE');
+                  }}
                 >
                   Remove project
                 </Button>
