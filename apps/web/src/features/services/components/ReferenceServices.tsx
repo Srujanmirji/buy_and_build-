@@ -30,14 +30,22 @@ export function ServicesDialog({
   hideTitle?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Read while rendering, before the dialog takes the focus.
+  const [opener] = useState(() =>
+    typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
+  );
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) {
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
     }
-    return () => dialog?.close?.();
-  }, []);
+    return () => {
+      dialog?.close?.();
+      // It is removed rather than closed by the browser, so the focus is put back here.
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [opener]);
   return (
     <dialog
       className={`services-reference service-dialog${wide ? ' service-dialog-wide' : ''}`}
@@ -195,6 +203,14 @@ export function ReferenceProfessionalCard({
   const location = useLocation();
   const navigate = useNavigate();
   const profileOpen = params.get('profile') === p.listingCode;
+  // Opened from inside the profile, the button that opened it goes with the profile.
+  const interestButton = useRef<HTMLButtonElement>(null);
+  const wasEnquiring = useRef(false);
+  useEffect(() => {
+    if (enquire) wasEnquiring.current = true;
+    else if (wasEnquiring.current && document.activeElement === document.body)
+      interestButton.current?.focus();
+  }, [enquire]);
   const withProfile = (code: string | null) => (current: URLSearchParams) => {
     const next = new URLSearchParams(current);
     if (code) next.set('profile', code);
@@ -368,7 +384,7 @@ export function ReferenceProfessionalCard({
           <button type="button" onClick={openProfile}>
             View profile <span aria-hidden="true">→</span>
           </button>
-          <button type="button" onClick={() => setEnquire(true)}>
+          <button ref={interestButton} type="button" onClick={() => setEnquire(true)}>
             I’m interested
           </button>
         </div>
