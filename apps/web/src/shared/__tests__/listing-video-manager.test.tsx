@@ -20,7 +20,7 @@ describe('adding a video to a listing', () => {
     const input = await screen.findByLabelText('Add a video');
     await user.upload(input, new File(['x'], 'walk.mp4', { type: 'video/mp4' }));
 
-    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'video');
+    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'video', expect.any(AbortSignal));
     expect(await screen.findByLabelText('Replace video')).toBeInTheDocument();
   });
 
@@ -58,7 +58,7 @@ describe('replacing or removing a listing\'s voice-over', () => {
     const input = await screen.findByLabelText('Replace voice-over');
     expect(fetch).toHaveBeenCalledWith('lst-1', 'voice-over');
     await user.upload(input, new File(['x'], 'tour.mp3', { type: 'audio/mpeg' }));
-    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'voice-over');
+    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'voice-over', expect.any(AbortSignal));
 
     await user.click(await screen.findByRole('button', { name: 'Remove voice-over' }));
     expect(remove).toHaveBeenCalledWith('lst-1', 'voice-over');
