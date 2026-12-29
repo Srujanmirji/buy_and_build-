@@ -72,3 +72,35 @@ test.describe('text contrast', () => {
     });
   }
 });
+
+test.describe('tap targets', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  for (const path of ['/materials', '/services', '/support']) {
+    test(`every button and field on ${path} is at least 44 px high`, async ({ page }) => {
+      await page.goto(path);
+      await declineCookies(page);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+      await page.waitForLoadState('networkidle');
+
+      const small = await page.locator('main').evaluate((main) =>
+        [...main.querySelectorAll('button, select, input:not([type="hidden"])')].flatMap(
+          (control) => {
+            // A tick box is pressed through its label.
+            const target = control.matches('[type="checkbox"], [type="radio"]')
+              ? (control.closest('label') ?? control)
+              : control;
+            const { width, height } = target.getBoundingClientRect();
+            const isHidden = !target.checkVisibility() || width <= 1 || height <= 1;
+            // Half a pixel of rounding is not a smaller target.
+            return isHidden || height >= 43.5
+              ? []
+              : [`${control.outerHTML.slice(0, 120)} is ${height}px`];
+          },
+        ),
+      );
+
+      expect(small).toEqual([]);
+    });
+  }
+});
