@@ -13,6 +13,7 @@ import { noCache } from '../../../platform/cache/response-cache.js';
 import { uploadBody } from '../../../platform/http/upload-body.js';
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { sendStream } from '../../../platform/http/send-stream.js';
+import { isPhotoWidth } from '../../../platform/storage/photo-sizes.js';
 import type { IdentityService } from '../../identity/identity.service.js';
 import { readSessionToken } from '../../identity/session-cookie.js';
 import type { ProjectsService } from './projects.service.js';
@@ -117,7 +118,10 @@ export function createProjectsRouter(
   router.get('/media/:mediaId', async (request, response) => {
     const token = readSessionToken(request);
     const viewer = token ? await identity.requireUser(token).catch(() => null) : null;
-    const file = await projects.mediaFile(uuidParam(request.params.mediaId), viewer);
+    // ?w=480 or ?w=1600 asks for a smaller copy; anything else is the original.
+    const asked = Number(request.query.w);
+    const width = isPhotoWidth(asked) ? asked : undefined;
+    const file = await projects.mediaFile(uuidParam(request.params.mediaId), viewer, width);
 
     response
       .status(200)

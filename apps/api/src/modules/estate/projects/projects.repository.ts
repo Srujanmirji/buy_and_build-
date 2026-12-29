@@ -332,6 +332,7 @@ export class ProjectsRepository {
     const [row] = await this.database
       .select({
         storageKey: projectMedia.storageKey,
+        kind: projectMedia.kind,
         status: projects.status,
         postedByUserId: projects.postedByUserId,
       })

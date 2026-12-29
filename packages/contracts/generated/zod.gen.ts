@@ -9831,6 +9831,12 @@ export const zGetProjectMediaFilePath = z.object({
     mediaId: z.uuid()
 });
 
+export const zGetProjectMediaFileQuery = z.object({
+    w: z.union([z.literal(480), z.literal(1600)]).register(z.globalRegistry, {
+        description: 'A smaller WebP copy at this width; the original when there is none. A floor plan is never served below 1600.'
+    }).optional()
+});
+
 /**
  * The image.
  */
