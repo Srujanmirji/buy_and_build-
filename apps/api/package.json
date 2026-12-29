@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite": "^0.6.4",
     "@types/express": "5.0.6",
     "@types/node": "26.6.12",
     "@types/pg": "^8.23.1",
@@ -23,7 +23,7 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@buybuild/contracts": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "express": "5.3.0",
