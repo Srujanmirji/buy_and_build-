@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, render, screen } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppearanceControl } from '../shared/components/AppearanceControl';
@@ -125,6 +127,34 @@ describe('theme.js', () => {
     setDeviceDark(false);
     setDeviceDark(true);
     expect(isDark()).toBe(false);
+  });
+
+  it('leaves the server’s page hydrating without a warning', async () => {
+    const page = (
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          <meta name="theme-color" content="#FF6E42" />
+          <script src="/theme.js" />
+        </head>
+        <body />
+      </html>
+    );
+    const sent = new DOMParser().parseFromString(renderToString(page), 'text/html');
+    root.innerHTML = sent.documentElement.innerHTML;
+    load({ stored: 'dark' });
+    const errors = vi.spyOn(console, 'error');
+    const recovered = vi.fn();
+    const app = await act(async () =>
+      hydrateRoot(document, page, { onRecoverableError: recovered }),
+    );
+    expect(recovered).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+    expect(themeColours()).toEqual(['#0B1B26', '#FF6E42']);
+    expect(isDark()).toBe(true);
+    errors.mockRestore();
+    act(() => app.unmount());
+    // Unmounting a document root takes the body with it.
+    root.innerHTML = '<head></head><body></body>';
   });
 
   it('is kept when a person signs out, as the chosen city is', () => {
