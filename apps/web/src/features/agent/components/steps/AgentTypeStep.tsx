@@ -109,7 +109,7 @@ export const AgentTypeStep: React.FC<AgentTypeStepProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6" data-testid="step-agent-type">
       <div className="border-b border-slate-200 pb-4">
-        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
+        <Badge variant="primary" className="text-brand-ink font-black mb-2">
           STEP 1 OF 4
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">

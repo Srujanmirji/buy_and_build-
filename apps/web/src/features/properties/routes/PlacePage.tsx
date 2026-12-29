@@ -160,23 +160,23 @@ export function PlacePage({ loaderData }: { loaderData: PlaceLoaderData }) {
             <dl className="flex flex-wrap gap-3">
               {place.medianPricePerSqftPaise !== null && (
                 <div className="rounded-xl bg-[#F9F9F9]/10 px-4 py-3">
-                  <dt className="text-[11px] font-bold uppercase tracking-wider text-emerald-100/80">
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-emerald-100/80 dark:text-emerald-100">
                     Median asking price
                   </dt>
                   <dd className="font-heading font-black text-xl text-white">
                     {formatINR(place.medianPricePerSqftPaise)}
-                    <span className="text-sm font-bold text-emerald-100/80"> per sq ft</span>
+                    <span className="text-sm font-bold text-emerald-100/80 dark:text-emerald-100"> per sq ft</span>
                   </dd>
                 </div>
               )}
               {place.medianMonthlyRentPaise !== null && (
                 <div className="rounded-xl bg-[#F9F9F9]/10 px-4 py-3">
-                  <dt className="text-[11px] font-bold uppercase tracking-wider text-emerald-100/80">
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-emerald-100/80 dark:text-emerald-100">
                     Median rent
                   </dt>
                   <dd className="font-heading font-black text-xl text-white">
                     {formatINR(place.medianMonthlyRentPaise)}
-                    <span className="text-sm font-bold text-emerald-100/80"> a month</span>
+                    <span className="text-sm font-bold text-emerald-100/80 dark:text-emerald-100"> a month</span>
                   </dd>
                 </div>
               )}

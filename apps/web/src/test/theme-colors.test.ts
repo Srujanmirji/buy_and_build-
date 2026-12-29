@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ground, variables, words } from '../../theme-colors.js';
 
-const [light = {}, dark = {}, onOrange = {}] = Object.values(variables);
+const [light = {}, dark = {}, onOrange = {}, field = {}] = Object.values(variables);
 const name = (reference = '') => /--[\w-]+/.exec(reference)?.[0] ?? '';
 
 /** WCAG contrast of two colours written as "r g b". */
@@ -34,5 +34,13 @@ describe('theme colours', () => {
   it('keeps words on orange grounds dark in both themes', () => {
     expect(dark).not.toHaveProperty(name(words['on-primary']?.container));
     expect(onOrange).toHaveProperty(name(words.brand?.ink), '9 38 52');
+  });
+
+  it('draws the edge of a field clearly on dark grounds', () => {
+    const edges = Object.values(field);
+    expect(edges.length).toBeGreaterThan(0);
+    for (const on of [String(ground.white), ground.surface?.DEFAULT]) {
+      for (const edge of edges) expect(contrast(edge, dark[name(on)])).toBeGreaterThanOrEqual(3);
+    }
   });
 });

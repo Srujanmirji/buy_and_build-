@@ -388,4 +388,11 @@ export const variables = {
   ':root, ::backdrop': light,
   [root]: darkened,
   [`${root} :is(${onOrange})`]: darkInk,
+  // A field's edge is all that shows where to type, so it stands out more than a card's.
+  [`${root} :is(input, select, textarea)`]: Object.fromEntries(
+    ['--line-default', '--line-slate-200', '--line-slate-300'].map((name) => [
+      name,
+      darkened['--line-slate-400'],
+    ]),
+  ),
 };
