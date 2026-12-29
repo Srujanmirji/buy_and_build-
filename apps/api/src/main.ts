@@ -310,6 +310,7 @@ const identityRouter = createIdentityRouter(
   identityService,
   accountDeletion,
   new PhoneChangeService(identityService, identityRepository, notificationsService, phoneChangeFollowers),
+  new DevicesRepository(database),
 );
 
 // One recorder, shared: every admin action lands in the same log.

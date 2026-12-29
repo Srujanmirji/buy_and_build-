@@ -76,6 +76,7 @@ const EXEMPT = [
   'POST /auth/otp/send',
   'POST /auth/otp/request',
   'POST /auth/logout',
+  'POST /auth/logout-others',
   'PATCH /auth/me',
   'POST /auth/me/delete',
   'POST /auth/onboarding',

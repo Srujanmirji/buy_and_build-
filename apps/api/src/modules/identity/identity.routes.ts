@@ -11,6 +11,7 @@ import { Router, type CookieOptions } from 'express';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { clientIp, clientIpKey } from '../../platform/http/client-ip.js';
+import type { DevicesRepository } from '../notifications/devices.repository.js';
 import type { AccountDeletionService } from './account-deletion.service.js';
 import type { IdentityService } from './identity.service.js';
 import type { PhoneChangeService } from './phone-change.service.js';
@@ -24,6 +25,7 @@ type Service = Pick<
   | 'requestOtp'
   | 'sendOtp'
   | 'logout'
+  | 'logoutOthers'
   | 'updateProfile'
   | 'verifyMsg91AndCreateSession'
 >;
@@ -32,6 +34,7 @@ export function createIdentityRouter(
   service: Service,
   deletion?: Pick<AccountDeletionService, 'check' | 'deleteAccount'>,
   phoneChange?: Pick<PhoneChangeService, 'confirmCurrent' | 'requestCode' | 'change'>,
+  devices?: Pick<DevicesRepository, 'removeAll'>,
 ): Router {
   const router = Router();
 
@@ -133,6 +136,15 @@ export function createIdentityRouter(
       .status(204)
       .end();
   });
+
+  if (devices) {
+    router.post('/logout-others', async (request, response) => {
+      const userId = await service.logoutOthers(readSessionToken(request));
+      // After the sessions, so none of the ended ones can register a phone again.
+      await devices.removeAll(userId);
+      response.status(204).end();
+    });
+  }
 
   router.get('/verification', async (request, response) => {
     response.status(200).json(await service.getVerification(readSessionToken(request)));

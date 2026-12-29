@@ -63,6 +63,8 @@ interface PushValue {
   isBlocked: boolean;
   /** The Account switch. Switching off throws if the server cannot be told; the switch stays on. */
   setEnabled: (isOn: boolean) => Promise<void>;
+  /** After the server has forgotten this account's phones: sends this one's token again, if alerts are on. */
+  registerAgain: () => Promise<void>;
   /** After a first order, saved search or listing: the card, if this is the moment for it. */
   offer: () => void;
 }
@@ -86,7 +88,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
   /** Asked for, and waiting for a page the card can be shown over. */
   const [isDue, setIsDue] = useState(false);
   const [isOffering, setIsOffering] = useState(false);
-  /** Bumped when a switch-off fails, so registration starts again under a switch that is still on. */
+  /** Bumped to start registration again: a switch-off failed, or the server forgot this phone. */
   const [restarts, setRestarts] = useState(0);
 
   const refreshPermission = useCallback(
@@ -240,15 +242,22 @@ export function PushProvider({ children }: { children: ReactNode }) {
     [permission, markAsked],
   );
 
+  const registerAgain = useCallback(async () => {
+    // Releasing forgets what was sent; the bump starts registration afresh.
+    await pushRegistrar.release();
+    setRestarts((count) => count + 1);
+  }, []);
+
   const value = useMemo<PushValue>(
     () => ({
       isReady: prefs !== null && permission !== null,
       isEnabled: prefs !== null && permission !== null && permission.granted && !prefs.isOff,
       isBlocked: permission !== null && !permission.granted && !permission.canAskAgain,
       setEnabled,
+      registerAgain,
       offer,
     }),
-    [prefs, permission, setEnabled, offer],
+    [prefs, permission, setEnabled, registerAgain, offer],
   );
 
   return (

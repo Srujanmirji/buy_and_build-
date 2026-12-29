@@ -40,6 +40,7 @@ type Repository = Pick<
   | 'hasRecentText'
   | 'recordOtpRequest'
   | 'recordWrongCode'
+  | 'revokeOtherSessions'
   | 'revokeSession'
   | 'findUserBySessionToken'
   | 'updateProfile'
@@ -529,6 +530,17 @@ export class IdentityService {
   async logout(sessionToken: string | undefined): Promise<void> {
     if (!sessionToken) return;
     await this.repository.revokeSession(hashSessionToken(sessionToken));
+  }
+
+  /**
+   * Ends every session of the account but the one asking, and says whose
+   * account that is so its phones can stop getting push alerts.
+   */
+  async logoutOthers(sessionToken: string | undefined): Promise<string> {
+    const user = await this.requireUser(sessionToken);
+    // requireUser refuses a missing token.
+    await this.repository.revokeOtherSessions(user.id, hashSessionToken(sessionToken!));
+    return user.id;
   }
 
   /**

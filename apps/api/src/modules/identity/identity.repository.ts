@@ -248,6 +248,16 @@ export class IdentityRepository {
       .where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.revokedAt)));
   }
 
+  /** Revokes every live session of the account but the one kept, in one statement. */
+  async revokeOtherSessions(userId: string, keepTokenHash: Buffer, db: Executor = this.database) {
+    await db
+      .update(sessions)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.tokenHash, keepTokenHash)),
+      );
+  }
+
   /**
    * Records an OTP request and says whether it is allowed.
    *
@@ -782,12 +792,7 @@ export class IdentityRepository {
         .catch((error: unknown) => {
           throw phoneUpdateError(error);
         });
-      await tx
-        .update(sessions)
-        .set({ revokedAt: now })
-        .where(
-          and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.tokenHash, keepTokenHash)),
-        );
+      await this.revokeOtherSessions(userId, keepTokenHash, tx);
     });
   }
 

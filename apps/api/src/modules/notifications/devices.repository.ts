@@ -71,6 +71,16 @@ export class DevicesRepository {
     });
   }
 
+  /** Every phone of the account stops getting push until it registers again. */
+  async removeAll(userId: string): Promise<void> {
+    await this.database
+      .delete(devices)
+      .where(eq(devices.userId, userId))
+      .catch((error: unknown) => {
+        throw withoutParameters(error);
+      });
+  }
+
   /** Only the caller's own token: someone else's, or an unknown one, is left as it is. */
   async remove(userId: string, token: string): Promise<void> {
     await this.database

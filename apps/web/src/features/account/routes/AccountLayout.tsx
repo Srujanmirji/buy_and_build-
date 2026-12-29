@@ -57,7 +57,7 @@ export function AccountLayout() {
           onClick={() => {
             void signOut().then(() => navigate('/'));
           }}
-          title="Ends this session everywhere it is used"
+          title="Signs you out on this device"
           className="min-h-[44px] shrink-0 rounded-xl border border-rose-200 px-4 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 cursor-pointer"
         >
           Sign out

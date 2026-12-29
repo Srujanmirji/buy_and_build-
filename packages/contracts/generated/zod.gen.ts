@@ -6328,6 +6328,13 @@ export const zLogoutCurrentSessionResponse = z.void().register(z.globalRegistry,
 });
 
 /**
+ * No other session of this account is signed in.
+ */
+export const zLogoutOtherSessionsResponse = z.void().register(z.globalRegistry, {
+    description: 'No other session of this account is signed in.'
+});
+
+/**
  * The agent's referral summary.
  */
 export const zGetMyReferralSummaryResponse = zReferralSummary;
