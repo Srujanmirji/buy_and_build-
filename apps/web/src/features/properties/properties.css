@@ -6,7 +6,17 @@
   --property-muted: #5b7180;
   --property-orange: #ff5a00;
   --property-action: #bd4000;
-  --property-action-hover: #a33700;
+  /* Grounds that carry white words, and the words they carry. */
+  --property-on-fill: #ffffff;
+  --property-action-fill: #bd4000;
+  --property-action-hover-fill: #a33700;
+  --property-ink-fill: #0a2936;
+  --property-green-fill: #176047;
+  /* The chosen view, page or tab, and the words on the orange mark. */
+  --property-selected: #0a2936;
+  --property-on-selected: #ffffff;
+  --property-on-orange: #0a2936;
+  --property-photo-plate: rgb(255 255 255 / 92%);
   --property-orange-line: #e7b9a3;
   --property-orange-pale: #fff0e7;
   /* Seller badges: owner (no check), approved agent, Buy N Build verified agent. */
@@ -120,7 +130,7 @@
   height: 34px;
   border-radius: 8px;
   background: var(--property-orange);
-  color: var(--property-ink);
+  color: var(--property-on-orange);
   display: grid;
   place-items: center;
 }
@@ -388,8 +398,8 @@
 }
 .property-hero {
   position: relative;
-  color: var(--property-white);
-  background: var(--property-ink);
+  color: var(--property-on-fill);
+  background: var(--property-ink-fill);
   isolation: isolate;
 }
 .property-hero-image,
@@ -465,10 +475,10 @@
   text-underline-offset: 6px;
 }
 .property-hero-explore:hover {
-  text-decoration-color: var(--property-white) !important;
+  text-decoration-color: var(--property-on-fill) !important;
 }
 .property-hero :focus-visible {
-  outline-color: var(--property-white);
+  outline-color: var(--property-on-fill);
 }
 .property-hero-scene-controls {
   width: 100%;
@@ -509,11 +519,11 @@
   color: var(--property-ink);
 }
 .property-marketplace .property-primary-button {
-  background: var(--property-action);
-  color: var(--property-white);
+  background: var(--property-action-fill);
+  color: var(--property-on-fill);
 }
 .property-marketplace .property-primary-button:hover {
-  background: var(--property-ink);
+  background: var(--property-ink-fill);
 }
 .property-outline-button {
   border-color: var(--property-control-border);
@@ -795,8 +805,8 @@
   top: 8px;
   left: 8px;
   padding: 3px 6px;
-  background: var(--property-green);
-  color: var(--property-white);
+  background: var(--property-green-fill);
+  color: var(--property-on-fill);
   font-size: var(--property-text-xs);
   border-radius: 3px;
 }
@@ -883,7 +893,7 @@
   left: 0;
   padding: 2px 6px;
   background: var(--property-overlay);
-  color: var(--property-white);
+  color: var(--property-on-fill);
   font-size: var(--property-text-xs);
 }
 .property-card-body {
@@ -1505,7 +1515,7 @@
     display: block;
     width: 128px;
     padding: 12px;
-    border: 5px solid var(--property-ink);
+    border: 5px solid var(--property-ink-fill);
     background: var(--property-white);
     border-radius: 24px;
     transform: rotate(-9deg);
@@ -2094,8 +2104,8 @@
   font-weight: 600;
 }
 .property-view-toggle button[aria-pressed='true'] {
-  background: var(--property-ink);
-  color: var(--property-white);
+  background: var(--property-selected);
+  color: var(--property-on-selected);
 }
 /* List view: one wide row per listing, photo to the left. */
 .property-card-grid[data-view='list'] {
@@ -2275,9 +2285,9 @@
   border-color: var(--property-control-border);
 }
 .property-pagination a[aria-current='page'] {
-  background: var(--property-ink);
-  border-color: var(--property-ink);
-  color: var(--property-white);
+  background: var(--property-selected);
+  border-color: var(--property-selected);
+  color: var(--property-on-selected);
 }
 .property-pagination a[rel='prev'] svg {
   transform: rotate(90deg);
@@ -2514,8 +2524,8 @@
   padding: 0 20px;
   border: 0;
   border-radius: 10px;
-  background: var(--property-action);
-  color: var(--property-white);
+  background: var(--property-action-fill);
+  color: var(--property-on-fill);
   font-size: var(--property-text-sm);
   font-weight: 700;
   text-decoration: none;
@@ -2523,10 +2533,10 @@
   transition: background-color 150ms ease;
 }
 .property-marketplace .property-cta {
-  color: var(--property-white);
+  color: var(--property-on-fill);
 }
 .property-cta:hover {
-  background: var(--property-action-hover);
+  background: var(--property-action-hover-fill);
 }
 .property-cta:disabled {
   opacity: 0.6;
@@ -2562,11 +2572,11 @@
   content: '';
   position: absolute;
   inset: 6px;
-  border: 3px solid var(--property-white);
+  border: 3px solid var(--property-on-fill);
   border-radius: 6px;
   box-shadow:
-    0 0 0 2px var(--property-ink),
-    inset 0 0 0 2px var(--property-ink);
+    0 0 0 2px var(--property-ink-fill),
+    inset 0 0 0 2px var(--property-ink-fill);
   pointer-events: none;
 }
 .property-gallery-swipe {
@@ -2594,7 +2604,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--property-overlay);
-  color: var(--property-white);
+  color: var(--property-on-fill);
   font-size: var(--property-text-xs);
   font-weight: 700;
 }
@@ -2622,7 +2632,7 @@
   display: grid;
   place-items: center;
   background: var(--property-overlay);
-  color: var(--property-white);
+  color: var(--property-on-fill);
   font-size: var(--property-text-lg);
   font-weight: 700;
 }
@@ -2652,7 +2662,7 @@
   padding: 0;
   border: 0;
   background: rgb(5 23 34 / 97%);
-  color: var(--property-white);
+  color: var(--property-on-fill);
 }
 .property-photo-viewer[open] {
   display: grid;
@@ -2680,7 +2690,7 @@
   min-height: 44px;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 92%);
+  background: var(--property-photo-plate);
   color: var(--property-ink);
   font-weight: 700;
   cursor: pointer;
@@ -2733,7 +2743,7 @@
   opacity: 0.6;
 }
 .property-photo-thumbs button[aria-current='true'] {
-  border-color: var(--property-white);
+  border-color: var(--property-on-fill);
   opacity: 1;
 }
 .property-photo-thumbs img {
@@ -3037,8 +3047,8 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--property-ink);
-  color: var(--property-white);
+  background: var(--property-ink-fill);
+  color: var(--property-on-fill);
 }
 .property-detail-subhead {
   margin: 20px 0 6px;
@@ -3629,7 +3639,7 @@ details.property-filter-group {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--property-action);
+  background: var(--property-action-fill);
 }
 .property-filter-option {
   min-height: 36px;
@@ -4003,9 +4013,9 @@ details.property-filter-group {
   outline-offset: -3px;
 }
 .property-nearby-categories button[aria-pressed='true'] {
-  border-color: var(--property-ink);
-  background: var(--property-ink);
-  color: var(--property-white);
+  border-color: var(--property-selected);
+  background: var(--property-selected);
+  color: var(--property-on-selected);
 }
 .property-nearby-list {
   margin: 0;
@@ -4056,16 +4066,16 @@ details.property-filter-group {
   cursor: pointer;
 }
 .property-media-switch button[aria-pressed='true'] {
-  border-color: var(--property-ink);
-  background: var(--property-ink);
-  color: var(--property-white);
+  border-color: var(--property-selected);
+  background: var(--property-selected);
+  color: var(--property-on-selected);
 }
 .property-media-video {
   display: block;
   width: 100%;
   max-height: 460px;
   border-radius: var(--property-panel-radius);
-  background: var(--property-ink);
+  background: var(--property-ink-fill);
 }
 
 /* ---- New projects and builders ----------------------------------------- */
@@ -4673,14 +4683,14 @@ details.property-filter-group {
   display: inline-flex;
   align-items: center;
   border-radius: 6px;
-  background: var(--property-action);
-  color: var(--property-white);
+  background: var(--property-action-fill);
+  color: var(--property-on-fill);
   font-size: var(--property-text-sm);
   font-weight: 600;
   transition: background-color 180ms;
 }
 .property-ad-link:hover .property-ad-cta {
-  background: var(--property-action-hover);
+  background: var(--property-action-hover-fill);
 }
 /* Inline among results, and on the landing page: across the whole row. */
 .property-ad[data-variant='banner'] {
