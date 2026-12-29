@@ -40,6 +40,8 @@ const SIGN_OUT_RETRY_TIMEOUT_MS = 10_000;
  * It owns the property draft kept through that, which does not name its owner.
  */
 const REFUSED_USER_KEY = 'buybuild_session_refused_v1';
+/** When the admin area was last used, in any tab of this browser. Ends with the session. */
+export const ADMIN_ACTIVITY_KEY = 'buybuild_admin_active_at_v1';
 
 /**
  * The account role, as the server issues it.
@@ -119,6 +121,7 @@ const OWNER_DRAFT_KEYS: readonly string[] = [
  * The chosen city and the cookie choice are about the device, not the person.
  */
 const USER_DATA_KEYS = [
+  ADMIN_ACTIVITY_KEY,
   'buybuild_agent_drafts_v1',
   'buybuild_agent_listings_v1',
   ...OWNER_DRAFT_KEYS,

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import App from '../root';
 import { apiFetch } from '../shared/api/api-origin';
 import * as otp from '../shared/api/otp-auth.api';
 import RequireAdminLayout from '../app/guards/RequireAdminLayout';
-import { ADMIN_ACTIVITY_KEY } from '../app/guards/StaffSessionWatch';
-import { clearSession, getSession } from '../shared/stores/session.store';
+import { ADMIN_ACTIVITY_KEY, clearSession, getSession } from '../shared/stores/session.store';
 import { signInAsAdmin } from './sessionTestUtils';
 
 /** The admin area ends a session that nobody has used for 30 minutes. */
@@ -36,6 +36,27 @@ function SignInPage() {
   return <p>Sign-in page {useLocation().search}</p>;
 }
 
+const AdminPage = () => (
+  <>
+    <input aria-label="Note" />
+    <PayOut />
+  </>
+);
+
+/** Disabled while its request waits, as the admin area's own buttons are. */
+function PayOut() {
+  const [isBusy, setBusy] = useState(false);
+  const send = () => {
+    setBusy(true);
+    void apiFetch('/v1/admin/payouts', { method: 'POST' }).finally(() => setBusy(false));
+  };
+  return (
+    <button type="button" disabled={isBusy} onClick={send}>
+      Pay out
+    </button>
+  );
+}
+
 async function openAdmin() {
   signInAsAdmin();
   render(
@@ -43,7 +64,7 @@ async function openAdmin() {
       <Routes>
         <Route element={<App />}>
           <Route element={<RequireAdminLayout />}>
-            <Route path="/admin" element={<input aria-label="Note" />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
           <Route path="/auth" element={<SignInPage />} />
         </Route>
@@ -92,6 +113,21 @@ describe('an admin area nobody is using', () => {
     await act(async () => void fireEvent(document, new Event('visibilitychange')));
     expect(logouts()).toBe(1);
     expect(getSession()).toBeNull();
+  });
+
+  test('ends it when the page is closed and opened again 30 minutes later', async () => {
+    localStorage.setItem(ADMIN_ACTIVITY_KEY, String(Date.now() - 31 * MINUTE));
+    await openAdmin();
+    expect(logouts()).toBe(1);
+    expect(getSession()).toBeNull();
+  });
+
+  test('a new session is not ended by when the last one was used', async () => {
+    localStorage.setItem(ADMIN_ACTIVITY_KEY, String(Date.now() - 31 * MINUTE));
+    clearSession();
+    await openAdmin();
+    expect(logouts()).toBe(0);
+    expect(getSession()).not.toBeNull();
   });
 
   test('does not count the first movement after a long sleep as use', async () => {
@@ -225,6 +261,25 @@ describe('a change that needs a recent sign-in', () => {
 
     expect(answer).toHaveBeenCalledWith(403);
     expect(changes()).toBe(1);
+  });
+
+  test('gives the keyboard back to the button that was pressed', async () => {
+    await openAdmin();
+    server.mockImplementationOnce(async () =>
+      Response.json({ status: 403, code: 'STAFF_SIGN_IN_AGAIN' }, { status: 403 }),
+    );
+    const button = screen.getByRole('button', { name: 'Pay out' });
+    button.focus();
+    await act(async () => {
+      fireEvent.click(button);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(dialog()).toHaveAttribute('open');
+
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Close' })));
+    await pass(0);
+    expect(button).toBeEnabled();
+    expect(button).toHaveFocus();
   });
 
   test('is not sent again for a different person', async () => {

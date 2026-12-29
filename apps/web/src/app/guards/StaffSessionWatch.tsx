@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setStaffSignInPrompt } from '../../shared/api/api-origin';
 import { SignInDialog } from '../../shared/components/SignInDialog';
-import { endIdleSession, getSession, useRefusedUserId } from '../../shared/stores/session.store';
+import {
+  ADMIN_ACTIVITY_KEY,
+  endIdleSession,
+  getSession,
+  useRefusedUserId,
+} from '../../shared/stores/session.store';
 
-/** When the admin area was last used, in any tab of this browser. */
-export const ADMIN_ACTIVITY_KEY = 'buybuild_admin_active_at_v1';
 const IDLE_LIMIT_MS = 30 * 60_000;
 const CHECK_EVERY_MS = 30_000;
 /** How often use is written down, so that a moving pointer is not a stream of writes. */
@@ -22,6 +25,7 @@ function ConfirmItIsYou() {
   const [ask, setAsk] = useState<{ count: number; phone: string; isOpen: boolean } | null>(null);
   const waiting = useRef<{ userId: string; answer: (isSamePerson: boolean) => void } | null>(null);
   const refused = useRefusedUserId();
+  useFocusReturn(ask?.isOpen ?? false);
 
   const finish = useCallback((hasSignedIn: boolean) => {
     const asked = waiting.current;
@@ -68,6 +72,43 @@ function ConfirmItIsYou() {
   );
 }
 
+/**
+ * Puts the keyboard back where it was when the window closes. The browser does
+ * this by itself, except for a button that is disabled while its request waits.
+ */
+function useFocusReturn(isOpen: boolean): void {
+  const lastUsed = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    const remember = ({ target }: FocusEvent) => {
+      if (target instanceof HTMLElement && !target.closest('dialog')) lastUsed.current = target;
+    };
+    document.addEventListener('focusin', remember);
+    return () => document.removeEventListener('focusin', remember);
+  }, []);
+
+  useEffect(() => {
+    const hasClosed = wasOpen.current && !isOpen;
+    wasOpen.current = isOpen;
+    const target = lastUsed.current;
+    if (!hasClosed || !target) return;
+
+    const restore = () => {
+      const now = document.activeElement;
+      // Nowhere, or still on a field of the closed window.
+      if (now === document.body || now?.closest('dialog:not([open])')) target.focus();
+    };
+    if (!target.matches(':disabled')) return restore();
+    const enabled = new MutationObserver(() => {
+      enabled.disconnect();
+      restore();
+    });
+    enabled.observe(target, { attributeFilter: ['disabled'] });
+    return () => enabled.disconnect();
+  }, [isOpen]);
+}
+
 function readStamp(): number | null {
   try {
     return Number(localStorage.getItem(ADMIN_ACTIVITY_KEY)) || null;
@@ -111,8 +152,8 @@ function useIdleSignOut(): void {
     const onUse = () => check(true);
     const onTick = () => check(false);
 
-    // Opening the admin area is a use of it.
-    if (getSession()) writeStamp(Date.now());
+    // Opening the admin area is a use of it, unless the last one was too long ago.
+    onUse();
     USE_EVENTS.forEach((name) =>
       window.addEventListener(name, onUse, { capture: true, passive: true }),
     );
