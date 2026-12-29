@@ -9,7 +9,7 @@ import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { InfoRow, RadioList } from './CardParts';
-import { REPORT_COPY, type ReportBody, type ReportSubject } from './reportSubjects';
+import { REPORT_COPY, reportWhy, type ReportBody, type ReportSubject } from './reportSubjects';
 import { receiptWords } from './revealWords';
 import { useReport } from './useBlocks';
 
@@ -44,6 +44,31 @@ export function useReportForm(subject: ReportSubject) {
     isSending: report.isPending,
     error: report.error,
   };
+}
+
+/** "Send report", with the reason it is off said above it. */
+export function SendReportButton({
+  form,
+  onPress = form.send,
+}: {
+  form: ReturnType<typeof useReportForm>;
+  /** For a sheet that does more than send. */
+  onPress?: () => void;
+}) {
+  const c = useColors();
+  const why = reportWhy(form.reason);
+  return (
+    <View style={styles.send}>
+      {why ? <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text> : null}
+      <Button
+        label="Send report"
+        onPress={onPress}
+        disabled={why !== ''}
+        accessibilityHint={why || undefined}
+        isLoading={form.isSending}
+      />
+    </View>
+  );
 }
 
 /** Why, and anything more; once sent, the thanks (boards ReportListing and ReportSent). Used by "Report or block", a product's report and a lead's sheet. */
@@ -120,5 +145,7 @@ function ReportSent({ form, onLeave }: { form: ReturnType<typeof useReportForm>;
 
 const styles = StyleSheet.create({
   form: { gap: 12 },
+  send: { gap: 10 },
+  why: { textAlign: 'center' },
   card: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.card, borderCurve: 'continuous' },
 });
