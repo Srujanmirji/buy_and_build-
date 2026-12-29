@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render as bareRender, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +9,8 @@ import { fetchAdminOverview, fetchAuditLog, fetchSupportTickets } from '../admin
 import { AdminOverview } from '../components/AdminOverview';
 import { AuditLogView } from '../components/AuditLogView';
 import { SupportQueueView } from '../components/SupportQueueView';
+
+const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
 
 const OVERVIEW = {
   userCount: 100,

@@ -67,3 +67,32 @@ export function useUrlFilter(
 
   return [value, setValue];
 }
+
+/**
+ * For a click that changes several keys at once, such as a filter that also
+ * goes back to page 1: separate `useUrlFilter` writes would undo each other.
+ * An undefined or empty value removes its key. The page stays where it is
+ * scrolled, and a change that changes nothing is not a navigation.
+ */
+export function useUrlPatch() {
+  const [params, setParams] = useSearchParams();
+  const patch = (changes: Record<string, string | undefined>) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    if (next.toString() === params.toString()) return;
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  return [params, patch] as const;
+}
+
+/** A page number from the address: 1 for anything that is not a later page. */
+export function pageAt(params: URLSearchParams, key: string): number {
+  const page = Number(params.get(key));
+  return Number.isInteger(page) && page > 1 ? page : 1;
+}
+
+/** Page 1 is the plain address. */
+export const pageParam = (page: number) => (page > 1 ? String(page) : undefined);

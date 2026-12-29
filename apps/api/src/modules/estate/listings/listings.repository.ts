@@ -1001,18 +1001,26 @@ export class EstateRepository {
               ? sql`${area} desc nulls last`
               : desc(listings.publishedAt);
 
+    // The page is chosen from ids alone, so the cover join and the poster's
+    // details are read for the rows shown, not for every match that is sorted.
+    const page = this.database
+      .select({ id: listings.id })
+      .from(listings)
+      .where(where)
+      // The id breaks ties, so equal prices come back in one order on every
+      // request and a listing cannot fall between two pages.
+      .orderBy(orderBy, asc(listings.id))
+      // Clamped again here: a negative LIMIT or OFFSET is a Postgres error, not an empty page.
+      .limit(Math.max(1, Math.min(Math.trunc(filters.limit ?? 24), MAX_SEARCH_LIMIT)))
+      .offset(Math.max(0, Math.min(Math.trunc(filters.offset ?? 0), MAX_SEARCH_OFFSET)));
+
     const [rows, [totals]] = await Promise.all([
       this.database
         .select(SELECT_PUBLIC)
         .from(listings)
         .leftJoin(listingMedia, and(eq(listingMedia.listingId, listings.id), COVER_PHOTO_JOIN))
-        .where(where)
-        // The id breaks ties, so equal prices come back in one order on every
-        // request and a listing cannot fall between two pages.
-        .orderBy(orderBy, asc(listings.id))
-        // Clamped again here: a negative LIMIT or OFFSET is a Postgres error, not an empty page.
-        .limit(Math.max(1, Math.min(Math.trunc(filters.limit ?? 24), MAX_SEARCH_LIMIT)))
-        .offset(Math.max(0, Math.min(Math.trunc(filters.offset ?? 0), MAX_SEARCH_OFFSET))),
+        .where(inArray(listings.id, page))
+        .orderBy(orderBy, asc(listings.id)),
       this.database.select({ value: count() }).from(listings).where(where),
     ]);
 

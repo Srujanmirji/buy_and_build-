@@ -1,7 +1,12 @@
 import { NavLink } from 'react-router';
 import { UnreadBadge } from '../../shared/components/UnreadBadge';
+import { useLinkPrefetch } from '../../shared/lib/use-link-prefetch';
+
+/** Home and Properties load data, so they are not fetched ahead (see useLinkPrefetch). */
+const CODE_ONLY = new Set(['/materials', '/services', '/account']);
 
 export function BottomNav() {
+  const prefetch = useLinkPrefetch();
   const items = [
     {
       to: '/',
@@ -84,6 +89,7 @@ export function BottomNav() {
         <NavLink
           key={item.to}
           to={item.to}
+          prefetch={CODE_ONLY.has(item.to) ? prefetch : 'none'}
           end={item.to === '/'}
           className={({ isActive }) =>
             `relative flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center rounded-xl p-1.5 text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${

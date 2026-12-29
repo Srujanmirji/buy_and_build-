@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_TAG_LABELS } from '../../../shared/lib/photo-tags';
-import { photoAt } from '../../../shared/lib/photo-size';
+import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
 
 interface GalleryPhoto {
   id: string;
@@ -19,6 +19,15 @@ interface ListingGalleryProps {
 
 /** Photos beside the cover on a wide screen; the last one counts the rest. */
 const MOSAIC_TILES = 4;
+
+/**
+ * A photo as wide as the screen. The main one is in both the swipe strip and the
+ * mosaic, of which CSS shows one: asking alike, they download one file.
+ */
+function fullWidthSources(url: string) {
+  const srcSet = photoSrcSet(url);
+  return { srcSet, sizes: srcSet && '100vw', src: photoAt(url, 1600) };
+}
 
 /**
  * Every photo the poster uploaded. On a wide screen the cover sits large with
@@ -70,7 +79,12 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
           {photos.map((photo, at) => (
             <li key={photo.id}>
               <button type="button" onClick={() => open(at)} aria-label={`Open ${photoName(at)}`}>
-                <img src={photoAt(photo.url, 1600)} alt="" loading={at === 0 ? 'eager' : 'lazy'} />
+                <img
+                  {...fullWidthSources(photo.url)}
+                  alt=""
+                  loading={at === 0 ? undefined : 'lazy'}
+                  fetchPriority={at === 0 ? 'high' : undefined}
+                />
               </button>
             </li>
           ))}
@@ -85,7 +99,7 @@ export function ListingGallery({ title, photos }: ListingGalleryProps) {
       {/* Wide screen: the cover and up to four more. */}
       <div className="property-gallery-mosaic" data-tiles={tiles.length}>
         <button type="button" onClick={() => open(0)} aria-label={`Open ${photoName(0)}`}>
-          <img src={photoAt(photos[0].url, 1600)} alt="" fetchPriority="high" />
+          <img {...fullWidthSources(photos[0].url)} alt="" fetchPriority="high" />
           <span className="property-gallery-chip">
             <MarketplaceIcon name="camera" className="h-4 w-4" />
             {count === 1 ? '1 photo' : `All ${count} photos`}

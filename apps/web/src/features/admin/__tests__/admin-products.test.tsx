@@ -1,7 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { render as bareRender, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { ProductsView } from '../components/ProductsView';
 import * as client from '../admin.api';
+
+const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
 
 const CATEGORIES = [
   { slug: 'cement', name: 'Cement & binders', sortOrder: 10, isActive: true },

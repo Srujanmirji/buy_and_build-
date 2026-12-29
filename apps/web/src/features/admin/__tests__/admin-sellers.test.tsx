@@ -1,7 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render as bareRender, screen, waitFor, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { SellersView } from '../components/SellersView';
 import * as client from '../admin.api';
+
+const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
 
 const ordering = vi.hoisted(() => ({ on: true }));
 vi.mock('../../../shared/lib/materials-ordering', () => ({

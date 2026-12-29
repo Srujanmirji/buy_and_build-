@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AdminSeller, StaffRole } from '@buybuild/contracts/types';
 import { fetchSellers, setSellerCommission, setSellerStatus } from '../admin.api';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { getStaffCapabilities } from '../staff-permissions';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
-type SellerFilter = 'all' | 'trading' | 'needs_commission' | 'suspended';
+const SELLER_FILTERS = ['all', 'trading', 'needs_commission', 'suspended'] as const;
 
 type Trading = Pick<AdminSeller, 'status' | 'commissionBp' | 'pincodeCount'>;
 
@@ -28,7 +29,7 @@ export function SellersView({
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<SellerFilter>('all');
+  const [filter, setFilter] = useUrlFilter('sellers', 'all', SELLER_FILTERS);
 
   useEffect(() => {
     let isCurrent = true;
@@ -103,7 +104,7 @@ export function SellersView({
             <button
               key={id}
               type="button"
-              onClick={() => setFilter(id)}
+              onClick={() => setFilter(id, { preventScrollReset: true })}
               className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer border ${
                 filter === id
                   ? 'bg-brand-ink text-white border-brand-ink'

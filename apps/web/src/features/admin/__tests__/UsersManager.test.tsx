@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render as bareRender, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +7,8 @@ vi.mock('../admin.api');
 
 import { fetchAdminUsers, setUserDisabled, setUserVerifier } from '../admin.api';
 import { UsersManager } from '../components/UsersManager';
+
+const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
 
 const USER = {
   id: '11111111-1111-4111-8111-111111111111',

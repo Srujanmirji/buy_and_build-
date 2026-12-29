@@ -61,9 +61,17 @@ export function AgentProjectFormPage() {
   return (
     <AgentWorkspaceShell title={project ? project.name : 'New project'}>
       <div className="space-y-6" data-testid="agent-project-form">
-        <Link to="/agent/projects" className="text-xs font-black text-slate-700 underline">
-          ← All projects
-        </Link>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
+          <Link to="/agent/dashboard" className="inline-flex min-h-11 items-center underline">
+            Agent dashboard
+          </Link>
+          <span aria-hidden="true">›</span>
+          <Link to="/agent/projects" className="inline-flex min-h-11 items-center underline">
+            Projects
+          </Link>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{project ? project.name : projectId ? 'Project' : 'New project'}</span>
+        </nav>
 
         {load.state === 'loading' ? (
           <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">

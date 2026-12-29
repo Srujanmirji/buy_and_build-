@@ -21,7 +21,7 @@ export function PropertyBrand() {
     // Named by its visible words; the tagline is decoration, so the name stays "Buy N Build".
     <Link className="property-brand" to="/">
       <span className="property-brand-mark">
-        <img src="/logo-mark.png" alt="" width={624} height={312} />
+        <img src="/logo-mark.png" alt="" width={624} height={312} fetchPriority="low" />
       </span>
       <span>
         Buy N Build<small aria-hidden="true">Homes today. A better tomorrow.</small>

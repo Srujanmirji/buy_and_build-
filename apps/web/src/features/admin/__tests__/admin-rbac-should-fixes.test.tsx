@@ -41,7 +41,7 @@ describe('UsersManager', () => {
   ])('asks the server for "%s" and shows what it returns', async (label, expected) => {
     // An active buyer on every answer: a client-side filter would hide it.
     const fetchUsers = vi.spyOn(api, 'fetchAdminUsers').mockResolvedValue([USER]);
-    render(<UsersManager />);
+    render(<UsersManager />, { wrapper: MemoryRouter });
     await screen.findByText('Test Buyer');
 
     await userEvent.click(screen.getByRole('button', { name: label }));
@@ -53,7 +53,7 @@ describe('UsersManager', () => {
   it('keeps the block form and the typed reason when the block is refused', async () => {
     vi.spyOn(api, 'fetchAdminUsers').mockResolvedValue([USER]);
     vi.spyOn(api, 'setUserBlocked').mockRejectedValue(new Error('Try again.'));
-    render(<UsersManager />);
+    render(<UsersManager />, { wrapper: MemoryRouter });
 
     await userEvent.click(await screen.findByRole('button', { name: 'Block' }));
     await userEvent.type(screen.getByLabelText(/Block reason/), 'Spam listings');
@@ -70,7 +70,7 @@ describe('UsersManager', () => {
       blockedAt: '2026-09-01T00:00:00.000Z',
       blockedReason: 'Spam listings',
     });
-    render(<UsersManager />);
+    render(<UsersManager />, { wrapper: MemoryRouter });
 
     await userEvent.click(await screen.findByRole('button', { name: 'Block' }));
     await userEvent.type(screen.getByLabelText(/Block reason/), 'Spam listings');
@@ -82,7 +82,7 @@ describe('UsersManager', () => {
   it('keeps the role editor open when saving roles is refused', async () => {
     vi.spyOn(api, 'fetchAdminUsers').mockResolvedValue([USER]);
     vi.spyOn(api, 'setUserStaffRoles').mockRejectedValue(new Error('Only an owner can do that.'));
-    render(<UsersManager />);
+    render(<UsersManager />, { wrapper: MemoryRouter });
 
     await userEvent.click(await screen.findByRole('button', { name: 'Staff roles' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save roles' }));
