@@ -447,6 +447,7 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **Three empty pages got their one button:** no answers from buyers goes to the board ("See the board"), no
   numbers seen goes to "Browse homes", and a material no shop sells offers "Ask our team".
 - **Undo on Saved jumps to the top when the phone asks for less motion,** in place of scrolling there.
+
 **2026-12-27, small leftovers from the page 4 build.**
 
 - **Enquiries with no shop:** an account with no approved shop gets "No shop on this account yet" and a
