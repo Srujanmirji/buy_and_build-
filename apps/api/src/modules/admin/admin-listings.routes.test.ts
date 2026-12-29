@@ -175,7 +175,7 @@ test('every search sent in the body checks the role and reads its filters from t
       ['memberships', 'support', 'finance', { q: 'typed' }],
       ['audit-log', 'head_admin', 'support', { actor: 'typed' }],
     ] as const) {
-      const search = (role: string) => {
+      const search = (role: string): Promise<Response> => {
         viewerRole = role;
         return fetch(`http://127.0.0.1:${address.port}/v1/admin/${path}/search`, {
           method: 'POST',
