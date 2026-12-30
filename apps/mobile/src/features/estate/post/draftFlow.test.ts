@@ -30,6 +30,7 @@ import {
   canLeave,
   draftPatch,
   errorsFor,
+  firstProblem,
   nextStep,
   previousStep,
   asksWhichDraft,
@@ -805,4 +806,22 @@ test('a link may name the kind a new listing starts as, and nothing else', () =>
   assert.equal(asDraftKind('pg'), undefined);
   assert.equal(asDraftKind(['plot']), undefined);
   assert.equal(asDraftKind(undefined), undefined);
+});
+
+describe('the problem named when Next is refused', () => {
+  const errors = errorsFor('basics', EMPTY_DRAFT);
+  const [first = '', second = ''] = Object.values(errors);
+
+  test('it is the highest on the page, whatever order the errors come in', () => {
+    assert.equal(firstProblem(errors, [second, first]), second);
+  });
+
+  test('once that one is fixed, the next one down is named', () => {
+    assert.equal(firstProblem({ role: first }, [second, first]), first);
+  });
+
+  test('a problem the page shows no words for is still named', () => {
+    assert.equal(firstProblem(errors, []), first);
+    assert.equal(firstProblem({}, [first]), undefined);
+  });
 });

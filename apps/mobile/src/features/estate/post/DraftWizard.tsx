@@ -28,6 +28,7 @@ import {
   canSaveQuietly,
   canSaveStep,
   errorsFor,
+  firstProblem,
   nextStep,
   saveDraft,
   savePlan,
@@ -109,6 +110,7 @@ export function DraftWizard({
   const [step, setStep] = useState<WizardStep>('basics');
   const [showErrors, setShowErrors] = useState(false);
   const [refusals, setRefusals] = useState(0);
+  const [shownProblems, setShownProblems] = useState<string[]>([]);
   const [isSaving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   // Photos go to the draft as they are picked; Next waits for them, with the reason shown until they are up.
@@ -315,17 +317,21 @@ export function DraftWizard({
     void (to === null ? post() : save(to, from));
   };
 
+  // Only the page knows which problem comes first on it.
+  const nameProblems = (words: string[]) => {
+    setShownProblems(words);
+    AccessibilityInfo.announceForAccessibility(firstProblem(errors, words) ?? '');
+  };
+
   const next = (from: DraftStep) => {
     if (inFlight.current) return;
     // The last failure would hide what stops this one, such as a photo still going up.
     setSaveError('');
     // Step 6 is checked and saved from its last page.
     if (from === 'amenities' && !isRules && hasRules(draft)) return setRulesPage(true);
-    const errors = Object.values(errorsFor(from, draft, accountPhone));
-    if (errors.length > 0) {
+    if (Object.keys(errorsFor(from, draft, accountPhone)).length > 0) {
       setShowErrors(true);
-      setRefusals((count) => count + 1);
-      AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
+      setRefusals((count) => count + 1); // `nameProblems` then says the first.
       return;
     }
     // Not on a posted listing: who posted it is fixed there, and the server takes the edit.
@@ -409,7 +415,7 @@ export function DraftWizard({
   const fixes = isPhotos
     ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors)
     : '';
-  const firstError = fixes || (Object.values(errors)[0] ?? hold);
+  const firstError = fixes || (firstProblem(errors, shownProblems) ?? hold);
   const gone = load.isMissing ? GONE_NOTE : '';
   // What an edit does, said where the owner starts and where they save.
   const explainer =
@@ -486,6 +492,7 @@ export function DraftWizard({
         key={`${step} ${isRules}`}
         isWho={isWho}
         refusals={refusals}
+        onProblems={nameProblems}
         contentContainerStyle={styles.page}
       >
         <WizardHeader

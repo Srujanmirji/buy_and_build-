@@ -48,6 +48,15 @@ export function errorsFor(
   return stepErrors(step, draft, accountPhone);
 }
 
+/**
+ * The problem to name: the highest on the page still to be fixed. `shown` is what the page showed,
+ * top down, when Next was refused; the errors' own order is the website's.
+ */
+export function firstProblem(errors: StepErrors, shown: readonly string[]): string | undefined {
+  const left = Object.values(errors);
+  return shown.find((words) => left.includes(words)) ?? left[0];
+}
+
 /** Next is allowed only once the shared rules find nothing to say about this step. */
 export function canLeave(
   step: DraftStep,
