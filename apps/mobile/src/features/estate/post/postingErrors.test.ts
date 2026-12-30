@@ -13,7 +13,7 @@ class CodedError extends Error {
 test('a professional posting as owner is told to change who is posting', () => {
   const message = postingFailureMessage(new CodedError('raw', 'PROFESSIONAL_CANNOT_POST_AS_OWNER'), 'x');
   assert.match(message, /agent or builder/);
-  assert.match(message, /“I am”/);
+  assert.match(message, /choose Agent or Builder/);
 });
 
 test('a full account is told to free storage', () => {

@@ -125,7 +125,7 @@ test('a refused post says what to do about a registered professional posting as 
   const { api } = fakeApi();
   const result = await publishDraft(DRAFT, null, { ...api, publish: () => Promise.reject(refused) });
   assert.equal(result.kind, 'failed');
-  if (result.kind === 'failed') assert.match(result.message, /post this as an agent or builder/);
+  if (result.kind === 'failed') assert.match(result.message, /choose Agent or Builder/);
 });
 
 test('a video refused for storage says why and is not offered a retry', async () => {

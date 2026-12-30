@@ -4,8 +4,10 @@ export const TIMEOUT_MESSAGE = 'This is taking too long. Check your connection a
 
 /** React Native sets no time limit of its own, so a stalled connection would spin for ever. */
 const REQUEST_LIMIT_MS = 20_000;
-/** An 8 MB photo or video piece on a slow connection takes a couple of minutes. */
-export const UPLOAD_LIMIT_MS = 180_000;
+/** A save given up on may still arrive and be sent twice, so it waits as long as the website does. */
+export const WRITE_LIMIT_MS = 30_000;
+/** An 8 MB photo or video piece on a slow connection takes minutes. As long as the website waits. */
+export const UPLOAD_LIMIT_MS = 240_000;
 
 /** It never reached the server. A timeout is not that: the phone may have a good connection to a slow server. */
 export function isOffline(cause: unknown): boolean {

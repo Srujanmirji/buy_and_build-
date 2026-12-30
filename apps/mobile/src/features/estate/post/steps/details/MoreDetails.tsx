@@ -5,6 +5,7 @@ import {
   POSSESSION_OPTIONS,
   ROAD_WIDTH_UNIT_OPTIONS,
   YES_NO,
+  dateShown,
   dateText,
   decimal,
   digits,
@@ -14,7 +15,7 @@ import {
 import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '@buybuild/utils/listing-form/post-options';
 import { asksCarSpaces, conditionOptions } from '@buybuild/utils/listing-form/post-terms';
 import { ToggleRow } from '@/features/ui/ToggleRow';
-import { CheckBox, CheckGroup, ChoiceGroup, Field, NumberInput, fieldStyles, type FieldsProps } from '../../fields';
+import { CheckBox, CheckGroup, ChoiceGroup, Field, NumberInput, ReadField, fieldStyles, type FieldsProps } from '../../fields';
 import { Block } from '../../parts';
 import { inOrder, named } from '../../rowValues';
 import { CountRow, Counts } from './CountRow';
@@ -53,12 +54,14 @@ export function Available({ draft, errors, update }: FieldsProps) {
   const today = todayInIndia();
   return (
     <View>
-      <Field
+      <ReadField
         label="Free from"
         value={draft.availableFrom}
-        onChangeText={(text) => update({ availableFrom: dateText(text) })}
-        placeholder="2027-01-15"
-        hint="Year, month, day."
+        read={dateText}
+        show={dateShown}
+        onChangeText={(availableFrom) => update({ availableFrom })}
+        placeholder="15-01-2027"
+        hint="Day, month, year."
         // iOS's number pad has no "-"; Android's numeric keyboard does, and it has no numbers-and-punctuation.
         keyboardType={Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' })}
         error={errors.availableFrom}

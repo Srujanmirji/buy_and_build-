@@ -22,11 +22,30 @@ export const decimal = (text: string) => text.replace(/[^\d,.]/g, '');
 /** A floor as typed: its number, or G for the ground floor. */
 export const floorText = (text: string) => text.replace(/[^\dgG]/g, '').slice(0, 3);
 
-/** A date as typed where there is no date picker: YYYY-MM-DD; `isCalendarDate` checks it is a real day. */
-export const dateText = (text: string) => text.replace(/[^\d-]/g, '').slice(0, 10);
+const two = (part = '') => part.padStart(2, '0');
 
-/** A time as typed where there is no time picker: HH:MM, which the amenities step checks. */
-export const timeText = (text: string) => text.replace(/[^\d:]/g, '').slice(0, 5);
+/**
+ * A date as typed where there is no date picker, day first as India writes it or year first:
+ * a whole one becomes YYYY-MM-DD, and `isCalendarDate` checks it is a real day. The field keeps
+ * showing what was typed until it is left, so this never moves a digit under the caret.
+ */
+export function dateText(text: string): string {
+  const typed = text.trim().replace(/[/. ]/g, '-').replace(/[^\d-]/g, '').slice(0, 10);
+  const dayFirst = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(typed);
+  if (dayFirst) return `${dayFirst[3]}-${two(dayFirst[2])}-${two(dayFirst[1])}`;
+  const yearFirst = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typed);
+  return yearFirst ? `${yearFirst[1]}-${two(yearFirst[2])}-${two(yearFirst[3])}` : typed;
+}
+
+/** What that field shows once it is left: a whole date day first, anything else as typed. */
+export const dateShown = (value: string) => value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3-$2-$1');
+
+/** A time as typed where there is no time picker: 9:30, 9.30, 930 and 0930 are all 09:30. */
+export function timeText(text: string): string {
+  const typed = text.replace(/\./g, ':').replace(/[^\d:]/g, '').slice(0, 5);
+  const whole = /^(\d{1,2}):?(\d{2})$/.exec(typed);
+  return whole ? `${two(whole[1])}:${whole[2]}` : typed;
+}
 
 /** A phone number as typed after +91: digits and spaces, as long as a spaced-out ten digits. */
 export const phoneText = (text: string) => text.replace(/[^\d\s]/g, '').slice(0, 12);

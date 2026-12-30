@@ -124,6 +124,10 @@ export function pickDraft(
   return newest?.id ?? null;
 }
 
+/** Whether to ask before opening a saved draft: always, unless it is the very one that was tapped. */
+export const asksWhichDraft = (saved: OwnerListingDraft | null, wantedId?: string): boolean =>
+  saved !== null && saved.serverId !== wantedId;
+
 /**
  * What a save must do first. Purpose and who is posting are fixed when a
  * draft starts, so a change to either replaces the draft (as on the website).

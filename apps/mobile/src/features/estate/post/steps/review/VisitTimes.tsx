@@ -7,12 +7,19 @@ import {
 } from '@buybuild/utils/listing-form/post-review';
 import { TextLink } from '@/features/ui/TextLink';
 import { ToggleRow } from '@/features/ui/ToggleRow';
-import { ChoiceGroup, Field, FieldError, fieldStyles, type FieldsProps } from '../../fields';
+import {
+  ChoiceGroup,
+  Field,
+  FieldError,
+  ReadField,
+  fieldStyles,
+  type FieldsProps,
+} from '../../fields';
 import { Block, Ruled, Section } from '../../parts';
 import { labelOf } from '../../rowValues';
 import { SheetRow } from '../../SheetRow';
 
-// iOS's number pad has no ":"; Android's numeric keyboard does.
+// iOS's number pad has no ":", and nor has Gboard's numeric one: `timeText` reads 1830 and 18.30 too.
 const TIME_KEYBOARD = Platform.select({
   ios: 'numbers-and-punctuation',
   default: 'numeric',
@@ -103,23 +110,25 @@ function Times({ draft, errors, update }: FieldsProps) {
     <View style={styles.times}>
       <View style={fieldStyles.row}>
         <View style={fieldStyles.half}>
-          <Field
+          <ReadField
             label="From"
             value={draft.visitFrom}
-            onChangeText={(text) => update({ visitFrom: timeText(text) })}
+            read={timeText}
+            onChangeText={(visitFrom) => update({ visitFrom })}
             placeholder="10:00"
-            hint="24-hour time."
+            hint="24-hour time. 1000 works too."
             keyboardType={TIME_KEYBOARD}
             error={errors.visitFrom}
           />
         </View>
         <View style={fieldStyles.half}>
-          <Field
+          <ReadField
             label="To"
             value={draft.visitTo}
-            onChangeText={(text) => update({ visitTo: timeText(text) })}
+            read={timeText}
+            onChangeText={(visitTo) => update({ visitTo })}
             placeholder="18:00"
-            hint="24-hour time."
+            hint="24-hour time. 1800 works too."
             keyboardType={TIME_KEYBOARD}
             error={errors.visitTo}
           />

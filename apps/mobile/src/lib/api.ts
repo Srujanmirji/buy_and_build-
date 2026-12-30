@@ -1,6 +1,6 @@
 import { zProblem } from '@buybuild/contracts/schemas';
 import { API_BASE_URL, APP_VERSION } from './config';
-import { UPLOAD_LIMIT_MS, reachServer } from './network';
+import { UPLOAD_LIMIT_MS, WRITE_LIMIT_MS, reachServer } from './network';
 import { readableList } from './readableList';
 import { reportError } from './reportError';
 import { clearRefusedToken, readSessionToken } from './session';
@@ -88,7 +88,7 @@ export async function apiRequest<T>(
     anonymous = false,
     fallbackError = 'Something went wrong.',
     headers: extraHeaders = {},
-    limitMs,
+    limitMs = method === 'GET' ? undefined : WRITE_LIMIT_MS,
     signal,
   } = options;
 

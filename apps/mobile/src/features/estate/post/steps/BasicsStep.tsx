@@ -166,7 +166,7 @@ function Kind({ draft, errors, update, change, isLocked, isFirst }: AskProps & {
               value={draft.propertySubtype}
               onChange={(propertySubtype) => update({ propertySubtype })}
               error={errors.propertySubtype}
-              isOptional={draft.category !== 'commercial'}
+              isOptional={draft.category !== 'commercial' && draft.category !== 'plot'}
             />
           ) : null}
           {isShop ? (

@@ -8,6 +8,7 @@ import {
   allInclusivePatch,
   areaUnitPatch,
   brokerageText,
+  dateShown,
   dateText,
   phoneText,
   decimal,
@@ -15,6 +16,7 @@ import {
   isCalendarDate,
   pricingChoices,
   taxExcludedPatch,
+  timeText,
   todayInIndia,
 } from './post-inputs.ts';
 import { asksCarSpaces } from './post-terms.ts';
@@ -27,7 +29,23 @@ test('text filters keep only what each field takes', () => {
   assert.equal(floorText('12345'), '123');
   assert.equal(brokerageText('1.5%abc99'), '1.599');
   assert.equal(dateText('2027-01-15 and more'), '2027-01-15');
-  assert.equal(dateText('2027/01/15'), '20270115');
+});
+
+test('a date is read day first or year first, and shown day first', () => {
+  for (const typed of ['15/01/2027', '15-1-2027', '15.01.2027', '15 01 2027', '2027/01/15', '2027-1-15', ' 15/1/2027 ']) {
+    assert.equal(dateText(typed), '2027-01-15', typed);
+  }
+  assert.equal(dateShown('2027-01-15'), '15-01-2027');
+  assert.equal(dateShown('15-01-20'), '15-01-20');
+  // Not a real day: kept, so the step can say so.
+  assert.equal(isCalendarDate(dateText('31/02/2027')), false);
+});
+
+test('a time is read with or without its colon and leading zero', () => {
+  for (const typed of ['9:30', '9.30', '930', '0930', '09:30']) assert.equal(timeText(typed), '09:30', typed);
+  assert.equal(timeText('1830'), '18:30');
+  // Not a whole time yet: left as it is, so the step can say so.
+  for (const typed of ['', '9', '18', '18:3']) assert.equal(timeText(typed), typed);
 });
 
 test('picking bigha fills in the usual size only when none is typed and the state has one', () => {
