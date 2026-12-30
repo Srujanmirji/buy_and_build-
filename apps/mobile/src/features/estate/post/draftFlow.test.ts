@@ -32,6 +32,7 @@ import {
   errorsFor,
   nextStep,
   previousStep,
+  asksWhichDraft,
   pickDraft,
   pincodePatch,
   resumeStep,
@@ -316,6 +317,14 @@ describe('resuming', () => {
     // Posted since, or not this account's: the newest draft instead.
     assert.equal(pickDraft(listings, 'live'), 'new');
     assert.equal(pickDraft(listings, 'someone-else'), 'new');
+  });
+
+  test('a draft nobody tapped is offered, not opened', () => {
+    const saved = { ...EMPTY_DRAFT, serverId: 'new' };
+    assert.equal(asksWhichDraft(saved), true);
+    assert.equal(asksWhichDraft(saved, 'gone'), true);
+    assert.equal(asksWhichDraft(saved, 'new'), false);
+    assert.equal(asksWhichDraft(null), false);
   });
 
   test('a server draft comes back as the form, keyed so the next save only patches it', () => {

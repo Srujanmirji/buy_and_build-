@@ -47,6 +47,7 @@ import {
   type EditBaseline,
   type PostAgainNotice,
 } from './editFlow';
+import { PHOTO_LOAD_HOLD } from './photoQueue';
 import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
@@ -57,7 +58,7 @@ import { usePincodeLookup } from './usePincodeLookup';
 import { advisedRefusal } from './postingErrors';
 import { isWhoFirst } from './steps/BasicsStep';
 import { StartNewDraftSheet } from './StartNewDraftSheet';
-import { RESUMED_NOTE, useDraftLoad, useStepVoice } from './useDraftLoad';
+import { GONE_NOTE, RESUMED_NOTE, useDraftLoad, useStepVoice } from './useDraftLoad';
 import { API, EDIT_API } from './wizardData';
 import { WizardFooter } from './WizardFooter';
 import { WizardDone, type Outcome } from './WizardDone';
@@ -69,7 +70,7 @@ import { WizardSteps } from './WizardSteps';
 const closeForm = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 interface DraftWizardProps {
-  /** A draft opened from My listings; otherwise the account's newest draft is carried on. */
+  /** A draft opened from My listings; otherwise the account's newest draft is offered beside a new one. */
   draftId?: string;
   /** A posted listing opened from My listings to edit; its answers are saved as they are left, only what changed. */
   editId?: string;
@@ -138,6 +139,8 @@ export function DraftWizard({
   const [quietSaves] = useState(createQuietSaves);
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
+    // It was about the answers before this one, and would hide the next problem.
+    setSaveError('');
     setDraft((current) => {
       const changed = { ...current, ...patch };
       asItWas.current = beforeRestart(asItWas.current, current, changed);
@@ -154,7 +157,7 @@ export function DraftWizard({
     );
   }, []);
 
-  const { load, retry } = useDraftLoad({
+  const { load, retry, startNew, carryOn } = useDraftLoad({
     draftId,
     editId,
     startStep,
@@ -178,9 +181,11 @@ export function DraftWizard({
   if (load.state !== 'ready') {
     return (
       <WizardStates
+        load={load}
         isEditing={isEditing}
-        failure={load.state === 'failed' ? load.message : null}
         onRetry={retry}
+        onContinue={carryOn}
+        onStartNew={startNew}
       />
     );
   }
@@ -322,8 +327,11 @@ export function DraftWizard({
       AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
+    // Not on a posted listing: who posted it is fixed there, and the server takes the edit.
     const notOwner =
-      from === 'basics' ? ownerRoleProblem(draft.role, application.data, user?.role) : null;
+      from === 'basics' && !isEditing
+        ? ownerRoleProblem(draft.role, application.data, user?.role)
+        : null;
     if (notOwner) {
       setSaveError(notOwner);
       AccessibilityInfo.announceForAccessibility(notOwner);
@@ -332,6 +340,11 @@ export function DraftWizard({
     // The review holds too, as on the website: nothing is posted while a photo is still going up.
     if ((from === 'photos' || from === 'review') && photos.hold) {
       setHoldShown(true);
+      // The list is read again here too: the review has no "Load them again".
+      if (photos.hold === PHOTO_LOAD_HOLD) {
+        photos.setProblem('');
+        void photos.queue.reload();
+      }
       AccessibilityInfo.announceForAccessibility(photos.hold);
       return;
     }
@@ -393,9 +406,7 @@ export function DraftWizard({
     ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors)
     : '';
   const firstError = fixes || (Object.values(errors)[0] ?? hold);
-  const gone = load.isMissing
-    ? `That draft was already posted or removed${load.isResumed ? ', so your newest draft is open instead' : ''}.`
-    : '';
+  const gone = load.isMissing ? GONE_NOTE : '';
   // What an edit does, said where the owner starts and where they save.
   const explainer =
     isEditing && (step === 'basics' || step === 'review' || step === load.openedAt)
@@ -503,7 +514,7 @@ export function DraftWizard({
             }}
             onClose={close}
           />
-          {load.isResumed && !load.isMissing && step === load.openedAt ? (
+          {load.isResumed && step === load.openedAt ? (
             <Text style={[textStyles.bodySmall, { color: c.ink }]}>{RESUMED_NOTE}</Text>
           ) : null}
         </View>
