@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ListingDocument } from '@buybuild/contracts/types';
 import * as api from '../api/listings.api';
@@ -39,7 +39,8 @@ describe('sending a paper', () => {
     expect(
       await screen.findByText('Upload cancelled.', undefined, { timeout: 4000 }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Proof of ownership')).toHaveFocus();
+    // The field can take focus only once it is enabled, a moment after the message.
+    await waitFor(() => expect(screen.getByLabelText('Proof of ownership')).toHaveFocus());
     expect(screen.getByLabelText('Proof of ownership')).toHaveAccessibleDescription(
       'Upload cancelled.',
     );
