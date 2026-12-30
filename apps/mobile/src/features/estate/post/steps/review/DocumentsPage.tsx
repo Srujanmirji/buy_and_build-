@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { UploadProgress } from '@/features/ui/UploadProgress';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
@@ -32,7 +32,6 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
   const insets = useSafeAreaInsets();
   const { documents } = proof;
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
-  const { isScrolled, scrolling } = useScrolled();
   // Which kind of paper is being added; the camera or the library is asked next.
   const [paper, setPaper] = useState<(typeof DOCUMENT_KINDS)[number] | null>(null);
   const [isAdding, setAdding] = useState(false);
@@ -43,14 +42,12 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
 
   return (
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
+      <ScreenHeader leading="close" onLeading={onLeave} title="Post a property" isPinned />
       <ScrollView
-        {...scrolling}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.page}
       >
         <WizardHeader
-          bar="Post a property"
-          onClose={onLeave}
           progress={{ step: steps, total: steps, name: 'Documents' }}
           title="Show us it is yours"
           lead="Our team reads the papers you add. You can also skip this and add them later."
@@ -105,7 +102,6 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
           </TipCard>
         </View>
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} />
       <PhotoSourceSheet
         isVisible={isAdding}
         title={paper ? `Add ${paper.label.toLowerCase()}` : ''}

@@ -15,7 +15,7 @@ import {
   postSteps,
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
-import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
 import { usePush } from '@/features/notifications/PushProvider';
@@ -107,7 +107,6 @@ export function DraftWizard({
   const application = useMyAgentApplication(user?.id ?? null);
   const [draft, setDraft] = useState<OwnerListingDraft>(EMPTY_DRAFT);
   const [step, setStep] = useState<WizardStep>('basics');
-  const { isScrolled, scrolling } = useScrolled(step);
   const [showErrors, setShowErrors] = useState(false);
   const [refusals, setRefusals] = useState(0);
   const [isSaving, setSaving] = useState(false);
@@ -476,17 +475,20 @@ export function DraftWizard({
     >
       <OnAndroidBack onBack={pressBack} />
       <OnBackground run={saveQuietly} />
+      <ScreenHeader
+        leading="close"
+        onLeading={close}
+        title={isEditing ? 'Edit listing' : 'Post a property'}
+        subtitle={isEditing ? draftCard(draft).name : 'Saved as you go'}
+        isPinned
+      />
       <WizardScroll
         key={`${step} ${isRules}`}
         isWho={isWho}
         refusals={refusals}
-        onScroll={scrolling.onScroll}
         contentContainerStyle={styles.page}
       >
         <WizardHeader
-          bar={isEditing ? 'Edit listing' : 'Post a property'}
-          barNote={isEditing ? draftCard(draft).name : 'Saved as you go'}
-          onClose={close}
           progress={{ step: stepNumber, total: steps.length, name: stepName(step, draft, isRules) }}
           title={copy.title}
           lead={copy.lead}
@@ -524,7 +526,6 @@ export function DraftWizard({
           ) : null}
         </View>
       </WizardScroll>
-      <StatusBarCover isShown={isScrolled} />
 
       <WizardFooter
         saveError={saveError}
