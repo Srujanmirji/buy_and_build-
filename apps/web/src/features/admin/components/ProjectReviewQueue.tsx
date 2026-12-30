@@ -101,7 +101,7 @@ function ProjectReview({ project, onDone }: { project: OwnProject; onDone: () =>
         <ul className="flex gap-2 overflow-x-auto">
           {project.media.slice(0, 6).map((item) => (
             <li key={item.id}>
-              <img src={photoAt(item.url, 480)} alt="" className="h-20 w-28 rounded-lg border border-slate-200 object-cover" />
+              <img src={photoAt(item.url, 480)} alt="" loading="lazy" className="h-20 w-28 rounded-lg border border-slate-200 object-cover" />
             </li>
           ))}
         </ul>

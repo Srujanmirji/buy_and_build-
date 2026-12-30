@@ -36,7 +36,7 @@ describe('useLinkPrefetch', () => {
     expect(renderToString(createElement(Probe))).toBe('none');
   });
 
-  it('is used only for pages with no data to fetch', () => {
+  it('has no data to fetch on the navigation pages that use it', () => {
     for (const page of [account, accountOverview, auth, materials, premium, services, support]) {
       expect(page).not.toHaveProperty('loader');
       expect(page).not.toHaveProperty('clientLoader');

@@ -4,6 +4,8 @@ import type { Logger } from 'pino';
 
 import { maskPersonal } from './crash-logging.js';
 
+const COMMIT_ID = /^[0-9a-f]{7,40}$/;
+
 /**
  * Crashes that happened in someone's browser.
  *
@@ -23,8 +25,11 @@ export function createObservabilityRouter(logger: Logger): Router {
     if (!parsed.success) {
       logger.warn({ requestId: response.locals.requestId }, 'unreadable client error report');
     } else {
+      // The website names its build here; only a commit id is written down.
+      const webVersion = request.get('x-web-version');
       logger.error(
         {
+          ...(webVersion && COMMIT_ID.test(webVersion) ? { webVersion } : {}),
           clientError: maskPersonal(parsed.data),
           requestId: response.locals.requestId,
           userAgent: maskPersonal(request.get('user-agent')),

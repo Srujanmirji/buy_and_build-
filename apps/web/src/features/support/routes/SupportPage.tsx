@@ -88,6 +88,20 @@ const FAQ_ARTICLES: FAQArticle[] = [
   // Article 2 is about paying for an order: it comes back with ordering.
 ].filter((article) => MATERIALS_ORDERING || article.id !== '2');
 
+type FieldErrors = Partial<Record<'name' | 'email' | 'message', string>>;
+
+/** The server's own rules and wording (support.service.ts), so each problem shows on its field. */
+function ticketProblems(name: string, email: string, message: string): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!name.trim() || name.trim().length > 120) errors.name = 'Tell us your name.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    errors.email = 'Enter an email address we can reply to.';
+  }
+  if (message.trim().length < 10) errors.message = 'Tell us a little more about what went wrong.';
+  else if (message.trim().length > 4000) errors.message = 'Please keep it under 4000 characters.';
+  return errors;
+}
+
 export function SupportPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -114,6 +128,7 @@ export function SupportPage() {
     askingAbout ? `I would like a quote for: ${askingAbout}` : '',
   );
   const [ticketError, setTicketError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [ticketSuccess, setTicketSuccess] = useState<{
     id: string;
     submittedAt: string;
@@ -159,10 +174,16 @@ export function SupportPage() {
    */
   const handleSubmitTicket = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !message) return;
+    setTicketError('');
+    const problems = ticketProblems(name, email, message);
+    setFieldErrors(problems);
+    const [first] = Object.keys(problems);
+    if (first) {
+      document.getElementById(`contact-${first}`)?.focus();
+      return;
+    }
 
     setIsSubmitting(true);
-    setTicketError('');
 
     void openSupportTicket({
       name,
@@ -194,6 +215,22 @@ export function SupportPage() {
       })
       .finally(() => setIsSubmitting(false));
   };
+
+  const clearProblem = (field: keyof FieldErrors) =>
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+
+  /** What ties an input to the message under it. */
+  const invalid = (field: keyof FieldErrors) =>
+    fieldErrors[field]
+      ? { 'aria-invalid': true, 'aria-describedby': `contact-${field}-error` }
+      : undefined;
+
+  const problemUnder = (field: keyof FieldErrors) =>
+    fieldErrors[field] && (
+      <p id={`contact-${field}-error`} role="alert" className="text-xs font-bold text-rose-700">
+        {fieldErrors[field]}
+      </p>
+    );
 
   const handleCopyTicket = (id: string) => {
     navigator.clipboard.writeText(id);
@@ -582,7 +619,7 @@ export function SupportPage() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmitTicket} className="space-y-6">
+            <form onSubmit={handleSubmitTicket} noValidate className="space-y-6">
               {ticketError && (
                 <div
                   role="alert"
@@ -630,10 +667,15 @@ export function SupportPage() {
                     type="text"
                     required
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      clearProblem('name');
+                    }}
+                    {...invalid('name')}
                     placeholder="Enter your full name"
                     className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                   />
+                  {problemUnder('name')}
                 </div>
 
                 <div className="space-y-1.5">
@@ -645,10 +687,15 @@ export function SupportPage() {
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      clearProblem('email');
+                    }}
+                    {...invalid('email')}
                     placeholder="you@example.com"
                     className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                   />
+                  {problemUnder('email')}
                 </div>
               </div>
 
@@ -698,10 +745,15 @@ export function SupportPage() {
                   required
                   rows={4}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    clearProblem('message');
+                  }}
+                  {...invalid('message')}
                   placeholder="Describe your issue, listing or product, or query in detail..."
                   className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-slate-50/50 focus:bg-white"
                 />
+                {problemUnder('message')}
               </div>
 
               <div className="pt-2 flex justify-end">

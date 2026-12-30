@@ -91,6 +91,10 @@ describe('what the platform owes its sellers', () => {
     render(<PayoutsView />);
 
     await waitFor(() => expect(screen.getByTestId('payouts-view')).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText(/days/i), { target: { value: '91' } });
+    expect(screen.getByRole('button', { name: /save/i })).toHaveAccessibleDescription(
+      'Enter whole days from 0 to 90.',
+    );
     fireEvent.change(screen.getByLabelText(/days/i), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
 

@@ -11,6 +11,7 @@ import { cardBadges, headlineArea } from '../listing-details';
 import { placeName } from '../../../shared/lib/place-name';
 import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { photoAt } from '../../../shared/lib/photo-size';
+import { useCardPrefetch } from '../../../shared/lib/use-link-prefetch';
 
 /**
  * One listing on the marketplace, from the server.
@@ -42,11 +43,12 @@ export function PropertyCard({ listing, isFirstScreen }: PropertyCardProps) {
   const furnishing = listing.furnishing ? FURNISHING_LABEL[listing.furnishing] : undefined;
   const area = headlineArea(listing, true);
   const badges = cardBadges(listing);
+  const prefetch = useCardPrefetch();
 
   return (
     <article className="property-card">
       <div className="property-card-photo">
-        <Link to={href} tabIndex={-1} aria-hidden="true">
+        <Link to={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true">
           {listing.coverImageUrl ? (
             <img
               src={photoAt(listing.coverImageUrl, 480)}
@@ -81,7 +83,7 @@ export function PropertyCard({ listing, isFirstScreen }: PropertyCardProps) {
           ) : null}
         </span>
         <h3>
-          <Link to={href}>{listing.title}</Link>
+          <Link to={href} prefetch={prefetch}>{listing.title}</Link>
         </h3>
         <p>
           <PropertyIcon name="pin" />

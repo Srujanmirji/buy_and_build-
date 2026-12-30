@@ -229,6 +229,10 @@ describe('The product list in the console', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Select UltraTech/i }));
 
     expect(await screen.findByRole('button', { name: /Apply to 1/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '101' } });
+    expect(screen.getByRole('button', { name: /Apply to 1/i })).toHaveAccessibleDescription(
+      'Enter a rate from 0 to 100.',
+    );
   });
 
   test('with no categories, adding a product is refused and says why', async () => {
@@ -278,6 +282,9 @@ describe('The product list in the console', () => {
     fireEvent.change(screen.getByLabelText('Specification 2 label'), { target: { value: 'Grade' } });
     fireEvent.change(screen.getByLabelText('Specification 2 value'), { target: { value: 'OPC 53' } });
     // Grade first, as a buyer would want to read it.
+    for (const name of ['Move specification 2 up', 'Move specification 1 down']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('data-tip', name);
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Move specification 2 up' }));
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'For slabs and columns.' } });
     fireEvent.change(screen.getByLabelText('HSN code'), { target: { value: '2523' } });

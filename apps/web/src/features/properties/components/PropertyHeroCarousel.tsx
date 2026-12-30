@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { PropertyIcon } from './PropertyIcon';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { propertyUrl } from '../property-search';
 
 const slides: Array<{
@@ -79,9 +80,10 @@ export function PropertyHeroCarousel({ city }: { city: string }) {
           </div>
           <div className="property-hero-arrows" role="group" aria-label="Property scene controls">
             <button
-              className="property-icon-button"
+              className={`property-icon-button relative ${ICON_TIP}`}
               type="button"
               aria-label="Previous property category"
+              data-tip="Previous property category"
               onClick={() => setIndex((index + slides.length - 1) % slides.length)}
             >
               <PropertyIcon name="chevron" />
@@ -90,9 +92,10 @@ export function PropertyHeroCarousel({ city }: { city: string }) {
               {index + 1} / {slides.length}
             </span>
             <button
-              className="property-icon-button"
+              className={`property-icon-button relative ${ICON_TIP}`}
               type="button"
               aria-label="Next property category"
+              data-tip="Next property category"
               onClick={() => setIndex((index + 1) % slides.length)}
             >
               <PropertyIcon name="chevron" />

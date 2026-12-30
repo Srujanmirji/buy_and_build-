@@ -346,6 +346,51 @@ describe('service customer journeys', () => {
     upload.mockRestore();
     form.mockRestore();
   });
+  it('cancels the file of a sent request and says the request was saved', async () => {
+    const upload = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          );
+        }),
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('checkbox'));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Describe the work' }),
+      'Repair the leaking kitchen tap',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Service address' }),
+      'House 12, test street',
+    );
+    const file = new File(['tap'], 'tap.jpg', { type: 'image/jpeg' });
+    const get = FormData.prototype.get;
+    const form = vi.spyOn(FormData.prototype, 'get').mockImplementation(function (
+      this: FormData,
+      name: string,
+    ) {
+      return name === 'attachment' ? file : get.call(this, name);
+    });
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel upload' }));
+
+    const said = await screen.findByText(
+      'Your request was saved. Upload cancelled. You can add a file from My requests.',
+      {},
+      { timeout: 4000 },
+    );
+    expect(said).toHaveFocus();
+    expect(mutateService).toHaveBeenCalledTimes(1);
+    upload.mockRestore();
+    form.mockRestore();
+  });
   it('has honest empty and retry states in the signed-in workspace', async () => {
     vi.mocked(workspace).mockRejectedValueOnce(new Error('Network unavailable'));
     const user = userEvent.setup();

@@ -45,12 +45,17 @@ export const mutateService = (path: string, body: unknown, method = 'POST') =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-export async function uploadPortfolioImage(id: string, file: File): Promise<void> {
+export async function uploadPortfolioImage(
+  id: string,
+  file: File,
+  signal: AbortSignal,
+): Promise<void> {
   const response = await apiFetch(`/v1/services/portfolio/${encodeURIComponent(id)}/image`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': file.type },
     body: file,
+    signal,
   });
   if (!response.ok) {
     const json: unknown = await response.json().catch(() => null);

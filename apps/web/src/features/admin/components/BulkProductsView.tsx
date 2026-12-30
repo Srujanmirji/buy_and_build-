@@ -269,9 +269,16 @@ function PhotoUpload({ products, onDone }: UploadProps) {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => void send()} isLoading={isSending} disabled={isSending || ready.length === 0}>
+            <Button onClick={() => void send()} isLoading={isSending} disabled={isSending || ready.length === 0}
+              aria-describedby={ready.length === 0 ? 'bulk-photos-why' : undefined}
+            >
               Upload {several(ready.length, 'photo')}
             </Button>
+            {ready.length === 0 && (
+              <p id="bulk-photos-why" className="text-xs font-medium text-on-surface-variant">
+                No photo is ready to upload.
+              </p>
+            )}
             <span role="status" className="text-sm font-bold text-on-surface-variant">
               {doneCount > 0 ? `${doneCount} of ${photos.length} added` : ''}
             </span>

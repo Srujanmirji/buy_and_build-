@@ -84,6 +84,25 @@ describe('SupportPage', () => {
     );
   });
 
+  it('shows each problem beside its field and sends nothing', () => {
+    vi.mocked(openSupportTicket).mockClear();
+    render(
+      <MemoryRouter>
+        <SupportPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Submit/i }));
+
+    const name = screen.getByLabelText(/Full Name/);
+    expect(name).toHaveAccessibleDescription('Tell us your name.');
+    expect(name).toHaveFocus();
+    expect(screen.getByLabelText(/Message Description/)).toHaveAccessibleDescription(
+      'Tell us a little more about what went wrong.',
+    );
+    expect(screen.getAllByRole('alert')).toHaveLength(3);
+    expect(openSupportTicket).not.toHaveBeenCalled();
+  });
+
   it('starts a product enquiry on the materials topic, at the form the link names', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/support?about=UltraTech%20Super%20Cement#ticket']}>

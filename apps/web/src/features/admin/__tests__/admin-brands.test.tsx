@@ -75,6 +75,7 @@ describe('folding split brands together', () => {
     // open this rather than performing one.
     const panel = await screen.findByTestId('brand-merge-panel');
     expect(within(panel).getByRole('button', { name: /^merge$/i })).toBeDisabled();
+    expect(within(panel).getByRole('button', { name: /^merge$/i })).toHaveAccessibleDescription('Choose the brand to keep first.');
   });
 
   test('a completed merge says what happened, in products not slugs', async () => {

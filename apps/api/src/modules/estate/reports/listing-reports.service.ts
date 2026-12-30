@@ -12,6 +12,7 @@ import { listingPaused, listingRestored, listingTakenDown } from '../../notifica
 import { BadRequestError, NotFoundError } from '../../../platform/http/app-error.js';
 import { reviewMedia, toPublicListing } from '../listings/listings.service.js';
 import { REPORTS_TO_HIDE, type ListingReportsRepository } from './listing-reports.repository.js';
+import { MAX_OPEN_REPORTS } from '../../reports/subject-reports.js';
 
 type Repository = Pick<ListingReportsRepository, 'listOpen' | 'listReviewed' | 'report' | 'resolve'>;
 
@@ -68,7 +69,7 @@ export class ListingReportsService {
   }
 
   async openReports(): Promise<ReportedListingSummary[]> {
-    const open = await this.repository.listOpen();
+    const open = (await this.repository.listOpen()).slice(0, MAX_OPEN_REPORTS);
     const { rows, media } = await this.repository.listReviewed(open.map((row) => row.listingId));
 
     return open.map((row) => {

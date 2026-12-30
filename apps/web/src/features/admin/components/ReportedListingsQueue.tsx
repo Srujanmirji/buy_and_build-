@@ -40,8 +40,8 @@ export function ReportedListingsQueue({ onDecided }: { onDecided?: () => void })
     if (notice) noticeRef.current?.focus();
   }, [notice]);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (isQuiet = false) => {
+    if (!isQuiet) setIsLoading(true);
     try {
       setItems(await fetchReportedListings());
       setLoadError('');
@@ -74,6 +74,8 @@ export function ReportedListingsQueue({ onDecided }: { onDecided?: () => void })
             : `Reports on ${item.listingCode} dismissed. It stays live.`,
       );
       setItems((prev) => prev.filter((entry) => entry.listingId !== item.listingId));
+      // The server sends only the most reported, so there may be more.
+      if (items.length === 1) void load(true);
       onDecided?.();
       return null;
     } catch (error) {

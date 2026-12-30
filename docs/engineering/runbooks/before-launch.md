@@ -125,9 +125,11 @@ Done:
    runs late, and switches them off in a public repository that has had no
    activity for 60 days. An uptime or cron monitor outside GitHub that checks
    the bucket would not share either weakness.
-4. Set up an outside uptime monitor on three addresses, every five minutes,
+4. Set up an outside uptime monitor on four addresses, every five minutes,
    emailing the team. Any answer that is not 2xx means down.
    - the home page of the website
+   - `/v1/premium` on the website: does the website reach the API and its
+     database (the home page does not ask either)
    - `/health` on the API: is it up, database included
    - `/health/recent` on the API: have requests been failing or slow in the
      last five minutes

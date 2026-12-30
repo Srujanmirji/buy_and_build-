@@ -110,6 +110,7 @@ export function SubcategorySuggestionsView() {
           <button
             type="button"
             disabled={ticked.size === 0 || saving}
+            aria-describedby={ticked.size === 0 ? 'suggestions-why' : undefined}
             onClick={() => void decide('approve')}
             className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           >
@@ -118,6 +119,7 @@ export function SubcategorySuggestionsView() {
           <button
             type="button"
             disabled={ticked.size === 0 || saving}
+            aria-describedby={ticked.size === 0 ? 'suggestions-why' : undefined}
             onClick={() => void decide('dismiss')}
             className="rounded-xl border border-outline px-4 py-2 text-sm font-bold disabled:opacity-50"
           >
@@ -125,6 +127,11 @@ export function SubcategorySuggestionsView() {
           </button>
         </div>
       </div>
+      {ticked.size === 0 && Boolean(items?.length) && (
+        <p id="suggestions-why" className="text-xs font-medium text-on-surface-variant">
+          Tick the suggestions you want to approve or dismiss.
+        </p>
+      )}
 
       {notice !== '' && (
         <p role="status" className="text-sm font-bold text-emerald-800">

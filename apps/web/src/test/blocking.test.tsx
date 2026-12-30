@@ -363,9 +363,12 @@ describe('reported pages, for staff', () => {
   });
 
   test('a business can be taken down with a reason its owner sees', async () => {
-    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
-    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) => (kind === 'provider' ? [BUSINESS] : []));
     const resolve = vi.spyOn(reports, 'resolveSubjectReports').mockResolvedValue({ reportsClosed: 1 });
+    vi.spyOn(projects, 'fetchReportedPages').mockResolvedValue([]);
+    vi.spyOn(reports, 'fetchReportedSubjects').mockImplementation(async (kind) =>
+      // Closed reports leave the list, as on the server.
+      kind === 'provider' && resolve.mock.calls.length === 0 ? [BUSINESS] : [],
+    );
     const user = userEvent.setup();
     render(<ReportedPagesQueue />);
 

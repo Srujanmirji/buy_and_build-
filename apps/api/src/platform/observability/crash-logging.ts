@@ -27,6 +27,11 @@ export function maskPersonal(value: unknown, depth = 0): unknown {
   );
 }
 
+/** Names the commit this copy runs on every line. Railway sets the variable itself. */
+export function withVersion(logger: Logger, env: NodeJS.ProcessEnv = process.env): Logger {
+  return logger.child({ version: env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 12) });
+}
+
 /**
  * Writes an error nothing else caught as one log line, then exits with a
  * failure so the process is started again.

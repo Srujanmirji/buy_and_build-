@@ -44,6 +44,13 @@ describe('Ads manager', () => {
     expect(within(rows[1]!).getByRole('button', { name: 'Resume Paused one' })).toBeInTheDocument();
   });
 
+  test('leaves an ad picture until it is near the screen', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    const { container } = render(<AdsManagerView />);
+    await screen.findByRole('list', { name: 'Ads' });
+    expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
+  });
+
   test('says so when there are no ads', async () => {
     vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([]);
     render(<AdsManagerView />);

@@ -187,7 +187,7 @@ function AdList({
           className="flex flex-wrap items-center gap-4 rounded-2xl border border-outline-variant bg-white p-4"
         >
           {ad.imageUrl ? (
-            <img src={ad.imageUrl} alt="" width={160} height={90} className="h-[90px] w-40 rounded-lg object-cover" />
+            <img src={ad.imageUrl} alt="" width={160} height={90} loading="lazy" className="h-[90px] w-40 rounded-lg object-cover" />
           ) : (
             <span className="flex h-[90px] w-40 items-center justify-center rounded-lg bg-surface-variant text-xs text-on-surface-variant">
               No image

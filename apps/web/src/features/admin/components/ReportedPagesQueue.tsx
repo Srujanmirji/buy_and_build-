@@ -155,8 +155,8 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
     if (notice) noticeRef.current?.focus();
   }, [notice]);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (isQuiet = false) => {
+    if (!isQuiet) setIsLoading(true);
     const loaded = await fetchAllReported();
     setItems(loaded.items);
     setFailures(loaded.failures);
@@ -185,6 +185,8 @@ export function ReportedPagesQueue({ onDecided }: { onDecided?: () => void }) {
             : `Reports on ${item.name} marked actioned.`,
       );
       setItems((prev) => prev.filter((entry) => keyOf(entry) !== keyOf(item)));
+      // The server sends only the most reported, so there may be more.
+      if (items.length === 1) void load(true);
       onDecided?.();
       return null;
     } catch (error) {

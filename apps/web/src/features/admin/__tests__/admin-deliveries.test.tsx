@@ -392,6 +392,9 @@ describe('DeliveriesView', () => {
 
     await enterCode(await row(MINE.orderCode), '12ab');
 
+    expect(screen.getByRole('button', { name: 'Confirm delivered' })).toHaveAccessibleDescription(
+      'Enter all 6 digits to confirm.',
+    );
     expect(markDelivered).not.toHaveBeenCalled();
   });
 });

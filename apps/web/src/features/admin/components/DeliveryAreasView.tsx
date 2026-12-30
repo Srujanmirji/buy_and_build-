@@ -245,7 +245,7 @@ export function DeliveryAreasView() {
                     <button
                       type="button"
                       onClick={() => void handleClear(area)}
-                      className="text-[11px] font-bold text-slate-500 hover:text-rose-700 cursor-pointer bg-transparent border-none"
+                      className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center text-[11px] font-bold text-slate-500 hover:text-rose-700 cursor-pointer bg-transparent border-none"
                     >
                       Reset to default
                     </button>

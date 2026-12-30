@@ -197,6 +197,7 @@ describe('recording a payout from the payouts screen', () => {
 
     expect(screen.getByText(/tick more orders/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /record/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /record/i })).toHaveAccessibleDescription(/owes back/);
   });
 
   test('Load more brings in the next page, so order 201 can be paid', async () => {

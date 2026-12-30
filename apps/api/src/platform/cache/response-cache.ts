@@ -172,6 +172,48 @@ export async function forgetCached(
   }
 }
 
+/** The two calls a purge by prefix makes. */
+export interface PurgeStore {
+  scan(cursor: string, match: 'MATCH', pattern: string, count: 'COUNT', size: number): Promise<[string, string[]]>;
+  del(...keys: string[]): Promise<unknown>;
+}
+
+/**
+ * After a successful write, drops every stored read under `prefix`, whatever
+ * its query string. For reads keyed by pincode, page and filters, whose keys
+ * cannot be named one by one. Never throws.
+ */
+export function forgetAfterWrite(
+  store: PurgeStore | undefined,
+  logger: Pick<Logger, 'warn'>,
+  prefix: string,
+): RequestHandler {
+  return (request, response, next) => {
+    // A staff search is a POST only to keep what was typed out of the address.
+    const isRead = ['GET', 'HEAD', 'OPTIONS'].includes(request.method) || request.path.endsWith('/search');
+    if (store && !isRead) {
+      response.once('finish', () => {
+        if (response.statusCode < 300) void forgetUnder(store, logger, prefix);
+      });
+    }
+    next();
+  };
+}
+
+// ponytail: walks the whole keyspace; fine for a small short-lived cache, tag keys if it grows.
+async function forgetUnder(store: PurgeStore, logger: Pick<Logger, 'warn'>, prefix: string): Promise<void> {
+  try {
+    let cursor = '0';
+    do {
+      const [next, keys] = await store.scan(cursor, 'MATCH', `${KEY_PREFIX}${prefix}*`, 'COUNT', 500);
+      if (keys.length > 0) await store.del(...keys);
+      cursor = next;
+    } while (cursor !== '0');
+  } catch (error) {
+    logger.warn({ err: error, prefix }, 'cache purge failed');
+  }
+}
+
 function keptHeaders(response: { getHeader(name: string): unknown }): Record<string, string> {
   const kept: Record<string, string> = {};
   for (const name of KEPT_HEADERS) {

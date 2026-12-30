@@ -31,6 +31,19 @@ type Check =
 export function DeleteAccount() {
   const [isOpen, setIsOpen] = useState(false);
   const isDeleted = useRef(false);
+  const section = useRef<HTMLElement>(null);
+  const hasAsked = useRef(false);
+
+  // Closing the dialog puts focus back on the button that opened it.
+  useEffect(() => {
+    if (isOpen) {
+      hasAsked.current = true;
+      return;
+    }
+    if (hasAsked.current) {
+      section.current?.querySelector<HTMLButtonElement>('[data-delete-account]')?.focus();
+    }
+  }, [isOpen]);
 
   // The session goes as this page does, not before: the signed-in guard around
   // it answers a missing session with the sign-in page, and would get there
@@ -44,7 +57,7 @@ export function DeleteAccount() {
 
   return (
     <Card>
-      <section id="delete-account" aria-labelledby="delete-account-heading" className="scroll-mt-24">
+      <section ref={section} id="delete-account" aria-labelledby="delete-account-heading" className="scroll-mt-24">
         <h2 id="delete-account-heading" className="font-heading text-lg font-black text-on-surface">
           Delete account
         </h2>
@@ -53,7 +66,7 @@ export function DeleteAccount() {
           everything you’ve posted, and close your open service work. Orders and invoices are kept
           for tax law, without your name or phone number.
         </p>
-        <Button type="button" className={`mt-4 ${DANGER}`} onClick={() => setIsOpen(true)}>
+        <Button data-delete-account type="button" className={`mt-4 ${DANGER}`} onClick={() => setIsOpen(true)}>
           Delete account…
         </Button>
       </section>
