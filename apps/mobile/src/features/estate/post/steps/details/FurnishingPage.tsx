@@ -3,8 +3,8 @@ import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '@buybuild/utils/listing-form/furnishing-items';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SectionTitle } from '@/features/ui/SectionTitle';
-import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { useReduceMotion } from '@/lib/motion';
 import { displayMaxScale, minTouch, pageEdge, radius, textStyles } from '@/lib/theme';
@@ -32,7 +32,6 @@ interface FurnishingPageProps extends FieldsProps {
 export function FurnishingPage({ isVisible, onClose, ...fields }: FurnishingPageProps) {
   const c = useColors();
   const isReduced = useReduceMotion();
-  const { isScrolled, scrolling } = useScrolled();
   const { draft, errors, update } = fields;
   const need = furnishingNeed(draft);
   const countOfItem = (item: Item) => draft.furnishingItems[item.value] ?? 0;
@@ -59,9 +58,10 @@ export function FurnishingPage({ isVisible, onClose, ...fields }: FurnishingPage
   return (
     <Modal visible={isVisible} animationType={isReduced ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={[styles.screen, { backgroundColor: c.surface }]} accessibilityViewIsModal>
-        <ScrollView {...scrolling} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
-          {/* Close returns to the step: what was counted is already kept. */}
-          <WizardHeader bar="What comes with it" barNote="Step 3, furnishing" onClose={onClose} title="Count what stays" lead={`Only add things the ${keeps}.`} />
+        {/* Close returns to the step: what was counted is already kept. */}
+        <ScreenHeader leading="close" onLeading={onClose} title="What comes with it" subtitle="Step 3, furnishing" isPinned />
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
+          <WizardHeader title="Count what stays" lead={`Only add things the ${keeps}.`} />
           <View style={styles.body}>
             {need ? (
               <TipCard icon={need.isMet ? 'check' : 'info'} tone={need.isMet ? 'good' : 'tint'} title={pickedLine(need.picked)}>
@@ -119,7 +119,6 @@ export function FurnishingPage({ isVisible, onClose, ...fields }: FurnishingPage
             <Text style={[textStyles.caption, { color: c.muted }]}>You can add up to {FURNISHING_ITEM_MAX} of each.</Text>
           </View>
         </ScrollView>
-        <StatusBarCover isShown={isScrolled} />
         <StickyAction>
           <Button label="Done" onPress={onClose} />
         </StickyAction>

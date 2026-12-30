@@ -295,7 +295,7 @@ export function FieldError({ message, isLive = false }: { message?: string; isLi
     <Text
       ref={(node) => {
         if (!node || !problems) return undefined;
-        problems.add(node);
+        problems.set(node, message);
         return () => void problems.delete(node);
       }}
       style={[textStyles.captionStrong, { color: c[uploadMessageColor(message)] }]}

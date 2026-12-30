@@ -155,15 +155,18 @@ function hooks() {
 /** The Saved tab holding one home that has been sold. */
 function savedTab(isReduced = false) {
   const scrolled: object[] = [];
+  let leave = () => {};
   const { react, again } = hooks();
   const { SavedHomes } = load('./SavedHomes.tsx', {
     ...phone,
     react: {
       ...react,
+      useCallback: (fn: unknown) => fn,
       useRef: () => ({
         current: { scrollToOffset: (given: object) => void scrolled.push(given) },
       }),
     },
+    'expo-router': { useFocusEffect: (shown: () => () => void) => void (leave = shown()) },
     '@/lib/motion': { useReduceMotion: () => isReduced },
     '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
     './useShortlist': {
@@ -190,7 +193,7 @@ function savedTab(isReduced = false) {
     const rows = list.data.map((item, index) => list.renderItem({ item, index }));
     return { drawn, rows };
   };
-  return Object.assign(draw, { scrolled });
+  return Object.assign(draw, { scrolled, leave: () => leave() });
 }
 
 test('a sold home on the Saved tab asks for the small photo', () => {
@@ -316,6 +319,16 @@ test('Undo scrolls without motion when the phone asks for less', () => {
     (bar?.props.onAction as () => void)();
     assert.deepEqual(draw.scrolled, [{ offset: 0, animated: !isReduced }]);
   }
+});
+
+test('Undo is gone once Saved homes has been left', () => {
+  const draw = savedTab();
+  const hasUndo = () => draw().drawn.some((each) => each.type === 'UndoBar');
+  const row = all(draw().rows).find((each) => each.props.onRemove);
+  (row?.props.onRemove as () => void)();
+  assert.equal(hasUndo(), true);
+  draw.leave();
+  assert.equal(hasUndo(), false);
 });
 
 test('a removed saved search can be taken back before the server is told', () => {

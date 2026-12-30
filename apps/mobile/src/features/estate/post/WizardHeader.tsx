@@ -1,16 +1,11 @@
 import type { ReactNode, RefObject } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { StepProgress } from '@/features/ui/StepProgress';
 import { displayMaxScale, pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 interface WizardHeaderProps {
-  /** On the bar: "Post a property". */
-  bar: string;
-  barNote?: string;
-  onClose: () => void;
   /** Left out on a page that is part of a step. */
   progress?: { step: number; total: number; name: string };
   /** The page's question, on the ground under the bar. */
@@ -24,11 +19,11 @@ interface WizardHeaderProps {
   children?: ReactNode;
 }
 
-/** The head of a posting page: the bar with a cross, how far along the form is, and the page's question. */
+/**
+ * The top of a posting page: how far along the form is, and the page's question.
+ * It scrolls with the page; the bar with the cross is pinned above it by the page.
+ */
 export function WizardHeader({
-  bar,
-  barNote,
-  onClose,
   progress,
   title,
   lead,
@@ -38,21 +33,15 @@ export function WizardHeader({
 }: WizardHeaderProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   return (
     <>
-      <ScreenHeader
-        leading="close"
-        onLeading={onClose}
-        title={bar}
-        subtitle={barNote}
-        below={progress ? <StepProgress {...progress} /> : undefined}
-      />
-      <View
-        style={[
-          styles.question,
-          { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right },
-        ]}
-      >
+      {progress ? (
+        <View style={[styles.progress, sides, { backgroundColor: c.page }]}>
+          <StepProgress {...progress} />
+        </View>
+      ) : null}
+      <View style={[styles.question, sides]}>
         <Text
           ref={headingRef}
           style={[isSmallTitle ? textStyles.heading : textStyles.display, { color: c.ink }]}
@@ -69,5 +58,13 @@ export function WizardHeader({
 }
 
 const styles = StyleSheet.create({
+  // As `ScreenHeader` draws what goes below its bar.
+  progress: {
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
+    borderCurve: 'continuous',
+  },
   question: { paddingTop: 20, paddingBottom: 14, gap: 4 },
 });

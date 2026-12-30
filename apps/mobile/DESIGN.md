@@ -464,6 +464,19 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-30, Close stays in view on the posting form.** The bar with Close is pinned on every posting step, the
+furnishing page and the documents page; before, it scrolled away. The step count and the question still scroll, to leave
+room for the answers.
+
+- **What stops Next is said in the order of the page.** The bar at the bottom names the highest problem, the one the page
+  scrolls to, then the next one down.
+- **Large text (`isCramped`) with the keyboard open:** the bar leaves its red line out, so the field being typed in can be
+  seen. The same words are under the field.
+- **Undo on Saved homes** goes when that list is left.
+- **Text size changed while the app is open:** Android now draws each page afresh, as iPhone does, which also clears what
+  was not yet saved on it. Android tells the app only when it is next opened, so a change made from the quick settings
+  waits until then. A photo picked in between is saved, but shows only once the form is opened again.
+
 **2026-12-30, a dark theme the person can choose.** Account has Appearance: Light, Dark or System, for a guest too,
 kept on the phone. Light stays the default, so a phone set to dark still opens the app in Light. The colours follow the
 website's dark look: a navy ground, lighter navy cards, and each section's own colour, deeper, on its header and buttons.
@@ -1815,7 +1828,7 @@ A text link under Sign out, 48 high, asks in a `ConfirmSheet`: "Use this if you 
 ## 2026-12-30 — Large text on Edit profile and Delete my account
 
 - When text is large for the screen (`isCramped`), the phone number row on Edit profile wraps, and the buttons of the Delete my account sheet scroll with its content instead of staying pinned. At normal sizes both look as before.
-- On Android the app keeps running when the phone's text size changes (`plugins/text-size.js`), so choosing a photo still works afterwards. Changing the display size still restarts the screen.
+- On Android the app keeps running when the phone's text size changes (`plugins/text-size.js`), so choosing a photo still works afterwards. Changing the display size still restarts the screen. Each page is drawn afresh at the new size: see "Close stays in view" at the top of the Decision log.
 
 ---
 

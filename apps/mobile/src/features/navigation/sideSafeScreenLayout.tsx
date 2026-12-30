@@ -66,10 +66,9 @@ function safeScreen({
       )}
     </ScreenGuard>
   );
-  if (process.env.EXPO_OS !== 'ios') return children;
+  const page = process.env.EXPO_OS === 'ios' ? withSides(route.name, children) : children;
   // Never fresh around a stack: that would throw away the screens open inside it.
-  if (isStack(route.name)) return withSides(route.name, children);
-  return <FreshOnTextSize>{withSides(route.name, children)}</FreshOnTextSize>;
+  return isStack(route.name) ? page : <FreshOnTextSize>{page}</FreshOnTextSize>;
 }
 
 function withSides(name: string, children: ReactElement): ReactElement {

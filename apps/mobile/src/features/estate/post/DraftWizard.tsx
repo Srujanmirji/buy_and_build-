@@ -15,7 +15,7 @@ import {
   postSteps,
   type OwnerListingDraft,
 } from '@buybuild/utils/listing-form/post-property';
-import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ownerRoleProblem } from '@/features/professional/applicationState';
 import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
 import { usePush } from '@/features/notifications/PushProvider';
@@ -28,6 +28,7 @@ import {
   canSaveQuietly,
   canSaveStep,
   errorsFor,
+  firstProblem,
   nextStep,
   saveDraft,
   savePlan,
@@ -107,9 +108,9 @@ export function DraftWizard({
   const application = useMyAgentApplication(user?.id ?? null);
   const [draft, setDraft] = useState<OwnerListingDraft>(EMPTY_DRAFT);
   const [step, setStep] = useState<WizardStep>('basics');
-  const { isScrolled, scrolling } = useScrolled(step);
   const [showErrors, setShowErrors] = useState(false);
   const [refusals, setRefusals] = useState(0);
+  const [shownProblems, setShownProblems] = useState<string[]>([]);
   const [isSaving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   // Photos go to the draft as they are picked; Next waits for them, with the reason shown until they are up.
@@ -133,6 +134,8 @@ export function DraftWizard({
   const [beforeAsking, setBeforeAsking] = useState<OwnerListingDraft | null>(null);
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
+  /** Next was just refused and its problem not yet said. A step opened later, or the server's refusal, says its own words. */
+  const isUnsaid = useRef(false);
   /** The answers from before a change that would replace the draft, for "Keep it as it was". */
   const asItWas = useRef<OwnerListingDraft | null>(null);
   const { markSaved, leave } = useLeaveGuard();
@@ -316,17 +319,24 @@ export function DraftWizard({
     void (to === null ? post() : save(to, from));
   };
 
+  // Only the page knows which problem comes first on it.
+  const nameProblems = (words: string[]) => {
+    setShownProblems(words);
+    if (!isUnsaid.current) return;
+    isUnsaid.current = false;
+    AccessibilityInfo.announceForAccessibility(firstProblem(errors, words) ?? '');
+  };
+
   const next = (from: DraftStep) => {
     if (inFlight.current) return;
     // The last failure would hide what stops this one, such as a photo still going up.
     setSaveError('');
     // Step 6 is checked and saved from its last page.
     if (from === 'amenities' && !isRules && hasRules(draft)) return setRulesPage(true);
-    const errors = Object.values(errorsFor(from, draft, accountPhone));
-    if (errors.length > 0) {
+    if (Object.keys(errorsFor(from, draft, accountPhone)).length > 0) {
       setShowErrors(true);
+      isUnsaid.current = true;
       setRefusals((count) => count + 1);
-      AccessibilityInfo.announceForAccessibility(errors[0] ?? '');
       return;
     }
     // Not on a posted listing: who posted it is fixed there, and the server takes the edit.
@@ -383,10 +393,15 @@ export function DraftWizard({
   // 'done' is reached only by posting; anything else is the review again.
   if (step === 'done') return null;
 
-  const errors: StepErrors = {
+  const found: StepErrors = {
     ...refusalErrorsOn(serverErrors, step),
     ...(showErrors ? errorsFor(step, draft, accountPhone) : {}),
   };
+  // Under the pincode the page says why the lookup failed, so the bar has to use those words.
+  const errors: StepErrors =
+    step === 'location' && found.pincode && place.failure
+      ? { ...found, pincode: place.failure }
+      : found;
   const isLooking = step === 'location' && place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;
@@ -410,7 +425,7 @@ export function DraftWizard({
   const fixes = isPhotos
     ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors)
     : '';
-  const firstError = fixes || (Object.values(errors)[0] ?? hold);
+  const firstError = fixes || (firstProblem(errors, shownProblems) ?? hold);
   const gone = load.isMissing ? GONE_NOTE : '';
   // What an edit does, said where the owner starts and where they save.
   const explainer =
@@ -476,17 +491,21 @@ export function DraftWizard({
     >
       <OnAndroidBack onBack={pressBack} />
       <OnBackground run={saveQuietly} />
+      <ScreenHeader
+        leading="close"
+        onLeading={close}
+        title={isEditing ? 'Edit listing' : 'Post a property'}
+        subtitle={isEditing ? draftCard(draft).name : 'Saved as you go'}
+        isPinned
+      />
       <WizardScroll
         key={`${step} ${isRules}`}
         isWho={isWho}
         refusals={refusals}
-        onScroll={scrolling.onScroll}
+        onProblems={nameProblems}
         contentContainerStyle={styles.page}
       >
         <WizardHeader
-          bar={isEditing ? 'Edit listing' : 'Post a property'}
-          barNote={isEditing ? draftCard(draft).name : 'Saved as you go'}
-          onClose={close}
           progress={{ step: stepNumber, total: steps.length, name: stepName(step, draft, isRules) }}
           title={copy.title}
           lead={copy.lead}
@@ -524,7 +543,6 @@ export function DraftWizard({
           ) : null}
         </View>
       </WizardScroll>
-      <StatusBarCover isShown={isScrolled} />
 
       <WizardFooter
         saveError={saveError}
