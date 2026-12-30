@@ -8,7 +8,6 @@ import type { Contact } from '@/features/reveals/useContact';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
-import { toneColors } from '@/features/ui/tone';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -78,7 +77,7 @@ export function ProjectRevealSheet({
 /** Who gets what, side by side. */
 function Swap({ kind }: { kind: 'builder' | 'expert' }) {
   const c = useColors();
-  const { tintStrong: fill, tint: pale } = toneColors(
+  const { tintStrong: fill, tint: pale } = useColors(
     kind === 'expert' ? 'services' : 'properties',
   );
   const sides: { icon: IconName; who: string; gets: string; fill: ColorValue }[] = [

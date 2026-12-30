@@ -139,6 +139,7 @@ function launch({ path = '/', isPush = false }) {
   const draw = screen(fileURLToPath(new URL('../../app/_layout.tsx', import.meta.url)), {
     'react-native': {
       Appearance: { setColorScheme: () => {} },
+      useColorScheme: () => 'light',
       StyleSheet: { create: (styles: object) => styles },
       View: 'View',
     },

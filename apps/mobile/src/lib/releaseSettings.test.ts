@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { colors } from './theme.ts';
+import { palettes } from './theme.ts';
 
 const { expo } = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8')) as {
   expo: {
@@ -54,8 +54,9 @@ test('the update page opens this app’s own Play Store page', () => {
   );
 });
 
-test('the app is light, and the splash is the orange the opening screen starts on', () => {
-  assert.equal(expo.userInterfaceStyle, 'light');
+test('the phone’s own parts can follow the app’s light or dark, and the splash is the orange the opening screen starts on', () => {
+  const colors = palettes.light.neutral;
+  assert.equal(expo.userInterfaceStyle, 'automatic');
   assert.equal(expo.backgroundColor, colors.page);
   const splash = expo.plugins.find(
     (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen',

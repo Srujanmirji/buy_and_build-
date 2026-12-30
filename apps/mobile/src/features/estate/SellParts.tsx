@@ -1,7 +1,6 @@
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { toneColors } from '@/features/ui/tone';
 import { PICTURES } from '@/features/ui/pictures';
 import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -126,9 +125,10 @@ export function SellCounts({ asked, live }: { asked: string; live: number }) {
 /** The way to a business page, on the services' own tint. */
 export function BusinessOffer({ onPress }: { onPress: () => void }) {
   const c = useColors();
+  const { tint } = useColors('services');
   const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
-    <View style={[styles.offer, { backgroundColor: toneColors('services').tint }]}>
+    <View style={[styles.offer, { backgroundColor: tint }]}>
       <View style={styles.offerWords}>
         <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
           Do building work too?

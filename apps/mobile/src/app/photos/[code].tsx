@@ -20,7 +20,7 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
 import { useReduceMotion } from '@/lib/motion';
 import { minTouch, pageEdge, textStyles } from '@/lib/theme';
-import { useColors } from '@/lib/useColors';
+import { SchemeContext, useColors } from '@/lib/useColors';
 
 /** Where the − and + buttons stop; pinching goes as far. */
 const ZOOMS = [1, 1.5, 2, 3];
@@ -61,18 +61,21 @@ export default function PhotoViewer() {
   // The pager is drawn only once there are photos, so it opens on the one that was tapped.
   if (about && photos.length > 0) {
     return (
-      <Viewer
-        {...about}
-        photos={photos}
-        start={Number(index) || 0}
-        isPlans={isPlans}
-        foot={home.data && canContact ? <ContactButton listing={home.data} /> : null}
-      />
+      // Near-black in both themes, so it always wears the light theme's black and white.
+      <SchemeContext.Provider value="light">
+        <Viewer
+          {...about}
+          photos={photos}
+          start={Number(index) || 0}
+          isPlans={isPlans}
+          foot={home.data && canContact ? <ContactButton listing={home.data} /> : null}
+        />
+      </SchemeContext.Provider>
     );
   }
   return (
     <View style={[styles.screen, { backgroundColor: c.surface, paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <View style={[styles.emptyBar, { paddingLeft: 8 + insets.left }]}>
         <RoundIconButton icon="close" label={`Close ${noun}s`} onPress={close} variant="plain" />
       </View>

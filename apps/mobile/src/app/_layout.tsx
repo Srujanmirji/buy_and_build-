@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from '@expo-google-fonts/onest';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Appearance, StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useColorScheme } from 'react-native';
 import { DefaultTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
@@ -27,15 +27,13 @@ import { useStackScreenOptions } from '@/features/navigation/useStackScreenOptio
 import { readSessionToken } from '@/lib/session';
 import { SessionProvider, useSession } from '@/lib/sessionContext';
 import { themeOfRoute } from '@/lib/sectionTheme';
-import { colors, palettes } from '@/lib/theme';
+import { applyAppearance, savedAppearance } from '@/lib/appearance';
+import { palettes, type Scheme } from '@/lib/theme';
+import { SchemeContext, useScheme } from '@/lib/useColors';
 import { isUpdateRequired, subscribe } from '@/lib/updateRequired';
 
-/**
- * The app is light only. app.json's `userInterfaceStyle` does this on
- * iPhone (alerts, pickers and keyboard too), but Android ignores it without
- * expo-system-ui and would draw dark dialogs on a phone set to dark.
- */
-Appearance.setColorScheme('light');
+// Before anything draws, so a dark app never opens with a light flash.
+applyAppearance(savedAppearance());
 reportGlobalErrors();
 
 // Kept up until the fonts are ready, or the phone shows an empty screen between the two.
@@ -47,17 +45,22 @@ const SLOW_START_MS = 400;
 const firstOpen = createFirstOpen(SecureStore, readSessionToken);
 
 /** The tab bars paint the router's background behind a screen that has not drawn yet, so it wears our colours. */
-const routerTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: colors.ink,
-    background: colors.surface,
-    card: colors.page,
-    text: colors.ink,
-    border: colors.line,
-  },
+const routerThemeOf = (scheme: Scheme) => {
+  const colors = palettes[scheme].neutral;
+  return {
+    ...DefaultTheme,
+    dark: scheme === 'dark',
+    colors: {
+      ...DefaultTheme.colors,
+      primary: colors.ink,
+      background: colors.surface,
+      card: colors.page,
+      text: colors.ink,
+      border: colors.line,
+    },
+  };
 };
+const routerThemes = { light: routerThemeOf('light'), dark: routerThemeOf('dark') };
 
 /**
  * Created once, outside the component, so a re-render does not throw away the
@@ -75,7 +78,9 @@ const queryClient = new QueryClient({
 });
 
 /** The ground behind a screen that has not drawn yet, in the colour it is about to be. */
-const groundOf = (name: string) => ({ backgroundColor: palettes[themeOfRoute(name) ?? 'neutral'].surface });
+const groundOf = (scheme: Scheme, name: string) => ({
+  backgroundColor: palettes[scheme][themeOfRoute(name) ?? 'neutral'].surface,
+});
 
 /**
  * One place decides where a person may be.
@@ -135,6 +140,7 @@ export const unstable_settings = { anchor: '(properties)' };
 const modal = { presentation: 'fullScreenModal' } as const;
 
 export default function RootLayout() {
+  const scheme: Scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   // Null until the phone says whether this is the first open. A link or a tapped notification goes straight to its page, so only a plain launch is greeted.
   const path = usePathname();
   const [isPlainLaunch] = useState(() => path === '/' && !isOpenedByPush());
@@ -172,12 +178,13 @@ export default function RootLayout() {
     if (isLoaded && !hasLogo) SplashScreen.hide();
   }, [isLoaded, hasLogo]);
   return (
-    <>
+    <SchemeContext.Provider value={scheme}>
       {isLoaded ? (
         // Always here, so the pages are not drawn again as the logo goes. Under it a screen reader must not reach them.
         <View
           collapsable={false}
-          style={styles.pages}
+          // Android's window stays white whatever the look: this keeps it from showing through a fade.
+          style={[styles.pages, { backgroundColor: palettes[scheme].neutral.surface }]}
           accessibilityElementsHidden={hasLogo}
           importantForAccessibility={hasLogo ? 'no-hide-descendants' : 'auto'}
         >
@@ -200,7 +207,7 @@ export default function RootLayout() {
           onDone={endOpening}
         />
       ) : null}
-    </>
+    </SchemeContext.Provider>
   );
 }
 
@@ -212,12 +219,13 @@ function Pages({
   isWelcome: boolean;
   onWelcomed: (isSigningIn: boolean) => void;
 }) {
+  const scheme = useScheme();
   const stackOptions = useStackScreenOptions();
   const isOutdated = useSyncExternalStore(subscribe, isUpdateRequired);
   if (isOutdated) {
     return (
       <>
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         <UpdateRequired />
       </>
     );
@@ -239,16 +247,16 @@ function Pages({
         <LocationProvider>
           <CartProvider>
             <SafeAreaProvider>
-              <StatusBar style="dark" />
+              <StatusBar style="auto" />
               <RouteGuard>
                 <PushProvider>
                 <PremiumPurchaseProvider>
-                <ThemeProvider value={routerTheme}>
+                <ThemeProvider value={routerThemes[scheme]}>
                 <Stack
                   screenOptions={({ route, navigation }) => ({
                     ...stackOptions,
                     headerShown: false,
-                    contentStyle: groundOf(route.name),
+                    contentStyle: groundOf(scheme, route.name),
                     ...(isOverModal(navigation.getState().routes, route.key) ? modal : null),
                   })}
                   screenLayout={sideSafeScreenLayout}

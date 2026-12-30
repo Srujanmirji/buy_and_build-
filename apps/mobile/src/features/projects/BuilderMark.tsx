@@ -1,7 +1,7 @@
 import { Image, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { radius, textStyles } from '@/lib/theme';
+import { palettes, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { initials } from './builderSearch';
 
@@ -22,7 +22,7 @@ export function BuilderMark({ name, logoUrl, size, fill }: BuilderMarkProps) {
   const logo = imageUri(logoUrl, API_BASE_URL);
   return (
     <View
-      style={[styles.tile, { width: size, height: size, backgroundColor: fill }]}
+      style={[styles.tile, { width: size, height: size, backgroundColor: logo ? palettes.light.neutral.page : fill }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >

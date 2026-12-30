@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
-import { textStyles } from '@/lib/theme';
+import { palettes, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
+/** A plan is black lines, often on nothing at all, so its paper is white in both themes. */
+const PAPER = palettes.light.neutral.page;
 const FAILED = 'Could not load this plan';
 
 interface PlanImageProps {
@@ -25,7 +27,7 @@ export function PlanImage({ uri, style, label, isLarge = false }: PlanImageProps
 
   return (
     <View
-      style={[style, hasFailed && [styles.failed, { backgroundColor: c.surface }]]}
+      style={[style, hasFailed ? [styles.failed, { backgroundColor: c.surface }] : { backgroundColor: PAPER }]}
       accessible={label !== undefined}
       accessibilityRole={label === undefined ? undefined : 'image'}
       accessibilityLabel={label !== undefined && hasFailed ? `${label}. ${FAILED}` : label}

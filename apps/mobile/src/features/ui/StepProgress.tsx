@@ -30,7 +30,7 @@ export function StepProgress({ step, total, name }: StepProgressProps) {
         {Array.from({ length: total }, (_, index) => (
           <View
             key={index}
-            style={[styles.bar, { backgroundColor: index < step ? c.action : c.raised }]}
+            style={[styles.bar, { backgroundColor: index < step ? c.accent : c.raised }]}
           />
         ))}
       </View>

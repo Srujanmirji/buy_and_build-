@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon/icon.png",
     "scheme": "buynbuild",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFFFFF",
     "newArchEnabled": true,
     "android": {

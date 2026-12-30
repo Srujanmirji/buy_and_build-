@@ -34,7 +34,7 @@ export function FailedPhoto({ photo, name, isBusy, token, onRetry, onRemove, ref
   return (
     <View style={[styles.card, { borderColor: c.danger, backgroundColor: c.page }]}>
       <View style={[styles.photo, { backgroundColor: c.raised }]}>
-        <Photo source={source} headers={headers} />
+        <Photo source={source} headers={headers} isPaper={photo.kind === 'floor_plan'} />
         <View style={styles.label}>
           <PhotoLabel label={[name, tag].filter(Boolean).join(', ')} />
         </View>

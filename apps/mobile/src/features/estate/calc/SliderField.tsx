@@ -115,7 +115,7 @@ export function SliderField({
       >
         {/* Only the whole slider takes touches, so a touch is measured from its left edge. */}
         <View style={[styles.line, { backgroundColor: c.tintStrong }]}>
-          <View style={[styles.done, { width: `${share * 100}%`, backgroundColor: c.action }]} />
+          <View style={[styles.done, { width: `${share * 100}%`, backgroundColor: c.accent }]} />
         </View>
         <View
           style={[

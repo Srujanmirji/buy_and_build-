@@ -19,7 +19,7 @@ export function BuildingStage({ project }: { project: PublicProject }) {
     <Section title="How far along is it?">
       <View style={styles.bar} accessible accessibilityRole="image" accessibilityLabel={`Now: ${now}`}>
         {stages.map((stage) => (
-          <View key={stage.title} style={[styles.part, { backgroundColor: stage.state === 'next' ? c.tintStrong : c.action }]} />
+          <View key={stage.title} style={[styles.part, { backgroundColor: stage.state === 'next' ? c.tintStrong : c.accent }]} />
         ))}
       </View>
       <FactRows facts={stages.flatMap(({ title, when }) => (when ? [{ label: title, value: when }] : []))} />

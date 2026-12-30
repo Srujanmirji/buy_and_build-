@@ -7,7 +7,7 @@ import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
-import { toneColors, type SectionTone } from '@/features/ui/tone';
+import type { SectionTone } from '@/features/ui/tone';
 import { standardEase } from '@/lib/motion';
 import { displayMaxScale, radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -210,8 +210,7 @@ export function RevealMeter({
   /** Before a reveal: the bar about to be spent is paler. */
   isSpending?: boolean;
 }) {
-  const own = useColors();
-  const c = tone ? toneColors(tone) : own;
+  const c = useColors(tone);
   const bars = meterBars(remaining, quota);
   if (bars.length === 0) return null;
   return (
@@ -227,7 +226,7 @@ export function RevealMeter({
             key={bar}
             style={[
               styles.bar,
-              { backgroundColor: isNext ? c.tintStrong : isLeft ? c.action : c.raised },
+              { backgroundColor: isNext ? c.tintStrong : isLeft ? c.accent : c.raised },
             ]}
           />
         );

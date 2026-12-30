@@ -1,5 +1,5 @@
 /**
- * Page 2 "Brand colours", the approved light design's tokens (apps/mobile/DESIGN.md, "Tokens"), as
+ * The approved design's tokens, light and dark (apps/mobile/DESIGN.md, "Tokens"), as
  * values a phone can use. Screens use these names, never a hex of their own.
  * If this file and DESIGN.md disagree, DESIGN.md wins and this file is the bug.
  *
@@ -38,11 +38,13 @@ interface SectionColors {
   tintStrong: string;
   /** The outline of anything chosen, and small icons. Never small words on `tint`. */
   accent: string;
-  /** The ground of a screen, under its white cards. */
+  /** The ground of a screen, under its cards. */
   surface: string;
+  /** Behind a product's photo, which has a white ground of its own: light in both themes. */
+  plate: string;
 }
 
-/** Contrast is checked in theme.test.ts for all four. */
+/** Contrast is checked in theme.test.ts for every section, light and dark. */
 const shared = {
   /** Card, sheet, tab bar, unselected pill, field. */
   page: '#FFFFFF',
@@ -56,6 +58,11 @@ const shared = {
   ink: '#171717',
   /** Words on an `ink` fill. */
   onInk: '#FFFFFF',
+  /** A large card that stands out from the white ones, its words, its small print and its dividers. */
+  board: '#171717',
+  onBoard: '#FFFFFF',
+  onBoardMuted: '#E4E4E0',
+  boardLine: '#5F5F5A',
   /** Secondary lines, captions, placeholders. */
   muted: '#5F5F5A',
   /** Destructive words, error words and an error's outline. */
@@ -86,6 +93,7 @@ const sectionColors = {
     tintStrong: '#FFC4A1',
     accent: '#C24400',
     surface: '#F4F4F2',
+    plate: '#FFE3D3',
   },
   properties: {
     action: '#0F5F94',
@@ -97,6 +105,7 @@ const sectionColors = {
     tintStrong: '#9FC9E6',
     accent: '#0F5F94',
     surface: '#EFF5FA',
+    plate: '#D2E7F5',
   },
   materials: {
     action: ORANGE,
@@ -108,6 +117,7 @@ const sectionColors = {
     tintStrong: '#FFC4A1',
     accent: '#C24400',
     surface: '#F6F3F0',
+    plate: '#FFE3D3',
   },
   services: {
     action: '#0B6B4F',
@@ -119,22 +129,106 @@ const sectionColors = {
     tintStrong: '#A3D6BC',
     accent: '#0B6B4F',
     surface: '#F0F6F2',
+    plate: '#D3EEDF',
   },
 } as const satisfies Record<string, SectionColors>;
 
-export type ThemeName = keyof typeof sectionColors;
-export type Palette = typeof shared & SectionColors;
+type SharedColors = Readonly<Record<keyof typeof shared, string>>;
 
-/** The app is light only. A screen reads its own through `useColors()`. */
-export const palettes: Readonly<Record<ThemeName, Palette>> = {
-  neutral: { ...shared, ...sectionColors.neutral },
-  properties: { ...shared, ...sectionColors.properties },
-  materials: { ...shared, ...sectionColors.materials },
-  services: { ...shared, ...sectionColors.services },
+/** The website's dark theme: navy ground, lighter navy cards. */
+const darkShared: SharedColors = {
+  page: '#152B39',
+  raised: '#223D4C',
+  line: '#274250',
+  controlLine: '#7C96A4',
+  ink: '#EAF1F5',
+  onInk: '#0B1B26',
+  board: '#2C4C60',
+  onBoard: '#EAF1F5',
+  onBoardMuted: '#C3D1D9',
+  boardLine: '#4F7083',
+  muted: '#A7B8C2',
+  danger: '#FF9D94',
+  dangerPale: '#4A262A',
+  good: '#6FD3A0',
+  goodPale: '#173F30',
+  waitPale: '#54420F',
+  overPhoto: '#152B39',
+  sheetScrim: 'rgba(3, 10, 15, 0.7)',
 };
 
-/** For the few places outside any screen: the router's own background, native pickers. */
-export const colors = palettes.neutral;
+const DARK_SURFACE = '#0B1B26';
+
+const darkSectionColors = {
+  neutral: {
+    action: ORANGE,
+    onAction: '#171717',
+    header: '#152B39',
+    onHeader: '#EAF1F5',
+    headerTab: '#223D4C',
+    tint: '#4B2B1A',
+    tintStrong: '#6B3D24',
+    accent: '#FF8F52',
+    surface: DARK_SURFACE,
+    plate: '#E8DAD1',
+  },
+  properties: {
+    action: '#2676AC',
+    onAction: '#FFFFFF',
+    header: '#0E4A73',
+    onHeader: '#FFFFFF',
+    headerTab: '#2A648C',
+    tint: '#1D4358',
+    tintStrong: '#2A5D79',
+    accent: '#7CC3E3',
+    surface: DARK_SURFACE,
+    plate: '#CBDCE8',
+  },
+  materials: {
+    action: ORANGE,
+    onAction: '#171717',
+    header: '#8F3606',
+    onHeader: '#FFFFFF',
+    headerTab: '#A8501F',
+    tint: '#4B2B1A',
+    tintStrong: '#6B3D24',
+    accent: '#FF8F52',
+    surface: DARK_SURFACE,
+    plate: '#E8DAD1',
+  },
+  services: {
+    action: '#1F7A5B',
+    onAction: '#FFFFFF',
+    header: '#0B4F3B',
+    onHeader: '#FFFFFF',
+    headerTab: '#2A6B57',
+    tint: '#173F30',
+    tintStrong: '#235C46',
+    accent: '#6FD3A0',
+    surface: DARK_SURFACE,
+    plate: '#CDE0D5',
+  },
+} as const satisfies Record<keyof typeof sectionColors, SectionColors>;
+
+export type ThemeName = keyof typeof sectionColors;
+export type Scheme = 'light' | 'dark';
+export type Palette = SharedColors & Readonly<SectionColors>;
+
+const withShared = (
+  all: SharedColors,
+  sections: Readonly<Record<ThemeName, SectionColors>>,
+): Readonly<Record<ThemeName, Palette>> => ({
+  neutral: { ...all, ...sections.neutral },
+  properties: { ...all, ...sections.properties },
+  materials: { ...all, ...sections.materials },
+  services: { ...all, ...sections.services },
+});
+
+/** A screen reads its own through `useColors()`. */
+export const palettes: Readonly<Record<Scheme, Readonly<Record<ThemeName, Palette>>>> = {
+  light: withShared(shared, sectionColors),
+  dark: withShared(darkShared, darkSectionColors),
+};
 
 /** Only things that float have one. An ordinary card is flat white on the tinted ground. */
 export const shadows = {
@@ -143,17 +237,6 @@ export const shadows = {
   tabBar: '0 6px 24px rgba(23, 23, 23, 0.18)',
   stickyAction: '0 -4px 20px rgba(23, 23, 23, 0.10)',
 } as const;
-
-/**
- * Android draws pull-to-refresh as a white disc unless told otherwise. On iPhone
- * `zIndex` lifts it over a coloured header, which reaches up behind it. Spread onto `RefreshControl`.
- */
-export const refreshColors = {
-  colors: [colors.ink],
-  progressBackgroundColor: colors.page,
-  tintColor: colors.ink,
-  style: { zIndex: 1 },
-};
 
 /**
  * Onest throughout. A custom face on a phone carries its weight in its name, so

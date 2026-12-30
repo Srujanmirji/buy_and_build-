@@ -132,7 +132,6 @@ export function NumberField({
             }}
             inputMode={hasDecimals ? 'decimal' : 'numeric'}
             cursorColor={c.ink}
-            selectionColor={c.muted}
             placeholderTextColor={c.muted}
             accessibilityLabel={[accessibilityLabel, isMoney ? 'in rupees' : unit?.label]
               .filter(Boolean)

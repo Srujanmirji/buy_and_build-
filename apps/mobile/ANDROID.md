@@ -26,7 +26,7 @@ the other person checks it on their platform before it's marked done.
 **Every task is done only when:**
 
 - `pnpm --filter @buybuild/app typecheck`, `lint` and `test` pass, and `pnpm lint` passes at the root.
-- It works on an Android phone (the app is light only since 25 December 2026), and the owner has checked it on iPhone.
+- It works on an Android phone (in light and dark, since 30 December 2026), and the owner has checked it on iPhone.
 - TalkBack reads it, and nothing clips at the largest font size.
 
 ## Design is the source of truth

@@ -2,6 +2,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius } from '@/lib/theme';
+import { useScheme } from '@/lib/useColors';
 
 /** About two streets across: close enough to read the neighbourhood around the pin. */
 const SPAN_DEGREES = 0.006;
@@ -23,6 +24,7 @@ export function ListingMap({
   title: string;
   mapsUrl: string;
 }) {
+  const scheme = useScheme();
   const open = () => void Linking.openURL(mapsUrl);
 
   return (
@@ -31,7 +33,7 @@ export function ListingMap({
       {process.env.EXPO_OS === 'android' ? null : (
         <MapView
           style={styles.map}
-          userInterfaceStyle="light"
+          userInterfaceStyle={scheme}
           initialRegion={{ latitude, longitude, latitudeDelta: SPAN_DEGREES, longitudeDelta: SPAN_DEGREES }}
           scrollEnabled={false}
           zoomEnabled={false}

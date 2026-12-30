@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { TextLink } from '@/features/ui/TextLink';
 import { useColors } from '@/lib/useColors';
-import { colors, radius, textStyles } from '@/lib/theme';
+import { radius, textStyles } from '@/lib/theme';
 
 /**
  * The listing's walk-through, played in place. Nothing plays until asked:
@@ -41,7 +41,7 @@ export function ListingVideo({ uri, title }: { uri: string; title: string }) {
   }
 
   return (
-    <View style={styles.frame}>
+    <View style={[styles.frame, { backgroundColor: c.surface }]}>
       <VideoView
         player={player}
         style={styles.video}
@@ -54,6 +54,6 @@ export function ListingVideo({ uri, title }: { uri: string; title: string }) {
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.surface },
+  frame: { borderRadius: radius.card, overflow: 'hidden' },
   video: { width: '100%', aspectRatio: 16 / 9 },
 });

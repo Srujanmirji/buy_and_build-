@@ -165,10 +165,10 @@ export function HeldCard({ plan, membership }: { plan: PremiumPlan; membership: 
   const { badge, lead, big, after } = heldWords(membership);
   const isOnHold = membership.state === 'on_hold';
   return (
-    <View style={[styles.held, { backgroundColor: c.ink }]}>
+    <View style={[styles.held, { backgroundColor: c.board }]}>
       <View style={styles.choiceTop}>
         <Text
-          style={[textStyles.heading, styles.fill, { color: c.onInk }]}
+          style={[textStyles.heading, styles.fill, { color: c.onBoard }]}
           accessibilityRole="header"
         >
           {`Premium for ${WHO[plan]}`}
@@ -185,19 +185,19 @@ export function HeldCard({ plan, membership }: { plan: PremiumPlan; membership: 
         />
       </View>
       <View accessible style={styles.heldWords}>
-        {lead ? <Text style={[textStyles.body, { color: c.onInk }]}>{lead}</Text> : null}
+        {lead ? <Text style={[textStyles.body, { color: c.onBoard }]}>{lead}</Text> : null}
         <Text
-          style={[textStyles.display, { color: c.onInk }]}
+          style={[textStyles.display, { color: c.onBoard }]}
           maxFontSizeMultiplier={displayMaxScale}
         >
           {big}
         </Text>
         {membership.state === 'active' && price ? (
           <Text
-            style={[textStyles.body, { color: c.onInk }]}
+            style={[textStyles.body, { color: c.onBoard }]}
           >{`${price}, through ${STORE_NAME}`}</Text>
         ) : null}
-        {after ? <Text style={[textStyles.body, { color: c.onInk }]}>{after}</Text> : null}
+        {after ? <Text style={[textStyles.body, { color: c.onBoard }]}>{after}</Text> : null}
       </View>
       <Button
         label={isOnHold ? 'Fix payment' : 'Manage plan'}

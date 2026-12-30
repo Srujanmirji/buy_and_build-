@@ -57,7 +57,7 @@ export function PictureTiles({ tiles }: { tiles: readonly PictureTile[] }) {
             {isSelected ? (
               <View style={[StyleSheet.absoluteFill, styles.chosen, { borderColor: c.accent }]}>
                 <View style={[styles.tick, { backgroundColor: c.accent }]}>
-                  <Icon name="check" size={16} color={c.onAction} />
+                  <Icon name="check" size={16} color={c.onInk} />
                 </View>
               </View>
             ) : null}

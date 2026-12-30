@@ -6,6 +6,7 @@ import { logoutOtherSessions } from '@/features/account/account.client';
 import { AccountGuest, CityRow } from '@/features/account/AccountGuest';
 import { AccountHeader } from '@/features/account/AccountHeader';
 import { ActivityGrid } from '@/features/account/ActivityGrid';
+import { AppearanceRow } from '@/features/account/AppearanceRow';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { BlockedRow } from '@/features/account/BlockedRow';
 import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
@@ -139,7 +140,8 @@ export default function Account() {
           </>
         )}
       </ScrollView>
-      <StatusBarCover isShown={isScrolled} />
+      {/* Keyed, so after a sign out it sets the clock last, over the guest page's orange top. */}
+      <StatusBarCover key={user ? 'account' : 'guest'} isShown={isScrolled} />
     </View>
   );
 }
@@ -262,6 +264,7 @@ function Settings({ userId }: { userId: string }) {
     <View style={styles.section}>
       <SectionTitle title="Settings" />
       <RowCard>
+        <AppearanceRow />
         {isPushAvailable ? <PushRow /> : null}
         <BlockedRow userId={userId} />
         <Row icon="help" label="Help" detail="Ask us anything" href={ownListPath(segments, '/support')} />
@@ -351,6 +354,7 @@ function Open({ title, canPickCity }: { title: string; canPickCity: boolean }) {
       <RowCard>
         {canPickCity ? <CityRow /> : <Row icon="home" label="Browse homes" href="/" />}
         <Row icon="clock" label="Recently viewed" href="/recently-viewed" />
+        <AppearanceRow />
         <Row icon="help" label="Help" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/support')} />
         <Row icon="document" label="About and policies" href="/about" />
       </RowCard>

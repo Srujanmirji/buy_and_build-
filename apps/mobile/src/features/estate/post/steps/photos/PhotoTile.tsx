@@ -51,7 +51,7 @@ export function PhotoTile({ photo, name, count, isCover, isLarge, isBusy, token,
       style={({ pressed }) => [styles.tile, style, { backgroundColor: c.raised }, (pressed || isBusy) && styles.pressed]}
     >
       <View style={[StyleSheet.absoluteFill, styles.clip]}>
-        <Photo source={source} headers={headers} />
+        <Photo source={source} headers={headers} isPaper={photo.kind === 'floor_plan'} />
       </View>
       {isLarge ? (
         <View style={styles.coverMark}>

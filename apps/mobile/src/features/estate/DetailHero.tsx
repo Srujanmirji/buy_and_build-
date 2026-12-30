@@ -5,7 +5,7 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { PhotoTop } from '@/features/ui/PhotoTop';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { ASSET_BASE_URL } from '@/lib/config';
-import { useColors } from '@/lib/useColors';
+import { palettes } from '@/lib/theme';
 import { MediaPills, type MediaPill } from './detail/parts';
 import { unavailableLabel } from './listingDisplay';
 import { shareMessage, youtubeLink } from './listingPage';
@@ -69,14 +69,13 @@ export function DetailHero({
 
 /** Android has a grayscale filter; iPhone has none, so there a white layer takes the colour out by blending. */
 function Greyed({ isGrey, children }: { isGrey: boolean; children: React.ReactNode }) {
-  const c = useColors();
   const insets = useSafeAreaInsets();
   if (!isGrey) return children;
   const isIos = process.env.EXPO_OS === 'ios';
   return (
     <View style={!isIos && styles.grey}>
       {children}
-      {isIos ? <View style={[styles.wash, { top: -insets.top, backgroundColor: c.page }]} /> : null}
+      {isIos ? <View style={[styles.wash, { top: -insets.top, backgroundColor: palettes.light.neutral.page }]} /> : null}
     </View>
   );
 }

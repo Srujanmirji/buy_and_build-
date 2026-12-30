@@ -3,7 +3,7 @@ import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { standardEase, useReduceMotion } from '@/lib/motion';
 import { pageEdge, shadows, stackFromScale, textStyles } from '@/lib/theme';
-import { useColors } from '@/lib/useColors';
+import { useColors, useScheme } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 
 interface FooterProps {
@@ -59,6 +59,7 @@ function Footer({
   minBottom = 32,
 }: FooterProps & { minBottom?: number }) {
   const c = useColors();
+  const isDark = useScheme() === 'dark';
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const { fontScale } = useWindowDimensions();
@@ -73,7 +74,8 @@ function Footer({
         isStacked && styles.stacked,
         {
           backgroundColor: c.page,
-          boxShadow: shadows.stickyAction,
+          // A shadow does not show on dark cards, so there a line parts the bar from them.
+          boxShadow: isDark ? `0 -1px 0 ${c.line}` : shadows.stickyAction,
           marginBottom: keyboard,
           paddingBottom: keyboard > 0 || isLifted ? 16 : Math.max(minBottom, insets.bottom + 16),
           paddingLeft: pageEdge + insets.left,

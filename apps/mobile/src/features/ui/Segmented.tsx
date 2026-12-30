@@ -12,6 +12,8 @@ export interface SegmentedProps<T extends string> {
   onSelect: (id: T) => void;
   /** What the group chooses, read before the options: "Deal type". */
   accessibilityLabel: string;
+  /** In a card, not on a coloured header. */
+  isOnCard?: boolean;
 }
 
 /**
@@ -24,6 +26,7 @@ export function Segmented<T extends string>({
   selected,
   onSelect,
   accessibilityLabel,
+  isOnCard = false,
 }: SegmentedProps<T>) {
   const c = useColors();
 
@@ -31,7 +34,7 @@ export function Segmented<T extends string>({
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.track, { backgroundColor: c.headerTab }]}
+      style={[styles.track, { backgroundColor: isOnCard ? c.raised : c.headerTab }]}
     >
       {options.map((option) => {
         const isSelected = option.id === selected;
@@ -56,7 +59,7 @@ export function Segmented<T extends string>({
               style={[
                 textStyles.labelSmall,
                 styles.label,
-                { color: isSelected ? c.onInk : c.onHeader },
+                { color: isSelected ? c.onInk : isOnCard ? c.ink : c.onHeader },
               ]}
             >
               {option.label}
