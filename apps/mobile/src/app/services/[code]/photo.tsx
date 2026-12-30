@@ -25,7 +25,8 @@ import { ApiError } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/config';
 import { useReduceMotion } from '@/lib/motion';
 import { imageUri } from '@/lib/images';
-import { colors, pageEdge, textStyles } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 
 const MAX_ZOOM = 3;
 /** The photo area as `photos/[code]` draws it, on a 412 by 915 frame. */
@@ -35,6 +36,7 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/servi
 
 /** The full-screen viewer of a business's past work: swipe, pinch to zoom, or Previous and Next. */
 export default function WorkViewer() {
+  const c = useColors();
   const insets = useSafeAreaInsets();
   const { code = '', index } = useLocalSearchParams<{ code: string; index?: string }>();
   const work = usePastWork(code);
@@ -48,8 +50,8 @@ export default function WorkViewer() {
     return <Redirect href={`/services/${code}`} />;
   }
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
-      <StatusBar style="dark" />
+    <View style={[styles.screen, { backgroundColor: c.page, paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
+      <StatusBar style="auto" />
       <View style={[styles.bar, { paddingLeft: 8 + insets.left }]}>
         <RoundIconButton icon="close" label="Close photos" onPress={close} variant="plain" />
       </View>
@@ -75,6 +77,7 @@ export default function WorkViewer() {
 }
 
 function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
+  const c = useColors();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isReduced = useReduceMotion();
@@ -101,8 +104,8 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
   const words = job ? jobWords(job) : '';
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <StatusBar style="dark" />
+    <View style={[styles.screen, { backgroundColor: c.page, paddingTop: insets.top }]}>
+      <StatusBar style="auto" />
       <View
         style={[
           styles.bar,
@@ -111,11 +114,11 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
         ]}
       >
         <RoundIconButton icon="close" label="Close photos" onPress={close} />
-        <Text style={[textStyles.label, { color: colors.ink }]} accessibilityLiveRegion="polite">
+        <Text style={[textStyles.label, { color: c.ink }]} accessibilityLiveRegion="polite">
           {current + 1} of {work.length}
         </Text>
       </View>
-      <View style={{ height: mediaHeight, backgroundColor: colors.surface }}>
+      <View style={{ height: mediaHeight, backgroundColor: c.surface }}>
         <FlatList
           ref={pages}
           data={work}
@@ -154,15 +157,15 @@ function Viewer({ work, start }: { work: PortfolioItem[]; start: number }) {
       >
         {job ? (
           <View style={styles.words} accessibilityLiveRegion="polite">
-            <Text style={[textStyles.titleSmall, { color: colors.ink }]} accessibilityRole="header">
+            <Text style={[textStyles.titleSmall, { color: c.ink }]} accessibilityRole="header">
               {job.title}
             </Text>
             <Badge label={String(job.year)} tone="tint" />
             {words ? (
-              <Text style={[textStyles.bodySmall, { color: colors.muted }]}>{words}</Text>
+              <Text style={[textStyles.bodySmall, { color: c.muted }]}>{words}</Text>
             ) : null}
             {job.description ? (
-              <Text style={[textStyles.body, { color: colors.ink }]} selectable>
+              <Text style={[textStyles.body, { color: c.ink }]} selectable>
                 {job.description}
               </Text>
             ) : null}
@@ -229,7 +232,7 @@ function Page({ job, width, height }: { job: PortfolioItem; width: number; heigh
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.page },
+  screen: { flex: 1 },
   bar: { alignItems: 'flex-start' },
   top: {
     flexDirection: 'row',

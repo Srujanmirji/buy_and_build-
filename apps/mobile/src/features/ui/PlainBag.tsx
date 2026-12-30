@@ -1,6 +1,5 @@
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
-import { fonts, scale, textStyles } from '@/lib/theme';
-import { useColors } from '@/lib/useColors';
+import { fonts, palettes, scale, textStyles } from '@/lib/theme';
 
 const WIDTH = 100;
 const HEIGHT = 134;
@@ -9,12 +8,14 @@ const TOP_SEAL = 'M8 9Q50 3 92 9L93.5 25Q50 20 6.5 25Z';
 const BOTTOM_SEAL = 'M6 108Q50 113 94 108L93 126Q50 132 7 126Z';
 const STITCHES = 'M10 17Q50 12 90 17';
 
+/** A white bag with black print, in both themes. */
+const c = palettes.light.neutral;
+
 /**
  * A cement bag with no maker's mark: we ship no company's brand. Decorative, so
  * not read out. `label` is the word printed on it, short enough for one line.
  */
 export function PlainBag({ width, label = 'Cement' }: { width: number; label?: string }) {
-  const c = useColors();
   return (
     <Svg
       width={width}

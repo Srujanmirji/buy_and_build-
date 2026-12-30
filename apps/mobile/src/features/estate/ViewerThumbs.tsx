@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LabelledPhoto } from '@/features/estate/listingDisplay';
 import { Photo } from '@/features/ui/Photo';
 import { smallCopy } from '@/lib/images';
-import { colors, fonts, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { fonts, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 
 /** The strip under the full-screen viewer a thumb for each photo. */
 
@@ -26,6 +27,7 @@ export function PhotoThumbs({
   /** Without names: the bar above says the chosen one's. */
   isOnDark?: boolean;
 }) {
+  const c = useColors();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const strip = useRef<ScrollView>(null);
@@ -71,11 +73,11 @@ export function PhotoThumbs({
             accessibilityState={{ selected: isChosen }}
             style={({ pressed }) => [styles.thumbColumn, { minWidth: thumbWidth }, pressed && styles.pressed]}
           >
-            <View style={[styles.photoThumb, { width: thumbWidth, height: size.height }, isChosen && (isOnDark ? styles.darkRing : styles.ring)]}>
+            <View style={[styles.photoThumb, { width: thumbWidth, height: size.height }, isChosen && { boxShadow: isOnDark ? `0 0 0 3px ${c.onInk}` : `0 0 0 2px ${c.page}, 0 0 0 5px ${c.ink}` }]}>
               <Photo source={smallCopy(photo.uri)} />
             </View>
             {photo.label && !isOnDark ? (
-              <Text style={[textStyles.caption, styles.thumbLabel, isChosen && styles.thumbChosen, { color: colors.ink }]}>
+              <Text style={[textStyles.caption, styles.thumbLabel, isChosen && styles.thumbChosen, { color: c.ink }]}>
                 {/* One word to a line, as drawn: a column then widens for a long word and never splits it. */}
                 {isChosen ? photo.label : photo.label.replaceAll(' ', '\n')}
               </Text>
@@ -94,9 +96,7 @@ const styles = StyleSheet.create({
   photoThumbs: { gap: PHOTO_THUMB.gap, paddingVertical: 5, alignItems: 'flex-start' },
   thumbColumn: { alignItems: 'center' },
   photoThumb: { height: PHOTO_THUMB.height, marginBottom: 9, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
-  ring: { boxShadow: `0 0 0 2px ${colors.page}, 0 0 0 5px ${colors.ink}` },
   darkStrip: { flexGrow: 0 },
-  darkRing: { boxShadow: `0 0 0 3px ${colors.onInk}` },
   // The words may run into the gap either side before the column has to widen.
   thumbLabel: { marginHorizontal: -PHOTO_THUMB.gap / 2, fontFamily: fonts.medium, textAlign: 'center' },
   thumbChosen: { fontFamily: fonts.bold },

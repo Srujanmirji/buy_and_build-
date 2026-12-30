@@ -3,7 +3,7 @@ import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'rea
 import Svg, { G, Path } from 'react-native-svg';
 import type { SectionId } from '@/features/navigation/sections';
 import { useReduceMotion } from '@/lib/motion';
-import { colors, palettes, textStyles } from '@/lib/theme';
+import { palettes, textStyles } from '@/lib/theme';
 import { Logo } from './Logo';
 import { SHAPES, SPOTS } from './logoPieces';
 
@@ -17,6 +17,8 @@ const STANDING = 0.9;
 const PICTURE = { width: 516, height: 230 };
 /** The letters' own middle on it. */
 const MIDDLE = 109;
+/** The brand's own orange and white, in both themes. */
+const colors = palettes.light.neutral;
 /** Where the letters stand on it, over the pieces. */
 const LETTERS = { left: 117, top: 46, width: 282 };
 /** Where each section's pieces start. */
@@ -27,8 +29,8 @@ const STARTS: Record<SectionId, readonly [number, number]> = {
 };
 const INKS: Record<SectionId, string> = {
   materials: colors.ink,
-  properties: palettes.properties.accent,
-  services: palettes.services.accent,
+  properties: palettes.light.properties.accent,
+  services: palettes.light.services.accent,
 };
 /** Turns a piece's number into a different direction and distance each time, the same on every phone. */
 const GOLDEN_ANGLE = 2.4;

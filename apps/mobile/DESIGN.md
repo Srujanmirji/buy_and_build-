@@ -23,8 +23,11 @@ neighbour.
 
 ## Principles
 
-- **Light only.** A tinted ground with flat white cards on it, whatever the phone is
-  set to. System alerts, pickers and keyboards are light too.
+- **Light first, dark by choice.** Light is a tinted ground with flat white cards on it.
+  Dark is a navy ground with lighter navy cards. The app opens in Light until the person
+  picks Dark or System in Account, whatever the phone is set to. The phone's own alerts
+  and pickers follow the choice, and so does an iPhone's keyboard. An Android keyboard keeps
+  its own theme.
 - **One colour per section.** Properties is blue, Materials orange, Services green:
   the top bar, the main button, the chosen tab and the ground. Screens outside the
   three are white with an orange button.
@@ -69,9 +72,34 @@ The section's own, which `useColors()` picks by itself:
 | `tintStrong` | `#FFC4A1` | `#9FC9E6` | `#FFC4A1` | `#A3D6BC` | The strongest ground that still carries `ink` |
 | `accent` | `#C24400` | `#0F5F94` | `#C24400` | `#0B6B4F` | Icons and outlines. Never under `ink` words |
 
+`board`, `onBoard`, `onBoardMuted` and `boardLine` are the large dark card, like "Today at
+the yard". `plate` is behind a product's photo and stays light in both themes, because the
+photo has a white ground of its own.
+
+Dark, the same names. The ground is `#0B1B26` in every section:
+
+| Token | Dark value |
+| --- | --- |
+| `page` / `raised` | `#152B39` / `#223D4C` |
+| `line` / `controlLine` | `#274250` / `#7C96A4` |
+| `ink` / `onInk` / `muted` | `#EAF1F5` / `#0B1B26` / `#A7B8C2` |
+| `board` | `#2C4C60` |
+| `danger` / `dangerPale` | `#FF9D94` / `#4A262A` |
+| `good` / `goodPale` / `waitPale` | `#6FD3A0` / `#173F30` / `#54420F` |
+
+| Token | Neutral | Properties | Materials | Services |
+| --- | --- | --- | --- | --- |
+| `action` | `#FF5A00` | `#2676AC` | `#FF5A00` | `#1F7A5B` |
+| `header` | `#152B39` | `#0E4A73` | `#8F3606` | `#0B4F3B` |
+| `tint` | `#4B2B1A` | `#1D4358` | `#4B2B1A` | `#173F30` |
+| `accent` | `#FF8F52` | `#7CC3E3` | `#FF8F52` | `#6FD3A0` |
+
+`theme.test.ts` checks the contrast of every pair in both themes. The full-screen photo
+viewer and the opening logo look the same in both.
+
 The section comes from the route: `themeOfRoute()` in `lib/sectionTheme.ts`, set once
 for each root screen. A part that must wear another section's colours, like a door
-to Materials on Home, uses `toneColors(tone)` from `features/ui/tone.ts`.
+to Materials on Home, passes it: `useColors('materials')`.
 
 ### Contrast rules
 
@@ -435,6 +463,15 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2026-12-30, a dark theme the person can choose.** Account has Appearance: Light, Dark or System, for a guest too,
+kept on the phone. Light stays the default, so a phone set to dark still opens the app in Light. The colours follow the
+website's dark look: a navy ground, lighter navy cards, and each section's own colour, deeper, on its header and buttons.
+This replaces "Rejected: carrying dark and light together" (25 December).
+
+- **Every colour comes from `useColors()`.** A module-level colour cannot change with the theme. The opening logo is the
+  one exception: it is the brand's orange in both.
+- **Changing it never restarts a screen**, so a half-filled form stays as it was.
 
 **2026-12-30, uploads say how far they are.** Every upload (photo, floor plan, video, paper, job photo) shows a
 percentage and can be cancelled until the last of it has been sent. A dropped video piece is sent again, up to three

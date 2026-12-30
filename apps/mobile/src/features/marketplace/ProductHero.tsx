@@ -41,7 +41,7 @@ export function ProductPicture({ product, height }: { product: Pictured; height:
     }
     if (product.category === 'cement') return <PlainBag width={height * BAG_SHAPE} />;
     return (
-      <View style={styles.none}>
+      <View style={[styles.none, { backgroundColor: c.tint }]}>
         <Icon name="blocks" size={48} color={c.accent} />
         <Text style={[textStyles.note, { color: c.ink }]}>No photo</Text>
       </View>
@@ -70,8 +70,10 @@ export function ProductHeader({ product }: { product: Pick<Sku, 'name' | 'skuCod
 /** The product's picture on the materials tint, standing on a row of bricks. */
 export function ProductPanel({ product }: { product: Sku }) {
   const c = useColors();
+  // A photo's white ground blends into a light panel only.
+  const hasPhoto = product.category !== 'cement' && imageUri(product.imageUrl, ASSET_BASE_URL) !== null;
   return (
-    <View style={[styles.panel, { backgroundColor: c.tint }]}>
+    <View style={[styles.panel, { backgroundColor: hasPhoto ? c.plate : c.tint }]}>
       <View style={styles.bricks}>
         <SectionStrip section="materials" />
       </View>

@@ -5,7 +5,7 @@ import { useTabTrigger } from 'expo-router/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/features/ui/Icon';
 import { radius, shadows, textStyles } from '@/lib/theme';
-import { useColors } from '@/lib/useColors';
+import { useColors, useScheme } from '@/lib/useColors';
 import { BAR_HEIGHT, tabBarBottom } from './barMetrics';
 import type { SectionTab } from './tabs';
 import { useBarSlide } from './useBarSlide';
@@ -116,6 +116,7 @@ function rise(lift: Animated.Value, size: number) {
 
 /** The pill while it moves: a drop of clear glass, longer and thinner the faster it goes. */
 function GlassDrop({ lift, stretch }: { lift: Animated.Value; stretch: Animated.Value }) {
+  const scheme = useScheme();
   const [transform] = useState(() => [
     { scaleX: Animated.multiply(rise(lift, DROP_WIDTH), Animated.add(1, stretch)) },
     {
@@ -130,7 +131,7 @@ function GlassDrop({ lift, stretch }: { lift: Animated.Value; stretch: Animated.
       <GlassView
         style={[StyleSheet.absoluteFill, styles.lens]}
         glassEffectStyle="clear"
-        colorScheme="light"
+        colorScheme={scheme}
       />
     </Animated.View>
   );
@@ -153,6 +154,7 @@ export function FloatingTabBar(props: FloatingTabBarProps) {
 }
 
 function Bar({ tabs, badges = {} }: FloatingTabBarProps) {
+  const scheme = useScheme();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const places = tabs;
@@ -197,7 +199,7 @@ function Bar({ tabs, badges = {} }: FloatingTabBarProps) {
         {IS_GLASS ? (
           <GlassView
             style={[StyleSheet.absoluteFill, styles.glass]}
-            colorScheme="light"
+            colorScheme={scheme}
             tintColor={`${c.page}${GLASS_TINT_ALPHA}`}
           />
         ) : null}

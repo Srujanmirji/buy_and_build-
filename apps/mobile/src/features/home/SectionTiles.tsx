@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { goToSection } from '@/features/navigation/goToSection';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { toneColors } from '@/features/ui/tone';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
@@ -37,7 +36,7 @@ interface TileProps {
 
 function Tile({ section, icon, title, line, isPale }: TileProps) {
   const c = useColors();
-  const { tintStrong: fill, tint: pale } = toneColors(section);
+  const { tintStrong: fill, tint: pale } = useColors(section);
   return (
     <Pressable
       onPress={() => goToSection('properties', section)}

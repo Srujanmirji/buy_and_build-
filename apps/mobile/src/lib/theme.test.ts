@@ -31,6 +31,8 @@ const TEXT_PAIRS: readonly [keyof Palette, keyof Palette][] = [
   ['muted', 'tint'],
   ['accent', 'page'],
   ['onInk', 'ink'],
+  ['onBoard', 'board'],
+  ['onBoardMuted', 'board'],
   ['onAction', 'action'],
   ['onHeader', 'header'],
   ['onHeader', 'headerTab'],
@@ -53,7 +55,10 @@ const MARK_PAIRS: readonly [keyof Palette, keyof Palette][] = [
   ['accent', 'surface'],
 ];
 
-const THEMES = Object.entries(palettes) as [ThemeName, Palette][];
+const LIGHT = Object.entries(palettes.light) as [ThemeName, Palette][];
+const THEMES = (['light', 'dark'] as const).flatMap((scheme) =>
+  Object.entries(palettes[scheme]).map(([name, colors]) => [`${scheme} ${name}`, colors] as const),
+);
 
 for (const [name, colors] of THEMES) {
   test(`${name}: every text colour reads on its background`, () => {
@@ -72,7 +77,7 @@ for (const [name, colors] of THEMES) {
 }
 
 test("each section has page 4's colour, and the screens outside them the orange", () => {
-  const actions = THEMES.map(([name, { action }]) => [name, action]);
+  const actions = LIGHT.map(([name, { action }]) => [name, action]);
   assert.deepEqual(Object.fromEntries(actions), {
     neutral: '#FF5A00',
     properties: '#0F5F94',

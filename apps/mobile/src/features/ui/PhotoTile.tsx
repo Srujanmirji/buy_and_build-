@@ -3,7 +3,8 @@ import type { Crop } from '@/features/ui/CroppedPicture';
 import type { IconName } from '@/features/ui/Icon';
 import { Photo, type PhotoSource } from '@/features/ui/Photo';
 import { PhotoLabel } from '@/features/ui/PhotoLabel';
-import { toneColors, type SectionTone } from '@/features/ui/tone';
+import type { SectionTone } from '@/features/ui/tone';
+import { useColors } from '@/lib/useColors';
 import { radius } from '@/lib/theme';
 
 export interface PhotoTileProps {
@@ -21,6 +22,7 @@ export interface PhotoTileProps {
 
 /** A category or trade: its picture, with the name on a plate at the foot. Takes its column's width. */
 export function PhotoTile({ photo, label, onPress, ratio = 1, icon, tone, crop }: PhotoTileProps) {
+  const { tint } = useColors(tone);
   return (
     <Pressable
       onPress={onPress}
@@ -33,7 +35,7 @@ export function PhotoTile({ photo, label, onPress, ratio = 1, icon, tone, crop }
         crop={crop}
         fallbackIcon={icon}
         iconSize={44}
-        emptyColor={tone && toneColors(tone).tint}
+        emptyColor={tone && tint}
       />
       <View style={styles.label}>
         <PhotoLabel label={label} />

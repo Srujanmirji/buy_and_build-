@@ -56,7 +56,7 @@ export function ProductPhotoViewer() {
   }
   return (
     <View style={[styles.screen, { backgroundColor: c.surface, paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <View style={[styles.emptyBar, { paddingLeft: 8 + insets.left }]}>
         <RoundIconButton icon="close" label="Close photos" onPress={close} variant="plain" />
       </View>
@@ -111,8 +111,9 @@ function Viewer({ product, photos, start }: { product: Sku; photos: string[]; st
 
   return (
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
+      {/* The photo behind it stands on a light ground in both themes. */}
       <StatusBar style="dark" />
-      <View style={{ height: mediaHeight, backgroundColor: c.tint }}>
+      <View style={{ height: mediaHeight, backgroundColor: c.plate }}>
         <FlatList
           ref={pages}
           data={photos}
@@ -221,7 +222,7 @@ function FullPhoto({
       accessibilityRole="imagebutton"
       accessibilityLabel={hasFailed ? `${said}, did not load` : said}
       accessibilityHint={isFilled ? 'Shows the whole photo' : 'Fills the frame'}
-      style={[styles.photo, { width, height }]}
+      style={[styles.photo, { width, height }, hasFailed && { backgroundColor: c.tint }]}
     >
       {hasFailed ? (
         <>

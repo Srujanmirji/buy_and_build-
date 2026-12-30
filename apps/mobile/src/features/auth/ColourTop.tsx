@@ -54,12 +54,13 @@ export function ColourTop({ leading, onLeading = goBack, title, message, picture
         },
       ]}
     >
-      <HeaderStatusBar />
+      <HeaderStatusBar isOnAction />
       {leading ? (
         <View style={styles.leading}>
           <HeaderButton
             icon={leading === 'back' ? 'chevronLeft' : 'close'}
             label={leading === 'back' ? 'Back' : 'Close'}
+            color={c.onAction}
             onPress={onLeading}
           />
         </View>

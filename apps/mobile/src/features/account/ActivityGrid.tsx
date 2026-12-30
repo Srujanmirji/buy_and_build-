@@ -46,7 +46,7 @@ function Tile({ icon, title, detail, href, isDark = false }: TileProps) {
       style={({ pressed }) => [
         styles.tile,
         isHalf && styles.half,
-        { backgroundColor: isDark ? c.ink : c.page },
+        { backgroundColor: isDark ? c.board : c.page },
         pressed && styles.pressed,
       ]}
     >
@@ -54,8 +54,8 @@ function Tile({ icon, title, detail, href, isDark = false }: TileProps) {
         <Icon name={icon} color={isDark ? c.onAction : c.ink} />
       </View>
       <View style={styles.foot}>
-        <Text style={[textStyles.rowTitle, { color: isDark ? c.onInk : c.ink }]}>{title}</Text>
-        <Text style={[textStyles.note, { color: isDark ? c.onInk : c.muted }]}>{detail}</Text>
+        <Text style={[textStyles.rowTitle, { color: isDark ? c.onBoard : c.ink }]}>{title}</Text>
+        <Text style={[textStyles.note, { color: isDark ? c.onBoard : c.muted }]}>{detail}</Text>
       </View>
     </Pressable>
   );

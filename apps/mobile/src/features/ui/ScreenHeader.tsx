@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderStatusBar } from '@/features/ui/HeaderStatusBar';
 import { Icon } from '@/features/ui/Icon';
@@ -37,11 +37,14 @@ export function HeaderButton({
   icon,
   label,
   isPale = false,
+  color,
   onPress,
 }: {
   icon: React.ComponentProps<typeof Icon>['name'];
   label: string;
   isPale?: boolean;
+  /** Where it stands on neither the header's colour nor a pale one. */
+  color?: ColorValue;
   onPress: () => void;
 }) {
   const c = useColors();
@@ -52,7 +55,7 @@ export function HeaderButton({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={23} color={isPale ? c.ink : c.onHeader} />
+      <Icon name={icon} size={23} color={color ?? (isPale ? c.ink : c.onHeader)} />
     </Pressable>
   );
 }

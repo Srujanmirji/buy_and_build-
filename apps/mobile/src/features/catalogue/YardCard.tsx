@@ -17,15 +17,15 @@ interface YardCardProps {
 export function YardCard({ cards, pincode, onEnquire }: YardCardProps) {
   const c = useColors();
   return (
-    <View style={[styles.card, { backgroundColor: c.ink }]}>
+    <View style={[styles.card, { backgroundColor: c.board }]}>
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={[textStyles.heading, styles.title, { color: c.onInk }]}>
+        <Text accessibilityRole="header" style={[textStyles.heading, styles.title, { color: c.onBoard }]}>
           Today at the yard
         </Text>
-        <Text style={[textStyles.note, { color: c.onInk }]}>Near {pincode}</Text>
+        <Text style={[textStyles.note, { color: c.onBoard }]}>Near {pincode}</Text>
       </View>
       {cards.map((card, index) => (
-        <View key={card.group.id} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: c.muted }]}>
+        <View key={card.group.id} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: c.boardLine }]}>
           <Material card={card} pincode={pincode} />
           <Enquire card={card} pincode={pincode} onEnquire={onEnquire} />
         </View>
@@ -48,13 +48,13 @@ function Material({ card, pincode }: { card: ShelfCard; pincode: string }) {
       style={({ pressed }) => [styles.material, pressed && styles.pressed]}
     >
       <View style={styles.name}>
-        <Text style={[textStyles.rowTitle, { color: c.onInk }]}>{card.name}</Text>
-        {detail ? <Text style={[textStyles.note, { color: c.raised }]}>{detail}</Text> : null}
+        <Text style={[textStyles.rowTitle, { color: c.onBoard }]}>{card.name}</Text>
+        {detail ? <Text style={[textStyles.note, { color: c.onBoardMuted }]}>{detail}</Text> : null}
       </View>
       {price ? (
         <View>
-          <Text style={[textStyles.price, { color: c.onInk }]}>{price}</Text>
-          {isOurs ? <Text style={[textStyles.note, { color: c.raised }]}>Estimated</Text> : null}
+          <Text style={[textStyles.price, { color: c.onBoard }]}>{price}</Text>
+          {isOurs ? <Text style={[textStyles.note, { color: c.onBoardMuted }]}>Estimated</Text> : null}
         </View>
       ) : null}
     </Pressable>

@@ -1,6 +1,6 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
 
 const HEART = 'M7 4h10v16l-5-4-5 4z';
 const HOME = 'M3.500 11.500L12 4l8.500 7.500M6 10v10h12V10';
@@ -165,12 +165,15 @@ const FILLED: ReadonlySet<IconName> = new Set<IconName>(['heartFilled', 'more', 
 export function Icon({
   name,
   size = 20,
-  color = colors.muted,
+  color: chosen,
 }: {
   name: IconName;
   size?: number;
+  /** Muted unless told otherwise. */
   color?: ColorValue;
 }) {
+  const { muted } = useColors();
+  const color = chosen ?? muted;
   return (
     <Svg
       width={size}

@@ -87,13 +87,13 @@ function Sent({
   return (
     <View style={styles.sent}>
       <View style={[styles.panel, { backgroundColor: c.tint }]}>
-        <View style={[styles.bubble, { backgroundColor: c.ink }]}>
-          <Text style={[textStyles.heading, { color: c.onInk }]} numberOfLines={4}>
+        <View style={[styles.bubble, { backgroundColor: c.board }]}>
+          <Text style={[textStyles.heading, { color: c.onBoard }]} numberOfLines={4}>
             “{message}”
           </Text>
           <View style={styles.when}>
-            <Icon name="check" size={18} color={c.onInk} />
-            <Text style={[textStyles.note, { color: c.onInk }]}>Sent just now</Text>
+            <Icon name="check" size={18} color={c.onBoard} />
+            <Text style={[textStyles.note, { color: c.onBoard }]}>Sent just now</Text>
           </View>
         </View>
         {photo ? (

@@ -15,9 +15,9 @@ export interface PhotoProps {
   /** Drawn on grey when there is no photo or it will not load. */
   fallbackIcon?: IconName;
   iconSize?: number;
-  /** Product cut-outs: drops the photo's white ground onto the `productPlate` behind it. */
+  /** Product cut-outs: drops the photo's white ground onto the `plate` colour behind it. */
   isOnPlate?: boolean;
-  /** A section's tint in place of the usual plate. */
+  /** Behind the icon when there is no photo. Behind a photo it is always `plate`, light in both themes. */
   plateColor?: ColorValue;
   /** Words under the icon when there is nothing to show: "No photo yet". */
   emptyLabel?: string;
@@ -68,7 +68,9 @@ export function Photo({
         {
           backgroundColor:
             isOnPlate && (hasPhoto || plateColor)
-              ? (plateColor ?? c.tint)
+              ? hasPhoto
+                ? c.plate
+                : plateColor
               : (!hasPhoto && emptyColor) || c.surface,
         },
         !hasPhoto &&

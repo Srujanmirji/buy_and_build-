@@ -13,7 +13,7 @@ export function CrashPanel({ onRetry, onHome }: { onRetry: () => void; onHome?: 
   const c = useColors();
   return (
     <ScrollView style={{ backgroundColor: c.surface }} contentContainerStyle={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <HousePanel
         isAlert
         look="danger"
