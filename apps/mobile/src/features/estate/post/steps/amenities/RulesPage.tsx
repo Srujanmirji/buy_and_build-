@@ -9,7 +9,7 @@ import { Icon, type IconName } from '@/features/ui/Icon';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { CheckGroup, ChoiceGroup, Field, Note, fieldStyles, type FieldsProps } from '../../fields';
+import { CheckGroup, ChoiceGroup, Field, Note, ReadField, fieldStyles, type FieldsProps } from '../../fields';
 import { Block, Section, TipCard } from '../../parts';
 import { amenitiesLine, named } from '../../rowValues';
 import { CountRow, Counts } from '../details/CountRow';
@@ -46,12 +46,13 @@ export function RulesPage({ onAmenities, ...fields }: FieldsProps & { onAmenitie
       ) : null}
       {ask.pgRules ? (
         <Block title="Gate timing" isOptional>
-          <Field
+          <ReadField
             label="Gate closes at"
             keyboardType="numbers-and-punctuation"
             placeholder="22:30"
             value={draft.gateClosesAt}
-            onChangeText={(text) => update({ gateClosesAt: timeText(text, draft.gateClosesAt) })}
+            read={timeText}
+            onChangeText={(gateClosesAt) => update({ gateClosesAt })}
             error={errors.gateClosesAt}
             hint="24-hour time. Leave empty if guests can come and go any time."
           />

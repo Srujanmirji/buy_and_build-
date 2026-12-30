@@ -21,6 +21,38 @@ export interface FieldsProps {
   update: (patch: Partial<OwnerListingDraft>) => void;
 }
 
+interface ReadFieldProps extends FieldProps {
+  value: string;
+  /** What the typed text means; the draft always holds this. */
+  read: (text: string) => string;
+  /** How that is written in the field once it is left. */
+  show?: (value: string) => string;
+  onChangeText: (value: string) => void;
+}
+
+/** A date or time typed by hand: tidied when the field is left, never while it is being typed. */
+export function ReadField({
+  value,
+  read,
+  show = (text) => text,
+  onChangeText,
+  ...field
+}: ReadFieldProps) {
+  const [typed, setTyped] = useState('');
+  return (
+    <Field
+      {...field}
+      // Something else may have changed the answer since, such as "Free now".
+      value={typed !== '' && read(typed) === value ? typed : show(value)}
+      onChangeText={(text) => {
+        setTyped(text);
+        onChangeText(read(text));
+      }}
+      onBlur={() => setTyped('')}
+    />
+  );
+}
+
 interface Option<T extends string> {
   value: T;
   label: string;

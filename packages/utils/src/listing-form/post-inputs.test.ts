@@ -32,7 +32,7 @@ test('text filters keep only what each field takes', () => {
 });
 
 test('a date is read day first or year first, and shown day first', () => {
-  for (const typed of ['15/01/2027', '15-1-2027', '15.01.2027', '15 01 2027', '2027/01/15', '2027-1-15']) {
+  for (const typed of ['15/01/2027', '15-1-2027', '15.01.2027', '15 01 2027', '2027/01/15', '2027-1-15', ' 15/1/2027 ']) {
     assert.equal(dateText(typed), '2027-01-15', typed);
   }
   assert.equal(dateShown('2027-01-15'), '15-01-2027');
@@ -41,19 +41,11 @@ test('a date is read day first or year first, and shown day first', () => {
   assert.equal(isCalendarDate(dateText('31/02/2027')), false);
 });
 
-test('a date or time can be typed key by key, and corrected', () => {
-  const type = (keys: string) =>
-    [...keys].reduce((value, key) => dateText(dateShown(value) + key, dateShown(value)), '');
-  assert.equal(type('15/01/2027'), '2027-01-15');
-  assert.equal(type('5-1-2027'), '2027-01-05');
-  assert.equal(type('2027-01-15'), '2027-01-15');
-  assert.equal(dateText('1-01-2027', '15-01-2027'), '1-01-2027');
-  assert.equal(dateText('16-01-2027', '1-01-2027'), '2027-01-16');
-  const time = (keys: string) => [...keys].reduce((value, key) => timeText(value + key, value), '');
-  for (const [keys, read] of [['9:30', '09:30'], ['0930', '09:30'], ['18:30', '18:30'], ['1830', '18:30'], ['9.30', '09:30']]) {
-    assert.equal(time(keys ?? ''), read);
-  }
-  assert.equal(timeText('9:30', '09:30'), '9:30');
+test('a time is read with or without its colon and leading zero', () => {
+  for (const typed of ['9:30', '9.30', '930', '0930', '09:30']) assert.equal(timeText(typed), '09:30', typed);
+  assert.equal(timeText('1830'), '18:30');
+  // Not a whole time yet: left as it is, so the step can say so.
+  for (const typed of ['', '9', '18', '18:3']) assert.equal(timeText(typed), typed);
 });
 
 test('picking bigha fills in the usual size only when none is typed and the state has one', () => {
