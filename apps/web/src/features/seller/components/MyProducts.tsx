@@ -6,6 +6,7 @@ import { Input } from '@buybuild/ui/Input';
 import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import { displayName, problemIn, toOffers } from '../listed-products';
 import { fetchSellableProducts, removeSellerProducts, saveSellerOffer, saveSellerProducts } from '../seller.api';
+import { pageAt, pageParam, useUrlPatch } from '../../../shared/hooks/use-url-filter';
 import type { ListedProduct } from '../types';
 import { asTyped, changedBoxes, savedMinimum, useUnsavedPrices, type Typed, type UnsavedPrices } from '../use-unsaved-prices';
 import { GstHint } from './GstHint';
@@ -38,6 +39,7 @@ export function MyProducts() {
       const next = new URLSearchParams(current);
       if (products === null) next.delete('products');
       else next.set('products', products);
+      next.delete('products-page');
       return next;
     });
 
@@ -112,19 +114,29 @@ function Shop({
 }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [params, patch] = useUrlPatch();
+  // A new search starts at page 1 at once, not when the address has caught up, so it is asked for once.
+  const [searchedAt, setSearchedAt] = useState<URLSearchParams>();
+  const isCatchingUp = searchedAt === params;
+  const page = isCatchingUp ? 1 : pageAt(params, 'products-page');
+  const setPage = (next: number) => patch({ 'products-page': pageParam(next) });
   const [found, setFound] = useState<SellerProductPage | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const reload = () => setAttempt((count) => count + 1);
 
   useEffect(() => {
+    // Nothing newly typed: the page in the address stands.
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
+      // Already on page 1: the address does not change, so there is nothing to wait for.
+      if (page > 1) setSearchedAt(params);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+    // `params` too, so a page turned while the timer runs is not kept.
+  }, [search, query, params]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -133,8 +145,10 @@ function Shop({
       .then((result) => {
         if (!isCurrent) return;
         setFound(result);
-        // The last product on a page went: show the page before it.
-        if (result.items.length === 0 && page > 1) setPage(page - 1);
+        // Nothing on this page (its last product went, or an old address): show the last one with any.
+        if (result.items.length === 0 && page > 1) {
+          setPage(Math.max(1, Math.min(page - 1, Math.ceil(result.total / PAGE_SIZE))));
+        }
       })
       .catch((cause: unknown) => {
         if (isCurrent) setError(messageOf(cause, 'Could not load your products.'));
@@ -249,7 +263,7 @@ function Shop({
           <span role="status" className="text-sm font-bold text-on-surface-variant">
             Page {page} of {lastPage}
           </span>
-          <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+          <Button variant="outline" size="sm" disabled={isCatchingUp || page >= lastPage} onClick={() => setPage(page + 1)}>
             Next
           </Button>
         </div>

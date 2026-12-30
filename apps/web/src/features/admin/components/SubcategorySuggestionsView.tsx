@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Category, SubcategorySuggestion } from '@buybuild/contracts/types';
 import { decideSubcategorySuggestions, fetchAdminCategories, fetchSubcategorySuggestions } from '../admin.api';
+import { pageAt, pageParam, useUrlPatch } from '../../../shared/hooks/use-url-filter';
 
 const PAGE_SIZE = 100;
 
@@ -12,8 +13,9 @@ const PAGE_SIZE = 100;
  */
 export function SubcategorySuggestionsView() {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [category, setCategory] = useState('');
-  const [page, setPage] = useState(1);
+  const [params, patch] = useUrlPatch();
+  const category = params.get('sort-category') ?? '';
+  const page = pageAt(params, 'sort-page');
   const [items, setItems] = useState<SubcategorySuggestion[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
@@ -38,6 +40,9 @@ export function SubcategorySuggestionsView() {
         setItems(found.items);
         setTotal(found.total);
         setTicked(new Set());
+        // A page kept in the address can be past the end by now: go to the last one.
+        const last = Math.max(1, Math.ceil(found.total / PAGE_SIZE));
+        if (found.items.length === 0 && page > last) patch({ 'sort-page': pageParam(last) });
       })
       .catch((cause: unknown) => {
         if (isCurrent) setError(cause instanceof Error ? cause.message : 'Could not load the suggestions.');
@@ -88,8 +93,7 @@ export function SubcategorySuggestionsView() {
             aria-label="Filter by current category"
             value={category}
             onChange={(event) => {
-              setCategory(event.target.value);
-              setPage(1);
+              patch({ 'sort-category': event.target.value, 'sort-page': undefined });
             }}
             className="rounded-lg border border-outline px-2 py-1"
           >
@@ -201,13 +205,13 @@ export function SubcategorySuggestionsView() {
 
       {pages > 1 && (
         <div className="flex items-center justify-center gap-3 text-sm">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((n) => n - 1)} className="font-bold underline disabled:opacity-40">
+          <button type="button" disabled={page <= 1} onClick={() => patch({ 'sort-page': pageParam(page - 1) })} className="font-bold underline disabled:opacity-40">
             Previous
           </button>
           <span>
             Page {page} of {pages}
           </span>
-          <button type="button" disabled={page >= pages} onClick={() => setPage((n) => n + 1)} className="font-bold underline disabled:opacity-40">
+          <button type="button" disabled={page >= pages} onClick={() => patch({ 'sort-page': pageParam(page + 1) })} className="font-bold underline disabled:opacity-40">
             Next
           </button>
         </div>

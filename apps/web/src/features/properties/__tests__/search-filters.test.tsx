@@ -11,7 +11,7 @@ import {
   amenityChoices,
   filterStateFromParams,
   listingQueryFromParams,
-} from '../property-filters';
+} from '../../../shared/lib/property-filters';
 import { HOME_TYPES } from '../property-search';
 
 const NOW = new Date(2026, 9, 15);

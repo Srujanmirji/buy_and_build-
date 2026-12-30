@@ -8,7 +8,7 @@ import {
   filterStateFromParams,
   toggleBhk,
   type PropertyFilterState,
-} from '../property-filters';
+} from '../../../shared/lib/property-filters';
 
 /**
  * The property filters: what the URL holds, what reaches the API, and that

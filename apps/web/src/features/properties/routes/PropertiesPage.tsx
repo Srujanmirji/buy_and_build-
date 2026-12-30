@@ -15,7 +15,7 @@ import {
   filterStateFromParams,
   listingQueryFromParams,
   tabFromParams,
-} from '../property-filters';
+} from '../../../shared/lib/property-filters';
 import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { searchListings } from '../../../shared/api/listings-search.api';

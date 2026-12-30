@@ -11,3 +11,8 @@ export function photoAt<T extends string | null | undefined>(url: T, width: 480 
   // T is string when a URL came in, and a URL is what goes back out.
   return (typeof url === 'string' && SIZED_PHOTO.test(url) ? `${url}?w=${width}` : url) as T;
 }
+
+/** Both copies, for `srcset`, so the browser takes the one its screen needs. Undefined for any other image. */
+export function photoSrcSet(url: string): string | undefined {
+  return SIZED_PHOTO.test(url) ? `${url}?w=480 480w, ${url}?w=1600 1600w` : undefined;
+}

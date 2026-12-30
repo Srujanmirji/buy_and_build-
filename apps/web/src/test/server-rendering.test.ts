@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PublicListing } from '@buybuild/contracts/types';
-import { listingQueryFromParams } from '../features/properties/property-filters';
+import { listingQueryFromParams } from '../shared/lib/property-filters';
 import * as propertiesPage from '../features/properties/routes/PropertiesPage';
 import * as detailPage from '../features/properties/routes/PropertyDetailPage';
 import * as placePage from '../features/properties/routes/PlacePage';

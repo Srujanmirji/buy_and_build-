@@ -2,11 +2,16 @@ import { useEffect, useState } from 'react';
 import type { AuditEntry } from '@buybuild/contracts/types';
 import { fetchAuditLog } from '../admin.api';
 import { AUDIT_ACTION_FILTERS, auditActionLabel } from '../audit-labels';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 
 export function AuditLogView() {
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [error, setError] = useState('');
-  const [actionFilter, setActionFilter] = useState('');
+  const [actionFilter, setActionFilter] = useUrlFilter(
+    'action',
+    '',
+    AUDIT_ACTION_FILTERS.map((opt) => opt.prefix),
+  );
   const [actorFilter, setActorFilter] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -66,7 +71,9 @@ export function AuditLogView() {
           <select
             aria-label="Filter by action"
             value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
+            onChange={(e) =>
+              setActionFilter(e.target.value as typeof actionFilter, { preventScrollReset: true })
+            }
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
           >
             {AUDIT_ACTION_FILTERS.map((opt) => (
@@ -115,7 +122,7 @@ export function AuditLogView() {
           <button
             type="button"
             onClick={() => {
-              setActionFilter('');
+              setActionFilter('', { preventScrollReset: true });
               setActorFilter('');
               setActor('');
               setFromDate('');

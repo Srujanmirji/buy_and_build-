@@ -36,6 +36,48 @@ describe('saved searches in the account', () => {
     expect(await screen.findByText('No saved searches yet.')).toBeInTheDocument();
   });
 
+  it('puts a removed search back with the filters in its address', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, 'fetchSavedSearches').mockResolvedValue([SEARCH]);
+    vi.spyOn(api, 'deleteSavedSearch').mockResolvedValue();
+    const save = vi.spyOn(api, 'saveSearch').mockResolvedValue(SEARCH);
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: `Remove saved search: ${SEARCH.label}` }));
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    expect(undo).toHaveFocus();
+    await user.click(undo);
+
+    expect(save).toHaveBeenCalledWith({
+      label: SEARCH.label,
+      url: SEARCH.url,
+      query: expect.objectContaining({ city: 'Dharwad', purpose: 'rent' }),
+    });
+    expect(await screen.findByRole('link', { name: SEARCH.label })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Saved searches' })).toHaveFocus();
+  });
+
+  it.each([
+    ['whose address names no city', { ...SEARCH, url: '/properties/search?tab=rent' }],
+    ['saved in the app', { ...SEARCH, label: 'To rent in Dharwad · 2 BHK' }],
+  ])('asks first for one %s, as it cannot be put back', async (_name, search) => {
+    const user = userEvent.setup();
+    vi.spyOn(api, 'fetchSavedSearches').mockResolvedValue([search]);
+    const remove = vi.spyOn(api, 'deleteSavedSearch').mockResolvedValue();
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    renderPage();
+    const button = await screen.findByRole('button', { name: `Remove saved search: ${search.label}` });
+
+    await user.click(button);
+    expect(remove).not.toHaveBeenCalled();
+    await user.click(button);
+
+    expect(await screen.findByText('No saved searches yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Saved searches' })).toHaveFocus();
+  });
+
   it('says so and offers a retry when loading fails', async () => {
     vi.spyOn(api, 'fetchSavedSearches').mockRejectedValue(new Error('Could not load your saved searches.'));
     renderPage();

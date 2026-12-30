@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { PlaceSummaryLink } from '@buybuild/contracts/types';
 import cityImages from '../city-images.json';
-import { SALE_BUDGETS } from '../budget-bands';
+import { SALE_BUDGETS } from '../../../shared/lib/budget-bands';
 import { fetchPlace, placeSlug } from '../places.api';
 import { propertyUrl } from '../property-search';
 import { AdSlot } from './AdSlot';

@@ -367,11 +367,12 @@ export function uploadListingDocument(
   listingId: string,
   kind: string,
   file: File,
+  signal?: AbortSignal,
 ): Promise<ListingDocument> {
   return request(
     `/v1/listings/${encodeURIComponent(listingId)}/documents/${encodeURIComponent(kind)}` +
       `?name=${encodeURIComponent(file.name)}`,
-    { body: file, headers: { 'Content-Type': file.type }, method: 'PUT' },
+    { body: file, headers: { 'Content-Type': file.type }, method: 'PUT', signal },
     zListingDocument,
     'Could not upload that file.',
   );

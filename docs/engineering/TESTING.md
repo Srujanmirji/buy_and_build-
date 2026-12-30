@@ -40,9 +40,15 @@ Only one run at a time on a machine: every run uses the same ports and database.
 | `E2E_WEBKIT=1`     | Adds the iPhone project (WebKit). Run `pnpm exec playwright install webkit` first. CI does not set this yet.                                                   |
 
 Projects: `chromium` (desktop) runs every file except `phone.spec.ts`.
-`phone-chrome` (and `phone-webkit`) run only `phone.spec.ts`: sign-in, search,
-reveal and enquiry, and, in Chrome, a colour-contrast check of the home,
-search, listing and sign-in pages.
+`phone-chrome` (and `phone-webkit`) run only the files ending `phone.spec.ts`.
+`phone.spec.ts` covers sign-in, search, reveal and enquiry, and, in Chrome, a
+colour-contrast check of the home, search, listing and sign-in pages.
+
+`speed-phone.spec.ts` is the speed budget, measured in Chrome on the home,
+property search and one property page: largest contentful paint, layout shift
+and the JavaScript and CSS downloaded. Its limits are `LIMITS` at the top of the
+file. It also prints the longest task while scrolling search, which never fails
+the run.
 
 ## Checks by a person
 

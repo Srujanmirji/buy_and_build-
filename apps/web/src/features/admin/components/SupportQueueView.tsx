@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SupportTicket } from '@buybuild/contracts/types';
 import { fetchSupportTickets, respondToTicket } from '../admin.api';
+import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 
 /**
  * People waiting for an answer.
@@ -19,12 +20,12 @@ const STATUS_STYLE: Record<string, string> = {
   closed: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
-type TicketFilter = 'all' | 'open' | 'urgent' | 'answered' | 'closed';
+const TICKET_FILTERS = ['all', 'open', 'urgent', 'answered', 'closed'] as const;
 
 export function SupportQueueView({ onDecided }: { onDecided?: () => void }) {
   const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState<TicketFilter>('open');
+  const [filter, setFilter] = useUrlFilter('tickets', 'open', TICKET_FILTERS);
 
   const load = () =>
     fetchSupportTickets()
@@ -81,7 +82,7 @@ export function SupportQueueView({ onDecided }: { onDecided?: () => void }) {
             <button
               key={id}
               type="button"
-              onClick={() => setFilter(id)}
+              onClick={() => setFilter(id, { preventScrollReset: true })}
               className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
                 filter === id
                   ? 'bg-brand-ink text-white border-brand-ink'
