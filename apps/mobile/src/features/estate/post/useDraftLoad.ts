@@ -12,7 +12,7 @@ import { router } from 'expo-router';
 import { categoryPatch } from '@buybuild/utils/listing-form/post-basics';
 import { EMPTY_DRAFT, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { ownListingHref } from '../ownListingCard';
-import { draftCard } from './draftCard';
+import { draftWhat } from './draftCard';
 import { asksWhichDraft, openingStep, type DraftStep, type WizardStep } from './draftFlow';
 import type { EditBaseline } from './editFlow';
 import { loadForEdit, loadSavedDraft } from './wizardData';
@@ -27,8 +27,8 @@ export const CHOICE_TITLE = 'Continue where you left off?';
 /** Names the draft, so it is clear which one "Continue it" opens. */
 export function choiceMessage(saved: OwnerListingDraft, isMissing: boolean): string {
   const gone = isMissing ? `${GONE_NOTE} ` : '';
-  const { name } = draftCard(saved);
-  return `${gone}You started ${name ? `“${name}”` : 'a listing'} and did not post it yet. If you start a new one, it stays in My listings.`;
+  const name = [draftWhat(saved), saved.locality.trim()].filter(Boolean).join(', ');
+  return `${gone}You started “${name}” and did not post it yet. If you start a new one, it stays in My listings.`;
 }
 
 export type Load =
@@ -41,6 +41,8 @@ export type Load =
       openedAt: DraftStep;
       isResumed: boolean;
       isMissing: boolean;
+      /** The very draft that was tapped, or just made by Post again, is the one open. */
+      isAsked: boolean;
       listingCode?: string;
     };
 
@@ -111,9 +113,15 @@ export function useDraftLoad(options: DraftLoadOptions) {
         ? openingStep(saved, { wanted: startStep, isEditing: false, accountPhone })
         : 'basics';
       setStep(openedAt);
-      setLoad({ state: 'ready', openedAt, isResumed: saved !== null, isMissing });
+      setLoad({
+        state: 'ready',
+        openedAt,
+        isResumed: saved !== null,
+        isMissing,
+        isAsked: Boolean(draftId) && saved?.serverId === draftId,
+      });
     },
-    [startKind, startStep, accountPhone, markSaved, setDraft, setStep],
+    [draftId, startKind, startStep, accountPhone, markSaved, setDraft, setStep],
   );
 
   useEffect(() => {
@@ -138,6 +146,7 @@ export function useDraftLoad(options: DraftLoadOptions) {
             openedAt,
             isResumed: false,
             isMissing: false,
+            isAsked: false,
             listingCode: result.listingCode,
           });
         })
@@ -157,7 +166,9 @@ export function useDraftLoad(options: DraftLoadOptions) {
         if (!isCurrent) return;
         if (!saved || !asksWhichDraft(saved, draftId)) return open(saved, isMissing);
         setLoad({ state: 'choice', saved, isMissing });
-        AccessibilityInfo.announceForAccessibility(CHOICE_TITLE);
+        AccessibilityInfo.announceForAccessibility(
+          `${CHOICE_TITLE} ${choiceMessage(saved, isMissing)}`,
+        );
       })
       .catch((cause: unknown) => {
         if (isCurrent)

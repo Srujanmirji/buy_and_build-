@@ -47,7 +47,7 @@ import {
   type EditBaseline,
   type PostAgainNotice,
 } from './editFlow';
-import { PHOTO_LOAD_HOLD } from './photoQueue';
+import { PHOTO_LOADING_HOLD, PHOTO_LOAD_HOLD } from './photoQueue';
 import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
@@ -139,7 +139,7 @@ export function DraftWizard({
   const [quietSaves] = useState(createQuietSaves);
 
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
-    // It was about the answers before this one, and would hide the next problem.
+    // It was about the answers before this one.
     setSaveError('');
     setDraft((current) => {
       const changed = { ...current, ...patch };
@@ -318,6 +318,8 @@ export function DraftWizard({
 
   const next = (from: DraftStep) => {
     if (inFlight.current) return;
+    // The last failure would hide what stops this one, such as a photo still going up.
+    setSaveError('');
     // Step 6 is checked and saved from its last page.
     if (from === 'amenities' && !isRules && hasRules(draft)) return setRulesPage(true);
     const errors = Object.values(errorsFor(from, draft, accountPhone));
@@ -341,11 +343,12 @@ export function DraftWizard({
     if ((from === 'photos' || from === 'review') && photos.hold) {
       setHoldShown(true);
       // The list is read again here too: the review has no "Load them again".
-      if (photos.hold === PHOTO_LOAD_HOLD) {
+      const isReloading = photos.hold === PHOTO_LOAD_HOLD;
+      if (isReloading) {
         photos.setProblem('');
         void photos.queue.reload();
       }
-      AccessibilityInfo.announceForAccessibility(photos.hold);
+      AccessibilityInfo.announceForAccessibility(isReloading ? PHOTO_LOADING_HOLD : photos.hold);
       return;
     }
     // Purpose and who is posting are fixed on a draft: changing them replaces it, photos and all.
@@ -391,11 +394,13 @@ export function DraftWizard({
     photo.status === 'failed' ? [index + 1] : [],
   );
   const isPhotos = step === 'photos';
+  // Not over a new listing, or another draft, opened in its place.
+  const copied = load.isAsked ? postAgain : null;
   const copy = stepCopy(step, draft, {
     isRules,
     isWho,
     isEditing,
-    isPostAgain: postAgain !== null,
+    isPostAgain: copied !== null,
     listingCode: load.listingCode,
     summary: draftLine(draft),
     problems: failedPhotos.length > 0 ? failedPhotos.length + Object.keys(errors).length : 0,
@@ -502,7 +507,7 @@ export function DraftWizard({
             isRules={isRules}
             onAmenities={() => setRulesPage(false)}
             isEditing={isEditing}
-            postAgain={postAgain}
+            postAgain={copied}
             explainer={explainer}
             place={place}
             photos={photos}
