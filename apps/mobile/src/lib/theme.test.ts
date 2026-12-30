@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { palettes, textStyles, type Palette, type ThemeName } from './theme.ts';
 
@@ -97,9 +96,4 @@ test("type uses page 4's sizes", () => {
     [...sizes].sort((a, b) => a - b),
     [12, 14, 15, 16, 17, 18, 19, 21, 24, 28],
   );
-});
-
-test("Android's own window behind the app is the dark ground in dark", () => {
-  const plugin = readFileSync(new URL('../../plugins/dark-window.js', import.meta.url), 'utf8');
-  assert.ok(plugin.includes(`'${palettes.dark.neutral.surface}'`));
 });

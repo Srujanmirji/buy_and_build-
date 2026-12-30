@@ -183,7 +183,8 @@ export default function RootLayout() {
         // Always here, so the pages are not drawn again as the logo goes. Under it a screen reader must not reach them.
         <View
           collapsable={false}
-          style={styles.pages}
+          // Android's window stays white whatever the look: this keeps it from showing through a fade.
+          style={[styles.pages, { backgroundColor: palettes[scheme].neutral.surface }]}
           accessibilityElementsHidden={hasLogo}
           importantForAccessibility={hasLogo ? 'no-hide-descendants' : 'auto'}
         >
