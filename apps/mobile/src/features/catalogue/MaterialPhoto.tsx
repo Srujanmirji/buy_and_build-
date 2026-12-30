@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
@@ -18,19 +19,35 @@ interface MaterialPhotoProps {
   iconSize?: number;
 }
 
-/** A material's photo filling its parent: cement as an unbranded bag, its group's icon when there is no photo. The words beside it say what it is. */
+/** A material's photo filling its parent: with no photo, cement is an unbranded bag and the rest their group's icon. The words beside it say what it is. */
 export function MaterialPhoto({ category, imageUrl, height, iconSize = 34 }: MaterialPhotoProps) {
   const c = useColors();
-  const uri = category === 'cement' ? null : smallCopy(imageUri(imageUrl, ASSET_BASE_URL));
+  const uri = smallCopy(imageUri(imageUrl, ASSET_BASE_URL));
+  const [failed, setFailed] = useState<string | null>(null);
   const icon = isPictureName(category) ? PICTURE_ICONS[category] : 'blocks';
-  if (uri) return <Photo source={uri} isOnPlate plateColor={c.tint} fallbackIcon={icon} iconSize={iconSize} />;
+  const isCement = category === 'cement';
+  // A cement bag is taller than its frame, and some carry a line at the foot saying the picture is a drawing: shown whole.
+  // One that will not load gives way to the plain bag; the rest fall back to their icon inside Photo.
+  if (uri && uri !== failed) {
+    return (
+      <Photo
+        source={uri}
+        isOnPlate
+        isWhole={isCement}
+        plateColor={c.tint}
+        fallbackIcon={icon}
+        iconSize={iconSize}
+        onFail={isCement ? () => setFailed(uri) : undefined}
+      />
+    );
+  }
   return (
     <View
-      style={[StyleSheet.absoluteFill, styles.plate, category === 'cement' && styles.standing, { backgroundColor: c.tint }]}
+      style={[StyleSheet.absoluteFill, styles.plate, isCement && styles.standing, { backgroundColor: c.tint }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {category === 'cement' ? <PlainBag width={height * BAG_SHARE} /> : <Icon name={icon} size={iconSize} color={c.accent} />}
+      {isCement ? <PlainBag width={height * BAG_SHARE} /> : <Icon name={icon} size={iconSize} color={c.accent} />}
     </View>
   );
 }

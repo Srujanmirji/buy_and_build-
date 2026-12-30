@@ -351,7 +351,7 @@ Agreed with the owner.
 9. Furnishing states the real minimum: 1 item semi-furnished, 3 fully furnished.
 10. No tab bar on pages of one thing (home, product, shop, business, photo).
 11. The iPhone keeps its glass tab bar; page 4 draws only the white one.
-12. No brand cement bags. Plain bags only.
+12. A cement product shows its own photo. Everywhere else, and when there is no photo, plain bags only: no brand's bag stands for cement in general.
 13. City search offers any city in India and says honestly when it has no homes.
 14. The business page keeps the number reveal as well as "I'm interested".
 15. No push at launch: the ask screen and the switch stay hidden. Premium stays

@@ -20,10 +20,10 @@ const BAG_SHAPE = 100 / 134;
 
 type Pictured = Pick<Sku, 'category' | 'imageUrl'>;
 
-/** The product's photo, whole, on the pale ground. Cement is always an unbranded bag: no company's bags are shown here. */
+/** The product's photo, whole, on the pale ground. Cement with no photo is an unbranded bag. */
 export function ProductPicture({ product, height }: { product: Pictured; height: number }) {
   const c = useColors();
-  const uri = product.category === 'cement' ? null : imageUri(product.imageUrl, ASSET_BASE_URL);
+  const uri = imageUri(product.imageUrl, ASSET_BASE_URL);
   const [failed, setFailed] = useState<string | null>(null);
   const hasPhoto = uri !== null && uri !== failed;
 
@@ -71,7 +71,7 @@ export function ProductHeader({ product }: { product: Pick<Sku, 'name' | 'skuCod
 export function ProductPanel({ product }: { product: Sku }) {
   const c = useColors();
   // A photo's white ground blends into a light panel only.
-  const hasPhoto = product.category !== 'cement' && imageUri(product.imageUrl, ASSET_BASE_URL) !== null;
+  const hasPhoto = imageUri(product.imageUrl, ASSET_BASE_URL) !== null;
   return (
     <View style={[styles.panel, { backgroundColor: hasPhoto ? c.plate : c.tint }]}>
       <View style={styles.bricks}>

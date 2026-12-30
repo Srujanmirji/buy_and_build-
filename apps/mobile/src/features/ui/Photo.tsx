@@ -17,6 +17,8 @@ export interface PhotoProps {
   iconSize?: number;
   /** Product cut-outs: drops the photo's white ground onto the `plate` colour behind it. */
   isOnPlate?: boolean;
+  /** Fits the whole photo inside, where the default fills the parent and cuts the edges. */
+  isWhole?: boolean;
   /** A floor plan: its black lines may have no ground of their own, so it gets white paper in both themes. */
   isPaper?: boolean;
   /** Behind the icon when there is no photo. Behind a photo it is always `plate`, light in both themes. */
@@ -48,6 +50,7 @@ export function Photo({
   fallbackIcon = 'camera',
   iconSize = 24,
   isOnPlate = false,
+  isWhole = false,
   isPaper = false,
   plateColor,
   emptyLabel,
@@ -102,7 +105,7 @@ export function Photo({
               setFailed(source);
               onFail?.();
             }}
-            resizeMode="cover"
+            resizeMode={isWhole ? 'contain' : 'cover'}
             style={styles.image}
             accessibilityIgnoresInvertColors
           />
