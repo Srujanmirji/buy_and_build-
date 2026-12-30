@@ -134,6 +134,8 @@ export function DraftWizard({
   const [beforeAsking, setBeforeAsking] = useState<OwnerListingDraft | null>(null);
   // Set before the first await, so a second tap before the re-render cannot start a second draft.
   const inFlight = useRef(false);
+  /** Next was just refused and its problem not yet said. A step opened later, or the server's refusal, says its own words. */
+  const isUnsaid = useRef(false);
   /** The answers from before a change that would replace the draft, for "Keep it as it was". */
   const asItWas = useRef<OwnerListingDraft | null>(null);
   const { markSaved, leave } = useLeaveGuard();
@@ -320,6 +322,8 @@ export function DraftWizard({
   // Only the page knows which problem comes first on it.
   const nameProblems = (words: string[]) => {
     setShownProblems(words);
+    if (!isUnsaid.current) return;
+    isUnsaid.current = false;
     AccessibilityInfo.announceForAccessibility(firstProblem(errors, words) ?? '');
   };
 
@@ -331,7 +335,8 @@ export function DraftWizard({
     if (from === 'amenities' && !isRules && hasRules(draft)) return setRulesPage(true);
     if (Object.keys(errorsFor(from, draft, accountPhone)).length > 0) {
       setShowErrors(true);
-      setRefusals((count) => count + 1); // `nameProblems` then says the first.
+      isUnsaid.current = true;
+      setRefusals((count) => count + 1);
       return;
     }
     // Not on a posted listing: who posted it is fixed there, and the server takes the edit.
@@ -388,10 +393,15 @@ export function DraftWizard({
   // 'done' is reached only by posting; anything else is the review again.
   if (step === 'done') return null;
 
-  const errors: StepErrors = {
+  const found: StepErrors = {
     ...refusalErrorsOn(serverErrors, step),
     ...(showErrors ? errorsFor(step, draft, accountPhone) : {}),
   };
+  // Under the pincode the page says why the lookup failed, so the bar has to use those words.
+  const errors: StepErrors =
+    step === 'location' && found.pincode && place.failure
+      ? { ...found, pincode: place.failure }
+      : found;
   const isLooking = step === 'location' && place.isLooking;
   const steps = postSteps(draft);
   const stepNumber = steps.indexOf(step) + 1;

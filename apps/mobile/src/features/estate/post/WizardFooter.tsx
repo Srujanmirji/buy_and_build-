@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { isCramped } from '@/features/account/layoutRules';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+import { useKeyboardCover } from '@/lib/useKeyboardInset';
 
 interface WizardFooterProps {
   /** A refused save or post. */
@@ -26,16 +28,20 @@ interface WizardFooterProps {
 /** The posting form's button, with Back beside it and what stopped it said above. */
 export function WizardFooter({ saveError, firstError, isReview, isEditing, isSaving, upload, isWaiting, onNext, onBack }: WizardFooterProps) {
   const c = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  // With large text the keyboard leaves room for the field or this line, not both. The field says it too.
+  const isTight = useKeyboardCover() > 0 && isCramped(width, fontScale);
+  const problem = saveError || (isTight ? null : firstError);
   const label = saveError ? 'Try again' : isReview ? (isEditing ? 'Save changes' : 'Post listing') : 'Save and continue';
   return (
     <StickyAction>
       <View style={styles.footer}>
         {/* A step's first problem is announced already by Next; only a refusal is an alert here. */}
-        {saveError || firstError ? (
+        {problem ? (
           <View style={styles.error}>
             <Icon name="warning" size={22} color={c.danger} />
             <Text style={[textStyles.labelSmall, styles.words, { color: c.danger }]} accessibilityRole={saveError ? 'alert' : undefined}>
-              {saveError || firstError}
+              {problem}
             </Text>
           </View>
         ) : null}

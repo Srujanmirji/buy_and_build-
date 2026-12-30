@@ -1790,6 +1790,16 @@ registered agent or builder's edit can still go back to review.
 
 ---
 
+## 2026-12-30 — Close stays in view on the posting form
+
+- **The bar with Close is pinned** on every posting step, the furnishing page and the documents page. Before, it scrolled away. The step count and the question still scroll, to leave room for the answers.
+- **What stops Next** is said in the order of the page: the bar at the bottom names the highest problem, the one the page scrolls to, then the next one down.
+- **Large text (`isCramped`) with the keyboard open:** the bar leaves its red line out, so the field being typed in can be seen. The same words are under the field.
+- **Undo on Saved homes** goes when that list is left.
+- **Text size changed while the app is open:** Android now draws each page afresh when the app is next opened, as iPhone does.
+
+---
+
 ## 2026-12-19 — Premium purchase flow (plain screen, built dark)
 
 - **What:** StoreKit 2 on iPhone and Play Billing on Android through `expo-iap` (one package, MIT). `features/premium/`: `purchaseFlow.ts` (the rules, tested without the store), `store.ts` (the only file that imports the library), `PremiumPurchaseProvider.tsx`, and a plain `premium.tsx` in Account built from existing parts, to be replaced by the Google Pro design.

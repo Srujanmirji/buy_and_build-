@@ -10,7 +10,7 @@ export interface StepProgressProps {
   name?: string;
 }
 
-/** Where a form in steps has got to: "Step 3 of 7", and a bar per step. Goes in `ScreenHeader`'s `below`. */
+/** Where a form in steps has got to: "Step 3 of 7", and a bar per step. Goes in `ScreenHeader`'s `below`, or at the top of a page that scrolls (`WizardHeader`). */
 export function StepProgress({ step, total, name }: StepProgressProps) {
   const c = useColors();
   return (
