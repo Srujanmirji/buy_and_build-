@@ -43,10 +43,7 @@ export function DocumentsPage({ proof, steps, onClose, onLeave }: DocumentsPageP
   return (
     <View style={[styles.screen, { backgroundColor: c.surface }]}>
       <ScreenHeader leading="close" onLeading={onLeave} title="Post a property" isPinned />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.page}
-      >
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.page}>
         <WizardHeader
           progress={{ step: steps, total: steps, name: 'Documents' }}
           title="Show us it is yours"

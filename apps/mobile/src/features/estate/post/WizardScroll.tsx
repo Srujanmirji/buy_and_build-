@@ -51,7 +51,9 @@ export function WizardScroll({
       const shown: { top: number; words: string }[] = [];
       scroll.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) => {
         for (const [problem, words] of problems)
-          problem.measureInWindow((_problemX, problemTop) => shown.push({ top: problemTop, words }));
+          problem.measureInWindow((_problemX, problemTop) =>
+            shown.push({ top: problemTop, words }),
+          );
         requestAnimationFrame(() => {
           const inOrder = [...shown].sort((a, b) => a.top - b.top);
           tellProblems(inOrder.map(({ words }) => words));
