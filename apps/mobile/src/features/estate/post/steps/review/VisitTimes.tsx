@@ -19,7 +19,7 @@ import { Block, Ruled, Section } from '../../parts';
 import { labelOf } from '../../rowValues';
 import { SheetRow } from '../../SheetRow';
 
-// iOS's number pad has no ":"; Android's numeric keyboard does.
+// iOS's number pad has no ":", and nor has Gboard's numeric one: `timeText` reads 1830 and 18.30 too.
 const TIME_KEYBOARD = Platform.select({
   ios: 'numbers-and-punctuation',
   default: 'numeric',
@@ -116,7 +116,7 @@ function Times({ draft, errors, update }: FieldsProps) {
             read={timeText}
             onChangeText={(visitFrom) => update({ visitFrom })}
             placeholder="10:00"
-            hint="24-hour time."
+            hint="24-hour time. 1000 works too."
             keyboardType={TIME_KEYBOARD}
             error={errors.visitFrom}
           />
@@ -128,7 +128,7 @@ function Times({ draft, errors, update }: FieldsProps) {
             read={timeText}
             onChangeText={(visitTo) => update({ visitTo })}
             placeholder="18:00"
-            hint="24-hour time."
+            hint="24-hour time. 1800 works too."
             keyboardType={TIME_KEYBOARD}
             error={errors.visitTo}
           />
