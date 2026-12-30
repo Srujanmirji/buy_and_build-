@@ -162,7 +162,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
         />
 
         <div className="relative animate-fade-up">
-          <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-primary-container">
+          <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.15em] text-primary-container dark:text-amber-300">
             <span className="w-6 h-px bg-primary-container" />
             {copy.eyebrow}
           </span>
@@ -254,7 +254,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                   >
                     Mobile number
                   </label>
-                  <div className="flex items-stretch rounded-xl border-2 border-outline-variant bg-surface-container-lowest focus-within:border-primary-container focus-within:ring-4 focus-within:ring-primary-container/25 transition">
+                  <div className="flex items-stretch rounded-xl border-2 border-outline-variant dark:border-slate-400 dark:focus-within:border-primary-container bg-surface-container-lowest focus-within:border-primary-container focus-within:ring-4 focus-within:ring-primary-container/25 transition">
                     <span className="inline-flex items-center px-4 text-sm font-black text-on-surface-variant border-r border-outline-variant select-none">
                       +91
                     </span>

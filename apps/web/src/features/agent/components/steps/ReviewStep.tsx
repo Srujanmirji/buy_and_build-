@@ -53,7 +53,7 @@ export function ReviewStep({ form, onChange, onEditStep, onSubmitted }: ReviewSt
   return (
     <div className="space-y-6" data-testid="step-review">
       <div className="border-b border-slate-200 pb-4">
-        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
+        <Badge variant="primary" className="text-brand-ink font-black mb-2">
           STEP 4 OF 4
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">Review &amp; submit</h2>

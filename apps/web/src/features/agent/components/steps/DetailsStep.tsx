@@ -25,7 +25,7 @@ export function DetailsStep({ form, onChange, onNext, onBack }: DetailsStepProps
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6" data-testid="step-details">
       <div className="border-b border-slate-200 pb-4">
-        <Badge variant="primary" className="bg-amber-500 text-brand-ink font-black mb-2">
+        <Badge variant="primary" className="text-brand-ink font-black mb-2">
           STEP 2 OF 4
         </Badge>
         <h2 className="font-heading font-black text-2xl text-slate-900">Your details</h2>

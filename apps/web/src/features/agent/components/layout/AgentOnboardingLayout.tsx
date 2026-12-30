@@ -156,7 +156,7 @@ export function AgentOnboardingLayout({
           </div>
 
           <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-sm space-y-2">
-            <p className="text-amber-400 text-xs font-bold">
+            <p className="text-amber-400 dark:text-amber-300 text-xs font-bold">
               <MarketplaceIcon name="bulb" className="inline h-3.5 w-3.5 align-text-bottom" />{' '}
               {currentStep.title}
             </p>

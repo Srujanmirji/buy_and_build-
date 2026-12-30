@@ -5,6 +5,7 @@ import { RouteFocus } from '../../../shared/components/RouteFocus';
 import { NavigationStatus } from '../../../shared/components/NavigationStatus';
 import { LoadingFallback } from '../../../shared/components/LoadingFallback';
 import { StorageNotice } from '../../../shared/components/StorageNotice';
+import { AppearanceControl } from '../../../shared/components/AppearanceControl';
 import { PropertyBrand, PropertyHeader } from '../components/PropertyHeader';
 import '../properties.css';
 
@@ -36,6 +37,7 @@ export function PropertyLayout() {
               <br />
               Buy, rent, or list with Buy N Build.
             </p>
+            <AppearanceControl className="mt-3" />
           </div>
           {[
             {

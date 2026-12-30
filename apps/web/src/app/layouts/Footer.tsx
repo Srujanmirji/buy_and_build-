@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { openCookieSettings } from '../../shared/components/StorageNotice';
 import { FOOTER_COLUMNS } from './footer-links';
 import { usePremium } from '../../shared/api/premium.api';
+import { AppearanceControl } from '../../shared/components/AppearanceControl';
 import { BrandLogo } from '../../shared/components/BrandLogo';
 import { COMPANY_CIN, COMPANY_NAME } from '../../shared/lib/contact-details';
 
@@ -27,6 +28,7 @@ export function Footer() {
               Property to buy or rent, building materials from local sellers, and trades who work in
               your area.
             </p>
+            <AppearanceControl className="mt-3" />
           </div>
 
           {FOOTER_COLUMNS.map((column) => (

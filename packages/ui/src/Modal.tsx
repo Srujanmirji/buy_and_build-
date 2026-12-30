@@ -44,7 +44,7 @@ function OpenModal({ onClose, title, children }: Omit<ModalProps, 'isOpen'>) {
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 p-4 text-inherit bg-on-surface/40 backdrop-blur-sm backdrop:bg-transparent"
+      className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-0 p-4 text-inherit bg-on-surface/40 dark:bg-[#040C12]/65 backdrop-blur-sm backdrop:bg-transparent"
       onClick={onClose}
       onCancel={(event) => {
         // A dialog opened from inside this one reports its own Escape up to here.

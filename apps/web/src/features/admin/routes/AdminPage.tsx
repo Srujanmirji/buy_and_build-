@@ -36,6 +36,7 @@ import { LedgerView } from '../components/LedgerView';
 import { ReferralAdminView } from '../components/ReferralAdminView';
 import { AbuseQueueView } from '../components/AbuseQueueView';
 import { AdsManagerView } from '../components/AdsManagerView';
+import { AppearanceControl } from '../../../shared/components/AppearanceControl';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import {
   effectiveSessionStaffRoles,
@@ -185,6 +186,11 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
               </div>
             ))}
           </nav>
+        </div>
+
+        {/* The rule sits on a wrapper: on a fieldset it would cross the legend. */}
+        <div className="border-t border-slate-100 px-4 py-2">
+          <AppearanceControl className="text-slate-700" />
         </div>
 
         {/* Active staff roles footer */}

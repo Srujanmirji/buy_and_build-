@@ -132,7 +132,7 @@ export function SellerShopPage() {
             action={
               <Link
                 to="/materials"
-                className="inline-flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white no-underline"
+                className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-xs font-black text-white no-underline"
               >
                 See sellers near you
               </Link>
@@ -218,7 +218,7 @@ export function SellerShopPage() {
                   <button
                     type="button"
                     onClick={() => setParam('category', null)}
-                    className="min-h-11 rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white cursor-pointer"
+                    className="min-h-11 rounded-full bg-primary px-5 text-xs font-black text-white cursor-pointer"
                   >
                     Show everything
                   </button>

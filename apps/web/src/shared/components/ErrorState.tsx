@@ -54,14 +54,14 @@ export function ErrorState({ kind, detail, onRetry }: ErrorStateProps) {
         <div className="relative flex min-h-[250px] flex-col justify-between overflow-hidden bg-brand-ink p-7 text-white sm:min-h-[310px] sm:p-10">
           <div
             aria-hidden="true"
-            className="absolute -right-12 -top-12 h-40 w-40 rounded-full border-[30px] border-white/5"
+            className="absolute -right-12 -top-12 h-40 w-40 rounded-full border-[30px] border-[#F9F9F9]/5"
           />
           <div
             aria-hidden="true"
             className="absolute bottom-12 right-8 h-3 w-20 rounded-full bg-primary-container"
           />
 
-          <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-sm sm:h-16 sm:w-16">
+          <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F9F9F9]/15 bg-[#F9F9F9]/10 shadow-sm sm:h-16 sm:w-16">
             <MarketplaceIcon name={content.icon} className="h-7 w-7 sm:h-8 sm:w-8" />
           </span>
 

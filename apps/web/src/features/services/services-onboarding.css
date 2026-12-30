@@ -285,9 +285,9 @@
   color: var(--svc-accent);
 }
 .professional-guide li[aria-current='step'] > span {
-  background: var(--svc-accent);
+  background: var(--svc-accent-fill);
   color: white;
-  border-color: var(--svc-accent);
+  border-color: var(--svc-accent-fill);
 }
 .professional-guide strong,
 .professional-guide small {
@@ -356,7 +356,7 @@
 }
 .professional-field :is(input, select, textarea) {
   width: 100%;
-  border: 1px solid var(--svc-border);
+  border: 1px solid var(--svc-control, var(--svc-border));
   background: var(--svc-background);
   color: var(--svc-ink);
   border-radius: 9px;
@@ -550,7 +550,7 @@
   height: 48px;
   border-radius: 50%;
   color: white;
-  background: var(--svc-accent);
+  background: var(--svc-accent-fill);
   font-size: 24px;
 }
 .professional-complete ul {

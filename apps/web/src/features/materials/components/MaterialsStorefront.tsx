@@ -124,11 +124,11 @@ export function StorefrontHero() {
             </Link>
           </div>
           <div aria-hidden className="relative hidden md:block h-56 w-80 shrink-0 ml-auto">
-            <div className="absolute inset-6 rounded-full bg-white/10 blur-2xl" />
+            <div className="absolute inset-6 rounded-full bg-[#F9F9F9]/10 blur-2xl" />
             {slide.art.map((category, position) => (
               <div
                 key={`${slide.id}-${category}`}
-                className={`absolute flex items-center justify-center rounded-3xl bg-white shadow-2xl ring-1 ring-white/40 transition-transform duration-500 ${
+                className={`absolute flex items-center justify-center rounded-3xl bg-white shadow-2xl ring-1 dark:bg-[#F9F9F9] ring-[#F9F9F9]/40 transition-transform duration-500 ${
                   [
                     'left-0 top-10 h-32 w-32 -rotate-6',
                     'left-24 top-0 z-10 h-40 w-40 rotate-2',
@@ -149,7 +149,7 @@ export function StorefrontHero() {
             aria-label="Previous offer"
             data-tip="Previous offer"
             // Above the arrow: the banner clips whatever hangs below it.
-            className={`relative h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`}
+            className={`relative h-11 w-11 rounded-full bg-[#F9F9F9]/15 text-white hover:bg-[#F9F9F9]/30 cursor-pointer ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`}
           >
             ‹
           </button>
@@ -165,7 +165,7 @@ export function StorefrontHero() {
               <span
                 aria-hidden="true"
                 className={`h-2 rounded-full transition-all ${
-                  position === index ? 'w-6 bg-amber-400' : 'w-2 bg-white/40'
+                  position === index ? 'w-6 bg-amber-400' : 'w-2 bg-[#F9F9F9]/40'
                 }`}
               />
             </button>
@@ -176,7 +176,7 @@ export function StorefrontHero() {
             aria-label="Next offer"
             data-tip="Next offer"
             // Above the arrow: the banner clips whatever hangs below it.
-            className={`relative h-11 w-11 rounded-full bg-white/15 text-white hover:bg-white/30 cursor-pointer ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`}
+            className={`relative h-11 w-11 rounded-full bg-[#F9F9F9]/15 text-white hover:bg-[#F9F9F9]/30 cursor-pointer ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`}
           >
             ›
           </button>

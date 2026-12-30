@@ -309,7 +309,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
           type="submit"
           disabled={isBackwards || (min === minPrice && max === maxPrice)}
           aria-describedby={isBackwards || (min === minPrice && max === maxPrice) ? whyId : undefined}
-          className="w-full min-h-11 rounded-lg bg-[var(--color-primary)] py-2 text-xs font-black text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="w-full min-h-11 rounded-lg bg-primary py-2 text-xs font-black text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           Apply
         </button>

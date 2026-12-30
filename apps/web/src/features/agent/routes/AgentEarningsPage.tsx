@@ -117,7 +117,7 @@ export function AgentEarningsPage() {
     <AgentWorkspaceShell title="Referral Earnings" showAddPropertyButton={false}>
       <div className="space-y-6" data-testid="agent-earnings-page">
         <section className="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800">
-          <p className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+          <p className="text-[10px] font-black uppercase tracking-wider text-amber-400 dark:text-amber-300">
             Your referral code
           </p>
           <div className="flex flex-wrap items-center gap-3 mt-2">
@@ -143,7 +143,7 @@ export function AgentEarningsPage() {
               )}
             </Button>
           </div>
-          <p className="text-xs text-slate-400 mt-3 max-w-2xl leading-relaxed">
+          <p className="text-xs text-slate-400 dark:text-slate-300 mt-3 max-w-2xl leading-relaxed">
             Share this with anyone listing a property or service. They enter it while posting, and
             you earn{' '}
             <strong className="text-white">

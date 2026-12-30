@@ -53,6 +53,7 @@
     --color-text-primary: #092634;
     --color-text-secondary: #49626e;
     --color-border: #c5d4db;
+    --image-edge: rgb(0 0 0 / 0.1);
   }
 
   html {
@@ -76,7 +77,7 @@
   }
 
   ::selection {
-    color: #ffffff;
+    color: var(--color-on-primary);
     background: var(--color-primary);
   }
 
@@ -102,7 +103,7 @@
 
   img {
     color: transparent;
-    outline: 1px solid rgb(0 0 0 / 0.1);
+    outline: 1px solid var(--image-edge);
     outline-offset: -1px;
   }
 }
@@ -113,6 +114,52 @@
     background: var(--color-surface-container);
     box-shadow: 0 10px 30px rgba(9, 38, 52, 0.07);
   }
+}
+
+/*
+ * The dark theme. Outside the layers so Tailwind never drops it, and weighted so
+ * that any class on a field still wins over its ground here.
+ */
+html.dark {
+  --color-surface: #0b1b26;
+  --color-surface-container: #152b39;
+  --color-primary: #7cc3e3;
+  --color-primary-hover: #a3d6ec;
+  --color-secondary: #eaf1f5;
+  --color-accent: #ff6e42;
+  --color-on-primary: #0b1b26;
+  --color-text-primary: #eaf1f5;
+  --color-text-secondary: #a7b8c2;
+  --color-border: #3a5665;
+  --image-edge: rgb(255 255 255 / 0.08);
+  color-scheme: dark;
+}
+
+/* A framed page of someone else's is light, and a light page framed by a dark one
+   gets an opaque white ground. This keeps the payment window see-through. */
+html.dark iframe {
+  color-scheme: light;
+}
+
+/* A field with no ground of its own. */
+:where(html.dark)
+  :where(
+    input:not(
+        [type='button'],
+        [type='checkbox'],
+        [type='color'],
+        [type='file'],
+        [type='image'],
+        [type='radio'],
+        [type='range'],
+        [type='reset'],
+        [type='submit']
+      ),
+    select,
+    textarea
+  ) {
+  background-color: #10232f;
+  color: inherit;
 }
 
 /* Reduced motion preference support */
