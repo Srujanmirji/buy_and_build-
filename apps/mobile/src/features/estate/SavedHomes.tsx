@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { NewNearYou } from '@/features/home/NewNearYou';
@@ -46,7 +46,7 @@ const keyOf = (row: Item) =>
  * or taken down stays, under its own title, so the buyer sees what happened.
  *
  * Removing one shows Undo, naming the home (HIG: help people predict what
- * Undo does). The bar stays until Undo, the next removal or leaving the tab:
+ * Undo does). The bar stays until Undo, the next removal or leaving this list:
  * no timer, so nobody using a screen reader loses it before reaching it.
  * Undo saves it again, and the list scrolls to the top where it returns.
  */
@@ -56,6 +56,8 @@ export function SavedHomes() {
   const isReduced = useReduceMotion();
   const { query, setSaved, removeGone, error } = useShortlist();
   const [removed, setRemoved] = useState<PublicListing | null>(null);
+  // The tab stays mounted behind the others, so leaving it has to be heard.
+  useFocusEffect(useCallback(() => () => setRemoved(null), []));
   const list = useRef<FlatList<Item>>(null);
   // One clock per render, so every card agrees.
   const now = new Date();
