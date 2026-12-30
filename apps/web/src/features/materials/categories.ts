@@ -12,6 +12,8 @@ export interface MaterialCategory {
   subtitle: string;
   /** One line under the title on the category's own page. */
   description: string;
+  /** Its photo, in public/categories. */
+  photo: string;
 }
 
 function category(
@@ -20,7 +22,8 @@ function category(
   subtitle: string,
   description: string,
 ): MaterialCategory {
-  return { slug, label: CATEGORY_LABEL[slug] ?? slug, icon, subtitle, description };
+  const photo = `/categories/${slug.replaceAll('_', '-')}.webp`;
+  return { slug, label: CATEGORY_LABEL[slug] ?? slug, icon, subtitle, description, photo };
 }
 
 /**

@@ -25,7 +25,7 @@ import {
   useCart,
 } from '../../../shared/stores/cart.store';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { MaterialArt, ProductPicture } from '../../../shared/components/MaterialArt';
+import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { MaterialFilters } from '../components/MaterialFilters';
@@ -521,9 +521,11 @@ export function MaterialsPage() {
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--color-accent)] hover:shadow-md"
               >
                 <span className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-slate-50 via-white to-slate-100">
-                  <MaterialArt
+                  <ProductPicture
+                    src={cat.photo}
                     category={cat.slug}
-                    className="h-24 w-24 transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    artClassName="h-24 w-24 transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"
                   />
                 </span>
                 <span className="block px-3 pb-2 pt-1">

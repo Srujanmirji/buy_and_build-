@@ -8,8 +8,8 @@ import {
 } from '../../../shared/components/MarketplaceIcon';
 import type { MaterialSKU } from '../../../shared/types/materials';
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
-import { categoryPath } from '../categories';
-import { MaterialArt, ProductPicture } from '../../../shared/components/MaterialArt';
+import { categoryPath, findMaterialCategory } from '../categories';
+import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
@@ -34,7 +34,7 @@ interface Slide {
   body: string;
   cta: string;
   to: string;
-  /** Three category drawings, shown as a little collage beside the words. */
+  /** Three categories, their photos shown as a little collage beside the words. */
   art: [string, string, string];
   tone: string;
 }
@@ -128,7 +128,7 @@ export function StorefrontHero() {
             {slide.art.map((category, position) => (
               <div
                 key={`${slide.id}-${category}`}
-                className={`absolute flex items-center justify-center rounded-3xl bg-white shadow-2xl ring-1 dark:bg-[#F9F9F9] ring-[#F9F9F9]/40 transition-transform duration-500 ${
+                className={`absolute flex items-center justify-center overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 dark:bg-[#F9F9F9] ring-[#F9F9F9]/40 transition-transform duration-500 ${
                   [
                     'left-0 top-10 h-32 w-32 -rotate-6',
                     'left-24 top-0 z-10 h-40 w-40 rotate-2',
@@ -136,7 +136,12 @@ export function StorefrontHero() {
                   ][position]
                 }`}
               >
-                <MaterialArt category={category} className="h-4/5 w-4/5" />
+                <ProductPicture
+                  src={findMaterialCategory(category)?.photo}
+                  category={category}
+                  className="h-full w-full object-cover"
+                  artClassName="h-4/5 w-4/5"
+                />
               </div>
             ))}
           </div>
