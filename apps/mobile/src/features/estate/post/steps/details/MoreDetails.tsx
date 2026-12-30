@@ -5,6 +5,7 @@ import {
   POSSESSION_OPTIONS,
   ROAD_WIDTH_UNIT_OPTIONS,
   YES_NO,
+  dateShown,
   dateText,
   decimal,
   digits,
@@ -55,10 +56,10 @@ export function Available({ draft, errors, update }: FieldsProps) {
     <View>
       <Field
         label="Free from"
-        value={draft.availableFrom}
-        onChangeText={(text) => update({ availableFrom: dateText(text) })}
-        placeholder="2027-01-15"
-        hint="Year, month, day."
+        value={dateShown(draft.availableFrom)}
+        onChangeText={(text) => update({ availableFrom: dateText(text, dateShown(draft.availableFrom)) })}
+        placeholder="15-01-2027"
+        hint="Day, month, year."
         // iOS's number pad has no "-"; Android's numeric keyboard does, and it has no numbers-and-punctuation.
         keyboardType={Platform.select({ ios: 'numbers-and-punctuation', default: 'numeric' })}
         error={errors.availableFrom}

@@ -692,7 +692,7 @@ function fieldErrors(
     }
     // A browser's date field always gives a real day; the app's is typed, and the server refuses anything else.
     if (draft.availableFrom !== '' && !isCalendarDate(draft.availableFrom)) {
-      errors.availableFrom = 'Enter the date as YYYY-MM-DD, e.g. 2027-01-15, or leave it empty.';
+      errors.availableFrom = 'Enter the day, month and year, e.g. 15-01-2027, or leave it empty.';
     }
     if (!isPlot(draft) && draft.roadWidth.trim() !== '' && roadWidthFt(draft) === undefined) {
       errors.roadWidth = 'Enter the road width, up to 1,000 ft, or leave it empty.';

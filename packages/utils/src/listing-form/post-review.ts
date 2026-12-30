@@ -71,7 +71,7 @@ export function reviewErrors(
   const errors: Partial<Record<keyof OwnerListingDraft, string>> = {};
   if (draft.visitDays !== '' && !draft.visitAllDay) {
     if (!HH_MM.test(draft.visitFrom) || !HH_MM.test(draft.visitTo)) {
-      errors.visitFrom = 'Give a start and an end time, or tick “Any time of day”.';
+      errors.visitFrom = 'Give a start and an end time, e.g. 10:00 and 18:00, or choose “Any time of day”.';
     } else if (draft.visitFrom >= draft.visitTo) {
       // HH:MM compares correctly as text, as on the server.
       errors.visitTo = 'The end time must be after the start time.';

@@ -22,11 +22,31 @@ export const decimal = (text: string) => text.replace(/[^\d,.]/g, '');
 /** A floor as typed: its number, or G for the ground floor. */
 export const floorText = (text: string) => text.replace(/[^\dgG]/g, '').slice(0, 3);
 
-/** A date as typed where there is no date picker: YYYY-MM-DD; `isCalendarDate` checks it is a real day. */
-export const dateText = (text: string) => text.replace(/[^\d-]/g, '').slice(0, 10);
+const two = (part: string) => part.padStart(2, '0');
 
-/** A time as typed where there is no time picker: HH:MM, which the amenities step checks. */
-export const timeText = (text: string) => text.replace(/[^\d:]/g, '').slice(0, 5);
+/**
+ * A date as typed where there is no date picker. A whole one, day first as India writes it or year
+ * first, becomes YYYY-MM-DD; `isCalendarDate` checks it is a real day. `before` is what the field
+ * showed: while it is being deleted nothing is filled in, or a digit could never be taken out.
+ */
+export function dateText(text: string, before = ''): string {
+  const typed = text.replace(/[/. ]/g, '-').replace(/[^\d-]/g, '').slice(0, 10);
+  if (text.length < before.length) return typed;
+  const dayFirst = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(typed);
+  if (dayFirst) return `${dayFirst[3]}-${two(dayFirst[2] ?? '')}-${two(dayFirst[1] ?? '')}`;
+  const yearFirst = /^(\d{4})-(\d{1,2})-(\d{2})$/.exec(typed);
+  return yearFirst ? `${yearFirst[1]}-${two(yearFirst[2] ?? '')}-${yearFirst[3]}` : typed;
+}
+
+/** What that field shows: a whole date day first, anything else as typed. */
+export const dateShown = (value: string) => value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3-$2-$1');
+
+/** A time as typed where there is no time picker, whole ones as HH:MM: 1830, 18.30 and 9:30 are read too. `before` is as for `dateText`. */
+export function timeText(text: string, before = ''): string {
+  const typed = text.replace(/\./g, ':').replace(/[^\d:]/g, '').slice(0, 5);
+  if (text.length < before.length) return typed;
+  return typed.replace(/^(\d{2})(\d{2})$/, '$1:$2').replace(/^\d:\d{2}$/, '0$&');
+}
 
 /** A phone number as typed after +91: digits and spaces, as long as a spaced-out ten digits. */
 export const phoneText = (text: string) => text.replace(/[^\d\s]/g, '').slice(0, 12);

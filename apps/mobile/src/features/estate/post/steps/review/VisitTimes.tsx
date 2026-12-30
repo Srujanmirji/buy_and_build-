@@ -106,7 +106,7 @@ function Times({ draft, errors, update }: FieldsProps) {
           <Field
             label="From"
             value={draft.visitFrom}
-            onChangeText={(text) => update({ visitFrom: timeText(text) })}
+            onChangeText={(text) => update({ visitFrom: timeText(text, draft.visitFrom) })}
             placeholder="10:00"
             hint="24-hour time."
             keyboardType={TIME_KEYBOARD}
@@ -117,7 +117,7 @@ function Times({ draft, errors, update }: FieldsProps) {
           <Field
             label="To"
             value={draft.visitTo}
-            onChangeText={(text) => update({ visitTo: timeText(text) })}
+            onChangeText={(text) => update({ visitTo: timeText(text, draft.visitTo) })}
             placeholder="18:00"
             hint="24-hour time."
             keyboardType={TIME_KEYBOARD}

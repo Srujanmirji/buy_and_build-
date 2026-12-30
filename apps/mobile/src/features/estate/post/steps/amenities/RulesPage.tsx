@@ -51,7 +51,7 @@ export function RulesPage({ onAmenities, ...fields }: FieldsProps & { onAmenitie
             keyboardType="numbers-and-punctuation"
             placeholder="22:30"
             value={draft.gateClosesAt}
-            onChangeText={(text) => update({ gateClosesAt: timeText(text) })}
+            onChangeText={(text) => update({ gateClosesAt: timeText(text, draft.gateClosesAt) })}
             error={errors.gateClosesAt}
             hint="24-hour time. Leave empty if guests can come and go any time."
           />

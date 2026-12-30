@@ -32,7 +32,7 @@ test('"Also allowed" changes only its own ticks: pets and visitors asked elsewhe
 
 test("a PG's typed gate time must be HH:MM", () => {
   const pg: OwnerListingDraft = { ...EMPTY_DRAFT, role: 'owner', propertyType: 'pg', category: 'pg', isOwner: true };
-  assert.equal(timeText('22h30x'), '2230');
+  assert.equal(timeText('22h30x'), '22:30');
   assert.equal(timeText('22:30:15'), '22:30');
   assert.equal(stepErrors('amenities', { ...pg, gateClosesAt: '22:30' }).gateClosesAt, undefined);
   assert.equal(stepErrors('amenities', { ...pg, gateClosesAt: '' }).gateClosesAt, undefined);
