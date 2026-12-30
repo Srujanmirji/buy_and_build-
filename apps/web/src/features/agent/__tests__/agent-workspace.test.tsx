@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, useLocation } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AgentWorkspaceGuard } from '../components/layout/AgentWorkspaceGuard';
 import { AgentDashboardPage } from '../routes/AgentDashboardPage';
@@ -457,6 +457,35 @@ describe('the agent portal addresses for the shared post form', () => {
     openAgentAddress('/agent/listings/new');
     expect(await screen.findByTestId('landing')).toHaveTextContent(`/properties/post?role=agent ${BACK}`);
   });
+
+  it.each(['/agent/listings/new?role=agent', '/agent/listings/L1/edit'])(
+    'asks for the form once from %s while it loads, however often the page draws',
+    async (address) => {
+      let finish = () => {};
+      const loaded = new Promise<null>((resolve) => (finish = () => resolve(null)));
+      const load = vi.fn(() => loaded);
+      const router = createMemoryRouter(
+        [
+          { path: '/agent/listings/new', element: <AgentListingRedirect /> },
+          { path: '/agent/listings/:listingId/edit', element: <AgentListingRedirect /> },
+          { path: '/properties/*', loader: load, element: <Landing /> },
+        ],
+        { initialEntries: [address] },
+      );
+      const page = () => (
+        <>
+          <RouterProvider router={router} />
+        </>
+      );
+      const { rerender } = render(page());
+      await waitFor(() => expect(load).toHaveBeenCalled());
+      act(() => setSession({ id: 'user-1', name: 'Rajesh K', isOnboarded: true } as never, 'buyer'));
+      rerender(page());
+      expect(load).toHaveBeenCalledTimes(1);
+      finish();
+      expect(await screen.findByTestId('landing')).toBeInTheDocument();
+    },
+  );
 
   it('opens it as a builder when asked', async () => {
     openAgentAddress('/agent/listings/new?role=builder');

@@ -74,12 +74,14 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               </label>
               <Input
                 id="identityFullName"
+                aria-invalid={errors.fullName ? true : undefined}
+                aria-describedby={errors.fullName ? 'fullName-error' : undefined}
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 placeholder="Name exactly as printed on your ID"
               />
               {errors.fullName && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">{errors.fullName}</p>
+                <p id="fullName-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">{errors.fullName}</p>
               )}
             </div>
 
@@ -89,12 +91,14 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               </label>
               <Input
                 id="dob"
+                aria-invalid={errors.dob ? true : undefined}
+                aria-describedby={errors.dob ? 'dob-error' : undefined}
                 type="date"
                 value={formData.dob}
                 onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
               />
               {errors.dob && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">{errors.dob}</p>
+                <p id="dob-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">{errors.dob}</p>
               )}
             </div>
 
@@ -107,12 +111,14 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               </label>
               <Input
                 id="aadhaarNumber"
+                aria-invalid={errors.aadhaarNumber ? true : undefined}
+                aria-describedby={errors.aadhaarNumber ? 'aadhaarNumber-error' : undefined}
                 value={formData.aadhaarNumber}
                 onChange={(e) => setFormData({ ...formData, aadhaarNumber: e.target.value })}
                 placeholder="XXXX-XXXX-4921"
               />
               {errors.aadhaarNumber && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">{errors.aadhaarNumber}</p>
+                <p id="aadhaarNumber-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">{errors.aadhaarNumber}</p>
               )}
             </div>
 
@@ -122,12 +128,14 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               </label>
               <Input
                 id="panNumber"
+                aria-invalid={errors.panNumber ? true : undefined}
+                aria-describedby={errors.panNumber ? 'panNumber-error' : undefined}
                 value={formData.panNumber}
                 onChange={(e) => setFormData({ ...formData, panNumber: e.target.value })}
                 placeholder="XXXXX1234X"
               />
               {errors.panNumber && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">{errors.panNumber}</p>
+                <p id="panNumber-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">{errors.panNumber}</p>
               )}
             </div>
 
@@ -140,6 +148,8 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
               </label>
               <textarea
                 id="residentialAddress"
+                aria-invalid={errors.residentialAddress ? true : undefined}
+                aria-describedby={errors.residentialAddress ? 'residentialAddress-error' : undefined}
                 rows={3}
                 value={formData.residentialAddress}
                 onChange={(e) => setFormData({ ...formData, residentialAddress: e.target.value })}
@@ -147,7 +157,7 @@ export function IdentityStep({ initialData, onNext, onBack, onSaveDraft }: Ident
                 className="w-full p-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
               {errors.residentialAddress && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">
+                <p id="residentialAddress-error" role="alert" className="text-xs text-rose-600 font-semibold mt-1">
                   {errors.residentialAddress}
                 </p>
               )}

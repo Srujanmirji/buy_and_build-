@@ -10,7 +10,7 @@ import * as client from '../seller.api';
 // Through the namespace, so the spies each test installs are the ones called.
 const API = {
   list: () => client.fetchMyApplicationDocuments(),
-  upload: (kind: string, file: File) => client.uploadApplicationDocument(kind, file),
+  upload: (kind: string, file: File, signal?: AbortSignal) => client.uploadApplicationDocument(kind, file, signal),
   remove: (id: string) => client.removeApplicationDocument(id),
 };
 
@@ -33,7 +33,67 @@ const pick = (label: RegExp, file: File) =>
   fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
 
 describe('sending a document with the application', () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  });
+
+  test('saying no to the question keeps the document', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([stored()] as never);
+    const remove = vi.spyOn(client, 'removeApplicationDocument');
+
+    render(<DocumentUpload kinds={KINDS} api={API} />);
+    fireEvent.click(await screen.findByRole('button', { name: /remove/i }));
+
+    expect(window.confirm).toHaveBeenCalledWith('Delete this document? It cannot be brought back.');
+    expect(remove).not.toHaveBeenCalled();
+    expect(screen.getByText(/aadhaar\.pdf/)).toBeInTheDocument();
+  });
+
+  const sendThenCancel = async () => {
+    vi.spyOn(client, 'uploadApplicationDocument').mockImplementation(
+      (_kind, _file, signal) =>
+        new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(new Error('stopped')))),
+    );
+    render(<DocumentUpload kinds={KINDS} api={API} />);
+    await screen.findByText(/Documents/i);
+    pick(/aadhaar card copy/i, new File(['x'], 'aadhaar.pdf', { type: 'application/pdf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+  };
+
+  test('a file on its way can be cancelled', async () => {
+    vi.spyOn(client, 'fetchMyApplicationDocuments').mockResolvedValue([]);
+    await sendThenCancel();
+
+    const alert = await screen.findByRole('alert', {}, { timeout: 4000 });
+    expect(alert).toHaveTextContent('Upload cancelled.');
+    expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/aadhaar card copy/i)).toHaveFocus());
+  });
+
+  test('a cancelled file that was stored anyway is shown as sent', async () => {
+    vi.spyOn(client, 'fetchMyApplicationDocuments')
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([stored()] as never);
+    await sendThenCancel();
+
+    expect(await screen.findByText(/aadhaar\.pdf/, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument();
+    expect(screen.queryByText('Upload cancelled.')).not.toBeInTheDocument();
+  });
+
+  test('after a cancel, a list that cannot be read is not called cancelled', async () => {
+    vi.spyOn(client, 'fetchMyApplicationDocuments')
+      .mockResolvedValueOnce([])
+      .mockRejectedValue(new Error('offline'));
+    await sendThenCancel();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Check whether it was sent before you try again.',
+    );
+  });
 
   test('a chosen file is uploaded and then shown as sent', async () => {
     // What was here before showed a green tick without the file ever leaving
@@ -47,7 +107,7 @@ describe('sending a document with the application', () => {
     pick(/aadhaar card copy/i, new File(['x'], 'aadhaar.pdf', { type: 'application/pdf' }));
 
     await waitFor(() => expect(screen.getByText(/aadhaar\.pdf/)).toBeInTheDocument());
-    expect(upload).toHaveBeenCalledWith('aadhaar', expect.any(File));
+    expect(upload).toHaveBeenCalledWith('aadhaar', expect.any(File), expect.any(AbortSignal));
   });
 
   test('what was already sent shows on arrival, so nobody uploads it twice', async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
@@ -21,6 +21,11 @@ export function SavedListings() {
   const [gone, setGone] = useState<UnavailableListing[]>([]);
   const [error, setError] = useState('');
   const [removeError, setRemoveError] = useState('');
+  /** The last one removed, while it can still be put back. */
+  const [removed, setRemoved] = useState<{ listingCode: string; title: string } | null>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  // The pressed Remove is gone: the keyboard goes to the way back.
+  useEffect(() => undoButton.current?.focus(), [removed]);
 
   const load = useCallback(async () => {
     setError('');
@@ -37,14 +42,34 @@ export function SavedListings() {
     void load();
   }, [load]);
 
-  async function remove(listingCode: string) {
+  /** `canUndo` is false for a paused or expired home: the server saves only listed ones. */
+  async function remove(
+    { listingCode, title }: { listingCode: string; title: string },
+    canUndo = true,
+  ) {
+    const warning = `Remove “${title}” from saved? You cannot save it again while it is not listed.`;
+    if (!canUndo && !window.confirm(warning)) return;
     setRemoveError('');
     try {
       await setSaved(listingCode, false);
       setListings((current) => current?.filter((item) => item.listingCode !== listingCode) ?? null);
       setGone((current) => current.filter((item) => item.listingCode !== listingCode));
+      if (canUndo) setRemoved({ listingCode, title });
     } catch (cause) {
       setRemoveError(cause instanceof Error ? cause.message : 'Could not remove this property.');
+    }
+  }
+
+  async function undo(listingCode: string) {
+    setRemoveError('');
+    try {
+      await setSaved(listingCode, true);
+      setRemoved(null);
+      await load();
+    } catch (cause) {
+      setRemoveError(
+        cause instanceof Error ? cause.message : 'Could not save this property again.',
+      );
     }
   }
 
@@ -53,6 +78,25 @@ export function SavedListings() {
       <h2 id="saved-listings-heading" className="font-heading font-black text-lg text-on-surface">
         Saved properties
       </h2>
+
+      {removed && (
+        <div role="status" className="flex flex-wrap items-center gap-3">
+          <p className="text-sm font-bold text-on-surface">Removed {removed.title}.</p>
+          <button
+            ref={undoButton}
+            type="button"
+            onClick={() => void undo(removed.listingCode)}
+            className="min-h-11 rounded-xl border border-outline-variant px-4 text-sm font-bold text-on-surface hover:bg-surface-container-low"
+          >
+            Undo
+          </button>
+        </div>
+      )}
+      {removeError && (
+        <p role="alert" className="text-sm font-bold text-error">
+          {removeError}
+        </p>
+      )}
 
       {error ? (
         <Card>
@@ -80,17 +124,20 @@ export function SavedListings() {
         </Card>
       ) : (
         <>
-          {removeError && (
-            <p role="alert" className="text-sm font-bold text-error">
-              {removeError}
-            </p>
-          )}
           <ul className="space-y-3" data-testid="saved-listings">
             {listings.map((listing) => (
-              <SavedRow key={listing.listingCode} listing={listing} onRemove={() => void remove(listing.listingCode)} />
+              <SavedRow
+                key={listing.listingCode}
+                listing={listing}
+                onRemove={() => void remove(listing)}
+              />
             ))}
             {gone.map((listing) => (
-              <GoneRow key={listing.listingCode} listing={listing} onRemove={() => void remove(listing.listingCode)} />
+              <GoneRow
+                key={listing.listingCode}
+                listing={listing}
+                onRemove={() => void remove(listing, false)}
+              />
             ))}
           </ul>
         </>
@@ -107,7 +154,12 @@ function SavedRow({ listing, onRemove }: { listing: PublicListing; onRemove: () 
       <Card padding="none" className="p-3 flex items-center gap-3">
         <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 flex items-center justify-center">
           {listing.coverImageUrl ? (
-            <img src={photoAt(listing.coverImageUrl, 480)} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img
+              src={photoAt(listing.coverImageUrl, 480)}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
           ) : (
             <MarketplaceIcon name="home" className="h-6 w-6 text-slate-400" />
           )}
@@ -160,7 +212,9 @@ function GoneRow({ listing, onRemove }: { listing: UnavailableListing; onRemove:
               {listing.title}
             </Link>
           </p>
-          <p className="text-xs text-on-surface-variant truncate">{placeName(listing.localityPublic, listing.city)}</p>
+          <p className="text-xs text-on-surface-variant truncate">
+            {placeName(listing.localityPublic, listing.city)}
+          </p>
         </div>
         <button
           type="button"

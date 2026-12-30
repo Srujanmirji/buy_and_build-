@@ -358,7 +358,7 @@ function DeliveryCharge({
         type="button"
         onClick={() => void save()}
         disabled={isSaving}
-        className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+        className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
       >
         {isSaving ? 'Saving…' : 'Save delivery charge'}
       </button>

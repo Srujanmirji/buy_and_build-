@@ -194,7 +194,6 @@ export function SellerPage() {
   const handleSaveDraft = () => {
     if (userId !== null) saveApplicationDraft(userId, application);
     setIsSavedNoticeOpen(true);
-    setTimeout(() => setIsSavedNoticeOpen(false), 3000);
   };
 
   /**
@@ -310,7 +309,7 @@ export function SellerPage() {
       onSaveAndContinueLater={handleSaveDraft}
     >
       {isSavedNoticeOpen && (
-        <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold rounded-xl flex items-center justify-between">
+        <div role="status" className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold rounded-xl flex items-center justify-between">
           {/* Kept in this browser (application-draft.ts), without the ID
               numbers, which are never stored on the device. */}
           <span>
@@ -321,7 +320,7 @@ export function SellerPage() {
             type="button"
             onClick={() => setIsSavedNoticeOpen(false)}
             aria-label="Dismiss notice"
-            className="text-emerald-700 hover:text-emerald-950 font-bold"
+            className="min-h-11 min-w-11 shrink-0 text-emerald-700 hover:text-emerald-950 font-bold"
           >
             <MarketplaceIcon name="close" className="h-4 w-4" />
           </button>

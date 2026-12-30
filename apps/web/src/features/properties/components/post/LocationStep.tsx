@@ -227,18 +227,18 @@ function useProjectSuggestions(city: string, typed: string): readonly ProjectCar
       setProjects(NO_PROJECTS);
       return;
     }
-    let isCurrent = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      searchProjects({ city, q, limit: 8 })
+      searchProjects({ city, q, limit: 8 }, undefined, controller.signal)
         .then((result) => {
-          if (isCurrent) setProjects(result.items);
+          if (!controller.signal.aborted) setProjects(result.items);
         })
         .catch(() => {
-          if (isCurrent) setProjects(NO_PROJECTS);
+          if (!controller.signal.aborted) setProjects(NO_PROJECTS);
         });
     }, 250);
     return () => {
-      isCurrent = false;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [city, q]);

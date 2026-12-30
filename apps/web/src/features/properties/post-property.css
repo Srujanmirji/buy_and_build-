@@ -1323,3 +1323,10 @@ button.property-post-upload:focus-visible {
   margin: 0;
   font-weight: 700;
 }
+
+/* Very short screens (400% zoom): Back and Continue scroll with the step. */
+@media (max-height: 275px) {
+  .property-post-actions {
+    position: static;
+  }
+}

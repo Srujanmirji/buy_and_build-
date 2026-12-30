@@ -141,12 +141,18 @@ export function LedgerView() {
               </p>
             )}
 
+            {/* `relative` below keeps the hidden "Actions" heading inside the scrolling box. */}
             {ledger.recentOrders.length === 0 ? (
               <div className="py-16 text-center" data-testid="ledger-empty">
                 <p className="text-sm font-bold text-slate-700">No orders yet.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+              <div
+                role="region"
+                aria-label="Recent orders table"
+                tabIndex={0}
+                className="relative overflow-x-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
                 <table className="w-full text-left text-xs">
                   <thead className="text-[10px] uppercase tracking-wider text-slate-400 font-bold border-b border-slate-100">
                     <tr>

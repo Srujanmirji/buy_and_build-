@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useBlocker } from 'react-router';
+import { useState } from 'react';
+import { useLeaveGuard } from '../../shared/components/LeaveGuard';
 import type { SellerProduct } from '@buybuild/contracts/types';
 import { toListed } from './listed-products';
 import type { ListedProduct } from './types';
@@ -48,24 +48,8 @@ export function useUnsavedPrices() {
 
   // With no price there is nothing to save yet, so nothing to ask about.
   const count = [...unsaved.values()].filter((each) => asTyped(each).priceText.trim() !== '').length;
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => count > 0 && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    const products = `${count} ${count === 1 ? 'product' : 'products'}`;
-    if (window.confirm(`You have not saved what you typed for ${products}. Leave without saving?`)) blocker.proceed();
-    else blocker.reset();
-  }, [blocker, count]);
-
-  // Closing the tab: the browser asks in its own words.
-  const hasUnsaved = count > 0;
-  useEffect(() => {
-    if (!hasUnsaved) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
-  }, [hasUnsaved]);
+  const products = `${count} ${count === 1 ? 'product' : 'products'}`;
+  useLeaveGuard(count > 0, `You have not saved what you typed for ${products}. Leave without saving?`);
 
   return { unsaved, keep, forget };
 }

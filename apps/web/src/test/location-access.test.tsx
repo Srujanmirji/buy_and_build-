@@ -118,7 +118,7 @@ describe('Location Access & Geolocation System', () => {
     });
 
     expect(await screen.findByText('Belagavi, Karnataka')).toBeInTheDocument();
-    expect(vi.mocked(suggestPlaces)).toHaveBeenCalledWith('Belagavi');
+    expect(vi.mocked(suggestPlaces)).toHaveBeenCalledWith('Belagavi', expect.any(AbortSignal));
   });
 
   test('5. a city picked by name asks for the pincode in it, and stores that place', async () => {

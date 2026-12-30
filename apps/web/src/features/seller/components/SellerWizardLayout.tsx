@@ -42,7 +42,7 @@ export function SellerWizardLayout({
             <button
               type="button"
               onClick={onSaveAndContinueLater}
-              className="text-slate-300 hover:text-white border border-slate-700 px-3 py-1 rounded-lg bg-slate-800"
+              className="min-h-11 text-slate-300 hover:text-white border border-slate-700 px-3 py-1 rounded-lg bg-slate-800"
             >
               Save &amp; Continue Later
             </button>
@@ -92,7 +92,7 @@ export function SellerWizardLayout({
                       if (isCompleted || isActive) onNavigateStep(st.name);
                     }}
                     disabled={!isCompleted && !isActive}
-                    className={`w-full p-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition-colors text-left ${
+                    className={`w-full min-h-11 p-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition-colors text-left ${
                       isActive
                         ? 'bg-amber-500 text-brand-ink font-black shadow-sm'
                         : isCompleted
@@ -108,13 +108,16 @@ export function SellerWizardLayout({
                   </button>
                 );
               })}
+              {steps.some((st) => st.name !== activeStep && !isStepDone(steps, st.name, activeStep)) && (
+                <p className="pt-1 text-[11px] font-medium text-slate-600">A step opens once the ones before it are done.</p>
+              )}
             </nav>
 
             <div className="hidden lg:block pt-4 border-t border-slate-100 text-center">
               <button
                 type="button"
                 onClick={onSaveAndContinueLater}
-                className="w-full text-xs font-bold text-slate-600 hover:text-slate-900 border border-slate-300 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors"
+                className="w-full min-h-11 text-xs font-bold text-slate-600 hover:text-slate-900 border border-slate-300 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors"
               >
                 Finish Later
               </button>

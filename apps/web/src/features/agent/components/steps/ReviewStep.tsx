@@ -147,6 +147,12 @@ export function ReviewStep({ form, onChange, onEditStep, onSubmitted }: ReviewSt
         </p>
       )}
 
+      {(!form.informationAccurate || !form.termsAgreed) && (
+        <p id="submit-why" className="text-xs font-bold text-slate-600">
+          Tick every box above to send your application.
+        </p>
+      )}
+
       <div className="flex items-center justify-between pt-6 border-t border-slate-200">
         <Button
           type="button"
@@ -162,6 +168,7 @@ export function ReviewStep({ form, onChange, onEditStep, onSubmitted }: ReviewSt
           variant="primary"
           size="sm"
           disabled={!canSubmit}
+          aria-describedby={form.informationAccurate && form.termsAgreed ? undefined : 'submit-why'}
           isLoading={isSubmitting}
           onClick={handleSubmit}
           className="text-xs font-black bg-amber-500 hover:bg-amber-600 text-brand-ink px-8 py-2.5 rounded-xl border-none shadow-md min-h-[44px]"

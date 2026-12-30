@@ -8,6 +8,7 @@ import { usePremium } from '../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 import { UnreadBadge } from '../../shared/components/UnreadBadge';
 import { ProfessionalOnboardingMenu } from './ProfessionalOnboardingMenu';
+import { ICON_TIP } from '../../shared/lib/icon-tip';
 
 export function MobileHeader() {
   const selectedCity = placeLabel(useSelectedPlace());
@@ -23,7 +24,7 @@ export function MobileHeader() {
 
   return (
     <header
-      className="marketplace-mobile-header"
+      className="marketplace-mobile-header [@media(max-height:275px)]:!relative"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && menuOpen) {
           setMenuOpen(false);
@@ -46,7 +47,13 @@ export function MobileHeader() {
             <MarketplaceIcon name="pin" />
             <span>{selectedCity}</span>
           </button>
-          <Link to={session ? '/account' : '/auth'} className="marketplace-icon-button relative">
+          <Link to={session ? '/account' : '/auth'} className="marketplace-icon-button group relative">
+            {/* Hidden from screen readers, so the tip is not read as a second name. */}
+            <span
+              aria-hidden="true"
+              data-tip={session ? 'My account' : 'Sign in'}
+              className={`pointer-events-none absolute inset-0 group-focus-visible:after:block [@media(hover:hover)]:group-hover:after:block ${ICON_TIP}`}
+            />
             <svg
               aria-hidden="true"
               width="20"
@@ -65,7 +72,8 @@ export function MobileHeader() {
           <button
             ref={menuButton}
             type="button"
-            className="marketplace-icon-button"
+            className={`marketplace-icon-button relative ${ICON_TIP}`}
+            data-tip={menuOpen ? 'Close menu' : 'Open menu'}
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             aria-controls="mobile-main-menu"

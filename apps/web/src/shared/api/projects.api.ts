@@ -83,13 +83,17 @@ export interface ProjectFilters {
   offset?: number;
 }
 
-export function searchProjects(filters: ProjectFilters, headers?: HeadersInit): Promise<ProjectSearchResult> {
+export function searchProjects(
+  filters: ProjectFilters,
+  headers?: HeadersInit,
+  signal?: AbortSignal,
+): Promise<ProjectSearchResult> {
   const query = new URLSearchParams(
     Object.entries(filters)
       .filter(([, value]) => value !== undefined && value !== '')
       .map(([key, value]) => [key, String(value)]),
   );
-  return request(`/v1/projects/search?${query}`, { headers }, zProjectSearchResult, 'Could not load projects.');
+  return request(`/v1/projects/search?${query}`, { headers, signal }, zProjectSearchResult, 'Could not load projects.');
 }
 
 export function fetchPublicProject(projectCode: string, headers?: HeadersInit): Promise<PublicProject> {
@@ -182,10 +186,15 @@ export function submitProject(projectId: string): Promise<OwnProject> {
   );
 }
 
-export function uploadProjectMedia(projectId: string, kind: 'photo' | 'floor_plan', file: File): Promise<OwnProject> {
+export function uploadProjectMedia(
+  projectId: string,
+  kind: 'photo' | 'floor_plan',
+  file: File,
+  signal?: AbortSignal,
+): Promise<OwnProject> {
   return request(
     `/v1/projects/${encodeURIComponent(projectId)}/media?kind=${kind}`,
-    { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
+    { method: 'POST', headers: { 'Content-Type': file.type }, body: file, signal },
     zOwnProject,
     'Could not upload the image.',
   );

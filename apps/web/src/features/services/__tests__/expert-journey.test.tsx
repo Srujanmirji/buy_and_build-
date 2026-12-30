@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Routes, Route } from 'react-router';
 import { beforeEach, it, expect, vi } from 'vitest';
@@ -72,6 +72,7 @@ const detail: ProfessionalDetail = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   vi.mocked(serviceCall).mockResolvedValue(detail);
   vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
 });
@@ -328,4 +329,162 @@ it('uploads an expert portfolio image after creating its project', async () => {
       image,
     ),
   );
+});
+it('keeps a portfolio project on screen with the reason when it cannot be saved', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(mutateService).mockRejectedValue(new Error('Title already used'));
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Title already used');
+  expect(screen.getByRole('textbox', { name: 'Project title' })).toHaveValue('House plan');
+});
+it('asks before a portfolio project is removed for good', async () => {
+  const project = {
+    id: '44444444-4444-4444-8444-444444444444',
+    title: 'House plan',
+    category: 'Residential',
+    year: 2025,
+    city: 'Hubballi',
+  };
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [project as never] });
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByRole('button', { name: 'Remove project' }));
+  expect(ask).toHaveBeenCalledWith(expect.stringContaining('House plan'));
+  expect(mutateService).not.toHaveBeenCalled();
+  ask.mockReturnValue(true);
+  await user.click(screen.getByRole('button', { name: 'Remove project' }));
+  expect(mutateService).toHaveBeenCalledWith(`/portfolio/${project.id}`, null, 'DELETE');
+  ask.mockRestore();
+});
+it('shows where the booking page sits under Services', async () => {
+  render(
+    <MemoryRouter initialEntries={['/services/experts/EXPERT-TEST/book']}>
+      <Routes>
+        <Route path="/services/experts/:providerCode/book" element={<ConsultationBookingPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+  expect(await within(trail).findByRole('link', { name: 'Local Consulting' })).toHaveAttribute(
+    'href',
+    '/services/experts/EXPERT-TEST',
+  );
+  expect(within(trail).getByText('Book appointment')).toHaveAttribute('aria-current', 'page');
+});
+it('sends a failed project photo again from the message', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
+  vi.mocked(uploadPortfolioImage)
+    .mockReset()
+    .mockRejectedValueOnce(new Error('Upload failed.'))
+    .mockResolvedValue();
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(screen.getByRole('textbox', { name: 'City' }), 'Hubballi');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  const image = new File(['photo'], 'house.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/Or upload a project image/), image);
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  await user.click(await screen.findByRole('button', { name: 'Try the photo again' }));
+  await waitFor(() => expect(screen.getByText('Saved.')).toHaveFocus());
+  expect(uploadPortfolioImage).toHaveBeenLastCalledWith(
+    '44444444-4444-4444-8444-444444444444',
+    image,
+  );
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+it('keeps the failed photo offered after the profile is saved', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
+  vi.mocked(uploadPortfolioImage)
+    .mockReset()
+    .mockRejectedValueOnce(new Error('Upload failed.'))
+    .mockResolvedValue();
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(screen.getByRole('textbox', { name: 'City' }), 'Hubballi');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  const image = new File(['photo'], 'house.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/Or upload a project image/), image);
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  await screen.findByRole('button', { name: 'Try the photo again' });
+  await user.click(screen.getByText('Expert profile'));
+  await user.type(screen.getByRole('textbox', { name: 'Professional headline' }), 'Site planner');
+  await user.click(screen.getByRole('button', { name: 'Save professional profile' }));
+  expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Try the photo again' })).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('Upload failed.');
+});
+it('takes another photo for a saved project when one is refused', async () => {
+  vi.mocked(serviceCall).mockResolvedValue({ profile: null, portfolio: [] });
+  vi.mocked(mutateService).mockResolvedValue({ id: '44444444-4444-4444-8444-444444444444' });
+  vi.mocked(uploadPortfolioImage)
+    .mockReset()
+    .mockRejectedValueOnce(new ApiError(400, 'That photo could not be read.'))
+    .mockResolvedValue();
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <ProfessionalEditor businesses={[provider]} />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByText('Add a portfolio project'));
+  await user.type(screen.getByRole('textbox', { name: 'Project title' }), 'House plan');
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), 'Residential');
+  await user.type(screen.getByRole('textbox', { name: 'City' }), 'Hubballi');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Description' }),
+    'A residential concept design.',
+  );
+  const image = new File(['photo'], 'house.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/Or upload a project image/), image);
+  await user.click(screen.getByRole('button', { name: 'Add project' }));
+  const other = new File(['other'], 'other.jpg', { type: 'image/jpeg' });
+  const picker = await screen.findByLabelText(/Choose another photo/);
+  expect(screen.queryByRole('button', { name: 'Try the photo again' })).not.toBeInTheDocument();
+  await user.upload(picker, other);
+  expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  expect(uploadPortfolioImage).toHaveBeenLastCalledWith(
+    '44444444-4444-4444-8444-444444444444',
+    other,
+  );
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

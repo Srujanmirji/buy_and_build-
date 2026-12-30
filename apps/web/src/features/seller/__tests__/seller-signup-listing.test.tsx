@@ -149,12 +149,14 @@ describe('Choosing products in signup', () => {
     const { fetchProducts } = start();
     await openCement();
     const asked = (subcategory: string | undefined) =>
-      waitFor(() => expect(fetchProducts).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'cement', subcategory })));
+      waitFor(() => expect(fetchProducts).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'cement', subcategory }), expect.any(AbortSignal)));
     await asked(undefined);
     fireEvent.click(screen.getByRole('button', { name: 'OPC (1)' }));
     await asked('opc');
     fireEvent.click(screen.getByRole('button', { name: 'OPC 53 Grade (1)' }));
     await asked('opc_53_grade');
+    // Each newer search cancelled the one before it.
+    expect(fetchProducts.mock.calls.map(([, signal]) => signal?.aborted)).toEqual([true, true, false]);
   });
 
   test('"Select all" takes the whole shelf, beyond the page on screen, and the category counts them', async () => {

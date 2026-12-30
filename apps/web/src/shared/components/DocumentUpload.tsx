@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ApplicationDocument } from '@buybuild/contracts/types';
 
 /**
@@ -17,7 +17,7 @@ import type { ApplicationDocument } from '@buybuild/contracts/types';
 /** Where the files go — the seller and the agent applications each pass their own. */
 export interface DocumentApi {
   list: () => Promise<ApplicationDocument[]>;
-  upload: (kind: string, file: File) => Promise<ApplicationDocument>;
+  upload: (kind: string, file: File, signal?: AbortSignal) => Promise<ApplicationDocument>;
   remove: (id: string) => Promise<void>;
 }
 
@@ -33,6 +33,8 @@ interface DocumentUploadProps {
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
 const MAX_BYTES = 8 * 1024 * 1024;
+/** How long a cancelled upload is given to show up before the list is read again. */
+const SETTLE_MS = 2000;
 
 export function DocumentUpload({
   kinds,
@@ -139,7 +141,41 @@ function DocumentRow({
 }) {
   const [isBusy, setIsBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const sending = useRef<AbortController | null>(null);
   const inputId = `document-${kind}`;
+  // "Cancel upload" goes away when pressed, so focus returns to the file input.
+  const input = useRef<HTMLInputElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (isBusy || !refocus.current) return;
+    refocus.current = false;
+    // Only if focus was left nowhere; `document` here is the stored paper.
+    if (window.document.activeElement === window.document.body) input.current?.focus();
+  }, [isBusy]);
+
+  /**
+   * Cancelling only stops the browser waiting: the file may be stored already.
+   * So the list is asked, twice if need be, before the row says anything.
+   */
+  const settle = async () => {
+    const stored = async () => (await api.list()).find((d) => d.kind === kind) ?? null;
+    const isNew = (row: ApplicationDocument | null) =>
+      row !== null && row.uploadedAt !== document?.uploadedAt;
+    try {
+      let row = await stored();
+      if (!isNew(row)) {
+        await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+        row = await stored();
+      }
+      onChanged(row ? [row] : []);
+      setFailure(
+        isNew(row) ? 'It was already sent. Remove it if you do not want it.' : 'Upload cancelled.',
+      );
+    } catch {
+      setFailure('Check whether it was sent before you try again.');
+    }
+  };
 
   /**
    * Size is checked here as well as on the server.
@@ -154,14 +190,26 @@ function DocumentRow({
     }
 
     setIsBusy(true);
+    setIsSending(true);
     setFailure('');
+    const controller = new AbortController();
+    sending.current = controller;
     api
-      .upload(kind, file)
+      .upload(kind, file, controller.signal)
       .then((saved) => onChanged([saved]))
-      .catch((cause: unknown) =>
-        setFailure(cause instanceof Error ? cause.message : 'Could not upload that.'),
-      )
-      .finally(() => setIsBusy(false));
+      .catch(async (cause: unknown) => {
+        if (controller.signal.aborted) {
+          refocus.current = true;
+          setIsSending(false);
+          await settle();
+        } else {
+          setFailure(cause instanceof Error ? cause.message : 'Could not upload that.');
+        }
+      })
+      .finally(() => {
+        setIsBusy(false);
+        setIsSending(false);
+      });
   };
 
   return (
@@ -197,6 +245,7 @@ function DocumentRow({
         {!isRetired && (
           <input
             id={inputId}
+            ref={input}
             type="file"
             accept={ACCEPT}
             disabled={isBusy}
@@ -218,10 +267,22 @@ function DocumentRow({
           </span>
         )}
 
+        {isSending && (
+          <button
+            type="button"
+            onClick={() => sending.current?.abort()}
+            className="min-h-[44px] text-[11px] font-bold text-on-surface-variant underline"
+          >
+            Cancel upload
+          </button>
+        )}
+
         {document !== null && !isBusy && (
           <button
             type="button"
             onClick={() => {
+              if (!window.confirm('Delete this document? It cannot be brought back.')) return;
+              setFailure('');
               setIsBusy(true);
               api
                 .remove(document.id)

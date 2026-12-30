@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, test, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProfileForm } from '../components/ProfileForm';
+import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 
 vi.mock('../profile.api', () => ({
   fetchProfile: vi.fn(),
@@ -24,10 +25,21 @@ const PROFILE = {
   isOnboarded: true,
 };
 
+/** A data router, which the unsaved-changes guard needs. */
+const renderRouted = () =>
+  render(
+    <RouterProvider
+      router={createMemoryRouter([
+        { path: '/', element: <><Link to="/elsewhere">Elsewhere</Link><ProfileForm /></> },
+        { path: '/elsewhere', element: <p>Another page</p> },
+      ])}
+    />,
+  );
+
 async function renderForm(profile = PROFILE) {
   const { fetchProfile } = await import('../profile.api');
   vi.mocked(fetchProfile).mockResolvedValue(profile as never);
-  render(<ProfileForm />);
+  renderRouted();
   return screen.findByTestId('profile-form');
 }
 
@@ -89,7 +101,7 @@ describe('Profile', () => {
     const { fetchProfile } = await import('../profile.api');
     vi.mocked(fetchProfile).mockRejectedValue(new Error('Sign in to continue'));
 
-    render(<ProfileForm />);
+    renderRouted();
 
     expect(await screen.findByTestId('profile-error')).toHaveTextContent(/Sign in to continue/i);
   });
@@ -106,3 +118,23 @@ describe('Profile', () => {
     expect(vi.mocked(updateProfile)).not.toHaveBeenCalled();
   });
 });
+
+test('asks before leaving with changes that are not saved, and stays on No', async () => {
+  const user = userEvent.setup();
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  await renderForm();
+
+  await user.type(screen.getByLabelText(/Full name/i), 'x');
+  await user.click(screen.getByRole('link', { name: 'Elsewhere' }));
+
+  expect(confirm).toHaveBeenCalledWith('You have changes that are not saved. Leave without saving?');
+  expect(screen.getByTestId('profile-form')).toBeInTheDocument();
+  confirm.mockRestore();
+});
+
+test('says why Save cannot be pressed yet', async () => {
+  await renderForm();
+
+  expect(screen.getByRole('button', { name: 'Save changes' })).toHaveAccessibleDescription('Change something to save it.');
+});
+

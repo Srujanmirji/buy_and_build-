@@ -32,6 +32,18 @@ describe('Signing out', () => {
     expect(getSession()).toBeNull();
   });
 
+  it('removes the forms kept for this tab', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+    sessionStorage.setItem('bnb:draft:request:user-1', '{}');
+    sessionStorage.setItem('buybuild_requirement_draft_v1', '{}');
+    sessionStorage.setItem('unrelated', 'x');
+
+    await signOut();
+
+    expect(Object.keys(sessionStorage)).toEqual(['unrelated']);
+    sessionStorage.clear();
+  });
+
   it('still signs you out locally when the request fails', async () => {
     // Being stuck in an account you asked to leave is worse than a stale
     // server session, which expires on its own.

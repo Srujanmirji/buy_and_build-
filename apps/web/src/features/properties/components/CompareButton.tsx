@@ -36,7 +36,7 @@ export function CompareButton({ listingCode, title }: CompareButtonProps) {
       title={isFull ? `You can compare up to ${COMPARE.max} properties` : undefined}
       onClick={toggle}
     >
-      {isChosen ? 'Comparing' : isFull ? 'Compare full' : 'Compare'}
+      {isChosen ? 'Comparing' : isFull ? `Compare full (${COMPARE.max})` : 'Compare'}
     </button>
   );
 }

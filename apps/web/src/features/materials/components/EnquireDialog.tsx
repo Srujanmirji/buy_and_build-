@@ -304,9 +304,16 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
           </p>
         )}
 
+        {picked.length === 0 && (
+          <p id="enquire-why" className="text-xs font-semibold text-slate-600">
+            Pick at least one seller to send your enquiry.
+          </p>
+        )}
+
         <button
           type="submit"
           disabled={isSending || picked.length === 0}
+          aria-describedby={picked.length === 0 ? 'enquire-why' : undefined}
           className="min-h-11 w-full rounded-2xl bg-[var(--color-accent)] text-sm font-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSending

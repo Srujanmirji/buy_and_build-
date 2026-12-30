@@ -40,6 +40,9 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  /** Files sent out of those picked, while they go up. */
+  const [sent, setSent] = useState<{ done: number; total: number } | null>(null);
+  const sending = useRef<AbortController | null>(null);
   const kind = propertyKind(propertyType);
   const uid = useId();
   const controlId = (control: 'remove' | 'cover' | 'picker', id: string) => `${uid}-${control}-${id}`;
@@ -102,6 +105,8 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
     setFocusTick((tick) => tick + 1);
   }
 
+  const isSure = (what: 'photo' | 'floor plan') => window.confirm(`Delete this ${what}? It cannot be brought back.`);
+
   /** After a remove: the next one's Remove, else the previous one's, else the picker. */
   const afterRemove = (list: readonly OwnListingPhoto[], index: number, picker: string) => {
     const neighbour = list[index + 1] ?? list[index - 1];
@@ -124,8 +129,23 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
     }
     void run(
       async () => {
-        // One at a time, so they keep the order they were picked in.
-        for (const file of usable.slice(0, room)) await uploadListingPhoto(listingId, file, { kind: as });
+        const batch = usable.slice(0, room);
+        const controller = new AbortController();
+        sending.current = controller;
+        try {
+          // One at a time, so they keep the order they were picked in.
+          for (const [done, file] of batch.entries()) {
+            setSent({ done, total: batch.length });
+            controller.signal.throwIfAborted();
+            await uploadListingPhoto(listingId, file, { kind: as, signal: controller.signal });
+          }
+        } catch (cause) {
+          // Never sent again by itself: it may have arrived, and the reloaded list shows what did.
+          if (controller.signal.aborted) throw new Error('Upload cancelled. The list shows what arrived.', { cause });
+          throw cause;
+        } finally {
+          setSent(null);
+        }
       },
       usable.length > room
         ? `Added ${room}; a listing holds ${max} ${noun}.`
@@ -173,8 +193,20 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
         </p>
       )}
       <p role="status" className="text-xs font-semibold text-on-surface-variant">
-        {isBusy ? 'Saving…' : status}
+        {sent
+          ? `Uploading ${sent.done + 1} of ${sent.total} (${Math.round((sent.done / sent.total) * 100)}% done)…`
+          : isBusy
+            ? 'Saving…'
+            : status}
       </p>
+      {sent && (
+        <div className="flex flex-wrap items-center gap-3">
+          <progress value={sent.done} max={sent.total} className="w-full max-w-md" aria-label="Upload progress" />
+          <button type="button" onClick={() => sending.current?.abort()} className={BUTTON}>
+            Cancel upload
+          </button>
+        </div>
+      )}
 
       {media === null ? (
         error ? (
@@ -197,6 +229,7 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                     <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
                       <img
                         src={photo.url}
+                        loading="lazy"
                         alt={`${title}, photo ${index + 1}`}
                         className={isRemoved ? 'h-full w-full object-cover opacity-40' : 'h-full w-full object-cover'}
                       />
@@ -249,14 +282,15 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                         type="button"
                         id={controlId('remove', photo.id)}
                         disabled={isBusy}
-                        onClick={() =>
+                        onClick={() => {
+                          if (!isSure('photo')) return;
                           void runThenFocus(
                             () => deleteListingPhoto(listingId, photo.id),
                             'Photo removed.',
                             controlId('remove', photo.id),
                             afterRemove(photos, index, controlId('picker', 'photo')),
-                          )
-                        }
+                          );
+                        }}
                         aria-label={`Remove photo ${index + 1}`}
                         className={REMOVE_BUTTON}
                       >
@@ -284,6 +318,7 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                   <div className="aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
                     <img
                       src={plan.url}
+                      loading="lazy"
                       alt={`${title}, floor plan ${index + 1}`}
                       className={plan.removedReason === null ? 'h-full w-full object-contain' : 'h-full w-full object-contain opacity-40'}
                     />
@@ -293,14 +328,15 @@ export function ListingPhotoManager({ listingId, title, propertyType, onChanged 
                     type="button"
                     id={controlId('remove', plan.id)}
                     disabled={isBusy}
-                    onClick={() =>
+                    onClick={() => {
+                      if (!isSure('floor plan')) return;
                       void runThenFocus(
                         () => deleteListingPhoto(listingId, plan.id),
                         'Floor plan removed.',
                         controlId('remove', plan.id),
                         afterRemove(floorPlans, index, controlId('picker', 'floor_plan')),
-                      )
-                    }
+                      );
+                    }}
                     aria-label={`Remove floor plan ${index + 1}`}
                     className={REMOVE_BUTTON}
                   >

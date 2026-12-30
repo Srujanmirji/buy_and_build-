@@ -6,6 +6,7 @@ import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { startFromPincode } from '../../../shared/stores/session.store';
 import { fetchProfile, updateProfile } from '../profile.api';
 import { Skeleton } from '@buybuild/ui/Skeleton';
+import { LeaveGuard } from '../../../shared/components/LeaveGuard';
 
 /**
  * Where a signed-in user edits their own details.
@@ -124,6 +125,7 @@ export function ProfileForm() {
 
   return (
     <Card>
+      {isDirty && <LeaveGuard />}
       <form onSubmit={handleSave} data-testid="profile-form">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -251,14 +253,19 @@ export function ProfileForm() {
         )}
 
         <div className="flex items-center gap-3 mt-6">
-          <Button type="submit" variant="primary" isLoading={isSaving} disabled={!isDirty}>
+          <Button type="submit" variant="primary" className="shrink-0" isLoading={isSaving} disabled={!isDirty} aria-describedby={isDirty ? undefined : 'profile-save-why'}>
             Save changes
           </Button>
+          {!isDirty && (
+            <p id="profile-save-why" className="text-xs font-medium text-on-surface-variant">
+              Change something to save it.
+            </p>
+          )}
           {isDirty && (
             <button
               type="button"
               onClick={() => setDraft({})}
-              className="text-xs font-bold text-on-surface-variant hover:underline cursor-pointer bg-transparent border-none"
+              className="min-h-11 min-w-11 text-xs font-bold text-on-surface-variant hover:underline cursor-pointer bg-transparent border-none"
             >
               Discard
             </button>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Place, PlaceSuggestion } from '@buybuild/contracts/types';
 import { placeLabel, setStoredPlace, useSelectedPlace } from '../stores/location.store';
@@ -7,6 +7,7 @@ import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from './MarketplaceIcon';
 import { PincodeStep } from './PincodeStep';
 import { MATERIALS_ORDERING } from '../lib/materials-ordering';
+import { ICON_TIP } from '../lib/icon-tip';
 
 interface LocationPickerModalProps {
   isOpen: boolean;
@@ -15,7 +16,7 @@ interface LocationPickerModalProps {
 }
 
 const MIN_QUERY_LENGTH = 2;
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 300;
 
 export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationPickerModalProps) {
   const currentPlace = useSelectedPlace();
@@ -28,6 +29,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
   /** A place picked by name, waiting for the buyer's own pincode in it. */
   const [namedPlace, setNamedPlace] = useState<PlaceSuggestion | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   /**
    * Searches the server's pincode table rather than filtering five hard-coded
@@ -37,13 +39,16 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     const trimmed = searchQuery.trim();
     if (trimmed.length < MIN_QUERY_LENGTH) {
       setResults([]);
+      // The search this replaces no longer reports back.
+      setIsSearching(false);
       return;
     }
 
     let isCurrent = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       setIsSearching(true);
-      suggestPlaces(trimmed)
+      suggestPlaces(trimmed, controller.signal)
         .then((found) => {
           if (!isCurrent) return;
           setResults(found);
@@ -67,26 +72,20 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     return () => {
       isCurrent = false;
       clearTimeout(timer);
+      controller.abort();
     };
   }, [searchQuery]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
+  // A native modal dialog: the browser keeps Tab inside it and closes it on Escape.
+  useLayoutEffect(() => {
     if (!isOpen) return;
     setNamedPlace(null);
 
     // Move focus into the dialog and hand it back to whatever opened it, so a
     // keyboard or screen-reader user is not left on the page behind.
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const opener = document.activeElement;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
     // preventScroll matters: focusing an element scrolls it into view, which
     // nudged the now-scrollable overlay down and clipped the dialog's top edge
     // by the exact amount the centring had given it.
@@ -98,7 +97,8 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
 
     return () => {
       document.body.style.overflow = originalOverflow;
-      previouslyFocused?.focus?.();
+      dialog?.close();
+      if (opener instanceof HTMLElement) opener.focus();
     };
   }, [isOpen]);
 
@@ -154,9 +154,15 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
     // equally top and bottom and the top half becomes unreachable — you cannot
     // scroll above a flex container's start. `min-h-full` inside a scrollable
     // parent keeps it centred when it fits and scrollable when it does not.
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="location-modal-title"
+      className="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none overflow-y-auto border-0 p-0 text-inherit bg-slate-900/60 backdrop-blur-sm backdrop:bg-transparent"
       data-testid="location-picker-modal"
+      onClose={(event) => {
+        // Closed by the browser (Escape). A close that was opened again since is not one.
+        if (!event.currentTarget.open) onClose();
+      }}
     >
       <div
         className="flex min-h-full items-center justify-center p-4"
@@ -168,9 +174,6 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
           ref={modalRef}
           tabIndex={-1}
           className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 text-left space-y-4 p-5 sm:p-6 focus:outline-none"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="location-modal-title"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
@@ -191,7 +194,8 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
               type="button"
               onClick={onClose}
               aria-label="Close location modal"
-              className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition-colors"
+              data-tip="Close"
+              className={`relative -mr-3 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors ${ICON_TIP}`}
             >
               <MarketplaceIcon name="close" className="h-5 w-5" />
             </button>
@@ -342,7 +346,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
           </div>
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }

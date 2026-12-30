@@ -7,7 +7,7 @@ import { Card } from '@buybuild/ui/Card';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { OtpInput } from '../../../shared/components/OtpInput';
 import { usePhoneOtp } from '../../../shared/hooks/use-phone-otp';
-import { clearSession, useSession } from '../../../shared/stores/session.store';
+import { clearSession, clearTabDrafts, useSession } from '../../../shared/stores/session.store';
 import { clearCheckoutAttempt } from '../../../shared/stores/checkout-attempt.store';
 import { deleteAccount, fetchDeletionCheck } from '../account-deletion.api';
 import { DeletionConsequences } from './DeletionConsequences';
@@ -115,6 +115,7 @@ function DeleteAccountDialog({ onClose, onDeleted }: { onClose: () => void; onDe
     });
     if (!done) return;
     clearCheckoutAttempt();
+    clearTabDrafts();
     onDeleted();
     navigate('/delete-account?deleted=1', { replace: true });
   };

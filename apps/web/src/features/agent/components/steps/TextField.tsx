@@ -33,7 +33,7 @@ export function TextField({ id, label, hint, error, onChange, ...input }: TextFi
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-[11px] text-rose-700 font-bold">
+        <p id={`${id}-error`} role="alert" className="text-[11px] text-rose-700 font-bold">
           {error}
         </p>
       )}

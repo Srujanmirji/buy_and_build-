@@ -74,7 +74,7 @@ export function ReviewStep({
               <button
                 type="button"
                 onClick={() => onEditStep('account')}
-                className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                className="min-h-11 min-w-11 justify-end text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
               >
                 <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
                 Edit
@@ -109,7 +109,7 @@ export function ReviewStep({
                 <button
                   type="button"
                   onClick={() => onEditStep('business')}
-                  className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                  className="min-h-11 min-w-11 justify-end text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
                   <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
                   Edit
@@ -149,7 +149,7 @@ export function ReviewStep({
                 <button
                   type="button"
                   onClick={() => onEditStep('areas')}
-                  className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                  className="min-h-11 min-w-11 justify-end text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
                   <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
                   Edit
@@ -167,7 +167,7 @@ export function ReviewStep({
                 <button
                   type="button"
                   onClick={() => onEditStep('products')}
-                  className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                  className="min-h-11 min-w-11 justify-end text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
                   <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
                   Edit
@@ -214,7 +214,7 @@ export function ReviewStep({
                 <button
                   type="button"
                   onClick={() => onEditStep('bank')}
-                  className="text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                  className="min-h-11 min-w-11 justify-end text-xs font-extrabold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                 >
                   <MarketplaceIcon name="edit" className="h-3.5 w-3.5" />
                   Edit

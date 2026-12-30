@@ -27,6 +27,8 @@ import {
   type SentText,
 } from '@buybuild/utils/listing-form/post-draft';
 import { ListingDocuments } from '../../../shared/components/ListingDocuments';
+import { apiFetch } from '../../../shared/api/api-origin';
+import { LeaveGuard } from '../../../shared/components/LeaveGuard';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
@@ -105,6 +107,17 @@ type Submission =
   | { state: 'done'; listing: Listing; failedMedia: FailedMedia; isRetrying: boolean };
 
 /** A video that did not go up with the listing, kept to try again. */
+/**
+ * The browser may still hold the listing as it read before an edit (the public
+ * read, and the page's own data): both are read afresh so the next visit, or a
+ * comparison, has the new price.
+ */
+function refreshBrowserCopies(listingCode: string): void {
+  for (const path of [`/v1/listings/public/${listingCode}`, `/properties/${listingCode}.data`]) {
+    void apiFetch(path, { cache: 'reload' }).catch((): null => null);
+  }
+}
+
 type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /** Fields the server refuses by code, and the step each is on; its message goes on the field. */
@@ -198,13 +211,15 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   /** Counts changed answers, so a save only clears the mark if nothing was typed while it ran. */
   const changes = useRef(0);
+  /** Editing a posted listing: the count at its last save. */
+  const savedChanges = useRef(0);
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => {
       // A step can write back what is already there (the pincode's city): that is not a change.
       const isChange = Object.entries(patch).some(([key, value]) => current[key as keyof OwnerListingDraft] !== value);
-      if (isChange && !isEditing) {
+      if (isChange) {
         changes.current += 1;
-        markUnsent(true);
+        if (!isEditing) markUnsent(true);
       }
       return { ...current, ...patch };
     });
@@ -417,9 +432,12 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         // Compared with refused text still in, so text left alone is not taken for text rubbed out.
         const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
         if (Object.keys(changed).length > 0) {
-          isAwaitingCheck.current = (await updateListing(id, changed)).status === 'pending_review';
+          const updated = await updateListing(id, changed);
+          isAwaitingCheck.current = updated.status === 'pending_review';
+          if (updated.listingCode) refreshBrowserCopies(updated.listingCode);
         }
         baseline.current = { ...baseline.current, ...changed };
+        savedChanges.current = changesSent;
         sentText.current = {
           title: changed.title ?? sentText.current.title,
           description: changed.description ?? sentText.current.description,
@@ -502,12 +520,22 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     void advance();
   };
 
+  const [mediaUpload, setMediaUpload] = useState<{ media: StreamedMedia; fraction: number } | null>(null);
+  const sendingMedia = useRef<AbortController | null>(null);
+  /** Cancel stops the file on its way and the ones after it; all are offered again. */
   const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
+    const controller = new AbortController();
+    sendingMedia.current = controller;
     const failed: FailedMedia = [];
     for (const item of queue) {
-      setSubmission({ state: 'sending', message: `Uploading the ${item.media}…` });
-      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() => failed.push(item));
+      const show = (fraction: number) => setMediaUpload({ media: item.media, fraction });
+      setSubmission((current) =>
+        current.state === 'sending' ? { state: 'sending', message: `Uploading the ${item.media}…` } : current,
+      );
+      show(0);
+      await uploadListingVideo(listing.id, item.file, show, item.media, controller.signal).catch(() => failed.push(item));
     }
+    setMediaUpload(null);
     return failed;
   };
 
@@ -543,18 +571,30 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     if (submission.state !== 'done') return;
     const { listing, failedMedia } = submission;
     setSubmission({ ...submission, isRetrying: true });
-    const stillFailedMedia: FailedMedia = [];
-    for (const item of failedMedia) {
-      await uploadListingVideo(listing.id, item.file, () => undefined, item.media).catch(() =>
-        stillFailedMedia.push(item),
-      );
-    }
+    const stillFailedMedia = await uploadMedia(listing, failedMedia);
     setSubmission({ state: 'done', listing, failedMedia: stillFailedMedia, isRetrying: false });
   };
+
+  const mediaProgress = mediaUpload && (
+    <div className="flex flex-wrap items-center gap-3">
+      <progress value={mediaUpload.fraction} max={1} className="w-full max-w-md" aria-label="Upload progress" />
+      <p role="status" className="property-post-hint">
+        {mediaUpload.fraction < 1
+          ? `Uploading the ${mediaUpload.media}… ${Math.round(mediaUpload.fraction * 100)}%`
+          : `Finishing the ${mediaUpload.media}…`}
+      </p>
+      {mediaUpload.fraction < 1 && (
+        <button type="button" className="property-outline-button" onClick={() => sendingMedia.current?.abort()}>
+          Cancel upload
+        </button>
+      )}
+    </div>
+  );
 
   if (submission.state === 'done') {
     return (
       <div className="property-container property-post">
+        {mediaProgress}
         <PostDone
           listing={submission.listing}
           health={postedHealth(draft, draftPhotos.photos.filter((photo) => photo.status === 'uploaded').length)}
@@ -779,6 +819,11 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
               {submission.message}
             </p>
           ) : null}
+
+          {isEditing && changes.current !== savedChanges.current ? (
+            <LeaveGuard isLeaving={() => changes.current === savedChanges.current} />
+          ) : null}
+          {mediaProgress}
 
           <div className="property-post-actions">
             {stepIndex > 0 ? (

@@ -132,6 +132,7 @@ function staffList(path: string, filters: object, typed: 'q' | 'actor' = 'q'): P
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
+      isRead: true,
     });
   }
   const query = new URLSearchParams(input).toString();

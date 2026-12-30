@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ListingVideo, ListingVoiceOver } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchListingVideo, removeListingVideo, uploadListingVideo, type StreamedMedia } from '../api/listings.api';
@@ -47,6 +47,7 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
   const [isLoaded, setIsLoaded] = useState(false);
   const [status, setStatus] = useState<Status>({ state: 'idle' });
   const [error, setError] = useState('');
+  const sending = useRef<AbortController | null>(null);
 
   useEffect(() => {
     fetchListingVideo<StreamedMedia>(listingId, media)
@@ -63,18 +64,22 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
       return;
     }
     setStatus({ state: 'uploading', fraction: 0 });
+    const controller = new AbortController();
+    sending.current = controller;
     try {
       setVideo(
-        await uploadListingVideo<StreamedMedia>(listingId, file, (fraction) => setStatus({ state: 'uploading', fraction }), media),
+        await uploadListingVideo<StreamedMedia>(listingId, file, (fraction) => setStatus({ state: 'uploading', fraction }), media, controller.signal),
       );
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'The upload stopped. Try again.');
+      if (controller.signal.aborted) setError('Upload cancelled.');
+      else setError(cause instanceof Error ? cause.message : 'The upload stopped. Try again.');
     } finally {
       setStatus({ state: 'idle' });
     }
   };
 
   const remove = async () => {
+    if (!window.confirm(`Delete this ${look.name}? It cannot be brought back.`)) return;
     setError('');
     setStatus({ state: 'removing' });
     try {
@@ -108,7 +113,14 @@ export function ListingVideoManager({ listingId, media = 'video' }: { listingId:
       {status.state === 'uploading' && (
         <div role="status" className="space-y-1">
           <progress value={status.fraction} max={1} className="w-full max-w-md" aria-label="Upload progress" />
-          <p className="text-xs font-semibold text-on-surface">Uploading… {Math.round(status.fraction * 100)}%</p>
+          <p className="text-xs font-semibold text-on-surface">
+            {status.fraction < 1 ? `Uploading… ${Math.round(status.fraction * 100)}%` : 'Finishing…'}
+          </p>
+          {status.fraction < 1 && (
+            <Button variant="outline" size="md" className="min-h-11 text-xs" onClick={() => sending.current?.abort()}>
+              Cancel upload
+            </Button>
+          )}
         </div>
       )}
 

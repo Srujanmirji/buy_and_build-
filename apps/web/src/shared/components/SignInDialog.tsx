@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@buybuild/ui/Button';
 import { setSession } from '../stores/session.store';
 import { MarketplaceIcon } from './MarketplaceIcon';
 import { isMobileNumber, toUserProfile, usePhoneOtp } from '../hooks/use-phone-otp';
 import { OtpInput } from './OtpInput';
+import { ICON_TIP } from '../lib/icon-tip';
 
 interface SignInDialogProps {
   isOpen: boolean;
@@ -43,15 +44,19 @@ export function SignInDialog({
     if (confirmingPhone) setPhone(confirmingPhone);
   }, [confirmingPhone, setPhone]);
 
-  useEffect(() => {
+  // Layout effect, so what opened it is noted and given the keyboard back even
+  // when the whole pop-up is taken off the page rather than closed.
+  useLayoutEffect(() => {
     const element = dialog.current;
-    if (!element) return;
-    if (isOpen && !element.open) {
-      element.showModal();
-      // The browser would focus the close button, the first thing it finds.
-      phoneInput.current?.focus();
-    }
-    if (!isOpen && element.open) element.close();
+    if (!element || !isOpen) return;
+    const opener = document.activeElement;
+    if (!element.open) element.showModal();
+    // The browser would focus the close button, the first thing it finds.
+    phoneInput.current?.focus();
+    return () => {
+      element.close();
+      if (opener instanceof HTMLElement) opener.focus();
+    };
   }, [isOpen]);
 
   const submitCode = async (code: string) => {
@@ -67,7 +72,10 @@ export function SignInDialog({
     <dialog
       ref={dialog}
       aria-labelledby="sign-in-dialog-title"
-      onClose={onClose}
+      onClose={(event) => {
+        // A close that was opened again since is not one.
+        if (!event.currentTarget.open) onClose();
+      }}
       onClick={(event) => {
         // A click on the dimmed page, not on the card, closes it.
         if (event.target === event.currentTarget) onClose();
@@ -79,7 +87,8 @@ export function SignInDialog({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+          data-tip="Close"
+          className={`absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container ${ICON_TIP}`}
         >
           <MarketplaceIcon name="close" className="h-5 w-5" />
         </button>

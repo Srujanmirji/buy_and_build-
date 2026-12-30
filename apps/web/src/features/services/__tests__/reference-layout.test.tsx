@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -109,4 +110,27 @@ it('keeps the connect dialog open when a nested authentication dialog is cancell
     .getByRole('dialog', { name: 'Authenticate' })
     .dispatchEvent(new Event('cancel', { bubbles: false }));
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it('puts the focus back on the button that opened a services dialog', async () => {
+  function Opener() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Open
+        </button>
+        {open ? (
+          <ServicesDialog title="Connect" onClose={() => setOpen(false)}>
+            <p>Body</p>
+          </ServicesDialog>
+        ) : null}
+      </>
+    );
+  }
+  const user = userEvent.setup();
+  render(<Opener />);
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  await user.click(screen.getByRole('button', { name: 'Close dialog' }));
+  expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
 });

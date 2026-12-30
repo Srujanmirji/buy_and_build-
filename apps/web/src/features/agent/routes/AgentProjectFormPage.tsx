@@ -115,7 +115,7 @@ export function AgentProjectFormPage() {
                 <ProjectMediaManager
                   media={project.media}
                   isLocked={isLocked}
-                  onUpload={async (kind, file) => replace(await uploadProjectMedia(project.id, kind, file))}
+                  onUpload={async (kind, file, signal) => replace(await uploadProjectMedia(project.id, kind, file, signal))}
                   onRemove={async (mediaId) => {
                     await removeProjectMedia(project.id, mediaId);
                     await refresh();

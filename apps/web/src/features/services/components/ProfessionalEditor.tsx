@@ -1,40 +1,74 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PublicProvider, ProfessionalSettings } from '@buybuild/contracts/types';
 import { zProfessionalSettings, zExpertType } from '@buybuild/contracts/schemas';
 import { Button } from '@buybuild/ui/Button';
 import { serviceCall, mutateService, uploadPortfolioImage, fieldClass } from '../services.api';
+import { useSession } from '../../../shared/stores/session.store';
+import { useFormDraft } from '../use-form-draft';
+import { ApiError } from '../../../shared/api/problem';
+type FailedPhoto = { id: string; file: File; why: string; canResend: boolean };
+const WRONG_PHOTO = 'Choose a JPEG, PNG or WebP image under 8 MB.';
+const isPhoto = (file: File) =>
+  ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 8 * 1024 * 1024;
+const failed = (id: string, file: File, cause: unknown): FailedPhoto => ({
+  id,
+  file,
+  why: cause instanceof Error ? cause.message : 'Could not upload the project image.',
+  // Sending the same file again gets the same answer when it is the file that was refused.
+  canResend: !(cause instanceof ApiError && [400, 413, 415].includes(cause.status)),
+});
 export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[] }) {
   const [chosen, setChosen] = useState(businesses[0]?.id ?? ''),
     [data, setData] = useState<ProfessionalSettings | null>(null),
     [error, setError] = useState(''),
+    // Which part of the page the reason belongs beside.
+    [errorAt, setErrorAt] = useState<'load' | 'profile' | 'project' | 'image' | 'remove'>('load'),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
+    [uploading, setUploading] = useState(false),
+    // The photo of a saved project that did not upload, to send again, and why.
+    [failedPhoto, setFailedPhoto] = useState<FailedPhoto | null>(null),
     [attempt, retry] = useState(0);
   const business = businesses.find((b) => b.id === chosen);
+  const draftKey = `bnb:draft:portfolio:${useSession()?.user.id ?? ''}:${chosen}`;
+  const draft = useFormDraft(draftKey);
+  const hasBusiness = business !== undefined;
+  // The photo controls go away once it is sent, so focus moves to "Saved.".
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const focusNotice = useRef(false);
   useEffect(() => {
-    if (!business) return;
+    if (!focusNotice.current || !notice) return;
+    focusNotice.current = false;
+    noticeRef.current?.focus();
+  }, [notice]);
+  useEffect(() => {
+    if (!hasBusiness) return;
     let current = true;
-    setData(null);
-    setError('');
-    serviceCall(`/professionals/${business.id}/settings`, zProfessionalSettings)
+    // What is on screen stays while it is read again, so nothing typed is lost.
+    serviceCall(`/professionals/${chosen}/settings`, zProfessionalSettings)
       .then((d) => {
         if (current) setData(d);
       })
       .catch((e: unknown) => {
-        if (current)
+        if (current) {
+          setErrorAt('load');
           setError(e instanceof Error ? e.message : 'Could not load professional settings.');
+        }
       });
     return () => {
       current = false;
     };
-  }, [business, attempt]);
+  }, [chosen, hasBusiness, attempt]);
   if (!businesses.length) return null;
   const save = async (path: string, input: unknown, method = 'POST') => {
+    setErrorAt(method === 'DELETE' ? 'remove' : 'profile');
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await mutateService(path, input, method);
+      // A removed project has no photo left to send.
+      setFailedPhoto((photo) => (path === `/portfolio/${photo?.id}` ? null : photo));
       setNotice('Saved.');
       retry((n) => n + 1);
     } catch (e) {
@@ -43,6 +77,33 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       setBusy(false);
     }
   };
+  const retryPhoto = async ({ id, file }: FailedPhoto) => {
+    setBusy(true);
+    setUploading(true);
+    setNotice('');
+    try {
+      await uploadPortfolioImage(id, file);
+      setFailedPhoto(null);
+      focusNotice.current = true;
+      setNotice('Saved.');
+      retry((n) => n + 1);
+    } catch (e) {
+      setFailedPhoto(failed(id, file, e));
+    } finally {
+      setUploading(false);
+      setBusy(false);
+    }
+  };
+  const reason = (at: typeof errorAt) =>
+    error && errorAt === at ? (
+      <p
+        role="alert"
+        id={at === 'image' ? 'portfolio-image' : undefined}
+        className="text-sm text-rose-800 md:col-span-2"
+      >
+        {error}
+      </p>
+    ) : null;
   const expert = business?.category === 'expert_advisory',
     profile = data?.profile;
   return (
@@ -50,7 +111,16 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
       <h2 className="text-2xl font-bold">Professional profile & portfolio</h2>
       <label>
         Business
-        <select className={fieldClass} value={chosen} onChange={(e) => setChosen(e.target.value)}>
+        <select
+          className={fieldClass}
+          value={chosen}
+          onChange={(e) => {
+            setData(null);
+            setError('');
+            setFailedPhoto(null);
+            setChosen(e.target.value);
+          }}
+        >
           {businesses.map((b) => (
             <option key={b.id} value={b.id}>
               {b.businessName}
@@ -58,15 +128,27 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
           ))}
         </select>
       </label>
-      {error ? (
+      {error && errorAt === 'load' ? (
         <div role="alert">
           {error}
-          <Button variant="ghost" onClick={() => retry((n) => n + 1)}>
-            Reload settings
-          </Button>
+          {data ? null : (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setError('');
+                retry((n) => n + 1);
+              }}
+            >
+              Reload settings
+            </Button>
+          )}
         </div>
       ) : null}
-      {notice ? <p role="status">{notice}</p> : null}
+      {notice ? (
+        <p role="status" ref={noticeRef} tabIndex={-1}>
+          {notice}
+        </p>
+      ) : null}
       {!data && !error ? (
         <p role="status">Loading professional settings…</p>
       ) : data ? (
@@ -77,7 +159,7 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
             </summary>
             <form
               className="grid gap-4 mt-4"
-              key={chosen + '-' + attempt}
+              key={chosen}
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -169,34 +251,37 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                 A profile does not grant verification. An administrator reviews verification
                 separately.
               </p>
+              {reason('profile')}
               <Button type="submit" disabled={busy}>
                 Save professional profile
               </Button>
             </form>
           </details>
-          <details className="rounded-2xl border bg-white p-5">
+          <details className="rounded-2xl border bg-white p-5" key={draftKey}>
             <summary className="font-bold cursor-pointer">Add a portfolio project</summary>
             <form
+              ref={draft.ref}
+              onInput={draft.onInput}
               className="mt-4 grid gap-3 md:grid-cols-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                const image = (
-                  e.currentTarget.elements.namedItem('image') as HTMLInputElement | null
-                )?.files?.[0];
-                if (
-                  image &&
-                  image.size &&
-                  (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type) ||
-                    image.size > 8 * 1024 * 1024)
-                ) {
-                  setError('Choose a JPEG, PNG or WebP image under 8 MB.');
+                const form = e.currentTarget;
+                const f = new FormData(form);
+                const image = (form.elements.namedItem('image') as HTMLInputElement | null)
+                  ?.files?.[0];
+                if (image && image.size && !isPhoto(image)) {
+                  setErrorAt('image');
+                  setError(WRONG_PHOTO);
+                  (form.elements.namedItem('image') as HTMLInputElement).focus();
                   return;
                 }
+                setErrorAt('project');
                 setBusy(true);
                 setError('');
                 setNotice('');
                 void (async () => {
+                  let isCreated = false;
+                  let createdId = '';
                   try {
                     const item = await mutateService(`/professionals/${chosen}/portfolio`, {
                       title: f.get('title'),
@@ -206,15 +291,30 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                       year: Number(f.get('year')),
                       city: f.get('city'),
                     });
-                    if (image?.size) await uploadPortfolioImage(item.id, image);
+                    isCreated = true;
+                    createdId = item.id;
+                    if (image?.size) {
+                      setUploading(true);
+                      await uploadPortfolioImage(item.id, image);
+                    }
+                    setFailedPhoto(null);
                     setNotice('Saved.');
-                    retry((n) => n + 1);
                   } catch (cause) {
-                    setError(
-                      cause instanceof Error ? cause.message : 'Could not save the project.',
-                    );
-                    retry((n) => n + 1);
+                    const box = form.elements.namedItem('image') as HTMLInputElement;
+                    box.value = '';
+                    if (isCreated && image) setFailedPhoto(failed(createdId, image, cause));
+                    else
+                      setError(
+                        cause instanceof Error ? cause.message : 'Could not save the project.',
+                      );
                   } finally {
+                    setUploading(false);
+                    // A saved project leaves the form, so a second press cannot add it twice.
+                    if (isCreated) {
+                      form.reset();
+                      draft.clear();
+                      retry((n) => n + 1);
+                    }
                     setBusy(false);
                   }
                 })();
@@ -284,13 +384,65 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                   name="image"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
+                  aria-invalid={error && errorAt === 'image' ? true : undefined}
+                  aria-describedby={error && errorAt === 'image' ? 'portfolio-image' : undefined}
+                  onChange={() => {
+                    if (errorAt === 'image') setError('');
+                  }}
                 />
               </label>
+              {reason('image')}
+              {reason('project')}
+              {failedPhoto ? (
+                <div className="text-sm md:col-span-2">
+                  <p role="alert" id="failed-photo" className="text-rose-800">
+                    Your project was saved without its photo. {failedPhoto.why}
+                  </p>
+                  <label className="block">
+                    Choose another photo (JPEG, PNG or WebP, up to 8 MB)
+                    <input
+                      className={`${fieldClass} aria-disabled:opacity-50`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-describedby="failed-photo"
+                      aria-disabled={busy}
+                      onClick={(e) => {
+                        if (busy) e.preventDefault();
+                      }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file || busy) return;
+                        if (isPhoto(file)) void retryPhoto({ ...failedPhoto, file });
+                        else setFailedPhoto({ ...failedPhoto, why: WRONG_PHOTO });
+                      }}
+                    />
+                  </label>
+                  {failedPhoto.canResend ? (
+                    <Button
+                      variant="ghost"
+                      className="aria-disabled:opacity-50"
+                      aria-disabled={busy}
+                      onClick={() => {
+                        if (!busy) void retryPhoto(failedPhoto);
+                      }}
+                    >
+                      Try the photo again
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+              {uploading ? (
+                <p role="status" className="text-sm md:col-span-2">
+                  Uploading…
+                </p>
+              ) : null}
               <Button type="submit" disabled={busy}>
                 Add project
               </Button>
             </form>
           </details>
+          {reason('remove')}
           <div className="grid gap-3 sm:grid-cols-2">
             {data.portfolio.map((p) => (
               <article className="rounded-xl border bg-white p-4" key={p.id}>
@@ -301,7 +453,11 @@ export function ProfessionalEditor({ businesses }: { businesses: PublicProvider[
                 <Button
                   variant="ghost"
                   disabled={busy}
-                  onClick={() => void save(`/portfolio/${p.id}`, null, 'DELETE')}
+                  onClick={() => {
+                    if (window.confirm(`Remove “${p.title}” for good? This cannot be undone.`)) {
+                      void save(`/portfolio/${p.id}`, null, 'DELETE');
+                    }
+                  }}
                 >
                   Remove project
                 </Button>

@@ -167,6 +167,7 @@ describe('saved properties on the account page', () => {
 
     expect(await screen.findByRole('link', { name: 'Expired flat' })).toHaveAttribute('href', '/properties/PROP-3');
     expect(screen.getByText('No longer listed')).toBeInTheDocument();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Remove Expired flat from saved' }));
     expect(unsave).toHaveBeenCalledWith('PROP-3');
     expect(await screen.findByText(/nothing saved yet/i)).toBeInTheDocument();

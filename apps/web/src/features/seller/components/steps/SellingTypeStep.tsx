@@ -51,7 +51,10 @@ export function SellingTypeStep({
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
+        <div
+          role="alert"
+          className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl"
+        >
           <MarketplaceIcon name="alert" className="inline h-3.5 w-3.5 align-text-bottom" /> {error}
         </div>
       )}
@@ -117,7 +120,7 @@ export function SellingTypeStep({
                   key={role}
                   type="button"
                   onClick={() => setFormData({ ...formData, materialSubRole: role })}
-                  className={`p-2.5 rounded-lg border text-xs font-bold transition-colors ${
+                  className={`min-h-11 p-2.5 rounded-lg border text-xs font-bold transition-colors ${
                     formData.materialSubRole === role
                       ? 'bg-amber-500 text-brand-ink font-black border-amber-500 shadow-sm'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'

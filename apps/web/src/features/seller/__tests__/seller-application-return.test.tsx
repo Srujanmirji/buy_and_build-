@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { clearSession, setSession } from '../../../shared/stores/session.store';
 import { APPLICATION_DRAFT_KEY } from '../application-draft';
@@ -304,4 +304,22 @@ describe('the Business step', () => {
 
     await waitFor(() => expect(storedDraft().business.businessName).toBe('New Name'));
   });
+});
+
+test('the saved notice is announced and stays until it is dismissed', async () => {
+  serve(null);
+  visit('business');
+  const save = await screen.findByRole('button', { name: 'Save & Continue Later' });
+
+  // Faked before the click, so a timer the click starts is one the test can run.
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(save);
+    act(() => vi.advanceTimersByTime(60_000));
+    const notice = screen.getByText(/Saved on this device/).closest('[role="status"]');
+    fireEvent.click(within(notice as HTMLElement).getByRole('button', { name: 'Dismiss notice' }));
+    expect(screen.queryByText(/Saved on this device/)).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });

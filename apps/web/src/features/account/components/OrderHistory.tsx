@@ -220,7 +220,7 @@ export function OrderHistory() {
                         id={`order-${order.orderCode}-details`}
                         onClick={() => setOpenCode(isOpen ? null : order.orderCode)}
                         aria-expanded={isOpen}
-                        className="text-xs font-bold text-primary hover:underline cursor-pointer bg-transparent border-none p-0 mt-1"
+                        className="text-xs font-bold text-primary hover:underline cursor-pointer bg-transparent border-none p-0 mt-1 min-h-11 min-w-11 text-left"
                       >
                         {isOpen ? 'Hide details' : 'View details'}
                       </button>

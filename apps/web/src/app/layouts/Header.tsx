@@ -10,6 +10,7 @@ import { ProfessionalOnboardingMenu } from './ProfessionalOnboardingMenu';
 import { usePremium } from '../../shared/api/premium.api';
 import { MarketplaceIcon } from '../../shared/components/MarketplaceIcon';
 import { UnreadBadge } from '../../shared/components/UnreadBadge';
+import { ICON_TIP } from '../../shared/lib/icon-tip';
 
 export function Header() {
   const premium = usePremium();
@@ -53,6 +54,8 @@ export function Header() {
               ref={propertiesTrigger}
               type="button"
               aria-label="Browse property categories"
+              data-tip="Browse categories"
+              className={`relative ${ICON_TIP}`}
               aria-expanded={isPropertiesMenuOpen}
               onClick={() => setIsPropertiesMenuOpen((open) => !open)}
             >
@@ -74,6 +77,8 @@ export function Header() {
               ref={servicesTrigger}
               type="button"
               aria-label="Browse service categories"
+              data-tip="Browse categories"
+              className={`relative ${ICON_TIP}`}
               aria-expanded={isServicesMenuOpen}
               onClick={() => setIsServicesMenuOpen((open) => !open)}
             >

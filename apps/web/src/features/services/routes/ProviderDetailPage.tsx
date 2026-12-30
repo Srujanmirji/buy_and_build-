@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
@@ -14,6 +14,7 @@ import { InterestDialog } from '../components/InterestDialog';
 import { ProfessionalAvatar } from '../components/ReferenceServices';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { ReportProvider } from '../components/ReportProvider';
+import { ServiceTrail } from '../components/ServiceTrail';
 import { LOCKED_CONTACT } from '../../../shared/lib/provider-contact';
 import {
   exampleProfessionalDetail,
@@ -90,9 +91,12 @@ export function ProviderDetailPage() {
     <div className="services-reference" data-testid="provider-detail-page">
       <div className="service-profile-page">
         {/* Inside the page container, so it lines up with the profile below it. */}
-        <Link className="service-profile-back" to={expert ? '/services/experts' : '/services'}>
-          ← {expert ? 'Expert advisors' : 'Service providers'}
-        </Link>
+        <ServiceTrail
+          steps={[
+            ...(expert ? [{ name: 'Expert advisors', to: '/services/experts' }] : []),
+            ...(p ? [{ name: p.businessName }] : []),
+          ]}
+        />
         {error ? (
           <div className="service-result-state" role="alert">
             <p>{error}</p>

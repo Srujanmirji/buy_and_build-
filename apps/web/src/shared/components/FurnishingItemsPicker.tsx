@@ -1,4 +1,5 @@
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from '@buybuild/utils/listing-form/furnishing-items';
+import { ICON_TIP } from '../lib/icon-tip';
 
 interface FurnishingItemsPickerProps {
   items: Record<string, number>;
@@ -6,7 +7,7 @@ interface FurnishingItemsPickerProps {
 }
 
 const STEP =
-  'h-11 w-11 rounded-lg text-lg font-bold text-on-surface cursor-pointer disabled:cursor-default disabled:text-on-surface-variant/50';
+  'relative h-11 w-11 rounded-lg text-lg font-bold text-on-surface cursor-pointer disabled:cursor-default disabled:text-on-surface-variant/50';
 
 /**
  * How many of each item comes with a furnished home, so a buyer reads
@@ -40,7 +41,8 @@ export function FurnishingItemsPicker({ items, onChange }: FurnishingItemsPicker
               <span className="inline-flex items-center">
                 <button
                   type="button"
-                  className={STEP}
+                  className={`${STEP} ${ICON_TIP}`}
+                  data-tip="One fewer"
                   aria-label={`One fewer ${item.label.toLowerCase()}`}
                   disabled={count === 0}
                   onClick={() => set(item.value, count - 1)}
@@ -52,7 +54,8 @@ export function FurnishingItemsPicker({ items, onChange }: FurnishingItemsPicker
                 </output>
                 <button
                   type="button"
-                  className={STEP}
+                  className={`${STEP} ${ICON_TIP}`}
+                  data-tip="One more"
                   aria-label={`One more ${item.label.toLowerCase()}`}
                   disabled={count >= FURNISHING_ITEM_MAX}
                   onClick={() => set(item.value, count + 1)}

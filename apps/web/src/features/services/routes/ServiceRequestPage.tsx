@@ -8,6 +8,10 @@ import { findProvider, searchProviders } from '../providers-search.api';
 import { useSelectedPlace, placeLabel } from '../../../shared/stores/location.store';
 import { ApiError, problemFrom } from '../../../shared/api/problem';
 import { apiFetch } from '../../../shared/api/api-origin';
+import { useSession } from '../../../shared/stores/session.store';
+import { useFormDraft } from '../use-form-draft';
+
+const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 
 export default function ServiceRequestPage() {
   const [params, setParams] = useSearchParams();
@@ -18,9 +22,12 @@ export default function ServiceRequestPage() {
     [selected, setSelected] = useState<string[]>(
       params.get('provider') ? [params.get('provider')!] : [],
     ),
+    [loadError, setLoadError] = useState(''),
     [error, setError] = useState(''),
+    [fileError, setFileError] = useState(''),
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
+    [uploading, setUploading] = useState(false),
     [done, setDone] = useState(''),
     [mode, setMode] = useState('quote'),
     [attempt, retry] = useState(0),
@@ -31,6 +38,7 @@ export default function ServiceRequestPage() {
     params.get('service') ??
     data?.services.find((s) => s.category === params.get('category'))?.id ??
     '';
+  const draft = useFormDraft(`bnb:draft:request:${useSession()?.user.id ?? ''}`);
   const key = useRef(crypto.randomUUID());
   // One per service for as long as the page is open: a second try after a lost
   // answer finds the saved request, and another service is another request.
@@ -49,7 +57,7 @@ export default function ServiceRequestPage() {
   useEffect(() => {
     let current = true;
     setLoading(true);
-    setError('');
+    setLoadError('');
     catalogue()
       .then(async (cat) => {
         const d = cat.services.find((s) => s.id === serviceId);
@@ -71,7 +79,7 @@ export default function ServiceRequestPage() {
         }
       })
       .catch((e: unknown) => {
-        if (current) setError(e instanceof Error ? e.message : 'Could not load services.');
+        if (current) setLoadError(e instanceof Error ? e.message : 'Could not load services.');
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -82,9 +90,16 @@ export default function ServiceRequestPage() {
   }, [serviceId, place, attempt, providerCode]);
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const box = event.currentTarget.elements.namedItem('attachment') as HTMLInputElement | null;
+    // Before anything is sent, so the request and its file go together.
+    if ((box?.files?.[0]?.size ?? 0) > MAX_ATTACHMENT_BYTES) {
+      setFileError('This file is over 8 MB. Choose a smaller one.');
+      box?.focus();
+      return;
+    }
     setSaving(true);
     setError('');
-    const form = new FormData(event.currentTarget);
     try {
       if (!definition) throw new Error('Choose a service.');
       let result;
@@ -112,6 +127,7 @@ export default function ServiceRequestPage() {
         });
         const file = form.get('attachment');
         if (file instanceof File && file.size) {
+          setUploading(true);
           // The request is already sent: a dropped connection here must not offer to send it again.
           const response = await apiFetch(`/v1/services/requests/${result.id}/attachment`, {
             method: 'PUT',
@@ -122,11 +138,13 @@ export default function ServiceRequestPage() {
           if (!response?.ok) {
             const failed = 'The attachment could not upload.';
             const why = response ? (await problemFrom(response, failed)).message : failed;
+            draft.clear();
             setDone(`Your request was saved. ${why} You can add a file from My requests.`);
             return;
           }
         }
       }
+      draft.clear();
       setDone(
         mode === 'package'
           ? 'Booking requested. Your provider will confirm the appointment.'
@@ -149,14 +167,26 @@ export default function ServiceRequestPage() {
                 `This package now costs ${formatINR(now.pricePaise)} per ${now.unit}, not ${formatINR(offer.pricePaise)}. Check the new total and book again.`,
               );
           })
-          .catch(() =>
-            setError(`${message} We could not load the current price; use Try again to reload.`),
-          );
+          .catch(() => {
+            setError('');
+            setLoadError(
+              `${message} We could not load the current price; use Try again to reload.`,
+            );
+          });
       }
     } finally {
       setSaving(false);
+      setUploading(false);
     }
   };
+  const why =
+    mode === 'package'
+      ? !offer || !slotId
+        ? 'Choose a package and a time slot to book.'
+        : ''
+      : selected.length === 0
+        ? 'Choose at least one provider to send your request.'
+        : '';
   if (definition?.niche === 'consultation')
     return (
       <Navigate
@@ -182,7 +212,7 @@ export default function ServiceRequestPage() {
     );
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-5">
-      <Link to="/services" className="text-primary font-bold">
+      <Link to="/services" className="inline-flex min-h-11 items-center font-bold text-primary">
         ← All services
       </Link>
       <h1 className="font-heading text-3xl font-extrabold">Find the right help</h1>
@@ -190,14 +220,9 @@ export default function ServiceRequestPage() {
         Choose a specialist, request a quote or book a package. Payments go directly to your
         provider.
       </p>
-      {error ? (
-        <div
-          ref={alertRef}
-          tabIndex={-1}
-          role="alert"
-          className="p-4 border border-rose-200 rounded-xl"
-        >
-          {error}{' '}
+      {loadError ? (
+        <div role="alert" className="p-4 border border-rose-200 rounded-xl">
+          {loadError}{' '}
           <Button variant="ghost" onClick={() => retry((n) => n + 1)}>
             Try again
           </Button>
@@ -216,6 +241,7 @@ export default function ServiceRequestPage() {
             setSelected(keepProvider ? [keepProvider] : []);
             setOffering('');
             setSlot('');
+            setError('');
             setParams({
               service: e.target.value,
               ...(keepProvider ? { provider: keepProvider } : {}),
@@ -232,9 +258,7 @@ export default function ServiceRequestPage() {
             ))}
         </select>
       </label>
-      {loading ? (
-        <p role="status">Loading providers and packages…</p>
-      ) : definition ? (
+      {definition ? (
         <>
           <p>{definition.description}</p>
           <div className="flex flex-wrap gap-3">
@@ -252,6 +276,10 @@ export default function ServiceRequestPage() {
             </Button>
           </div>
           <form
+            // Each way of asking has its own fields: a new form is filled from the draft again.
+            key={mode}
+            ref={draft.ref}
+            onInput={draft.onInput}
             onSubmit={(e) => void submit(e)}
             className="grid gap-5 rounded-2xl bg-white border border-slate-200 p-5 md:p-8"
           >
@@ -259,7 +287,9 @@ export default function ServiceRequestPage() {
               <legend className="text-lg font-bold mb-3">
                 {mode === 'quote' ? 'Choose up to five providers' : 'Choose a package'}
               </legend>
-              {mode === 'quote' ? (
+              {loading ? (
+                <p role="status">Loading providers and packages…</p>
+              ) : mode === 'quote' ? (
                 people.length ? (
                   people.map((p) => (
                     <label key={p.id} className="block border border-slate-200 rounded-xl p-4 mb-3">
@@ -277,7 +307,10 @@ export default function ServiceRequestPage() {
                       />{' '}
                       <span className="font-bold">{p.businessName}</span> ·{' '}
                       {[p.locality, p.city].filter(Boolean).join(', ')}{' '}
-                      <Link to={`/services/${p.listingCode}#contact`} className="text-primary ml-3">
+                      <Link
+                        to={`/services/${p.listingCode}#contact`}
+                        className="ml-3 inline-flex min-h-11 items-center text-primary"
+                      >
                         Profile &amp; contact
                       </Link>
                     </label>
@@ -385,8 +418,16 @@ export default function ServiceRequestPage() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp,application/pdf"
                     className={fieldClass}
+                    aria-invalid={fileError ? true : undefined}
+                    aria-describedby={fileError ? 'request-file-error' : undefined}
+                    onChange={() => setFileError('')}
                   />
                 </label>
+                {fileError ? (
+                  <p id="request-file-error" role="alert" className="text-sm text-rose-800">
+                    {fileError}
+                  </p>
+                ) : null}
               </>
             ) : null}
             <div className="grid md:grid-cols-2 gap-4">
@@ -415,15 +456,34 @@ export default function ServiceRequestPage() {
             <p className="text-sm text-on-surface-variant">
               Your exact address stays private until you accept a quote, or book a package.
             </p>
+            {error ? (
+              <div
+                ref={alertRef}
+                tabIndex={-1}
+                role="alert"
+                className="p-4 border border-rose-200 rounded-xl"
+              >
+                {error}
+              </div>
+            ) : null}
+            {uploading ? <p role="status">Uploading your file…</p> : null}
+            {why ? (
+              <p id="request-why" className="text-sm text-on-surface-variant">
+                {why}
+              </p>
+            ) : null}
             <Button
               type="submit"
               isLoading={saving}
               disabled={mode === 'package' ? !offer || !slotId : selected.length === 0}
+              aria-describedby={why ? 'request-why' : undefined}
             >
               {mode === 'quote' ? 'Send request' : 'Request booking'}
             </Button>
           </form>
         </>
+      ) : loading ? (
+        <p role="status">Loading providers and packages…</p>
       ) : (
         <p>Choose the service you need to see local providers.</p>
       )}

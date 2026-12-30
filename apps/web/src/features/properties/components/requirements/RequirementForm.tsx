@@ -15,6 +15,8 @@ import {
   type RequirementDraft,
   type RequirementErrors,
 } from '../../requirement-form';
+import { loadRequirementDraft, saveRequirementDraft } from '../../requirement-draft-storage';
+import { LeaveGuard } from '../../../../shared/components/LeaveGuard';
 
 const INTENT_OPTIONS = [
   { value: 'buy', label: 'Buy' },
@@ -34,6 +36,8 @@ interface RequirementFormProps {
   busyLabel: string;
   /** Resolves when it worked; throws to show the reason. */
   onSubmit: (draft: RequirementDraft) => Promise<void>;
+  /** A new requirement: what is typed comes back after a refresh. */
+  keepsDraft?: boolean;
 }
 
 /**
@@ -41,14 +45,27 @@ interface RequirementFormProps {
  * controls. Nothing is sent until the visitor presses the button; signing in,
  * when needed, is the caller's to ask for inside `onSubmit`.
  */
-export function RequirementForm({ initial, saved, submitLabel, busyLabel, onSubmit }: RequirementFormProps) {
+export function RequirementForm({ initial, saved, submitLabel, busyLabel, onSubmit, keepsDraft = false }: RequirementFormProps) {
   const [draft, setDraft] = useState(initial);
+  const [start] = useState(() => JSON.stringify(initial));
+  /** Only an edit: a new requirement is kept as a draft. */
+  const hasUnsaved = saved !== undefined && JSON.stringify(draft) !== start;
   const [errors, setErrors] = useState<RequirementErrors>({});
   const [attempt, setAttempt] = useState(0);
   const [isSending, setIsSending] = useState(false);
   const [failure, setFailure] = useState<{ message: string; isCap: boolean } | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const sendingRef = useRef(false);
+
+  // After the first render: the server has no kept draft, and the two must agree.
+  useEffect(() => {
+    const kept = keepsDraft ? loadRequirementDraft() : null;
+    if (kept) setDraft(kept);
+  }, [keepsDraft]);
+  useEffect(() => {
+    if (keepsDraft && draft !== initial) saveRequirementDraft(draft);
+    // `initial` only says whether anything was typed yet.
+  }, [draft, keepsDraft]);
 
   const update = (patch: Partial<RequirementDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const isBuying = draft.intent === 'buy';
@@ -97,6 +114,7 @@ export function RequirementForm({ initial, saved, submitLabel, busyLabel, onSubm
         void submit();
       }}
     >
+      {hasUnsaved ? <LeaveGuard isLeaving={() => sendingRef.current} /> : null}
       {problems.length > 0 ? (
         <p className="property-post-error property-post-submit-error" role="alert">
           {problems.length === 1 ? 'One answer needs fixing below.' : `${problems.length} answers need fixing below.`}

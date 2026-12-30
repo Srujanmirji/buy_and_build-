@@ -124,24 +124,30 @@ export interface SellerProductQuery {
  */
 export async function fetchApplicantProducts(
   query: SellerProductQuery = {},
+  signal?: AbortSignal,
 ): Promise<SellerProductPage> {
-  return fetchProductPage('/v1/seller/applications/products', query);
+  return fetchProductPage('/v1/seller/applications/products', query, signal);
 }
 
 export async function fetchSellableProducts(
   query: SellerProductQuery = {},
+  signal?: AbortSignal,
 ): Promise<SellerProductPage> {
-  return fetchProductPage('/v1/seller/products', query);
+  return fetchProductPage('/v1/seller/products', query, signal);
 }
 
-async function fetchProductPage(path: string, query: SellerProductQuery): Promise<SellerProductPage> {
+async function fetchProductPage(
+  path: string,
+  query: SellerProductQuery,
+  signal?: AbortSignal,
+): Promise<SellerProductPage> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== '' && value !== false) params.set(key, String(value));
   }
   const suffix = params.toString() === '' ? '' : `?${params}`;
 
-  const response = await apiFetch(`${path}${suffix}`, { credentials: 'include' });
+  const response = await apiFetch(`${path}${suffix}`, { credentials: 'include', signal });
 
   if (!response.ok) throw await problemFrom(response, 'Could not load the product list.');
 
@@ -260,6 +266,7 @@ export async function fetchMyApplicationDocuments(): Promise<ApplicationDocument
 export async function uploadApplicationDocument(
   kind: string,
   file: File,
+  signal?: AbortSignal,
 ): Promise<ApplicationDocument> {
   const response = await apiFetch(
     `/v1/seller/applications/documents/${encodeURIComponent(kind)}?name=${encodeURIComponent(file.name)}`,
@@ -268,6 +275,7 @@ export async function uploadApplicationDocument(
       credentials: 'include',
       headers: { 'Content-Type': file.type },
       body: file,
+      signal,
     },
   );
 

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { EditRequirementPage } from '../routes/EditRequirementPage';
 import type { BuyerRequirementForSeller, MyBuyerRequirement } from '@buybuild/contracts/types';
 import * as api from '../../../shared/api/requirements.api';
 import * as blocks from '../../../shared/api/blocks.api';
@@ -46,10 +47,12 @@ const FOR_SELLER: BuyerRequirementForSeller = {
   createdAt: '2026-12-10T00:00:00.000Z',
 };
 
+// A data router, which the unsaved-changes guard needs.
 const renderAt = (element: React.ReactElement, path = '/') =>
-  render(<MemoryRouter initialEntries={[path]}>{element}</MemoryRouter>);
+  render(<RouterProvider router={createMemoryRouter([{ path: '*', element }], { initialEntries: [path] })} />);
 
 beforeEach(() => {
+  sessionStorage.clear();
   clearSession();
 });
 afterEach(() => vi.restoreAllMocks());
@@ -505,3 +508,44 @@ describe('report or block, on requirements', () => {
     expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('My long draft');
   });
 });
+
+test('leaving a changed requirement asks first, and stays on No', async () => {
+  const user = userEvent.setup();
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  vi.spyOn(api, 'fetchMyRequirements').mockResolvedValue([MINE]);
+  render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [
+          { path: '/edit/:requirementId', element: <EditRequirementPage /> },
+          { path: '/properties/requirements/mine', element: <p>My list</p> },
+        ],
+        { initialEntries: [`/edit/${MINE.id}`] },
+      )}
+    />,
+  );
+
+  await user.type(await screen.findByLabelText(/^City/), 'x');
+  await user.click(screen.getByRole('link', { name: 'Back to my requirements' }));
+
+  expect(confirm).toHaveBeenCalled();
+  expect(screen.getByLabelText(/^City/)).toBeInTheDocument();
+});
+
+test('a new requirement comes back after a refresh, and not to anyone else once signed out', async () => {
+  const user = userEvent.setup();
+  signInAsBuyer();
+  const first = renderAt(<PostRequirementPage />);
+  await user.type(screen.getByLabelText(/^City/), 'Goa');
+  first.unmount();
+
+  const second = renderAt(<PostRequirementPage />);
+  expect(screen.getByLabelText(/^City/)).toHaveValue('Goa');
+  second.unmount();
+
+  clearSession();
+  renderAt(<PostRequirementPage />);
+  expect(screen.getByLabelText(/^City/)).toHaveValue('');
+  expect(sessionStorage.length).toBe(0);
+});
+

@@ -70,7 +70,8 @@
 .property-marketplace :is(h1, h2, h3) {
   text-wrap: balance;
 }
-.property-marketplace a {
+/* :where, so a link that sets its own colour, such as a button on a dark ground, keeps it. */
+:where(.property-marketplace) a {
   text-decoration: none;
   color: inherit;
 }
@@ -4436,6 +4437,8 @@ details.property-filter-group {
 }
 .project-detail-layout {
   display: grid;
+  /* Without this a wide table sets the column's width and pushes the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   margin-top: 24px;
 }
@@ -4486,6 +4489,10 @@ details.property-filter-group {
 }
 .project-table-wrap {
   overflow-x: auto;
+}
+.project-table-wrap:focus-visible {
+  outline: 2px solid var(--property-action);
+  outline-offset: 2px;
 }
 .project-table {
   width: 100%;
@@ -4699,5 +4706,28 @@ details.property-filter-group {
   .property-ad,
   .property-ad-cta {
     transition: none;
+  }
+}
+
+/* Short screens (400% zoom, a phone held sideways): three pinned bars would cover half the page. */
+@media (max-height: 400px) {
+  .property-header,
+  .property-sticky-nav,
+  .property-search-toolbar {
+    position: relative;
+    top: 0;
+  }
+  .property-contact-bar {
+    position: static;
+  }
+  /* The room held for those bars goes with them. */
+  .property-detail-page {
+    --property-section-offset: 16px;
+  }
+  .property-detail-page.has-contact-bar {
+    padding-bottom: 40px;
+  }
+  .property-similar {
+    scroll-margin-top: var(--property-section-offset);
   }
 }

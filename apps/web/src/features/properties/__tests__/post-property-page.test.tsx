@@ -94,6 +94,7 @@ function renderAt(step = '') {
 describe('posting a property', () => {
   beforeEach(() => {
     // jsdom has no object URLs; the previews only need a string.
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     URL.createObjectURL = vi.fn((file: Blob) => `blob:${(file as File).name}`);
     URL.revokeObjectURL = vi.fn();
     localStorage.clear();

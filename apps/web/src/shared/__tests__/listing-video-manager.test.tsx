@@ -20,8 +20,23 @@ describe('adding a video to a listing', () => {
     const input = await screen.findByLabelText('Add a video');
     await user.upload(input, new File(['x'], 'walk.mp4', { type: 'video/mp4' }));
 
-    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'video');
+    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'video', expect.any(AbortSignal));
     expect(await screen.findByLabelText('Replace video')).toBeInTheDocument();
+  });
+
+  it('offers no Cancel while the server finishes the upload', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, 'fetchListingVideo').mockResolvedValue(null);
+    vi.spyOn(api, 'uploadListingVideo').mockImplementation((_id, _file, onProgress) => {
+      onProgress(1);
+      return new Promise<never>(() => undefined);
+    });
+    render(<ListingVideoManager listingId="lst-1" />);
+
+    await user.upload(await screen.findByLabelText('Add a video'), new File(['x'], 'walk.mp4', { type: 'video/mp4' }));
+
+    expect(await screen.findByText('Finishing…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
   });
 
   it('refuses a video over 50MB before sending a byte', async () => {
@@ -53,12 +68,13 @@ describe('replacing or removing a listing\'s voice-over', () => {
       contentType: 'audio/mpeg',
     });
     const remove = vi.spyOn(api, 'removeListingVideo').mockResolvedValue();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<ListingVideoManager listingId="lst-1" media="voice-over" />);
 
     const input = await screen.findByLabelText('Replace voice-over');
     expect(fetch).toHaveBeenCalledWith('lst-1', 'voice-over');
     await user.upload(input, new File(['x'], 'tour.mp3', { type: 'audio/mpeg' }));
-    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'voice-over');
+    expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'voice-over', expect.any(AbortSignal));
 
     await user.click(await screen.findByRole('button', { name: 'Remove voice-over' }));
     expect(remove).toHaveBeenCalledWith('lst-1', 'voice-over');

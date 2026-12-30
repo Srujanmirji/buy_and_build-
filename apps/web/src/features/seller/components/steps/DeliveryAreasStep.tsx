@@ -112,7 +112,7 @@ export function DeliveryAreasStep({ initialPincodes = [], onNext, onBack, onSave
                   type="button"
                   onClick={() => setPincodes(pincodes.filter((each) => each !== pincode))}
                   aria-label={`Remove ${pincode}`}
-                  className="rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
                 >
                   <MarketplaceIcon name="close" className="h-3.5 w-3.5" />
                 </button>

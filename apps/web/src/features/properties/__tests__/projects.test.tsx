@@ -88,3 +88,12 @@ describe('floor plans', () => {
     expect(rule).toContain('object-fit: contain;');
   });
 });
+
+// jsdom lays nothing out, so this holds the rule that keeps the page to the screen's width.
+describe('the unit prices table', () => {
+  it('scrolls inside its own column instead of widening the page', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../properties.css'), 'utf8');
+    const rule = css.match(/\.project-detail-layout \{[^}]*\}/)?.[0];
+    expect(rule).toContain('grid-template-columns: minmax(0, 1fr);');
+  });
+});

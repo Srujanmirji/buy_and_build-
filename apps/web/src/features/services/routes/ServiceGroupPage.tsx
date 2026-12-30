@@ -14,6 +14,7 @@ import {
   type GroupOption,
 } from '../catalogue-navigation';
 import '../../../styles/services-reference.css';
+import '../components/services-touch.css';
 import { apiFetch } from '../../../shared/api/api-origin';
 
 export const meta = () => [{ title: 'Services — Buy N Build' }];

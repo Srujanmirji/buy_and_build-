@@ -211,7 +211,7 @@ export function catalogueSearch(query: CatalogueQuery): string {
  */
 export async function fetchCatalogueFacets(
   query: CatalogueQuery,
-  { allBrands = false }: { allBrands?: boolean } = {},
+  { allBrands = false, signal }: { allBrands?: boolean; signal?: AbortSignal } = {},
 ): Promise<CatalogueFacets> {
   // The shelf's filters only: no sort, paging or named products.
   const search = catalogueSearch({
@@ -226,7 +226,7 @@ export async function fetchCatalogueFacets(
     maxPricePaise: query.maxPricePaise,
   });
   const extra = allBrands ? `${search ? '&' : '?'}allBrands=true` : '';
-  const response = await apiFetch(`/v1/catalogue/facets${search}${extra}`, { credentials: 'include' });
+  const response = await apiFetch(`/v1/catalogue/facets${search}${extra}`, { credentials: 'include', signal });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the filters.');
 
@@ -246,10 +246,12 @@ export async function fetchCatalogueFacets(
 export async function fetchCataloguePage(
   query: CatalogueQuery,
   headers?: HeadersInit,
+  signal?: AbortSignal,
 ): Promise<{ items: Sku[]; total: number; cardTotal: number }> {
   const response = await apiFetch(`/v1/catalogue/skus${catalogueSearch(query)}`, {
     credentials: 'include',
     headers,
+    signal,
   });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw problemError(response, json, 'Could not load the materials catalogue.');

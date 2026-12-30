@@ -196,7 +196,7 @@ export function MaterialCategoryPage() {
             <button
               type="button"
               onClick={() => setAttempt((current) => current + 1)}
-              className="rounded-full bg-rose-900 px-4 py-1.5 text-xs font-black text-white cursor-pointer"
+              className="min-h-11 rounded-full bg-rose-900 px-4 py-1.5 text-xs font-black text-white cursor-pointer"
             >
               Try again
             </button>
@@ -210,7 +210,7 @@ export function MaterialCategoryPage() {
             action={
               <Link
                 to="/materials"
-                className="rounded-full bg-[var(--color-primary)] px-5 py-2 text-xs font-black text-white no-underline"
+                className="inline-flex min-h-11 items-center rounded-full bg-[var(--color-primary)] px-5 text-xs font-black text-white no-underline"
               >
                 Back to all materials
               </Link>

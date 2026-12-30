@@ -49,6 +49,7 @@ const provider = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   vi.mocked(catalogue).mockResolvedValue(cat);
   vi.mocked(searchProviders).mockResolvedValue({ items: [provider], total: 1 });
   vi.mocked(serviceOfferings).mockResolvedValue([]);
@@ -113,6 +114,145 @@ describe('service customer journeys', () => {
     expect(screen.getByRole('textbox', { name: 'Describe the work' })).toHaveValue(
       'Repair the leaking kitchen tap',
     );
+  });
+  it('keeps what was typed through a refused send and a return to the page', async () => {
+    vi.mocked(mutateService).mockRejectedValue(new Error('Provider unavailable'));
+    const user = userEvent.setup();
+    const page = () => (
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>
+    );
+    const brief = () => screen.getByRole('textbox', { name: 'Describe the work' });
+    const first = render(page());
+    await user.click(await screen.findByRole('checkbox'));
+    await user.type(brief(), 'Repair the leaking kitchen tap');
+    await user.type(screen.getByRole('textbox', { name: 'Service address' }), 'House 12');
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await screen.findByRole('alert');
+    // The reason sits with the form, and nothing there reloads it away.
+    expect(screen.getByRole('button', { name: 'Send request' }).closest('form')).toContainElement(
+      screen.getByRole('alert'),
+    );
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    first.unmount();
+    render(page());
+    await screen.findByRole('checkbox');
+    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+    expect(screen.getByRole('textbox', { name: 'Service address' })).toHaveValue('House 12');
+  });
+  it('keeps the description through a look at the packages and a return to the page', async () => {
+    const user = userEvent.setup();
+    const page = () => (
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>
+    );
+    const brief = () => screen.getByRole('textbox', { name: 'Describe the work' });
+    const address = () => screen.getByRole('textbox', { name: 'Service address' });
+    const first = render(page());
+    await screen.findByRole('checkbox');
+    await user.type(brief(), 'Repair the leaking kitchen tap');
+    await user.click(screen.getByRole('button', { name: 'Book a package' }));
+    await user.type(address(), 'House 12');
+    await user.click(screen.getByRole('button', { name: 'Request quotes' }));
+    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+    expect(address()).toHaveValue('House 12');
+    first.unmount();
+    render(page());
+    await screen.findByRole('checkbox');
+    expect(brief()).toHaveValue('Repair the leaking kitchen tap');
+  });
+  it('keeps only what was changed, so an untouched pincode follows the chosen place', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('checkbox');
+    const brief = screen.getByRole('textbox', { name: 'Describe the work' });
+    const kept = () => JSON.parse(sessionStorage.getItem('bnb:draft:request:') ?? '{}') as object;
+    await user.type(brief, 'Repair the tap');
+    expect(kept()).toEqual({ brief: 'Repair the tap' });
+    // Rubbed out again: it must not come back.
+    await user.clear(brief);
+    expect(kept()).toEqual({});
+  });
+  it('says a file is uploading, then empties the box after it fails', async () => {
+    const request = {
+      id: '77777777-7777-4777-8777-777777777777',
+      serviceName: 'Plumbing',
+      status: 'open' as const,
+      viewerRole: 'customer' as const,
+      pincode: '580021',
+      brief: 'Repair the tap',
+      address: 'House 12',
+      preferredDate: null,
+      recipients: [{ id: provider.id, name: 'Local Plumbing' }],
+      attachments: [],
+      quotes: [],
+      messages: [],
+    };
+    vi.mocked(workspace).mockResolvedValue({
+      requests: [request as never],
+      jobs: [],
+      offerings: [],
+    });
+    let fail: () => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((_, reject) => (fail = () => reject(new Error('offline'))))),
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ServiceWorkspacePage />
+      </MemoryRouter>,
+    );
+    const box = await screen.findByLabelText(/Attach a brief\/photo/);
+    await user.upload(box, new File(['a'], 'a.pdf', { type: 'application/pdf' }));
+    expect(screen.getByText('Uploading…')).toHaveAttribute('role', 'status');
+    fail();
+    expect(await screen.findByRole('alert')).toHaveTextContent('No answer came back');
+    expect(box).toHaveValue('');
+    expect(screen.queryByText('Uploading…')).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+  it('says beside a button that cannot be pressed what is still needed', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    const provider = await screen.findByRole('checkbox');
+    const send = screen.getByRole('button', { name: 'Send request' });
+    expect(send).toBeDisabled();
+    expect(send).toHaveAccessibleDescription('Choose at least one provider to send your request.');
+    await user.click(provider);
+    expect(send).not.toHaveAccessibleDescription();
+  });
+  it('says beside the file that it is too large, before anything is sent', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/request?service=plumbers']}>
+        <ServiceRequestPage />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('checkbox'));
+    await user.type(screen.getByRole('textbox', { name: 'Describe the work' }), 'Fix the tap now');
+    await user.type(screen.getByRole('textbox', { name: 'Service address' }), 'House 12');
+    await user.type(screen.getByRole('textbox', { name: 'Service pincode' }), '580021');
+    const file = new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'big.pdf', {
+      type: 'application/pdf',
+    });
+    const box = screen.getByLabelText(/Optional photo or brief/);
+    await user.upload(box, file);
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('over 8 MB');
+    expect(box).toHaveAccessibleDescription(/over 8 MB/);
+    expect(mutateService).not.toHaveBeenCalled();
   });
   it('sends a second try with the first try’s key, so a saved request is not repeated', async () => {
     vi.mocked(mutateService).mockRejectedValueOnce(new TypeError('Failed to fetch'));

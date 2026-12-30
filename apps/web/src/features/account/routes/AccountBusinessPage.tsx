@@ -64,7 +64,7 @@ function InterestPanel({ provider, shareHref }: { provider: PublicProvider; shar
         </p>
         <button
           type="button"
-          className="mt-3 text-sm font-bold text-primary"
+          className="mt-3 min-h-11 min-w-11 text-sm font-bold text-primary"
           onClick={() => setAttempt((count) => count + 1)}
         >
           Try again
@@ -243,7 +243,7 @@ export function AccountBusinessPage() {
         </p>
         <button
           type="button"
-          className="mt-3 text-sm font-bold text-primary"
+          className="mt-3 min-h-11 min-w-11 text-sm font-bold text-primary"
           onClick={() => setAttempt((count) => count + 1)}
         >
           Try again
