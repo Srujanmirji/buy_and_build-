@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { loader, MaterialCategoryPage, meta } from '../routes/MaterialCategoryPage';
 import { loader as sellerLoader, meta as sellerMeta } from '../routes/SellerShopPage';
 import { MaterialsPage } from '../routes/MaterialsPage';
+import { MATERIAL_CATEGORIES } from '../categories';
 import { fetchCatalogueFacets, fetchCataloguePage } from '../../../shared/api/orders.api';
 import { ApiError } from '../../../shared/api/problem';
 
@@ -146,6 +148,25 @@ describe('Materials home cards', () => {
 
     const card = await screen.findByRole('link', { name: /Cement: shop now/ });
     expect(card).toHaveAttribute('href', '/materials?category=cement');
+  });
+
+  test('every card shows its photo, and a drawing if that will not load', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
+    render(
+      <MemoryRouter initialEntries={['/materials']}>
+        <MaterialsPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Show all/ }));
+    const cards = screen.getAllByRole('link', { name: /: shop now$/ });
+    expect(cards).toHaveLength(MATERIAL_CATEGORIES.length);
+    for (const { photo } of MATERIAL_CATEGORIES) expect(existsSync(`public${photo}`), photo).toBe(true);
+    expect(cards.map((card) => card.querySelector('img')?.getAttribute('src'))).toEqual(MATERIAL_CATEGORIES.map(({ photo }) => photo));
+
+    fireEvent.error(cards[0]!.querySelector('img')!);
+    expect(cards[0]!.querySelector('img')).toBeNull();
+    expect(cards[0]!.querySelector('[data-testid="material-art"]')).not.toBeNull();
   });
 
   test('inside a category the big cards give way to the sidebar list', async () => {
