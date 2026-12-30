@@ -7462,6 +7462,26 @@ export const zGetAuditLogResponse = z.array(zAuditEntry).register(z.globalRegist
     description: 'Recent entries, newest first.'
 });
 
+export const zSearchAuditLogBody = z.object({
+    action: z.string().optional(),
+    actor: z.string().optional(),
+    from: z.string().optional(),
+    to: z.string().optional(),
+    limit: z.string().register(z.globalRegistry, {
+        description: 'A whole number from 1 to 200.'
+    }).optional(),
+    offset: z.string().register(z.globalRegistry, {
+        description: 'A whole number from 0 to 10000.'
+    }).optional()
+});
+
+/**
+ * Audit entries, newest first
+ */
+export const zSearchAuditLogResponse = z.array(zAuditEntry).register(z.globalRegistry, {
+    description: 'Audit entries, newest first'
+});
+
 /**
  * Allowance and history
  */
@@ -8624,6 +8644,23 @@ export const zSearchAdminListingsQuery = z.object({
  */
 export const zSearchAdminListingsResponse = zAdminListingPage;
 
+export const zSearchAdminListingsByBodyBody = z.object({
+    q: z.string().max(100).optional(),
+    status: z.string().optional(),
+    city: z.string().max(100).optional(),
+    limit: z.string().register(z.globalRegistry, {
+        description: 'A whole number from 1 to 100.'
+    }).optional(),
+    offset: z.string().register(z.globalRegistry, {
+        description: 'A whole number from 0 to 10000.'
+    }).optional()
+});
+
+/**
+ * One page of matching listings.
+ */
+export const zSearchAdminListingsByBodyResponse = zAdminListingPage;
+
 export const zListAdminDeliveriesQuery = z.object({
     view: z.enum(['open', 'returns']).optional().default('open'),
     limit: z.int().gte(1).lte(50).optional().default(25),
@@ -8658,6 +8695,26 @@ export const zListAdminUsersQuery = z.object({
  * Accounts, newest first
  */
 export const zListAdminUsersResponse = z.array(zAdminUser).register(z.globalRegistry, {
+    description: 'Accounts, newest first'
+});
+
+export const zSearchAdminUsersBody = z.object({
+    q: z.string().optional(),
+    role: z.enum([
+        'buyer',
+        'agent',
+        'admin',
+        'driver',
+        'verifier',
+        'staff'
+    ]).optional(),
+    status: z.enum(['blocked', 'disabled']).optional()
+});
+
+/**
+ * Accounts, newest first
+ */
+export const zSearchAdminUsersResponse = z.array(zAdminUser).register(z.globalRegistry, {
     description: 'Accounts, newest first'
 });
 
@@ -8831,6 +8888,28 @@ export const zListAdminMembershipsQuery = z.object({
  * The memberships and the totals
  */
 export const zListAdminMembershipsResponse = zAdminMembershipList;
+
+export const zSearchAdminMembershipsBody = z.object({
+    gateway: z.enum([
+        'cashfree',
+        'play',
+        'apple'
+    ]).optional(),
+    plan: z.enum(['viewer', 'owner']).optional(),
+    status: z.enum([
+        'pending',
+        'active',
+        'on_hold',
+        'cancelled',
+        'expired'
+    ]).optional(),
+    q: z.string().max(80).optional()
+});
+
+/**
+ * The memberships and the totals
+ */
+export const zSearchAdminMembershipsResponse = zAdminMembershipList;
 
 /**
  * Payments still to refund

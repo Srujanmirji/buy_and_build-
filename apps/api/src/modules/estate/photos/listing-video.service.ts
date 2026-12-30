@@ -3,6 +3,7 @@ import { hasAnyStaffRole } from '../../identity/staff-roles.js';
 import type { Readable } from 'node:stream';
 import type { ListingVideo, VideoUpload } from '@buybuild/contracts/types';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../platform/http/app-error.js';
+import { limitAtOnce } from '../../../platform/runtime/at-once.js';
 import { matchesSignature, SIGNATURE_BYTES } from '../../../platform/storage/media-signature.js';
 import { stripMediaLocation } from '../../../platform/storage/strip-media-location.js';
 import { AUDIO_EXTENSION_FOR, VIDEO_EXTENSION_FOR, type StorageService } from '../../../platform/storage/storage.service.js';
@@ -119,10 +120,19 @@ export class ListingVideoService {
    */
   private readonly finishing = new Map<string, Promise<ListingVideo>>();
 
+  /**
+   * A finish reads the whole file back, so each process joins one upload of this
+   * kind at a time (a replica: one per process). The line has no cap: a waiting
+   * finish holds no file, and refusing it would mean sending the whole file again.
+   */
+  private readonly joins = limitAtOnce(1, Infinity);
+
   constructor(
     private readonly repository: Repository,
     private readonly storage: Storage,
     private readonly media: StreamedMedia = LISTING_VIDEO,
+    /** Drops the listing's cached public page, so a change shows at once. */
+    private readonly forgetPublic?: (listingCode: string) => Promise<void>,
   ) {}
 
   private url(id: string): string {
@@ -204,7 +214,7 @@ export class ListingVideoService {
     const done = await this.finished(listingId, uploadId);
     if (done) return done;
     try {
-      return await this.join(listingId, userId, uploadId);
+      return await this.joins(() => this.join(listingId, userId, uploadId));
     } catch (error) {
       const theirs = await this.finished(listingId, uploadId);
       if (theirs) return theirs;
@@ -250,13 +260,15 @@ export class ListingVideoService {
       throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
     }
     await Promise.all(oldKeys.map((key) => this.storage.remove(key)));
+    await this.forgetPublic?.(upload.listingCode);
     return { id: uploadId, url, contentType: upload.contentType as ListingVideo['contentType'] };
   }
 
   async remove(listingId: string, userId: string): Promise<void> {
-    await this.ownListing(listingId, userId);
+    const { listingCode } = await this.ownListing(listingId, userId);
     const keys = await this.repository.removeVideos(listingId, this.media.kind);
     await Promise.all(keys.map((key) => this.storage.remove(key)));
+    await this.forgetPublic?.(listingCode);
   }
 
   /**
@@ -301,12 +313,12 @@ export class ListingVideoService {
   }
 
   private async ownUpload(listingId: string, userId: string, uploadId: string) {
-    await this.ownListing(listingId, userId, true);
+    const { listingCode } = await this.ownListing(listingId, userId, true);
     const upload = await this.repository.findVideoUpload(uploadId, this.media.kind);
     if (upload === null || upload.listingId !== listingId || upload.storageKey === null || upload.sizeBytes === null) {
       throw new NotFoundError('UPLOAD_NOT_FOUND', 'That upload is not here. Start again.');
     }
-    return { storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, contentType: upload.contentType ?? '' };
+    return { listingCode, storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, contentType: upload.contentType ?? '' };
   }
 
   /** Someone else's listing is "not found", never "forbidden". */

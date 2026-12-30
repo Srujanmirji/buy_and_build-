@@ -3535,6 +3535,44 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/audit-log/search:
+    post:
+      operationId: searchAuditLog
+      summary: What admins have done, filtered by who did it
+      description: >-
+        The same as the GET, with the filters in the body so that what was typed
+        is not part of the address.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action: { type: string }
+                actor: { type: string }
+                from: { type: string }
+                to: { type: string }
+                limit: { type: string, description: 'A whole number from 1 to 200.' }
+                offset: { type: string, description: 'A whole number from 0 to 10000.' }
+      responses:
+        '200':
+          description: Audit entries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/contact-reveals:
     get:
       operationId: getContactReveals
@@ -6688,6 +6726,41 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/listings/search:
+    post:
+      operationId: searchAdminListingsByBody
+      summary: Find any listing, in any status, from what a complaint names
+      description: >-
+        The same as the GET, with the filters in the body so that what was typed
+        is not part of the address.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                q: { type: string, maxLength: 100 }
+                status: { type: string }
+                city: { type: string, maxLength: 100 }
+                limit: { type: string, description: 'A whole number from 1 to 100.' }
+                offset: { type: string, description: 'A whole number from 0 to 10000.' }
+      responses:
+        '200':
+          description: One page of matching listings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminListingPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/deliveries:
     get:
       tags:
@@ -6761,6 +6834,41 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AdminUser'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/users/search:
+    post:
+      operationId: searchAdminUsers
+      summary: Everyone on the platform, found by what was typed
+      description: >-
+        The same as the GET, with the filters in the body so that what was typed
+        is not part of the address.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                q: { type: string }
+                role: { type: string, enum: [buyer, agent, admin, driver, verifier, staff] }
+                status: { type: string, enum: [blocked, disabled] }
+      responses:
+        '200':
+          description: Accounts, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
   /v1/admin/users/{userId}/staff-roles:
@@ -7221,6 +7329,40 @@ paths:
                 $ref: '#/components/schemas/AdminMembershipList'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/memberships/search:
+    post:
+      operationId: searchAdminMemberships
+      summary: Memberships of the members found by what was typed
+      description: >-
+        The same as the GET, with the filters in the body so that what was typed
+        is not part of the address.
+      tags: [admin]
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                gateway: { type: string, enum: [cashfree, play, apple] }
+                plan: { type: string, enum: [viewer, owner] }
+                status: { type: string, enum: [pending, active, on_hold, cancelled, expired] }
+                q: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: The memberships and the totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMembershipList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
   /v1/admin/unapplied-payments:

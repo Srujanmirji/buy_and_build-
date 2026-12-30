@@ -1059,6 +1059,8 @@ export class EstateService {
     const updated = await this.repository.updateOwned(listingId, userId, patch, stale, reviewAsAgent);
     if (!updated) throw new NotFoundError('LISTING_NOT_FOUND', 'No such listing');
 
+    await this.forgetPublic?.(updated.listingCode);
+
     if (updated.status === 'published') {
       const fromPaise = droppedFrom(current, updated);
       if (fromPaise !== null) await this.tellSavers(updated, { kind: 'price_drop', fromPaise, toPaise: priceOf(updated)! });

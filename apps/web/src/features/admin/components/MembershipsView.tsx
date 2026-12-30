@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import type { AdminMembershipList } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
@@ -30,10 +30,13 @@ const day = (iso: string | null) =>
 
 export function MembershipsView() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const gateway = params.get('gateway') ?? '';
   const plan = params.get('plan') ?? '';
   const status = params.get('status') ?? '';
-  const q = params.get('q') ?? '';
+  // A name or number: kept with the history entry, not in the address.
+  const typed = (location.state as { q?: string } | null)?.q;
+  const q = typed ?? params.get('q') ?? '';
 
   const [list, setList] = useState<AdminMembershipList | null>(null);
   const [error, setError] = useState('');
@@ -58,14 +61,17 @@ export function MembershipsView() {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        if (value) next.set(key, value);
-        else next.delete(key);
+        next.delete('q');
+        if (key !== 'q') {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
         return next;
       },
-      { replace: true },
+      { replace: true, state: { q: key === 'q' ? value : q } },
     );
 
-  const hasFilter = FILTERS.some((key) => params.get(key));
+  const hasFilter = Boolean(gateway || plan || status || q);
   const clear = () =>
     setParams((current) => {
       const next = new URLSearchParams(current);

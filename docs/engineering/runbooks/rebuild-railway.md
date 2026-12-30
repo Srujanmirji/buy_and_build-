@@ -1,6 +1,6 @@
 # Rebuilding the Railway project from zero
 
-Use this if the Railway project is lost or damaged beyond repair. The recovery target is 4 hours. **These steps have not been timed yet.** Time them once on a scratch project, then write the time here.
+Use this if the Railway project is lost or damaged beyond repair. The targets are the ones in [restore.md](restore.md): back within 4 hours, and lose at most 1 hour of data. Meeting the 4 hours needs these steps timed once on a scratch project (**not timed yet**; write the time here). Point-in-time recovery, which the 1 hour needs, lives inside the project: if the project is gone, the newest dump in R2 is what you restore, and it is up to about 6 hours old, and more when GitHub starts the run late.
 
 You need:
 

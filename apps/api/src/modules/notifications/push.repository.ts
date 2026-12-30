@@ -55,6 +55,23 @@ export class PushRepository {
   }
 
   /**
+   * How long the oldest unsent row still worth sending has waited, in seconds;
+   * 0 when nothing is waiting. Rows over an hour old are `expireStale`'s.
+   */
+  async oldestWaitingSeconds(): Promise<number> {
+    const result = await this.database
+      .execute<{ seconds: number }>(
+        sql`
+      select coalesce(extract(epoch from now() - min(created_at)), 0)::int as seconds
+        from ${notifications}
+       where created_at > now() - interval '1 hour' and push_status in ('pending', 'sending')
+    `,
+      )
+      .catch(rethrowWithoutParameters);
+    return Number(result.rows[0]?.seconds ?? 0);
+  }
+
+  /**
    * Takes up to `limit` rows to send, in one statement: rows another replica
    * holds are skipped, never taken twice. A retry waits a minute, so a short
    * Expo outage does not use up every attempt; a `sending` row untouched for

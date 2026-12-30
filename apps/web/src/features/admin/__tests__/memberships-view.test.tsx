@@ -58,6 +58,31 @@ describe('MembershipsView', () => {
     expect(screen.getByText('2 active')).toBeTruthy();
   });
 
+  it('searches by what was typed without putting it in the address', async () => {
+    vi.mocked(fetchAdminMemberships).mockResolvedValue(LIST);
+    show('/?gateway=apple');
+    await screen.findByText('Asha Rao');
+
+    const box = screen.getByLabelText('Name or phone');
+    fireEvent.change(box, { target: { value: '98000 00001' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+
+    await waitFor(() =>
+      expect(fetchAdminMemberships).toHaveBeenLastCalledWith(
+        expect.objectContaining({ gateway: 'apple', q: '98000 00001' }),
+      ),
+    );
+    expect(screen.getByTestId('where').textContent).toBe('?gateway=apple');
+
+    fireEvent.change(screen.getByLabelText('Plan'), { target: { value: 'owner' } });
+    await waitFor(() =>
+      expect(fetchAdminMemberships).toHaveBeenLastCalledWith(
+        expect.objectContaining({ plan: 'owner', q: '98000 00001' }),
+      ),
+    );
+    expect(screen.getByTestId('where').textContent).not.toContain('98000');
+  });
+
   it('asks for what the address says, and a filter change goes into the address', async () => {
     vi.mocked(fetchAdminMemberships).mockResolvedValue(LIST);
     show('/?gateway=apple');

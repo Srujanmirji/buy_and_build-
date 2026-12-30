@@ -1,12 +1,15 @@
 /**
  * Compares the API contract with the one at the merge base, because apps already
- * on phones check every answer against the contract they were built with.
+ * on phones send requests, and check every answer, as the contract they were
+ * built with says.
  *
  *   node scripts/check-contract-compat.mjs <base-ref>
  *
- * Fails when a response loses a required field. Warns when a response enum gains
- * a value (or a union gains a variant): an older app may reject that answer, but
- * adding one is often the point of a change. Request bodies are not looked at.
+ * Fails when a response loses a required field, when a request field or parameter
+ * is removed or becomes required, when a request enum loses a value, or when a
+ * route or method is removed. Warns when a response enum gains a value (or a
+ * union gains a variant): an older app may reject that answer, but adding one is
+ * often the point of a change.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -162,6 +165,108 @@ export function compareContracts(baseDoc, headDoc) {
   return { lost: state.lost, gained: state.gained };
 }
 
+/** What a request an older app sends would now be refused for, between two schemas. */
+function refusals(baseDoc, headDoc, base, head, path, trail) {
+  const key = JSON.stringify([base, head]);
+  if (trail.has(key)) return []; // a schema that contains itself
+  trail.add(key);
+
+  const was = shape(baseDoc, base);
+  const is = shape(headDoc, head);
+  const found = [];
+  const into = (before, after, at) =>
+    found.push(...refusals(baseDoc, headDoc, before, after, at, trail));
+
+  if (was.variants || is.variants) {
+    // Each shape an app may send has to fit one of the shapes now accepted.
+    for (const before of alternatives(base, was)) {
+      const tries = alternatives(head, is).map((after) =>
+        refusals(baseDoc, headDoc, before.node, after.node, path, trail),
+      );
+      found.push(...tries.reduce((best, next) => (next.length < best.length ? next : best)));
+    }
+  } else {
+    for (const name of is.required) {
+      if (!was.required.has(name)) found.push(`${path}.${name} is now required`);
+    }
+    for (const [name, property] of was.properties) {
+      if (is.properties.has(name)) into(property, is.properties.get(name), `${path}.${name}`);
+      else found.push(`${path}.${name} was removed`);
+    }
+    if (was.items) into(was.items, is.items ?? {}, `${path}[]`);
+    if (was.extra) into(was.extra, is.extra ?? {}, `${path}.*`);
+    if (was.values && is.values) {
+      for (const value of was.values) {
+        if (!is.values.includes(value)) found.push(`${path} no longer accepts ${value}`);
+      }
+    }
+  }
+  trail.delete(key);
+  return found;
+}
+
+/** Every operation, keyed so that renaming a path parameter changes nothing. */
+function operations(doc) {
+  const found = new Map();
+  for (const [path, item] of Object.entries(doc.paths ?? {})) {
+    for (const method of METHODS) {
+      const operation = item[method];
+      if (!operation) continue;
+
+      // Path parameters are part of the route: their names are never sent.
+      const parameters = new Map();
+      for (const node of [...(item.parameters ?? []), ...(operation.parameters ?? [])]) {
+        const parameter = resolve(doc, node);
+        if (parameter.in !== 'path') {
+          parameters.set(`${parameter.in} ${parameter.name}`, parameter);
+        }
+      }
+      found.set(`${method} ${path.replace(/\{[^}]+\}/g, '{}')}`, {
+        label: `${method.toUpperCase()} ${path}`,
+        parameters,
+        body: resolve(doc, operation.requestBody),
+      });
+    }
+  }
+  return found;
+}
+
+export function compareRequests(baseDoc, headDoc) {
+  const broken = [];
+  const after = operations(headDoc);
+  const compareSchemas = (before, next, path) =>
+    broken.push(...refusals(baseDoc, headDoc, before ?? {}, next ?? {}, path, new Set()));
+
+  for (const [key, before] of operations(baseDoc)) {
+    const next = after.get(key);
+    if (!next) {
+      broken.push(`${before.label} was removed`);
+      continue;
+    }
+
+    for (const [name, parameter] of before.parameters) {
+      const now = next.parameters.get(name);
+      if (now) compareSchemas(parameter.schema, now.schema, `${before.label} ${name}`);
+      else broken.push(`${before.label} ${name} was removed`);
+    }
+    for (const [name, parameter] of next.parameters) {
+      if (parameter.required && !before.parameters.get(name)?.required) {
+        broken.push(`${before.label} ${name} is now required`);
+      }
+    }
+
+    if (next.body.required && !before.body.required) {
+      broken.push(`${before.label} body is now required`);
+    }
+    for (const [type, media] of Object.entries(before.body.content ?? {})) {
+      const now = next.body.content?.[type];
+      if (now) compareSchemas(media.schema, now.schema, `${before.label} $`);
+      else broken.push(`${before.label} no longer accepts ${type}`);
+    }
+  }
+  return broken;
+}
+
 function main(baseRef) {
   if (!baseRef) throw new Error('Usage: check-contract-compat.mjs <base-ref>');
 
@@ -169,10 +274,10 @@ function main(baseRef) {
   const git = (...args) =>
     execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const mergeBase = git('merge-base', baseRef, 'HEAD').trim();
-  const { lost, gained } = compareContracts(
-    load(git('show', `${mergeBase}:${SPEC}`)),
-    load(readFileSync(new URL(`../${SPEC}`, import.meta.url), 'utf8')),
-  );
+  const base = load(git('show', `${mergeBase}:${SPEC}`));
+  const head = load(readFileSync(new URL(`../${SPEC}`, import.meta.url), 'utf8'));
+  const { lost, gained } = compareContracts(base, head);
+  const broken = compareRequests(base, head);
 
   for (const found of gained) {
     process.stdout.write(`::warning file=${SPEC},title=New response value::${found}\n`);
@@ -180,10 +285,14 @@ function main(baseRef) {
   for (const found of lost) {
     process.stdout.write(`::error file=${SPEC},title=Required response field lost::${found}\n`);
   }
+  for (const found of broken) {
+    process.stdout.write(`::error file=${SPEC},title=Older requests refused::${found}\n`);
+  }
   process.stdout.write(
-    `${lost.length} required fields lost, ${gained.length} new values, since ${mergeBase}\n`,
+    `${lost.length} required fields lost, ${broken.length} request breaks, ` +
+      `${gained.length} new values, since ${mergeBase}\n`,
   );
-  if (lost.length > 0) process.exitCode = 1;
+  if (lost.length + broken.length > 0) process.exitCode = 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv[2]);

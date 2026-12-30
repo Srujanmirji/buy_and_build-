@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { compareContracts } from './check-contract-compat.mjs';
+import { compareContracts, compareRequests } from './check-contract-compat.mjs';
 
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
 const object = (required, properties) => ({ type: 'object', required, properties });
@@ -99,7 +99,7 @@ test('a new enum value in a response is reported, and a removed one is not', () 
   assert.deepEqual(compareContracts(kind('flat', 'plot'), kind('flat')).gained, []);
 });
 
-test('optional fields, request bodies and a schema that contains itself are left alone', () => {
+test('optional fields and a schema that contains itself are left alone', () => {
   const tree = (extra) =>
     contract(ref('Node'), {
       Node: object(['id'], {
@@ -110,4 +110,82 @@ test('optional fields, request bodies and a schema that contains itself are left
     });
 
   assert.deepEqual(compareContracts(tree({ hint: string }), tree({})), { lost: [], gained: [] });
+});
+
+/** A contract with one endpoint that takes `schema`, and optional query parameters. */
+const taking = (schema, { parameters = [], method = 'post', path = '/v1/things/{id}' } = {}) => ({
+  paths: {
+    [path]: {
+      [method]: {
+        parameters,
+        requestBody: { required: true, content: { 'application/json': { schema } } },
+        responses: {},
+      },
+    },
+  },
+});
+
+const body = object(['title'], { title: string, note: string, kind: oneOfStrings('flat', 'plot') });
+
+test('a request that only takes more has nothing to report', () => {
+  const wider = object([], {
+    title: string,
+    note: string,
+    kind: oneOfStrings('flat', 'plot', 'villa'),
+    extra: string,
+  });
+
+  assert.deepEqual(compareRequests(taking(body), taking(body)), []);
+  assert.deepEqual(
+    compareRequests(taking(body), taking(wider, { path: '/v1/things/{thingId}' })),
+    [],
+  );
+});
+
+test('a newly required, removed or narrowed request field is reported', () => {
+  const head = object(['title', 'note'], {
+    note: string,
+    kind: oneOfStrings('flat'),
+    title: string,
+  });
+  const without = object(['title'], { title: string, kind: oneOfStrings('flat', 'plot') });
+
+  assert.deepEqual(compareRequests(taking(body), taking(head)), [
+    'POST /v1/things/{id} $.note is now required',
+    'POST /v1/things/{id} $.kind no longer accepts plot',
+  ]);
+  assert.deepEqual(compareRequests(taking(body), taking(without)), [
+    'POST /v1/things/{id} $.note was removed',
+  ]);
+});
+
+test('a removed request variant is reported, and an added one is not', () => {
+  const flat = object(['kind'], { kind: oneOfStrings('flat') });
+  const plot = object(['kind'], { kind: oneOfStrings('plot') });
+
+  assert.deepEqual(compareRequests(taking(flat), taking({ oneOf: [plot, flat] })), []);
+  assert.deepEqual(compareRequests(taking({ oneOf: [plot, flat] }), taking(flat)), [
+    'POST /v1/things/{id} $.kind no longer accepts plot',
+  ]);
+});
+
+test('a removed route or method, and a changed query parameter, are reported', () => {
+  const query = (name, required = false) => ({ name, in: 'query', required, schema: string });
+
+  assert.deepEqual(compareRequests(taking(body), { paths: {} }), [
+    'POST /v1/things/{id} was removed',
+  ]);
+  assert.deepEqual(compareRequests(taking(body), taking(body, { method: 'put' })), [
+    'POST /v1/things/{id} was removed',
+  ]);
+  assert.deepEqual(
+    compareRequests(
+      taking(body, { parameters: [query('city')] }),
+      taking(body, { parameters: [query('page', true)] }),
+    ),
+    [
+      'POST /v1/things/{id} query city was removed',
+      'POST /v1/things/{id} query page is now required',
+    ],
+  );
 });

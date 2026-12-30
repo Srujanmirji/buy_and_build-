@@ -12,6 +12,9 @@ const BATCH = 100;
 const MAX_BATCHES_PER_SWEEP = 10;
 export const SWEEP_EVERY_MS = 15_000;
 
+/** Three tries a minute apart are done well within this; anything older is stuck. */
+const LATE_AFTER_SECONDS = 5 * 60;
+
 /** Expo's word for a phone that is gone: delete it, it will never take a push again. */
 const DEVICE_GONE = 'DeviceNotRegistered';
 
@@ -43,7 +46,7 @@ export class PushService {
   constructor(
     private readonly repository: Pick<
       PushRepository,
-      'expireStale' | 'claim' | 'devicesFor' | 'finish' | 'deleteDevices'
+      'expireStale' | 'oldestWaitingSeconds' | 'claim' | 'devicesFor' | 'finish' | 'deleteDevices'
     >,
     private readonly send: Send,
     private readonly logger: Logger,
@@ -51,12 +54,17 @@ export class PushService {
 
   async sweep(): Promise<{ expired: number; claimed: number }> {
     const expired = await this.repository.expireStale();
+    // Read before sending, so a sweeper that stalled and is catching up still says so.
+    const oldestSeconds = await this.repository.oldestWaitingSeconds();
     let claimed = 0;
     for (let batch = 0; batch < MAX_BATCHES_PER_SWEEP; batch += 1) {
       const rows = await this.repository.claim(BATCH);
       claimed += rows.length;
       if (rows.length > 0) await this.deliver(rows);
       if (rows.length < BATCH) break;
+    }
+    if (expired > 0 || oldestSeconds > LATE_AFTER_SECONDS) {
+      this.logger.warn({ expired, oldestSeconds }, 'alerts are not going out in time');
     }
     return { expired, claimed };
   }
