@@ -4,20 +4,22 @@ import type { UserProfile } from '@buybuild/contracts/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { aboutYouProblem, type AboutYou } from '@/features/account/aboutYou';
 import { isCramped } from '@/features/account/layoutRules';
 import { ColourTop } from '@/features/auth/ColourTop';
 import { completeOnboarding } from '@/features/auth/onboarding.client';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { lookupPincode } from '@/features/estate/estate.client';
+import { Field } from '@/features/estate/post/fields';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
-import { TextField } from '@/features/ui/TextField';
 import { safeNext } from '@/lib/routeGuard';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useSession } from '@/lib/sessionContext';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -57,23 +59,27 @@ export default function OnboardingScreen() {
   const emailField = useRef<TextInput>(null);
   const cityField = useRef<TextInput>(null);
   const pincodeField = useRef<TextInput>(null);
-  const [error, setError] = useState('');
+  /** What to fix, and the field it sits under; a refusal from the server names none. */
+  const [problem, setProblem] = useState<{ message: string; field?: keyof AboutYou } | null>(null);
+  useAnnounce(problem?.message ?? '');
+  const errorFor = (field: keyof AboutYou) => (problem?.field === field ? problem.message : undefined);
+  // The field being fixed stops being flagged; a new problem waits for Continue.
+  const edit = (field: keyof AboutYou, set: (text: string) => void) => (text: string) => {
+    set(text);
+    setProblem((found) => (found?.field === field ? null : found));
+  };
   const [isBusy, setIsBusy] = useState(false);
 
   const isPincode = /^[1-9][0-9]{5}$/.test(pincode);
   // Only says the place is right; an unknown pincode is still accepted.
-  const place = useQuery({ queryKey: ['pincode-place', pincode], queryFn: () => lookupPincode(pincode), enabled: isPincode, retry: false }).data;
+  const place = useQuery({ queryKey: ['pincode-place', pincode], queryFn: ({ signal }) => lookupPincode(pincode, signal), enabled: isPincode, retry: false }).data;
 
   const submit = async () => {
-    if (fullName.trim().length < 2) return setError('Please enter your name.');
-    if (city.trim() === '') return setError('Please enter your city or district.');
-    if (!isPincode) return setError('Enter a 6-digit pincode.');
-    if (email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return setError('Enter an email like name@example.com, or leave it empty.');
-    }
+    const found = aboutYouProblem({ fullName, email, city, pincode });
+    if (found) return setProblem(found);
 
     setIsBusy(true);
-    setError('');
+    setProblem(null);
 
     try {
       // The guard reads `isOnboarded` off the user, so the returned one — not
@@ -92,7 +98,7 @@ export default function OnboardingScreen() {
       void queryClient.invalidateQueries({ queryKey: ['profile', id] });
       setUser(session.user);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Something went wrong.');
+      setProblem({ message: cause instanceof Error ? cause.message : 'Something went wrong.' });
     } finally {
       setIsBusy(false);
     }
@@ -128,10 +134,11 @@ export default function OnboardingScreen() {
         <View style={sides}>
           <OverlapCard padding={16}>
             <View style={styles.fields}>
-              <TextField
+              <Field
+                error={errorFor('fullName')}
                 label="Your name"
                 value={fullName}
-                onChangeText={setFullName}
+                onChangeText={edit('fullName', setFullName)}
                 placeholder="Full name"
                 autoComplete="name"
                 editable={!isBusy}
@@ -139,11 +146,12 @@ export default function OnboardingScreen() {
                 {...GOES_ON}
                 onSubmitEditing={() => emailField.current?.focus()}
               />
-              <TextField
+              <Field
+                error={errorFor('email')}
                 ref={emailField}
                 label="Email, if you like"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={edit('email', setEmail)}
                 placeholder="name@example.com"
                 autoComplete="email"
                 keyboardType="email-address"
@@ -155,12 +163,13 @@ export default function OnboardingScreen() {
               />
               <View style={isStacked ? styles.fields : styles.pair}>
                 <View style={!isStacked && styles.half}>
-                  <TextField
+                  <Field
+                    error={errorFor('city')}
                     ref={cityField}
                     label="City"
                     accessibilityLabel="City or district"
                     value={city}
-                    onChangeText={setCity}
+                    onChangeText={edit('city', setCity)}
                     placeholder="Hubballi"
                     editable={!isBusy}
                     onFocus={showField}
@@ -169,11 +178,12 @@ export default function OnboardingScreen() {
                   />
                 </View>
                 <View style={!isStacked && styles.half}>
-                  <TextField
+                  <Field
+                    error={errorFor('pincode')}
                     ref={pincodeField}
                     label="Pincode"
                     value={pincode}
-                    onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+                    onChangeText={edit('pincode', (text) => setPincode(text.replace(/\D/g, '').slice(0, 6)))}
                     placeholder="580020"
                     keyboardType="number-pad"
                     maxLength={6}
@@ -190,7 +200,7 @@ export default function OnboardingScreen() {
                   <Text style={[textStyles.noteStrong, styles.fill, { color: c.good }]}>{`${pincode} is in ${place.city ?? place.district}`}</Text>
                 </View>
               ) : null}
-              <TextField
+              <Field
                 label="House, street and area, if you like"
                 value={addressLine}
                 onChangeText={setAddressLine}
@@ -214,9 +224,9 @@ export default function OnboardingScreen() {
       <StatusBarCover isShown={isScrolled} />
       <StickyAction isLifted={lifted > 0}>
         <View style={styles.foot}>
-          {error !== '' ? (
+          {problem ? (
             <Text style={[textStyles.noteStrong, { color: c.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
-              {error}
+              {problem.message}
             </Text>
           ) : null}
           <View style={styles.buttons}>

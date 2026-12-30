@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONTACT_CONFIRM, REPORT_COPY, reportPath } from './reportSubjects.ts';
+import { CONTACT_CONFIRM, REPORT_COPY, reportPath, reportWhy } from './reportSubjects.ts';
 
 test('a listing keeps its wording and adds two reasons', () => {
   assert.deepEqual(REPORT_COPY.listing, {
@@ -99,4 +99,9 @@ test('a shop is reported to the seller endpoint, in the three reasons, without c
   assert.deepEqual(REPORT_COPY.seller.reasons, REPORT_COPY.provider.reasons);
   assert.equal(REPORT_COPY.seller.question, 'What is wrong with this shop?');
   assert.equal(REPORT_COPY.seller.hint, 'Only our team reads this. The shop never sees who reported it.');
+});
+
+test('Send report says what it is waiting for until a reason is chosen', () => {
+  assert.equal(reportWhy(null), 'Choose a reason to send the report.');
+  assert.equal(reportWhy('wrong_info'), '');
 });

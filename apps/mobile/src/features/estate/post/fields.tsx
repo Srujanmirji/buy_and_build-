@@ -9,6 +9,7 @@ import { TextField, type TextFieldProps } from '@/features/ui/TextField';
 import { ToggleRow } from '@/features/ui/ToggleRow';
 import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
+import { uploadMessageColor } from '@/lib/upload';
 import { SubLegend } from './parts';
 import { ShownProblems } from './problems';
 import { firstOptions, fitsOneRow, plainNumber } from './rowValues';
@@ -265,7 +266,7 @@ export function FieldError({ message, isLive = false }: { message?: string; isLi
         problems.add(node);
         return () => void problems.delete(node);
       }}
-      style={[textStyles.captionStrong, { color: c.danger }]}
+      style={[textStyles.captionStrong, { color: c[uploadMessageColor(message)] }]}
       accessibilityRole={isLive ? 'alert' : undefined}
       accessibilityLiveRegion={isLive ? 'polite' : undefined}
     >

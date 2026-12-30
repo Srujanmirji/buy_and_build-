@@ -10,18 +10,20 @@ const HOME_PROJECT_LIMIT = 10;
  * Published new-build projects, newest first. No contact fields come back:
  * enquiries go through the reveal flow, like listings.
  */
-function search(query: string) {
+function search(query: string, signal?: AbortSignal) {
   return apiRequest(`/v1/projects/search?${query}`, parsedList(zSearchProjectsResponse), {
     anonymous: true,
     fallbackError: 'Could not load new projects.',
+    signal,
   });
 }
 
-export function searchProjects(city: string): Promise<ProjectSearchResult> {
+export function searchProjects(city: string, signal?: AbortSignal): Promise<ProjectSearchResult> {
   return search(
     [`limit=${HOME_PROJECT_LIMIT}`, city ? `city=${encodeURIComponent(city)}` : null]
       .filter(Boolean)
       .join('&'),
+    signal,
   );
 }
 
@@ -29,8 +31,9 @@ export function searchProjects(city: string): Promise<ProjectSearchResult> {
 export function searchProjectPage(
   filters: ProjectFilters,
   offset: number,
+  signal?: AbortSignal,
 ): Promise<ProjectSearchResult & { received: number }> {
-  return search(projectQuery(filters, offset));
+  return search(projectQuery(filters, offset), signal);
 }
 
 /** One project's page. No phone number is in it. */

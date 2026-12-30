@@ -37,7 +37,15 @@ export interface BusinessDraft {
   alsoCategories?: readonly string[];
 }
 
-export type BuiltBusiness = { ok: true; request: ListProviderRequest } | { ok: false; error: string };
+/** What to fix, and the field it sits under. */
+export interface BusinessProblem {
+  message: string;
+  field?: keyof BusinessDraft;
+}
+
+export type BuiltBusiness =
+  | { ok: true; request: ListProviderRequest }
+  | { ok: false; error: string; field?: keyof BusinessDraft };
 
 /** Refuses a number a person cannot have worked, rather than sending it on. */
 function parseCount(text: string, ceiling: number): number | null {
@@ -47,28 +55,28 @@ function parseCount(text: string, ceiling: number): number | null {
 
 /** The request to send, or the one sentence that says what to fix first. */
 export function buildBusiness(draft: BusinessDraft): BuiltBusiness {
-  const fail = (error: string): BuiltBusiness => ({ ok: false, error });
+  const fail = (field: keyof BusinessDraft, error: string): BuiltBusiness => ({ ok: false, error, field });
   const businessName = draft.businessName.trim();
   const locality = draft.locality.trim();
   const city = draft.city.trim();
   const about = draft.about.trim();
 
-  if (businessName.length < 3) return fail('Enter the name of the business.');
-  if (draft.category === '') return fail('Choose the trade you work in.');
-  if (locality === '') return fail('Enter the locality you work from.');
-  if (city === '') return fail('Enter the city.');
+  if (businessName.length < 3) return fail('businessName', 'Enter the name of the business.');
+  if (draft.category === '') return fail('category', 'Choose the trade you work in.');
+  if (locality === '') return fail('locality', 'Enter the locality you work from.');
+  if (city === '') return fail('city', 'Enter the city.');
   // The directory is searched by area, and the pincode is what places a business in one.
-  if (!/^[1-9][0-9]{5}$/.test(draft.pincode)) return fail('Enter a 6-digit pincode.');
+  if (!/^[1-9][0-9]{5}$/.test(draft.pincode)) return fail('pincode', 'Enter a 6-digit pincode.');
 
   // A working lifetime, generously. Anything past it is a typo, and a
   // directory sorted on "97 years' experience" is a directory nobody trusts.
   const hasYears = draft.experienceYears.trim() !== '';
   const years = hasYears ? parseCount(draft.experienceYears, 70) : null;
-  if (hasYears && years === null) return fail('Years of experience should be a whole number up to 70.');
+  if (hasYears && years === null) return fail('experienceYears', 'Years of experience should be a whole number up to 70.');
 
   const hasProjects = draft.projectsCompleted.trim() !== '';
   const projects = hasProjects ? parseCount(draft.projectsCompleted, 100_000) : null;
-  if (hasProjects && projects === null) return fail('Projects completed should be a whole number.');
+  if (hasProjects && projects === null) return fail('projectsCompleted', 'Projects completed should be a whole number.');
   const alsoCategories = others(draft.category, draft.alsoCategories);
 
   return {
@@ -85,6 +93,13 @@ export function buildBusiness(draft: BusinessDraft): BuiltBusiness {
       ...(projects === null ? {} : { projectsCompleted: projects }),
     },
   };
+}
+
+/** Whether anything typed or picked differs from how the form opened. */
+export function hasBusinessChanges(draft: BusinessDraft, first: BusinessDraft): boolean {
+  const said = ({ alsoCategories = [], ...typed }: BusinessDraft) =>
+    JSON.stringify([Object.entries(typed).sort(), [...alsoCategories].sort()]);
+  return said(draft) !== said(first);
 }
 
 /** The listing form filled with a business, for editing it. */
@@ -104,7 +119,9 @@ export function businessDraft(business: OwnProvider): BusinessDraft {
   };
 }
 
-export type BuiltBusinessEdit = { ok: true; changes: UpdateProviderRequest } | { ok: false; error: string };
+export type BuiltBusinessEdit =
+  | { ok: true; changes: UpdateProviderRequest }
+  | { ok: false; error: string; field?: keyof BusinessDraft };
 
 /**
  * Only what changed, under the listing form's rules. The trade cannot change,

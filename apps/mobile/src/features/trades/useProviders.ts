@@ -22,7 +22,7 @@ import {
 export function useSearchArea(pincode: string | null, isAll: boolean) {
   const place = useQuery({
     queryKey: ['pincode', pincode],
-    queryFn: () => lookupPincode(pincode ?? ''),
+    queryFn: ({ signal }) => lookupPincode(pincode ?? '', signal),
     enabled: pincode !== null,
     staleTime: Infinity,
   });
@@ -46,7 +46,7 @@ export function useProviders({ trade, city, areas = [], q = '' }: ProviderFilter
   const { providers: hidden } = useHiddenCodes();
   const query = useInfiniteQuery({
     queryKey: ['providers', trade, city, q, areas],
-    queryFn: ({ pageParam }) => searchProviders({ trade, city, areas, q }, pageParam),
+    queryFn: ({ pageParam, signal }) => searchProviders({ trade, city, areas, q }, pageParam, signal),
     enabled: isReady,
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergePages(pages).nextOffset ?? undefined,
@@ -60,7 +60,7 @@ export function useProviders({ trade, city, areas = [], q = '' }: ProviderFilter
 export function useProviderCount(filter: ProviderFilter, isOpen: boolean) {
   return useQuery({
     queryKey: ['provider-count', filter.trade, filter.city, filter.q ?? '', filter.areas ?? []],
-    queryFn: async () => (await searchProviders(filter)).total,
+    queryFn: async ({ signal }) => (await searchProviders(filter, 0, signal)).total,
     enabled: isOpen,
   });
 }

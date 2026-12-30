@@ -4,10 +4,8 @@ import { useLocation } from '@/features/location/locationStore';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { areaNote } from './providerSearch';
+import { areaNote, pincodeWhy } from './providerSearch';
 import type { DirectoryArea } from './useDirectoryArea';
-
-const PINCODE = /^[1-9][0-9]{5}$/;
 
 interface PincodeFormProps {
   area: DirectoryArea;
@@ -26,7 +24,8 @@ function Fields({ area, hasAllLink }: Required<PincodeFormProps>) {
   const { setPincode } = useLocation();
   const [draft, setDraft] = useState(area.pincode ?? '');
   const [isFocused, setFocused] = useState(false);
-  const isReady = PINCODE.test(draft);
+  const why = pincodeWhy(draft);
+  const isReady = why === '';
 
   const show = () => {
     if (!isReady) return;
@@ -61,6 +60,7 @@ function Fields({ area, hasAllLink }: Required<PincodeFormProps>) {
           disabled={!isReady}
           accessibilityRole="button"
           accessibilityLabel="Show businesses near this pincode"
+          accessibilityHint={why || undefined}
           accessibilityState={{ disabled: !isReady }}
           style={({ pressed }) => [
             styles.show,
@@ -71,6 +71,7 @@ function Fields({ area, hasAllLink }: Required<PincodeFormProps>) {
           <Text style={[textStyles.buttonSmall, { color: c.ink }]}>Show</Text>
         </Pressable>
       </View>
+      {why ? <Text style={[textStyles.note, styles.note, { color: c.muted }]}>{why}</Text> : null}
       {area.hasFailed && !area.isAll ? (
         <Text style={[textStyles.note, styles.note, { color: c.muted }]}>
           {areaNote({ ...area, isListed: true })}

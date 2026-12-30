@@ -12,7 +12,7 @@ export function useExpertPages(filters: ExpertFilters, isReady: boolean) {
   const { providers: hidden } = useHiddenCodes();
   const query = useInfiniteQuery({
     queryKey: ['experts', filters],
-    queryFn: ({ pageParam }) => searchExperts(filters, pageParam),
+    queryFn: ({ pageParam, signal }) => searchExperts(filters, pageParam, signal),
     enabled: isReady,
     initialPageParam: 0,
     getNextPageParam: (_last, pages) =>

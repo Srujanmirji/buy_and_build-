@@ -62,9 +62,14 @@ export function fetchRequirementResponses(id: string): Promise<RequirementRespon
   });
 }
 
-export function fetchBoard(filters: BoardFilters, offset: number): Promise<BuyerRequirementPage> {
+export function fetchBoard(
+  filters: BoardFilters,
+  offset: number,
+  signal?: AbortSignal,
+): Promise<BuyerRequirementPage> {
   return apiRequest(`${BASE}${boardQuery(filters, offset)}`, parsedList(zBuyerRequirementPage), {
     fallbackError: 'Could not load requirements.',
+    signal,
   });
 }
 

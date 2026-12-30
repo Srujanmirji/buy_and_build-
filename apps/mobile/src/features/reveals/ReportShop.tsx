@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { shopCount } from '@/features/marketplace/productWords';
-import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
 import { radius } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { InfoRow } from './CardParts';
-import { ReportFields, useReportForm } from './ReportForm';
+import { ReportFields, SendReportButton, useReportForm } from './ReportForm';
 import { ReportRow } from './ReportRow';
 
 interface Props {
@@ -38,12 +37,7 @@ export function ReportShop({ id, name, total, pincode }: Props) {
         onClose={() => setOpen(false)}
         footer={
           form.isClosed ? null : (
-            <Button
-              label="Send report"
-              onPress={form.send}
-              disabled={form.reason === null}
-              isLoading={form.isSending}
-            />
+            <SendReportButton form={form} />
           )
         }
       >

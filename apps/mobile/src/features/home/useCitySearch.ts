@@ -28,7 +28,7 @@ export function useCitySearch() {
   const places = usePlaces();
   const suggestions = useQuery({
     queryKey: ['city-suggestions', asked],
-    queryFn: () => suggestPlaces(asked ?? ''),
+    queryFn: ({ signal }) => suggestPlaces(asked ?? '', signal),
     enabled: asked !== null,
     staleTime: SUGGESTIONS_STALE_MS,
   });

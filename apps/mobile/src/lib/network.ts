@@ -22,8 +22,13 @@ export function isOffline(cause: unknown): boolean {
 export async function reachServer<T>(
   request: (signal: AbortSignal) => Promise<T>,
   limitMs: number = REQUEST_LIMIT_MS,
+  /** Aborted when nobody wants the answer any more, such as for an older search. */
+  cancel?: AbortSignal,
 ): Promise<T> {
   const controller = new AbortController();
+  const stop = () => controller.abort();
+  if (cancel?.aborted) stop();
+  else cancel?.addEventListener('abort', stop);
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Raced, not left to the abort: a body that fails to read is taken as empty by the caller.
   const limit = new Promise<never>((_resolve, reject) => {
@@ -42,5 +47,6 @@ export async function reachServer<T>(
     ]);
   } finally {
     clearTimeout(timer);
+    cancel?.removeEventListener('abort', stop);
   }
 }

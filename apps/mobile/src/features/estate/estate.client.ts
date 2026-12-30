@@ -38,6 +38,7 @@ import type {
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
 import { apiRequest, apiUpload, parsedList, parsedWith } from '@/lib/api';
+import { retryDropped, sendInPieces, type UploadOptions } from '@/lib/upload';
 import { UPLOAD_LIMIT_MS } from '@/lib/network';
 import { MAX_DOCUMENT_BYTES } from './post/documents';
 import { fireAndForget, nullWhenNotFound } from './listingPage';
@@ -91,10 +92,11 @@ export function getOwnListing(listingId: string): Promise<OwnedListing> {
  * City, state and the areas a pincode covers, from India Post's list, so the
  * city is spelled the way listings are searched. A 404 says it is unknown.
  */
-export function lookupPincode(pincode: string): Promise<PincodePlace> {
+export function lookupPincode(pincode: string, signal?: AbortSignal): Promise<PincodePlace> {
   return apiRequest(`/v1/geo/pincodes/${encodeURIComponent(pincode)}`, parsedWith(zPincodePlace), {
     anonymous: true,
     fallbackError: 'Could not check that pincode.',
+    signal,
   });
 }
 
@@ -114,11 +116,12 @@ export function searchListings(
   purpose: ListingPurpose,
   filters: SearchFilters,
   offset = 0,
+  signal?: AbortSignal,
 ): Promise<ListingSearchResult> {
   return apiRequest(
     `/v1/listings/search?${searchQuery(purpose, filters, offset)}`,
     parsedList(zListingSearchResult),
-    { anonymous: true, fallbackError: 'Could not load properties.' },
+    { anonymous: true, signal, fallbackError: 'Could not load properties.' },
   );
 }
 
@@ -243,7 +246,7 @@ export function deleteListing(listingId: string): Promise<void> {
 export async function uploadListingPhoto(
   listingId: string,
   photo: { uri: string; mimeType: string },
-  options: { kind?: ListingPhoto['kind']; tag?: ListingPhotoTag | null } = {},
+  options: { kind?: ListingPhoto['kind']; tag?: ListingPhotoTag | null } & UploadOptions = {},
 ): Promise<ListingPhoto> {
   const query = new URLSearchParams();
   if (options.kind === 'floor_plan') query.set('kind', 'floor_plan');
@@ -258,6 +261,9 @@ export async function uploadListingPhoto(
     photo.mimeType,
     'A photo did not upload.',
     parsedWith(zListingPhoto),
+    'POST',
+    {},
+    { signal: options.signal, onProgress: options.onProgress },
   );
 }
 
@@ -269,6 +275,7 @@ export async function uploadListingPhoto(
 export async function uploadListingVideo(
   listingId: string,
   video: { uri: string; type: string },
+  upload: UploadOptions = {},
 ): Promise<ListingVideo> {
   const base = `/v1/listings/${encodeURIComponent(listingId)}/video/uploads`;
   // A local file: or content: URI read into a Blob; its size is the one the server checks against.
@@ -278,23 +285,33 @@ export async function uploadListingVideo(
     body: { contentType: video.type, sizeBytes: blob.size },
     fallbackError: 'Could not start the upload.',
   });
-  const pieces = Math.ceil(blob.size / pieceBytes);
-  for (let index = 0; index < pieces; index += 1) {
-    await apiUpload(
-      `${base}/${encodeURIComponent(uploadId)}/pieces/${index}`,
-      blob.slice(index * pieceBytes, (index + 1) * pieceBytes),
-      'application/octet-stream',
-      'The upload stopped. Try again.',
-      () => undefined,
-      'PUT',
-    );
-  }
-  return apiRequest(`${base}/${encodeURIComponent(uploadId)}/complete`, parsedWith(zListingVideo), {
-    method: 'POST',
-    fallbackError: 'Could not finish the upload.',
-    // The server joins and stores the whole video before it answers.
-    limitMs: UPLOAD_LIMIT_MS,
-  });
+  await sendInPieces(
+    blob,
+    pieceBytes,
+    (index, piece, options) =>
+      apiUpload(
+        `${base}/${encodeURIComponent(uploadId)}/pieces/${index}`,
+        piece,
+        'application/octet-stream',
+        'The upload stopped. Try again.',
+        () => undefined,
+        'PUT',
+        {},
+        options,
+      ),
+    upload,
+  );
+  // Safe to ask again: a finished upload answers as it did the first time.
+  return retryDropped(
+    () =>
+      apiRequest(`${base}/${encodeURIComponent(uploadId)}/complete`, parsedWith(zListingVideo), {
+        method: 'POST',
+        fallbackError: 'Could not finish the upload.',
+        // The server joins and stores the whole video before it answers.
+        limitMs: UPLOAD_LIMIT_MS,
+      }),
+    upload.signal,
+  );
 }
 
 /** Photos (cover first) and floor plans on one of the account's own listings; ones an admin removed are left out. */
@@ -325,6 +342,7 @@ export async function uploadListingDocument(
   listingId: string,
   kind: ListingDocument['kind'],
   file: { uri: string; mimeType: string; name: string },
+  upload: UploadOptions = {},
 ): Promise<ListingDocument> {
   // A local file: or content: URI read into a Blob; the API's 8MB is checked against its real size.
   const blob = await (await fetch(file.uri)).blob();
@@ -337,6 +355,8 @@ export async function uploadListingDocument(
     'Could not upload that file.',
     parsedWith(zListingDocument),
     'PUT',
+    {},
+    upload,
   );
 }
 

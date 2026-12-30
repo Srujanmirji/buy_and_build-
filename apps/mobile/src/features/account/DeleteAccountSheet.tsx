@@ -1,5 +1,5 @@
 import { router, useSegments, type Href } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { AccountDeletionBlocker } from '@buybuild/contracts/types';
 import { CodeBoxes } from '@/features/auth/CodeBoxes';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
@@ -15,10 +15,12 @@ import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { IconRow } from './IconRow';
 import { NoteCard } from './NoteCard';
+import { isCramped } from './layoutRules';
 import { NoteLine } from './NoteLine';
 import { RowCard } from './RowCard';
 import { DELETION_FINAL, DELETION_GROUPS } from './accountDeletionCopy';
 import { useAccountDeletion } from './useAccountDeletion';
+import { confirmWhy } from './accountDeletionFlow';
 
 /** The picture beside Erased, Taken down and Kept, in that order. */
 const GROUP_ICONS: readonly IconName[] = ['trash', 'home', 'receipt'];
@@ -66,6 +68,7 @@ export function DeleteAccountSheet({
   const c = useColors();
   const flow = useAccountDeletion(phone, onDeleted);
   const segments = useSegments();
+  const { width, fontScale } = useWindowDimensions();
   const { stage, error, isBusy } = flow;
   useAnnounce(stage === 'check_failed' ? (flow.checkError ?? '') : error);
 
@@ -111,10 +114,16 @@ export function DeleteAccountSheet({
     ),
     code: (
       <>
+        {flow.canConfirm ? null : (
+          <Text style={[textStyles.note, styles.centre, { color: c.muted }]}>
+            {confirmWhy(flow.code)}
+          </Text>
+        )}
         <Button
           label="Delete my account"
           variant="destructive"
           disabled={!flow.canConfirm}
+          accessibilityHint={confirmWhy(flow.code) || undefined}
           isLoading={flow.isDeleting}
           onPress={flow.confirm}
         />
@@ -135,20 +144,21 @@ export function DeleteAccountSheet({
     check_failed: null,
   };
   const buttons = footers[stage];
+  const actions = buttons ? (
+    <View style={styles.footer}>
+      {problem}
+      {buttons}
+    </View>
+  ) : null;
+  // With large text pinned buttons leave nothing above them to scroll, so they scroll with the rest.
+  const isPinned = !isCramped(width, fontScale);
 
   return (
     <Sheet
       isVisible={isVisible}
       title={TITLES[stage]}
       onClose={isBusy ? () => {} : onClose}
-      footer={
-        buttons ? (
-          <View style={styles.footer}>
-            {problem}
-            {buttons}
-          </View>
-        ) : undefined
-      }
+      footer={isPinned ? (actions ?? undefined) : undefined}
     >
       {stage === 'checking' ? (
         <View
@@ -246,6 +256,7 @@ export function DeleteAccountSheet({
           />
         </View>
       ) : null}
+      {isPinned ? null : actions}
     </Sheet>
   );
 }

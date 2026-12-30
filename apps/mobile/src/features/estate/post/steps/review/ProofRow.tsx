@@ -8,6 +8,7 @@ import { IconRow } from '@/features/estate/IconRow';
 import { launchPicker } from '@/features/ui/PhotoSourceSheet';
 import { useReduceMotion } from '@/lib/motion';
 import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { useUpload } from '@/lib/useUpload';
 import { documentName, sendDocument, type PickedDocument } from '../../documents';
 import { FieldError } from '../../fields';
 import { exportedImage } from '../../pickedImage';
@@ -21,6 +22,7 @@ function useDocuments(listingId: string) {
   const key = ['listing-documents', listingId];
   const documents = useQuery({ queryKey: key, queryFn: () => listMyListingDocuments(listingId) });
   const [busy, setBusy] = useState<Kind | null>(null);
+  const upload = useUpload();
   /** The busy one is still being handed over by the phone, not going up yet. */
   const [isPreparing, setPreparing] = useState(false);
   const [problems, setProblems] = useState<Partial<Record<Kind, string>>>({});
@@ -30,8 +32,9 @@ function useDocuments(listingId: string) {
   const send = async (kind: Kind, label: string, file: PickedDocument) => {
     setBusy(kind);
     setProblems((now) => ({ ...now, [kind]: undefined }));
+    const options = upload.start();
     const result = await sendDocument(documents.data ?? [], file, (picked) =>
-      uploadListingDocument(listingId, kind, { ...picked, name: documentName(picked, label) }),
+      uploadListingDocument(listingId, kind, { ...picked, name: documentName(picked, label) }, options),
     );
     setBusy(null);
     if (result.ok) {
@@ -42,6 +45,8 @@ function useDocuments(listingId: string) {
     }
     setProblems((now) => ({ ...now, [kind]: result.message }));
     setFailed((now) => ({ ...now, [kind]: file }));
+    // A cancelled or dropped paper may be stored already: show what is really on file.
+    void documents.refetch();
     AccessibilityInfo.announceForAccessibility(result.message);
   };
 
@@ -72,7 +77,7 @@ function useDocuments(listingId: string) {
     if (file) void send(kind, label, file);
   };
 
-  return { documents, busy, isPreparing, problems, failed, pick, send };
+  return { documents, busy, isPreparing, problems, failed, pick, send, percent: upload.percent, cancel: upload.cancel };
 }
 
 export type Documents = ReturnType<typeof useDocuments>;

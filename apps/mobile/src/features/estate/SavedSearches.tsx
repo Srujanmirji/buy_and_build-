@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { AppState, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { SavedSearch } from '@buybuild/contracts/types';
 import { useCity } from '@/features/home/useCity';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -8,8 +9,10 @@ import { HousePanel } from '@/features/ui/HousePanel';
 import { LoadFailed } from '@/features/ui/LoadFailed';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { createPendingUnblock } from '@/features/reveals/pendingUnblock';
 import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { SectionTitle } from '@/features/ui/SectionTitle';
+import { UndoBar } from '@/features/ui/UndoBar';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -24,19 +27,47 @@ import { SavedSearchCard } from './SavedSearchCard';
 import { PLOT_TYPES, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
 
+interface SavedSearchesProps {
+  /** Removed, with Undo still offered. The Saved tab keeps it, so its count leaves it out too. */
+  held: SavedSearch | null;
+  /** Must keep its identity, as a state setter does. */
+  onHold: (search: SavedSearch | null) => void;
+}
+
 /**
  * Saved searches: Open runs one, Remove stops saving it. Each alerts
  * in the app on new matches, at most once a day; ten at most. The same list as
  * the website's, since it lives on the account.
+ *
+ * Removing one shows Undo. The removal is held on the phone, as an unblock is,
+ * because the list does not carry a search's filters to save it again. It is
+ * sent on the next removal, on leaving this list or when the app goes to the
+ * background.
  */
-export function SavedSearches() {
+export function SavedSearches({ held, onHold }: SavedSearchesProps) {
   const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
   const userId = user?.id ?? null;
   const saved = useSavedSearches(userId);
   const { remove } = useSavedSearchActions(userId);
-  const rows = saved.data ?? [];
+  // `mutate` keeps its identity, so the queue made on the first render stays good.
+  const send = remove.mutate;
+  const [queue] = useState(() =>
+    createPendingUnblock<SavedSearch>((search) => send(search.id), onHold),
+  );
+  useFocusEffect(useCallback(() => () => queue.flush(), [queue]));
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') queue.flush();
+    });
+    return () => subscription.remove();
+  }, [queue]);
+
+  // Off the list while held, and while the server is being told.
+  const rows = (saved.data ?? []).filter(
+    (search) => search.id !== held?.id && !(remove.isPending && search.id === remove.variables),
+  );
   const refresh = <PullToRefresh onRefresh={() => saved.refetch()} />;
 
   const open = (search: SavedSearch) =>
@@ -52,6 +83,15 @@ export function SavedSearches() {
       <View style={styles.notices}>
         {saved.error && saved.data ? (
           <RefreshError message={saved.error.message} onRetry={() => void saved.refetch()} />
+        ) : null}
+        {held ? (
+          <View style={styles.undo}>
+            <UndoBar
+              key={held.id}
+              message={`Removed ${searchCardWords(held).heading}`}
+              onAction={queue.undo}
+            />
+          </View>
         ) : null}
         {remove.error ? (
           <Text
@@ -93,7 +133,10 @@ export function SavedSearches() {
             <SavedSearchCard
               words={searchCardWords(item)}
               onOpen={() => open(item)}
-              onRemove={() => remove.mutate(item.id)}
+              onRemove={() => {
+                remove.reset();
+                queue.start(item);
+              }}
               isRemoving={remove.isPending}
             />
           )}
@@ -179,6 +222,7 @@ function Gap() {
 
 const styles = StyleSheet.create({
   notices: { paddingHorizontal: pageEdge },
+  undo: { marginTop: 12 },
   error: { marginTop: 8 },
   edges: { paddingHorizontal: pageEdge },
   waiting: { flexGrow: 1, paddingTop: 20 },

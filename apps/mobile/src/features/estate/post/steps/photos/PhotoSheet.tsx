@@ -45,6 +45,7 @@ export function PhotoSheet({ isVisible, photo, name, isCover, tags, token, onClo
           <Photo source={picture.source} headers={picture.headers} />
         </View>
       ) : null}
+      {upload?.state === 'uploading' ? <Note>{upload.label}</Note> : null}
       <FieldError message={upload?.reason ?? ''} />
       {upload?.canRetry ? <Button label="Try again" variant="dark" icon="refresh" onPress={onRetry} accessibilityHint="Uploads it again" /> : null}
       {isPhoto ? <Note>Buyers can jump straight to the room they want.</Note> : null}
@@ -62,7 +63,7 @@ export function PhotoSheet({ isVisible, photo, name, isCover, tags, token, onClo
           </View>
         ) : null}
         <View style={styles.grow}>
-          <Button label="Remove" variant="destructive" onPress={onRemove} />
+          <Button label={photo?.status === 'uploading' && (photo.progress ?? 0) < 100 ? 'Cancel upload' : 'Remove'} variant="destructive" onPress={onRemove} />
         </View>
       </View>
     </Sheet>

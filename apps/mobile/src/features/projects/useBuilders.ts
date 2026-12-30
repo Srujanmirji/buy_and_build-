@@ -6,7 +6,7 @@ import { getBuilder, searchBuilders } from './builders.client';
 export function useBuilderPages(filters: BuilderFilters) {
   return useInfiniteQuery({
     queryKey: ['builders', filters],
-    queryFn: ({ pageParam }) => searchBuilders(filters, pageParam),
+    queryFn: ({ pageParam, signal }) => searchBuilders(filters, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => mergeBuilderPages(pages).nextOffset ?? undefined,
     select: (data) => mergeBuilderPages(data.pages),

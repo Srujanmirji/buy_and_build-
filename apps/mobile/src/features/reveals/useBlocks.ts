@@ -65,7 +65,7 @@ export function useBlockedList(userId: string | null) {
   const [pending, setPending] = useState<BlockedPerson | null>(null);
   // `mutate` keeps its identity, so the queue made on the first render stays good.
   const send = unblock.mutate;
-  const [queue] = useState(() => createPendingUnblock((person) => send(person.id), setPending));
+  const [queue] = useState(() => createPendingUnblock<BlockedPerson>((person) => send(person.id), setPending));
 
   useFocusEffect(useCallback(() => () => queue.flush(), [queue]));
   useEffect(() => {

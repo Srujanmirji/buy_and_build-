@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useSessionToken } from '@/lib/useSessionToken';
 import { deleteListingPhoto, listListingPhotos, updateListingPhoto, uploadListingPhoto } from '../estate.client';
 import { createPhotoQueue, mediaHold, type PhotoApi, type PhotoQueueState } from './photoQueue';
@@ -21,6 +22,8 @@ const EMPTY: PhotoQueueState = { items: [], busy: new Set() };
 export function useDraftPhotos(serverId: string) {
   const [state, setState] = useState<PhotoQueueState>(EMPTY);
   const [problem, setProblem] = useState('');
+  // Drawn as a live region, which only Android speaks.
+  useAnnounce(problem);
   const [queue] = useState(() => createPhotoQueue(API, { onChange: setState, onProblem: setProblem }));
   // Kept here, not in the video's sheet: the phone goes on converting after the sheet closes.
   const [isVideoPreparing, setVideoPreparing] = useState(false);

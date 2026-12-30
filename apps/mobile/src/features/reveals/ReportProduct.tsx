@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router, usePathname } from 'expo-router';
-import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
-import { ReportFields, useReportForm } from './ReportForm';
+import { ReportFields, SendReportButton, useReportForm } from './ReportForm';
 import { ReportRow } from './ReportRow';
 
 /** "Report this product" at the foot of its page. Report only: many shops sell it, so there is no one person to block. */
@@ -24,9 +23,7 @@ export function ReportProduct({ code }: { code: string }) {
         title="Report this product"
         onClose={() => setOpen(false)}
         footer={
-          form.isClosed ? null : (
-            <Button label="Send report" onPress={form.send} disabled={form.reason === null} isLoading={form.isSending} />
-          )
+          form.isClosed ? null : <SendReportButton form={form} />
         }
       >
         <ReportFields form={form} onLeave={() => setOpen(false)} />

@@ -7,11 +7,12 @@ import { expertQuery, type ExpertFilters } from './expertSearch';
 export function searchExperts(
   filters: ExpertFilters,
   offset: number,
+  signal?: AbortSignal,
 ): Promise<ExpertSearchResult & { received: number }> {
   return apiRequest(
     `/v1/services/experts?${expertQuery(filters, offset)}`,
     parsedList(zExpertSearchResult),
-    { anonymous: true, fallbackError: 'Could not load experts.' },
+    { anonymous: true, signal, fallbackError: 'Could not load experts.' },
   );
 }
 

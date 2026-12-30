@@ -35,6 +35,8 @@ import {
   type StepErrors,
   type WizardStep,
 } from './draftFlow';
+import { UploadProgress } from '@/features/ui/UploadProgress';
+import { useUpload } from '@/lib/useUpload';
 import { publishDraft, sendVideo, type PickedVideo } from './publishFlow';
 import {
   editBadge,
@@ -114,6 +116,7 @@ export function DraftWizard({
   const [isHoldShown, setHoldShown] = useState(false);
   // Kept on the phone until the listing is posted; then it goes up, as on the website.
   const [video, setVideo] = useState<PickedVideo | null>(null);
+  const videoUpload = useUpload();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   /** What the server holds for each answer of a posted listing, as of the last load or save. */
   const baseline = useRef<EditBaseline>({ patch: {}, sent: {} });
@@ -253,7 +256,9 @@ export function DraftWizard({
       showRefusal(advisedRefusal(cause, 'Could not save your changes. Try again.'));
       return;
     }
-    const failedVideo = video ? await sendVideo(draft.serverId, video, API) : null;
+    const failedVideo = video
+      ? await sendVideo(draft.serverId, video, API, videoUpload.start())
+      : null;
     void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
     void queryClient.invalidateQueries({ queryKey: ['listing'] });
     setVideo(null);
@@ -282,6 +287,7 @@ export function DraftWizard({
         video,
         API,
         keepStarted(savePlan(draft).kind === 'restart'),
+        videoUpload.start(),
       );
       keepIds(result.saved);
       void queryClient.invalidateQueries({ queryKey: ['my-listings'] });
@@ -510,6 +516,11 @@ export function DraftWizard({
         isReview={step === 'review'}
         isEditing={isEditing}
         isSaving={isSaving}
+        upload={
+          isSaving && videoUpload.percent !== null ? (
+            <UploadProgress percent={videoUpload.percent} onCancel={videoUpload.cancel} />
+          ) : null
+        }
         isWaiting={isLooking}
         onNext={() => next(step)}
         onBack={step === 'basics' ? undefined : pressBack}

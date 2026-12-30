@@ -10,7 +10,7 @@ import { useSession } from '@/lib/sessionContext';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { BlockSheet } from './BlockSheet';
-import { ReportFields, useReportForm } from './ReportForm';
+import { ReportFields, SendReportButton, useReportForm } from './ReportForm';
 import { REPORT_COPY, type BlockableSubject } from './reportSubjects';
 
 interface ReportOrBlockProps {
@@ -85,14 +85,7 @@ export function ReportOrBlock({ subject, about, summary, head, onBlocked }: Repo
         ) : null}
         {form.receipt ? null : head}
         <ReportFields form={form} onLeave={() => setOpen(false)} />
-        {form.isClosed ? null : (
-          <Button
-            label="Send report"
-            onPress={form.send}
-            disabled={form.reason === null}
-            isLoading={form.isSending}
-          />
-        )}
+        {form.isClosed ? null : <SendReportButton form={form} />}
         {form.receipt ? (
           <Button label={copy.blockTitle} variant="secondary" onPress={() => setBlockOpen(true)} />
         ) : (

@@ -18,6 +18,8 @@ export const UPLOADS_PER_ACCOUNT = 6;
 const RETRY_AFTER_SECONDS = 5;
 /** Nothing at all for this long and the sender has gone: a slow phone still sends something. */
 const STALL_MS = 15_000;
+/** A cancelled sender's goodbye travels just behind the last bytes it had already handed over. */
+const GOODBYE_MS = 50;
 
 let reading = 0;
 const readingBy = new Map<string, number>();
@@ -28,7 +30,8 @@ const readingBy = new Map<string, number>();
  * the process with half-sent files.
  *
  * The place is held until the answer has gone, not until the body has arrived:
- * the file is in memory all that time. A sender that stops part-way is dropped.
+ * the file is in memory all that time. A sender that stops part-way is dropped,
+ * and so is one that has gone by the time its file is whole: it cancelled.
  */
 export function uploadBody(
   authorize: (request: Request) => Promise<{ id: string }>,
@@ -81,7 +84,10 @@ export function uploadBody(
       // Already answered: this is the reader noticing that the connection closed.
       if (isStalled) return;
       request.setTimeout(0);
-      next(error);
+      if (error) return next(error);
+      setTimeout(() => {
+        if (!response.closed) next();
+      }, GOODBYE_MS);
     });
   };
 }

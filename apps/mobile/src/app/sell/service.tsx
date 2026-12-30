@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import { usePush } from '@/features/notifications/PushProvider';
+import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
 import { BusinessListed } from '@/features/trades/BusinessListed';
 import {
@@ -13,10 +14,14 @@ import {
   businessDraft,
   type BusinessDraft,
 } from '@/features/trades/businessForm';
+import { listingDraft } from '@/features/trades/listingDraft';
 import { OwnedBusiness } from '@/features/trades/OwnedBusiness';
 import { PROVIDER_ALREADY_LISTED } from '@/features/trades/trades.client';
 import { useEditBusiness, useListBusiness } from '@/features/trades/useProviders';
+import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ApiError } from '@/lib/api';
+import { useSession } from '@/lib/sessionContext';
+import { useColors } from '@/lib/useColors';
 
 const messageOf = (cause: unknown, fallback: string) =>
   cause instanceof Error ? cause.message : fallback;
@@ -25,13 +30,25 @@ const messageOf = (cause: unknown, fallback: string) =>
 export default function ListService() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const block = useAccountBlock();
+  const { isRestoring, uncheckedReason } = useSession();
+  const c = useColors();
   if (block) return <BlockedPage block={block} leading="close" />;
   return (
     <>
       <Stack.Screen
         options={{ title: code ? 'Edit your business' : 'List your business', headerShown: false }}
       />
-      {code ? <EditBusiness code={code} /> : <NewBusiness />}
+      {code ? (
+        <EditBusiness code={code} />
+      ) : // A new listing takes its starting words once, so it waits to know whose they are.
+      isRestoring ? null : uncheckedReason !== null ? (
+        <View style={[styles.screen, { backgroundColor: c.surface }]}>
+          <ScreenHeader leading="close" />
+          <SessionUnchecked />
+        </View>
+      ) : (
+        <NewBusiness />
+      )}
     </>
   );
 }
@@ -44,24 +61,60 @@ function NewBusiness() {
   const [listed, setListed] = useState<PublicProvider | null>(null);
   const list = useListBusiness();
   const { offer: offerPush } = usePush();
+  const userId = useSession().user?.id;
+  // Undefined until the phone has said what it kept: the form takes its starting words once.
+  // A form already open with nobody signed in stays: swapping it later would drop what was typed.
+  const [kept, setKept] = useState(userId === undefined ? EMPTY_DRAFT : undefined);
+  useEffect(() => {
+    if (userId === undefined) return;
+    let isOpen = true;
+    void listingDraft
+      .read(userId)
+      .catch(() => null)
+      .then((draft) => isOpen && setKept((current) => current ?? draft ?? EMPTY_DRAFT));
+    return () => {
+      isOpen = false;
+    };
+  }, [userId]);
+  // A phone that cannot keep it still sends it.
+  const keep = useCallback(
+    (draft: BusinessDraft) => {
+      if (userId !== undefined) void listingDraft.save(userId, draft).catch(() => undefined);
+    },
+    [userId],
+  );
+  const drop = () => void listingDraft.clear().catch(() => undefined);
   if (listed) return <BusinessListed business={listed} />;
+  if (!kept) return null;
 
   const submit = async (draft: BusinessDraft) => {
     const built = buildBusiness(draft);
-    if (!built.ok) return built.error;
+    if (!built.ok) return { message: built.error, field: built.field };
     try {
-      setListed(await list.mutateAsync(built.request));
+      const sent = await list.mutateAsync(built.request);
+      drop();
+      setListed(sent);
       offerPush();
       return null;
     } catch (cause) {
       // Already listing this trade is an answer, not a fault: the server's words name the listing.
-      return cause instanceof ApiError && cause.code === PROVIDER_ALREADY_LISTED
-        ? cause.message
-        : messageOf(cause, 'Could not list your business.');
+      const isListed = cause instanceof ApiError && cause.code === PROVIDER_ALREADY_LISTED;
+      return {
+        message: isListed ? cause.message : messageOf(cause, 'Could not list your business.'),
+      };
     }
   };
 
-  return <ListingForm initial={EMPTY_DRAFT} isEdit={false} onSubmit={submit} />;
+  return (
+    <ListingForm
+      initial={kept}
+      blank={EMPTY_DRAFT}
+      isEdit={false}
+      onSubmit={submit}
+      onChange={keep}
+      onDiscard={drop}
+    />
+  );
 }
 
 function EditBusiness({ code }: { code: string }) {
@@ -71,18 +124,29 @@ function EditBusiness({ code }: { code: string }) {
       {(business) => {
         const submit = async (draft: BusinessDraft) => {
           const built = buildBusinessEdit(draft, business);
-          if (!built.ok) return built.error;
+          if (!built.ok) return { message: built.error, field: built.field };
           try {
             await edit.mutateAsync({ listingCode: code, changes: built.changes });
           } catch (cause) {
-            return messageOf(cause, 'Could not save your changes.');
+            return { message: messageOf(cause, 'Could not save your changes.') };
           }
           AccessibilityInfo.announceForAccessibility('Saved');
-          router.back();
           return null;
         };
-        return <ListingForm key={code} initial={businessDraft(business)} isEdit onSubmit={submit} />;
+        return (
+          <ListingForm
+            key={code}
+            initial={businessDraft(business)}
+            isEdit
+            onSubmit={submit}
+            onDone={() => router.back()}
+          />
+        );
       }}
     </OwnedBusiness>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});

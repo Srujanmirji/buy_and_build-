@@ -436,6 +436,13 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-30, uploads say how far they are.** Every upload (photo, floor plan, video, paper, job photo) shows a
+percentage and can be cancelled until the last of it has been sent. A dropped video piece is sent again, up to three
+tries. Rejected: a drawn progress bar, which the boards do not have.
+
+- **Removing a photo or floor plan that is already up asks first**, in the app's usual question card. One that never
+  went up is taken off at once.
+
 **2026-12-29, what a person is told, and lighter pictures.**
 
 - **A refused save says why.** A heart, Save or Remove that flips back opens the phone's own alert ("Not saved" or
@@ -1757,3 +1764,22 @@ registered agent or builder's edit can still go back to review.
 ## 2026-12-29 — Sign out of other devices, on Account
 
 A text link under Sign out, 48 high, asks in a `ConfirmSheet`: "Use this if you lost a phone or signed in on a shared computer. You stay signed in on this phone." The sheet shows busy and why it failed; done, a line under the link says "Signed out of your other devices." and is spoken. The server also forgets every phone's alerts, so this phone sends its token again when alerts are on.
+
+---
+
+## 2026-12-30 — Forms say what is wrong, keep what was typed, and say why a button is off
+
+- **Errors:** About you, the requirement, business and finished-job forms show the message under its field and keep it by the button. It goes when that field is edited, and is spoken.
+- **Leaving:** the business and finished-job forms ask "Discard your changes?". A new business listing is also kept on the phone until it is sent, so closing the app does not lose it; Discard and sign-out clear it.
+- **Buttons that are off:** one muted line says why, at the pincode Show buttons, Delete my account and Save on Edit profile.
+
+## 2026-12-30 — Large text on Edit profile and Delete my account
+
+- When text is large for the screen (`isCramped`), the phone number row on Edit profile wraps, and the buttons of the Delete my account sheet scroll with its content instead of staying pinned. At normal sizes both look as before.
+- On Android the app keeps running when the phone's text size changes (`plugins/text-size.js`), so choosing a photo still works afterwards. Changing the display size still restarts the screen.
+
+---
+
+## 2026-12-30 — Undo for a removed saved search
+
+Removing a search on Saved shows the same `UndoBar` as a removed home, under the switch: "Removed <search>". The row leaves at once, the count on the switch leaves it out too, and the removal is sent on the next removal, on leaving the list or when the app goes to the background (as for unblocking). No timer.

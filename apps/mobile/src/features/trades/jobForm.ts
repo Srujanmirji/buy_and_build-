@@ -23,24 +23,35 @@ export function workKinds({
   return [...new Set([category, ...alsoCategories].map(tradeLabel))];
 }
 
-export type BuiltWork = { ok: true; request: SavePortfolioItem } | { ok: false; error: string };
+/** Whether anything typed, picked or attached would be lost by leaving. */
+export function hasWorkChanges(draft: WorkDraft, first: WorkDraft, hasPhoto: boolean): boolean {
+  return (
+    hasPhoto || (Object.keys(first) as (keyof WorkDraft)[]).some((key) => draft[key] !== first[key])
+  );
+}
+
+export type WorkField = keyof WorkDraft | 'photo';
+
+export type BuiltWork =
+  { ok: true; request: SavePortfolioItem } | { ok: false; error: string; field: WorkField };
 
 /** The server takes a job without a photo, but the app has no way to add one later. */
 export function buildWork(draft: WorkDraft, hasPhoto: boolean): BuiltWork {
-  const fail = (error: string): BuiltWork => ({ ok: false, error });
+  const fail = (field: WorkField, error: string): BuiltWork => ({ ok: false, error, field });
   const title = draft.title.trim();
   const city = draft.city.trim();
   const description = draft.description.trim();
   const year = Number(draft.year);
 
-  if (title.length < 3) return fail('Enter the name of the job, at least 3 letters.');
-  if (draft.category === '') return fail('Choose the kind of work.');
-  if (city.length < 2) return fail('Enter the city.');
+  if (title.length < 3) return fail('title', 'Enter the name of the job, at least 3 letters.');
+  if (draft.category === '') return fail('category', 'Choose the kind of work.');
+  if (city.length < 2) return fail('city', 'Enter the city.');
   if (!Number.isInteger(year) || year < 1900 || year > 2100)
-    return fail('Enter the year as four digits, like 2026.');
-  if (description.length < 10) return fail('Say more about the job, at least 10 characters.');
+    return fail('year', 'Enter the year as four digits, like 2026.');
+  if (description.length < 10)
+    return fail('description', 'Say more about the job, at least 10 characters.');
 
-  if (!hasPhoto) return fail('Choose a photo of the job.');
+  if (!hasPhoto) return fail('photo', 'Choose a photo of the job.');
 
   return {
     ok: true,

@@ -15,7 +15,7 @@ export function useHasShop(userId: string | null): boolean {
 export function useEnquiries(userId: string | null, status: EnquiryStatus | null) {
   return useInfiniteQuery({
     queryKey: ['seller-enquiries', userId, status],
-    queryFn: ({ pageParam }) => fetchEnquiries(status, pageParam),
+    queryFn: ({ pageParam, signal }) => fetchEnquiries(status, pageParam, signal),
     initialPageParam: 1,
     getNextPageParam: nextEnquiryPage,
     select: (data) => enquiryPages(data.pages),

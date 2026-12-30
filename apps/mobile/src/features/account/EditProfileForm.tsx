@@ -26,7 +26,7 @@ import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { IconRow } from './IconRow';
 import { Initial } from './Initial';
 import { isCramped } from './layoutRules';
-import type { ProfileField } from './profileForm';
+import { saveWhy, type ProfileField } from './profileForm';
 import { RowCard } from './RowCard';
 import { useUnsavedChangesGuard } from './unsavedChanges';
 import { useProfileEditor } from './useProfileEditor';
@@ -119,9 +119,10 @@ export function EditProfileForm({
         <View style={styles.sides}>
           {/* The account is the phone number: changing it takes a code, not a text field. */}
           <OverlapCard>
-            <View style={styles.number}>
+            <View style={[styles.number, isStacked && styles.wraps]}>
               <Initial name={draft.fullName} fill={c.tint} />
-              <View accessible style={styles.fill}>
+              {/* With large text the number takes a line of its own rather than running into Change. */}
+              <View accessible style={isStacked ? styles.grows : styles.fill}>
                 <Text style={[textStyles.note, { color: c.muted }]}>Your number</Text>
                 <Text style={[textStyles.button, { color: c.ink }]}>
                   {formatPhone(user?.phone ?? profile.phone)}
@@ -215,11 +216,11 @@ export function EditProfileForm({
             </>
           ) : (
             <View style={isStacked ? styles.saveStack : styles.save}>
-              {changes > 0 ? (
+              {changes > 0 || (!editor.isDirty && !toFix && !editor.isSaved) ? (
                 <Text
                   style={[textStyles.labelSmall, !isStacked && styles.unsaved, { color: c.ink }]}
                 >
-                  {changes === 1 ? '1 change not saved' : `${changes} changes not saved`}
+                  {saveWhy(changes)}
                 </Text>
               ) : null}
               <View style={!isStacked && styles.fill}>
@@ -277,6 +278,9 @@ const styles = StyleSheet.create({
   page: { paddingBottom: 24 },
   sides: { paddingHorizontal: pageEdge },
   number: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  wraps: { flexWrap: 'wrap' },
+  // No flexShrink: with both, iPhone starts this at no width, so the row never wraps.
+  grows: { flexGrow: 1, maxWidth: '100%' },
   group: { marginTop: 20 },
   save: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   saveStack: { gap: 8 },

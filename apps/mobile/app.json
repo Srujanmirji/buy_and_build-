@@ -13,7 +13,7 @@
     "android": {
       "package": "in.buynbuild.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 8,
+      "versionCode": 9,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -31,7 +31,7 @@
     },
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
-      "buildNumber": "9",
+      "buildNumber": "10",
       "supportsTablet": false,
       "config": { "usesNonExemptEncryption": false },
       "privacyManifests": {
@@ -60,6 +60,7 @@
       "./plugins/push-entitlement.js",
       "./plugins/camera-optional.js",
       "./plugins/whole-words.js",
+      "./plugins/text-size.js",
       [
         "expo-notifications",
         { "defaultChannel": "default", "icon": "./assets/icon/notification.png", "color": "#FF5A00" }

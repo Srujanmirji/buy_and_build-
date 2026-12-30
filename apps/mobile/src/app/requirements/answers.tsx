@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useNavigation } from 'expo-router';
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native';
 import type { RequirementAnswer } from '@buybuild/contracts/types';
 import { RefreshError } from '@/features/estate/RefreshError';
@@ -30,6 +30,8 @@ export default function Answers() {
   const c = useColors();
   const bottomInset = useBottomInset();
   const { user } = useSession();
+  // `merge` keeps the filters of a board already underneath.
+  const navigation = useNavigation<{ popTo: (name: string, params?: object, options?: { merge: boolean }) => void }>();
   const answers = useRequirementAnswers(user?.id ?? null);
 
   const empty = () => {
@@ -55,7 +57,7 @@ export default function Answers() {
         icon="message"
         title="No answers yet"
         message="When a buyer you responded to answers you, their name and number appear here."
-        action={{ label: 'See the board', onPress: () => router.dismissTo('/requirements/board') }}
+        action={{ label: 'See the board', onPress: () => navigation.popTo('board', undefined, { merge: true }) }}
       />
     );
   };

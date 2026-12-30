@@ -6,6 +6,8 @@ import { leaveDecision } from './profileForm';
 interface FormState {
   isDirty: boolean;
   isSaving: boolean;
+  /** Runs when the person chooses Discard, for what was also kept on the phone. */
+  onDiscard?: () => void;
 }
 
 /** Back, Done or Close: leaves, asks first, or waits for the save's answer. */
@@ -15,7 +17,14 @@ export function leaveForm(form: FormState, leave: () => void): void {
   if (decision === 'ask') {
     Alert.alert('Discard your changes?', 'What you changed is not saved.', [
       { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: leave },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => {
+          form.onDiscard?.();
+          leave();
+        },
+      },
     ]);
   }
 }

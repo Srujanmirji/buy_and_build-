@@ -7,11 +7,12 @@ import { builderQuery, type BuilderFilters } from './builderSearch';
 export function searchBuilders(
   filters: BuilderFilters,
   offset: number,
+  signal?: AbortSignal,
 ): Promise<BuilderDirectoryResult & { received: number }> {
   return apiRequest(
     `/v1/projects/builders?${builderQuery(filters, offset)}`,
     parsedList(zBuilderDirectoryResult),
-    { anonymous: true, fallbackError: 'Could not load builders.' },
+    { anonymous: true, signal, fallbackError: 'Could not load builders.' },
   );
 }
 

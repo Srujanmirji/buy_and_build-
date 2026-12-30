@@ -53,7 +53,7 @@ export function useListings(purpose: ListingPurpose, filters: SearchFilters, isE
   const { listings: hidden } = useHiddenCodes();
   return useQuery({
     queryKey: singleKey(purpose, filters),
-    queryFn: () => searchListings(purpose, filters),
+    queryFn: ({ signal }) => searchListings(purpose, filters, 0, signal),
     enabled: isEnabled,
     select: (page) => visiblePages([page], hidden),
     initialData: () =>
@@ -77,7 +77,7 @@ export function useListingPages(purpose: ListingPurpose, filters: SearchFilters)
   const { listings: hidden } = useHiddenCodes();
   const query = useInfiniteQuery({
     queryKey: pagesKey(purpose, filters),
-    queryFn: ({ pageParam }) => searchListings(purpose, filters, pageParam),
+    queryFn: ({ pageParam, signal }) => searchListings(purpose, filters, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (_last, pages) => nextSearchOffset(mergePages(pages).nextOffset) ?? undefined,
     select: (data) => visiblePages(data.pages, hidden),

@@ -1,5 +1,6 @@
 import type { Listing } from '@buybuild/contracts/types';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import type { UploadOptions } from '../../../lib/upload.ts';
 import { saveDraft, type DraftApi } from './draftFlow.ts';
 import { advisedRefusal } from './postingErrors.ts';
 import { mediaRefusal, type Refusal } from './postErrors.ts';
@@ -27,7 +28,7 @@ export interface PublishApi extends DraftApi {
   publish: (id: string) => Promise<Listing>;
   /** The account's listings: says whether a post whose reply was lost went through. */
   listMine: () => Promise<Listing[]>;
-  uploadVideo: (listingId: string, video: PickedVideo) => Promise<unknown>;
+  uploadVideo: (listingId: string, video: PickedVideo, upload?: UploadOptions) => Promise<unknown>;
 }
 
 export type PublishResult =
@@ -51,6 +52,7 @@ export async function publishDraft(
   video: PickedVideo | null,
   api: PublishApi,
   onStarted?: (started: OwnerListingDraft) => void,
+  upload?: UploadOptions,
 ): Promise<PublishResult> {
   let saved = draft;
   let listing: Listing;
@@ -69,7 +71,7 @@ export async function publishDraft(
     if (!live) return failed(cause, saved);
     listing = live;
   }
-  const failedVideo = video ? await sendVideo(listing.id, video, api) : null;
+  const failedVideo = video ? await sendVideo(listing.id, video, api, upload) : null;
   return { kind: 'posted', listing, saved, failedVideo };
 }
 
@@ -88,9 +90,10 @@ export async function sendVideo(
   listingId: string,
   video: PickedVideo,
   api: Pick<PublishApi, 'uploadVideo'>,
+  upload?: UploadOptions,
 ): Promise<FailedVideo | null> {
   try {
-    await api.uploadVideo(listingId, video);
+    await api.uploadVideo(listingId, video, upload);
     return null;
   } catch (cause) {
     return { video, refusal: mediaRefusal(cause) };

@@ -1,5 +1,6 @@
 import { API_BASE_URL, APP_VERSION } from './config';
 import { errorReport } from './errorReport';
+import { catchGlobalErrors, type ErrorSources } from './globalErrors';
 
 /** One of each per opening of the app: a screen that crashes in a loop must not flood the log. */
 const sent = new Set<string>();
@@ -15,4 +16,14 @@ export function reportError(error: unknown, where: { path?: string; componentSta
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(report),
   }).catch((): null => null);
+}
+
+/** Called once, as the app starts. In development React Native shows these errors itself. */
+export function reportGlobalErrors(): void {
+  if (__DEV__) return;
+  const { ErrorUtils: errorUtils, HermesInternal: hermes } = globalThis as unknown as {
+    ErrorUtils: ErrorSources['errorUtils'];
+    HermesInternal?: ErrorSources['hermes'];
+  };
+  catchGlobalErrors({ report: reportError, errorUtils, hermes });
 }

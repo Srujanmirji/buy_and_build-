@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OwnProvider } from '@buybuild/contracts/types';
-import { buildBusiness, buildBusinessEdit, businessDraft, keptFor, toggleOther, type BusinessDraft } from './businessForm.ts';
+import { buildBusiness, buildBusinessEdit, businessDraft, hasBusinessChanges, keptFor, toggleOther, type BusinessDraft } from './businessForm.ts';
 
 const DRAFT: BusinessDraft = {
   businessName: ' Sharma Plumbing ',
@@ -28,7 +28,7 @@ test('a full form is sent trimmed, with its pincode and without the empty answer
 
 test('the pincode is required, six digits, and never starts with 0', () => {
   for (const pincode of ['', '58002', '058002', '5800201']) {
-    assert.deepEqual(buildBusiness({ ...DRAFT, pincode }), { ok: false, error: 'Enter a 6-digit pincode.' }, pincode);
+    assert.deepEqual(buildBusiness({ ...DRAFT, pincode }), { ok: false, error: 'Enter a 6-digit pincode.', field: 'pincode' }, pincode);
   }
 });
 
@@ -90,6 +90,7 @@ test('an edit that changes nothing, or breaks a rule of the listing form, is not
   assert.deepEqual(buildBusinessEdit({ ...businessDraft(OWN), pincode: '1' }, OWN), {
     ok: false,
     error: 'Enter a 6-digit pincode.',
+    field: 'pincode',
   });
 });
 
@@ -125,4 +126,20 @@ test('ticking adds and takes away, and stops at ten', () => {
 test('a new main trade keeps only the other services its own groups offer', () => {
   assert.deepEqual(keptFor('electricians', ['plumbers', 'baby_care', 'electricians']), ['plumbers']);
   assert.deepEqual(keptFor('florist', ['plumbers']), []);
+});
+
+test('a form is changed only when what is typed or picked differs from how it opened', () => {
+  const opened: BusinessDraft = {
+    businessName: '',
+    category: '',
+    about: '',
+    locality: '',
+    city: '',
+    pincode: '',
+    experienceYears: '',
+    projectsCompleted: '',
+  };
+  assert.equal(hasBusinessChanges({ ...opened, alsoCategories: [] }, opened), false);
+  assert.equal(hasBusinessChanges({ ...opened, about: 'We paint homes' }, opened), true);
+  assert.equal(hasBusinessChanges({ ...opened, alsoCategories: ['painting'] }, opened), true);
 });

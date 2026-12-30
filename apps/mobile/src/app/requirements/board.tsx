@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import type { BuyerRequirementForSeller } from '@buybuild/contracts/types';
 import { IconRow } from '@/features/estate/IconRow';
@@ -15,6 +15,7 @@ import { SharedNumber, type Sent } from '@/features/requirements/SharedNumber';
 import {
   NO_BOARD_FILTERS,
   applyAnswered,
+  boardFilters,
   hasBoardFilters,
   looserFilters,
   noMatchWords,
@@ -47,7 +48,9 @@ export default function Board() {
   const c = useColors();
   const bottomInset = useBottomInset();
   const { user } = useSession();
-  const [filters, setFilters] = useState<BoardFilters>(NO_BOARD_FILTERS);
+  // In the route, so Back and a link restore them. `setParams` keeps what it is not given, so a filter is cleared with ''.
+  const filters = boardFilters(useLocalSearchParams());
+  const setFilters = (change: Partial<BoardFilters>) => router.setParams(change);
   const [answered, setAnswered] = useState<Record<string, string | null>>({});
   const [notice, setNotice] = useState('');
   // Held here, not in a card: a refetch can put another buyer in the card's place mid-message.
@@ -75,7 +78,7 @@ export default function Board() {
         leading="back"
         title={TITLE}
         subtitle={merged && merged.total > 0 ? `${merged.total} open${city ? ` in ${city}` : ''}` : undefined}
-        below={<BoardFilterBar filters={filters} onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))} />}
+        below={<BoardFilterBar filters={filters} onChange={setFilters} />}
       />
       {notice ? (
         <Text
