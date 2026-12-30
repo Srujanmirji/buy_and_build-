@@ -4,12 +4,13 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { loader, MaterialCategoryPage, meta } from '../routes/MaterialCategoryPage';
 import { loader as sellerLoader, meta as sellerMeta } from '../routes/SellerShopPage';
 import { MaterialsPage } from '../routes/MaterialsPage';
-import { fetchCataloguePage } from '../../../shared/api/orders.api';
+import { fetchCatalogueFacets, fetchCataloguePage } from '../../../shared/api/orders.api';
 import { ApiError } from '../../../shared/api/problem';
 
 vi.mock('../../../shared/api/orders.api', () => ({
   fetchCatalogue: vi.fn(),
   fetchCataloguePage: vi.fn(),
+  fetchCatalogueFacets: vi.fn(),
 }));
 
 const sku = (skuCode: string, brand: string, brandName: string) => ({
@@ -48,35 +49,59 @@ function renderCategory(slug: string) {
 
 beforeEach(() => {
   vi.mocked(fetchCataloguePage).mockReset();
+  vi.mocked(fetchCatalogueFacets)
+    .mockReset()
+    .mockResolvedValue({ categories: [], brands: [], sellers: [] });
 });
 
 describe('Material category page', () => {
-  test('shows the category, its product count and a tile for each brand', async () => {
+  test('shows the category, its product count and a tile for every brand in it', async () => {
+    // One product comes back, but the brands are those of the whole category.
     vi.mocked(fetchCataloguePage).mockResolvedValue({
-      // Two sellers of one UltraTech bag count as one product.
-      items: [
-        sku('mat-101', 'ultratech', 'UltraTech'),
-        sku('mat-101', 'ultratech', 'UltraTech'),
-        sku('mat-102', 'acc', 'ACC'),
-      ] as never,
-      total: 2,
-      cardTotal: 2,
+      items: [sku('mat-102', 'acc', 'ACC')] as never,
+      total: 140,
+      cardTotal: 3,
+    });
+    vi.mocked(fetchCatalogueFacets).mockResolvedValue({
+      categories: [],
+      brands: [
+        { slug: 'unbranded', name: 'Unbranded', count: 9 },
+        { slug: 'acc', name: 'ACC', count: 1 },
+        { slug: 'ultratech', name: 'UltraTech', count: 3 },
+      ],
+      sellers: [],
     });
     renderCategory('cement');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cement' })).toBeInTheDocument();
-    expect(screen.getByText(/2 products\. Open one to see whether anyone sells it in \d{6}/)).toBeInTheDocument();
-    expect(vi.mocked(fetchCataloguePage)).toHaveBeenCalledWith(
-      expect.objectContaining({ category: 'cement', limit: 100 }),
+    expect(
+      await screen.findByText(/140 products\. Open one to see whether anyone sells it in \d{6}/),
+    ).toBeInTheDocument();
+    expect(vi.mocked(fetchCatalogueFacets)).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'cement' }),
     );
 
-    const ultratech = screen.getByRole('link', { name: /UltraTech/ });
-    expect(ultratech).toHaveAttribute('href', '/materials?category=cement&brand=ultratech');
-    expect(ultratech).toHaveTextContent('1 product');
-    expect(screen.getByRole('link', { name: /View all 2 products/ })).toHaveAttribute(
+    const tiles = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.includes('&brand='));
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      'UltraTech3 products',
+      'ACC1 product',
+      'Unbranded9 products',
+    ]);
+    expect(tiles[0]).toHaveAttribute('href', '/materials?category=cement&brand=ultratech');
+    expect(screen.getByRole('link', { name: /View all 140 products/ })).toHaveAttribute(
       'href',
       '/materials?category=cement',
     );
+  });
+
+  test('says so when the brands cannot be loaded, rather than leaving them out', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 5, cardTotal: 5 });
+    vi.mocked(fetchCatalogueFacets).mockRejectedValue(new Error('Could not load the filters.'));
+    renderCategory('cement');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the filters.');
   });
 
   test('says so, with a way back, when the category has nothing yet', async () => {
@@ -84,7 +109,10 @@ describe('Material category page', () => {
     renderCategory('tiles');
 
     expect(await screen.findByText('Nothing in this category yet')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to all materials' })).toHaveAttribute('href', '/materials');
+    expect(screen.getByRole('link', { name: 'Back to all materials' })).toHaveAttribute(
+      'href',
+      '/materials',
+    );
     expect(screen.queryByRole('link', { name: /View all/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Open one to see/)).not.toBeInTheDocument();
   });
@@ -101,7 +129,9 @@ describe('Material category page', () => {
     vi.mocked(fetchCataloguePage).mockResolvedValue({ items: [], total: 0, cardTotal: 0 });
     renderCategory('garden_tools');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Garden tools' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Garden tools' }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -132,9 +162,14 @@ describe('Materials home cards', () => {
 });
 
 describe('a category’s address on the server', () => {
-  const load = (categorySlug: string) => loader({ params: { categorySlug }, request: new Request('https://buynbuild.app/') } as never);
+  const load = (categorySlug: string) =>
+    loader({ params: { categorySlug }, request: new Request('https://buynbuild.app/') } as never);
   const tagsFor = (data: unknown, categorySlug: string) =>
-    meta({ data, params: { categorySlug } } as never) as { title?: string; name?: string; content?: string }[];
+    meta({ data, params: { categorySlug } } as never) as {
+      title?: string;
+      name?: string;
+      content?: string;
+    }[];
 
   test('names the category in the title and description, without asking the catalogue', async () => {
     const tags = tagsFor(await load('cement'), 'cement');
@@ -145,11 +180,15 @@ describe('a category’s address on the server', () => {
 
   test('a category an admin added is found by its products', async () => {
     vi.mocked(fetchCataloguePage).mockResolvedValue({
-      items: [{ ...sku('mat-900', 'acme', 'Acme'), category: 'solar', categoryName: 'Solar & Batteries' }] as never,
+      items: [
+        { ...sku('mat-900', 'acme', 'Acme'), category: 'solar', categoryName: 'Solar & Batteries' },
+      ] as never,
       total: 1,
       cardTotal: 1,
     });
-    expect(tagsFor(await load('solar'), 'solar')[0]?.title).toBe('Solar & Batteries — Buy N Build Materials');
+    expect(tagsFor(await load('solar'), 'solar')[0]?.title).toBe(
+      'Solar & Batteries — Buy N Build Materials',
+    );
   });
 
   test('an unknown one is a 404', async () => {
@@ -177,9 +216,16 @@ test('a seller’s page stays out of search engines: what it says depends on the
 
 describe('a seller’s address on the server', () => {
   const load = () =>
-    sellerLoader({ params: { sellerId: 'nope' }, request: new Request('https://buynbuild.app/') } as never);
+    sellerLoader({
+      params: { sellerId: 'nope' },
+      request: new Request('https://buynbuild.app/'),
+    } as never);
   const answer = (status: number, code: string) =>
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ type: 'about:blank', title: 'No', status, code }, { status }));
+    vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        Response.json({ type: 'about:blank', title: 'No', status, code }, { status }),
+      );
 
   test('a shop that does not exist is a 404', async () => {
     answer(404, 'SELLER_NOT_FOUND');
