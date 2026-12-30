@@ -126,7 +126,7 @@ export function isRegisteredProfessional(
 
 /** Said before the first save when a registered professional picks "Owner"; the API would refuse it. */
 export const OWNER_BLOCKED =
-  'Your account is registered as an agent or builder, so post this as an agent or builder. Change “I am” above. It is checked before it goes live.';
+  'Your account is registered as an agent or builder, so it cannot post as Owner. Choose Agent or Builder above. We check the listing before it goes live.';
 
 /** The reason a draft's "I am" cannot be Owner for this account, or null; the API refuses it with PROFESSIONAL_CANNOT_POST_AS_OWNER. */
 export function ownerRoleProblem(
