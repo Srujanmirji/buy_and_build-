@@ -1,5 +1,6 @@
 import { Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ClockShade } from '@/features/ui/ClockShade';
 import { CutOut } from '@/features/ui/CutOut';
 import { Icon } from '@/features/ui/Icon';
 import { Photo } from '@/features/ui/Photo';
@@ -48,7 +49,10 @@ export function BusinessHero({ trade, name, code, onBack }: BusinessHeroProps) {
           <Icon name={tradeIcon(trade)} size={96} color={c.ink} />
         </View>
       ) : (
-        <Photo source={picture} crop={tradeCrop(picture)} />
+        <>
+          <Photo source={picture} crop={tradeCrop(picture)} />
+          <ClockShade />
+        </>
       )}
       <View
         style={[

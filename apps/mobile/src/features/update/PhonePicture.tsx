@@ -34,8 +34,8 @@ export function PhonePicture() {
       <View style={[styles.screen, { backgroundColor: c.surface }]}>
         <View style={[styles.top, { backgroundColor: c.action }]}>
           <View style={styles.row}>
-            {bar(40, 10, c.ink)}
-            {bar(14, 14, c.ink)}
+            {bar(40, 10, c.onAction)}
+            {bar(14, 14, c.onAction)}
           </View>
           {bar(188, 24, c.page)}
         </View>

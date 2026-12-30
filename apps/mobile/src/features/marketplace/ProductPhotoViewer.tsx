@@ -222,12 +222,12 @@ function FullPhoto({
       accessibilityRole="imagebutton"
       accessibilityLabel={hasFailed ? `${said}, did not load` : said}
       accessibilityHint={isFilled ? 'Shows the whole photo' : 'Fills the frame'}
-      style={[styles.photo, { width, height }, hasFailed && { backgroundColor: c.tint }]}
+      style={[styles.photo, { width, height }]}
     >
       {hasFailed ? (
         <>
-          <Icon name="camera" size={48} color={c.ink} />
-          <Text style={[textStyles.note, { color: c.ink }]}>This photo did not load</Text>
+          <Icon name="camera" size={48} color={c.onAction} />
+          <Text style={[textStyles.note, { color: c.onAction }]}>This photo did not load</Text>
         </>
       ) : (
         // Multiply drops a catalogue photo's white ground onto the plate.

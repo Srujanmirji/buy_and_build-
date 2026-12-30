@@ -47,7 +47,6 @@ export function PhoneField({
           placeholder="00000 00000"
           placeholderTextColor={c.muted}
           cursorColor={c.ink}
-          selectionColor={c.muted}
           keyboardType="number-pad"
           autoComplete="tel-national"
           textContentType="telephoneNumber"

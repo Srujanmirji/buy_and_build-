@@ -226,7 +226,7 @@ export function RevealMeter({
             key={bar}
             style={[
               styles.bar,
-              { backgroundColor: isNext ? c.tintStrong : isLeft ? c.action : c.raised },
+              { backgroundColor: isNext ? c.tintStrong : isLeft ? c.accent : c.raised },
             ]}
           />
         );

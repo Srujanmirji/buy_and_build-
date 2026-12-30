@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import Svg, { G, Path } from 'react-native-svg';
 import type { SectionId } from '@/features/navigation/sections';
 import { useReduceMotion } from '@/lib/motion';
@@ -151,6 +152,7 @@ export function LogoLoader({
       accessibilityLiveRegion="polite"
       style={[styles.page, { backgroundColor: colors.action }]}
     >
+      <StatusBar style="dark" />
       <View style={styles.stage}>
         {isReduced ? null : <Pieces progress={progress} />}
         <Animated.View style={[styles.logo, logo]}>

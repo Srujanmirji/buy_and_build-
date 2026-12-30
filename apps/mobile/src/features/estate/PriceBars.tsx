@@ -24,7 +24,7 @@ export function PriceBars({ bars }: { bars: readonly PriceBar[] }) {
             <View
               style={[
                 styles.track,
-                { backgroundColor: c.action, width: `${(100 * paise) / highest}%` },
+                { backgroundColor: c.accent, width: `${(100 * paise) / highest}%` },
               ]}
             />
           </View>

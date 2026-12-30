@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { CroppedPicture, type Crop } from '@/features/ui/CroppedPicture';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { textStyles } from '@/lib/theme';
+import { palettes, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 /** A photo's address, a photo bundled with `require`, or null when there is none. */
@@ -17,6 +17,8 @@ export interface PhotoProps {
   iconSize?: number;
   /** Product cut-outs: drops the photo's white ground onto the `plate` colour behind it. */
   isOnPlate?: boolean;
+  /** A floor plan: its black lines may have no ground of their own, so it gets white paper in both themes. */
+  isPaper?: boolean;
   /** Behind the icon when there is no photo. Behind a photo it is always `plate`, light in both themes. */
   plateColor?: ColorValue;
   /** Words under the icon when there is nothing to show: "No photo yet". */
@@ -46,6 +48,7 @@ export function Photo({
   fallbackIcon = 'camera',
   iconSize = 24,
   isOnPlate = false,
+  isPaper = false,
   plateColor,
   emptyLabel,
   emptyTop,
@@ -67,11 +70,13 @@ export function Photo({
         styles.ground,
         {
           backgroundColor:
-            isOnPlate && (hasPhoto || plateColor)
-              ? hasPhoto
-                ? c.plate
-                : plateColor
-              : (!hasPhoto && emptyColor) || c.surface,
+            isPaper && hasPhoto
+              ? palettes.light.neutral.page
+              : isOnPlate && (hasPhoto || plateColor)
+                ? hasPhoto
+                  ? c.plate
+                  : plateColor
+                : (!hasPhoto && emptyColor) || c.surface,
         },
         !hasPhoto &&
           emptyTop !== undefined && {

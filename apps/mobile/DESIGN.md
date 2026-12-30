@@ -469,8 +469,10 @@ kept on the phone. Light stays the default, so a phone set to dark still opens t
 website's dark look: a navy ground, lighter navy cards, and each section's own colour, deeper, on its header and buttons.
 This replaces "Rejected: carrying dark and light together" (25 December).
 
-- **Every colour comes from `useColors()`.** A module-level colour cannot change with the theme. The opening logo is the
-  one exception: it is the brand's orange in both.
+- **Every colour comes from `useColors()`.** A module-level colour cannot change with the theme. What is the same in both
+  themes on purpose: the opening logo (the brand's orange) and the white paper under a floor plan.
+- **A filled bar or slider is `accent`, not `action`.** On dark cards `action` is too close to the empty part.
+- **The clock** takes the colour of what is behind it; over a photo it needs `ClockShade`.
 - **Changing it never restarts a screen**, so a half-filled form stays as it was.
 
 **2026-12-30, uploads say how far they are.** Every upload (photo, floor plan, video, paper, job photo) shows a
@@ -1079,8 +1081,8 @@ Code-led decisions within the approved screens:
   skeleton; offline and error are screen 22's states with Try again; the rows
   below still work.
 - **Not drawn yet, left out:** the Premium card (IAP, IOS.md 3.2), Refer and
-  earn, Become an agent, Sell building materials and Appearance (the app is
-  light only for now). Notifications opens the phone's Settings; Help and
+  earn, Become an agent and Sell building materials. (Appearance came on
+  2026-12-30.) Notifications opens the phone's Settings; Help and
   support, Privacy and Terms open the website in Safari
   (`EXPO_PUBLIC_ASSET_BASE_URL`, which a release build must set).
 - **Sign-in:** "Send code", then the code field with iPhone one-time-code

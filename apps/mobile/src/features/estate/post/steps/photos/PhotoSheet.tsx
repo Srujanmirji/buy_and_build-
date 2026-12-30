@@ -42,7 +42,7 @@ export function PhotoSheet({ isVisible, photo, name, isCover, tags, token, onClo
     <Sheet isVisible={isVisible} title={isPhoto ? `What does ${name.toLowerCase()} show?` : name} onClose={onClose}>
       {picture ? (
         <View style={[styles.preview, { backgroundColor: c.raised }]}>
-          <Photo source={picture.source} headers={picture.headers} />
+          <Photo source={picture.source} headers={picture.headers} isPaper={photo?.kind === 'floor_plan'} />
         </View>
       ) : null}
       {upload?.state === 'uploading' ? <Note>{upload.label}</Note> : null}

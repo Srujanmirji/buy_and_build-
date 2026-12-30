@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HeaderStatusBar } from '@/features/ui/HeaderStatusBar';
 import { useColors } from '@/lib/useColors';
 
 /** For a page that opens on a photo: the cover waits until the photo has moved. `scrolling` goes on the scroll view. A new `page` opens at its top again. */
@@ -16,7 +17,7 @@ export function useScrolled(page = '') {
   return { isScrolled, scrolling: { onScroll, scrollEventThrottle: 32 } };
 }
 
-/** Once a page scrolls, its words would run under the clock and battery: this hides them there. Goes after the ScrollView. */
+/** Once a page scrolls, its words would run under the clock and battery: this hides them there. It also sets the clock for its own colour, which an orange top may have left dark. Goes after the ScrollView. */
 export function StatusBarCover({
   isShown = true,
   isPale = false,
@@ -27,9 +28,12 @@ export function StatusBarCover({
   const c = useColors();
   const insets = useSafeAreaInsets();
   return isShown ? (
-    <View
-      style={[styles.cover, { height: insets.top, backgroundColor: isPale ? c.tint : c.header }]}
-    />
+    <>
+      <HeaderStatusBar isPale={isPale} />
+      <View
+        style={[styles.cover, { height: insets.top, backgroundColor: isPale ? c.tint : c.header }]}
+      />
+    </>
   ) : null;
 }
 

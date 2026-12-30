@@ -28,7 +28,7 @@ export function FilterPill({
       accessibilityState={isSwitch ? { checked: isOn } : undefined}
       accessibilityLabel={said}
       accessibilityHint={isSwitch ? undefined : 'Opens the choices'}
-      style={({ pressed }) => [styles.pill, { backgroundColor: isOn ? c.tint : c.page }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, { backgroundColor: isOn ? c.tint : c.page, borderColor: isOn ? c.accent : c.page }, pressed && styles.pressed]}
     >
       <Icon name={isSwitch && isOn ? 'check' : icon} size={18} color={c.ink} />
       <Text style={[textStyles.labelSmall, styles.words, { color: c.ink }]}>{label}</Text>
@@ -37,7 +37,7 @@ export function FilterPill({
 }
 
 const styles = StyleSheet.create({
-  pill: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill },
+  pill: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12.5, borderWidth: 1.5, borderRadius: radius.pill },
   words: { flexShrink: 1 },
   pressed: { opacity: 0.75 },
 });

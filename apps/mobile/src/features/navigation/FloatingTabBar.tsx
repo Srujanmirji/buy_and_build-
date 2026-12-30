@@ -52,6 +52,8 @@ interface TabButtonProps {
   badge?: number;
   /** The place the sliding pill is on, which while a finger slides is not yet the open tab. */
   isUnderPill?: boolean;
+  /** The pill is drawn as clear glass while it moves, so there is no colour under the icon. */
+  isLifted?: boolean;
   /** Until the bar knows its own width the pill cannot be placed, so the item paints itself. */
   paintsOwnPill?: boolean;
   /** Grows the icon and the name while the drop is over them. */
@@ -62,6 +64,7 @@ function TabButton({
   tab,
   badge = 0,
   isUnderPill = false,
+  isLifted = false,
   paintsOwnPill = false,
   zoom,
 }: TabButtonProps) {
@@ -83,7 +86,7 @@ function TabButton({
     >
       <Animated.View style={[styles.face, zoom && { transform: [{ scale: zoom }] }]}>
         <View style={[styles.mark, paintsOwnPill && isUnderPill && { backgroundColor: c.action }]}>
-          <Icon name={tab.icon} size={ICON_SIZE} color={isUnderPill ? c.onAction : c.ink} />
+          <Icon name={tab.icon} size={ICON_SIZE} color={isUnderPill && !isLifted ? c.onAction : c.ink} />
           {badge > 0 ? (
             <View style={[styles.badge, { backgroundColor: c.ink }]}>
               <Text
@@ -220,6 +223,7 @@ function Bar({ tabs, badges = {} }: FloatingTabBarProps) {
             tab={tab}
             badge={badges[tab.name]}
             isUnderPill={index === slide.index}
+            isLifted={isDrop}
             paintsOwnPill={!isMeasured}
             zoom={slide.zooms[index]}
           />

@@ -26,7 +26,7 @@ the other person checks it on their platform before it's marked done.
 **Every task is done only when:**
 
 - `pnpm --filter @buybuild/app typecheck`, `lint` and `test` pass, and `pnpm lint` passes at the root.
-- It works on an iPhone (the app is light only since 25 December 2026), and the teammate has checked it on Android.
+- It works on an iPhone (in light and dark, since 30 December 2026), and the teammate has checked it on Android.
 - VoiceOver reads it, and nothing clips at the largest text size.
 
 ## Design is the source of truth
