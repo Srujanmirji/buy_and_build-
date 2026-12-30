@@ -42,7 +42,7 @@ export { REGISTERED_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE, isPlaceholder };
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
   subtitle: 'How Buy N Build collects, uses, and protects your personal data',
-  lastUpdated: '28 December 2026',
+  lastUpdated: '30 December 2026',
   intro:
     `Buy N Build is operated by ${COMPANY_NAME} (CIN ${COMPANY_CIN}), registered office: ${REGISTERED_ADDRESS}. It runs a marketplace for property listings, construction materials, and local trade services across India. This policy explains what personal data we collect, why we collect it, how long we keep it, and the rights you have over it. It is written to align with the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology (Reasonable Security Practices) Rules, 2011.`,
   sections: [
@@ -137,6 +137,8 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '9. Cookies and Local Storage',
       paragraphs: [
         'We always use essential browser storage for keeping you signed in, remembering your selected city, saving onboarding progress so you do not lose a partly completed form, and remembering your cookie choices.',
+        'We also remember your choice of light, dark or system appearance. This choice stays in your browser and is not sent to us.',
+        'We also keep your recently viewed homes, homes you chose to compare and saved searches in your browser, so you can find them again.',
         'Optional analytics storage is disabled until you allow it. You can accept, reject, or change that choice at any time through Cookie settings in the footer. Clearing your browser storage will reset your choice, sign you out, and discard saved drafts.',
       ],
     },
