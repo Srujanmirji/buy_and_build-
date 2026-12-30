@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { data, Link, useParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import type { CatalogueFacet } from '@buybuild/contracts/types';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { visitorHeaders } from '../../../shared/api/api-origin';
-import { fetchCataloguePage } from '../../../shared/api/orders.api';
+import { fetchCatalogueFacets, fetchCataloguePage } from '../../../shared/api/orders.api';
 import { ApiError, loaded } from '../../../shared/api/problem';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
@@ -23,11 +24,13 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   if (known) return { name: known.label, description: known.description };
 
   const page = await loaded(
-    fetchCataloguePage({ category: slug, limit: 1 }, visitorHeaders(request)).catch((error: unknown) => {
-      // The address is all we send that can be wrong: "doors-windows" is refused, not looked up.
-      if (error instanceof ApiError && error.status === 400) return null;
-      throw error;
-    }),
+    fetchCataloguePage({ category: slug, limit: 1 }, visitorHeaders(request)).catch(
+      (error: unknown) => {
+        // The address is all we send that can be wrong: "doors-windows" is refused, not looked up.
+        if (error instanceof ApiError && error.status === 400) return null;
+        throw error;
+      },
+    ),
   );
   const sku = page?.items[0];
   if (!sku) throw data('There is no such category.', { status: 404 });
@@ -52,16 +55,6 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
-/** The most a page of the catalogue holds, so the brands below are read from one request. */
-const BRAND_SAMPLE = 100;
-
-interface BrandTile {
-  /** What the server matches on. */
-  key: string;
-  name: string;
-  products: number;
-}
-
 /** "kitchen_bath" for a category the page has no card for. */
 function prettySlug(slug: string): string {
   const spaced = slug.replace(/_/g, ' ').trim();
@@ -81,32 +74,25 @@ export function MaterialCategoryPage() {
   const [state, setState] = useState<
     | { status: 'loading' }
     | { status: 'error'; message: string }
-    | { status: 'ready'; total: number; brands: BrandTile[]; serverName: string | null }
+    | { status: 'ready'; total: number; brands: CatalogueFacet[]; serverName: string | null }
   >({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setState({ status: 'loading' });
-    fetchCataloguePage({ pincode: place.pincode, category: categorySlug, limit: BRAND_SAMPLE })
-      .then(({ items, total }) => {
+    // The server counts the brands over the whole category; a page of products only holds the first few.
+    const shelf = { pincode: place.pincode, category: categorySlug };
+    Promise.all([fetchCataloguePage({ ...shelf, limit: 1 }), fetchCatalogueFacets(shelf)])
+      .then(([{ items, total }, facets]) => {
         if (cancelled) return;
-        // One tile per brand, counting each product once however many sellers carry it.
-        const byBrand = new Map<string, { name: string; codes: Set<string> }>();
-        for (const sku of items) {
-          const entry = byBrand.get(sku.brand) ?? { name: sku.brandName, codes: new Set<string>() };
-          entry.codes.add(sku.skuCode);
-          byBrand.set(sku.brand, entry);
-        }
-        const brands = [...byBrand.entries()]
-          .map(([key, entry]) => ({ key, name: entry.name, products: entry.codes.size }))
-          // Real brands by how much they carry; "Unbranded" is a catch-all, so it goes last.
-          .sort(
-            (a, b) =>
-              Number(a.key === 'unbranded') - Number(b.key === 'unbranded') ||
-              b.products - a.products ||
-              a.name.localeCompare(b.name),
-          );
+        // Real brands by how much they carry; "Unbranded" is a catch-all, so it goes last.
+        const brands = [...facets.brands].sort(
+          (a, b) =>
+            Number(a.slug === 'unbranded') - Number(b.slug === 'unbranded') ||
+            b.count - a.count ||
+            a.name.localeCompare(b.name),
+        );
         setState({ status: 'ready', total, brands, serverName: items[0]?.categoryName ?? null });
       })
       .catch((error: unknown) => {
@@ -159,11 +145,14 @@ export function MaterialCategoryPage() {
               <MarketplaceIcon name={known?.icon ?? 'box'} className="h-7 w-7" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-heading text-2xl font-black text-slate-900 md:text-3xl">{heading}</h1>
+              <h1 className="font-heading text-2xl font-black text-slate-900 md:text-3xl">
+                {heading}
+              </h1>
               <p className="mt-1 text-sm text-slate-600">{description}</p>
               {state.status === 'ready' && state.total > 0 && (
                 <p className="mt-2 text-xs font-bold text-slate-500">
-                  {state.total} {state.total === 1 ? 'product' : 'products'}. Open one to see whether anyone sells it in {place.pincode}.
+                  {state.total} {state.total === 1 ? 'product' : 'products'}. Open one to see
+                  whether anyone sells it in {place.pincode}.
                 </p>
               )}
             </div>
@@ -180,7 +169,11 @@ export function MaterialCategoryPage() {
         </section>
 
         {state.status === 'loading' && (
-          <div role="status" aria-label="Loading category" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div
+            role="status"
+            aria-label="Loading category"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+          >
             {Array.from({ length: 6 }, (_, index) => (
               <Skeleton key={index} variant="rectangular" className="h-28 rounded-2xl" />
             ))}
@@ -225,20 +218,23 @@ export function MaterialCategoryPage() {
                 <h2 className="font-heading text-xl font-black text-slate-900">Shop by brand</h2>
                 <p className="text-sm text-slate-600">Brands in {title}</p>
               </div>
-              <Link to={shelfPath} className="text-xs font-bold text-[var(--color-primary)] hover:underline">
+              <Link
+                to={shelfPath}
+                className="text-xs font-bold text-[var(--color-primary)] hover:underline"
+              >
                 View all →
               </Link>
             </div>
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {state.brands.map((brand) => (
-                <li key={brand.key}>
+                <li key={brand.slug}>
                   <Link
-                    to={`${shelfPath}&brand=${encodeURIComponent(brand.key)}`}
+                    to={`${shelfPath}&brand=${encodeURIComponent(brand.slug)}`}
                     className="flex h-full flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center no-underline transition hover:border-slate-300 hover:shadow-md"
                   >
                     <span className="text-sm font-black text-slate-900">{brand.name}</span>
                     <span className="text-xs font-semibold text-slate-500">
-                      {brand.products} {brand.products === 1 ? 'product' : 'products'}
+                      {brand.count} {brand.count === 1 ? 'product' : 'products'}
                     </span>
                   </Link>
                 </li>
