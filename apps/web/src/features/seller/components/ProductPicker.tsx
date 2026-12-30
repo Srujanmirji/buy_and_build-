@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import type { CatalogueFacet, SellerProduct, SellerProductPage } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { Input } from '@buybuild/ui/Input';
@@ -240,9 +241,22 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
           ) : results.length === 0 ? (
             loadError === '' && (
               <Empty>
-                {query
-                  ? `Nothing we list matches "${query}". If you sell it, tell our team so we can add it.`
-                  : 'Nothing here yet.'}
+                {query ? (
+                  <>
+                    Nothing we list matches &quot;{query}&quot;. If you sell it,{' '}
+                    {/* A new tab, so the products already ticked stay as they are. */}
+                    <Link
+                      to={`/support?sell=${encodeURIComponent(query)}#ticket`}
+                      target="_blank"
+                      className="font-bold text-[var(--color-primary)] underline"
+                    >
+                      ask our team to add it
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  'Nothing here yet.'
+                )}
               </Empty>
             )
           ) : (

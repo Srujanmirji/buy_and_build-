@@ -62,3 +62,17 @@ test('a search typed again after "Show more" starts at its first page', async ()
 
   await asked({ q: 'acc', page: 1 });
 });
+
+test('a product we do not list can be asked for, in a new tab', async () => {
+  vi.spyOn(api, 'fetchSellerShelves').mockResolvedValue(SHELVES as never);
+  const fetch = vi.fn().mockResolvedValue({ items: [], total: 0 });
+  const router = createMemoryRouter(
+    [{ path: '/', element: <ProductPicker chosen={[]} onChange={() => {}} fetchProducts={fetch} /> }],
+    { initialEntries: ['/?pick-q=Ramco%20PPC'] },
+  );
+  render(<RouterProvider router={router} />);
+
+  const link = await screen.findByRole('link', { name: 'ask our team to add it' });
+  expect(link).toHaveAttribute('href', '/support?sell=Ramco%20PPC#ticket');
+  expect(link).toHaveAttribute('target', '_blank');
+});

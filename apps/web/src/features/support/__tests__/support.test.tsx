@@ -117,6 +117,17 @@ describe('SupportPage', () => {
     expect(container.querySelector('#ticket')).toContainElement(screen.getByLabelText(/Full Name/));
   });
 
+  it('starts a request to add a product a seller could not find', () => {
+    render(
+      <MemoryRouter initialEntries={['/support?sell=Ramco%20PPC#ticket']}>
+        <SupportPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText('Topic / Category')).toHaveValue('Materials & Sellers');
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Message Description/).value).toContain('please add it: Ramco PPC');
+  });
+
   it('leaves the scroll position to the router, which goes to the form', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     render(

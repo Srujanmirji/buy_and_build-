@@ -121,11 +121,17 @@ export function SupportPage() {
    */
   const [params] = useSearchParams();
   const askingAbout = params.get('about');
+  /** A seller whose product is not in the catalogue arrives as `?sell=`. */
+  const wantsToSell = params.get('sell');
   const [category, setCategory] = useState<SupportTopic>(
-    askingAbout ? 'Materials & Sellers' : 'General Query',
+    askingAbout || wantsToSell ? 'Materials & Sellers' : 'General Query',
   );
   const [message, setMessage] = useState(
-    askingAbout ? `I would like a quote for: ${askingAbout}` : '',
+    wantsToSell
+      ? `I sell this and it is not in your catalogue, please add it: ${wantsToSell}\nBrand and size: `
+      : askingAbout
+        ? `I would like a quote for: ${askingAbout}`
+        : '',
   );
   const [ticketError, setTicketError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
