@@ -87,7 +87,9 @@ export function MaterialCategoryPage() {
     // The server counts the brands over the whole category; a page of products only holds the first few.
     const shelf = { pincode: place.pincode, category: categorySlug };
     Promise.all([fetchCataloguePage({ ...shelf, limit: 1 }), fetchCatalogueFacets(shelf)])
-      .then(([{ items, total }, facets]) => {
+      // Cards, not products: sizes of one product share a card on the shelf
+      // this page opens, and the brands below are counted the same way.
+      .then(([{ items, cardTotal: total }, facets]) => {
         if (cancelled) return;
         // Real brands by how much they carry; "Unbranded" is a catch-all, so it goes last.
         const brands = [...facets.brands].sort(

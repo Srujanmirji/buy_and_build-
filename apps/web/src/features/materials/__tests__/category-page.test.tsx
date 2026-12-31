@@ -57,12 +57,12 @@ beforeEach(() => {
 });
 
 describe('Material category page', () => {
-  test('shows the category, its product count and a tile for every brand in it', async () => {
+  test('shows the category, the count its shelf will show and a tile for every brand in it', async () => {
     // One product comes back, but the brands are those of the whole category.
     vi.mocked(fetchCataloguePage).mockResolvedValue({
       items: [sku('mat-102', 'acc', 'ACC')] as never,
       total: 140,
-      cardTotal: 3,
+      cardTotal: 138,
     });
     vi.mocked(fetchCatalogueFacets).mockResolvedValue({
       categories: [],
@@ -77,7 +77,7 @@ describe('Material category page', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cement' })).toBeInTheDocument();
     expect(
-      await screen.findByText(/140 products\. Open one to see whether anyone sells it in \d{6}/),
+      await screen.findByText(/138 products\. Open one to see whether anyone sells it in \d{6}/),
     ).toBeInTheDocument();
     expect(vi.mocked(fetchCatalogueFacets)).toHaveBeenCalledWith(
       expect.objectContaining({ category: 'cement' }),
@@ -92,7 +92,7 @@ describe('Material category page', () => {
       'Unbranded9 products',
     ]);
     expect(tiles[0]).toHaveAttribute('href', '/materials?category=cement&brand=ultratech');
-    expect(screen.getByRole('link', { name: /View all 140 products/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /View all 138 products/ })).toHaveAttribute(
       'href',
       '/materials?category=cement',
     );
