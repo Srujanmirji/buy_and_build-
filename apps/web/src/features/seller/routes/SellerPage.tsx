@@ -32,6 +32,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { stepAfter, stepBefore, stepFromUrl, wizardSteps, type WizardStepName } from '../wizard-steps';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const withPincodes = (listing: SellerListingForm | undefined, pincodes: string[]): SellerListingForm => ({
   products: listing?.products ?? [],
@@ -43,13 +44,13 @@ const withProducts = (listing: SellerListingForm | undefined, products: ListedPr
 });
 
 /** On the server, so a link sent to a shop says what it opens. */
-export const meta: MetaFunction = () => [
-  { title: 'Seller & Provider Hub — Buy N Build' },
-  {
-    name: 'description',
-    content: 'Apply to sell construction materials or list properties on Buy N Build, and carry on an application you have started.',
-  },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Seller & Provider Hub — Buy N Build',
+    description:
+      'Apply to sell construction materials or list properties on Buy N Build, and carry on an application you have started.',
+    url: pageUrl(matches, '/seller'),
+  });
 
 export function SellerPage() {
   const session = useSession();

@@ -1,18 +1,19 @@
+import type { MetaFunction } from 'react-router';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ONBOARDING_STEPS } from '../components/layout/AgentOnboardingLayout';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta = () => [
-  { title: 'Real Estate Agent Centre — Buy N Build' },
-  {
-    name: 'description',
-    content:
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Real Estate Agent Centre — Buy N Build',
+    description:
       'For real estate agents and builders: apply once, and after our team approves you, list properties for sale and rent on Buy N Build and hear from buyers directly.',
-  },
-];
+    url: pageUrl(matches, '/agent'),
+  });
 
 export function AgentIntroPage() {
   const navigate = useNavigate();

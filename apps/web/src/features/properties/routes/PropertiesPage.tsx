@@ -25,6 +25,7 @@ import { YourActivity } from '../components/YourActivity';
 import { PropertyHeroCarousel } from '../components/PropertyHeroCarousel';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { PropertySearchPanel } from '../components/PropertySearchPanel';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const SKELETON_CARDS = 4;
 
@@ -64,18 +65,17 @@ export function headers() {
   return { 'Cache-Control': LISTING_PAGE_CACHE };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
+export const meta: MetaFunction<typeof loader> = ({ data, matches, location }) => {
   const total = data?.results.total ?? 0;
 
-  return [
-    { title: 'Properties for sale and rent — Buy N Build' },
-    {
-      name: 'description',
-      content: total
-        ? `${total} propert${total === 1 ? 'y' : 'ies'} for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.`
-        : 'Properties for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.',
-    },
-  ];
+  return publicPageTags({
+    title: 'Properties for sale and rent — Buy N Build',
+    description: total
+      ? `${total} propert${total === 1 ? 'y' : 'ies'} for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.`
+      : 'Properties for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.',
+    url: pageUrl(matches, '/properties'),
+    isIndexed: location.search === '',
+  });
 };
 
 /** The listings, in the order the server returned them, in all four states. */

@@ -57,15 +57,15 @@ import {
 } from '@buybuild/utils/listing-form/post-property';
 import { rolePatch } from '@buybuild/utils/listing-form/post-basics';
 import { clearDraft, hasUnsentAnswers, loadDraft, markUnsent, saveDraft } from '../post-draft-storage';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Post your property for free — Buy N Build' },
-  {
-    name: 'description',
-    content:
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Post your property for free — Buy N Build',
+    description:
       'List your flat, house, shop or plot for rent or sale. Free for owners, agents and builders.',
-  },
-];
+    url: pageUrl(matches, '/properties/post'),
+  });
 
 /** Each step's icon and the line under its title. Presentation only. */
 const STEP_LOOK: Record<PostStep, { icon: MarketplaceIconName; lead: string }> = {

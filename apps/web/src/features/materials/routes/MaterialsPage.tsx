@@ -43,11 +43,16 @@ import {
   StorefrontHero,
   WhyBuyHere,
 } from '../components/MaterialsStorefront';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Construction Materials — Buy N Build' },
-  { name: 'description', content: 'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers who serve your pincode.' },
-];
+export const meta: MetaFunction = ({ matches, location }) =>
+  publicPageTags({
+    title: 'Construction Materials — Buy N Build',
+    description:
+      'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers who serve your pincode.',
+    url: pageUrl(matches, '/materials'),
+    isIndexed: location.search === '',
+  });
 
 /**
  * The same shell for every visitor: location and sign-in are read in the

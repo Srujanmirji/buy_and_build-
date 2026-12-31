@@ -6,15 +6,15 @@ import { Card } from '@buybuild/ui/Card';
 import { formatINR } from '@buybuild/utils/formatters';
 import { fetchPremium } from '../../../shared/api/premium.api';
 import { MembershipPanel } from '../components/MembershipPanel';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Premium — Buy N Build' },
-  {
-    name: 'description',
-    content:
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Premium — Buy N Build',
+    description:
       'Buy N Build Premium is free while we launch. Nothing is charged without asking you first.',
-  },
-];
+    url: pageUrl(matches, '/premium'),
+  });
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; premium: Premium };
 

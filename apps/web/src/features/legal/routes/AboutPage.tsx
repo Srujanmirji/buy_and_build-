@@ -5,11 +5,15 @@ import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'About Us — Buy N Build' },
-  { name: 'description', content: 'Buy N Build brings property listings, construction materials and local services together in one marketplace.' },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'About Us — Buy N Build',
+    description:
+      'Buy N Build brings property listings, construction materials and local services together in one marketplace.',
+    url: pageUrl(matches, '/about'),
+  });
 
 interface Pillar {
   id: string;

@@ -1,3 +1,4 @@
+import type { MetaFunction } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import * as agentIntro from '../features/agent/routes/AgentIntroPage';
 import * as agentLogin from '../features/auth/routes/AgentLoginPage';
@@ -10,7 +11,11 @@ describe('sign-in and joining pages', () => {
     ['/agent/login', agentLogin],
     ['/auth', auth],
   ])('%s has a title and description of its own', (_, page) => {
-    const tags = page.meta() as { title?: string; name?: string; content?: string }[];
+    const tags = (page.meta as MetaFunction)({} as never) as {
+      title?: string;
+      name?: string;
+      content?: string;
+    }[];
     expect(tags.find((tag) => tag.title)?.title).toMatch(/.+ — Buy N Build$/);
     expect(tags.find((tag) => tag.name === 'description')?.content).toBeTruthy();
   });

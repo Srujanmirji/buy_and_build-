@@ -1,4 +1,5 @@
 import { publicUrl } from '../../../shared/lib/public-url';
+import { publicPageTags } from '../../../shared/lib/page-meta';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { useEffect } from 'react';
 import type { PlaceSummary, PublicListing, UnavailableListing } from '@buybuild/contracts/types';
@@ -133,19 +134,15 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const description = summarise(listing);
 
   return [
-    { title },
-    { name: 'description', content: description },
-    { tagName: 'link', rel: 'canonical', href: canonicalUrl },
+    ...publicPageTags({
+      title,
+      description,
+      url: canonicalUrl,
+      shareTitle: listing.title,
+      image: listing.coverImageUrl,
+    }),
     // A sold or rented page stays up for people holding the link, not for the index.
     ...(listing.isAvailable ? [] : [{ name: 'robots', content: 'noindex' }]),
-    { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: listing.title },
-    { property: 'og:description', content: description },
-    { property: 'og:url', content: canonicalUrl },
-    ...(listing.coverImageUrl
-      ? [{ property: 'og:image', content: new URL(listing.coverImageUrl, canonicalUrl).toString() }]
-      : []),
-    { name: 'twitter:card', content: listing.coverImageUrl ? 'summary_large_image' : 'summary' },
     breadcrumbs([
       { name: 'Buy N Build', url: `${new URL(canonicalUrl).origin}/` },
       { name: 'Properties', url: `${new URL(canonicalUrl).origin}/properties` },

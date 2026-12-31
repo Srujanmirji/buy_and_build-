@@ -14,11 +14,14 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Contact Us — Buy N Build' },
-  { name: 'description', content: 'How to reach the Buy N Build team.' },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Contact Us — Buy N Build',
+    description: 'How to reach the Buy N Build team.',
+    url: pageUrl(matches, '/contact'),
+  });
 
 type EnquiryTopic =
   | 'material_order'

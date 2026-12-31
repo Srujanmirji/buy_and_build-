@@ -9,12 +9,8 @@ import { checkApiOrigin } from '@/shared/api/api-origin';
 import { writeAccessLogAsJson } from '@/shared/lib/access-log';
 import { isAdminHost } from '@/shared/lib/admin-host';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
-
-// Once, as the server loads this module.
-if (import.meta.env.PROD) {
-  checkApiOrigin();
-  writeAccessLogAsJson();
-}
+import { sendWithStaticFiles } from '@/shared/lib/static-files';
+import { isPrivatePage } from './seo/private-pages';
 
 /** A render that has not finished by now is a failure, not a slow page. */
 const ABORT_AFTER_MS = 10_000;
@@ -67,17 +63,29 @@ export function contentSecurityPolicy(nonce: string): string {
   ].join('; ');
 }
 
+/** What the documents, the static files and the API's answers (apps/api/src/app.ts) all carry. */
+const EVERY_ANSWER_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+};
+
 /**
  * What vercel.json used to add to every response. The documents are the
  * responses a browser frames and sniffs; the rest are not worth a second hop.
  */
 const SECURITY_HEADERS: Record<string, string> = {
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
-  'X-Content-Type-Options': 'nosniff',
+  ...EVERY_ANSWER_HEADERS,
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), payment=(), interest-cohort=()',
 };
+
+// Once, as the server loads this module.
+if (import.meta.env.PROD) {
+  checkApiOrigin();
+  writeAccessLogAsJson();
+  sendWithStaticFiles(EVERY_ANSWER_HEADERS);
+}
 
 export default function handleRequest(
   request: Request,
@@ -118,6 +126,9 @@ export default function handleRequest(
           // should only ever know the main one.
           if (isAdminHost(request.headers.get('host'))) {
             responseHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+          } else if (isPrivatePage(routerContext.staticHandlerContext.matches)) {
+            // robots.txt leaves these open, or a crawler would never read this.
+            responseHeaders.set('X-Robots-Tag', 'noindex');
           }
           if (import.meta.env.PROD) {
             responseHeaders.set('Content-Security-Policy', contentSecurityPolicy(nonce));

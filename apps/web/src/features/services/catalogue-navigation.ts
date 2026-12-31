@@ -122,13 +122,15 @@ export function resultsHref(group: DirectoryGroup, option: GroupOption): string 
 export const specificOptions = (group: DirectoryGroup) =>
   group.options.filter((option) => !option.all);
 
+/** Whether a group has kinds to choose between, and so a page listing them. */
+export const hasOwnPage = (group: DirectoryGroup) => specificOptions(group).length > 1;
+
 /**
  * Where a tile goes. A group with nothing to choose between skips its own page
  * and opens the results straight away.
  */
 export function groupHref(group: DirectoryGroup): string {
-  const specific = specificOptions(group);
-  if (specific.length <= 1) {
+  if (!hasOwnPage(group)) {
     const target = group.options.find((option) => option.all) ?? group.options[0];
     if (target) return resultsHref(group, target);
   }
