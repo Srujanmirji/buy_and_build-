@@ -464,6 +464,12 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, small faults found by trying the app: a false warning, large text and a few words.**
+
+- **Leaving a new requirement asks nothing,** because the phone keeps it and it is there next time. This replaces "Close
+  still asks" just below. "Clear the form", an underlined link under the last card once something is filled in, asks and then
+  empties it. The warning stays while changing a posted requirement, and where the phone could not keep the answers.
+
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 
 - **Show shops says what it waits for.** Until the pincode is whole, the line under the box is "Enter a 6-digit pincode to

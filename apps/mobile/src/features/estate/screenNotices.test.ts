@@ -589,6 +589,117 @@ test('a new requirement opens with what was typed before, and forgets it once it
   assert.equal((draw()?.props.initial as { city: string }).city, '');
 });
 
+/** The requirement form's page: what the phone was asked to do, and the form as drawn. */
+async function requirementPage(params: object, save = async () => {}) {
+  const did: string[] = [];
+  const typed = { ...requirementForm.EMPTY_REQUIREMENT_DRAFT, intent: 'buy', city: 'Hubballi' };
+  const { react, again } = hooks();
+  const { default: Screen } = load<{ default: () => Drawn }>('../../app/requirements/form.tsx', {
+    ...phone,
+    'react-native': {
+      ...phone['react-native'],
+      AccessibilityInfo: { announceForAccessibility: () => {} },
+    },
+    react: { ...react, useCallback: (fn: unknown) => fn, useEffect: (run: () => void) => void run() },
+    'expo-router': { useLocalSearchParams: () => params },
+    '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+    '@/features/requirements/requirementForm': { ...requirementForm, fromRequirement: () => typed },
+    '@/features/requirements/requirementState': { canOpenAnother: () => true },
+    '@/features/requirements/requirementDraft': {
+      requirementDraft: { read: async () => typed, save, clear: async () => void did.push('clear') },
+    },
+    '@/features/requirements/useRequirements': {
+      useMyRequirements: () => ({ data: [{ id: 'r1', status: 'open' }] }),
+      usePostRequirement: () => ({}),
+      useUpdateRequirement: () => ({}),
+    },
+    '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+  });
+  const draw = () => {
+    again();
+    return Screen()?.props as {
+      key: string;
+      initial: { city: string };
+      isKept: boolean;
+      onChange?: (draft: object) => void;
+      onClear?: () => void;
+    };
+  };
+  const settle = () => new Promise((done) => setTimeout(done));
+  draw();
+  await settle();
+  return { draw, settle, did, typed };
+}
+
+test('leaving a new requirement asks nothing while the phone keeps it, and a posted one still asks', async () => {
+  const fresh = await requirementPage({});
+  fresh.draw().onChange?.(fresh.typed);
+  await fresh.settle();
+  assert.equal(fresh.draw().isKept, true);
+
+  const refusing = await requirementPage({}, () => Promise.reject(new Error('Full.')));
+  refusing.draw().onChange?.(refusing.typed);
+  await refusing.settle();
+  assert.equal(refusing.draw().isKept, false);
+
+  const posted = (await requirementPage({ id: 'r1' })).draw();
+  assert.equal(posted.isKept, false);
+  assert.equal(posted.onChange, undefined);
+  assert.equal(posted.onClear, undefined);
+});
+
+test('clearing a new requirement empties the form and what the phone kept', async () => {
+  const { draw, did } = await requirementPage({});
+  const before = draw();
+  assert.equal(before.initial.city, 'Hubballi');
+  before.onClear?.();
+  const after = draw();
+  assert.equal(after.initial.city, '');
+  assert.notEqual(after.key, before.key);
+  assert.deepEqual(did, ['clear']);
+});
+
+test('the requirement form asks before it leaves only for what would be lost, and before it clears', () => {
+  const blank = requirementForm.EMPTY_REQUIREMENT_DRAFT;
+  const typed = { ...blank, city: 'Hubballi' };
+  const form = (props: object) => {
+    const guards: { isDirty: boolean; isSaving: boolean }[] = [];
+    const alerts: { onPress?: () => void }[][] = [];
+    const { RequirementFormView } = load('../requirements/RequirementFormView.tsx', {
+      ...phone,
+      'react-native': {
+        ...phone['react-native'],
+        Alert: { alert: (_title: string, _text: string, buttons: []) => void alerts.push(buttons) },
+      },
+      react: { ...hooks().react, useEffect: () => {} },
+      '@/features/account/unsavedChanges': {
+        useUnsavedChangesGuard: (state: (typeof guards)[number]) => void guards.push(state),
+      },
+      '@/features/ui/TextLink': { TextLink: 'TextLink' },
+      '@/lib/useKeyboardInset': { useKeyboardCover: () => 0 },
+      './requirementForm': requirementForm,
+    });
+    const drawn = all(RequirementFormView?.({ initial: typed, isSending: false, ...props }));
+    const clear = drawn.find((each) => each.type === 'TextLink' && each.props.label === 'Clear the form');
+    return { guard: guards[0], clear, alerts };
+  };
+
+  const kept = form({ blank, isKept: true, onClear: () => {} });
+  assert.equal(kept.guard?.isDirty, false);
+  assert.equal(form({ blank, isKept: true, isSending: true }).guard?.isSaving, true);
+  assert.equal(form({ blank, isKept: false }).guard?.isDirty, true);
+  assert.equal(form({ initial: blank, blank, isKept: true, onClear: () => {} }).clear, undefined);
+  assert.equal(form({ saved: {} }).clear, undefined);
+
+  let cleared = 0;
+  const { clear, alerts } = form({ blank, isKept: true, onClear: () => void cleared++ });
+  (clear?.props.onPress as () => void)();
+  assert.equal(cleared, 0);
+  alerts[0]?.at(-1)?.onPress?.();
+  assert.equal(cleared, 1);
+});
+
 test('a sent requirement is in the loaded list at once, before that list loads again', async () => {
   const client = new QueryClient();
   const loaded = ['requirements', 'mine', 'u1'];
