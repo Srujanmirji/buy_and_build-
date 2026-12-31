@@ -297,7 +297,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             placeholder="When you need it, grade or size, site location…"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-600"
           />
         </div>
 

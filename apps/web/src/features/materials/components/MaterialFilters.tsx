@@ -286,7 +286,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
               aria-label="Minimum price in rupees"
               placeholder="₹ 0"
               onChange={(event) => setMin(event.target.value.replace(/\D/g, '').slice(0, 9))}
-              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm placeholder:text-slate-600"
             />
           </label>
           <span className="pt-4 text-xs text-slate-600">to</span>
@@ -298,7 +298,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
               aria-label="Maximum price in rupees"
               placeholder="₹ Any"
               onChange={(event) => setMax(event.target.value.replace(/\D/g, '').slice(0, 9))}
-              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm placeholder:text-slate-600"
             />
           </label>
         </div>
@@ -353,7 +353,7 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
         onChange={(event) => setSearch(event.target.value)}
         placeholder="Search brands…"
         aria-label="Search brands"
-        className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+        className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm placeholder:text-slate-600"
       />
       {facets === null ? (
         <ListSkeleton />

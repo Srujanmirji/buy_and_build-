@@ -71,7 +71,7 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
                 onChange={(event) => setSearches((typed) => ({ ...typed, [name]: event.target.value }))}
                 placeholder={`Search ${values.length} choices…`}
                 aria-label={`Search ${name}`}
-                className="mt-2 min-h-11 w-full max-w-xs rounded-lg border border-outline-variant bg-white px-3 text-sm"
+                className="mt-2 min-h-11 w-full max-w-xs rounded-lg border border-outline-variant bg-white px-3 text-sm placeholder:text-slate-600"
               />
             ) : null}
             <div className="mt-2 flex flex-wrap gap-2">

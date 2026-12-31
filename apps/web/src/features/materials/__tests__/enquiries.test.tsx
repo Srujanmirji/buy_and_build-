@@ -434,6 +434,7 @@ describe('the product page', () => {
     let dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: /Anything else/ })).toHaveClass('placeholder:text-slate-600');
     fireEvent.click(within(dialog).getByRole('button', { name: /Close|Cancel/ }));
 
     // A seller's own button asks that seller only.
@@ -596,6 +597,7 @@ describe('the product page', () => {
     expect(shown()).toHaveLength(30);
 
     const search = within(picker).getByRole('searchbox', { name: 'Search Design' });
+    expect(search).toHaveClass('placeholder:text-slate-600');
     fireEvent.change(search, { target: { value: 'oak 2' } });
     expect(shown()).toEqual(['Oak 2', ...Array.from({ length: 10 }, (_, i) => `Oak ${20 + i}`)]);
     fireEvent.change(search, { target: { value: 'teak' } });

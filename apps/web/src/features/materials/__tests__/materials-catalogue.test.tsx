@@ -299,6 +299,10 @@ describe('the shelf laid out as GoBuildMart does', () => {
 
     const min = screen.getByRole('textbox', { name: 'Minimum price in rupees' });
     const max = screen.getByRole('textbox', { name: 'Maximum price in rupees' });
+    // The hints in the boxes are the theme's darker grey, not the browser's pale one.
+    for (const box of [min, max, screen.getByRole('searchbox', { name: 'Search brands' })]) {
+      expect(box).toHaveClass('placeholder:text-slate-600');
+    }
     fireEvent.change(min, { target: { value: '500' } });
     fireEvent.change(max, { target: { value: '100' } });
     expect(screen.getByText('The minimum is above the maximum.')).toBeInTheDocument();
