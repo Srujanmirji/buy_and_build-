@@ -89,4 +89,5 @@ test('a group’s address asks for all of its categories', () => {
 test('Show says what it is waiting for until the pincode is whole', () => {
   assert.equal(pincodeWhy('580020'), '');
   assert.equal(pincodeWhy('58'), 'Enter a 6-digit pincode to use Show.');
+  assert.equal(pincodeWhy('', 'Show shops'), 'Enter a 6-digit pincode to use Show shops.');
 });

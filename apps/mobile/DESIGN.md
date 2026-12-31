@@ -464,6 +464,11 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
+
+- **Show shops says what it waits for.** Until the pincode is whole, the line under the box is "Enter a 6-digit pincode to
+  use Show shops.", which a screen reader also hears on the button. The words are the ones beside Show on Services.
+
 **2026-12-31, Projects beside the deals on Properties and Search.** Both rows are now Buy, Rent, PG, Projects, Commercial,
 the order on Home. The owner looked for projects there and found none. This replaces "No Projects chip on Search"
 (2026-11-20), from before the app had a list of projects.

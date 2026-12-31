@@ -55,8 +55,8 @@ export function searchArea({
 }
 
 /** Why Show is off beside a pincode box, or nothing once it can be used. */
-export const pincodeWhy = (typed: string): string =>
-  /^[1-9][0-9]{5}$/.test(typed) ? '' : 'Enter a 6-digit pincode to use Show.';
+export const pincodeWhy = (typed: string, button = 'Show'): string =>
+  /^[1-9][0-9]{5}$/.test(typed) ? '' : `Enter a 6-digit pincode to use ${button}.`;
 
 /** What the pincode box says about the list below it, which speaks for itself until it is loaded. */
 export function areaNote({
