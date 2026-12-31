@@ -31,7 +31,7 @@ interface PhotoGridProps {
 const ADD = 'add';
 /** Small photos shown before "See all"; Add takes the sixth place. */
 const SMALL_PLACES = 5;
-/** The picker hands over a compressed JPEG or PNG copy, whatever the photo was; the limit is on that. */
+/** What is sent is a compressed JPEG or PNG copy, whatever the photo was; the limit is on that. */
 const LIMITS = 'Any photo on your phone, up to 8 MB each once compressed';
 /** The sheet over the photos has to be gone before a screen reader can be sent back to them. */
 const SHEET_GONE_MS = 400;
