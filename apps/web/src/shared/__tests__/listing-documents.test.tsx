@@ -34,7 +34,9 @@ describe('sending a paper', () => {
 
     const user = await pick();
     await user.click(await screen.findByRole('button', { name: 'Cancel upload' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Checking whether it was sent…');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Checking whether it was sent…'),
+    );
 
     expect(
       await screen.findByText('Upload cancelled.', undefined, { timeout: 4000 }),
