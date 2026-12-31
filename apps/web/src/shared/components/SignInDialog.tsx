@@ -131,7 +131,7 @@ export function SignInDialog({
                   ref={phoneInput}
                   value={otp.phone}
                   onChange={(event) => otp.setPhone(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent pl-3 text-lg font-bold tracking-wide text-on-surface outline-none placeholder:font-medium placeholder:text-on-surface-variant"
+                  className="min-w-0 flex-1 bg-transparent pl-3 text-lg font-bold tracking-wide text-on-surface outline-none placeholder:font-medium placeholder:text-on-surface-variant/60"
                   placeholder="98450 12345"
                 />
               </div>
