@@ -119,6 +119,8 @@ test('search finds a kind once, by its name or its group’s', () => {
   );
   assert.deepEqual(findKinds('house keeping'), findKinds('housekeeping'));
   assert.ok(findKinds('house keeping').length > 0);
+  // Letters that only meet across two words, as in "sales and", are no match.
+  assert.deepEqual(findKinds('sand'), []);
   assert.deepEqual(findKinds('zzzz'), []);
   assert.deepEqual(findKinds('  '), []);
 });

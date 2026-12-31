@@ -6,7 +6,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { LOCKED_CONTACT, type ProviderContact } from '../../../shared/lib/provider-contact';
 import { findExampleProvider, providerPhoto, providerServiceNames } from '../directory-examples';
-import { tradeLabel, tradeName } from '@buybuild/contracts/trade-labels';
+import { savedName, tradeLabel, tradeName } from '@buybuild/contracts/trade-labels';
 import { ExampleRevealCard } from './ExampleContact';
 import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
@@ -332,7 +332,7 @@ export function ReferenceProfessionalCard({
         </h3>
         <p className="svc-row-trade">
           {(expert
-            ? [profile?.headline || category, ...(profile?.expertTypes ?? [])]
+            ? [savedName(profile?.headline ?? '') || category, ...(profile?.expertTypes ?? [])]
             : [category, ...(extraServices.length ? extraServices : p.locality ? [p.locality] : [])]
           ).join(' • ')}
         </p>

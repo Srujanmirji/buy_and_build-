@@ -142,18 +142,21 @@ export const groupTarget = (group: TradeGroup): string =>
 export const tradeCategories = (trade: string): string =>
   findGroup(trade)?.terms.join(',') ?? trade;
 
-/** "House keeping" is typed as often as "housekeeping". */
-const bare = (text: string) => text.toLowerCase().replace(/\s+/g, '');
+/** Whether a name holds the words, also when they are typed apart: "house keeping". */
+function holds(name: string, words: string): boolean {
+  const text = name.toLowerCase();
+  return text.includes(words) || (/\s/.test(words) && text.includes(words.replace(/\s+/g, '')));
+}
 
 /** Kinds of work whose own name, or whose group's, holds the words. Each category once. */
 export function findKinds(query: string): Kind[] {
-  const words = bare(query);
+  const words = query.trim().toLowerCase();
   if (words === '') return [];
   const found = new Map<string, Kind>();
   for (const group of GROUPS) {
-    const isWholeGroup = bare(group.name).includes(words);
+    const isWholeGroup = holds(group.name, words);
     for (const kind of group.kinds) {
-      if (found.has(kind.slug) || !(isWholeGroup || bare(kind.label).includes(words))) continue;
+      if (found.has(kind.slug) || !(isWholeGroup || holds(kind.label, words))) continue;
       found.set(kind.slug, kind);
     }
   }
