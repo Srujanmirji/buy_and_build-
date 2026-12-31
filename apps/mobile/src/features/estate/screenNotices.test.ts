@@ -58,7 +58,7 @@ function load<T = Record<string, (props?: object) => Drawn>>(
 const HOME = { listingCode: 'BB-1' };
 
 interface Shortlist {
-  error: Error | null;
+  error: { code: string; message: string } | null;
   clearError: () => void;
   removeGone: (code: string) => void;
   isSaved: (code: string) => boolean;
@@ -67,7 +67,7 @@ interface Shortlist {
 }
 
 /** The saved list of a signed-in person whose every change the server refuses. */
-function refusing(loaded?: { items: object[] }) {
+function refusing(loaded?: { items: object[]; noLongerListed?: object[] }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (loaded) client.setQueryData(['shortlist', 'u1'], loaded);
   const told: string[][] = [];
@@ -83,10 +83,8 @@ function refusing(loaded?: { items: object[] }) {
       useQuery: () => ({ data: undefined }),
       useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => {
         const change = (changes[next++] ??= new MutationObserver(client, options));
-        const { error, isError } = change.getCurrentResult();
         return {
-          error,
-          isError,
+          ...change.getCurrentResult(),
           reset: () => change.reset(),
           mutate: (given: unknown) => void running.push(change.mutate(given).catch(() => {})),
         };
@@ -95,6 +93,8 @@ function refusing(loaded?: { items: object[] }) {
     '@/features/reveals/useHiddenCodes': { useHiddenCodes: () => ({ listings: new Set() }) },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
     './estate.client': { saveListing: refuse, unsaveListing: refuse },
+    './listingCard': { cardTitle: () => '3 BHK flat, Area' },
+    './listingPage': listingPage,
   });
   const settled = async () => {
     await Promise.all(running);
@@ -129,15 +129,18 @@ test('a refused save on a list that never loaded leaves the heart empty', async 
   assert.equal(await settled(), undefined);
 });
 
-test('what a refusal said on the Saved tab goes when it is cleared', async () => {
-  for (const change of [
-    (list: Shortlist) => list.setSaved(HOME, false),
-    (list: Shortlist) => list.removeGone('BB-1'),
-  ]) {
-    const { list, read, settled } = refusing({ items: [HOME] });
+test('a refusal on the Saved tab names the home, and goes when it is cleared', async () => {
+  const gone = { listingCode: 'BB-2', title: 'Quiet villa' };
+  const changes: [(list: Shortlist) => void, string, string][] = [
+    [(list) => list.setSaved(HOME, false), 'BB-1', '3 BHK flat, Area was not removed. Try later.'],
+    [(list) => list.setSaved(HOME, true), 'BB-1', '3 BHK flat, Area was not saved again. Try later.'],
+    [(list) => list.removeGone('BB-2'), 'BB-2', 'Quiet villa was not removed. Try later.'],
+  ];
+  for (const [change, code, message] of changes) {
+    const { list, read, settled } = refusing({ items: [HOME], noLongerListed: [gone] });
     change(list);
     await settled();
-    assert.equal(read().error?.message, 'Try later.');
+    assert.deepEqual(read().error, { code, message });
     read().clearError();
     assert.equal(read().error, null);
   }
@@ -164,6 +167,7 @@ const phone = {
     StyleSheet: { create: (styles: object) => styles, absoluteFill: {} },
     useWindowDimensions: () => ({ width: 412, fontScale: 1 }),
     View: 'View',
+    Text: 'Text',
     ScrollView: 'ScrollView',
     FlatList: 'FlatList',
   },
@@ -201,7 +205,7 @@ function hooks() {
 function savedTab(
   isReduced = false,
   data: object = { items: [{ ...home, isAvailable: false }] },
-  failed: Error | null = null,
+  failed: { code: string; message: string } | null = null,
 ) {
   const scrolled: object[] = [];
   const told: string[] = [];
@@ -235,7 +239,7 @@ function savedTab(
     '@/features/reveals/pendingUnblock': pendingUnblock,
     './listingDisplay': {
       listingPlace: words,
-      priceParts: () => ({ amount: '1' }),
+      priceParts: () => ({ amount: '1', per: 'a month' }),
       unavailableLabel: words,
     },
     './listingCard': { homeName: words, cardTitle: words },
@@ -251,11 +255,28 @@ function savedTab(
     const rows = list.data.map((item, index) => list.renderItem({ item, index }));
     return { drawn, rows };
   };
-  return Object.assign(draw, { scrolled, told, leave: () => leave() });
+  const fail = (error: typeof failed) => void (failed = error);
+  return Object.assign(draw, { scrolled, told, fail, leave: () => leave() });
 }
 
 test('a sold home on the Saved tab asks for the small photo', () => {
   assert.deepEqual(photos(savedTab()().rows), [SMALL]);
+});
+
+test('a rented-out home on the Saved tab still says its rent is a month', () => {
+  const row = savedTab()().rows.find((each) => each.props.onRemove);
+  assert.match(String(row?.props.label), /1 a month, /);
+  const drawn = all(row).filter((each) => each.type === 'Text');
+  assert.ok(drawn.some((each) => [each.props.children].flat(3).join('') === ' a month'));
+});
+
+test('a home that could not be removed is not also said to be removed', () => {
+  const draw = savedTab();
+  const has = (type: string) => draw().drawn.some((each) => each.type === type);
+  (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+  assert.equal(has('UndoBar'), true);
+  draw.fail({ code: 'BB-1', message: 'Try later.' });
+  assert.equal(has('UndoBar'), false);
 });
 
 test('the row of other homes asks for small photos', () => {
@@ -422,7 +443,7 @@ test('removing a home puts away what was said about the one before', () => {
   const stub = { listingCode: 'BB-2', title: 'Home', localityPublic: 'Area', city: 'City' };
   const unlisted = { items: [], noLongerListed: [{ ...stub, reason: 'expired' }] };
   for (const data of [sold, unlisted]) {
-    const draw = savedTab(false, data, new Error('Try later.'));
+    const draw = savedTab(false, data, { code: 'BB-9', message: 'Try later.' });
     const said = () => draw().drawn.filter((each) => each.props.accessibilityRole === 'alert').length;
     assert.equal(said(), 1);
     (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
@@ -780,4 +801,76 @@ test('Search has Projects, which keeps the place and the words typed, searched o
   assert.deepEqual(went, [
     { pathname: '/projects', params: { q: 'Vidyagiri', city: 'Dharwad' } },
   ]);
+});
+
+test('the clock is dark over the pale strip on your own listing, and white once it is closed', () => {
+  const { react, again } = hooks();
+  const { ListingDetail } = load('./ListingDetail.tsx', {
+    ...phone,
+    react: { ...react, useEffect: () => {}, useRef: () => ({ current: null }) },
+    'react-native-safe-area-context': {
+      useSafeAreaInsets: () => ({ top: 24, bottom: 0, left: 0, right: 0 }),
+      SafeAreaInsetsContext: { Provider: 'Provider' },
+    },
+    '@/lib/theme': {
+      ...phone['@/lib/theme'],
+      fonts: {},
+      textStyles: new Proxy({}, { get: () => ({}) }),
+    },
+    '@/features/ui/PhotoTop': { PHOTO_LAP: 0 },
+    '@/lib/api': { ApiError: Error },
+    '@/features/reveals/useContact': { useContact: () => ({}) },
+    './stickyAction': { stickyAction: () => ({ kind: 'none' }), listingStanding: words },
+    './listingDisplay': { listingPhotos: () => [], priceParts: () => ({ amount: '1' }) },
+    './listingPage': { floorPlanUrls: () => [] },
+    './detail/detailModel': { contactPoster: () => 'owner', ownerCard: () => null },
+    './detail/OwnListingCards': { OwnStrip: 'OwnStrip' },
+    '@/features/ui/StatusBarCover': {
+      useScrolled: () => ({ isScrolled: true, scrolling: {} }),
+      StatusBarCover: 'StatusBarCover',
+    },
+  });
+  /** The page as its own function returns it, without drawing its cards. */
+  const draw = () => {
+    again();
+    const parts = (each: unknown): Drawn[] =>
+      Array.isArray(each)
+        ? each.flatMap(parts)
+        : isDrawn(each)
+          ? [each, ...parts(each.props.children)]
+          : [];
+    return parts(ListingDetail?.({ listing: home, own: { status: 'published' }, now: new Date() }));
+  };
+  const isPale = () => draw().find((each) => each.type === 'StatusBarCover')?.props.isPale;
+  assert.equal(isPale(), true);
+  const strip = draw().find((each) => each.type === 'OwnStrip');
+  (strip?.props.onClose as () => void)();
+  assert.equal(isPale(), false);
+});
+
+test('two details to add after posting are told apart, on screen and by a screen reader', () => {
+  const strength = load('./post/steps/review/StrengthCard.tsx', {
+    ...phone,
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+  });
+  const tips = ['Say whether it is furnished.', 'Add the security deposit.'];
+  const { PostDone } = load('./post/PostDone.tsx', {
+    ...phone,
+    react: { useEffect: () => {}, useRef: () => ({ current: null }) },
+    '@/features/ui/StatusBarCover': { useScrolled: () => ({}), StatusBarCover: 'StatusBarCover' },
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+    './parts': { Block: 'Block', Section: 'Section' },
+    './steps/review/StrengthCard': strength,
+    '@buybuild/utils/listing-form/post-health': {
+      nextActions: () => tips.map((text) => ({ label: 'Add details', text, step: 'details' })),
+    },
+  });
+  const listing = { id: '1', status: 'published', purpose: 'rent' };
+  const drawn = all(PostDone?.({ listing, cover: null, health: { percent: 80 }, isVideoFailed: false }));
+  const rows = drawn.filter((each) => each.type === strength.TipRow && each.props.title === 'Add details');
+  assert.deepEqual(rows.map((row) => row.props.key), tips);
+  const spoken = drawn
+    .filter((each) => each.type === 'TextLink' && each.props.label === 'Add')
+    .map((each) => each.props.accessibilityLabel);
+  assert.deepEqual(spoken, tips.map((tip) => `Add: ${tip}`));
 });

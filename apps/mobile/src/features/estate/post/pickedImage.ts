@@ -1,4 +1,4 @@
-/** The picker rejects when the phone cannot hand a file over: one only in iCloud while offline, or a conversion cut short. */
+/** For a video. The picker rejects when the phone cannot hand it over: one only in iCloud while offline, or a conversion cut short. */
 export const PICK_FAILED = 'Could not read that from your photo library. Check your connection and try again.';
 
 /**

@@ -256,7 +256,8 @@ export function ListingDetail({
             />
           </View>
         </ScrollView>
-        <StatusBarCover isShown={isScrolled} />
+        {/* While the strip is open the pale colour behind the clock is the strip's own. */}
+        <StatusBarCover isShown={isScrolled} isPale={hasStrip} />
         {isOwn ? null : (
           <MessageOwnerSheet
             enquiry={enquiry}
