@@ -87,7 +87,7 @@ test('refuses a message too short to act on', async () => {
 test('refuses an address that cannot be replied to', async () => {
   const { service } = buildService();
 
-  for (const email of ['', 'not-an-email', 'a@b', 'a b@c.in']) {
+  for (const email of ['', 'not-an-email', 'a@b', 'a b@c.in', `${'a'.repeat(250)}@b.in`]) {
     await assert.rejects(
       () => service.open({ ...TICKET, email }, null, 'BNB-HELP-2026-1'),
       /email address/i,
