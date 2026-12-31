@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { data, Link, Navigate, useParams } from 'react-router';
-import type { LoaderFunctionArgs } from 'react-router';
+import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { zProviderCategoryCount } from '@buybuild/contracts/schemas';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
@@ -8,6 +8,7 @@ import {
   directorySections,
   findGroup,
   groupHref,
+  hasOwnPage,
   resultsHref,
   specificOptions,
   type DirectoryGroup,
@@ -16,8 +17,21 @@ import {
 import '../../../styles/services-reference.css';
 import '../components/services-touch.css';
 import { apiFetch } from '../../../shared/api/api-origin';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta = () => [{ title: 'Services — Buy N Build' }];
+export const meta: MetaFunction = ({ params, matches }) => {
+  const group = findGroup(params.section, params.group);
+  if (!group) {
+    return [{ title: 'Services — Buy N Build' }, { name: 'robots', content: 'noindex' }];
+  }
+  return publicPageTags({
+    title: `${group.heading} — Buy N Build`,
+    description: `${group.heading} on Buy N Build. Pick exactly what you need and see who is listed near you.`,
+    url: pageUrl(matches, `/services/${group.sectionSlug}/${group.slug}`),
+    // With one option or none the page only opens the results.
+    isIndexed: hasOwnPage(group),
+  });
+};
 
 /** Only the status: an unknown list is a real 404, and the page below still says so in its own words. */
 export function loader({ params }: LoaderFunctionArgs) {
@@ -99,7 +113,7 @@ export function ServiceGroupPage() {
     );
 
   // Nothing to choose between: open the results directly.
-  if (specificOptions(group).length <= 1) return <Navigate to={groupHref(group)} replace />;
+  if (!hasOwnPage(group)) return <Navigate to={groupHref(group)} replace />;
 
   const allOption = group.options.find((option) => option.all);
   const others = specificOptions(group);

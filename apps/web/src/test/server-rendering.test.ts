@@ -6,6 +6,11 @@ import * as detailPage from '../features/properties/routes/PropertyDetailPage';
 import * as placePage from '../features/properties/routes/PlacePage';
 import * as searchPage from '../features/properties/routes/PropertySearchPage';
 import * as notFound from '../app/errors/not-found';
+import * as categoryPage from '../features/materials/routes/MaterialCategoryPage';
+import * as providerPage from '../features/services/routes/ProviderDetailPage';
+import * as groupPage from '../features/services/routes/ServiceGroupPage';
+import * as root from '../root';
+import routes from '../routes';
 
 /**
  * What the server does before it writes any HTML.
@@ -146,6 +151,7 @@ describe('the properties page on the server', () => {
   it('counts the real listings in the description a search result shows', () => {
     const tags = propertiesPage.meta({
       data: { queryKey: '{}', results: { items: [LISTING], total: 1 } },
+      location: { search: '' },
     } as never) as Array<{ name?: string; content?: string; title?: string }>;
 
     expect(tags.find((tag) => tag.title)?.title).toContain('Properties for sale and rent');
@@ -192,6 +198,142 @@ describe('which searches a search engine may list', () => {
 
   it('keeps a city with nothing in it out', async () => {
     expect(await tagsFor('?city=Mumbai', 0)).toEqual({ robots: 'noindex, follow', canonical: undefined });
+  });
+});
+
+interface PageTag {
+  title?: string;
+  name?: string;
+  property?: string;
+  content?: string;
+  rel?: string;
+  href?: string;
+}
+type PageMeta = (args: never) => PageTag[];
+
+/** What a page's `meta` is given on the server: its own data, and the root's in `matches`. */
+const metaArgs = (data: unknown, { search = '', params = {} } = {}) =>
+  ({
+    data,
+    params,
+    location: { search },
+    matches: [{ loaderData: root.loader({ request: request('https://buynbuild.app/') } as never) }],
+  }) as never;
+
+const canonicalsOf = (tags: PageTag[]) =>
+  tags.filter((tag) => tag.rel === 'canonical').map((tag) => tag.href);
+const robotsOf = (tags: PageTag[]) => tags.find((tag) => tag.name === 'robots')?.content;
+
+describe('the one address of every public page', () => {
+  /** Every page at a fixed address, by the module routes.ts gives it. */
+  const modules = import.meta.glob<{ meta?: PageMeta }>([
+    '../app/**/*.tsx',
+    '../features/**/routes/*.tsx',
+    '!../**/*.test.tsx',
+  ]);
+  type Entry = { id?: string; path?: string; index?: boolean; file: string; children?: Entry[] };
+  const flat = (entries: Entry[]): Entry[] =>
+    entries.flatMap((entry) => [entry, ...flat(entry.children ?? [])]);
+  const metaAt = async (path: string) => {
+    const entry = flat(routes as Entry[]).find((route) => route.path === path)!;
+    return (await modules[`../${entry.file}`]!()).meta!;
+  };
+  /** Enough of each loader's answer for a page to count as having something on it. */
+  const someData = {
+    total: 1,
+    results: { items: [], total: 1 },
+    cities: [],
+    origin: 'https://buynbuild.app',
+    canonicalUrl: 'https://buynbuild.app/properties/in',
+  };
+
+  it.each([
+    ['properties', '/properties'],
+    ['properties/in', '/properties/in'],
+    ['properties/post', '/properties/post'],
+    ['properties/tools', '/properties/tools'],
+    ['properties/projects', '/properties/projects'],
+    ['properties/builders', '/properties/builders'],
+    ['materials', '/materials'],
+    ['services', '/services'],
+    ['services/experts', '/services/experts'],
+    ['services/plans', '/services/plans'],
+    ['services/list-your-business', '/services/list-your-business'],
+    // Two addresses for one page name the same one.
+    ['services/become-a-provider', '/services/list-your-business'],
+    ['help', '/support'],
+    ['support', '/support'],
+    ['premium', '/premium'],
+    ['seller', '/seller'],
+    ['agent', '/agent'],
+    ['about', '/about'],
+    ['contact', '/contact'],
+    ['privacy', '/privacy'],
+    ['terms', '/terms'],
+    ['delete-account', '/delete-account'],
+  ])('/%s is indexed at %s', async (path, address) => {
+    const tags = (await metaAt(path))(metaArgs(someData));
+
+    expect(canonicalsOf(tags)).toEqual([`https://buynbuild.app${address}`]);
+    expect(robotsOf(tags)).toBeUndefined();
+  });
+
+  it.each([
+    ['properties', '?tab=rent'],
+    ['properties/projects', '?city=Hubballi'],
+    ['properties/builders', '?verified=true'],
+    ['materials', '?category=cement'],
+    ['services', '?serviceFilter=painter'],
+    ['services/experts', '?q=architect'],
+  ])('/%s filtered by %s is kept out, as a filtered search is', async (path, search) => {
+    const tags = (await metaAt(path))(metaArgs(someData, { search }));
+
+    expect(robotsOf(tags)).toBe('noindex, follow');
+    expect(canonicalsOf(tags)).toEqual([]);
+  });
+
+  it('follows the scheme the visitor used, not the one behind the proxy', () => {
+    const behindProxy = new Request('http://buynbuild.app/about', {
+      headers: { 'X-Forwarded-Proto': 'https' },
+    });
+
+    expect(root.loader({ request: behindProxy } as never)).toEqual({
+      origin: 'https://buynbuild.app',
+    });
+    expect(root.shouldRevalidate()).toBe(false);
+  });
+
+  it('gives a materials category its own, and none to one that does not exist', async () => {
+    const data = await categoryPage.loader({
+      params: { categorySlug: 'doors_windows' },
+      request: request('https://buynbuild.app/materials/category/doors_windows/?x=1'),
+    } as never);
+    const meta = categoryPage.meta as unknown as PageMeta;
+
+    expect(canonicalsOf(meta(metaArgs(data)))).toEqual([
+      'https://buynbuild.app/materials/category/doors_windows',
+    ]);
+    expect(robotsOf(meta(metaArgs(undefined)))).toBe('noindex');
+  });
+
+  it('gives a services group its own, and none to one that does not exist', () => {
+    const meta = groupPage.meta as unknown as PageMeta;
+    const tagsAt = (section: string, group: string) =>
+      meta(metaArgs(null, { params: { section, group } }));
+    const workers = tagsAt('build-and-repair', 'construction-workers');
+
+    expect(canonicalsOf(workers)).toEqual([
+      'https://buynbuild.app/services/build-and-repair/construction-workers',
+    ]);
+    expect(workers[0]?.title).toBe('Construction Workers — Buy N Build');
+    expect(robotsOf(tagsAt('build-and-repair', 'no-such-group'))).toBe('noindex');
+  });
+
+  it('gives a professional the address their own links use', () => {
+    const meta = providerPage.meta as unknown as PageMeta;
+    const tags = meta(metaArgs({ name: 'Asha Rao', path: '/services/experts/PRO-1' }));
+
+    expect(canonicalsOf(tags)).toEqual(['https://buynbuild.app/services/experts/PRO-1']);
   });
 });
 

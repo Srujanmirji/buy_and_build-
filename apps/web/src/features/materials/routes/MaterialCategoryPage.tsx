@@ -12,7 +12,8 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { CATEGORY_LABEL } from '../../../shared/lib/catalogue';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
-import { findMaterialCategory } from '../categories';
+import { categoryPath, findMaterialCategory } from '../categories';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 /**
  * Only whether the category exists, and its name for the title. One an admin
@@ -21,7 +22,7 @@ import { findMaterialCategory } from '../categories';
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const slug = params.categorySlug ?? '';
   const known = findMaterialCategory(slug);
-  if (known) return { name: known.label, description: known.description };
+  if (known) return { slug, name: known.label, description: known.description };
 
   const page = await loaded(
     fetchCataloguePage({ category: slug, limit: 1 }, visitorHeaders(request)).catch(
@@ -34,19 +35,21 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   );
   const sku = page?.items[0];
   if (!sku) throw data('There is no such category.', { status: 404 });
-  return { name: sku.categoryName, description: `All types of ${sku.categoryName} products.` };
+  return {
+    slug: sku.category,
+    name: sku.categoryName,
+    description: `All types of ${sku.categoryName} products.`,
+  };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data: category }) =>
+export const meta: MetaFunction<typeof loader> = ({ data: category, matches }) =>
   category
-    ? [
-        { title: `${category.name} — Buy N Build Materials` },
-        {
-          name: 'description',
-          content: `${category.description} Compare sellers and prices near you on Buy N Build.`,
-        },
-      ]
-    : [{ title: 'Category not found — Buy N Build' }];
+    ? publicPageTags({
+        title: `${category.name} — Buy N Build Materials`,
+        description: `${category.description} Compare sellers and prices near you on Buy N Build.`,
+        url: pageUrl(matches, categoryPath(category.slug)),
+      })
+    : [{ title: 'Category not found — Buy N Build' }, { name: 'robots', content: 'noindex' }];
 
 export { RouteErrorBoundary as ErrorBoundary };
 

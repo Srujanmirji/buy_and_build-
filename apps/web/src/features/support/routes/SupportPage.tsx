@@ -9,11 +9,15 @@ import { openSupportTicket } from '../../../shared/api/support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Help & Support Center — Buy N Build' },
-  { name: 'description', content: 'Answers to common questions about properties, materials and services on Buy N Build.' },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Help & Support Center — Buy N Build',
+    description:
+      'Answers to common questions about properties, materials and services on Buy N Build.',
+    url: pageUrl(matches, '/support'),
+  });
 
 /** Each topic in the form's own words; `value` is what staff see on the ticket. */
 const TOPICS: { value: SupportTopic; label: string }[] = [

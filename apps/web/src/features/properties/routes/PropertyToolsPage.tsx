@@ -10,15 +10,15 @@ import {
   ratePerSqftRupees,
 } from '../property-tools';
 import { PropertyIcon } from '../components/PropertyIcon';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Home loan EMI, affordability and price per sq ft calculators — Buy N Build' },
-  {
-    name: 'description',
-    content:
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Home loan EMI, affordability and price per sq ft calculators — Buy N Build',
+    description:
       'Work out a home loan EMI, how much home your income can carry, and the price per square foot of a listing.',
-  },
-];
+    url: pageUrl(matches, '/properties/tools'),
+  });
 
 /** Rupees typed by a person, as paise. Junk and negatives read as zero. */
 function paise(rupees: string): number {

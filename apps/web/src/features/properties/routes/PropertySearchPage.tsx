@@ -40,6 +40,7 @@ import { PropertyIcon } from '../components/PropertyIcon';
 import { PropertySearchPanel } from '../components/PropertySearchPanel';
 import { SearchFilters } from '../components/SearchFilters';
 import { SearchPagination } from '../components/SearchPagination';
+import { publicPageTags } from '../../../shared/lib/page-meta';
 
 export const PAGE_SIZE = 24;
 /** The inline ad follows this many results, or the last one on a shorter page. */
@@ -90,28 +91,25 @@ export function headers() {
  * ranking, at one address; any filter, order or later page of it is a
  * near-duplicate, and one with no results is nothing at all.
  */
-function indexingTags(params: URLSearchParams, city: string, data?: { origin: string; results: { total: number } }) {
+function indexing(params: URLSearchParams, city: string, data?: { origin: string; results: { total: number } }) {
   const isFiltered = [...params.keys()].some((key) => key !== 'city' && key !== 'tab');
-  if (isFiltered || data?.results.total === 0) return [{ name: 'robots', content: 'noindex, follow' }];
-  if (!data) return [];
-
   const tab = tabFromParams(params);
   const canonical = new URLSearchParams({ city, ...(tab === 'buy' ? {} : { tab }) });
-  return [{ tagName: 'link', rel: 'canonical', href: `${data.origin}/properties/search?${canonical}` }];
+  return {
+    isIndexed: !isFiltered && data?.results.total !== 0,
+    url: data && `${data.origin}/properties/search?${canonical}`,
+  };
 }
 
 export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
   const params = new URLSearchParams(location.search);
   const city = params.get('city') || placeLabel(DEFAULT_PLACE);
   const noun = TAB_NOUN[tabFromParams(params)];
-  return [
-    { title: `${noun} in ${city} — Buy N Build` },
-    {
-      name: 'description',
-      content: `${noun} in ${city}, posted by owners, agents and builders. Filter by budget, BHK, furnishing and possession, and contact the poster.`,
-    },
-    ...indexingTags(params, city, data),
-  ];
+  return publicPageTags({
+    title: `${noun} in ${city} — Buy N Build`,
+    description: `${noun} in ${city}, posted by owners, agents and builders. Filter by budget, BHK, furnishing and possession, and contact the poster.`,
+    ...indexing(params, city, data),
+  });
 };
 
 export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchLoaderData }) {

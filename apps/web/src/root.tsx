@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Links, Meta, Outlet, Scripts } from 'react-router';
-import type { LinksFunction, MetaFunction } from 'react-router';
+import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { ConsentedInsights } from './shared/components/ConsentedInsights';
 import { RouteErrorBoundary } from './shared/components/RouteErrorBoundary';
 import { SESSION_REFUSED_EVENT } from './shared/api/problem';
+import { publicUrl } from './shared/lib/public-url';
 import { verifyStoredSession } from './shared/stores/session.store';
 import './styles/global.css';
 import './styles/marketplace.css';
@@ -18,6 +19,16 @@ export const links: LinksFunction = () => [
   // not the home or property pages) and the ₹ file load when a page uses them.
   { rel: 'preload', href: '/fonts/inter-latin.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
 ];
+
+/** The site's own address, which every public page's canonical link is built on (shared/lib/page-meta.ts). */
+export function loader({ request }: LoaderFunctionArgs) {
+  return { origin: publicUrl(request).origin };
+}
+
+/** It never changes during a visit, so moving between pages does not ask the server for it again. */
+export function shouldRevalidate() {
+  return false;
+}
 
 export const meta: MetaFunction = () => [
   { title: 'Buy N Build' },

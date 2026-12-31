@@ -9,6 +9,7 @@ import { ProjectCard } from '../components/ProjectCard';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { ProjectEnquiryForm } from '../components/ProjectEnquiryForm';
 import { ReportBuilder } from '../components/ReportPage';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   return loaded(fetchBuilderPage(params.slug ?? '', visitorHeaders(request)));
@@ -18,12 +19,13 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) =>
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) =>
   data
-    ? [
-        { title: `${data.builder.name}: projects — Buy N Build` },
-        { name: 'description', content: `Projects by ${data.builder.name} on Buy N Build.` },
-      ]
+    ? publicPageTags({
+        title: `${data.builder.name}: projects — Buy N Build`,
+        description: `Projects by ${data.builder.name} on Buy N Build.`,
+        url: pageUrl(matches, `/properties/builders/${encodeURIComponent(data.builder.slug)}`),
+      })
     : [{ title: 'Builder not found — Buy N Build' }];
 
 /** A builder and their live projects, with an enquiry form about any of them. Numbers stay on each project's reveal. */

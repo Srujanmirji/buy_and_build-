@@ -7,6 +7,7 @@ import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { fetchPlaceCities } from '../places.api';
+import { publicPageTags } from '../../../shared/lib/page-meta';
 
 /**
  * Every city with a page, as links.
@@ -21,10 +22,9 @@ interface PlacesIndexLoaderData {
 }
 
 export async function loader({ request }: LoaderFunctionArgs): Promise<PlacesIndexLoaderData> {
-  const url = publicUrl(request);
   return {
     cities: await loaded(fetchPlaceCities(visitorHeaders(request))),
-    canonicalUrl: `${url.origin}${url.pathname}`,
+    canonicalUrl: `${publicUrl(request).origin}/properties/in`,
   };
 }
 
@@ -32,19 +32,17 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => [
-  { title: 'Property by city — Buy N Build' },
-  {
-    name: 'description',
-    content: data?.cities.length
+export const meta: MetaFunction<typeof loader> = ({ data }) =>
+  publicPageTags({
+    title: 'Property by city — Buy N Build',
+    description: data?.cities.length
       ? `Homes, plots and commercial space for sale and rent in ${data.cities
           .slice(0, 5)
           .map((city) => city.name)
           .join(', ')}${data.cities.length > 5 ? ' and more' : ''}, listed on Buy N Build.`
       : 'Homes, plots and commercial space for sale and rent, listed on Buy N Build.',
-  },
-  ...(data ? [{ tagName: 'link', rel: 'canonical', href: data.canonicalUrl }] : []),
-];
+    url: data?.canonicalUrl,
+  });
 
 export function PlacesIndexPage({ loaderData }: { loaderData: PlacesIndexLoaderData }) {
   const { cities } = loaderData;

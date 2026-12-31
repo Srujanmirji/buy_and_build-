@@ -43,15 +43,15 @@ import {
 } from '../onboarding-options';
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'List my business or service — BuyNBuild' },
-  {
-    name: 'description',
-    content:
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'List my business or service — BuyNBuild',
+    description:
       'List your business or trade on Buy N Build so buyers and builders near you can find you.',
-  },
-];
+    url: pageUrl(matches, '/services/list-your-business'),
+  });
 
 export function ListYourBusinessPage() {
   const session = useSession(),
