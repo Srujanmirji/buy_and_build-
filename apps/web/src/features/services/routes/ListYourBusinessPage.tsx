@@ -44,6 +44,7 @@ import {
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
+import '../components/services-touch.css';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches }) =>

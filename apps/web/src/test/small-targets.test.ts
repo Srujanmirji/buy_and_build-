@@ -20,3 +20,8 @@ it('gives "Reveal contact number" and the footer "Cookie settings" 44px to tap',
   const footer = readFileSync('src/app/layouts/Footer.tsx', 'utf8');
   expect(footer).toContain('-my-3 min-h-11 ');
 });
+
+it('gives the boxes of the contact form 44px to tap', () => {
+  const page = readFileSync('src/features/legal/routes/ContactPage.tsx', 'utf8');
+  expect(page).toMatch(/const inputClass =\s*'min-h-11 /);
+});
