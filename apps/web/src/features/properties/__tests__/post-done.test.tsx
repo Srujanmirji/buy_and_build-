@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
-import { PostDone } from '../components/post/PostDone';
+import { PostDone, type FailedMedia } from '../components/post/PostDone';
 import { EMPTY_DRAFT } from '@buybuild/utils/listing-form/post-property';
-import { postedHealth } from '@buybuild/utils/listing-form/post-health';
+import { editListingPath, postedHealth } from '@buybuild/utils/listing-form/post-health';
 
 /** Just posted: where it is, how to share it, and what to do next. */
 const LISTING = { id: 'l1', listingCode: 'PROP-2026-000009', title: '2 BHK in Vidyanagar' } as Listing;
@@ -26,7 +26,7 @@ const DRAFT = {
 
 function renderDone(
   uploadedPhotos = 4,
-  failedMedia: ('video' | 'voice-over')[] = [],
+  failedMedia: Pick<FailedMedia, 'media' | 'refusal'>[] = [],
   listing: Listing = LISTING,
 ) {
   render(
@@ -46,10 +46,21 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('after posting', () => {
   test('says the video did not go up, with a way to retry', () => {
-    renderDone(4, ['video']);
+    renderDone(4, [{ media: 'video', refusal: null }]);
 
     expect(screen.getByRole('alert')).toHaveTextContent('The video did not upload.');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  test('a video that can never go up says why, with no way to retry', () => {
+    renderDone(4, [{ media: 'video', refusal: 'That file could not be read.' }]);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The video did not upload. That file could not be read.');
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose another file' })).toHaveAttribute(
+      'href',
+      editListingPath('l1', 'photos'),
+    );
   });
 
   test('links to the listing and to managing it', () => {

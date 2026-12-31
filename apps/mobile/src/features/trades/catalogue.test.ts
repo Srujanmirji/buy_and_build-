@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { canonicalServiceType, serviceTypeAliases } from '@buybuild/contracts/service-taxonomy';
-import { tradeTerms } from '@buybuild/contracts/trade-labels';
+import { displayLabel, tradeTerms } from '@buybuild/contracts/trade-labels';
 import {
   TRADE_SECTIONS,
   findGroup,
@@ -10,7 +10,6 @@ import {
   groupTarget,
   kindLabel,
   otherKinds,
-  sentenceCase,
   shownSections,
   tradeCategories,
 } from './catalogue.ts';
@@ -63,14 +62,16 @@ test('one slug once inside a group', () => {
 });
 
 test('words are in sentence case with the sheet’s spellings put right', () => {
-  assert.equal(sentenceCase('BOREWELL / PUMP REPAIR'), 'Borewell / pump repair');
-  assert.equal(sentenceCase('CCTV TECHNITIAN'), 'CCTV technician');
-  assert.equal(sentenceCase('AUTOMOBILE/VEHICLE SERVICES'), 'Automobile/vehicle services');
+  assert.equal(displayLabel('BOREWELL / PUMP REPAIR'), 'Borewell / pump repair');
+  assert.equal(displayLabel('CCTV TECHNITIAN'), 'CCTV technician');
+  assert.equal(displayLabel('AUTOMOBILE/VEHICLE SERVICES'), 'Automobile / vehicle services');
+  assert.equal(kindLabel('shuttering_centre_work_labour'), 'Shuttering / centre-work labour');
+  assert.equal(kindLabel('compactor_hire'), 'Road roller with operator');
   assert.equal(kindLabel('beuty_makeover'), 'Beauty makeover');
   assert.equal(kindLabel('owen_repair_technician'), 'Oven repair technician');
   assert.equal(kindLabel('passage_pavour_contractors'), 'Passage paving contractors');
   assert.equal(kindLabel('pest_control_b2b'), 'Pest control for businesses');
-  assert.equal(findGroup('house-keeping-cleaning')?.name, 'House keeping / cleaning');
+  assert.equal(findGroup('house-keeping-cleaning')?.name, 'Housekeeping / cleaning');
 });
 
 test('the twelve keep their names, except where the group means contractors', () => {
@@ -118,6 +119,10 @@ test('search finds a kind once, by its name or its group’s', () => {
     findKinds('architect').map((kind) => kind.slug),
     ['architects'],
   );
+  assert.deepEqual(findKinds('house keeping'), findKinds('housekeeping'));
+  assert.ok(findKinds('house keeping').length > 0);
+  // Letters that only meet across two words, as in "sales and", are no match.
+  assert.deepEqual(findKinds('sand'), []);
   assert.deepEqual(findKinds('zzzz'), []);
   assert.deepEqual(findKinds('  '), []);
 });

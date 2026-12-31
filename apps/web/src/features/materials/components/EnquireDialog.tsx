@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { Modal } from '@buybuild/ui/Modal';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import type { MaterialEnquiryResult, StockingSellerList } from '@buybuild/contracts/types';
@@ -9,6 +9,8 @@ import { useSession } from '../../../shared/stores/session.store';
 /** The most sellers one enquiry can go to; the server holds the same limit. */
 export const MAX_ENQUIRY_SELLERS = 5;
 const MESSAGE_MAX = 500;
+/** The most units one enquiry can ask for; the server holds the same limit. */
+const QUANTITY_MAX = 1_000_000;
 
 export interface EnquiryProduct {
   skuCode: string;
@@ -80,6 +82,8 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
   );
   const [attempt, setAttempt] = useState(0);
   const [quantity, setQuantity] = useState('');
+  const [quantityError, setQuantityError] = useState('');
+  const quantityBox = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState<Sending>({ status: 'idle' });
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -93,13 +97,13 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
         if (cancelled) return;
         setSellers({ status: 'ready', items });
         // The seller picked on the product page, when there is one: they chose.
-        // Otherwise the ones who have it now, up to the limit: most buyers
-        // want them all.
+        // Otherwise all of them, up to the limit: one with none in stock now
+        // can still be asked. The server lists those in stock first.
         const chosen = target.preselect && items.some((seller) => seller.id === target.preselect);
         setPicked(
           chosen
             ? [target.preselect as string]
-            : items.filter((seller) => seller.inStock).slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id),
+            : items.slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id),
         );
       })
       .catch((error: unknown) => {
@@ -128,13 +132,12 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 
   const send = async () => {
     setSending({ status: 'sending' });
-    const amount = Number.parseInt(quantity, 10);
     try {
       const result = await sendMaterialEnquiry({
         pincode,
         sellerIds: picked,
         ...(product ? { skuCode: product.skuCode } : {}),
-        ...(Number.isFinite(amount) && amount > 0 ? { quantity: amount } : {}),
+        ...(quantity === '' ? {} : { quantity: Number(quantity) }),
         ...(message.trim() ? { message: message.trim() } : {}),
       });
       setSending({ status: 'sent', result });
@@ -147,6 +150,12 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
     event.preventDefault();
     if (picked.length === 0) {
       setSending({ status: 'error', message: 'Pick at least one seller.' });
+      return;
+    }
+    // The box's own limits, which also catch words: it reports those as empty.
+    if (quantityBox.current && !quantityBox.current.validity.valid) {
+      setQuantityError(`Enter a whole number from 1 to ${QUANTITY_MAX.toLocaleString('en-IN')}, or leave it empty.`);
+      quantityBox.current.focus();
       return;
     }
     if (session) void send();
@@ -166,7 +175,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             </p>
           )}
           {alreadySent.length > 0 && (
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-600">
               You had already asked {names(alreadySent.map((seller) => seller.businessName))}, so they were not sent it
               again.
             </p>
@@ -185,6 +194,16 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 
   const isSending = sending.status === 'sending';
   const isNobodySelling = target.kind === 'product' && sellers.status === 'ready' && sellers.items.length === 0;
+  // Sellers are on screen and none is ticked. While they load, or when there
+  // are none, there is nothing to pick yet.
+  const needsPick = picked.length === 0 && sellers.status === 'ready' && !isNobodySelling;
+  const sendLabel = needsPick
+    ? 'Pick a seller to send'
+    : picked.length === 0
+      ? 'Loading sellers…'
+      : `${session ? 'Send' : 'Sign in and send'} to ${picked.length} ${picked.length === 1 ? 'seller' : 'sellers'}`;
+  // Nobody to send to: the message above says what to do instead.
+  const canSend = picked.length > 0 || needsPick || sellers.status === 'loading';
 
   return (
     <Modal isOpen onClose={onClose} title={title}>
@@ -194,7 +213,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             {!isNobodySelling && (
               <legend className="text-xs font-black text-slate-900">
                 Sellers near {pincode} who sell this{' '}
-                <span className="font-semibold text-slate-500">(pick up to {MAX_ENQUIRY_SELLERS})</span>
+                <span className="font-semibold text-slate-600">(pick up to {MAX_ENQUIRY_SELLERS})</span>
               </legend>
             )}
             {sellers.status === 'loading' && (
@@ -241,7 +260,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
                         />
                         <span className="flex-1 font-bold text-slate-900">{seller.businessName}</span>
                         {!seller.inStock && (
-                          <span className="text-[11px] font-semibold text-slate-500">Out of stock now</span>
+                          <span className="text-[11px] font-semibold text-slate-600">Out of stock now</span>
                         )}
                       </label>
                     </li>
@@ -261,24 +280,34 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
         {product && (
           <div className="space-y-1">
             <label htmlFor={`${ids}-quantity`} className="block text-xs font-black text-slate-900">
-              Quantity, in {product.unit} <span className="font-semibold text-slate-500">(optional)</span>
+              Quantity, in {product.unit} <span className="font-semibold text-slate-600">(optional)</span>
             </label>
             <input
+              ref={quantityBox}
               id={`${ids}-quantity`}
               type="number"
               inputMode="numeric"
               min={1}
-              max={1_000_000}
+              max={QUANTITY_MAX}
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
+              // On every key: clearing words the box cannot read changes no value.
+              onInput={() => setQuantityError('')}
+              aria-invalid={quantityError ? true : undefined}
+              aria-describedby={quantityError ? `${ids}-quantity-error` : undefined}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 aria-[invalid=true]:border-error"
             />
+            {quantityError && (
+              <p id={`${ids}-quantity-error`} role="alert" className="text-xs font-bold text-error">
+                {quantityError}
+              </p>
+            )}
           </div>
         )}
 
         <div className="space-y-1">
           <label htmlFor={`${ids}-message`} className="block text-xs font-black text-slate-900">
-            Anything else? <span className="font-semibold text-slate-500">(optional)</span>
+            Anything else? <span className="font-semibold text-slate-600">(optional)</span>
           </label>
           <textarea
             id={`${ids}-message`}
@@ -287,12 +316,12 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             placeholder="When you need it, grade or size, site location…"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-600"
           />
         </div>
 
         {!isNobodySelling && (
-          <p className="text-[11px] font-semibold text-slate-500">
+          <p className="text-[11px] font-semibold text-slate-600">
             Sending shares your name and phone number with the {picked.length === 1 ? 'seller' : 'sellers'} you picked, so
             they can call you with a price.
           </p>
@@ -304,22 +333,22 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
           </p>
         )}
 
-        {picked.length === 0 && (
+        {needsPick && (
           <p id="enquire-why" className="text-xs font-semibold text-slate-600">
             Pick at least one seller to send your enquiry.
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={isSending || picked.length === 0}
-          aria-describedby={picked.length === 0 ? 'enquire-why' : undefined}
-          className="min-h-11 w-full rounded-2xl bg-[var(--color-accent)] text-sm font-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSending
-            ? 'Sending…'
-            : `${session ? 'Send' : 'Sign in and send'} to ${picked.length} ${picked.length === 1 ? 'seller' : 'sellers'}`}
-        </button>
+        {canSend && (
+          <button
+            type="submit"
+            disabled={isSending || picked.length === 0}
+            aria-describedby={needsPick ? 'enquire-why' : undefined}
+            className="min-h-11 w-full rounded-2xl bg-[var(--color-accent)] text-sm font-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSending ? 'Sending…' : sendLabel}
+          </button>
+        )}
       </form>
 
       <SignInDialog

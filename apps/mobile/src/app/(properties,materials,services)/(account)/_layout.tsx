@@ -13,7 +13,7 @@ export const unstable_settings = { anchor: 'account' };
 export default function AccountStack() {
   return (
     <TabStack anchor={unstable_settings.anchor}>
-      <Stack.Screen name="account" options={{ title: 'Account', headerShown: false }} />
+      <Stack.Screen name="account" options={{ title: 'You', headerShown: false }} />
       <Stack.Screen name="inbox" options={{ title: 'Notifications' }} />
     </TabStack>
   );

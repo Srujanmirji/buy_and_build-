@@ -4,7 +4,11 @@ import {
   MAX_FLOOR_PLANS,
   MAX_PHOTOS,
   PHOTO_FAILED_HOLD,
+  PHOTO_HOLDS,
+  PHOTO_REFUSED_HOLD,
   PHOTO_UPLOADING_HOLD,
+  REFUSED_FILE_WORDS,
+  fileRefusal,
   photoHold,
   pickPhotos,
   uploadProgress,
@@ -24,12 +28,37 @@ test('a pick keeps JPEG, PNG and WebP under 8 MB, up to the room left, and says 
   assert.deepEqual(pickPhotos([jpeg()], 0, MAX_PHOTOS, 'photos'), { kept: [jpeg()], problem: '' });
 });
 
+const always = () => true;
+
 test('progress is said per photo, and a hold says why the step cannot be left', () => {
-  assert.equal(uploadProgress([]), '');
-  assert.equal(uploadProgress([{ status: 'uploaded' }, { status: 'uploading' }, { status: 'waiting' }]), 'Uploading: 1 of 3 uploaded.');
-  assert.equal(uploadProgress([{ status: 'uploaded' }, { status: 'failed' }]), '1 did not upload. Retry, or remove it to go on.');
-  assert.equal(uploadProgress([{ status: 'uploaded' }, { status: 'uploaded' }]), 'All 2 uploaded.');
-  assert.equal(photoHold([{ status: 'uploaded' }]), '');
-  assert.equal(photoHold([{ status: 'uploading' }, { status: 'failed' }]), PHOTO_FAILED_HOLD);
-  assert.equal(photoHold([{ status: 'waiting' }]), PHOTO_UPLOADING_HOLD);
+  assert.equal(uploadProgress([], always), '');
+  assert.equal(uploadProgress([{ status: 'uploaded' }, { status: 'uploading' }, { status: 'waiting' }], always), 'Uploading: 1 of 3 uploaded.');
+  assert.equal(uploadProgress([{ status: 'uploaded' }, { status: 'failed' }], always), '1 did not upload. Retry, or remove it to go on.');
+  assert.equal(uploadProgress([{ status: 'uploaded' }, { status: 'uploaded' }], always), 'All 2 uploaded.');
+  assert.equal(photoHold([{ status: 'uploaded' }], always), '');
+  assert.equal(photoHold([{ status: 'uploading' }, { status: 'failed' }], always), PHOTO_FAILED_HOLD);
+  assert.equal(photoHold([{ status: 'waiting' }], always), PHOTO_UPLOADING_HOLD);
+});
+
+test('Retry is named only when one that failed is offered it', () => {
+  const retried = { status: 'failed', isOffered: true } as const;
+  const refused = { status: 'failed', isOffered: false } as const;
+  const offered = (item: { isOffered: boolean }) => item.isOffered;
+  assert.equal(uploadProgress([refused], offered), '1 did not upload. Remove it to go on.');
+  assert.equal(uploadProgress([refused, refused], offered), '2 did not upload. Remove them to go on.');
+  assert.equal(uploadProgress([refused, retried], offered), '2 did not upload. Retry, or remove them to go on.');
+  assert.equal(photoHold([refused, refused], offered), PHOTO_REFUSED_HOLD);
+  assert.equal(photoHold([refused, retried], offered), PHOTO_FAILED_HOLD);
+  // One still going up could be retried if it fails, but no Retry is on screen for it.
+  assert.equal(photoHold([refused, { status: 'uploading', isOffered: true }], offered), PHOTO_REFUSED_HOLD);
+  for (const hold of [PHOTO_FAILED_HOLD, PHOTO_REFUSED_HOLD, PHOTO_UPLOADING_HOLD]) assert.ok(PHOTO_HOLDS.includes(hold));
+});
+
+test('a file that can never go up is told apart from a fault that may pass', () => {
+  assert.equal(fileRefusal('MEDIA_UNREADABLE', 'Server words.'), 'Server words.');
+  assert.equal(fileRefusal('PAYLOAD_TOO_LARGE', 'Shorten the text.'), 'That file is too large. Choose a smaller one.');
+  for (const [code, words] of REFUSED_FILE_WORDS) assert.equal(fileRefusal(code, ' '), words, code);
+  for (const code of ['STORAGE_QUOTA_EXCEEDED', 'UPLOAD_INCOMPLETE', 'RATE_LIMITED', '', null, undefined]) {
+    assert.equal(fileRefusal(code, 'Server words.'), null, String(code));
+  }
 });

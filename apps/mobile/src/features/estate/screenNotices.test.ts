@@ -1,14 +1,23 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
+import {
+  MutationObserver,
+  QueryClient,
+  QueryObserver,
+  type MutationObserverOptions,
+} from '@tanstack/react-query';
 import ts from 'typescript';
 import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
 import { tabMethod } from '../navigation/sections.ts';
 import { projectListParams, withWords } from '../projects/projectSearch.ts';
+import { shopCategory } from '../marketplace/shopState.ts';
 import * as pendingUnblock from '../reveals/pendingUnblock.ts';
+import * as requirementForm from '../requirements/requirementForm.ts';
+import { signInReturn } from '../trades/providerSearch.ts';
 import * as deals from './deals.ts';
+import * as listingPage from './listingPage.ts';
 import { EMPTY_FILTERS } from './searchFilters.ts';
 
 const anything = (): unknown =>
@@ -49,31 +58,43 @@ function load<T = Record<string, (props?: object) => Drawn>>(
 const HOME = { listingCode: 'BB-1' };
 
 interface Shortlist {
+  error: { code: string; message: string } | null;
+  clearError: () => void;
+  removeGone: (code: string) => void;
   isSaved: (code: string) => boolean;
   toggle: (listing: object) => void;
   setSaved: (listing: object, save: boolean) => void;
 }
 
 /** The saved list of a signed-in person whose every change the server refuses. */
-function refusing(loaded?: { items: object[] }) {
+function refusing(loaded?: { items: object[]; noLongerListed?: object[] }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (loaded) client.setQueryData(['shortlist', 'u1'], loaded);
   const told: string[][] = [];
   const running: Promise<unknown>[] = [];
   const refuse = () => Promise.reject(new Error('Try later.'));
+  // The hook's two changes, kept between reads in the order it makes them.
+  const changes: MutationObserver<unknown, Error, unknown>[] = [];
+  let next = 0;
   const { useShortlist: readList } = load<{ useShortlist: () => Shortlist }>('./useShortlist.ts', {
     'react-native': { Alert: { alert: (...words: string[]) => void told.push(words) } },
     '@tanstack/react-query': {
       useQueryClient: () => client,
       useQuery: () => ({ data: undefined }),
-      useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => ({
-        mutate: (given: unknown) =>
-          void running.push(new MutationObserver(client, options).mutate(given).catch(() => {})),
-      }),
+      useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => {
+        const change = (changes[next++] ??= new MutationObserver(client, options));
+        return {
+          ...change.getCurrentResult(),
+          reset: () => change.reset(),
+          mutate: (given: unknown) => void running.push(change.mutate(given).catch(() => {})),
+        };
+      },
     },
     '@/features/reveals/useHiddenCodes': { useHiddenCodes: () => ({ listings: new Set() }) },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
     './estate.client': { saveListing: refuse, unsaveListing: refuse },
+    './listingCard': { cardTitle: () => '3 BHK flat, Area' },
+    './listingPage': listingPage,
   });
   const settled = async () => {
     await Promise.all(running);
@@ -81,7 +102,11 @@ function refusing(loaded?: { items: object[] }) {
     client.clear();
     return list;
   };
-  return { list: readList(), told, settled };
+  const read = () => {
+    next = 0;
+    return readList();
+  };
+  return { list: read(), read, told, settled };
 }
 
 test('a refused tap on a heart says why', async () => {
@@ -102,6 +127,23 @@ test('a refused save on a list that never loaded leaves the heart empty', async 
   const { list, settled } = refusing();
   list.toggle(HOME);
   assert.equal(await settled(), undefined);
+});
+
+test('a refusal on the Saved tab names the home, and goes when it is cleared', async () => {
+  const gone = { listingCode: 'BB-2', title: 'Quiet villa' };
+  const changes: [(list: Shortlist) => void, string, string][] = [
+    [(list) => list.setSaved(HOME, false), 'BB-1', '3 BHK flat, Area was not removed. Try later.'],
+    [(list) => list.setSaved(HOME, true), 'BB-1', '3 BHK flat, Area was not saved again. Try later.'],
+    [(list) => list.removeGone('BB-2'), 'BB-2', 'Quiet villa was not removed. Try later.'],
+  ];
+  for (const [change, code, message] of changes) {
+    const { list, read, settled } = refusing({ items: [HOME], noLongerListed: [gone] });
+    change(list);
+    await settled();
+    assert.deepEqual(read().error, { code, message });
+    read().clearError();
+    assert.equal(read().error, null);
+  }
 });
 
 const isDrawn = (each: unknown): each is Drawn =>
@@ -125,6 +167,7 @@ const phone = {
     StyleSheet: { create: (styles: object) => styles, absoluteFill: {} },
     useWindowDimensions: () => ({ width: 412, fontScale: 1 }),
     View: 'View',
+    Text: 'Text',
     ScrollView: 'ScrollView',
     FlatList: 'FlatList',
   },
@@ -150,22 +193,33 @@ function hooks() {
       useState: (initial: unknown) => {
         const mine = slot++;
         if (!(mine in slots)) slots[mine] = typeof initial === 'function' ? initial() : initial;
-        return [slots[mine], (value: unknown) => void (slots[mine] = value)];
+        const set = (value: unknown) =>
+          void (slots[mine] = typeof value === 'function' ? value(slots[mine]) : value);
+        return [slots[mine], set];
       },
     },
   };
 }
 
-/** The Saved tab holding one home that has been sold. */
-function savedTab(isReduced = false) {
+/** The Saved tab holding one home that has been sold, unless given others. */
+function savedTab(
+  isReduced = false,
+  data: object = { items: [{ ...home, isAvailable: false }] },
+  failed: { code: string; message: string } | null = null,
+  device: object = phone,
+) {
   const scrolled: object[] = [];
+  const told: string[] = [];
+  // The tab keeps the home that can still be taken back, for the count on its switch.
+  let held: { title: string } | null = null;
   let leave = () => {};
   const { react, again } = hooks();
   const { SavedHomes } = load('./SavedHomes.tsx', {
-    ...phone,
+    ...device,
     react: {
       ...react,
       useCallback: (fn: unknown) => fn,
+      useEffect: () => {},
       useRef: () => ({
         current: { scrollToOffset: (given: object) => void scrolled.push(given) },
       }),
@@ -174,14 +228,19 @@ function savedTab(isReduced = false) {
     '@/lib/motion': { useReduceMotion: () => isReduced },
     '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
     './useShortlist': {
-      useShortlist: () => ({ query: { data: {} }, setSaved: () => {}, removeGone: () => {} }),
+      useShortlist: () => ({
+        query: { data },
+        setSaved: () => {},
+        removeGone: (code: string) => void told.push(code),
+        error: failed,
+        clearError: () => void (failed = null),
+      }),
     },
-    './listingPage': {
-      savedRows: () => [{ kind: 'live', listing: { ...home, isAvailable: false } }],
-    },
+    './listingPage': listingPage,
+    '@/features/reveals/pendingUnblock': pendingUnblock,
     './listingDisplay': {
       listingPlace: words,
-      priceParts: () => ({ amount: '1' }),
+      priceParts: () => ({ amount: '1', per: 'a month' }),
       unavailableLabel: words,
     },
     './listingCard': { homeName: words, cardTitle: words },
@@ -189,7 +248,7 @@ function savedTab(isReduced = false) {
   });
   const draw = () => {
     again();
-    const drawn = all(SavedHomes?.({}));
+    const drawn = all(SavedHomes?.({ held, onHold: (each: typeof held) => void (held = each) }));
     const list = drawn.find((each) => each.type === 'FlatList')?.props as {
       data: unknown[];
       renderItem: (given: { item: unknown; index: number }) => Drawn;
@@ -197,11 +256,28 @@ function savedTab(isReduced = false) {
     const rows = list.data.map((item, index) => list.renderItem({ item, index }));
     return { drawn, rows };
   };
-  return Object.assign(draw, { scrolled, leave: () => leave() });
+  const fail = (error: typeof failed) => void (failed = error);
+  return Object.assign(draw, { scrolled, told, fail, leave: () => leave() });
 }
 
 test('a sold home on the Saved tab asks for the small photo', () => {
   assert.deepEqual(photos(savedTab()().rows), [SMALL]);
+});
+
+test('a rented-out home on the Saved tab still says its rent is a month', () => {
+  const row = savedTab()().rows.find((each) => each.props.onRemove);
+  assert.match(String(row?.props.label), /1 a month, /);
+  const drawn = all(row).filter((each) => each.type === 'Text');
+  assert.ok(drawn.some((each) => [each.props.children].flat(3).join('') === ' a month'));
+});
+
+test('a home that could not be removed is not also said to be removed', () => {
+  const draw = savedTab();
+  const has = (type: string) => draw().drawn.some((each) => each.type === type);
+  (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+  assert.equal(has('UndoBar'), true);
+  draw.fail({ code: 'BB-1', message: 'Try later.' });
+  assert.equal(has('UndoBar'), false);
 });
 
 test('the row of other homes asks for small photos', () => {
@@ -335,6 +411,48 @@ test('Undo is gone once Saved homes has been left', () => {
   assert.equal(hasUndo(), false);
 });
 
+test('a home no longer listed can be taken back, and the server is told once the list is left', () => {
+  const gone = (listingCode: string) => ({
+    listingCode,
+    title: `Home ${listingCode}`,
+    localityPublic: 'Area',
+    city: 'City',
+    reason: 'expired',
+  });
+  const draw = savedTab(false, { items: [], noLongerListed: [gone('BB-2'), gone('BB-3')] });
+  const removeFirst = () =>
+    (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+  const bar = () => draw().drawn.find((each) => each.type === 'UndoBar');
+  const left = () => draw().rows.filter((each) => each.props.onRemove).length;
+
+  removeFirst();
+  assert.equal(bar()?.props.message, 'Removed Home BB-2');
+  assert.equal(left(), 1);
+  (bar()?.props.onAction as () => void)();
+  assert.equal(bar(), undefined);
+  assert.equal(left(), 2);
+  assert.deepEqual(draw.told, []);
+
+  removeFirst();
+  draw.leave();
+  assert.equal(bar(), undefined);
+  assert.deepEqual(draw.told, ['BB-2']);
+});
+
+test('removing a home puts away what was said about the one before', () => {
+  const sold = { items: [{ ...home, isAvailable: false }] };
+  const stub = { listingCode: 'BB-2', title: 'Home', localityPublic: 'Area', city: 'City' };
+  const unlisted = { items: [], noLongerListed: [{ ...stub, reason: 'expired' }] };
+  for (const data of [sold, unlisted]) {
+    const draw = savedTab(false, data, { code: 'BB-9', message: 'Try later.' });
+    const said = () => draw().drawn.filter((each) => each.props.accessibilityRole === 'alert').length;
+    assert.equal(said(), 1);
+    (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+    assert.equal(said(), 0);
+    assert.equal(draw().drawn.some((each) => each.type === 'UndoBar'), true);
+  }
+});
+
 test('a removed saved search can be taken back before the server is told', () => {
   const sent: string[] = [];
   const { react, again } = hooks();
@@ -438,6 +556,326 @@ test('the switch on Saved counts the searches shown, without one that can still 
   assert.equal(draw().label, 'Searches 1');
 });
 
+test('a new requirement opens with what was typed before, and forgets it once it is sent', async () => {
+  const typed = {
+    ...requirementForm.EMPTY_REQUIREMENT_DRAFT,
+    intent: 'buy',
+    propertyTypes: ['apartment'],
+    city: 'Hubballi',
+  };
+  const phoneDid: string[] = [];
+  const { react, again } = hooks();
+  const { default: Screen } = load<{ default: () => Drawn | null }>('../../app/requirements/form.tsx', {
+    ...phone,
+    react: { ...react, useCallback: (fn: unknown) => fn, useEffect: (run: () => void) => void run() },
+    'expo-router': { useLocalSearchParams: () => ({}) },
+    '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+    '@/features/requirements/requirementForm': requirementForm,
+    '@/features/requirements/requirementState': { canOpenAnother: () => true },
+    '@/features/requirements/requirementDraft': {
+      requirementDraft: {
+        read: async () => typed,
+        save: async (userId: string) => void phoneDid.push(`save ${userId}`),
+        clear: async () => void phoneDid.push('clear'),
+      },
+    },
+    '@/features/requirements/useRequirements': {
+      useMyRequirements: () => ({ data: [] }),
+      usePostRequirement: () => ({ mutateAsync: async () => ({ id: 'r1' }) }),
+      useUpdateRequirement: () => ({}),
+    },
+    '@/features/requirements/PostedPanel': { PostedPanel: 'PostedPanel' },
+    '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+  });
+  const draw = () => {
+    again();
+    return Screen();
+  };
+
+  assert.equal(draw(), null);
+  await new Promise((done) => setTimeout(done));
+  const form = draw()?.props as {
+    initial: object;
+    onChange: (draft: object) => void;
+    onSubmit: (draft: object) => Promise<void>;
+  };
+  assert.deepEqual(form.initial, typed);
+  form.onChange(typed);
+  await form.onSubmit(typed);
+  assert.deepEqual(phoneDid, ['save u1', 'clear']);
+
+  const posted = draw();
+  assert.equal(posted?.type, 'PostedPanel');
+  (posted?.props.onAnother as () => void)();
+  assert.equal((draw()?.props.initial as { city: string }).city, '');
+});
+
+/** The requirement form's page: what the phone was asked to do, and the form as drawn. */
+async function requirementPage(params: object, save = async () => {}) {
+  const did: string[] = [];
+  const typed = { ...requirementForm.EMPTY_REQUIREMENT_DRAFT, intent: 'buy', city: 'Hubballi' };
+  const { react, again } = hooks();
+  const { default: Screen } = load<{ default: () => Drawn }>('../../app/requirements/form.tsx', {
+    ...phone,
+    'react-native': {
+      ...phone['react-native'],
+      AccessibilityInfo: { announceForAccessibility: () => {} },
+    },
+    react: { ...react, useCallback: (fn: unknown) => fn, useEffect: (run: () => void) => void run() },
+    'expo-router': { useLocalSearchParams: () => params },
+    '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+    '@/features/requirements/requirementForm': { ...requirementForm, fromRequirement: () => typed },
+    '@/features/requirements/requirementState': { canOpenAnother: () => true },
+    '@/features/requirements/requirementDraft': {
+      requirementDraft: { read: async () => typed, save, clear: async () => void did.push('clear') },
+    },
+    '@/features/requirements/useRequirements': {
+      useMyRequirements: () => ({ data: [{ id: 'r1', status: 'open' }] }),
+      usePostRequirement: () => ({}),
+      useUpdateRequirement: () => ({}),
+    },
+    '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+  });
+  const draw = () => {
+    again();
+    return Screen()?.props as {
+      key: string;
+      initial: { city: string };
+      isKept: boolean;
+      onChange?: (draft: object) => void;
+      onClear?: () => void;
+    };
+  };
+  const settle = () => new Promise((done) => setTimeout(done));
+  draw();
+  await settle();
+  return { draw, settle, did, typed };
+}
+
+test('leaving a new requirement asks nothing while the phone keeps it, and a posted one still asks', async () => {
+  const fresh = await requirementPage({});
+  fresh.draw().onChange?.(fresh.typed);
+  await fresh.settle();
+  assert.equal(fresh.draw().isKept, true);
+
+  const refusing = await requirementPage({}, () => Promise.reject(new Error('Full.')));
+  refusing.draw().onChange?.(refusing.typed);
+  await refusing.settle();
+  assert.equal(refusing.draw().isKept, false);
+
+  const posted = (await requirementPage({ id: 'r1' })).draw();
+  assert.equal(posted.isKept, false);
+  assert.equal(posted.onChange, undefined);
+  assert.equal(posted.onClear, undefined);
+});
+
+test('clearing a new requirement empties the form and what the phone kept', async () => {
+  const { draw, did } = await requirementPage({});
+  const before = draw();
+  assert.equal(before.initial.city, 'Hubballi');
+  before.onClear?.();
+  const after = draw();
+  assert.equal(after.initial.city, '');
+  assert.notEqual(after.key, before.key);
+  assert.deepEqual(did, ['clear']);
+});
+
+test('the requirement form asks before it leaves only for what would be lost, and before it clears', () => {
+  const blank = requirementForm.EMPTY_REQUIREMENT_DRAFT;
+  const typed = { ...blank, city: 'Hubballi' };
+  const form = (props: object) => {
+    const guards: { isDirty: boolean; isSaving: boolean }[] = [];
+    const alerts: { onPress?: () => void }[][] = [];
+    const { RequirementFormView } = load('../requirements/RequirementFormView.tsx', {
+      ...phone,
+      'react-native': {
+        ...phone['react-native'],
+        Alert: { alert: (_title: string, _text: string, buttons: []) => void alerts.push(buttons) },
+      },
+      react: { ...hooks().react, useEffect: () => {} },
+      '@/features/account/unsavedChanges': {
+        useUnsavedChangesGuard: (state: (typeof guards)[number]) => void guards.push(state),
+      },
+      '@/features/ui/TextLink': { TextLink: 'TextLink' },
+      '@/lib/useKeyboardInset': { useKeyboardCover: () => 0 },
+      './requirementForm': requirementForm,
+    });
+    const drawn = all(RequirementFormView?.({ initial: typed, isSending: false, ...props }));
+    const clear = drawn.find((each) => each.type === 'TextLink' && each.props.label === 'Clear the form');
+    return { guard: guards[0], clear, alerts };
+  };
+
+  const kept = form({ blank, isKept: true, onClear: () => {} });
+  assert.equal(kept.guard?.isDirty, false);
+  assert.equal(form({ blank, isKept: true, isSending: true }).guard?.isSaving, true);
+  assert.equal(form({ blank, isKept: false }).guard?.isDirty, true);
+  assert.equal(form({ initial: blank, blank, isKept: true, onClear: () => {} }).clear, undefined);
+  assert.equal(form({ saved: {} }).clear, undefined);
+
+  let cleared = 0;
+  const { clear, alerts } = form({ blank, isKept: true, onClear: () => void cleared++ });
+  (clear?.props.onPress as () => void)();
+  assert.equal(cleared, 0);
+  alerts[0]?.at(-1)?.onPress?.();
+  assert.equal(cleared, 1);
+});
+
+test('a sent requirement is in the loaded list at once, before that list loads again', async () => {
+  const client = new QueryClient();
+  const loaded = ['requirements', 'mine', 'u1'];
+  const unread = ['requirements', 'mine', 'u2'];
+  const empty = ['requirements', 'mine', 'u3'];
+  client.setQueryData(loaded, [{ id: 'r1' }]);
+  client.setQueryData(empty, []);
+  // On screen, as under the form, with a reload that never answers.
+  const stop = new QueryObserver(client, {
+    queryKey: loaded,
+    queryFn: () => new Promise(() => {}),
+    staleTime: Infinity,
+  }).subscribe(() => {});
+  void client.prefetchQuery({ queryKey: unread, queryFn: () => new Promise(() => {}) });
+  const { usePostRequirement } = load<{
+    usePostRequirement: () => { mutateAsync: (body: object) => Promise<unknown> };
+  }>('../requirements/useRequirements.ts', {
+    '@tanstack/react-query': {
+      useQueryClient: () => client,
+      useMutation: (options: MutationObserverOptions<unknown, Error, object>) => ({
+        mutateAsync: (body: object) => new MutationObserver(client, options).mutate(body),
+      }),
+    },
+    './requirements.client': { postRequirement: async () => ({ id: 'r2' }) },
+  });
+  const { mutateAsync } = usePostRequirement();
+  const post = () => {
+    const soon = new Promise((done) => setTimeout(done, 50, 'still waiting'));
+    return Promise.race([mutateAsync({}), soon]);
+  };
+
+  const sent = await post();
+  const list = client.getQueryData(loaded);
+  const reload = client.getQueryState(loaded)?.fetchStatus;
+  // A reload that already had it, landing first, must not make two of it.
+  await post();
+  const again = client.getQueryData(loaded);
+  const first = client.getQueryData(empty);
+  const never = client.getQueryData(unread);
+  stop();
+  client.clear();
+
+  assert.deepEqual(sent, { id: 'r2' });
+  assert.deepEqual(list, [{ id: 'r2' }, { id: 'r1' }]);
+  assert.equal(reload, 'fetching');
+  assert.deepEqual(again, [{ id: 'r2' }, { id: 'r1' }]);
+  assert.deepEqual(first, [{ id: 'r2' }]);
+  assert.equal(never, undefined);
+});
+
+test('a shop shows the category in its address, and signing in comes back to it', () => {
+  const params: Record<string, string> = { id: 's1', category: 'steel' };
+  const asked: unknown[] = [];
+  const seller = {
+    id: 's1',
+    businessName: 'Sample Traders',
+    categories: [
+      { slug: 'cement', name: 'Cement' },
+      { slug: 'steel', name: 'Steel' },
+    ],
+  };
+  const { default: Shop } = load<{ default: () => Drawn }>('../../app/shop/[id].tsx', {
+    ...phone,
+    react: hooks().react,
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useLocalSearchParams: () => params,
+      router: { setParams: (change: object) => void Object.assign(params, change) },
+    },
+    '@/features/catalogue/categoryList': { chipCategory: (each: object) => each },
+    '@/features/location/locationStore': { useLocation: () => ({ pincode: '580020' }) },
+    '@/features/marketplace/EnquireSheet': { EnquireSheet: 'EnquireSheet' },
+    '@/features/marketplace/productWords': { shopRows: () => [] },
+    '@/features/marketplace/shopState': { shopCategory },
+    '@/features/marketplace/useEnquirySheet': { useEnquirySheet: () => ({ sheet: {} }) },
+    '@/features/marketplace/useMarketplace': {
+      useShopState: () => ({ state: { kind: 'ready', seller, total: 2 } }),
+      useSellerShop: (_id: string, _pincode: string, category: string | null) => {
+        asked.push(category);
+        return {};
+      },
+    },
+    '@/features/trades/providerSearch': { signInReturn },
+    '@/features/ui/Chip': { Chip: 'Chip' },
+    '@/lib/useBottomInset': { useBottomInset: () => 0 },
+  });
+  const draw = () => {
+    const drawn = all(Shop());
+    const list = drawn.find((each) => each.type === 'FlatList')?.props;
+    const header = list?.ListHeaderComponent;
+    return {
+      page: Object.assign({}, ...(list?.contentContainerStyle as object[])) as object,
+      chips: all(header).filter((each) => each.type === 'Chip'),
+      returnTo: drawn.find((each) => each.type === 'EnquireSheet')?.props.returnTo,
+    };
+  };
+
+  const first = draw();
+  assert.equal(asked.at(-1), 'steel');
+  // Android cuts a button's touch box to the list's own margin, and Back reaches into it.
+  assert.equal('paddingHorizontal' in first.page, false);
+  assert.equal(first.returnTo, '/shop/s1?category=steel');
+  assert.deepEqual(first.chips.map((chip) => chip.props.isSelected), [false, false, true]);
+  (first.chips[0]?.props.onPress as () => void)();
+  assert.equal(draw().returnTo, '/shop/s1');
+  assert.equal(asked.at(-1), null);
+});
+
+test('finding a pincode by area name says what Show shops waits for', () => {
+  const { react, again } = hooks();
+  const { PincodeSheet } = load('../marketplace/PincodeSheet.tsx', {
+    ...phone,
+    'react-native': { ...phone['react-native'], Text: 'Text' },
+    react,
+    '@tanstack/react-query': { useQuery: () => ({}) },
+    '@/features/location/locationStore': {
+      useLocation: () => ({ pincode: null, isFromAccount: false }),
+    },
+    '@/features/location/PlaceSearch': { PlaceSearch: 'PlaceSearch' },
+    '@/features/trades/providerSearch': { pincodeWhy: () => '', siteNote: words },
+    '@/features/ui/Button': { Button: 'Button' },
+    '@/features/ui/Sheet': { Sheet: 'Sheet' },
+    '@/features/ui/TextField': { TextField: 'TextField' },
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+    '@/lib/useColors': { useColors: () => ({}) },
+  });
+  const draw = () => {
+    again();
+    const drawn = all(PincodeSheet?.({ isVisible: true, onClose: () => {} }));
+    const foot = all(drawn.find((each) => each.type === 'Sheet')?.props.footer);
+    return {
+      drawn,
+      said: foot.filter((each) => each.type === 'Text').flatMap((each) => each.props.children),
+      button: foot.find((each) => each.type === 'Button')?.props,
+    };
+  };
+  const press = (label: string) =>
+    (draw().drawn.find((each) => each.props.label === label)?.props.onPress as () => void)();
+
+  press('Find it by area name');
+  const why = 'Pick an area to use Show shops.';
+  const waiting = draw();
+  assert.deepEqual(waiting.said, [why]);
+  assert.equal(waiting.button?.accessibilityHint, why);
+  assert.equal(waiting.button?.disabled, true);
+
+  const search = waiting.drawn.find((each) => each.type === 'PlaceSearch');
+  (search?.props.onSelect as (place: object) => void)({ key: 'a', pincode: '580020' });
+  const picked = draw();
+  assert.deepEqual(picked.said, []);
+  assert.equal(picked.button?.accessibilityHint, undefined);
+  assert.equal(picked.button?.disabled, false);
+});
+
 /** The page's deal pills by name, and where the Projects one goes. */
 function dealPills(file: string, exported: string, props: object, typed?: string) {
   const went: unknown[] = [];
@@ -479,4 +917,148 @@ test('Search has Projects, which keeps the place and the words typed, searched o
   assert.deepEqual(went, [
     { pathname: '/projects', params: { q: 'Vidyagiri', city: 'Dharwad' } },
   ]);
+});
+
+test('the clock is dark over the pale strip on your own listing, and white once it is closed', () => {
+  const { react, again } = hooks();
+  const { ListingDetail } = load('./ListingDetail.tsx', {
+    ...phone,
+    react: { ...react, useEffect: () => {}, useRef: () => ({ current: null }) },
+    'react-native-safe-area-context': {
+      useSafeAreaInsets: () => ({ top: 24, bottom: 0, left: 0, right: 0 }),
+      SafeAreaInsetsContext: { Provider: 'Provider' },
+    },
+    '@/lib/theme': {
+      ...phone['@/lib/theme'],
+      fonts: {},
+      textStyles: new Proxy({}, { get: () => ({}) }),
+    },
+    '@/features/ui/PhotoTop': { PHOTO_LAP: 0 },
+    '@/lib/api': { ApiError: Error },
+    '@/features/reveals/useContact': { useContact: () => ({}) },
+    './stickyAction': { stickyAction: () => ({ kind: 'none' }), listingStanding: words },
+    './listingDisplay': { listingPhotos: () => [], priceParts: () => ({ amount: '1' }) },
+    './listingPage': { floorPlanUrls: () => [] },
+    './detail/detailModel': { contactPoster: () => 'owner', ownerCard: () => null },
+    './detail/OwnListingCards': { OwnStrip: 'OwnStrip' },
+    '@/features/ui/StatusBarCover': {
+      useScrolled: () => ({ isScrolled: true, scrolling: {} }),
+      StatusBarCover: 'StatusBarCover',
+    },
+  });
+  /** The page as its own function returns it, without drawing its cards. */
+  const draw = () => {
+    again();
+    const parts = (each: unknown): Drawn[] =>
+      Array.isArray(each)
+        ? each.flatMap(parts)
+        : isDrawn(each)
+          ? [each, ...parts(each.props.children)]
+          : [];
+    return parts(ListingDetail?.({ listing: home, own: { status: 'published' }, now: new Date() }));
+  };
+  const isPale = () => draw().find((each) => each.type === 'StatusBarCover')?.props.isPale;
+  assert.equal(isPale(), true);
+  const strip = draw().find((each) => each.type === 'OwnStrip');
+  (strip?.props.onClose as () => void)();
+  assert.equal(isPale(), false);
+});
+
+test('two details to add after posting are told apart, on screen and by a screen reader', () => {
+  const strength = load('./post/steps/review/StrengthCard.tsx', {
+    ...phone,
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+  });
+  const tips = ['Say whether it is furnished.', 'Add the security deposit.'];
+  const { PostDone } = load('./post/PostDone.tsx', {
+    ...phone,
+    react: { useEffect: () => {}, useRef: () => ({ current: null }) },
+    '@/features/ui/StatusBarCover': { useScrolled: () => ({}), StatusBarCover: 'StatusBarCover' },
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+    './parts': { Block: 'Block', Section: 'Section' },
+    './steps/review/StrengthCard': strength,
+    '@buybuild/utils/listing-form/post-health': {
+      nextActions: () => tips.map((text) => ({ label: 'Add details', text, step: 'details' })),
+    },
+  });
+  const listing = { id: '1', status: 'published', purpose: 'rent' };
+  const drawn = all(PostDone?.({ listing, cover: null, health: { percent: 80 }, isVideoFailed: false }));
+  const rows = drawn.filter((each) => each.type === strength.TipRow && each.props.title === 'Add details');
+  assert.deepEqual(rows.map((row) => row.props.key), tips);
+  const spoken = drawn
+    .filter((each) => each.type === 'TextLink' && each.props.label === 'Add')
+    .map((each) => each.props.accessibilityLabel);
+  assert.deepEqual(spoken, tips.map((tip) => `Add: ${tip}`));
+});
+
+/** The phone with its text set to a size. */
+const phoneAt = (fontScale: number) => ({
+  ...phone,
+  'react-native': {
+    ...phone['react-native'],
+    useWindowDimensions: () => ({ width: 412, fontScale }),
+    Text: 'Text',
+    Pressable: 'Pressable',
+  },
+  '@/lib/theme': { ...phone['@/lib/theme'], stackFromScale: 1.35 },
+  '@/lib/useColors': { useColors: () => ({}) },
+  '@/features/ui/Button': { Button: 'Button' },
+});
+/** Every style in use on the way down to a drawing's button, as one object each. */
+const directions = (drawn: unknown) =>
+  all(drawn)
+    .filter((each) => all(each.props.children).some((inner) => inner.type === 'Button'))
+    .map((each) => Object.assign({}, ...[each.props.style].flat(3).filter(Boolean)).flexDirection);
+
+test('in the yard, the price and Enquire go under the name once the text is large', () => {
+  const yard = (fontScale: number) => {
+    const { YardCard } = load('../catalogue/YardCard.tsx', {
+      ...phoneAt(fontScale),
+      './shelfLayout': { isEstimate: () => false, shelfPrice: () => ({ price: '1' }) },
+      './ShelfCards': { enquireAction: () => ({ label: 'Enquire' }) },
+    });
+    return YardCard?.({ cards: [{ name: 'Cement', group: { id: 'c' } }], pincode: '580020' });
+  };
+  const material = (drawn: unknown) => {
+    const pressable = all(drawn).find((each) => each.type === 'Pressable');
+    const style = pressable?.props.style as (state: object) => unknown;
+    return Object.assign({}, ...[style({ pressed: false })].flat(3).filter(Boolean));
+  };
+  assert.equal(directions(yard(1)).at(-1), 'row');
+  // The first larger step most phones offer: beside a price there is no room for a long word.
+  assert.equal(directions(yard(1.3)).at(-1), 'column');
+  assert.equal(material(yard(1)).flexDirection, 'row');
+  assert.equal(directions(yard(1.5)).at(-1), 'column');
+  assert.equal(material(yard(1.5)).flexDirection, undefined);
+});
+
+test('on Saved, a button goes under its words once the text is large', () => {
+  const action = { type: 'Button', props: {} };
+  const note = (fontScale: number, props: object) => {
+    const { NoteCard } = load('./NoteCard.tsx', phoneAt(fontScale));
+    return NoteCard?.({ title: 'Not found the right one?', ...props });
+  };
+  assert.deepEqual(directions(note(1, { action })), ['row', 'row']);
+  assert.deepEqual(directions(note(1.3, { action })), ['row', 'row']);
+  assert.deepEqual(directions(note(1.5, { action })), ['row', 'column']);
+
+  const gone = (fontScale: number) => {
+    const list = all(savedTab(false, undefined, null, phoneAt(fontScale))().rows);
+    return directions(list).at(-1);
+  };
+  assert.equal(gone(1), 'row');
+  assert.equal(gone(1.5), 'column');
+});
+
+test('on a project with no photo, larger text moves its words up, clear of the stage', () => {
+  const emptyTop = (fontScale: number) => {
+    const { ProjectCardView } = load('../projects/ProjectCardView.tsx', {
+      ...phoneAt(fontScale),
+      './projectWords': { projectWords: () => ({ stage: 'Ready to move' }) },
+    });
+    const photo = all(ProjectCardView?.({ project: { coverImageUrl: null } }));
+    return photo.find((each) => each.type === 'Photo')?.props.emptyTop;
+  };
+  assert.equal(emptyTop(1), undefined);
+  assert.equal(emptyTop(2), 16);
 });

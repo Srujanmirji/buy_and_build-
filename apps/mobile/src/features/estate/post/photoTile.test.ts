@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { createPhotoQueue, type PhotoApi, type PhotoQueueState } from './photoQueue.ts';
-import { photoTile, removalQuestion } from './photoTile.ts';
+import { PHOTO_FAILED_HOLD, PHOTO_REFUSED_HOLD, uploadProgress } from '@buybuild/utils/listing-form/post-photos';
+import { photoTile, removalQuestion, tryAgainWords } from './photoTile.ts';
 
 /** A queue over a server that answers every upload with `failure`, until it is cleared. */
 function setUp() {
@@ -54,7 +55,13 @@ describe('photo tile states', () => {
   });
 
   test('an unreadable file offers no Retry; a full quota does, once room is made', async () => {
-    for (const [code, canRetry] of [['PHOTO_UNREADABLE', false], ['STORAGE_QUOTA_EXCEEDED', true]] as const) {
+    const answers = [
+      ['PHOTO_UNREADABLE', false],
+      ['IMAGE_UNREADABLE', false],
+      ['FILE_TYPE_NOT_ALLOWED', false],
+      ['STORAGE_QUOTA_EXCEEDED', true],
+    ] as const;
+    for (const [code, canRetry] of answers) {
       const { server, add, item } = setUp();
       server.failure = refused('Refused.', code);
       await add();
@@ -89,4 +96,11 @@ test('only a photo or plan already on the server is asked about before it is rem
   assert.equal(removalQuestion({ status: 'uploaded', kind: 'photo' })?.title, 'Remove this photo?');
   assert.equal(removalQuestion({ status: 'uploaded', kind: 'floor_plan' })?.title, 'Remove this floor plan?');
   for (const status of ['waiting', 'uploading', 'failed'] as const) assert.equal(removalQuestion({ status, kind: 'photo' }), null);
+});
+
+test('the shared sentences name the button this app has, "Try again"', () => {
+  const failed = uploadProgress([{ status: 'uploaded' }, { status: 'failed' }], () => true);
+  assert.equal(tryAgainWords(failed), '1 did not upload. Try again, or remove it to go on.');
+  assert.equal(tryAgainWords(PHOTO_FAILED_HOLD), 'A photo did not upload. Try it again, or remove it, to go on.');
+  assert.equal(tryAgainWords(PHOTO_REFUSED_HOLD), PHOTO_REFUSED_HOLD);
 });

@@ -34,7 +34,7 @@ describe('the review step', () => {
     expect(screen.getByRole('group', { name: /Who will show it/ })).toBeInTheDocument();
     expect(screen.getByLabelText(/Second contact number/)).toHaveAccessibleDescription(/only when they unlock your contact/);
     expect(screen.getByLabelText('Agents may contact me')).toBeChecked();
-    expect(screen.getByLabelText("I'm listing this only on BuyNBuild")).not.toBeChecked();
+    expect(screen.getByLabelText("I'm listing this only on Buy N Build")).not.toBeChecked();
     expect(screen.queryByRole('heading', { name: 'Papers' })).not.toBeInTheDocument();
   });
 

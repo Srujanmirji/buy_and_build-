@@ -7,7 +7,7 @@ export interface BlockRow {
 }
 
 const NO_CONTACT: BlockRow = { icon: 'phone', text: 'They can’t newly get your number, send you enquiries or see your requirements.' };
-const BOARD_UNTOLD: BlockRow = { icon: 'bellOff', text: 'They are not told, and your Leads don’t change. You can unblock them in Account.' };
+const BOARD_UNTOLD: BlockRow = { icon: 'bellOff', text: 'They are not told, and your Leads don’t change. You can unblock them in the You tab.' };
 
 /**
  * What a block does, one line each, before it is done. A block from the board or
@@ -25,6 +25,6 @@ export function blockRows(kind: BlockableSubject['kind'] | 'lead'): BlockRow[] {
     { icon: 'phone', text: 'They won’t be able to reveal your number or send you enquiries.' },
     { icon: 'user', text: 'Their leads leave your Leads.' },
     { icon: 'home', text: leaves },
-    { icon: 'bellOff', text: 'They are not told, and nothing is deleted. You can unblock them in Account.' },
+    { icon: 'bellOff', text: 'They are not told, and nothing is deleted. You can unblock them in the You tab.' },
   ];
 }

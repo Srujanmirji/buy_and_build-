@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import type { SavedSearch } from '@buybuild/contracts/types';
 import { ListingCardSkeleton } from '@/features/estate/ListingCardSkeleton';
 import { SavedGuest } from '@/features/estate/SavedGuest';
-import { SavedHomes } from '@/features/estate/SavedHomes';
+import { SavedHomes, type HeldHome } from '@/features/estate/SavedHomes';
 import { SavedSearches } from '@/features/estate/SavedSearches';
 import { savedRows } from '@/features/estate/listingPage';
 import { useSavedSearches } from '@/features/estate/useSavedSearches';
@@ -31,6 +31,7 @@ export default function Saved() {
   const shortlist = useShortlist();
   const searches = useSavedSearches(user?.id ?? null);
   const [held, setHeld] = useState<SavedSearch | null>(null);
+  const [heldHome, setHeldHome] = useState<HeldHome | null>(null);
   const part: Part = show === 'searches' ? 'searches' : 'homes';
 
   if (isRestoring) {
@@ -65,7 +66,10 @@ export default function Saved() {
   const parts = (
     <Segmented<Part>
       options={[
-        { id: 'homes', label: `Homes${count(savedRows(shortlist.query.data).length)}` },
+        {
+          id: 'homes',
+          label: `Homes${count(savedRows(shortlist.query.data, heldHome?.id).length)}`,
+        },
         {
           id: 'searches',
           label: `Searches${count(searches.data?.filter((search) => search.id !== held?.id).length)}`,
@@ -81,7 +85,7 @@ export default function Saved() {
       {!user ? (
         <SavedGuest />
       ) : part === 'homes' ? (
-        <SavedHomes />
+        <SavedHomes held={heldHome} onHold={setHeldHome} />
       ) : (
         <SavedSearches held={held} onHold={setHeld} />
       )}

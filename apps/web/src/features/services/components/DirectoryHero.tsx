@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { placeLabel, useSelectedPlace } from '../../../shared/stores/location.store';
+import './services-touch.css';
 
 export function DirectoryHero({ expert }: { expert: boolean }) {
   const city = placeLabel(useSelectedPlace());

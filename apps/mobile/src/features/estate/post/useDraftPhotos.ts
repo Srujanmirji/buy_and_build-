@@ -3,6 +3,7 @@ import { useAnnounce } from '@/lib/useAnnounce';
 import { useSessionToken } from '@/lib/useSessionToken';
 import { deleteListingPhoto, listListingPhotos, updateListingPhoto, uploadListingPhoto } from '../estate.client';
 import { createPhotoQueue, mediaHold, type PhotoApi, type PhotoQueueState } from './photoQueue';
+import { tryAgainWords } from './photoTile';
 
 const API: PhotoApi = {
   upload: uploadListingPhoto,
@@ -51,7 +52,7 @@ export function useDraftPhotos(serverId: string) {
     photos: state.items.filter((item) => item.kind === 'photo'),
     floorPlans: state.items.filter((item) => item.kind === 'floor_plan'),
     busy: state.busy,
-    hold: mediaHold(queue.hold(), isVideoPreparing),
+    hold: tryAgainWords(mediaHold(queue.hold(), isVideoPreparing)),
     problem,
     setProblem,
     isVideoPreparing,

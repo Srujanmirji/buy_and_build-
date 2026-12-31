@@ -140,7 +140,7 @@ export function DecisionPanel({
         value={feedback}
         onChange={(event) => setFeedback(event.target.value)}
         placeholder="What the applicant needs to fix"
-        className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300"
+        className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300"
       />
 
       <div className="flex flex-wrap gap-2 pt-1">

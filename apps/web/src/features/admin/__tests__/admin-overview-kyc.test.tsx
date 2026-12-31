@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchAdminOverview, fetchAuditLog } from '../admin.api';
 import { AdminOverview } from '../components/AdminOverview';
@@ -31,7 +31,7 @@ describe('dashboard KYC queue', () => {
     [1, '1 agent application waiting for review'],
   ])('with %i waiting says so and offers Review', async (pendingKycCount, text) => {
     show(Promise.resolve({ pendingKycCount }));
-    expect(await screen.findByTestId('kyc-summary')).toHaveTextContent(text);
+    await waitFor(() => expect(screen.getByTestId('kyc-summary')).toHaveTextContent(text));
     expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
   });
 

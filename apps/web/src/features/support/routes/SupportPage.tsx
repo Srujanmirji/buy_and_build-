@@ -9,11 +9,16 @@ import { openSupportTicket } from '../../../shared/api/support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useBillingTopic } from '../../../shared/hooks/use-billing-topic';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Help & Support Center — Buy N Build' },
-  { name: 'description', content: 'Answers to common questions about properties, materials and services on Buy N Build.' },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Help & Support Center — Buy N Build',
+    description:
+      'Answers to common questions about properties, materials and services on Buy N Build.',
+    url: pageUrl(matches, '/support'),
+  });
 
 /** Each topic in the form's own words; `value` is what staff see on the ticket. */
 const TOPICS: { value: SupportTopic; label: string }[] = [
@@ -103,6 +108,7 @@ function ticketProblems(name: string, email: string, message: string): FieldErro
 }
 
 export function SupportPage() {
+  const hasBillingTopic = useBillingTopic();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
@@ -267,12 +273,16 @@ export function SupportPage() {
 
           <div className="relative max-w-2xl mx-auto pt-4">
             <div className="relative">
+              <label htmlFor="support-search" className="sr-only">
+                Search help articles
+              </label>
               <input
+                id="support-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search help articles..."
-                className="w-full pl-12 pr-24 py-4 rounded-xl text-slate-900 bg-white dark:border-slate-400 dark:focus:border-amber-400 shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-500/40 dark:focus:ring-amber-400 font-medium text-sm md:text-base placeholder:text-slate-400 border border-emerald-800/40"
+                className="w-full pl-12 pr-24 py-4 rounded-xl text-slate-900 bg-white dark:border-slate-400 dark:focus:border-amber-400 shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-500/40 dark:focus:ring-amber-400 font-medium text-sm md:text-base border border-emerald-800/40"
               />
               <MarketplaceIcon name="search" className="h-5 w-5 shrink-0 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               {searchQuery ? (
@@ -733,7 +743,9 @@ export function SupportPage() {
                     onChange={(e) => setCategory(e.target.value as SupportTopic)}
                     className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
                   >
-                    {TOPICS.map(({ value, label }) => (
+                    {TOPICS.filter(
+                      ({ value }) => hasBillingTopic || value !== 'Payments & Pricing',
+                    ).map(({ value, label }) => (
                       <option key={value} value={value}>
                         {label}
                       </option>

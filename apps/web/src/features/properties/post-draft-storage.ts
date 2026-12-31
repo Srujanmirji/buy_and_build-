@@ -1,7 +1,7 @@
 import { EMPTY_DRAFT, restoreDraft, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 
 const DRAFT_KEY = 'buybuild_owner_listing_draft_v1';
-/** Set while the answers here are newer than the server draft. Beside the draft, not in it: restoreDraft drops what it does not know. */
+/** The answers here that are newer than the server draft, by name. Beside the draft, not in it: restoreDraft drops what it does not know. */
 const UNSENT_KEY = 'buybuild_owner_listing_unsent_v1';
 
 /**
@@ -27,20 +27,26 @@ export function saveDraft(draft: OwnerListingDraft): boolean {
   }
 }
 
-export function markUnsent(isUnsent: boolean): void {
+/** The answers changed here and not yet saved to the account. An older version stored only "1": then all of them count. */
+export function loadUnsent(): string[] {
   try {
-    if (isUnsent) localStorage.setItem(UNSENT_KEY, '1');
-    else localStorage.removeItem(UNSENT_KEY);
+    const raw = localStorage.getItem(UNSENT_KEY);
+    if (raw === null) return [];
+    const known = Object.keys(EMPTY_DRAFT);
+    const stored: unknown = JSON.parse(raw);
+    return Array.isArray(stored) ? known.filter((key) => stored.includes(key)) : known;
   } catch {
-    // A browser that cannot store the mark cannot store the answers either.
+    return [];
   }
 }
 
-export function hasUnsentAnswers(): boolean {
+export function saveUnsent(names: Iterable<string>): void {
+  const list = [...names];
   try {
-    return localStorage.getItem(UNSENT_KEY) !== null;
+    if (list.length > 0) localStorage.setItem(UNSENT_KEY, JSON.stringify(list));
+    else localStorage.removeItem(UNSENT_KEY);
   } catch {
-    return false;
+    // A browser that cannot store the names cannot store the answers either.
   }
 }
 
@@ -50,5 +56,5 @@ export function clearDraft(): void {
   } catch {
     // Nothing to clear in a browser that never stored it.
   }
-  markUnsent(false);
+  saveUnsent([]);
 }

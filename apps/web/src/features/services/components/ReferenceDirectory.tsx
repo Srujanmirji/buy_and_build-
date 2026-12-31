@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import type { ExpertSearchResult, ProviderSearchResult } from '@buybuild/contracts/types';
 import { zExpertSearchResult } from '@buybuild/contracts/schemas';
 import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
+import { tradeName } from '@buybuild/contracts/trade-labels';
 import { searchProviders } from '../providers-search.api';
 import { serviceCall } from '../services.api';
 import { directorySearchTerms } from '../directory-catalogue';
@@ -156,7 +157,12 @@ export function ReferenceDirectory({ expert }: { expert: boolean }) {
                 (provider.averageRating ?? 0) >= Number(params.get('rating'))) &&
               (!areas.length ||
                 areas.some((area) => area.includes(provider.locality.toLowerCase()))) &&
-              matchesQuery(provider.businessName, provider.category.replace(/_/g, ' '), provider.about),
+              matchesQuery(
+                provider.businessName,
+                provider.category.replace(/_/g, ' '),
+                tradeName(provider.category),
+                provider.about,
+              ),
           )
           .map(inCity)
       : [];

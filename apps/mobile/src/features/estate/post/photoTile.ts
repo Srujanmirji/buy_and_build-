@@ -19,6 +19,13 @@ export function uploadFailure(cause: unknown): PhotoFailure {
   };
 }
 
+/** Whether one that failed is offered a Retry. */
+export const canRetryPhoto = ({ failure }: { failure?: PhotoFailure }): boolean => failure?.canRetry ?? true;
+
+/** The shared sentences say "Retry", the website's button; the app's says "Try again". */
+export const tryAgainWords = (sentence: string): string =>
+  sentence.replace('Retry it', 'Try it again').replace('Retry', 'Try again');
+
 export interface PhotoTileState {
   state: 'waiting' | 'uploading' | 'done' | 'failed' | 'too_large';
   label: string;
@@ -42,7 +49,7 @@ export function photoTile({
     state: failure?.isTooLarge ? 'too_large' : 'failed',
     label: failure?.isTooLarge ? 'Too large' : PHOTO_STATUS_TEXT.failed,
     reason: failure?.message ?? null,
-    canRetry: failure?.canRetry ?? true,
+    canRetry: canRetryPhoto({ failure }),
   };
 }
 

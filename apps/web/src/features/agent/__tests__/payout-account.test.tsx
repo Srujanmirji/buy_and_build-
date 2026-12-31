@@ -51,12 +51,14 @@ describe("An agent's payout account", () => {
     await fillIn(user);
     await user.click(screen.getByRole('button', { name: 'Text a code to +91 9845012345' }));
     await waitFor(() => expect(otp.sendPhoneOtp).toHaveBeenCalledWith('9845012345'));
-    expect(screen.getByText(/save the account ending/)).toHaveTextContent('ending 7890');
+    expect(await screen.findByText(/save the account ending/)).toHaveTextContent('ending 7890');
 
     await typeCode(user);
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Payouts now go to the account ending 7890.',
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Payouts now go to the account ending 7890.',
+      ),
     );
     expect(api.setMyPayoutAccount).toHaveBeenCalledWith({
       accountName: 'Asha Rao',

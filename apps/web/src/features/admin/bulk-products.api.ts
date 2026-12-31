@@ -82,27 +82,49 @@ function postPatiently(url: string, body: unknown): Promise<Response> {
   );
 }
 
-export async function uploadProductPhoto(file: File, target: PhotoTarget): Promise<void> {
+export async function uploadProductPhoto(
+  file: File,
+  target: PhotoTarget,
+  signal?: AbortSignal,
+): Promise<void> {
   const query = new URLSearchParams({
     codes: target.skuCodes.join(','),
     position: String(target.position),
   });
-  const response = await patiently(() =>
-    apiFetch(`/v1/admin/products/photos?${query.toString()}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': file.type },
-      body: file,
-    }),
+  const response = await patiently(
+    () =>
+      apiFetch(`/v1/admin/products/photos?${query.toString()}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': file.type },
+        body: file,
+        signal,
+      }),
+    signal,
   );
   if (!response.ok) throw await problemFrom(response, 'Could not upload this photo.');
 }
 
 /** Waits and asks again, for a couple of minutes, when the server says "too many at once". */
-async function patiently(send: () => Promise<Response>): Promise<Response> {
+async function patiently(send: () => Promise<Response>, signal?: AbortSignal): Promise<Response> {
   for (let attempt = 1; ; attempt += 1) {
     const response = await send();
     if (response.status !== 429 || attempt >= TRIES_WHEN_BUSY) return response;
-    await new Promise((resolve) => setTimeout(resolve, WAIT_WHEN_BUSY_MS));
+    await pause(WAIT_WHEN_BUSY_MS, signal);
   }
+}
+
+/** Ends early, as a failure, when `signal` is cancelled: nobody should wait to stop waiting. */
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', stop);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', stop, { once: true });
+  });
 }

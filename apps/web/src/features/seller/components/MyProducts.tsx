@@ -16,6 +16,8 @@ import { RateList } from './RateList';
 const PAGE_SIZE = 50;
 /** The most products the server saves at once. */
 const SAVE_AT_ONCE = 500;
+/** The longest search the server takes. */
+const SEARCH_MAX = 120;
 
 type Show = 'all' | 'price' | 'stock';
 
@@ -25,8 +27,8 @@ const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error 
  * The products in a seller's shop: what he charges, what he has, and more to
  * choose. He prices products we list; everything else about them is ours.
  *
- * Which list is open is in the URL, so "no price yet" can be linked to and the
- * back button leaves the picker.
+ * Which list is open and what is searched for are in the URL, so "no price yet"
+ * can be linked to and the back button leaves the picker.
  */
 export function MyProducts() {
   const [params, setParams] = useSearchParams();
@@ -40,6 +42,7 @@ export function MyProducts() {
       if (products === null) next.delete('products');
       else next.set('products', products);
       next.delete('products-page');
+      next.delete('products-q');
       for (const key of PICKER_PARAMS) next.delete(key);
       return next;
     });
@@ -56,7 +59,10 @@ export function MyProducts() {
           key={show}
           show={show}
           prices={prices}
-          onShow={(next) => go(next === 'all' ? null : next)}
+          onShow={(next) => {
+            // Pressing the one already open changes nothing, so its search and page stay.
+            if (next !== show) go(next === 'all' ? null : next);
+          }}
           onSelect={() => go('select')}
         />
       )}
@@ -113,13 +119,21 @@ function Shop({
   onShow: (show: Show) => void;
   onSelect: () => void;
 }) {
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
   const [params, patch] = useUrlPatch();
-  // A new search starts at page 1 at once, not when the address has caught up, so it is asked for once.
-  const [searchedAt, setSearchedAt] = useState<URLSearchParams>();
-  const isCatchingUp = searchedAt === params;
-  const page = isCatchingUp ? 1 : pageAt(params, 'products-page');
+  const query = (params.get('products-q') ?? '').trim().slice(0, SEARCH_MAX);
+  const [search, setSearch] = useState(query);
+  // A search this box did not send came from a link or the back button, so the box shows it.
+  // One it did send may arrive after more was typed, and must not undo that.
+  const [sent, setSent] = useState(query);
+  const [seen, setSeen] = useState(query);
+  if (seen !== query) {
+    setSeen(query);
+    if (sent !== query) {
+      setSent(query);
+      setSearch(query);
+    }
+  }
+  const page = pageAt(params, 'products-page');
   const setPage = (next: number) => patch({ 'products-page': pageParam(next) });
   const [found, setFound] = useState<SellerProductPage | null>(null);
   const [error, setError] = useState('');
@@ -130,10 +144,9 @@ function Shop({
     // Nothing newly typed: the page in the address stands.
     if (search.trim() === query) return;
     const timer = setTimeout(() => {
-      setQuery(search.trim());
-      // Already on page 1: the address does not change, so there is nothing to wait for.
-      if (page > 1) setSearchedAt(params);
-      setPage(1);
+      setSent(search.trim());
+      // Both at once, so a new search is asked for once, from its first page.
+      patch({ 'products-q': search.trim(), 'products-page': undefined });
     }, 300);
     return () => clearTimeout(timer);
     // `params` too, so a page turned while the timer runs is not kept.
@@ -222,6 +235,7 @@ function Shop({
       <Input
         type="search"
         value={search}
+        maxLength={SEARCH_MAX}
         onChange={(event) => setSearch(event.target.value)}
         placeholder="Search your products"
         aria-label="Search your products"
@@ -264,7 +278,7 @@ function Shop({
           <span role="status" className="text-sm font-bold text-on-surface-variant">
             Page {page} of {lastPage}
           </span>
-          <Button variant="outline" size="sm" disabled={isCatchingUp || page >= lastPage} onClick={() => setPage(page + 1)}>
+          <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
             Next
           </Button>
         </div>

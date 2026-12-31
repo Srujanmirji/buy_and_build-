@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ServiceRequest } from '@buybuild/contracts/types';
@@ -48,14 +48,14 @@ it('cancels a file on its way and sends it again', async () => {
 
   const said = await screen.findByRole('alert', {}, { timeout: 4000 });
   expect(said).toHaveTextContent('Upload cancelled.');
-  expect(said).toHaveFocus();
+  await waitFor(() => expect(said).toHaveFocus());
 
   upload.mockResolvedValue(Response.json({ id: 'a1' }));
   await user.click(screen.getByRole('button', { name: 'Try the file again' }));
   expect(upload).toHaveBeenCalledTimes(2);
   expect(onStored).toHaveBeenCalled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(screen.getByLabelText(/Attach a brief/)).toHaveFocus();
+  await waitFor(() => expect(screen.getByLabelText(/Attach a brief/)).toHaveFocus());
 });
 
 it('says a cancelled file that was stored anyway was sent, and shows it', async () => {

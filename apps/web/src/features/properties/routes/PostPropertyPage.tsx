@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import { readPostAgainNotice } from '../../../shared/lib/post-again';
 import { contactDetailsCode } from '@buybuild/contracts/contact-details';
@@ -32,16 +32,17 @@ import { LeaveGuard } from '../../../shared/components/LeaveGuard';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
-import { forgetRefusedUser, getSession, refusedUserId, useSession } from '../../../shared/stores/session.store';
+import { accountHere, forgetRefusedUser, getSession, refusedUserId, useSession } from '../../../shared/stores/session.store';
 import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep } from '../components/post/PhotosStep';
-import { useDraftPhotos } from '../use-draft-photos';
+import { refusalOf } from '../../../shared/lib/file-refusal';
+import { canRetryPhoto, useDraftPhotos } from '../use-draft-photos';
 import { PricingStep } from '../components/post/PricingStep';
 import { AmenitiesStep } from '../components/post/AmenitiesStep';
 import { LocationStep } from '../components/post/LocationStep';
-import { PostDone } from '../components/post/PostDone';
+import { PostDone, type FailedMedia } from '../components/post/PostDone';
 import { PostPreview } from '../components/post/PostPreview';
 import { ReviewStep } from '../components/post/ReviewStep';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
@@ -56,16 +57,16 @@ import {
   stepSummary,
 } from '@buybuild/utils/listing-form/post-property';
 import { rolePatch } from '@buybuild/utils/listing-form/post-basics';
-import { clearDraft, hasUnsentAnswers, loadDraft, markUnsent, saveDraft } from '../post-draft-storage';
+import { clearDraft, loadDraft, loadUnsent, saveDraft, saveUnsent } from '../post-draft-storage';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Post your property for free — Buy N Build' },
-  {
-    name: 'description',
-    content:
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Post your property for free — Buy N Build',
+    description:
       'List your flat, house, shop or plot for rent or sale. Free for owners, agents and builders.',
-  },
-];
+    url: pageUrl(matches, '/properties/post'),
+  });
 
 /** Each step's icon and the line under its title. Presentation only. */
 const STEP_LOOK: Record<PostStep, { icon: MarketplaceIconName; lead: string }> = {
@@ -104,7 +105,7 @@ type Submission =
   | { state: 'editing' }
   | { state: 'sending'; message: string }
   | { state: 'failed'; message: string }
-  | { state: 'done'; listing: Listing; failedMedia: FailedMedia; isRetrying: boolean };
+  | { state: 'done'; listing: Listing; failedMedia: FailedMedia[]; isRetrying: boolean };
 
 /** A video that did not go up with the listing, kept to try again. */
 /**
@@ -117,8 +118,6 @@ function refreshBrowserCopies(listingCode: string): void {
     void apiFetch(path, { cache: 'reload' }).catch((): null => null);
   }
 }
-
-type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /** Fields the server refuses by code, and the step each is on; its message goes on the field. */
 type RefusedField = (typeof FORM_TEXT_FIELDS)[number]['key'] | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
@@ -151,7 +150,56 @@ const focusFirstError = () =>
       ?.focus(),
   );
 
-export function PostPropertyPage({ editListingId }: { editListingId?: string } = {}) {
+/** Answers that mean nothing apart: a number without its unit, a kind of property without its group. */
+const AREA_PARTS = ['areaUnit', 'bighaSqft'];
+const KEPT_WITH: Partial<Record<string, readonly string[]>> = {
+  propertyType: ['category'],
+  area: AREA_PARTS,
+  superBuiltUpArea: AREA_PARTS,
+  carpetArea: AREA_PARTS,
+};
+
+interface PostPropertyPageProps {
+  editListingId?: string;
+}
+
+/**
+ * The form, begun again when its owner signs out or someone else signs in on the
+ * open page: an address and a second number are its owner's. An expired session
+ * keeps it, for the same person to sign in again and carry on.
+ */
+export function PostPropertyPage({ editListingId }: PostPropertyPageProps = {}) {
+  const userId = useSession()?.user.id;
+  const location = useLocation();
+  const [holder, setHolder] = useState({ userId, isSignedIn: userId !== undefined, turn: 0, leftKey: '' });
+  if (userId !== (holder.isSignedIn ? holder.userId : undefined)) {
+    const isSameForm = holder.userId === undefined || (userId ?? refusedUserId()) === holder.userId;
+    setHolder({
+      userId: isSameForm ? (userId ?? holder.userId) : userId,
+      isSignedIn: userId !== undefined,
+      turn: isSameForm ? holder.turn : holder.turn + 1,
+      leftKey: isSameForm ? holder.leftKey : location.key,
+    });
+  }
+  // The address and its state name the last person's draft, step and refusal.
+  if (holder.leftKey === location.key) return <Navigate to={location.pathname} replace state={null} />;
+  return (
+    <PostPropertyForm
+      key={holder.turn}
+      editListingId={editListingId}
+      holderId={holder.userId}
+      onOwnerBack={() => setHolder((current) => ({ ...current, turn: current.turn + 1 }))}
+    />
+  );
+}
+
+interface PostPropertyFormProps extends PostPropertyPageProps {
+  holderId: string | undefined;
+  /** The owner of the kept draft signed in before anything was typed: the form begins again with it. */
+  onOwnerBack: () => void;
+}
+
+function PostPropertyForm({ editListingId, holderId, onOwnerBack }: PostPropertyFormProps) {
   const isEditing = editListingId !== undefined;
   const navigate = useNavigate();
   const location = useLocation();
@@ -213,13 +261,22 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   const changes = useRef(0);
   /** Editing a posted listing: the count at its last save. */
   const savedChanges = useRef(0);
+  /** The answers changed here since the account last had them, by name: these win over its copy, no others. */
+  const unsent = useRef<ReadonlySet<string>>(new Set());
+  const setUnsent = (names: Iterable<string>) => {
+    unsent.current = new Set(names);
+    saveUnsent(unsent.current);
+  };
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => {
       // A step can write back what is already there (the pincode's city): that is not a change.
       const isChange = Object.entries(patch).some(([key, value]) => current[key as keyof OwnerListingDraft] !== value);
       if (isChange) {
         changes.current += 1;
-        if (!isEditing) markUnsent(true);
+        // All of the patch: a new property type also empties the answers that went with the old one.
+        if (!isEditing) {
+          setUnsent([...unsent.current, ...Object.keys(patch).flatMap((key) => [key, ...(KEPT_WITH[key] ?? [])])]);
+        }
       }
       return { ...current, ...patch };
     });
@@ -246,6 +303,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       const owner = refusedUserId();
       isAnothersDraft.current = owner !== null && owner !== getSession()?.user.id;
       const restored = isAnothersDraft.current ? EMPTY_DRAFT : loadDraft();
+      unsent.current = new Set(isAnothersDraft.current ? [] : loadUnsent());
       setDraft(presetRole && !restored.serverId ? { ...restored, ...rolePatch(presetRole) } : restored);
     }
     setIsRestored(true);
@@ -266,8 +324,14 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   // the last save: a draft named in the link, else the one this browser was
   // saving to. With neither, a draft saved elsewhere is offered.
   const sessionId = session?.user.id;
-  const serverIdRef = useRef(draft.serverId);
-  serverIdRef.current = draft.serverId;
+  useEffect(() => {
+    if (sessionId && isAnothersDraft.current && changes.current === 0) onOwnerBack();
+    // Only a sign-in brings the owner back.
+  }, [sessionId]);
+  const latest = useRef(draft);
+  latest.current = draft;
+  /** The form as it was when another draft was asked for by its link. */
+  const beforeLink = useRef(draft);
   /** A saved draft that could not be read; `isGone` when the server says there is none. */
   const [openFailure, setOpenFailure] = useState<{ id: string; isGone: boolean } | null>(null);
   const resume = useCallback((id: string, isCurrent: () => boolean) => {
@@ -277,12 +341,21 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         setOpenFailure(null);
         if (owned.status === 'draft') {
           sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
-          // Typed on this page, or left unsent by an earlier one. The count also covers signing
-          // in again here: the session that ended took the stored mark with it.
-          if (serverIdRef.current !== id || (changes.current === 0 && !hasUnsentAnswers())) {
-            setDraft(fromOwnedListing(owned));
-            markUnsent(false);
-          }
+          const saved = fromOwnedListing(owned);
+          const mine = latest.current;
+          // Of another draft, only what was typed while this one loaded belongs to it.
+          const typed = Object.keys(mine).filter((key) =>
+            mine.serverId === id
+              ? unsent.current.has(key)
+              : mine[key as keyof OwnerListingDraft] !== beforeLink.current[key as keyof OwnerListingDraft],
+          );
+          setUnsent(typed);
+          setDraft({
+            ...saved,
+            ...Object.fromEntries(typed.map((key) => [key, mine[key as keyof OwnerListingDraft]])),
+            serverId: saved.serverId,
+            serverKey: saved.serverKey,
+          });
           void loadPhotos(id);
         }
         // Posted already, here or elsewhere: this browser stops saving to it.
@@ -298,18 +371,25 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         setOpenFailure({ id, isGone });
       });
   }, [loadPhotos]);
-  /** The latest "Try again": "Start a new one" and leaving the page overtake it. */
+  /**
+   * The account's copy is on its way. Continue waits, or this browser's older copy would replace it.
+   * A later read, "Start a new one", signing out and leaving the page all overtake it.
+   */
   const attempt = useRef(0);
-  const [isRetrying, setIsRetrying] = useState(false);
-  useEffect(() => () => void (attempt.current += 1), []);
-  const retryOpen = (id: string) => {
+  const [isOpening, setIsOpening] = useState(false);
+  const stopOpening = useCallback(() => {
+    attempt.current += 1;
+    setIsOpening(false);
+  }, []);
+  const open = useCallback((id: string) => {
     const mine = ++attempt.current;
     const isLatest = () => attempt.current === mine;
-    setIsRetrying(true);
+    setIsOpening(true);
     void resume(id, isLatest).finally(() => {
-      if (isLatest()) setIsRetrying(false);
+      if (isLatest()) setIsOpening(false);
     });
-  };
+  }, [resume]);
+  useEffect(() => stopOpening, [sessionId, stopOpening]);
   // Continue waits, or it would start a second draft beside the one not yet read. Not once
   // signed out: Continue is then the way back to sign-in, which reads the draft again.
   const isUnopened = sessionId !== undefined && openFailure !== null && !openFailure.isGone;
@@ -317,30 +397,29 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   // Once per sign-in: this browser's own draft, or an offer of one saved elsewhere.
   useEffect(() => {
     if (!sessionId || !isRestored || requestedDraft || isEditing) return;
+    if (latest.current.serverId) {
+      open(latest.current.serverId);
+      return;
+    }
     let isCurrent = true;
-    if (serverIdRef.current) void resume(serverIdRef.current, () => isCurrent);
-    else
-      fetchMyListings()
-        .then((mine) => {
-          if (isCurrent) setElsewhere(mine.find((listing) => listing.status === 'draft') ?? null);
-        })
-        .catch(() => undefined);
+    fetchMyListings()
+      .then((mine) => {
+        if (isCurrent) setElsewhere(mine.find((listing) => listing.status === 'draft') ?? null);
+      })
+      .catch(() => undefined);
     return () => {
       isCurrent = false;
     };
     // requestedDraft is left out on purpose: it is handled below, and re-running
     // this whenever a step changes the URL would reload over unsaved typing.
-  }, [sessionId, isRestored, isEditing, resume]);
+  }, [sessionId, isRestored, isEditing, open]);
 
   // A draft opened by its link, from "Continue it" or from the account's listings.
   useEffect(() => {
     if (!sessionId || !isRestored || !requestedDraft || isEditing) return;
-    let isCurrent = true;
-    void resume(requestedDraft, () => isCurrent);
-    return () => {
-      isCurrent = false;
-    };
-  }, [sessionId, isRestored, isEditing, requestedDraft, resume]);
+    beforeLink.current = latest.current;
+    open(requestedDraft);
+  }, [sessionId, isRestored, isEditing, requestedDraft, open]);
 
   // A posted listing opened for editing: the owner's own read of it fills the form.
   useEffect(() => {
@@ -414,6 +493,16 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   }, [serverErrors, step]);
 
   /**
+   * Someone else signed in while a request ran, in this tab or another: nothing
+   * more is sent, or written in this browser, for the person who started it.
+   */
+  const hasChangedHands = (sender: string | null) => {
+    if (accountHere() === sender) return false;
+    setSubmission({ state: 'editing' });
+    return true;
+  };
+
+  /**
    * Saves what is said so far to the server draft, starting one first if
    * needed. Purpose and who is posting cannot change on a draft, so a change
    * to either starts a new one in place of the old. Returns the draft's id, or
@@ -422,6 +511,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   const saveToServer = async (): Promise<string | null> => {
     setSubmission({ state: 'sending', message: 'Saving…' });
     const changesSent = changes.current;
+    const sender = accountHere();
     try {
       let id = draft.serverId;
       if (isEditing) {
@@ -433,6 +523,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
         if (Object.keys(changed).length > 0) {
           const updated = await updateListing(id, changed);
+          if (hasChangedHands(sender)) return null;
           isAwaitingCheck.current = updated.status === 'pending_review';
           if (updated.listingCode) refreshBrowserCopies(updated.listingCode);
         }
@@ -448,7 +539,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       if (!id || draft.serverKey !== draftKey(draft)) {
         const isRestart = id !== '';
         if (id) await deleteListing(id).catch(() => undefined);
+        if (hasChangedHands(sender)) return null;
         id = (await startListingDraft(startRequest(draft))).id;
+        if (hasChangedHands(sender)) return null;
         if (isRestart) {
           // Photos picked here go up again to the new draft; ones only on the old draft went with it.
           const lost = draftPhotos.restart();
@@ -459,38 +552,44 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
           }
         }
         sentText.current = {};
+        // The new draft holds almost nothing until the save below: if that fails, all of these answers still win.
+        setUnsent(Object.keys(draft).filter((key) => key !== 'serverId' && key !== 'serverKey'));
         const serverKey = draftKey(draft);
         setDraft((current) => ({ ...current, serverId: id, serverKey }));
       }
       const sent = sentText.current;
       const patch = savePatch(draft, sent);
       await updateListing(id, patch);
+      if (hasChangedHands(sender)) return null;
       sentText.current = { title: patch.title ?? sent.title, description: patch.description ?? sent.description };
-      if (changes.current === changesSent) markUnsent(false);
+      // What was typed while this ran is not on the account yet.
+      setUnsent([...unsent.current].filter((key) => latest.current[key as keyof OwnerListingDraft] !== draft[key as keyof OwnerListingDraft]));
       setSubmission({ state: 'editing' });
       return id;
     } catch (cause) {
+      if (hasChangedHands(sender)) return null;
       refused(cause, 'Could not save your answers. Try again.');
       return null;
     }
   };
 
 
-  // A hold message goes once its photos are up (after a Retry or a Remove), so it never contradicts them.
-  const isHeld = photoHold([...draftPhotos.photos, ...draftPhotos.floorPlans]) !== '';
+  // A hold message follows its photos (after a Retry or a Remove) and goes once they are up, so it never contradicts them.
+  const heldNow = photoHold([...draftPhotos.photos, ...draftPhotos.floorPlans], canRetryPhoto);
   useEffect(() => {
-    if (!isHeld && submission.state === 'failed' && PHOTO_HOLDS.includes(submission.message)) {
-      setSubmission({ state: 'editing' });
-    }
-  }, [isHeld, submission]);
+    if (submission.state !== 'failed' || submission.message === heldNow || !PHOTO_HOLDS.includes(submission.message)) return;
+    setSubmission(heldNow ? { state: 'failed', message: heldNow } : { state: 'editing' });
+  }, [heldNow, submission]);
 
   const advance = async () => {
+    const sender = accountHere();
     const id = await saveToServer();
     if (id === null) return;
     if (step === 'photos' || step === 'review') {
       // Anything picked before there was a draft goes up now.
       await draftPhotos.drain(id);
-      const hold = photoHold(draftPhotos.current());
+      if (hasChangedHands(sender)) return;
+      const hold = photoHold(draftPhotos.current(), canRetryPhoto);
       if (hold) {
         setSubmission({ state: 'failed', message: hold });
         return;
@@ -506,7 +605,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       focusFirstError();
       return;
     }
-    const hold = step === 'photos' || step === 'review' ? photoHold(draftPhotos.current()) : '';
+    const hold = step === 'photos' || step === 'review' ? photoHold(draftPhotos.current(), canRetryPhoto) : '';
     // Waiting with no draft yet is fine: advancing starts the draft and sends them.
     if (hold && (draftPhotos.isUploading || draftPhotos.failedCount > 0)) {
       setSubmission({ state: 'failed', message: hold });
@@ -522,18 +621,32 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   const [mediaUpload, setMediaUpload] = useState<{ media: StreamedMedia; fraction: number } | null>(null);
   const sendingMedia = useRef<AbortController | null>(null);
-  /** Cancel stops the file on its way and the ones after it; all are offered again. */
-  const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
+  /**
+   * Cancel stops the file on its way and the ones after it; all are offered
+   * again. One already refused for good is not sent: it only keeps its reason.
+   */
+  const uploadMedia = async (listing: Listing, queue: readonly FailedMedia[]) => {
     const controller = new AbortController();
     sendingMedia.current = controller;
-    const failed: FailedMedia = [];
+    const failed: FailedMedia[] = [];
+    const sender = accountHere();
     for (const item of queue) {
-      const show = (fraction: number) => setMediaUpload({ media: item.media, fraction });
+      if (hasChangedHands(sender)) break;
+      if (item.refusal) {
+        failed.push(item);
+        continue;
+      }
+      const show = (fraction: number) => {
+        if (accountHere() !== sender) controller.abort();
+        setMediaUpload({ media: item.media, fraction });
+      };
       setSubmission((current) =>
         current.state === 'sending' ? { state: 'sending', message: `Uploading the ${item.media}…` } : current,
       );
       show(0);
-      await uploadListingVideo(listing.id, item.file, show, item.media, controller.signal).catch(() => failed.push(item));
+      await uploadListingVideo(listing.id, item.file, show, item.media, controller.signal).catch((cause: unknown) =>
+        failed.push({ ...item, refusal: refusalOf(cause) }),
+      );
     }
     setMediaUpload(null);
     return failed;
@@ -549,19 +662,22 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   const publish = async (id: string) => {
     setSubmission({ state: 'sending', message: 'Posting your listing…' });
+    const sender = accountHere();
     let listing: Listing;
     try {
       listing = await publishListingDraft(id);
+      if (hasChangedHands(sender)) return;
     } catch (cause) {
+      if (hasChangedHands(sender)) return;
       refused(cause, 'Could not post your listing. Try again.');
       return;
     }
 
     // Live from here on: nothing below may send it a second time. Photos are on it already.
     clearDraft();
-    const media: FailedMedia = [
-      ...(video ? [{ media: 'video' as const, file: video }] : []),
-      ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver }] : []),
+    const media: FailedMedia[] = [
+      ...(video ? [{ media: 'video' as const, file: video, refusal: null }] : []),
+      ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver, refusal: null }] : []),
     ];
     const failedMedia = await uploadMedia(listing, media);
     setSubmission({ state: 'done', listing, failedMedia, isRetrying: false });
@@ -599,7 +715,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
           listing={submission.listing}
           health={postedHealth(draft, draftPhotos.photos.filter((photo) => photo.status === 'uploaded').length)}
           listingsPath={returnPath}
-          failedMedia={submission.failedMedia.map((item) => item.media)}
+          failedMedia={submission.failedMedia}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
         />
@@ -720,17 +836,16 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
                 <button
                   type="button"
                   className="property-primary-button"
-                  disabled={isRetrying}
-                  onClick={() => retryOpen(openFailure.id)}
+                  disabled={isOpening}
+                  onClick={() => open(openFailure.id)}
                 >
-                  {isRetrying ? 'Trying…' : 'Try again'}
+                  {isOpening ? 'Trying…' : 'Try again'}
                 </button>
                 <button
                   type="button"
                   className="property-outline-button"
                   onClick={() => {
-                    attempt.current += 1;
-                    setIsRetrying(false);
+                    stopOpening();
                     setOpenFailure(null);
                     setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
                   }}
@@ -845,11 +960,11 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             <button
               type="submit"
               className="property-primary-button"
-              disabled={isSending || isUnopened}
+              disabled={isSending || isOpening || isUnopened}
               aria-disabled={isSending}
             >
-              {isSending ? submission.message : step === 'review' ? (isEditing ? 'Save and finish' : 'Post listing') : 'Continue'}
-              {isSending ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
+              {isSending ? submission.message : isOpening ? 'Opening your draft…' : step === 'review' ? (isEditing ? 'Save and finish' : 'Post listing') : 'Continue'}
+              {isSending || isOpening ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
             </button>
           </div>
 
@@ -896,8 +1011,11 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         title="Sign in to post your property"
         onSignedIn={() => {
           setIsSigningIn(false);
-          // Carry on with what they pressed: the next step, or posting.
-          void advance();
+          // Someone else than whose answers these are: the form begins again for them.
+          if (holderId !== undefined && getSession()?.user.id !== holderId) return;
+          // Carry on with what they pressed: the next step, or posting. Not over a draft the
+          // account holds: its copy is read first, and may be newer than this one.
+          if (isEditing || !(draft.serverId || requestedDraft)) void advance();
         }}
       />
     </div>

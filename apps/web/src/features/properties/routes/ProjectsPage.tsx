@@ -8,6 +8,7 @@ import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { ProjectCard } from '../components/ProjectCard';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { CONSTRUCTION_FILTERS } from '../project-display';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const PAGE_SIZE = 24;
 const BHK_FILTERS = [
@@ -41,15 +42,15 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => [
-  { title: 'New projects and builders — Buy N Build' },
-  {
-    name: 'description',
-    content: 'New launches, under-construction and ready-to-move projects from builders on Buy N Build, with unit types, prices and RERA details.',
-  },
-  // An empty list should not rank in place of real project pages.
-  ...(data && data.total > 0 ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-];
+export const meta: MetaFunction<typeof loader> = ({ data, matches, location }) =>
+  publicPageTags({
+    title: 'New projects and builders — Buy N Build',
+    description:
+      'New launches, under-construction and ready-to-move projects from builders on Buy N Build, with unit types, prices and RERA details.',
+    url: pageUrl(matches, '/properties/projects'),
+    // An empty or filtered list should not rank in place of real project pages.
+    isIndexed: data !== undefined && data.total > 0 && isPlainAddress(location.search),
+  });
 
 /**
  * New-build projects. Filters live in the URL, so a search can be shared and

@@ -5,11 +5,15 @@ import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'About Us — Buy N Build' },
-  { name: 'description', content: 'Buy N Build brings property listings, construction materials and local services together in one marketplace.' },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'About Us — Buy N Build',
+    description:
+      'Buy N Build brings property listings, construction materials and local services together in one marketplace.',
+    url: pageUrl(matches, '/about'),
+  });
 
 interface Pillar {
   id: string;
@@ -176,8 +180,8 @@ export function AboutPage() {
           Sell, list, or offer your services
         </h2>
         <p className="text-on-surface-variant text-sm mt-2 max-w-xl mx-auto">
-          Dealers, property owners, agents, and trade professionals can join the platform after a
-          one-time verification.
+          Property owners and trade professionals can list straight away, without documents. Material
+          sellers and agents apply first, and our team checks them before they start.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6">
           <Link to="/seller">

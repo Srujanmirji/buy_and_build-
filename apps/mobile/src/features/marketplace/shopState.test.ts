@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SellerStorePage } from '@buybuild/contracts/types';
-import { shopNotice, shopState } from './shopState.ts';
+import { shopCategory, shopNotice, shopState } from './shopState.ts';
 
 const page = (total: number): SellerStorePage => ({
   seller: { id: 's1', businessName: 'Sample Supplies', productCount: total, categories: [] },
@@ -41,4 +41,12 @@ test('the words say which it is', () => {
     message: 'It may be outside their area, or they are not selling right now. Try another pincode.',
   });
   assert.equal(shopNotice('no-such-shop', '580020').title, 'This shop isn’t here');
+});
+
+test('the category in the address counts only when the shop has it', () => {
+  const listed = [{ slug: 'cement', name: 'Cement', productCount: 4 }];
+  assert.equal(shopCategory('cement', listed), 'cement');
+  assert.equal(shopCategory('steel', listed), null);
+  assert.equal(shopCategory('', listed), null);
+  assert.equal(shopCategory(undefined, listed), null);
 });

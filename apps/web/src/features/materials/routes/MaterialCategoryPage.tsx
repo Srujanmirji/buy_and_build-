@@ -12,7 +12,8 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { CATEGORY_LABEL } from '../../../shared/lib/catalogue';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
-import { findMaterialCategory } from '../categories';
+import { categoryPath, findMaterialCategory } from '../categories';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 /**
  * Only whether the category exists, and its name for the title. One an admin
@@ -21,7 +22,7 @@ import { findMaterialCategory } from '../categories';
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const slug = params.categorySlug ?? '';
   const known = findMaterialCategory(slug);
-  if (known) return { name: known.label, description: known.description };
+  if (known) return { slug, name: known.label, description: known.description };
 
   const page = await loaded(
     fetchCataloguePage({ category: slug, limit: 1 }, visitorHeaders(request)).catch(
@@ -34,19 +35,21 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   );
   const sku = page?.items[0];
   if (!sku) throw data('There is no such category.', { status: 404 });
-  return { name: sku.categoryName, description: `All types of ${sku.categoryName} products.` };
+  return {
+    slug: sku.category,
+    name: sku.categoryName,
+    description: `All types of ${sku.categoryName} products.`,
+  };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data: category }) =>
+export const meta: MetaFunction<typeof loader> = ({ data: category, matches }) =>
   category
-    ? [
-        { title: `${category.name} — Buy N Build Materials` },
-        {
-          name: 'description',
-          content: `${category.description} Compare sellers and prices near you on Buy N Build.`,
-        },
-      ]
-    : [{ title: 'Category not found — Buy N Build' }];
+    ? publicPageTags({
+        title: `${category.name} — Buy N Build Materials`,
+        description: `${category.description} Compare sellers and prices near you on Buy N Build.`,
+        url: pageUrl(matches, categoryPath(category.slug)),
+      })
+    : [{ title: 'Category not found — Buy N Build' }, { name: 'robots', content: 'noindex' }];
 
 export { RouteErrorBoundary as ErrorBoundary };
 
@@ -84,7 +87,9 @@ export function MaterialCategoryPage() {
     // The server counts the brands over the whole category; a page of products only holds the first few.
     const shelf = { pincode: place.pincode, category: categorySlug };
     Promise.all([fetchCataloguePage({ ...shelf, limit: 1 }), fetchCatalogueFacets(shelf)])
-      .then(([{ items, total }, facets]) => {
+      // Cards, not products: sizes of one product share a card on the shelf
+      // this page opens, and the brands below are counted the same way.
+      .then(([{ items, cardTotal: total }, facets]) => {
         if (cancelled) return;
         // Real brands by how much they carry; "Unbranded" is a catch-all, so it goes last.
         const brands = [...facets.brands].sort(
@@ -119,7 +124,7 @@ export function MaterialCategoryPage() {
   return (
     <div className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900">
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
-        <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500">
+        <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-600">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
               <Link to="/" className="hover:underline">
@@ -140,17 +145,17 @@ export function MaterialCategoryPage() {
         </nav>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-          <div className="flex items-start gap-4">
+          <div className="flex flex-wrap items-start gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-800">
               <MarketplaceIcon name={known?.icon ?? 'box'} className="h-7 w-7" />
             </div>
-            <div className="min-w-0">
-              <h1 className="font-heading text-2xl font-black text-slate-900 md:text-3xl">
+            <div className="min-w-0 flex-[1_1_10rem]">
+              <h1 className="break-words font-heading text-2xl font-black text-slate-900 md:text-3xl">
                 {heading}
               </h1>
               <p className="mt-1 text-sm text-slate-600">{description}</p>
               {state.status === 'ready' && state.total > 0 && (
-                <p className="mt-2 text-xs font-bold text-slate-500">
+                <p className="mt-2 text-xs font-bold text-slate-600">
                   {state.total} {state.total === 1 ? 'product' : 'products'}. Open one to see
                   whether anyone sells it in {place.pincode}.
                 </p>
@@ -225,15 +230,15 @@ export function MaterialCategoryPage() {
                 View all →
               </Link>
             </div>
-            <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {state.brands.map((brand) => (
                 <li key={brand.slug}>
                   <Link
                     to={`${shelfPath}&brand=${encodeURIComponent(brand.slug)}`}
                     className="flex h-full flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center no-underline transition hover:border-slate-300 hover:shadow-md"
                   >
-                    <span className="text-sm font-black text-slate-900">{brand.name}</span>
-                    <span className="text-xs font-semibold text-slate-500">
+                    <span className="max-w-full break-words text-sm font-black text-slate-900">{brand.name}</span>
+                    <span className="text-xs font-semibold text-slate-600">
                       {brand.count} {brand.count === 1 ? 'product' : 'products'}
                     </span>
                   </Link>

@@ -334,6 +334,9 @@ describe('Redesigned homepage behavior', () => {
     const trigger = screen.getByRole('button', { name: 'Browse property categories' });
     await user.hover(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    // Pointing opened it, so the first click has nothing left to do.
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });

@@ -17,7 +17,7 @@ describe('expert and service-provider discovery', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText(/No expert advisors listed in .+ yet\./)).toBeInTheDocument();
-    expect(screen.getByText('EXPERT CONSULTANTS', { selector: 'summary' })).toBeInTheDocument();
+    expect(screen.getByText('Expert consultants', { selector: 'summary' })).toBeInTheDocument();
     expect(document.querySelector('.service-onboarding-entry')).toBeNull();
   });
   it('shows retryable discovery errors', async () => {

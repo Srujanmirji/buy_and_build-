@@ -17,7 +17,8 @@ Railway project is lost and the keys were only there, those numbers are gone.
    save it in the password manager first, then set it. Never replace a key that
    is already set.
 
-Done:
+Done: 31 December 2026: both keys saved in a password manager; a second person
+still has to confirm.
 
 ## 2. Protect the backups
 

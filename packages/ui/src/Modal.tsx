@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { ICON_TIP } from './icon-tip';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -65,7 +66,8 @@ function OpenModal({ onClose, title, children }: Omit<ModalProps, 'isOpen'>) {
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+            data-tip="Close dialog"
+            className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container ${ICON_TIP}`}
           >
             ✕
           </button>

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
@@ -7,8 +7,9 @@ import { PostPropertyPage } from '../routes/PostPropertyPage';
 import * as listingsApi from '../../../shared/api/listings.api';
 import * as geoApi from '../../../shared/api/geo.api';
 import * as referralApi from '../../../shared/api/referral.api';
+import * as otpApi from '../../../shared/api/otp-auth.api';
 import { setStoredPlace } from '../../../shared/stores/location.store';
-import { clearSession } from '../../../shared/stores/session.store';
+import { clearSession, setSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import { ApiError } from '../../../shared/api/problem';
 import { EMPTY_DRAFT, newPgRoom } from '@buybuild/utils/listing-form/post-property';
@@ -571,7 +572,8 @@ describe('posting a property', () => {
     vi.mocked(listingsApi.publishListingDraft).mockResolvedValue({ ...LISTING, id: 'd-1' });
     renderAt();
 
-    await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
+    // The account's copy has been read, and is the one kept here now.
+    await waitFor(() => expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toContain(oldDescription));
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('heading', { name: /Where is it/ })).toBeInTheDocument();
     const firstSave = vi.mocked(listingsApi.updateListing).mock.calls[0]![1];
@@ -642,6 +644,69 @@ describe('posting a property', () => {
     expect(await screen.findByRole('heading', { name: /Amenities and rules/ })).toBeInTheDocument();
   });
 
+  test('a photo that cannot be read says why and offers only Remove', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const reason = 'That photo could not be read. Try another one.';
+    vi.mocked(listingsApi.uploadListingPhoto).mockRejectedValue(new ApiError(400, reason, 'IMAGE_UNREADABLE'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png')]);
+
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Retry/ })).not.toBeInTheDocument();
+    expect(screen.getByText('1 did not upload. Remove it to go on.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('A photo did not upload. Remove it to go on.')).toBeInTheDocument();
+    expect(screen.queryByText('Cover')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+    await waitFor(() => expect(screen.queryByText(reason)).not.toBeInTheDocument());
+    // Removed, so nothing holds the step any more.
+    await waitFor(() => expect(screen.queryByText(/A photo did not upload\./)).not.toBeInTheDocument());
+  });
+
+  test('a photo that cannot go up is only removed: no cover, no room, and no broken picture', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    vi.mocked(listingsApi.uploadListingPhoto)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new ApiError(400, 'That photo could not be read.', 'IMAGE_UNREADABLE'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png'), png('kitchen.png')]);
+    await screen.findByText('That photo could not be read.');
+
+    // The first may still go up, so it keeps its choices.
+    expect(screen.getByLabelText(/photo 1$/, { selector: 'select' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/photo 2$/, { selector: 'select' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Make cover/ })).not.toBeInTheDocument();
+
+    fireEvent.error(screen.getByRole('img', { name: 'Photo 2' }));
+    expect(screen.queryByRole('img', { name: 'Photo 2' })).not.toBeInTheDocument();
+    expect(screen.getByText('No preview')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Photo 1' })).toBeInTheDocument();
+  });
+
+  test('the hold stops naming Retry once the only photo offered it is removed', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    vi.mocked(listingsApi.uploadListingPhoto)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new ApiError(400, 'That photo could not be read.', 'IMAGE_UNREADABLE'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png'), png('kitchen.png')]);
+    expect(await screen.findByText('2 did not upload. Retry, or remove them to go on.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('A photo did not upload. Retry it, or remove it, to go on.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+    expect(await screen.findByText('A photo did not upload. Remove it to go on.')).toBeInTheDocument();
+  });
+
   test('Continue waits while a photo is still uploading', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
@@ -681,7 +746,9 @@ describe('posting a property', () => {
 
     await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
     expect(listingsApi.deleteListingPhoto).toHaveBeenCalledWith('d-1', 'front.png');
-    expect(within(screen.getByRole('list', { name: 'Photos you picked' })).getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Photos you picked' })).getAllByRole('listitem')).toHaveLength(1),
+    );
     await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
     // The cover went, so the one left is made the cover.
     await waitFor(() => expect(listingsApi.setListingCover).toHaveBeenCalledWith('d-1', 'kitchen.png'));
@@ -721,7 +788,7 @@ describe('posting a property', () => {
     await user.click(screen.getByRole('button', { name: /Make cover, photo 2/ }));
 
     expect(listingsApi.setListingCover).toHaveBeenCalledWith('d-1', 'kitchen.png');
-    expect(screen.getByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', 'blob:kitchen.png');
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', 'blob:kitchen.png'));
     await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
   });
 
@@ -829,6 +896,33 @@ describe('posting a property', () => {
 
     await waitFor(() => expect(sent).toEqual(['video', 'voice-over']));
     expect(listingsApi.uploadListingPhoto).not.toHaveBeenCalled();
+  });
+
+  test('a video that cannot be read keeps its reason, and Try again sends only the voice-over', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    const reason = 'That file could not be read. Save a new copy of it and send that one.';
+    const upload = vi
+      .spyOn(listingsApi, 'uploadListingVideo')
+      .mockRejectedValueOnce(new ApiError(400, reason, 'MEDIA_UNREADABLE'))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ id: 'v', url: '/v', contentType: 'video/mp4' as const });
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Video/), [new File(['v'], 'tour.mp4', { type: 'video/mp4' })]);
+    await user.upload(screen.getByLabelText(/^Voice-over/), [new File(['a'], 'talk.mp3', { type: 'audio/mpeg' })]);
+    await continueToReview(user);
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByText(`The video did not upload. ${reason}`)).toBeInTheDocument();
+    expect(screen.getByText('The voice-over did not upload.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(screen.queryByText('The voice-over did not upload.')).not.toBeInTheDocument());
+    expect(upload.mock.calls.map((call) => call[3])).toEqual(['video', 'voice-over', 'voice-over']);
+    expect(screen.getByText(`The video did not upload. ${reason}`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
   test('a description the server would refuse is kept back from step saves, even on a new draft', async () => {
@@ -1017,7 +1111,7 @@ describe('posting a property', () => {
     await user.click(screen.getByRole('button', { name: 'Continue it' }));
 
     await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
-    expect(await screen.findByRole('radio', { name: 'Villa' })).toBeChecked();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Villa' })).toBeChecked());
     expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1');
     expect(screen.getByRole('radio', { name: 'Sell it' })).toBeChecked();
     expect(screen.queryByText(/Continue where you left off/)).not.toBeInTheDocument();
@@ -1204,6 +1298,336 @@ describe('posting a property', () => {
     expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).not.toContain('today');
     expect(unsentMark()).toBeNull();
     expect(listingsApi.fetchOwnListing).not.toHaveBeenCalled();
+  });
+
+  test('Continue waits for the account’s newer copy, which keeps all but what was typed meanwhile', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft({ title: 'Changed on the phone', description: 'Written on the phone.' });
+    const newer = await listingsApi.fetchOwnListing('d-1');
+    let answer = (_value: typeof newer) => {};
+    vi.mocked(listingsApi.fetchOwnListing).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    renderAt('photos');
+
+    expect(await screen.findByRole('button', { name: 'Opening your draft…' })).toBeDisabled();
+    await user.clear(screen.getByLabelText('Listing title'));
+    await user.type(screen.getByLabelText('Listing title'), 'Typed while it loaded');
+    await act(async () => answer(newer));
+
+    expect(screen.getByLabelText('Listing title')).toHaveValue('Typed while it loaded');
+    expect(screen.getByLabelText(/description/i)).toHaveValue('Written on the phone.');
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
+  /** What the last save sent. */
+  const lastSave = () => vi.mocked(listingsApi.updateListing).mock.lastCall?.[1];
+
+  test('signing in from the form reads the account’s copy before anything is saved', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(otpApi, 'sendPhoneOtp').mockResolvedValue();
+    vi.spyOn(otpApi, 'verifyPhoneOtp').mockResolvedValue({
+      onboardingRequired: false,
+      user: { id: 'u-1', phone: '+919845012345', fullName: 'Asha', role: 'buyer', isOnboarded: true },
+    });
+    onServerDraft({ title: 'Changed on the phone' });
+    renderAt('photos');
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Sign in to post your property' }));
+    await user.type(dialog.getByLabelText('Phone number'), '9845012345');
+    await user.click(dialog.getByRole('button', { name: 'Continue' }));
+    fireEvent.change(await dialog.findByLabelText(/Digit 1/i), { target: { value: '123456' } });
+
+    await waitFor(() => expect(screen.getByLabelText('Listing title')).toHaveValue('Changed on the phone'));
+    expect(listingsApi.updateListing).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(lastSave()).toMatchObject({ propertyType: 'apartment' }));
+    expect(lastSave()?.title ?? 'Changed on the phone').toBe('Changed on the phone');
+  });
+
+  test('answers already saved do not count as unsent after signing in again', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    renderAt('photos');
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.type(screen.getByLabelText('Listing title'), ' today');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: /Amenities and rules/ });
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    onServerDraft({ title: 'Changed on the phone' });
+    act(() => clearSession({ keepSellerDraft: true }));
+    act(() => {
+      signInAsBuyer();
+    });
+
+    await waitFor(() => expect(screen.getByLabelText('Listing title')).toHaveValue('Changed on the phone'));
+  });
+
+  test('after a reload, only the answers typed here win over the account’s newer copy', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft({ description: 'Written on the phone.' });
+    vi.mocked(listingsApi.fetchOwnListing).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const first = renderAt('photos');
+    await screen.findByRole('alert');
+    await user.type(screen.getByLabelText('Listing title'), ' today');
+    first.unmount();
+
+    renderAt('photos');
+
+    await waitFor(() => expect(screen.getByLabelText(/^Description/)).toHaveValue('Written on the phone.'));
+    expect(screen.getByLabelText('Listing title')).toHaveValue(`${READY.title} today`);
+  });
+
+  test('going back a step while a linked draft opens does not stop it opening', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft({ title: 'Changed on the phone' });
+    const newer = await listingsApi.fetchOwnListing('d-1');
+    let answer = (_value: typeof newer) => {};
+    vi.mocked(listingsApi.fetchOwnListing).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    render(
+      <MemoryRouter initialEntries={['/properties/post?draft=d-1&step=photos']}>
+        <PostPropertyPage />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('button', { name: 'Opening your draft…' })).toBeDisabled();
+    await act(async () => answer(newer));
+
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toContain('Changed on the phone');
+  });
+
+  test('what is typed while another draft opens is kept, and nothing of the form it replaces', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft({ title: 'The other flat', description: 'About the other flat.' });
+    saveDraft({ ...READY, description: 'About the first flat.' });
+    const other = await listingsApi.fetchOwnListing('d-1');
+    let answer = (_value: typeof other) => {};
+    vi.mocked(listingsApi.fetchOwnListing).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    render(
+      <MemoryRouter initialEntries={['/properties/post?draft=d-1&step=photos']}>
+        <PostPropertyPage />
+      </MemoryRouter>,
+    );
+    await user.type(await screen.findByLabelText('Listing title'), '!');
+    await act(async () => answer(other));
+
+    expect(screen.getByLabelText('Listing title')).toHaveValue(`${READY.title}!`);
+    expect(screen.getByLabelText(/^Description/)).toHaveValue('About the other flat.');
+  });
+
+  test('a new draft whose first save fails loses nothing on a reload', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft({ description: 'Close to the bus stand.' });
+    const first = renderAt();
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.click(screen.getByRole('radio', { name: 'Agent' }));
+    await user.click(screen.getByRole('radio', { name: 'Exclusive mandate' }));
+    vi.mocked(listingsApi.startListingDraft).mockResolvedValue({ ...LISTING, id: 'd-2', status: 'draft' });
+    vi.mocked(listingsApi.updateListing).mockRejectedValue(new TypeError('Failed to fetch'));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(listingsApi.updateListing).toHaveBeenCalledWith('d-2', expect.anything()));
+    await waitFor(() => expect(storedDraft().serverId).toBe('d-2'));
+    first.unmount();
+
+    // The account's new draft: started, and nothing saved to it.
+    vi.mocked(listingsApi.fetchOwnListing).mockResolvedValue({
+      listing: {
+        id: 'd-2', listingCode: 'PROP-2026-000011', title: '', purpose: 'rent', propertyType: 'apartment',
+        localityPublic: '', city: '', state: '', isVerified: false, isAvailable: false, publishedAt: null,
+      },
+      status: 'draft',
+      relationship: 'exclusive_agent',
+    });
+    vi.mocked(listingsApi.fetchListingPhotos).mockClear();
+    renderAt();
+
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-2'));
+    expect(storedDraft()).toMatchObject({
+      role: 'agent', title: READY.title, description: 'Close to the bus stand.', locality: 'Vidyanagar', area: '1050',
+    });
+  });
+
+  test('a kind of property chosen here is kept with its group', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    renderAt();
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.click(screen.getByRole('radio', { name: 'Villa' }));
+
+    expect(JSON.parse(unsentMark()!)).toEqual(expect.arrayContaining(['propertyType', 'category']));
+  });
+
+  test('someone else signing in on the open page starts an empty form, and nothing is saved for them', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(otpApi, 'sendPhoneOtp').mockResolvedValue();
+    vi.spyOn(otpApi, 'verifyPhoneOtp').mockResolvedValue({
+      onboardingRequired: false,
+      user: { id: 'user-other', phone: '+919845012345', fullName: 'Asha', role: 'buyer', isOnboarded: true },
+    });
+    signInAsBuyer();
+    saveDraft(READY);
+    renderAt('photos');
+    await user.type(await screen.findByLabelText('Listing title'), ' today');
+    act(() => clearSession({ keepSellerDraft: true }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Sign in to post your property' }));
+    await user.type(dialog.getByLabelText('Phone number'), '9845012345');
+    await user.click(dialog.getByRole('button', { name: 'Continue' }));
+    fireEvent.change(await dialog.findByLabelText(/Digit 1/i), { target: { value: '123456' } });
+
+    await screen.findByRole('heading', { name: /What are you listing/ });
+    for (const theirs of ['today', READY.title, READY.locality]) {
+      expect(localStorage.getItem('buybuild_owner_listing_draft_v1') ?? '').not.toContain(theirs);
+      expect(document.body).not.toHaveTextContent(theirs);
+    }
+    expect(unsentMark()).toBeNull();
+    expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+  });
+
+  describe('when the account changes in another tab', () => {
+    const OTHER = { id: 'user-other', phone: '+919845012345', name: 'Asha', isOnboarded: true };
+    const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    const holdsNothing = () => {
+      for (const theirs of [READY.title, READY.locality]) {
+        expect(localStorage.getItem('buybuild_owner_listing_draft_v1') ?? '').not.toContain(theirs);
+        expect(document.body).not.toHaveTextContent(theirs);
+        expect(screen.queryByDisplayValue(theirs)).not.toBeInTheDocument();
+      }
+      expect(unsentMark()).toBeNull();
+    };
+
+    test('the next person gets an empty form', async () => {
+      signInAsBuyer();
+      saveDraft(READY);
+      renderAt('photos');
+      await screen.findByLabelText('Listing title');
+      act(() => setSession(OTHER, 'buyer'));
+
+      await screen.findByRole('heading', { name: /What are you listing/ });
+      holdsNothing();
+    });
+
+    test('signing out empties the form, and nothing of it is written back', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      saveDraft(READY);
+      renderAt('photos');
+      await screen.findByLabelText('Listing title');
+      act(() => clearSession());
+
+      await screen.findByRole('heading', { name: /What are you listing/ });
+      await user.click(screen.getByRole('radio', { name: 'Agent' }));
+      const stored = localStorage.getItem('buybuild_owner_listing_draft_v1')!;
+      expect(stored).toContain('agent');
+      expect(stored).not.toContain(READY.title);
+      expect(stored).not.toContain(READY.locality);
+    });
+
+    test('the last notice and the linked draft do not follow', async () => {
+      signInAsBuyer();
+      onServerDraft();
+      render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/properties/post',
+              search: '?draft=d-1',
+              state: { postAgain: { listingCode: 'PROP-2026-000001', reason: 'Add a clearer photo.' } },
+            },
+          ]}
+        >
+          <PostPropertyPage />
+        </MemoryRouter>,
+      );
+      await screen.findByRole('region', { name: 'Posting again' });
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      vi.mocked(listingsApi.fetchOwnListing).mockClear();
+      act(() => setSession(OTHER, 'buyer'));
+
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Posting again' })).not.toBeInTheDocument());
+      await settle();
+      expect(listingsApi.fetchOwnListing).not.toHaveBeenCalled();
+      holdsNothing();
+    });
+
+    test('a save on its way starts no draft for the next person', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      onServerDraft();
+      let deleted = () => {};
+      vi.mocked(listingsApi.deleteListing).mockReturnValue(new Promise((resolve) => (deleted = resolve)));
+      renderAt();
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      await user.click(screen.getByRole('radio', { name: 'Agent' }));
+      await user.click(screen.getByRole('radio', { name: 'Exclusive mandate' }));
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await waitFor(() => expect(listingsApi.deleteListing).toHaveBeenCalled());
+      act(() => setSession(OTHER, 'buyer'));
+      deleted();
+      await settle();
+
+      expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+      expect(listingsApi.updateListing).not.toHaveBeenCalled();
+      holdsNothing();
+    });
+
+    test('photos still waiting are not sent', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      onServerDraft();
+      const names: string[] = [];
+      let arrived = () => {};
+      vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(async (_id, file) => {
+        names.push(file.name);
+        await new Promise<void>((resolve) => (arrived = resolve));
+        return { id: file.name, url: '/p', isCover: false, kind: 'photo' as const, tag: null };
+      });
+      renderAt('photos');
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      await user.upload(screen.getByLabelText(/^Photos/), [png('one.png'), png('two.png')]);
+      await waitFor(() => expect(names).toEqual(['one.png']));
+      act(() => setSession(OTHER, 'buyer'));
+      arrived();
+      await settle();
+
+      expect(names).toEqual(['one.png']);
+      expect(listingsApi.setListingCover).not.toHaveBeenCalled();
+    });
+
+    test('an expired session keeps the form for the same person', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      onServerDraft();
+      renderAt('photos');
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      await user.type(screen.getByLabelText('Listing title'), ' today');
+      act(() => clearSession({ keepSellerDraft: true }));
+      act(() => signInAsBuyer());
+      await settle();
+
+      expect(screen.getByLabelText('Listing title')).toHaveValue(`${READY.title} today`);
+    });
+  });
+
+  test('a draft kept after an expired session is opened again once its owner signs in', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    clearSession({ keepSellerDraft: true });
+    renderAt('photos');
+    await screen.findByRole('heading', { name: /What are you listing/ });
+    act(() => signInAsBuyer());
+
+    await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
+    await user.click(await screen.findByRole('radio', { name: 'Agent' }));
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toContain(READY.title);
   });
 
   test('a retry overtaken by "Start a new one" changes nothing', async () => {

@@ -27,7 +27,7 @@ import {
   toggleValue,
   type ProfessionalDraft,
 } from '../onboarding';
-import { nicheForTerm, tradeLabel, tradeNiches } from '@buybuild/contracts/trade-labels';
+import { nicheForTerm, tradeName, tradeNiches } from '@buybuild/contracts/trade-labels';
 import {
   experienceChoices,
   genderChoices,
@@ -41,17 +41,19 @@ import {
   providerWorkCredentialChoices,
   rolesFromProfile,
 } from '../onboarding-options';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
+import '../components/services-touch.css';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'List my business or service — BuyNBuild' },
-  {
-    name: 'description',
-    content:
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'List my business or service — Buy N Build',
+    description:
       'List your business or trade on Buy N Build so buyers and builders near you can find you.',
-  },
-];
+    url: pageUrl(matches, '/services/list-your-business'),
+  });
 
 export function ListYourBusinessPage() {
   const session = useSession(),
@@ -102,7 +104,7 @@ export function ListYourBusinessPage() {
     setConfirmed(false);
   };
   useEffect(() => {
-    document.title = 'List my business or service — BuyNBuild';
+    document.title = 'List my business or service — Buy N Build';
   }, []);
   useEffect(() => {
     if (!draftKey) return;
@@ -372,10 +374,7 @@ export function ListYourBusinessPage() {
       setSaving(false);
     }
   };
-  const categoryName =
-    tradeLabel(draft.category) ??
-    data?.categories.find((category) => category.slug === draft.category)?.name ??
-    draft.category.replaceAll('_', ' ');
+  const categoryName = tradeName(draft.category);
   // Only a category the database already has can be published under. Sheet1
   // trades it lacks show as coming soon until migration 0054 has run.
   const liveCategories = new Set((data?.categories ?? []).map((category) => category.slug));
@@ -434,7 +433,7 @@ export function ListYourBusinessPage() {
           ← Back to services
         </Link>
         <header className="professional-intro">
-          <p>Grow your business with BuyNBuild</p>
+          <p>Grow your business with Buy N Build</p>
           <h1>List my business or service</h1>
           <p>Help customers near you find your services and expertise.</p>
         </header>
@@ -442,7 +441,7 @@ export function ListYourBusinessPage() {
           <section className="professional-form-panel" aria-label="Professional onboarding">
             {!session && !localPreview ? (
               <div className="professional-account">
-                <h2>Start with your BuyNBuild account</h2>
+                <h2>Start with your Buy N Build account</h2>
                 <p>
                   Sign in with your mobile number to connect this profile to you and manage
                   enquiries and bookings.
@@ -454,8 +453,8 @@ export function ListYourBusinessPage() {
                   Sign in to continue
                 </Link>
                 <p>
-                  Your phone number follows BuyNBuild’s contact access settings. Creating a profile
-                  does not grant a verified badge.
+                  Your phone number follows Buy N Build’s contact access settings. Creating a
+                  profile does not grant a verified badge.
                 </p>
               </div>
             ) : complete ? (
@@ -544,9 +543,7 @@ export function ListYourBusinessPage() {
                         <p>
                           Listed under <strong>{categoryName}</strong>
                           {draft.alsoCategories.length
-                            ? `, also ${draft.alsoCategories
-                                .map((term) => tradeLabel(term) ?? term.replaceAll('_', ' '))
-                                .join(', ')}`
+                            ? `, also ${draft.alsoCategories.map(tradeName).join(', ')}`
                             : ''}
                           . A listing keeps its services; list another business to work in a
                           different niche.
@@ -587,7 +584,7 @@ export function ListYourBusinessPage() {
                                 errors.expertRoles ? 'registration-expert-role-error' : undefined
                               }
                             >
-                              <legend>Expert Consultants — your roles *</legend>
+                              <legend>Expert consultants — your roles *</legend>
                               <div className="registration-trade-grid">
                                 {expertRoleChoices.map(({ value, label }) => (
                                   <label className="registration-trade-choice" key={value}>
@@ -854,12 +851,7 @@ export function ListYourBusinessPage() {
                         <strong>{headlineFor(draft)}</strong>
                         <p>{expert ? roleLabels(draft.expertRoles).join(', ') : categoryName}</p>
                         {!expert && draft.alsoCategories.length ? (
-                          <p>
-                            Also:{' '}
-                            {draft.alsoCategories
-                              .map((term) => tradeLabel(term) ?? term.replaceAll('_', ' '))
-                              .join(', ')}
-                          </p>
+                          <p>Also: {draft.alsoCategories.map(tradeName).join(', ')}</p>
                         ) : null}
                         <p>
                           {[draft.locality, draft.city].filter(Boolean).join(', ')}
@@ -914,7 +906,7 @@ export function ListYourBusinessPage() {
                         </dl>
                       </article>
                       <p className="professional-privacy">
-                        Your account contact information follows BuyNBuild’s contact access
+                        Your account contact information follows Buy N Build’s contact access
                         settings. A verified badge is a separate check we do afterwards.
                       </p>
                       <label className="professional-confirm">
@@ -1096,7 +1088,18 @@ function LanguagePicker({
               <button
                 type="button"
                 aria-label={`Remove ${language}`}
-                onClick={() => onChange(selected.filter((item) => item !== language))}
+                data-tip="Remove"
+                className={`relative ${ICON_TIP}`}
+                onClick={(event) => {
+                  // The cross goes with its language, so focus moves to one beside it, or the list.
+                  const item = event.currentTarget.closest('li');
+                  const beside = item?.nextElementSibling ?? item?.previousElementSibling;
+                  (
+                    beside?.querySelector('button') ??
+                    document.getElementById('registration-language')
+                  )?.focus();
+                  onChange(selected.filter((each) => each !== language));
+                }}
               >
                 ×
               </button>

@@ -372,7 +372,10 @@ export function PublicListingDetail({ listing, similar = [], locality = null }: 
           <ListingSellerCard listing={listing} isMine={isMine} />
           <AdSlot placement="property_detail_sidebar" city={listing.city} variant="card" />
         </aside>
+      </div>
 
+      {/* A grid of its own, so the contact card beside the sections stops above it. */}
+      <div className="property-detail-shell property-detail-sections">
         <aside className="property-post-band" aria-label="List your property">
           <div>
             <h2>Have a property to rent or sell?</h2>

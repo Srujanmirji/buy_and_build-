@@ -1693,7 +1693,6 @@ html.dark
   margin: 0;
   color: var(--svc-muted);
   font-size: 13px;
-  text-transform: capitalize;
 }
 .svc-row-meta {
   display: flex;
@@ -1818,7 +1817,6 @@ html.dark
 .svc-profile-trade {
   margin: 0;
   color: var(--svc-muted);
-  text-transform: capitalize;
 }
 .svc-profile-meta {
   display: flex;
@@ -2975,6 +2973,7 @@ html.dark
   mask-image: none;
 }
 .svc-hero-panel-copy {
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   width: min(540px, 100%);
   padding: 28px 32px;
@@ -2983,7 +2982,8 @@ html.dark
   font-size: 11px;
 }
 .svc-hero-panel-copy h1 {
-  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  /* 10vw: with larger text the longest word still fits a phone. */
+  font-size: clamp(min(1.75rem, 10vw), 2.5vw, 2.35rem);
 }
 .svc-hero-panel-copy > p:not(.svc-hero-eyebrow) {
   max-width: 46ch;
@@ -3350,7 +3350,6 @@ html.dark
   margin: 4px 0 0;
   color: var(--svc-muted);
   font-size: 13px;
-  text-transform: capitalize;
 }
 .biz-head-actions {
   display: flex;

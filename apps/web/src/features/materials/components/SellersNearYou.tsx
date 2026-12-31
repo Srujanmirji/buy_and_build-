@@ -58,7 +58,7 @@ export function SellersNearYou({ pincode, onEnquire }: SellersNearYouProps) {
     <section className="max-w-7xl mx-auto px-4 md:px-8 py-8" data-testid="sellers-near-you">
       <div>
         <h2 className="font-heading font-black text-lg md:text-xl text-slate-900">Sellers near you</h2>
-        <p className="mt-0.5 text-xs text-slate-500 md:text-sm">
+        <p className="mt-0.5 text-xs text-slate-600 md:text-sm">
           Shops that serve {pincode}. Enquire with one, or open their page to see everything they sell.
         </p>
       </div>
@@ -90,7 +90,7 @@ export function SellersNearYou({ pincode, onEnquire }: SellersNearYouProps) {
       {state.status === 'ready' && state.items.length === 0 && (
         <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
           <p className="text-sm font-black text-slate-900">No sellers serve {pincode} yet</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             If {pincode} is not your own pincode, set yours from the header. You can also{' '}
             <Link to="/seller" className="font-bold text-[var(--color-accent)] hover:underline">
               become the first seller here
@@ -119,10 +119,10 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
       data-testid="seller-card"
       className="flex flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <SellerMonogram name={seller.businessName} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate font-heading text-base font-black text-slate-900">
+        <div className="min-w-0 flex-[1_1_8rem]">
+          <h3 className="break-words font-heading text-base font-black leading-snug text-slate-900">
             <Link to={href} className="hover:text-[var(--color-accent)]">
               {seller.businessName}
             </Link>
@@ -144,34 +144,37 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
         </ul>
       )}
 
-      <ul className="mt-3 flex-1 divide-y divide-slate-100 rounded-2xl border border-slate-100">
-        {seller.products.map((product) => (
-          <li key={product.skuCode} className="flex items-center gap-3 p-2.5">
-            <Link
-              to={`/materials/${encodeURIComponent(product.skuCode)}`}
-              aria-label={product.name}
-              className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#ffffff]"
-            >
-              <ProductPicture
-                src={photoAt(product.imageUrl, 480) ?? undefined}
-                category={product.category}
-                alt={product.name}
-                className="h-full w-full object-contain outline-none"
-                artClassName="h-10 w-10"
-              />
-            </Link>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-slate-900">{product.name}</p>
-              <p className="text-[11px] font-black text-slate-700">
-                {formatINRRange(product.priceRange)}
-                <span className="font-semibold text-slate-500"> /{product.unit} incl. GST</span>
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {/* Only what they have in stock is featured, which can be nothing. */}
+      {seller.products.length > 0 && (
+        <ul className="mt-3 flex-1 divide-y divide-slate-100 rounded-2xl border border-slate-100">
+          {seller.products.map((product) => (
+            <li key={product.skuCode} className="flex items-center gap-3 p-2.5">
+              <Link
+                to={`/materials/${encodeURIComponent(product.skuCode)}`}
+                aria-label={product.name}
+                className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#ffffff]"
+              >
+                <ProductPicture
+                  src={photoAt(product.imageUrl, 480) ?? undefined}
+                  category={product.category}
+                  alt={product.name}
+                  className="h-full w-full object-contain outline-none"
+                  artClassName="h-10 w-10"
+                />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-900">{product.name}</p>
+                <p className="text-[11px] font-black text-slate-700">
+                  {formatINRRange(product.priceRange)}
+                  <span className="font-semibold text-slate-600"> /{product.unit} incl. GST</span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <div className="mt-4 flex items-center gap-2">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
         <button
           type="button"
           onClick={() => onEnquire({ kind: 'seller', sellerId: seller.id, businessName: seller.businessName })}

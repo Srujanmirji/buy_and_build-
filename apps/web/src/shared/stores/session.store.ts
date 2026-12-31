@@ -174,6 +174,9 @@ export function setSession(
         role,
       };
   try {
+    // Someone else's session ends here, as if they had signed out: nothing of theirs is shown to this person.
+    const before = getSession()?.user.id;
+    if (before !== undefined && before !== user.id) clearSession();
     // The new cookie replaces the old one: a retry now would sign this person out.
     cancelPendingSignOut();
     localStorage.removeItem(SIGN_OUT_PENDING_KEY);
@@ -386,6 +389,11 @@ export function refusedUserId(): string | null {
   }
 }
 
+/** Whose answers and requests this browser holds: the signed-in account, or the one whose session was refused. */
+export function accountHere(): string | null {
+  return getSession()?.user.id ?? refusedUserId();
+}
+
 export function forgetRefusedUser(): void {
   try {
     localStorage.removeItem(REFUSED_USER_KEY);
@@ -402,14 +410,15 @@ export function forgetRefusedUser(): void {
  */
 export function clearSession({ keepSellerDraft = false } = {}): void {
   try {
-    const owner = keepSellerDraft ? (getSession()?.user.id ?? refusedUserId()) : null;
+    const owner = keepSellerDraft ? accountHere() : null;
+    // Before the session goes: another tab must never see it gone with no refusal beside it.
+    if (owner !== null) localStorage.setItem(REFUSED_USER_KEY, owner);
     localStorage.removeItem(STORAGE_KEY);
     USER_DATA_KEYS.forEach((key) => {
       if (keepSellerDraft && key === SELLER_DRAFT_KEY) return;
-      if (owner !== null && OWNER_DRAFT_KEYS.includes(key)) return;
+      if (owner !== null && (key === REFUSED_USER_KEY || OWNER_DRAFT_KEYS.includes(key))) return;
       localStorage.removeItem(key);
     });
-    if (owner !== null) localStorage.setItem(REFUSED_USER_KEY, owner);
     // The business listing form (ListYourBusinessPage): kept when a session only expires.
     if (!keepSellerDraft) {
       Object.keys(localStorage)

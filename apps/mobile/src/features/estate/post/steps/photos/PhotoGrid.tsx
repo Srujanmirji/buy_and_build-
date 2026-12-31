@@ -13,7 +13,7 @@ import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
 import { exportedImage } from '../../pickedImage';
 import { PHOTO_LOADING_HOLD, standingNote, type PhotoKind, type QueuedPhoto } from '../../photoQueue';
-import { removalQuestion } from '../../photoTile';
+import { canRetryPhoto, removalQuestion, tryAgainWords } from '../../photoTile';
 import type { DraftPhotos } from '../../useDraftPhotos';
 import { FailedPhoto } from './FailedPhoto';
 import { PhotoSheet } from './PhotoSheet';
@@ -56,7 +56,7 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
   const [isAll, setAll] = useState(false);
   const isPhotos = kind === 'photo';
   const noun = kind === 'photo' ? 'photos' : 'floor plans';
-  const progress = uploadProgress(items);
+  const progress = tryAgainWords(uploadProgress(items, canRetryPhoto));
   const isSending = items.some((photo) => photo.status !== 'uploaded');
   const openAt = items.findIndex((photo) => photo.id === openId);
   const open = items[openAt] ?? null;

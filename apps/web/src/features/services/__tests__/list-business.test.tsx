@@ -57,15 +57,18 @@ function mount(expert = false) {
     </MemoryRouter>,
   );
 }
+/** The form is there, but off, while the account is checked. */
+const formOpen = () => waitFor(() => expect(screen.getByLabelText('Name')).toBeEnabled());
 async function business(user: ReturnType<typeof userEvent.setup>, expert = false) {
-  if (expert) await user.click(await screen.findByRole('button', { name: 'Expert Consultants' }));
-  await user.type(await screen.findByLabelText('Name'), provider.businessName);
+  await formOpen();
+  if (expert) await user.click(await screen.findByRole('button', { name: 'Expert consultants' }));
+  await user.type(screen.getByLabelText('Name'), provider.businessName);
   if (!expert) {
-    await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
+    await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));
   } else {
-    await user.click(screen.getByRole('checkbox', { name: 'Civil Engineers' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Civil engineers' }));
     await user.click(screen.getByRole('checkbox', { name: 'Astrologers' }));
   }
 }
@@ -119,6 +122,9 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
       );
       expect(screen.getByRole('link', { name: 'Sign in to continue' })).toBeInTheDocument();
       expect(screen.queryByTestId('list-business-form')).not.toBeInTheDocument();
+      expect(screen.getByText('Grow your business with Buy N Build')).toBeInTheDocument();
+      expect(document.title).toBe('List my business or service — Buy N Build');
+      expect(document.body).not.toHaveTextContent('BuyNBuild');
     } finally {
       vi.unstubAllEnvs();
     }
@@ -140,11 +146,12 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     setStoredPlace({ pincode: '201301', district: 'Noida', state: 'Uttar Pradesh', isDeliverable: true });
     const second = mount();
     expect(await screen.findByLabelText('City')).toHaveValue('Noida');
+    await formOpen();
     await userEvent.type(screen.getByLabelText('Name'), 'Asha');
     second.unmount();
 
     mount();
-    expect(await screen.findByLabelText('Name')).toHaveValue('Asha');
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Asha'));
     expect(screen.getByText(/kept in this browser until you sign out/)).toBeInTheDocument();
   });
   it('opens an isolated local preview without signing in and cannot publish', async () => {
@@ -172,8 +179,8 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   });
   it('opens Expert Consultants in the unified form from an old expert registration link', async () => {
     mount(true);
-    expect(await screen.findByRole('checkbox', { name: 'Civil Engineers' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Expert Consultants' })).toHaveAttribute(
+    expect(await screen.findByRole('checkbox', { name: 'Civil engineers' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expert consultants' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -249,7 +256,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
         // A role in the API's list is an expert type; a Sheet1-only one, a specialization.
         expertTypes: ['Civil Engineer'],
         specializations: ['Astrologers', 'Residential'],
-        headline: 'Civil Engineers · Astrologers',
+        headline: 'Civil engineers · Astrologers',
         consultationModes: ['video', 'chat'],
       }),
       'PUT',
@@ -261,7 +268,9 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('validates the whole page before publishing, including name and pincode', async () => {
     const user = userEvent.setup();
     mount();
+    await formOpen();
     await review(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish service profile' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Publish service profile' }));
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
     await business(user);
@@ -281,7 +290,8 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('restores a draft in the same account and keeps a different account isolated', async () => {
     const user = userEvent.setup();
     const first = mount();
-    await user.type(await screen.findByLabelText('Name'), 'Saved Draft');
+    await formOpen();
+    await user.type(screen.getByLabelText('Name'), 'Saved Draft');
     first.unmount();
     sessionStorage.clear(); // the tab closed
     const second = mount();
@@ -324,7 +334,10 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
       </MemoryRouter>,
     );
     await screen.findByRole('heading', { name: 'Professional details' });
-    await waitFor(() => expect(screen.getByLabelText('Years of experience')).toBeDisabled());
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(provider.businessName));
+    // Its details stay locked; the rest of the form opens once its profile is in.
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeEnabled());
+    expect(screen.getByLabelText('Years of experience')).toBeDisabled();
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Languages you speak' }),
       'Kannada',
@@ -335,6 +348,27 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     await user.click(screen.getByRole('button', { name: 'Save professional profile' }));
     await screen.findByRole('heading', { name: 'Your service provider profile is ready' });
     expect(listProvider).not.toHaveBeenCalled();
+  });
+  it('moves focus to the next language, then the list, as languages are taken off', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/list-your-business']}>
+        <ListYourBusinessPage />
+      </MemoryRouter>,
+    );
+    await formOpen();
+    const list = screen.getByRole('combobox', { name: 'Languages you speak' });
+    await user.selectOptions(list, 'Hindi');
+    await user.selectOptions(list, 'Kannada');
+    const cross = (name: string) => screen.getByRole('button', { name: `Remove ${name}` });
+
+    cross('Hindi').focus();
+    await user.keyboard('{Enter}');
+    expect(cross('Kannada')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(cross('English')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(list).toHaveFocus();
   });
   it('starts a new listing when the owner’s business in that trade was unlisted', async () => {
     vi.mocked(myBusinesses).mockResolvedValue([
@@ -408,8 +442,9 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('will not take a phone number in the business name', async () => {
     const user = userEvent.setup();
     mount();
-    await user.type(await screen.findByLabelText('Name'), 'Ravi Plumbing 98450 12345');
-    await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
+    await formOpen();
+    await user.type(screen.getByLabelText('Name'), 'Ravi Plumbing 98450 12345');
+    await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));
     await review(user);
@@ -419,10 +454,10 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('offers the Sheet1 trades, holding back any the database cannot take yet', async () => {
     const user = userEvent.setup();
     mount();
-    await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
+    await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     expect(screen.getByRole('radio', { name: 'Mason' })).toBeEnabled();
-    expect(screen.getByRole('radio', { name: /General Labour/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /General labour/ })).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));
     expect(screen.queryByRole('radio', { name: 'Mason' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('City')).toBeEnabled();

@@ -43,9 +43,10 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
   return (
     <li
       data-testid="product-row"
-      className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-slate-300 hover:shadow-md sm:flex-row sm:items-center sm:gap-4"
+      className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-slate-300 hover:shadow-md sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+      {/* The 18rem makes the price drop below the name once the text is enlarged. */}
+      <div className="flex min-w-0 flex-1 items-center gap-3 sm:flex-[1_1_18rem] sm:gap-4">
         <Link
           to={href}
           aria-label={`View details for ${item.name}`}
@@ -63,21 +64,21 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
         </Link>
 
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
+          <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-600">{label}</p>
           <h3 className="font-heading text-sm font-black leading-snug text-slate-900 line-clamp-2 sm:text-base">
             <Link to={href} className="transition-colors hover:text-[var(--color-accent)]">
               {item.name}
             </Link>
           </h3>
           {item.moreOptions ? (
-            <p className="text-xs font-bold text-slate-500">
+            <p className="text-xs font-bold text-slate-600">
               <span className="rounded-md bg-primary-fixed px-1.5 py-0.5 text-[var(--color-accent)]" data-testid="more-options">
                 +{item.moreOptions} more
               </span>{' '}
               {item.moreOptions + 1} options · choose on the product page
             </p>
           ) : item.specification ? (
-            <p className="truncate text-xs font-medium text-slate-500">{item.specification}</p>
+            <p className="truncate text-xs font-medium text-slate-600">{item.specification}</p>
           ) : null}
           <p className="flex flex-wrap items-center gap-x-2 text-[11px] font-bold text-slate-600">
             {item.sellerCount !== undefined && item.sellerCount > 0 && (
@@ -86,27 +87,27 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
                 {item.sellerCount} {item.sellerCount === 1 ? 'seller' : 'sellers'} near you
               </span>
             )}
-            {!item.inStock && item.priceRange && <span className="text-slate-500">Out of stock now</span>}
+            {!item.inStock && item.priceRange && <span className="text-slate-600">Out of stock now</span>}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:w-64 sm:shrink-0 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-        <p className="text-left sm:text-right">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:ml-auto sm:w-64 sm:max-w-full sm:shrink-0 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+        <p className="flex-[1_1_6.5rem] text-left sm:flex-none sm:text-right">
           {item.priceRange ? (
             <>
               <span className="block font-heading text-lg font-black leading-tight text-slate-900">
                 {formatINRRange(item.priceRange)}
                 {item.sellerCount === 0 && (
-                  <span className="ml-0.5 text-[11px] font-semibold text-slate-500">/{item.unit} incl. GST</span>
+                  <span className="ml-0.5 text-[11px] font-semibold text-slate-600">/{item.unit} incl. GST</span>
                 )}
               </span>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-[11px] font-semibold text-slate-600">
                 {item.sellerCount === 0 ? 'Estimated price' : `per ${item.unit} incl. GST · estimated range`}
               </span>
             </>
           ) : (
-            <span className="text-xs font-bold text-slate-500">No seller near you yet</span>
+            <span className="text-xs font-bold text-slate-600">No seller near you yet</span>
           )}
         </p>
         {item.priceRange ? (

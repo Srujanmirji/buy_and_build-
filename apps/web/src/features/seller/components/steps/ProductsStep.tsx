@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
+import { MATERIALS_ORDERING } from '../../../../shared/lib/materials-ordering';
 import { problemIn } from '../../listed-products';
 import { fetchApplicantProducts } from '../../seller.api';
 import type { ListedProduct } from '../../types';
@@ -77,7 +78,8 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
         </h2>
         <p className="text-sm text-slate-600">
           {isPricing
-            ? 'Buyers near you see your price with GST, your stock and your dispatch time. You can change them any day.'
+            ? // The website shows buyers a dispatch time only where they can order.
+              `Buyers near you see your price with GST${MATERIALS_ORDERING ? ', your stock and your dispatch time' : ' and your stock'}. You can change them any day.`
             : 'Open a category and tick your products. We add the photos and details, so there is nothing to write.'}
         </p>
       </div>

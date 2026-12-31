@@ -14,7 +14,7 @@ import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalo
  * client try every service before real providers have listed.
  *
  * On by default on the local dev server. A production build shows them only
- * when it was built with VITE_SHOW_EXAMPLE_PROVIDERS=true — the Vercel demo —
+ * when it was built with VITE_SHOW_EXAMPLE_PROVIDERS=true,
  * and never in the test run, whose assertions are about real data. Either way
  * they appear only where the live search came back empty or failed, and every
  * card and profile says it is an example.

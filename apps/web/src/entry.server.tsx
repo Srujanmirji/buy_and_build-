@@ -9,12 +9,8 @@ import { checkApiOrigin } from '@/shared/api/api-origin';
 import { writeAccessLogAsJson } from '@/shared/lib/access-log';
 import { isAdminHost } from '@/shared/lib/admin-host';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
-
-// Once, as the server loads this module.
-if (import.meta.env.PROD) {
-  checkApiOrigin();
-  writeAccessLogAsJson();
-}
+import { sendWithStaticFiles } from '@/shared/lib/static-files';
+import { isPrivatePage } from './seo/private-pages';
 
 /** A render that has not finished by now is a failure, not a slow page. */
 const ABORT_AFTER_MS = 10_000;
@@ -28,12 +24,12 @@ const ABORT_AFTER_MS = 10_000;
  * Content-Security-Policy headers are intersected by the browser, so the
  * policy must come from exactly one place.
  *
- * Known trade-off: public pages are edge-cached (public-page-cache.ts), so one
- * render's nonce, in its header and its HTML, is served to every visitor until
- * the edge refreshes. On those pages the nonce is public and script-src gives
- * no more than 'self' plus the hosts listed. That is accepted because React
- * escapes all listing text and nothing renders user HTML; an HTML injection
- * found later would get no help from the nonce there. A hash- or
+ * Known trade-off: a shared cache may keep public pages (public-page-cache.ts),
+ * and then one render's nonce, in its header and its HTML, is served to every
+ * visitor until the cache refreshes. On those copies the nonce is public and
+ * script-src gives no more than 'self' plus the hosts listed. That is accepted
+ * because React escapes all listing text and nothing renders user HTML; an HTML
+ * injection found later would get no help from the nonce there. A hash- or
  * strict-dynamic-based policy is not a drop-in fix, as the inline hydration
  * data differs per page. See docs/engineering/SECURITY.md.
  */
@@ -67,17 +63,29 @@ export function contentSecurityPolicy(nonce: string): string {
   ].join('; ');
 }
 
+/** What the documents, the static files and the API's answers (apps/api/src/app.ts) all carry. */
+const EVERY_ANSWER_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+};
+
 /**
  * What vercel.json used to add to every response. The documents are the
  * responses a browser frames and sniffs; the rest are not worth a second hop.
  */
 const SECURITY_HEADERS: Record<string, string> = {
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
-  'X-Content-Type-Options': 'nosniff',
+  ...EVERY_ANSWER_HEADERS,
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), payment=(), interest-cohort=()',
+  'Permissions-Policy': 'camera=(), microphone=(), payment=()',
 };
+
+// Once, as the server loads this module.
+if (import.meta.env.PROD) {
+  checkApiOrigin();
+  writeAccessLogAsJson();
+  sendWithStaticFiles(EVERY_ANSWER_HEADERS);
+}
 
 export default function handleRequest(
   request: Request,
@@ -106,8 +114,8 @@ export default function handleRequest(
         /**
          * `onAllReady`, not `onShellReady`: a crawler reading the HTML must
          * find the listings in it, and a streamed shell would hand it the
-         * fallback instead. These pages are small and edge-cached, so waiting
-         * for the whole document costs little.
+         * fallback instead. These pages are small, so waiting for the whole
+         * document costs little.
          */
         onAllReady() {
           const body = new PassThrough();
@@ -118,6 +126,9 @@ export default function handleRequest(
           // should only ever know the main one.
           if (isAdminHost(request.headers.get('host'))) {
             responseHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+          } else if (isPrivatePage(routerContext.staticHandlerContext.matches)) {
+            // robots.txt leaves these open, or a crawler would never read this.
+            responseHeaders.set('X-Robots-Tag', 'noindex');
           }
           if (import.meta.env.PROD) {
             responseHeaders.set('Content-Security-Policy', contentSecurityPolicy(nonce));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeOf, mediaRefusal, refusalErrorsOn, refusalFor } from './postErrors.ts';
+import { HOPELESS_CODES, codeOf, mediaRefusal, refusalErrorsOn, refusalFor } from './postErrors.ts';
 
 /** The shape of lib/api's ApiError, without its React Native imports. */
 class Refused extends Error {
@@ -62,6 +62,14 @@ test('only a photo that can never go up is said at once; a passing fault stays a
   assert.equal(mediaRefusal(new Refused('Timed out.')), null);
   assert.equal(mediaRefusal(new Refused('Busy.', 'RATE_LIMITED')), null);
   assert.equal(mediaRefusal(new TypeError('Network request failed')), null);
+});
+
+test('a file the server can never take is said in words, even when it sent none', () => {
+  for (const code of ['PHOTO_UNREADABLE', 'IMAGE_UNREADABLE', 'MEDIA_UNREADABLE', 'FILE_TYPE_NOT_ALLOWED', 'FILE_TOO_LARGE']) {
+    assert.ok(HOPELESS_CODES.has(code), code);
+    assert.equal(mediaRefusal(new Refused('Server words.', code)), 'Server words.', code);
+  }
+  for (const code of HOPELESS_CODES) assert.ok(mediaRefusal(new Refused('', code)), code);
 });
 
 test('codeOf reads a code from anything that has one', () => {

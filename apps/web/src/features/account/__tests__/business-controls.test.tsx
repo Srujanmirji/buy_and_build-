@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -132,7 +132,7 @@ describe('managing a business from the dashboard', () => {
     await userEvent.type(about, 'New fittings only');
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     const notice = await screen.findByText('Saved. Our team will check the changes.');
-    expect(notice).toHaveFocus();
+    await waitFor(() => expect(notice).toHaveFocus());
   });
 
   test('a confirmed unlist is announced', async () => {
@@ -140,7 +140,8 @@ describe('managing a business from the dashboard', () => {
     await renderPage();
     await userEvent.click(within(actions()).getByRole('button', { name: 'Unlist' }));
     await userEvent.click(screen.getByRole('button', { name: 'Unlist for good' }));
-    expect(await screen.findByText(/^Unlisted\. Its quotes/)).toHaveFocus();
+    const notice = await screen.findByText(/^Unlisted\. Its quotes/);
+    await waitFor(() => expect(notice).toHaveFocus());
   });
 
   test('a change that finishes after switching business does not touch the new one', async () => {
@@ -209,6 +210,14 @@ describe('managing a business from the dashboard', () => {
       expect(updateBusiness).not.toHaveBeenCalled();
     },
   );
+
+  test.each([
+    ['Deshpande Nagar', 'Deshpande Nagar, Dharwad'],
+    ['', 'Dharwad'],
+  ])('says where a business with the locality "%s" is', async (locality, place) => {
+    await renderPage({ ...BUSINESS, locality });
+    expect(screen.getByText((text) => text.endsWith(` · ${place}`))).toBeInTheDocument();
+  });
 
   test('a business listed without a locality can still be edited', async () => {
     vi.mocked(updateBusiness).mockResolvedValue({

@@ -3,7 +3,9 @@ import type { PublicListing, Shortlist } from '@buybuild/contracts/types';
 import { Alert } from 'react-native';
 import { useHiddenCodes } from '@/features/reveals/useHiddenCodes';
 import { useSession } from '@/lib/sessionContext';
+import { cardTitle } from './listingCard';
 import { getShortlist, saveListing, unsaveListing } from './estate.client';
+import { refusedChange } from './listingPage';
 
 const keyFor = (userId: string | null) => ['shortlist', userId] as const;
 
@@ -80,6 +82,20 @@ export function useShortlist() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: keyFor(userId) }),
   });
 
+  /** What the server refused last, naming the home: by then others may have been removed. */
+  const refusal = () => {
+    if (toggle.isError) {
+      const { listing, save } = toggle.variables;
+      const message = refusedChange(cardTitle(listing), save, toggle.error.message);
+      return { code: listing.listingCode, message };
+    }
+    if (!removeGone.isError) return null;
+    const code = removeGone.variables;
+    const stubs = removeGone.context?.before?.noLongerListed;
+    const title = stubs?.find((stub) => stub.listingCode === code)?.title;
+    return { code, message: refusedChange(title, false, removeGone.error.message) };
+  };
+
   return {
     isSignedIn: userId !== null,
     /** The list itself, for the Saved tab: newest saved first. */
@@ -90,6 +106,13 @@ export function useShortlist() {
     /** Remove, or put back for Undo: saving again lands it at the top, as the server orders it. */
     setSaved: (listing: PublicListing, save: boolean) => toggle.mutate({ listing, save }),
     removeGone: (listingCode: string) => removeGone.mutate(listingCode),
-    error: toggle.error ?? removeGone.error,
+    /** The one the server is being told about now. */
+    removingGone: removeGone.isPending ? removeGone.variables : undefined,
+    error: refusal(),
+    /** Before the next change. One still being sent keeps its place, so it can say so if refused. */
+    clearError: () => {
+      if (toggle.isError) toggle.reset();
+      if (removeGone.isError) removeGone.reset();
+    },
   };
 }

@@ -315,7 +315,8 @@ describe('report or block, on requirements', () => {
 
     await user.click(screen.getByRole('button', { name: /^Send report.*in Goa/ }));
     expect(send).toHaveBeenCalledWith(ID, { reason: 'not_genuine' });
-    expect(await screen.findByText('Thanks — our team will check this post.')).toHaveFocus();
+    const said = await screen.findByText('Thanks — our team will check this post.');
+    await waitFor(() => expect(said).toHaveFocus());
   });
 
   test('blocking a post removes it, keeps a focused Undo, and undo reads the board again', async () => {
@@ -369,15 +370,15 @@ describe('report or block, on requirements', () => {
     await user.click(screen.getByRole('button', { name: /^Send report/ }));
     expect(send).toHaveBeenCalledWith('r1', { reason: 'abusive' });
 
-    await user.click(screen.getByRole('button', { name: /^Block.*Sunrise Realty/ }));
+    await user.click(await screen.findByRole('button', { name: /^Block.*Sunrise Realty/ }));
     expect(screen.getByText(/Their responses are hidden/)).toBeInTheDocument();
     expect(screen.queryByText(/their leads leave your Leads/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Block: / }));
 
     expect(block).toHaveBeenCalledWith({ from: 'response', ref: 'r1' });
     expect(await screen.findByText('0 responses')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('I have a 2 BHK in Baner.')).not.toBeInTheDocument());
     expect(fetchResponses).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText('I have a 2 BHK in Baner.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
@@ -398,7 +399,7 @@ describe('report or block, on requirements', () => {
     await blockResponder(user);
 
     expect(await screen.findByText('0 responses')).toBeInTheDocument();
-    expect(screen.getByText(/You blocked the person who responded/)).toHaveFocus();
+    await waitFor(() => expect(screen.getByText(/You blocked the person who responded/)).toHaveFocus());
     expect(screen.queryByText(/No responses yet/)).not.toBeInTheDocument();
     expect(screen.getByText(/No responses to show/)).toBeInTheDocument();
 
@@ -470,6 +471,8 @@ describe('report or block, on requirements', () => {
     renderAt(<MyRequirementsPage />);
     await blockResponder(user);
     await screen.findByText('0 responses');
+    // Gone before Undo, so it is Undo's own read that fails below.
+    await waitFor(() => expect(screen.queryByText('I have a 2 BHK in Baner.')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Undo' }));
 
     expect(await screen.findByText('offline')).toBeInTheDocument();
@@ -498,6 +501,7 @@ describe('report or block, on requirements', () => {
     await screen.findByRole('button', { name: 'Undo' });
     expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('My long draft');
 
+    await waitFor(() => expect(browse).toHaveBeenCalledTimes(2));
     await act(async () => answer({ items: [SECOND], total: 1 }));
     expect(screen.queryByRole('heading', { name: /in Goa/ })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('My long draft');

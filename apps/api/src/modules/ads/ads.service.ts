@@ -9,6 +9,7 @@ import type {
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { StorageService } from '../../platform/storage/storage.service.js';
 import { makePhotoSizes } from '../../platform/storage/photo-sizes.js';
+import { pictureType, stripImageMetadata } from '../../platform/storage/strip-metadata.js';
 import type { AuditRepository } from '../admin/audit.repository.js';
 import type { AdChanges, AdsRepository } from './ads.repository.js';
 import { AD_PLACEMENTS, type AdPlacement, type AdRow } from './ads.schema.js';
@@ -238,7 +239,8 @@ export class AdsService {
   /**
    * Re-encoded as one WebP before storing: refuses a file that is not a
    * picture, drops its metadata, and keeps a phone photo from going out at 4MB
-   * on every page view.
+   * on every page view. Checked first as listing photos are, so every photo
+   * has the same limits.
    */
   async setImage(
     id: string,
@@ -251,8 +253,9 @@ export class AdsService {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
       throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', 'The image must be a JPEG, PNG or WebP.');
     }
-    const sized = (await makePhotoSizes(bytes)).find((size) => size.width === STORED_WIDTH);
-    const stored = await this.storage.save('ads', (sized ?? { bytes }).bytes, 'image/webp');
+    const clean = stripImageMetadata(bytes, pictureType(bytes, contentType));
+    const sized = (await makePhotoSizes(clean)).find((size) => size.width === STORED_WIDTH);
+    const stored = await this.storage.save('ads', (sized ?? { bytes: clean }).bytes, 'image/webp');
 
     const row = await this.repository.update(id, { imageKey: stored.key });
     if (row === null) {

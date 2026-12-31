@@ -64,3 +64,20 @@ describe('a code that does not exist', () => {
     );
   });
 });
+
+describe('a professional’s own address', () => {
+  it.each([
+    ['painting', '/services/PRO-1'],
+    ['expert_advisory', '/services/experts/PRO-1'],
+  ])('for %s is %s, whichever address was opened', async (category, path) => {
+    const { serviceCall } = await import('../features/services/services.api');
+    vi.mocked(serviceCall).mockResolvedValueOnce({
+      provider: { businessName: 'Asha Rao', category, listingCode: 'PRO-1' },
+    });
+
+    expect(await providerPage.loader(argsFor({ providerCode: 'PRO-1' }))).toEqual({
+      name: 'Asha Rao',
+      path,
+    });
+  });
+});

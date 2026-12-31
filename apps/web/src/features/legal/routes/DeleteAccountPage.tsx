@@ -1,3 +1,4 @@
+import type { MetaFunction } from 'react-router';
 import { Link, useSearchParams } from 'react-router';
 
 import {
@@ -11,11 +12,12 @@ import { SUPPORT_EMAIL } from '../../../shared/lib/contact-details';
 import { useSession } from '../../../shared/stores/session.store';
 import { LegalDocumentLayout } from '../components/LegalDocumentLayout';
 import type { LegalDocument } from '../legal-content';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const ACCOUNT_DELETION: LegalDocument = {
   title: 'Delete your account',
   subtitle: 'How to delete your Buy N Build account, and what happens to your data',
-  lastUpdated: '4 December 2026',
+  lastUpdated: '31 December 2026',
   intro:
     'You can delete your Buy N Build account yourself, on the website or in the Buy N Build app. You confirm it with a code we text to your registered number.',
   sections: [
@@ -78,13 +80,12 @@ export function DeleteAccountPage() {
   );
 }
 
-export const meta = () => [
-  { title: 'Delete your account — Buy N Build' },
-  {
-    name: 'description',
-    content: 'How to delete your Buy N Build account, what is erased, and what is kept.',
-  },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Delete your account — Buy N Build',
+    description: 'How to delete your Buy N Build account, what is erased, and what is kept.',
+    url: pageUrl(matches, '/delete-account'),
+  });
 
 // Route module: the framework renders the default export for this path.
 export default DeleteAccountPage;

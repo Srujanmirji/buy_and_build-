@@ -49,7 +49,7 @@ export function AgentLoginPage() {
 
   return (
     <div
-      className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto min-h-[70vh]"
+      className="py-10 sm:py-14 px-[min(1rem,5vw)] sm:px-6 lg:px-8 max-w-5xl mx-auto min-h-[70vh]"
       data-testid="agent-login-page"
     >
       <LoginForm audience="agent" onLoginSuccess={handleLoginSuccess} />

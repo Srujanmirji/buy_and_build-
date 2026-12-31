@@ -246,6 +246,8 @@ function NextSteps({
     // The review step holds the proof of ownership.
     link: {
       label: 'Add',
+      // Two rows can both be "Add details".
+      about: label === 'Add details' ? text : undefined,
       onPress: () => router.push(ownListingHref(listing.id, listing.status, step ?? 'review')),
     },
   }));

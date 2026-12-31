@@ -4,7 +4,7 @@
 
 ```
 apps/
-  web/          React Router 7 website, server-rendered on Vercel   (@buybuild/frontend)
+  web/          React Router 7 website, server-rendered on Railway  (@buybuild/frontend)
   api/          Express API, modular monolith, on Railway           (@buybuild/backend)
   mobile/       Expo (React Native) app, Android first              (@buybuild/app)
 packages/
@@ -20,8 +20,8 @@ docs/
   research/     competitor research
 ```
 
-Package names kept their original names when the folders moved, so the Railway and
-Vercel build commands, which filter by package name, did not change.
+Package names kept their original names when the folders moved, so the Railway
+build commands, which filter by package name, did not change.
 
 **Rule:** a new backend domain gets a new folder under `apps/api/src/modules/`. A new UI feature
 gets a new folder under `apps/web/src/features/`. Nothing goes in `packages/` unless at

@@ -254,7 +254,7 @@ export function FeaturedProducts({
         <div>
           <h2 className={HEADING}>Featured products</h2>
           {items.some((item) => item.sellerCount > 0) && (
-            <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs md:text-sm text-slate-600 mt-0.5">
               Popular building materials from sellers who serve your pincode
             </p>
           )}
@@ -264,7 +264,8 @@ export function FeaturedProducts({
         </Link>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      {/* --column caps the columns; the rem minimum makes fewer of them when the text is enlarged. */}
+      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,var(--column))),1fr))] gap-3 [--column:34%] md:gap-4 md:[--column:21%]">
         {isLoading ? (
           Array.from({ length: 4 }, (_, position) => (
             <Skeleton key={position} className="h-64 rounded-2xl" />
@@ -277,7 +278,7 @@ export function FeaturedProducts({
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="col-span-full text-sm text-slate-500">
+          <div className="col-span-full text-sm text-slate-600">
             <p>No products to show for this pincode yet. Try another place from the header.</p>
             <Link
               to="/support?about=a%20material%20I%20could%20not%20find#ticket"
@@ -295,21 +296,21 @@ export function FeaturedProducts({
             >
               <div className="relative flex h-48 items-center justify-center overflow-hidden bg-[#ffffff]">
                 {item.sellerCount > 1 && (
-                  <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
+                  <span className="absolute left-2 top-2 z-10 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
                     {item.sellerCount} sellers
                   </span>
                 )}
                 <ProductPicture
                   src={photoAt(item.imageUrl, 480)}
                   srcSet={photoSrcSet(item.imageUrl)}
-                  sizes="192px"
+                  sizes="(min-width: 1280px) 292px, (min-width: 768px) calc(25vw - 28px), 192px"
                   category={item.category}
                   className="h-full w-full object-contain outline-none transition-transform duration-300 group-hover:scale-105"
                   artClassName="h-32 w-32 transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
               <div className="flex flex-1 flex-col gap-1 p-3">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">
                   {item.brand === 'Unbranded' ? item.category : item.brand}
                 </span>
                 <span className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
@@ -326,7 +327,7 @@ export function FeaturedProducts({
                     {item.priceRange ? (
                       <>
                         {formatINRRange(item.priceRange)}
-                        <span className="ml-0.5 text-[11px] font-semibold text-slate-500">
+                        <span className="ml-0.5 text-[11px] font-semibold text-slate-600">
                           /{item.unit} incl. GST
                         </span>
                       </>
@@ -379,10 +380,10 @@ export function BrandGrid({ brands }: BrandGridProps) {
     <section className="bg-white border-y border-slate-200" data-testid="brand-grid">
       <div className={`${SECTION} py-8`}>
         <h2 className={HEADING}>Shop by brand</h2>
-        <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+        <p className="text-xs md:text-sm text-slate-600 mt-0.5">
           Trusted building-material brands, sold by local sellers
         </p>
-        <ul className="mt-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+        <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5rem,var(--column))),1fr))] gap-3 [--column:26%] sm:[--column:21%] md:[--column:15%]">
           {brands.map((brand) => (
             <li key={brand.slug}>
               <Link
@@ -463,7 +464,7 @@ export function HowItWorks() {
   return (
     <section className={`${SECTION} py-8`} data-testid="how-it-works">
       <h2 className={HEADING}>How it works</h2>
-      <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+      <p className="text-xs md:text-sm text-slate-600 mt-0.5">
         {MATERIALS_ORDERING ? 'From browsing to your site in five steps' : 'From browsing to a seller’s call in four steps'}
       </p>
       <ol
@@ -475,7 +476,7 @@ export function HowItWorks() {
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-800">
                 <MarketplaceIcon name={step.icon} className="h-5 w-5" />
               </span>
-              <span className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+              <span className="text-[11px] font-black uppercase tracking-widest text-slate-600">
                 Step {position + 1}
               </span>
             </div>

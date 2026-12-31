@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import ServiceRequestPage from '../routes/ServiceRequestPage';
 import ServiceWorkspacePage from '../routes/ServiceWorkspacePage';
 import { catalogue, serviceOfferings, mutateService, workspace } from '../services.api';
@@ -56,6 +56,11 @@ beforeEach(() => {
   vi.mocked(mutateService).mockResolvedValue({ id: '22222222-2222-4222-8222-222222222222' });
   vi.mocked(myBusinesses).mockResolvedValue([]);
   vi.mocked(workspace).mockResolvedValue({ requests: [], jobs: [], offerings: [] });
+});
+// Here, not at the end of a test: one that fails must not leave its stand-ins to the next.
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 describe('service customer journeys', () => {
   it('sends the selected providers and private brief then links to the workspace', async () => {
@@ -217,7 +222,6 @@ describe('service customer journeys', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No answer came back');
     expect(box).toHaveValue('');
     expect(screen.queryByText('Uploading…')).not.toBeInTheDocument();
-    vi.unstubAllGlobals();
   });
   it('says beside a button that cannot be pressed what is still needed', async () => {
     const user = userEvent.setup();
@@ -327,10 +331,7 @@ describe('service customer journeys', () => {
     // jsdom's FormData does not see a file chosen through user-event.
     const file = new File(['tap'], 'tap.jpg', { type: 'image/jpeg' });
     const get = FormData.prototype.get;
-    const form = vi.spyOn(FormData.prototype, 'get').mockImplementation(function (
-      this: FormData,
-      name: string,
-    ) {
+    vi.spyOn(FormData.prototype, 'get').mockImplementation(function (this: FormData, name: string) {
       return name === 'attachment' ? file : get.call(this, name);
     });
     await user.click(screen.getByRole('button', { name: 'Send request' }));
@@ -343,11 +344,9 @@ describe('service customer journeys', () => {
     // No form left to send the same request again.
     expect(screen.queryByRole('button', { name: 'Send request' })).not.toBeInTheDocument();
     expect(mutateService).toHaveBeenCalledTimes(1);
-    upload.mockRestore();
-    form.mockRestore();
   });
   it('cancels the file of a sent request and says the request was saved', async () => {
-    const upload = vi.spyOn(globalThis, 'fetch').mockImplementation(
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
       (_url, init) =>
         new Promise((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () =>
@@ -372,10 +371,7 @@ describe('service customer journeys', () => {
     );
     const file = new File(['tap'], 'tap.jpg', { type: 'image/jpeg' });
     const get = FormData.prototype.get;
-    const form = vi.spyOn(FormData.prototype, 'get').mockImplementation(function (
-      this: FormData,
-      name: string,
-    ) {
+    vi.spyOn(FormData.prototype, 'get').mockImplementation(function (this: FormData, name: string) {
       return name === 'attachment' ? file : get.call(this, name);
     });
     await user.click(screen.getByRole('button', { name: 'Send request' }));
@@ -386,10 +382,9 @@ describe('service customer journeys', () => {
       {},
       { timeout: 4000 },
     );
-    expect(said).toHaveFocus();
+    // React runs the effect that moves the focus in a task after the one that shows the text.
+    await waitFor(() => expect(said).toHaveFocus());
     expect(mutateService).toHaveBeenCalledTimes(1);
-    upload.mockRestore();
-    form.mockRestore();
   });
   it('has honest empty and retry states in the signed-in workspace', async () => {
     vi.mocked(workspace).mockRejectedValueOnce(new Error('Network unavailable'));
@@ -544,7 +539,7 @@ it('a booking refused because the package was repriced shows the error and the c
     vi.mocked(serviceOfferings).mockResolvedValue([{ ...offering, pricePaise: 18000 }]),
   );
   const alert = await screen.findByRole('alert');
-  expect(alert).toHaveFocus();
+  await waitFor(() => expect(alert).toHaveFocus());
   await waitFor(() =>
     expect(alert).toHaveTextContent(
       'This package now costs ₹180 per visit, not ₹150. Check the new total and book again.',

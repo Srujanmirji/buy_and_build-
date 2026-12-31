@@ -1,7 +1,7 @@
 import type { ExpertType } from '@buybuild/contracts/types';
 import { zExpertType } from '@buybuild/contracts/schemas';
 import { expertFilters } from '@buybuild/contracts/trade-catalogue';
-import { titleCase } from '@buybuild/contracts/trade-labels';
+import { displayLabel, titleCase } from '@buybuild/contracts/trade-labels';
 import { expertSpecializations } from './service-types';
 
 /**
@@ -34,7 +34,7 @@ export const expertRoleChoices: ExpertRoleChoice[] = expertFilters
     const known = zExpertType.safeParse(value);
     return {
       value,
-      label: titleCase(option.label),
+      label: displayLabel(option.label),
       ...(known.success ? { expertType: known.data } : {}),
     };
   });

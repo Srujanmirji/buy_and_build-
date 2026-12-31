@@ -7,6 +7,7 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { BuilderCard } from '../components/BuilderCard';
 import { PropertyIcon } from '../components/PropertyIcon';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const PAGE_SIZE = 24;
 const FILTER_KEYS = ['q', 'city', 'verified'] as const;
@@ -33,18 +34,15 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
-  const isFiltered = new URLSearchParams(location.search).toString() !== '';
-  return [
-    { title: 'Builders and developers — Buy N Build' },
-    {
-      name: 'description',
-      content: 'Builders with live projects on Buy N Build: who they are, where they build, and which ones our team has verified.',
-    },
+export const meta: MetaFunction<typeof loader> = ({ data, matches, location }) =>
+  publicPageTags({
+    title: 'Builders and developers — Buy N Build',
+    description:
+      'Builders with live projects on Buy N Build: who they are, where they build, and which ones our team has verified.',
+    url: pageUrl(matches, '/properties/builders'),
     // Only the plain, non-empty directory should rank; filtered and empty pages point back to it.
-    ...(data && data.total > 0 && !isFiltered ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-  ];
-};
+    isIndexed: data !== undefined && data.total > 0 && isPlainAddress(location.search),
+  });
 
 /**
  * Every builder with a live project. Filters live in the URL, so a search can be

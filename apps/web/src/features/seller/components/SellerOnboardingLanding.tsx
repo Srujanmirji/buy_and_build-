@@ -32,7 +32,7 @@ export function SellerOnboardingLanding({
     },
     {
       q: 'Are property and service leads contact-only?',
-      a: 'Yes. Leads for Properties and Services are contact-only. Signed-in buyers can ask to see your number. We never take online bookings or service payments.',
+      a: 'Yes. Leads for Properties and Services are contact-only. Signed-in buyers can ask to see your number. We never take payments for services.',
     },
     {
       q: 'How long does the verification review process take?',

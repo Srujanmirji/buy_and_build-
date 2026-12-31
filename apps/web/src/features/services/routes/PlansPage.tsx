@@ -1,7 +1,15 @@
+import type { MetaFunction } from 'react-router';
 import { Link } from 'react-router';
 import '../../../styles/services-reference.css';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta = () => [{ title: 'Plans for businesses — Buy N Build' }];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Plans for businesses — Buy N Build',
+    description:
+      'What a free business listing on Buy N Build includes, and what BnB Assured will add when it opens.',
+    url: pageUrl(matches, '/services/plans'),
+  });
 
 const FREE = [
   { yes: true, text: 'Listed in your trade and area' },

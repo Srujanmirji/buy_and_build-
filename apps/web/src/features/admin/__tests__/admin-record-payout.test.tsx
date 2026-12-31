@@ -148,7 +148,7 @@ describe('recording a payout from the payouts screen', () => {
     await user.type(screen.getByLabelText(/bank reference/i), ' UTR123456 ');
     await user.click(screen.getByRole('button', { name: /record ₹500 paid/i }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/recorded ₹500/i);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/recorded ₹500/i));
     expect(record).toHaveBeenCalledWith({
       payoutId: expect.stringMatching(/^[0-9a-f-]{36}$/),
       sellerId: SELLER,
@@ -156,8 +156,9 @@ describe('recording a payout from the payouts screen', () => {
       reference: 'UTR123456',
       amountPaise: 50_000,
     });
-    await waitFor(() => expect(screen.queryByText('BB-0001')).not.toBeInTheDocument());
-    expect(screen.getByText('BB-0002')).toBeInTheDocument();
+    // The list is read again: what is still due comes back, what was paid does not.
+    expect(await screen.findByText('BB-0002')).toBeInTheDocument();
+    expect(screen.queryByText('BB-0001')).not.toBeInTheDocument();
   });
 
   test('a refusal keeps the form filled in, and a retry sends the same payout id', async () => {
@@ -249,7 +250,7 @@ describe('recording a payout from the payouts screen', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/may already be recorded/i);
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByRole('checkbox', { name: /BB-0002/ })).toBeDisabled();
     expect(screen.getByLabelText(/amount sent/i)).toBeDisabled();
     expect(screen.getByLabelText(/bank reference/i)).toBeDisabled();
@@ -258,7 +259,7 @@ describe('recording a payout from the payouts screen', () => {
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/recorded ₹500/i));
     expect(record.mock.calls[1]![0]).toEqual(record.mock.calls[0]![0]);
-    expect(screen.getByRole('status')).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
   });
 
   test('a refusal moves focus to the reason, and the form stays editable', async () => {
@@ -273,7 +274,8 @@ describe('recording a payout from the payouts screen', () => {
     await user.type(screen.getByLabelText(/bank reference/i), 'UTR123456');
     await user.click(screen.getByRole('button', { name: /record ₹500 paid/i }));
 
-    expect(await screen.findByRole('alert')).toHaveFocus();
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByLabelText(/amount sent/i)).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: /BB-0001/ })).toBeEnabled();
   });

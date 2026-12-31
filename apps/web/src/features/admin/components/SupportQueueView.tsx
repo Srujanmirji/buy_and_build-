@@ -83,7 +83,7 @@ export function SupportQueueView({ onDecided }: { onDecided?: () => void }) {
               key={id}
               type="button"
               onClick={() => setFilter(id, { preventScrollReset: true })}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
+              className={`min-h-11 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
                 filter === id
                   ? 'bg-brand-ink text-white border-brand-ink'
                   : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -231,7 +231,7 @@ function TicketCard({
             maxLength={4000}
             onChange={(event) => setNote(event.target.value)}
             placeholder="We refunded the duplicate charge. It reaches your account in 5 to 7 days."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 resize-y"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 resize-y"
           />
 
           <div className="flex flex-wrap gap-2 pt-1">
@@ -239,7 +239,7 @@ function TicketCard({
               type="button"
               disabled={isBusy}
               onClick={() => void respond('answered')}
-              className="px-4 py-2 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
+              className="min-h-11 px-4 py-2 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
             >
               Mark answered
             </button>
@@ -247,7 +247,7 @@ function TicketCard({
               type="button"
               disabled={isBusy}
               onClick={() => void respond('closed')}
-              className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
             >
               Close without reply
             </button>

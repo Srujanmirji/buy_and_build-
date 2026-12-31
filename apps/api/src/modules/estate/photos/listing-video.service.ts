@@ -28,7 +28,7 @@ type Storage = Pick<
 
 /** 50MB: a minute or two of phone video, compressed. */
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
-/** 3MB pieces stay well under the 4.5MB body limit of the Vercel proxy in front of the API. */
+/** 3MB pieces, so a dropped connection costs one piece and not the whole file. */
 export const VIDEO_PIECE_BYTES = 3 * 1024 * 1024;
 
 const LOCKED_STATUSES = new Set(['rejected', 'archived']);

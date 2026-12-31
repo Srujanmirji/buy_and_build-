@@ -31,15 +31,25 @@ export async function unpaidAgentRupees(db: Executor, userId: string): Promise<n
   return Number(balance?.points ?? 0) + Number(pending?.points ?? 0);
 }
 
+/** What staff see in place of the agent's name, on the record that is kept. */
+const ERASED_NAME = 'Deleted account';
+
 /**
- * Erases the agent's payout bank account. Settled withdrawals keep the payment
- * record (last four, IFSC, the bank's reference) for tax, but not the name.
- * Pending ones cannot exist here: unpaid money blocks deleting the account.
+ * Closes the agent's record: their name and payout bank account are erased. The
+ * code stays, because the ledger and withdrawals refer to it, but is no longer
+ * approved, so the database refuses it any new award. Not marked removed: staff
+ * can undo that, and it would stop points being returned too.
+ *
+ * Settled withdrawals keep the payment record (last four, IFSC, the bank's
+ * reference) for tax, but not the name. Pending ones cannot exist here: unpaid
+ * money blocks deleting the account.
  */
 export async function eraseReferralAccount(db: Executor, userId: string): Promise<void> {
   const [agent] = await db
     .update(agents)
     .set({
+      agentName: ERASED_NAME,
+      isApproved: false,
       payoutAccountName: null,
       payoutAccountEnc: null,
       payoutAccountLast4: null,

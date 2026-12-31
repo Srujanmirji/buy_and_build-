@@ -175,14 +175,14 @@ export function PropertySearchPanel({ city, showQuickFilters = true }: PropertyS
             </button>
           </div>
           <label className="property-search-control property-query">
-            <span>Up to 3 localities, or a project</span>
+            <span>Up to 3 localities (use commas), or a project</span>
             <span>
               <PropertyIcon name="search" />
               <input
                 name="q"
                 type="search"
                 defaultValue={params.get('q') || ''}
-                placeholder="e.g. Vidyanagar, Gokul Road"
+                placeholder="e.g. Vidyanagar"
               />
             </span>
           </label>

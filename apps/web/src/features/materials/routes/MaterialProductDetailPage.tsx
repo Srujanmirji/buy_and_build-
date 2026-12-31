@@ -17,6 +17,7 @@ import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { publicUrl } from '../../../shared/lib/public-url';
+import { publicPageTags } from '../../../shared/lib/page-meta';
 import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductDescription } from '../components/ProductDescription';
@@ -26,6 +27,7 @@ import { ProductEnquiryPanel, SellerFacts } from '../components/ProductEnquiryPa
 import { fetchSellersStocking } from '../../../shared/api/marketplace.api';
 import type { StockingSellerList } from '@buybuild/contracts/types';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 
 interface IconProps {
   className?: string;
@@ -110,9 +112,9 @@ function SpecTable({ rows }: { rows: [string, string][] }) {
   return (
     <dl className="mt-4 divide-y divide-outline-variant">
       {rows.map(([label, value]) => (
-        <div key={label} className="grid grid-cols-[minmax(120px,0.75fr)_minmax(0,1.25fr)] gap-4 py-2.5 text-sm">
-          <dt className="font-semibold text-on-surface-variant">{label}</dt>
-          <dd className="font-bold text-on-surface">{value}</dd>
+        <div key={label} className="flex flex-wrap gap-x-4 py-2.5 text-sm md:grid md:grid-cols-[minmax(120px,0.75fr)_minmax(0,1.25fr)]">
+          <dt className="min-w-0 flex-[3_1_6rem] break-words font-semibold text-on-surface-variant">{label}</dt>
+          <dd className="min-w-0 flex-[5_1_6rem] break-words font-bold text-on-surface">{value}</dd>
         </div>
       ))}
     </dl>
@@ -144,18 +146,13 @@ export const meta: MetaFunction<typeof loader> = ({ data: product }) => {
   if (!product) return [{ title: 'Product not found — Buy N Build' }];
 
   const description = `${product.name} by ${product.brand}: compare sellers and prices near you on Buy N Build.`;
-  return [
-    { title: `${product.name} — Buy N Build` },
-    { name: 'description', content: description },
-    { tagName: 'link', rel: 'canonical', href: product.canonicalUrl },
-    { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: product.name },
-    { property: 'og:description', content: description },
-    { property: 'og:url', content: product.canonicalUrl },
-    ...(product.imageUrl
-      ? [{ property: 'og:image', content: new URL(product.imageUrl, product.canonicalUrl).toString() }]
-      : []),
-  ];
+  return publicPageTags({
+    title: `${product.name} — Buy N Build`,
+    description,
+    url: product.canonicalUrl,
+    shareTitle: product.name,
+    image: product.imageUrl,
+  });
 };
 
 export { RouteErrorBoundary as ErrorBoundary };
@@ -483,7 +480,7 @@ export function MaterialProductDetailPage() {
             </div>
             )}
 
-            <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-card sm:p-6">
+            <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-[min(1.25rem,5.5vw)] shadow-card sm:p-6">
               {/* Ordering is off for now: a range and Enquire now instead of a
                   price and a cart. The cart below stays for when it is back. */}
               {!MATERIALS_ORDERING ? (
@@ -513,7 +510,7 @@ export function MaterialProductDetailPage() {
                     ) : (
                       <>
                         {formatINR(withGstPaise(product.pricePaise, product.gstRateBp))}
-                        <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">
+                        <span className="ml-1 inline-block text-sm font-semibold text-on-surface-variant">
                           / {product.unit} incl. GST
                         </span>
                       </>
@@ -544,6 +541,7 @@ export function MaterialProductDetailPage() {
                   unit={product.unit}
                   hsnCode={product.hsnCode ?? null}
                   gstRateBp={product.gstRateBp}
+                  hasDispatch
                 />
                 <p className="mt-3 text-xs text-on-surface-variant">
                   Minimum order <span className="font-bold text-on-surface">{product.minOrderQty} {product.unit}s</span> · prices for{' '}
@@ -556,9 +554,10 @@ export function MaterialProductDetailPage() {
                   <button
                     type="button"
                     aria-label="Decrease quantity"
+                    data-tip="Decrease quantity"
                     disabled={quantity <= product.minOrderQty}
                     onClick={() => changeQuantity(-1)}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-35"
+                    className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-35 ${ICON_TIP} after:!left-0 after:!right-auto`}
                   >
                     −
                   </button>
@@ -566,8 +565,9 @@ export function MaterialProductDetailPage() {
                   <button
                     type="button"
                     aria-label="Increase quantity"
+                    data-tip="Increase quantity"
                     onClick={() => changeQuantity(1)}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low"
+                    className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low ${ICON_TIP}`}
                   >
                     +
                   </button>
@@ -708,8 +708,9 @@ export function MaterialProductDetailPage() {
                     {/* Only when the list above is there to compare. */}
                     {comparedCount > 1 && ' Compare the sellers above, each at its own price for your pincode.'}
                   </p>
-                  {/* The product's particulars under its description, as GoBuildMart lists them. */}
-                  <div className="mt-5 overflow-hidden rounded-xl border border-outline-variant" data-testid="product-particulars">
+                  {/* The product's particulars under its description, as GoBuildMart
+                      lists them. One nobody has filled in is left out, not shown blank. */}
+                  <div className="mt-5 overflow-hidden rounded-xl border border-outline-variant px-4" data-testid="product-particulars">
                     <SpecTable
                       rows={(
                         [
@@ -717,13 +718,13 @@ export function MaterialProductDetailPage() {
                           ['Code', product.id.toUpperCase()],
                           ['Brand', product.brand],
                           ['Category', product.category],
-                          ['Sub-category', product.subcategoryName ?? '—'],
-                          ['Type', product.productTypeName ?? '—'],
+                          ['Sub-category', product.subcategoryName ?? ''],
+                          ['Type', product.productTypeName ?? ''],
                           ['Sold per', product.unit],
-                          ['HSN code', product.hsnCode ?? '—'],
+                          ['HSN code', product.hsnCode ?? ''],
                           ['GST rate', `${product.gstRateBp / 100}%`],
                         ] satisfies [string, string][]
-                      )}
+                      ).filter(([, value]) => value !== '')}
                     />
                   </div>
                 </section>
@@ -864,7 +865,7 @@ export function MaterialProductDetailPage() {
                     category={item.category}
                     subcategory={item.subcategory}
                     alt={item.name}
-                    className="max-h-full max-w-full object-contain outline-none"
+                    className="h-full w-full object-contain outline-none"
                     artClassName="h-full max-h-32 w-full"
                   />
                 </div>

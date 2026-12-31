@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PublicProvider } from '@buybuild/contracts/types';
-import { directoryHeading, interestService, noneListed, providerFacts, providerPlace, tradeAndPlace, tradeLabel, tradeNoun, tradePlural } from './providerDisplay.ts';
+import { directoryHeading, interestService, noneListed, providerFacts, providerPlace, rowSpoken, tradeAndPlace, tradeLabel, tradeNoun, tradePlural } from './providerDisplay.ts';
 
 const provider = (over: Partial<PublicProvider> = {}): PublicProvider => ({
   id: 'p1',
@@ -59,6 +59,16 @@ test('a trade outside the twelve reads as the catalogue says it, never as its co
   assert.equal(tradePlural('pest_control_b2b'), 'Pest control for businesses');
   assert.equal(tradePlural('pest-control'), 'Pest control');
   assert.equal(tradeAndPlace(provider({ category: 'lock' })), 'Locksmith, Gokul Road');
+});
+
+test('a row says its trade once, whether or not the line under the name has it', () => {
+  const facts = '12 years in business, 120 projects';
+  const name = 'Hubli Plumbing & Sanitary Works';
+  assert.equal(rowSpoken(provider(), tradeAndPlace(provider())), `${name}, Plumber, Gokul Road, ${facts}`);
+  assert.equal(rowSpoken(provider(), providerPlace(provider())), `${name}, Plumber, Gokul Road, Hubballi, ${facts}`);
+  assert.equal(rowSpoken(provider(), 'Plumber'), `${name}, Plumber, ${facts}`);
+  // A place that only begins like the trade is not the trade.
+  assert.equal(rowSpoken(provider(), 'Plumbers Lane'), `${name}, Plumber, Plumbers Lane, ${facts}`);
 });
 
 test('a trade with no plural of its own is counted in businesses and named beside them', () => {

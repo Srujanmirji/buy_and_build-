@@ -1,6 +1,8 @@
 import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
+import { erasedPhone } from '../identity/erased-phone.js';
+import { users } from '../identity/identity.schema.js';
 import type { Executor } from '../notifications/notifications.repository.js';
 import { agentBalances, agents, ledgerEntries, settings, withdrawals } from './referral.schema.js';
 
@@ -55,12 +57,7 @@ export class ReferralRepository {
   ): Promise<AwardOutcome> {
     if (!referralCode) return { paid: false, reason: 'no_referral_code' };
 
-    const [agent] = await this.database
-      .select({ isApproved: agents.isApproved, isRemoved: agents.isRemoved })
-      .from(agents)
-      .where(eq(agents.code, referralCode))
-      .limit(1);
-
+    const agent = await this.findAgentByCode(referralCode);
     if (!agent) return { paid: false, reason: 'unknown_code' };
 
     const [config] = await this.database
@@ -115,7 +112,10 @@ export class ReferralRepository {
     return row ?? null;
   }
 
-  /** One agent, by code, for checking whether a referral code can be used. */
+  /**
+   * One agent, by code, for checking whether a referral code can be used. The
+   * code of a deleted account is nobody's: null, as if it had never existed.
+   */
   async findAgentByCode(agentCode: string) {
     const [row] = await this.database
       .select({
@@ -124,12 +124,16 @@ export class ReferralRepository {
         agentName: agents.agentName,
         isApproved: agents.isApproved,
         isRemoved: agents.isRemoved,
+        phone: users.phone,
       })
       .from(agents)
+      .innerJoin(users, eq(users.id, agents.userId))
       .where(eq(agents.code, agentCode))
       .limit(1);
 
-    return row ?? null;
+    if (!row) return null;
+    const { phone, ...agent } = row;
+    return phone === erasedPhone(agent.userId) ? null : agent;
   }
 
   async findBalanceByUserId(userId: string): Promise<AgentBalance | null> {

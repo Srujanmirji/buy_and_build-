@@ -4,8 +4,9 @@ import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
-import type { ProfessionalDetail } from '@buybuild/contracts/types';
+import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
+import { savedName, tradeName } from '@buybuild/contracts/trade-labels';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
@@ -23,6 +24,7 @@ import {
 } from '../directory-examples';
 import { serviceCall } from '../services.api';
 import '../../../styles/services-reference.css';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 /**
  * Only whether the professional exists, and their name for the title. The
@@ -31,7 +33,7 @@ import '../../../styles/services-reference.css';
  */
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const example = findExampleProvider(params.providerCode);
-  if (example) return { name: example.provider.businessName };
+  if (example) return pageFacts(example.provider);
   const detail = await loaded(
     serviceCall(
       `/professionals/${encodeURIComponent(params.providerCode ?? '')}`,
@@ -39,18 +41,22 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       { headers: visitorHeaders(request) },
     ),
   );
-  return { name: detail.provider.businessName };
+  return pageFacts(detail.provider);
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) =>
+/** An expert's page opens under both addresses; the one their links use is the page's own. */
+function pageFacts({ businessName, category, listingCode }: PublicProvider) {
+  const directory = category === 'expert_advisory' ? '/services/experts' : '/services';
+  return { name: businessName, path: `${directory}/${encodeURIComponent(listingCode)}` };
+}
+
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) =>
   data
-    ? [
-        { title: `${data.name} — Buy N Build` },
-        {
-          name: 'description',
-          content: `${data.name}: services, ratings and reviews on Buy N Build.`,
-        },
-      ]
+    ? publicPageTags({
+        title: `${data.name} — Buy N Build`,
+        description: `${data.name} on Buy N Build: the services they offer, their work and how to reach them.`,
+        url: pageUrl(matches, data.path),
+      })
     : [{ title: 'Professional not found — Buy N Build' }];
 
 export { RouteErrorBoundary as ErrorBoundary };
@@ -121,7 +127,7 @@ export function ProviderDetailPage() {
                   <TrustBadge subscribed={contact.state === 'public'} verified={p.isVerified} />
                 </div>
                 <p className="service-profile-headline">
-                  {data.profile?.headline || p.category.replace(/_/g, ' ')}
+                  {savedName(data.profile?.headline ?? '') || tradeName(p.category)}
                 </p>
                 <p>{data.profile?.expertTypes.join(' · ')}</p>
                 <div className="service-card-facts">

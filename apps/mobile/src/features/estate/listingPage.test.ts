@@ -107,6 +107,10 @@ test('the Saved tab keeps homes that dropped out, after the live ones', () => {
     ['live', 'gone'],
   );
   assert.deepEqual(savedRows(undefined), []);
+  const gone = { ...stub, reason: 'expired' } as const;
+  assert.deepEqual(savedRows({ items: [live], noLongerListed: [gone] }, gone.listingCode), [
+    { kind: 'live', listing: live },
+  ]);
   assert.equal(savedRows({ items: [] })[0], undefined);
   assert.equal(
     goneLabel({ ...stub, reason: 'paused' }),

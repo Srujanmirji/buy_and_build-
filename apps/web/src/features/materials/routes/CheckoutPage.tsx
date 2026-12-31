@@ -209,7 +209,7 @@ function LineQuantity({
         if (kept !== line.quantity) setQuantity(line, kept);
         setDraft(String(kept));
       }}
-      className="w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
+      className="min-h-11 w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
     />
   );
 }
@@ -226,13 +226,21 @@ export function CheckoutPage() {
    * The server bills from its own catalogue and ignores anything sent to it, so
    * pricing the summary from the cart would show one number and charge another.
    */
-  const [catalogue, setCatalogue] = useState<Sku[] | null>(null);
+  const [prices, setPrices] = useState<Sku[] | null>(null);
+  // Only the offers in the basket are priced: the whole catalogue used to come
+  // down to price three lines. A key, not the array, so a quantity change does
+  // not refetch.
+  const offerKey = [...new Set(cart.map((item) => item.sku.offerId))].sort().join(',');
+  // Null until the prices arrive. An empty cart has none to wait for.
+  const catalogue = offerKey === '' ? [] : prices;
   const [loadError, setLoadError] = useState('');
   // Apart from loadError: placing removes items from the cart, which refetches
   // prices, and that refetch clears loadError. A message about which orders
   // went through must survive it.
   const [placeError, setPlaceError] = useState('');
-  const totals = priceCart(cart, catalogue ?? []);
+  // Until then nothing is priced, and no item is called unavailable.
+  const totals = priceCart(catalogue === null ? [] : cart, catalogue ?? []);
+  const figure = (paise: number) => (catalogue === null ? '—' : formatINR(paise));
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -382,21 +390,17 @@ export function CheckoutPage() {
     placedOnlyRef.current?.focus();
   }, [isPlacedOnly, userId]);
 
-  // Only the offers in the basket are priced: the whole catalogue used to come
-  // down to price three lines. A key, not the array, so a quantity change does
-  // not refetch.
-  const offerKey = [...new Set(cart.map((item) => item.sku.offerId))].sort().join(',');
-
   useEffect(() => {
     if (offerKey === '') {
-      setCatalogue([]);
+      // The server's copy of the page has an empty cart; the browser's may not be.
+      setPrices(null);
       return;
     }
     let isCurrent = true;
     fetchCataloguePage({ pincode: place.pincode, offerIds: offerKey.split(',') })
       .then((page) => {
         if (!isCurrent) return;
-        setCatalogue(page.items);
+        setPrices(page.items);
         setLoadError('');
       })
       .catch((error: unknown) => {
@@ -1182,7 +1186,7 @@ export function CheckoutPage() {
                                     heldSellers.includes(group.sellerKey) ? holdNoteId : undefined
                                   }
                                   aria-label={`Remove ${line.name}`}
-                                  className="text-xs font-bold text-error hover:underline aria-disabled:opacity-50 aria-disabled:no-underline aria-disabled:cursor-not-allowed"
+                                  className="min-h-11 min-w-11 text-xs font-bold text-error hover:underline aria-disabled:opacity-50 aria-disabled:no-underline aria-disabled:cursor-not-allowed"
                                 >
                                   Remove
                                 </button>
@@ -1248,13 +1252,13 @@ export function CheckoutPage() {
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">Subtotal</dt>
                 <dd className="font-bold text-on-surface">
-                  {formatINR(isAllQuoted ? quotedSum((q) => q.subtotalPaise) : totals.subtotalPaise)}
+                  {figure(isAllQuoted ? quotedSum((q) => q.subtotalPaise) : totals.subtotalPaise)}
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">GST</dt>
                 <dd className="font-bold text-on-surface">
-                  {formatINR(isAllQuoted ? quotedSum((q) => q.gstPaise) : totals.gstPaise)}
+                  {figure(isAllQuoted ? quotedSum((q) => q.gstPaise) : totals.gstPaise)}
                 </dd>
               </div>
               <div className="flex justify-between">
@@ -1275,7 +1279,7 @@ export function CheckoutPage() {
                   data-testid="order-total"
                   className="font-black text-lg text-on-surface"
                 >
-                  {formatINR(isAllQuoted ? quotedSum((q) => q.totalPaise) : totals.totalPaise)}
+                  {figure(isAllQuoted ? quotedSum((q) => q.totalPaise) : totals.totalPaise)}
                 </dd>
               </div>
             </dl>

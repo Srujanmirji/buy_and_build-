@@ -13,12 +13,16 @@ import { COMPANY_CIN, COMPANY_GSTIN, COMPANY_NAME } from '../../../shared/lib/co
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
+import { useBillingTopic } from '../../../shared/hooks/use-billing-topic';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Contact Us — Buy N Build' },
-  { name: 'description', content: 'How to reach the Buy N Build team.' },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  publicPageTags({
+    title: 'Contact Us — Buy N Build',
+    description: 'How to reach the Buy N Build team.',
+    url: pageUrl(matches, '/contact'),
+  });
 
 type EnquiryTopic =
   | 'material_order'
@@ -110,6 +114,7 @@ interface FormErrors {
  */
 
 export function ContactPage() {
+  const hasBillingTopic = useBillingTopic();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -179,7 +184,7 @@ export function ContactPage() {
   };
 
   const inputClass =
-    'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
+    'min-h-11 w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
 
   return (
     <div className="bg-surface min-h-screen">
@@ -213,14 +218,14 @@ export function ContactPage() {
                   {channel.href ? (
                     <a
                       href={channel.href}
-                      className="relative inline-flex min-h-11 -my-3 items-center text-sm font-bold text-primary hover:underline break-words"
+                      className="relative -my-3 inline-block max-w-full py-3 text-sm font-bold text-primary hover:underline [overflow-wrap:anywhere]"
                     >
                       {channel.value}
                     </a>
                   ) : (
                     <p className="text-sm font-bold text-on-surface break-words">{channel.value}</p>
                   )}
-                  <p className="text-xs text-on-surface-variant mt-0.5">{channel.detail}</p>
+                  <p className="break-words text-xs text-on-surface-variant mt-0.5">{channel.detail}</p>
                 </div>
               </div>
             </Card>
@@ -362,7 +367,9 @@ export function ContactPage() {
                     onChange={(event) => setTopic(event.target.value as EnquiryTopic)}
                     className={inputClass}
                   >
-                    {TOPIC_OPTIONS.map((option) => (
+                    {TOPIC_OPTIONS.filter(
+                      ({ value }) => hasBillingTopic || value !== 'billing',
+                    ).map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>

@@ -52,7 +52,7 @@ export function RevealedCard({
   quota: number | null;
   tone?: SectionTone;
   onCall: (phone: string) => void;
-  /** "Find it again in Account". */
+  /** "Find it again in the You tab". */
   onFind: () => void;
 }) {
   const c = useColors();
@@ -111,7 +111,7 @@ export function RevealedCard({
           Opening this number again is always free.
         </Text>
         <View style={styles.find}>
-          <TextLink label="Find it again in Account" onPress={onFind} />
+          <TextLink label="Find it again in the You tab" onPress={onFind} />
         </View>
       </View>
       <NoteCard

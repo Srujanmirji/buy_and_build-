@@ -55,8 +55,29 @@ export function searchArea({
 }
 
 /** Why Show is off beside a pincode box, or nothing once it can be used. */
-export const pincodeWhy = (typed: string): string =>
-  /^[1-9][0-9]{5}$/.test(typed) ? '' : 'Enter a 6-digit pincode to use Show.';
+export const pincodeWhy = (typed: string, button = 'Show'): string =>
+  /^[1-9][0-9]{5}$/.test(typed) ? '' : `Enter a 6-digit pincode to use ${button}.`;
+
+/** The line under "Where is the site?": what is still to type, where the number came from, or what comes next. */
+export function siteNote({
+  typed,
+  pincode,
+  isFromAccount,
+  city,
+}: {
+  typed: string;
+  /** The one in use, and whether the account gave it. */
+  pincode: string | null;
+  isFromAccount: boolean;
+  /** Picked by name, so its own pincode is still to be typed. */
+  city?: string;
+}): string {
+  const why = pincodeWhy(typed, 'Show shops');
+  if (why) return city ? `${city} has many pincodes. ${why}` : why;
+  return isFromAccount && typed === pincode
+    ? 'From your account. Change it here for a site somewhere else.'
+    : 'Tap Show shops to see who serves this pincode.';
+}
 
 /** What the pincode box says about the list below it, which speaks for itself until it is loaded. */
 export function areaNote({

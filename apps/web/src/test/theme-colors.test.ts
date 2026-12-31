@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ground, variables, words } from '../../theme-colors.js';
 
@@ -31,6 +32,22 @@ describe('theme colours', () => {
     expect(pairs.filter(([on, ink]) => contrast(on, ink) < 4.5)).toEqual([]);
   });
 
+  it('keeps the small grey words of the materials pages readable in both themes', () => {
+    const grounds = [
+      String(ground.white),
+      ground.surface?.DEFAULT,
+      ground.slate?.['50'],
+      ground.slate?.['100'],
+    ];
+    for (const theme of [light, { ...light, ...dark }] as Record<string, string>[]) {
+      for (const on of grounds) {
+        for (const ink of [words.slate?.['600'], words['on-surface']?.variant]) {
+          expect(contrast(theme[name(on)], theme[name(ink)])).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
   it('keeps words on orange grounds dark in both themes', () => {
     expect(dark).not.toHaveProperty(name(words['on-primary']?.container));
     expect(onOrange).toHaveProperty(name(words.brand?.ink), '9 38 52');
@@ -43,4 +60,19 @@ describe('theme colours', () => {
       for (const edge of edges) expect(contrast(edge, dark[name(on)])).toBeGreaterThanOrEqual(3);
     }
   });
+});
+
+it('leaves the colour of example text in boxes to the one readable style', () => {
+  const css = readFileSync('src/styles/global.css', 'utf8');
+  expect(css).toMatch(/input::placeholder,\s+textarea::placeholder \{\s+color: var\(--color-text-secondary\)/);
+
+  const files = ['src', '../../packages/ui/src'].flatMap((folder) =>
+    readdirSync(folder, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx') && !file.includes('__tests__'))
+      .map((file) => `${folder}/${file}`),
+  );
+  const paler = files.filter((file) =>
+    /placeholder:text-slate-[1-5]00/.test(readFileSync(file, 'utf8')),
+  );
+  expect(paler).toEqual([]);
 });

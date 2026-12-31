@@ -148,7 +148,7 @@ it('a consultation refused because its fee changed states the new fee and shows 
   });
   await user.click(screen.getByRole('button', { name: 'Request consultation' }));
   const alert = await screen.findByRole('alert');
-  expect(alert).toHaveFocus();
+  await waitFor(() => expect(alert).toHaveFocus());
   const before = formatINR(offer.pricePaise);
   const after = formatINR(offer.pricePaise + 30000);
   await waitFor(() =>

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
 import { Field } from '@/features/estate/post/fields';
@@ -62,6 +62,8 @@ const toggled = <T,>(list: readonly T[], value: T): T[] =>
 
 interface Props {
   initial: RequirementDraft;
+  /** What a blank form holds, when `initial` is something kept from before: that counts as typed. */
+  blank?: RequirementDraft;
   /** Set when changing a requirement: some saved answers cannot be taken away. */
   saved?: MyBuyerRequirement;
   title: string;
@@ -72,18 +74,44 @@ interface Props {
   isSending: boolean;
   /** Saved, or signed out and on the way to sign-in: leaving asks nothing. */
   canLeaveFreely: boolean;
+  /** The answers are on the phone and come back, so leaving loses nothing and asks nothing. */
+  isKept?: boolean;
+  /** Told of each change, to keep it. */
+  onChange?: (draft: RequirementDraft) => void;
+  onDiscard?: () => void;
+  /** Empties a new form, since leaving it no longer does. */
+  onClear?: () => void;
 }
 
 /** "What do you want?" (board RequirementForm), and the same form to change one. Every rule is in requirementForm.ts. */
-export function RequirementFormView({ initial, saved, title, submitLabel, onSubmit, failure, isSending, canLeaveFreely }: Props) {
+export function RequirementFormView({
+  initial,
+  blank,
+  saved,
+  title,
+  submitLabel,
+  onSubmit,
+  failure,
+  isSending,
+  canLeaveFreely,
+  isKept = false,
+  onChange,
+  onDiscard,
+  onClear,
+}: Props) {
   const c = useColors();
   // Kept, because the page makes a new `initial` each time it draws.
   const [first] = useState(initial);
   const [draft, setDraft] = useState(first);
+  const hasAnswers = hasDraftChanges(draft, blank ?? first);
   useUnsavedChangesGuard({
-    isDirty: !canLeaveFreely && hasDraftChanges(draft, first),
+    isDirty: !canLeaveFreely && !isKept && hasAnswers,
     isSaving: !canLeaveFreely && isSending,
+    onDiscard,
   });
+  useEffect(() => {
+    if (draft !== first) onChange?.(draft);
+  }, [draft, first, onChange]);
   const [errors, setErrors] = useState<RequirementErrors>({});
   // A saved kind that is not among the first six must not be hidden.
   const [isShowingAll, setShowingAll] = useState(() => initial.propertyTypes.some((kind) => !FIRST_KINDS.includes(kind)));
@@ -106,6 +134,12 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
     setErrors(found);
     if (Object.keys(found).length === 0) void onSubmit(draft);
   };
+
+  const askToClear = () =>
+    Alert.alert('Clear the form?', 'Everything you filled in here is taken out.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Clear', style: 'destructive', onPress: onClear },
+    ]);
 
   // The button stays on screen while the answer it is about may not be, so the reason is said beside it too.
   const problem = Object.values(errors).find(Boolean) ?? failure;
@@ -238,6 +272,11 @@ export function RequirementFormView({ initial, saved, title, submitLabel, onSubm
               isRuled
             />
           </Card>
+          {onClear && hasAnswers ? (
+            <View style={styles.clear}>
+              <TextLink label="Clear the form" variant="low" isDisabled={isSending} onPress={askToClear} />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
       <StatusBarCover />
@@ -274,6 +313,7 @@ const styles = StyleSheet.create({
   card: { padding: 14, gap: 16, borderRadius: radius.card, borderCurve: 'continuous' },
   // The link's own height is room enough.
   showAll: { marginVertical: -12, alignItems: 'flex-start' },
+  clear: { alignItems: 'center' },
   areas: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   // Side by side, and one under the other when large text leaves no room.
   area: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },

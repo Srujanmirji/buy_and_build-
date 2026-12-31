@@ -175,14 +175,25 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
           </p>
         </div>
         {!readOnly ? (
-          <button
-            type="button"
-            onClick={() => setEditing({ ...BLANK, category: categories[0]?.slug ?? '' })}
-            disabled={categories.length === 0}
-            className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-          >
-            Add a product
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEditing({ ...BLANK, category: categories[0]?.slug ?? '' })}
+              disabled={categories.length === 0}
+              // No categories because nothing loaded is not the same as having none.
+              aria-describedby={
+                categories.length > 0 ? undefined : error === '' ? 'add-product-why' : 'products-error'
+              }
+              className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            >
+              Add a product
+            </button>
+            {categories.length === 0 && error === '' && (
+              <p id="add-product-why" role="status" className="text-sm font-bold text-amber-800">
+                Add a category first — every product belongs to one.
+              </p>
+            )}
+          </div>
         ) : (
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
             Read-only GST view
@@ -191,7 +202,7 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
       </div>
 
       {error !== '' && (
-        <p role="alert" className="text-sm font-bold text-rose-700">
+        <p id="products-error" role="alert" className="text-sm font-bold text-rose-700">
           {error}
         </p>
       )}
@@ -216,12 +227,6 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
             setSubcategories((current) => [...current.filter((each) => each.slug !== saved.slug), saved])
           }
         />
-      )}
-
-      {categories.length === 0 && (
-        <p role="status" className="text-sm font-bold text-amber-800">
-          Add a category first — every product belongs to one.
-        </p>
       )}
 
       {editing !== null && (
@@ -321,7 +326,7 @@ function Filters({
             value={search}
             onChange={(e) => onSearch(e.target.value)}
             placeholder="Name, brand or code"
-            className="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="mt-1 w-full min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           />
         </label>
 
@@ -330,7 +335,7 @@ function Filters({
           <select
             value={query.category ?? ''}
             onChange={(e) => onNarrow({ category: e.target.value })}
-            className="mt-1 block rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="mt-1 block min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           >
             <option value="">All categories</option>
             {categories.map((c) => (
@@ -346,7 +351,7 @@ function Filters({
           <select
             value={query.status ?? 'all'}
             onChange={(e) => onNarrow({ status: e.target.value as ProductQuery['status'] })}
-            className="mt-1 block rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="mt-1 block min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           >
             <option value="all">Live and retired</option>
             <option value="active">Live only</option>
@@ -390,7 +395,7 @@ function AttentionChip({
       type="button"
       onClick={onClick}
       aria-pressed={isOn}
-      className={`rounded-full border px-3 py-1 text-xs font-bold ${
+      className={`min-h-11 rounded-full border px-3 py-1 text-xs font-bold ${
         isOn
           ? 'border-on-surface bg-on-surface text-white'
           : 'border-outline-variant text-on-surface-variant hover:bg-surface-variant'
@@ -440,7 +445,7 @@ function BulkGst({
             step="0.01"
             value={percent}
             onChange={(e) => setPercent(e.target.value)}
-            className="w-24 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="w-24 min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           />
           <span className="text-sm font-bold text-on-surface">%</span>
         </div>
@@ -461,7 +466,7 @@ function BulkGst({
             )
             .finally(() => setIsSaving(false));
         }}
-        className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+        className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
       >
         {isSaving ? 'Applying…' : `Apply to ${count}`}
       </button>
@@ -469,7 +474,7 @@ function BulkGst({
       <button
         type="button"
         onClick={onCancel}
-        className="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold text-on-surface"
+        className="min-h-11 rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold text-on-surface"
       >
         Clear selection
       </button>
@@ -515,7 +520,7 @@ function Paging({
           type="button"
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
-          className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+          className="min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
         >
           Previous
         </button>
@@ -526,7 +531,7 @@ function Paging({
           type="button"
           disabled={page >= lastPage}
           onClick={() => onPage(page + 1)}
-          className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+          className="min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
         >
           Next
         </button>
@@ -776,7 +781,7 @@ function ProductForm({
             aria-label="Product code"
             value={draft.skuCode}
             onChange={(e) => set({ skuCode: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -785,7 +790,7 @@ function ProductForm({
             aria-label="Product name"
             value={draft.name}
             onChange={(e) => set({ name: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -795,7 +800,7 @@ function ProductForm({
             value={draft.category}
             // A sub-category of the old category does not fit the new one.
             onChange={(e) => set({ category: e.target.value, subcategory: null, productType: null })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           >
             {categories.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -811,7 +816,7 @@ function ProductForm({
             aria-label="Sub-category"
             value={draft.subcategory ?? ''}
             onChange={(e) => set({ subcategory: e.target.value === '' ? null : e.target.value, productType: null })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           >
             <option value="">None</option>
             {subcategories
@@ -831,7 +836,7 @@ function ProductForm({
               aria-label="Type"
               value={draft.productType ?? ''}
               onChange={(e) => set({ productType: e.target.value === '' ? null : e.target.value })}
-              className="w-full rounded-lg border border-outline px-2 py-1"
+              className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
             >
               <option value="">None</option>
               {subcategories
@@ -851,7 +856,7 @@ function ProductForm({
             aria-label="Brand"
             value={draft.brand}
             onChange={(e) => set({ brand: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -860,7 +865,7 @@ function ProductForm({
             aria-label="Unit"
             value={draft.unit}
             onChange={(e) => set({ unit: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -870,7 +875,7 @@ function ProductForm({
             value={gstPercent}
             onChange={(e) => setGstPercent(e.target.value)}
             inputMode="decimal"
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
       </div>
@@ -881,7 +886,7 @@ function ProductForm({
           value={draft.specification ?? ''}
           onChange={(e) => set({ specification: e.target.value })}
           rows={2}
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -894,7 +899,7 @@ function ProductForm({
           onChange={(e) => set({ description: e.target.value })}
           rows={4}
           maxLength={2000}
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -905,7 +910,7 @@ function ProductForm({
           value={(draft.features ?? []).join('\n')}
           onChange={(e) => set({ features: e.target.value.split('\n') })}
           rows={4}
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -915,7 +920,7 @@ function ProductForm({
           value={draft.hsnCode ?? ''}
           onChange={(e) => set({ hsnCode: e.target.value === '' ? null : e.target.value })}
           inputMode="numeric"
-          className="w-full rounded-lg border border-outline px-2 py-1 sm:w-40"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 sm:w-40"
         />
       </Field>
 
@@ -925,7 +930,7 @@ function ProductForm({
           value={draft.imageUrl ?? ''}
           onChange={(e) => set({ imageUrl: e.target.value === '' ? null : e.target.value })}
           placeholder="https://…"
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -937,11 +942,11 @@ function ProductForm({
           onChange={(e) => set({ images: e.target.value.split('\n') })}
           rows={3}
           placeholder="https://…"
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={draft.isActive !== false}
@@ -957,11 +962,11 @@ function ProductForm({
         <button
           type="submit"
           disabled={isSaving}
-          className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
         >
           {isSaving ? 'Saving…' : 'Save product'}
         </button>
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-bold">
+        <button type="button" onClick={onCancel} className="min-h-11 px-4 py-2 text-sm font-bold">
           Cancel
         </button>
       </div>
@@ -998,7 +1003,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onChange={(e) => update(index, { label: e.target.value })}
             placeholder="Grade"
             maxLength={60}
-            className="w-40 rounded-lg border border-outline px-2 py-1"
+            className="w-40 min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
           <input
             aria-label={`Specification ${index + 1} value`}
@@ -1006,7 +1011,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onChange={(e) => update(index, { value: e.target.value })}
             placeholder="OPC 53"
             maxLength={200}
-            className="min-w-[160px] flex-1 rounded-lg border border-outline px-2 py-1"
+            className="min-w-[160px] flex-1 min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
           <button
             type="button"
@@ -1014,7 +1019,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onClick={() => move(index, -1)}
             aria-label={`Move specification ${index + 1} up`}
             data-tip={`Move specification ${index + 1} up`}
-            className={`relative px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
+            className={`relative -my-1 inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
           >
             ↑
           </button>
@@ -1024,7 +1029,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onClick={() => move(index, 1)}
             aria-label={`Move specification ${index + 1} down`}
             data-tip={`Move specification ${index + 1} down`}
-            className={`relative px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
+            className={`relative -my-1 inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
           >
             ↓
           </button>
@@ -1032,7 +1037,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             type="button"
             onClick={() => onChange(specs.filter((_, i) => i !== index))}
             aria-label={`Remove specification ${index + 1}`}
-            className="px-1 text-xs font-bold text-rose-700"
+            className="-my-1 inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-xs font-bold text-rose-700"
           >
             Remove
           </button>
@@ -1042,7 +1047,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
         <button
           type="button"
           onClick={() => onChange([...specs, { label: '', value: '' }])}
-          className="text-xs font-bold underline"
+          className="inline-flex min-h-11 items-center text-xs font-bold underline"
         >
           + Add a specification
         </button>
@@ -1095,7 +1100,7 @@ function CategoryManager({
         <button
           type="button"
           onClick={() => setIsOpen((open) => !open)}
-          className="text-xs font-bold underline"
+          className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold underline"
         >
           {isOpen ? 'Close' : 'Add a category'}
         </button>
@@ -1118,12 +1123,12 @@ function CategoryManager({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Tiles & flooring"
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             />
             <button
               type="button"
               onClick={() => void add()}
-              className="rounded-lg border border-outline px-3 py-1 text-xs font-bold"
+              className="min-h-11 rounded-lg border border-outline px-3 py-1 text-xs font-bold"
             >
               Add
             </button>
@@ -1200,7 +1205,11 @@ function SubcategoryManager({
             ({shelves.length}, with {subcategories.length - shelves.length} types inside them)
           </span>
         </h3>
-        <button type="button" onClick={() => setIsOpen((open) => !open)} className="text-xs font-bold underline">
+        <button
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold underline"
+        >
           {isOpen ? 'Close' : 'Add a sub-category or type'}
         </button>
       </div>
@@ -1220,7 +1229,7 @@ function SubcategoryManager({
                   .join(' · ')}
                 {subcategories.some((sub) => sub.parentSlug && sub.categorySlug === category.slug) && (
                   <details>
-                    <summary className="cursor-pointer font-bold">Types</summary>
+                    <summary className="-my-2 cursor-pointer py-3.5 font-bold">Types</summary>
                     <ul className="ml-4">
                       {shelves
                         .filter((sub) => sub.categorySlug === category.slug && typesOf(sub.slug).length > 0)
@@ -1252,7 +1261,7 @@ function SubcategoryManager({
                 setCategorySlug(e.target.value);
                 setParentSlug('');
               }}
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             >
               {categories.map((category) => (
                 <option key={category.slug} value={category.slug}>
@@ -1264,7 +1273,7 @@ function SubcategoryManager({
               aria-label="Sub-category of the new type"
               value={parentSlug}
               onChange={(e) => setParentSlug(e.target.value)}
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             >
               <option value="">A new sub-category</option>
               {shelves
@@ -1280,12 +1289,12 @@ function SubcategoryManager({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ordinary Portland Cement (OPC)"
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             />
             <button
               type="button"
               onClick={() => void add()}
-              className="rounded-lg border border-outline px-3 py-1 text-xs font-bold"
+              className="min-h-11 rounded-lg border border-outline px-3 py-1 text-xs font-bold"
             >
               Add
             </button>

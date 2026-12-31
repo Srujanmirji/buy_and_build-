@@ -206,9 +206,11 @@ describe('What a moderator sees before keeping a listing', () => {
     await user.click(confirm);
 
     expect(removeListingPhotoByAdmin).toHaveBeenCalledWith('listing-1', PHOTO_ID, 'abc phone number on the wall');
-    expect(within(card).getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual([
-      'Photo 1 of 1, 3 BHK near Gokul Road (cover)',
-    ]);
+    await waitFor(() =>
+      expect(within(card).getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual([
+        'Photo 1 of 1, 3 BHK near Gokul Road (cover)',
+      ]),
+    );
     expect(within(card).queryByLabelText(/Reason the owner will see/)).not.toBeInTheDocument();
   });
 
@@ -262,7 +264,10 @@ describe('What a moderator sees before keeping a listing', () => {
     await user.click(within(card).getByRole('button', { name: 'Confirm removal' }));
 
     expect(removeListingPhotoByAdmin).toHaveBeenCalledWith('listing-1', 'video-1', 'Shows another property');
-    expect(await within(card).findByText('Video removed.')).toHaveAttribute('role', 'status');
+    const status = await within(card).findByText('Video removed.');
+    expect(status).toHaveAttribute('role', 'status');
+    // A frame later, and it would take the typing below if that began first.
+    await waitFor(() => expect(status).toHaveFocus());
     expect(within(card).queryByLabelText('3 BHK near Gokul Road, video')).not.toBeInTheDocument();
 
     await user.click(within(card).getByRole('button', { name: 'Remove voice-over' }));
@@ -270,7 +275,9 @@ describe('What a moderator sees before keeping a listing', () => {
     await user.click(within(card).getByRole('button', { name: 'Confirm removal' }));
 
     expect(removeListingPhotoByAdmin).toHaveBeenCalledWith('listing-1', 'voice-1', 'Reads out a phone number');
-    expect(within(card).queryByLabelText('3 BHK near Gokul Road, voice-over')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(card).queryByLabelText('3 BHK near Gokul Road, voice-over')).not.toBeInTheDocument(),
+    );
     // The photos are untouched.
     expect(within(card).getAllByRole('img')).toHaveLength(2);
   });

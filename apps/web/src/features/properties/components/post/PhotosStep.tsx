@@ -15,7 +15,7 @@ import { PhotoTagSelect } from '../../../../shared/components/PhotoTagSelect';
 import { PostMedia } from './PostMedia';
 import { TextArea, TextField } from './PostFields';
 import { photoAt } from '../../../../shared/lib/photo-size';
-import type { DraftPhotos, PickedPhoto } from '../../use-draft-photos';
+import { canRetryPhoto, type DraftPhotos, type PickedPhoto } from '../../use-draft-photos';
 
 export type { PickedPhoto } from '../../use-draft-photos';
 
@@ -37,6 +37,16 @@ interface PhotosStepProps {
 
 /** The picked files that may be sent (the shared rule), up to the room left, and why any were not kept. */
 const pick = (files: FileList, have: number, max: number, noun: string) => pickPhotos([...files], have, max, noun);
+
+/** A photo or plan on its tile, or words in its place when the browser cannot draw the file. */
+function TilePicture({ url, alt }: { url: string; alt: string }) {
+  const [isBroken, setIsBroken] = useState(false);
+  if (isBroken) return <p className="property-post-no-preview">No preview</p>;
+  return <img src={photoAt(url, 480)} alt={alt} loading="lazy" onError={() => setIsBroken(true)} />;
+}
+
+/** One that can never go up has only its Remove. */
+const isRefused = (photo: PickedPhoto) => photo.status === 'failed' && !canRetryPhoto(photo);
 
 /**
  * Photos, floor plans and a title — then a preview of the
@@ -118,16 +128,26 @@ export function PhotosStep({
     setFocusTick((tick) => tick + 1);
   };
 
-  const state =(photo: PickedPhoto, name: string) => (
-    <p className="property-post-photo-state" data-status={photo.status}>
-      {PHOTO_STATUS_TEXT[photo.status]}
-      {photo.status === 'failed' ? (
-        <button type="button" onClick={() => retry(photo.id)}>
-          Retry<span className="sr-only"> {name}</span>
-        </button>
-      ) : null}
-    </p>
-  );
+  const state = (photo: PickedPhoto, name: string) => {
+    const refusal = photo.status === 'failed' ? photo.refusal : null;
+    return (
+      <>
+        <p className="property-post-photo-state" data-status={photo.status}>
+          {PHOTO_STATUS_TEXT[photo.status]}
+          {photo.status === 'failed' && canRetryPhoto(photo) ? (
+            <button type="button" onClick={() => retry(photo.id)}>
+              Retry<span className="sr-only"> {name}</span>
+            </button>
+          ) : null}
+        </p>
+        {refusal ? (
+          <p className="property-post-error" role="alert">
+            {refusal}
+          </p>
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <div className="property-post-photos-layout">
@@ -183,18 +203,20 @@ export function PhotosStep({
             <ul className="property-post-thumbs" aria-label="Photos you picked">
               {photos.map((photo, index) => (
                 <li key={photo.id}>
-                  <img src={photoAt(photo.url, 480)} alt={`Photo ${index + 1}`} loading="lazy" />
-                  {index === 0 ? <span className="property-post-cover">Cover</span> : null}
+                  <TilePicture url={photo.url} alt={`Photo ${index + 1}`} />
+                  {index === 0 && !isRefused(photo) ? <span className="property-post-cover">Cover</span> : null}
                   {state(photo, `photo ${index + 1}`)}
-                  <PhotoTagSelect
-                    className="property-post-photo-tag"
-                    kind={kind}
-                    value={photo.tag}
-                    onChange={(next) => uploads.setTag(photo.id, next)}
-                    photoName={`photo ${index + 1}`}
-                  />
+                  {isRefused(photo) ? null : (
+                    <PhotoTagSelect
+                      className="property-post-photo-tag"
+                      kind={kind}
+                      value={photo.tag}
+                      onChange={(next) => uploads.setTag(photo.id, next)}
+                      photoName={`photo ${index + 1}`}
+                    />
+                  )}
                   <div>
-                    {index > 0 ? (
+                    {index > 0 && !isRefused(photo) ? (
                       <button
                         type="button"
                         id={controlId('cover', photo.id)}
@@ -219,7 +241,7 @@ export function PhotosStep({
           ) : null}
           {/* Polite, and only when a photo lands or fails: not once per byte. */}
           <p className="property-post-hint" role="status">
-            {uploadProgress(photos)}
+            {uploadProgress(photos, canRetryPhoto)}
           </p>
         </div>
 
@@ -255,7 +277,7 @@ export function PhotosStep({
               <ul className="property-post-thumbs" aria-label="Floor plans you picked">
                 {floorPlans.map((plan, index) => (
                   <li key={plan.id}>
-                    <img src={photoAt(plan.url, 480)} alt={`Floor plan ${index + 1}`} loading="lazy" />
+                    <TilePicture url={plan.url} alt={`Floor plan ${index + 1}`} />
                     {state(plan, `floor plan ${index + 1}`)}
                     <div>
                       <button
@@ -272,7 +294,7 @@ export function PhotosStep({
               </ul>
             ) : null}
             <p className="property-post-hint" role="status">
-              {uploadProgress(floorPlans)}
+              {uploadProgress(floorPlans, canRetryPhoto)}
             </p>
           </div>
         ) : null}

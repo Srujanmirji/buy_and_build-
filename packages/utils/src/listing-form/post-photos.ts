@@ -48,22 +48,60 @@ export const PHOTO_STATUS_TEXT: Record<PhotoStatus, string> = {
   failed: 'Did not upload',
 };
 
+/** Whether any that failed is offered a Retry; `canRetry` is what decides that on its own tile. */
+const canRetryAny = <T extends { status: string }>(items: readonly T[], canRetry: (item: T) => boolean) =>
+  items.some((item) => item.status === 'failed' && canRetry(item));
+
 /** One line for the whole set, said as each one lands rather than as bytes move. */
-export function uploadProgress(items: readonly { status: PhotoStatus }[]): string {
+export function uploadProgress<T extends { status: PhotoStatus }>(
+  items: readonly T[],
+  canRetry: (item: T) => boolean,
+): string {
   const done = items.filter((item) => item.status === 'uploaded').length;
   const going = items.filter((item) => item.status === 'uploading' || item.status === 'waiting').length;
   const failed = items.length - done - going;
   if (going > 0) return `Uploading: ${done} of ${done + going + failed} uploaded.`;
-  if (failed > 0) return `${failed} did not upload. Retry, or remove ${failed === 1 ? 'it' : 'them'} to go on.`;
+  if (failed > 0) {
+    const remove = canRetryAny(items, canRetry) ? 'Retry, or remove' : 'Remove';
+    return `${failed} did not upload. ${remove} ${failed === 1 ? 'it' : 'them'} to go on.`;
+  }
   return done > 0 ? `All ${done} uploaded.` : '';
 }
 
 export const PHOTO_FAILED_HOLD = 'A photo did not upload. Retry it, or remove it, to go on.';
+/** When none that failed can ever go up. */
+export const PHOTO_REFUSED_HOLD = 'A photo did not upload. Remove it to go on.';
 export const PHOTO_UPLOADING_HOLD = 'Your photos are still uploading. Continue once they are up.';
-export const PHOTO_HOLDS: readonly string[] = [PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD];
+export const PHOTO_HOLDS: readonly string[] = [PHOTO_FAILED_HOLD, PHOTO_REFUSED_HOLD, PHOTO_UPLOADING_HOLD];
 
 /** Why the photos step cannot be left yet, or '' when every photo is on the draft. */
-export function photoHold(photos: readonly { status: string }[]): string {
-  if (photos.some((photo) => photo.status === 'failed')) return PHOTO_FAILED_HOLD;
+export function photoHold<T extends { status: string }>(photos: readonly T[], canRetry: (photo: T) => boolean): string {
+  if (photos.some((photo) => photo.status === 'failed')) {
+    return canRetryAny(photos, canRetry) ? PHOTO_FAILED_HOLD : PHOTO_REFUSED_HOLD;
+  }
   return photos.some((photo) => photo.status !== 'uploaded') ? PHOTO_UPLOADING_HOLD : '';
+}
+
+const TOO_LARGE = 'That file is too large. Choose a smaller one.';
+/**
+ * The API's codes for a photo, video or voice-over it refuses for what the file
+ * is: the same file is refused again however often it is sent. Each has words
+ * for an answer that carries none.
+ */
+export const REFUSED_FILE_WORDS: ReadonlyMap<string, string> = new Map([
+  ['PHOTO_TOO_LARGE', 'That photo is too large. Use one under 50 megapixels and 12000 pixels on its longest side.'],
+  ['FILE_TOO_LARGE', TOO_LARGE],
+  ['PAYLOAD_TOO_LARGE', TOO_LARGE],
+  ['FILE_TYPE_NOT_ALLOWED', 'That type of file cannot be used. Choose another one.'],
+  ['PHOTO_UNREADABLE', 'That photo could not be read. Try another one.'],
+  ['IMAGE_UNREADABLE', 'That photo could not be read. Try another one.'],
+  ['MEDIA_UNREADABLE', 'That file could not be read. Save a new copy of it and send that one.'],
+]);
+
+/** Why a file can never go up, in the server's words when it sent any; null when sending it again may work. */
+export function fileRefusal(code: string | null | undefined, sentence: string): string | null {
+  const words = REFUSED_FILE_WORDS.get(code ?? '');
+  if (words === undefined) return null;
+  // The server's sentence for an oversize request is about any request ("Shorten the text...").
+  return code === 'PAYLOAD_TOO_LARGE' ? words : sentence.trim() || words;
 }

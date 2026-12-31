@@ -1,8 +1,14 @@
 import { publicUrl } from '../shared/lib/public-url';
-import { zCatalogueSitemap, zSitemap } from '@buybuild/contracts/schemas';
+import { zCatalogueFacets, zCatalogueSitemap, zSitemap } from '@buybuild/contracts/schemas';
 import type { LoaderFunctionArgs } from 'react-router';
 import { apiFetch, visitorHeaders } from '../shared/api/api-origin';
 import { listBuilders, searchProjects } from '../shared/api/projects.api';
+import { categoryPath } from '../features/materials/categories';
+import {
+  directorySections,
+  groupHref,
+  hasOwnPage,
+} from '../features/services/catalogue-navigation';
 
 /**
  * Every page worth a crawler's time, generated from the database.
@@ -14,7 +20,6 @@ import { listBuilders, searchProjects } from '../shared/api/projects.api';
 const STATIC_PATHS = [
   '/',
   '/properties',
-  '/properties/in',
   '/materials',
   '/services',
   '/about',
@@ -25,6 +30,12 @@ const STATIC_PATHS = [
   '/delete-account',
   '/terms',
 ];
+
+/** The services groups with a page of their own; the rest only open their results. */
+const SERVICE_GROUP_PATHS = directorySections
+  .flatMap((section) => section.groups)
+  .filter(hasOwnPage)
+  .map(groupHref);
 
 const XML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -77,6 +88,18 @@ async function readProducts(headers: HeadersInit) {
   }
 }
 
+/** The materials categories that have products, or none if they cannot be read: extras, like products. */
+async function readCategories(headers: HeadersInit) {
+  try {
+    const response = await apiFetch('/v1/catalogue/facets', { headers });
+    const parsed = zCatalogueFacets.safeParse(await response.json());
+    if (!response.ok || !parsed.success) return [];
+    return parsed.data.categories.filter((category) => category.count > 0);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * The most addresses one sitemap file may hold.
  *
@@ -98,17 +121,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
     throw new Response('Sitemap unavailable', { status: 503 });
   }
 
-  const [projects, builders, products] = await Promise.all([
+  const [projects, builders, products, categories] = await Promise.all([
     collect((offset) => searchProjects({ limit: PAGE_SIZE, offset }, headers)),
     collect((offset) => listBuilders({ limit: PAGE_SIZE, offset }, headers)),
     readProducts(headers),
+    readCategories(headers),
   ]);
 
   const urls = [
-    ...STATIC_PATHS.map((path) => entry(`${origin}${path}`)),
+    ...[...STATIC_PATHS, ...SERVICE_GROUP_PATHS].map((path) => entry(`${origin}${path}`)),
+    ...categories.map((category) => entry(`${origin}${categoryPath(category.slug)}`)),
     // These index pages are noindex when empty, so list them only with content.
     ...(projects.length > 0 ? [entry(`${origin}/properties/projects`)] : []),
     ...(builders.length > 0 ? [entry(`${origin}/properties/builders`)] : []),
+    ...(parsed.data.places.some((place) => place.localitySlug === null)
+      ? [entry(`${origin}/properties/in`)]
+      : []),
     ...parsed.data.places.map((place) =>
       entry(
         place.localitySlug

@@ -34,7 +34,7 @@ export function ProviderEnquiryForm({ onClose }: { onClose: () => void }) {
           .finally(() => setBusy(false));
       }}
     >
-      <p>Leave your details to join the BuyNBuild service provider network.</p>
+      <p>Leave your details to join the Buy N Build service provider network.</p>
       <label>
         Full name
         <input

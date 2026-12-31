@@ -58,23 +58,15 @@ export function PropertyMegaMenu({
             <PropertyIcon name="chevron" />
           </Link>
         ))}
-        {section === 'Rent' && (
-          <p className="property-unavailable">PG / co-living listings are not available yet.</p>
-        )}
       </div>
       <div className="property-mega-column">
-        <h3>{section === 'Insights' ? 'Coming to insights' : 'Popular searches'}</h3>
+        <h3>{section === 'Insights' ? 'Calculators' : 'Popular searches'}</h3>
         {content.popular.map((item) => (
           <Link key={item.label} to={item.href} onClick={onClose}>
             {item.label}
             <PropertyIcon name="chevron" />
           </Link>
         ))}
-        {section === 'Insights' && (
-          <p className="property-unavailable">
-            Articles, price trends and resident reviews are not available yet.
-          </p>
-        )}
       </div>
       <aside className="property-mega-insights">
         <div className="property-insights-title">
@@ -85,8 +77,8 @@ export function PropertyMegaMenu({
         {[
           {
             title: 'Understand localities',
-            text: 'Explore places in your selected city.',
-            href: landingUrl(city, 'localities'),
+            text: 'Browse homes by city and locality.',
+            href: '/properties/in',
             icon: 'pin',
           },
           {
@@ -118,7 +110,6 @@ export function PropertyMegaMenu({
             </span>
           </Link>
         ))}
-        <p>Resident reviews and price trends: not yet available.</p>
       </aside>
     </div>
   );

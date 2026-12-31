@@ -513,7 +513,7 @@ function assertCoherent(listing: ListingShape, priced = true): void {
   }
   // False counts as given: an agent cannot answer the owner's question either way.
   if (listing.isExclusive != null && listing.relationship !== undefined && listing.relationship !== 'owner') {
-    throw new BadRequestError('EXCLUSIVE_FOR_OWNERS_ONLY', 'Only an owner can say they post this only on BuyNBuild');
+    throw new BadRequestError('EXCLUSIVE_FOR_OWNERS_ONLY', 'Only an owner can say they post this only on Buy N Build');
   }
   if (listing.shareWithAgents === false && listing.relationship !== undefined && listing.relationship !== 'owner') {
     throw new BadRequestError('AGENT_CHOICE_FOR_OWNERS_ONLY', 'Only an owner can ask not to be contacted by agents');

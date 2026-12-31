@@ -1,0 +1,12 @@
+{
+  "name": "Buy N Build",
+  "short_name": "Buy N Build",
+  "start_url": "/",
+  "display": "browser",
+  "theme_color": "#FF6E42",
+  "background_color": "#F8FAFC",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

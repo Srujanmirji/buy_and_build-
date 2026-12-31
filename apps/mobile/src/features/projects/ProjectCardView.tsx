@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ProjectCard } from '@buybuild/contracts/types';
 import { Photo } from '@/features/ui/Photo';
 import { PhotoLabel } from '@/features/ui/PhotoLabel';
@@ -15,6 +15,7 @@ const PHOTO_HEIGHT = 178 * scale;
 /** One project on a white card: its photo with the stage it is at, then its words. It fills the list's width. */
 export function ProjectCardView({ project }: { project: ProjectCard; isWide?: boolean }) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   const { price, facts, place, builder, possession, stage } = projectWords(project);
   const rera = project.isReraVerified ? 'RERA registered' : null;
 
@@ -32,6 +33,8 @@ export function ProjectCardView({ project }: { project: ProjectCard; isWide?: bo
           iconSize={44}
           emptyLabel="No photo yet"
           emptyColor={c.tint}
+          // Larger words, left in the middle, would reach under the stage.
+          emptyTop={fontScale > 1 ? 16 : undefined}
         />
         <View style={styles.stage}>
           <PhotoLabel label={possession ?? stage} />

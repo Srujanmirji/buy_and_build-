@@ -6,6 +6,7 @@ import { ProviderCheckQueue } from '../components/ProviderCheckQueue';
 import { ProviderReview, ServiceAdminCatalogue } from '../components/ServiceAdminCatalogue';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { savedName, tradeName } from '@buybuild/contracts/trade-labels';
 import type {
   OwnProvider,
   ServiceCatalogue,
@@ -82,7 +83,7 @@ function JobCard({ job, run, busy }: { job: ServiceJob; run: Run; busy: boolean 
     <article className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h3 className="text-xl font-bold">{job.serviceName}</h3>
+          <h3 className="text-xl font-bold">{savedName(job.serviceName)}</h3>
           <p className="text-sm">
             {job.providerName} · {job.viewerRole} view
           </p>
@@ -103,7 +104,7 @@ function JobCard({ job, run, busy }: { job: ServiceJob; run: Run; busy: boolean 
         {job.address}, {job.pincode}
       </p>
       <p className="text-sm">
-        Direct payment: {label(job.paymentStatus)}. BuyNBuild does not collect this payment.
+        Direct payment: {label(job.paymentStatus)}. Buy N Build does not collect this payment.
       </p>
       {job.arrivalCode && job.status !== 'completed' ? (
         <div className="rounded-xl bg-slate-100 p-4">
@@ -285,7 +286,7 @@ function RequestCard({ request, run, busy }: { request: ServiceRequest; run: Run
   const [recipient, setRecipient] = useState(request.recipients[0]?.id ?? '');
   return (
     <article className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-      <h3 className="text-xl font-bold">{request.serviceName}</h3>
+      <h3 className="text-xl font-bold">{savedName(request.serviceName)}</h3>
       <p className="text-sm font-bold">
         {request.status} · {request.viewerRole} view · {request.pincode}
       </p>
@@ -555,7 +556,7 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
       <p className="text-sm text-on-surface-variant">
         {admin
           ? 'Review service businesses, the catalogue, job history and disputes.'
-          : 'Manage quotes, appointments and work progress. Pay providers directly; payment reports are acknowledgments, not BuyNBuild settlements.'}
+          : 'Manage quotes, appointments and work progress. Pay providers directly; payment reports are acknowledgments, not Buy N Build settlements.'}
       </p>
       {error ? (
         <div role="alert" className="rounded-xl border border-rose-200 p-4">
@@ -650,7 +651,7 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
                       >
                         {businesses.map((b) => (
                           <option key={b.id} value={b.id}>
-                            {b.businessName} ({b.category})
+                            {b.businessName} ({tradeName(b.category)})
                           </option>
                         ))}
                       </select>
@@ -667,7 +668,7 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
                           )
                           .map((s) => (
                             <option key={s.id} value={s.id}>
-                              {s.name}
+                              {savedName(s.name)}
                             </option>
                           ))}
                       </select>

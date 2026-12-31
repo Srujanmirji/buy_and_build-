@@ -15,7 +15,7 @@ interface ProductCardProps {
 /**
  * One product as a grid card, for the shelf's grid view: picture, brand,
  * name, its code (with "+N more" for a product with options), the price range
- * with GST, and Send inquiry. The same facts as the row, laid out to scan
+ * with GST, and Enquire. The same facts as the row, laid out to scan
  * across rather than down.
  */
 export function ProductCard({ item, onEnquire, priority = false }: ProductCardProps) {
@@ -35,7 +35,7 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
         <ProductPicture
           src={photoAt(item.imageUrl, 480) ?? undefined}
           srcSet={photoSrcSet(item.imageUrl)}
-          sizes="(min-width: 1024px) 300px, 50vw"
+          sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
           category={item.category}
           subcategory={item.subcategory}
           alt={item.name}
@@ -46,13 +46,13 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
       </Link>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
+        <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-600">{label}</p>
         <h3 className="font-heading text-sm font-black leading-snug text-slate-900 line-clamp-2">
           <Link to={href} className="transition-colors hover:text-[var(--color-accent)]">
             {item.name}
           </Link>
         </h3>
-        <p className="truncate text-[11px] font-semibold uppercase text-slate-400">
+        <p className="truncate text-[11px] font-semibold uppercase text-slate-600">
           SKU: {item.skuCode}
           {item.moreOptions ? (
             <span className="ml-1 font-bold normal-case text-[var(--color-accent)]" data-testid="more-options">
@@ -65,10 +65,10 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
           {item.priceRange ? (
             <>
               <span className="block font-heading text-base font-black text-slate-900">{formatINRRange(item.priceRange)}</span>
-              <span className="text-[11px] font-semibold text-slate-500">per {item.unit} incl. GST</span>
+              <span className="text-[11px] font-semibold text-slate-600">per {item.unit} incl. GST</span>
             </>
           ) : (
-            <span className="text-xs font-bold text-slate-500">No seller near you yet</span>
+            <span className="text-xs font-bold text-slate-600">No seller near you yet</span>
           )}
         </p>
         {item.sellerCount !== undefined && item.sellerCount > 0 && (
@@ -82,11 +82,11 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
           <button
             type="button"
             onClick={onEnquire}
-            aria-label={`Send inquiry about ${item.name}`}
+            aria-label={`Enquire about ${item.name}`}
             className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-container px-3 text-xs font-bold text-on-primary-container transition-opacity hover:opacity-90 cursor-pointer"
           >
             <MarketplaceIcon name="message" className="h-4 w-4" />
-            Send inquiry
+            Enquire
           </button>
         ) : (
           <Link

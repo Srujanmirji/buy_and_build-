@@ -68,7 +68,7 @@ describe('Task 04 — Homepage & Discovery Hub', () => {
 
     // The banner is a whole section, and the header button goes with it.
     await waitFor(() =>
-      expect(screen.queryByRole('link', { name: 'Go Premium' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('link', { name: 'Get Premium' })).not.toBeInTheDocument(),
     );
     expect(screen.queryByText(/BUY & BUILD PREMIUM/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/₹499/)).not.toBeInTheDocument();

@@ -324,17 +324,27 @@ export function stepName(step: DraftStep, draft: Pick<OwnerListingDraft, 'proper
   }
 }
 
-/** "Fix photo 5 and the title to go on": every problem of the photos step, or nothing when there is none. */
-export function fixLine(failedPhotos: readonly number[], errors: Partial<Record<keyof OwnerListingDraft, string>>): string {
-  const parts = [
-    ...failedPhotos.map((number) => `photo ${number}`),
+const listed = (parts: readonly string[]) =>
+  parts.length < 2 ? parts.join() : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+
+/**
+ * "Fix photo 5 and the title to go on": every problem of the photos step, or nothing when there is none.
+ * A photo in `refused` can never go up, so it is only to be removed.
+ */
+export function fixLine(
+  failedPhotos: readonly number[],
+  errors: Partial<Record<keyof OwnerListingDraft, string>>,
+  refused: readonly number[] = [],
+): string {
+  const removed = failedPhotos.filter((number) => refused.includes(number)).map((number) => `photo ${number}`);
+  const fixed = [
+    ...failedPhotos.filter((number) => !refused.includes(number)).map((number) => `photo ${number}`),
     ...(errors.title ? ['the title'] : []),
     ...(errors.description ? ['the description'] : []),
     ...(errors.videoUrl ? ['the YouTube link'] : []),
   ];
-  if (parts.length === 0) return '';
-  const last = parts.at(-1);
-  return `Fix ${parts.length === 1 ? last : `${parts.slice(0, -1).join(', ')} and ${last}`} to go on`;
+  if (removed.length === 0) return fixed.length > 0 ? `Fix ${listed(fixed)} to go on` : '';
+  return `Remove ${listed(removed)}${fixed.length > 0 ? `, then fix ${listed(fixed)}` : ''} to go on`;
 }
 
 export interface FurnishingNeed {

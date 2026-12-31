@@ -464,6 +464,47 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, words and small faults found by posting a home and saving some.**
+
+- **A photo the phone cannot read** is no longer blamed on the connection alone: "A photo could not be read, so none were
+  added. It may be damaged, or kept online and not on this phone. Choose again without it, or check your connection."
+  The same words wherever a photo is chosen. The picker hands over every photo or none, so the good ones cannot be kept.
+- **The clock on your own listing** is dark in the light theme while the pale strip is open, scrolled or not.
+- **What stops the photos step names what can be done:** "Remove photo 3 to go on" when that photo can never go up, "Fix"
+  when it can be sent again. The app says "Try again" where the shared sentence says "Retry", as its button does.
+- **A removal from Saved that fails names the home,** "3 BHK flat, Keshwapur was not removed.", and its Undo goes. A home
+  since rented out shows its rent with "a month", as the other cards do.
+
+**2026-12-31, small faults found by trying the app: a false warning, large text and a few words.**
+
+- **Leaving a new requirement asks nothing,** because the phone keeps it and it is there next time. This replaces "Close
+  still asks" just below. "Clear the form", an underlined link under the last card once something is filled in, asks and then
+  empties it. The warning stays while changing a posted requirement, and where the phone could not keep the answers.
+- **At large text the yard card stacks:** past 1.15 times the normal size, the same limit as a business's row, the name
+  has the whole width, with the price and then Enquire under it. Nothing moves below that size.
+  A note's button ("Post your need") and Remove on a saved home that is gone do the same past `stackFromScale`.
+- **Every slash in a trade's name has a space on both sides,** and "Road roller with operator" is one, like its neighbours.
+  Here and on the website; the category ids, the saved interest names and the addresses are as they were. The headline
+  the website writes for a new business uses the new words, and older headlines are shown with them.
+- **Words that send someone to the last tab call it "the You tab",** its name in the bar, never "Account".
+- **"No photo yet" on a project card starts at the top once text is larger than normal,** so the stage does not cover it.
+
+**2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
+
+- **Show shops says what it waits for.** Until the pincode is whole, the line under the box is "Enter a 6-digit pincode to
+  use Show shops.", which a screen reader also hears on the button. The words are the ones beside Show on Services.
+  Once it is whole the line is "Tap Show shops to see who serves this pincode.", or where the number came from while it is
+  still the account's. On "Find your pincode" the line stands above the button: "Pick an area to use Show shops."
+- **Removing a home that is no longer listed shows Undo too,** in the same bar: "Removed <title>". The server does not
+  save a home that is not listed, so the removal waits on the phone, as a saved search's does, until the next removal,
+  leaving the list or the app going to the background. Undo puts it back in its place. Rejected: asking first, which
+  every other removal on Saved does without.
+- **A new requirement is kept on the phone until it is sent,** as a new business listing is, so closing the app does not
+  lose it. Close still asks "Discard your changes?"; Discard, sending and signing out clear it. Changing a posted
+  requirement keeps nothing: what was posted is still there to start from.
+- **The category chosen on a shop's page is in its address** (`/shop/<id>?category=<slug>`), as on the website. One the
+  shop does not have shows everything.
+
 **2026-12-31, Projects beside the deals on Properties and Search.** Both rows are now Buy, Rent, PG, Projects, Commercial,
 the order on Home. The owner looked for projects there and found none. This replaces "No Projects chip on Search"
 (2026-11-20), from before the app had a list of projects.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import type { ServiceCatalogue, ServiceOffering, PublicProvider } from '@buybuild/contracts/types';
+import { savedName } from '@buybuild/contracts/trade-labels';
 import { Button } from '@buybuild/ui/Button';
 import { formatINR } from '@buybuild/utils/formatters';
 import { catalogue, serviceOfferings, mutateService, fieldClass } from '../services.api';
@@ -270,7 +271,7 @@ export default function ServiceRequestPage() {
             .filter((s) => s.niche !== 'consultation')
             .map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {savedName(s.name)}
               </option>
             ))}
         </select>

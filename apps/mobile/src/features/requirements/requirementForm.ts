@@ -91,6 +91,16 @@ export const EMPTY_REQUIREMENT_DRAFT: RequirementDraft = {
   contactPreference: 'in_app',
 };
 
+/** Whether what the phone kept of a new requirement can still be shown: every answer there, and only kinds the form has. */
+export function isWholeDraft(draft: Record<string, unknown>): boolean {
+  const isAlike = Object.entries(EMPTY_REQUIREMENT_DRAFT).every(([key, empty]) => {
+    const kept = draft[key];
+    if (Array.isArray(empty)) return Array.isArray(kept) && kept.every((each) => typeof each === 'string');
+    return empty === null ? kept === null : typeof kept === typeof empty;
+  });
+  return isAlike && (draft.propertyTypes as string[]).every((kind) => TYPE_LABELS.has(kind));
+}
+
 export type RequirementErrors = Partial<Record<keyof RequirementDraft, string>>;
 
 const ANY: BudgetBand = { id: ANY_BAND, label: 'Any budget' };

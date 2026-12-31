@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { ProfessionalDetail } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
+import { tradeName } from '@buybuild/contracts/trade-labels';
 import { Button } from '@buybuild/ui/Button';
 import { serviceCall } from '../services.api';
 import { photoAt } from '../../../shared/lib/photo-size';
@@ -156,7 +157,7 @@ export function ProfessionalProfileTabs({
               ))
             ) : (
               <div className="service-profile-service-empty">
-                <h3>{expert ? 'Consultations' : data.provider.category.replace(/_/g, ' ')}</h3>
+                <h3>{expert ? 'Consultations' : tradeName(data.provider.category)}</h3>
                 <p>
                   {expert
                     ? 'No consultations have been published yet.'

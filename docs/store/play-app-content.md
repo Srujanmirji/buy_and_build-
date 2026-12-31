@@ -2,7 +2,9 @@
 
 Play Console, then **Monitor and improve > Policy and programs > App content**. Do each card below.
 
-These answers describe version 1.0.0 (version code 8) as the code is on 28 December 2026, with push notifications switched on and materials ordering and Premium switched off. They also count on the build and the live server having report and block for buyer requirements, their answers and leads, and the blocked-word filter, all of which are in the code. If ordering or Premium is turned on, or payments, ads, analytics or crash reporting are added, come back and change them **before** that version goes out.
+**Status on 31 December 2026:** every card is done, Data safety is saved, and the target audience is 18+. Use this page to check the answers, and to change them when the app changes.
+
+These answers describe version 1.0.0 (version code 12) as the code is on 31 December 2026, with push notifications switched on and materials ordering and Premium switched off. They also count on the build and the live server having report and block for buyer requirements, their answers and leads, and the blocked-word filter, all of which are in the code. If ordering or Premium is turned on, or payments, ads, analytics or crash reporting are added, come back and change them **before** that version goes out.
 
 ## 1. Privacy policy
 
@@ -10,7 +12,7 @@ These answers describe version 1.0.0 (version code 8) as the code is on 28 Decem
 https://www.buynbuild.in/privacy
 ```
 
-The company name, address and grievance officer are published. The rest of the policy still has to match this form: see `privacy-policy-fixes.md` before you submit.
+The company name, address and grievance officer are published. The rest of the policy still has to match this form: see `privacy-policy-fixes.md` before you send the app for review.
 
 ## 2. Ads
 
@@ -20,19 +22,19 @@ The company name, address and grievance officer are published. The rest of the p
 
 **All or some functionality is restricted.** Browsing is open. Contacting owners, enquiring, saving and posting need a sign-in.
 
-The fixed-code sign-in is built and works for signing in and for Delete account. The developer still has to set the reviewer number and code on the live server. Then try both on the build you upload.
+The reviewer sign-in is done. It works for signing in and for Delete account. Its details are saved in Play Console only.
 
 - The number and code must keep working for every future update too, and from any country. If the code stops working, Google can reject the app.
-- Test sparingly. From one network, the number can ask for a code 3 times an hour and 6 times a day, and 5 wrong codes lock it for an hour.
+- Test sparingly: the usual limits on asking for codes apply to this number too.
 - Never give this account a staff role, or the fixed code stops working.
 
-| Field                   | Answer                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------- |
-| Name of the instruction | Reviewer sign-in                                                                                  |
-| Username / phone number | OWNER: the reviewer phone number                                                                  |
-| Password                | OWNER: the reviewer code. Type it into Play Console only. Never save it in this folder or in chat |
+| Field                   | Answer                                                              |
+| ----------------------- | ------------------------------------------------------------------- |
+| Name of the instruction | Reviewer sign-in                                                    |
+| Username / phone number | Saved in Play Console. Never write it here                          |
+| Password                | Saved in Play Console only. Never save it in this folder or in chat |
 
-Any other instructions (1371 characters; check the limit the box shows):
+Any other instructions (1347 characters; check the limit the box shows):
 
 ```text
 Browsing needs no account. The app opens on Properties. To open Materials or Services, tap their names at the top. For Materials, enter pincode 580020.
@@ -114,7 +116,7 @@ Notes, so you know why:
 - **Aadhaar, bank and payment details: not asked for in the app.** Checks that need them happen on the website. Leave **Financial info** unticked.
 - **Camera.** The app asks for it only when someone taps Take a photo. It has no box of its own: the pictures come under **Photos**.
 - **Support messages** can be written in the app from version code 4: name, email, an optional phone number and the message. They are covered by the Name, Email address, Phone number and Other in-app messages rows.
-- **Crash logs and Diagnostics: tick both.** Shared: No. Processed ephemerally: No. Required. Purpose: Analytics (Google's wording for it covers diagnosing and fixing crashes). When a screen breaks, or the app cannot read an item in a list, it sends our own server the error message, technical trace, screen and app version, with long numbers removed and without the account. `apps/mobile/src/lib/reportError.ts`, `errorReport.ts`. There is no crash or analytics SDK from another company.
+- **Crash logs and Diagnostics: tick both.** Shared: No. Processed ephemerally: No. Required. Purpose: Analytics (Google's wording for it covers diagnosing and fixing crashes). When something in the app breaks, or it cannot read an item in a list, it sends our own server the error message, technical trace, screen and app version, with long numbers removed and without the account. `apps/mobile/src/lib/reportError.ts`, `errorReport.ts`. There is no crash or analytics SDK from another company.
 
 ## 7. Advertising ID
 
@@ -128,12 +130,12 @@ Notes, so you know why:
 | Financial features                                 | My app doesn't provide any financial features. Google requires this card from every app                                                                                                                       |
 | Health apps                                        | My app doesn't provide any health features. Google requires this card from every app                                                                                                                          |
 | News app                                           | No                                                                                                                                                                                                            |
-| Trader status                                      | You only see this if the company account is declared a trader. Confirm it here for the app. See `README.md`, "Setting up the company Play account"                                                            |
+| Trader status                                      | Answered. You only see this card if the company account is declared a trader. See `README.md`, "The company Play account"                                                                                     |
 | Social or dating features / Child safety standards | Not applicable: this is for Social and Dating apps and for anonymous or random chat apps. Our Terms must still forbid any content that exploits or endangers children. See `privacy-policy-fixes.md`, item 10 |
 
 ## 9. Testing before production
 
-The 12-tester, 14-day rule is only for personal accounts created after 13 November 2023. Your account is an organisation account, so it does not apply. Internal testing first is still a good idea: Google recommends it, and it is optional.
+The 12-tester, 14-day rule is only for personal accounts created after 13 November 2023. Your account is an organisation account, so it does not apply. Internal testing is optional, and it is done: version code 12 is with testers and works.
 
 ## Google pages these answers were checked against
 

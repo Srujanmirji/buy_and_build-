@@ -11,7 +11,8 @@
     "./Modal": "./src/Modal.tsx",
     "./Skeleton": "./src/Skeleton.tsx",
     "./EmptyState": "./src/EmptyState.tsx",
-    "./ContactPanel": "./src/ContactPanel.tsx"
+    "./ContactPanel": "./src/ContactPanel.tsx",
+    "./icon-tip": "./src/icon-tip.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

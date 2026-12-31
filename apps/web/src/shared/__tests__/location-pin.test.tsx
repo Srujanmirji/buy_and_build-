@@ -105,7 +105,7 @@ describe('pinning a property', () => {
 
     await user.click(screen.getByRole('button', { name: 'Use my current location' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'Location access was declined. The pin is optional; you can carry on without it.',
     );
   });

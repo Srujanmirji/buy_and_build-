@@ -154,6 +154,12 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 .property-marketplace :is(section, [id]) {
   scroll-margin-top: 100px;
 }
+/* Whatever the keyboard reaches stops below the header, not under it. A short screen pins none. */
+@media (min-height: 401px) {
+  .property-marketplace :is(main, .property-footer) :is(a, button, input, select, textarea, summary) {
+    scroll-margin-top: 96px;
+  }
+}
 .property-marketplace #main-content:focus {
   outline: none;
 }
@@ -636,6 +642,12 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 }
 .property-search-post {
   display: none;
+  /* Room for the focus ring; the link is pinned right, so its words stay put. */
+  padding-left: 6px;
+}
+/* The strip scrolls sideways and cuts off whatever is drawn outside it. */
+.property-marketplace .property-search-tabs :focus-visible {
+  outline-offset: -2px;
 }
 .property-search-form {
   display: grid;
@@ -1172,12 +1184,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   color: var(--property-muted);
   margin-block: 8px 16px;
 }
-.property-app-banner small {
-  display: block;
-  margin-top: 8px;
-  color: var(--property-muted);
-  font-size: var(--property-text-xs);
-}
 .property-app-banner ul {
   list-style: none;
   padding: 0;
@@ -1310,48 +1316,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 }
 .property-budget-grid svg {
   width: 16px;
-}
-.property-article-tabs {
-  display: flex;
-  overflow-x: auto;
-  gap: 16px;
-  border-bottom: 1px solid var(--property-border);
-}
-.property-article-tabs button {
-  white-space: nowrap;
-  min-height: 44px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  font-size: var(--property-text-xs);
-}
-.property-article-tabs button[aria-pressed='true'] {
-  border-color: var(--property-action);
-  color: var(--property-action);
-  font-weight: 600;
-}
-.property-article-empty {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 24px;
-  background: var(--property-white);
-  border: 1px solid var(--property-border);
-  border-radius: 0 0 8px 8px;
-}
-.property-article-empty > svg {
-  color: var(--property-action);
-  width: 28px;
-  height: 28px;
-}
-.property-article-empty h3 {
-  font-size: var(--property-text-base);
-}
-.property-article-empty p {
-  margin-top: 4px;
-  color: var(--property-muted);
-  font-size: var(--property-text-sm);
 }
 .property-seller-banner {
   display: flex;
@@ -1605,12 +1569,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   .property-budget-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .property-article-empty {
-    align-items: center;
-  }
-  .property-article-empty .property-outline-button {
-    margin-left: auto;
-  }
   .property-seller-banner {
     padding: 32px 40px;
   }
@@ -1688,6 +1646,10 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
     display: grid;
     grid-template-columns: 1.1fr 1fr;
     gap: 32px;
+  }
+  /* A section left out leaves the other the whole row. */
+  .property-split-section > :only-child {
+    grid-column: 1/-1;
   }
   .property-split-section h2 {
     font-size: var(--property-text-lg);
@@ -1912,12 +1874,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
     background: var(--property-white);
     width: 40px;
     height: 40px;
-  }
-  .property-mega-insights > p,
-  .property-unavailable {
-    font-size: var(--property-text-xs);
-    color: var(--property-muted);
-    margin-top: 12px !important;
   }
   .property-header[data-compact='true'] .property-desktop-nav {
     display: none;
@@ -2969,6 +2925,7 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   font-size: var(--property-text-xs);
 }
 .property-seller #contact > p {
+  margin-top: 8px;
   font-size: var(--property-text-xs);
 }
 .property-seller-closed {
@@ -3126,6 +3083,10 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 .property-detail-muted {
   margin: 8px 0 12px;
   color: var(--property-muted);
+}
+/* The reset at the top of this file outranks a plain class, so the space is given here. */
+.property-detail-muted + .property-compare-button {
+  margin-top: 12px;
 }
 .property-facts {
   display: grid;
@@ -3387,6 +3348,23 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   color: var(--property-muted);
   font-size: var(--property-text-sm);
   font-weight: 600;
+}
+
+/* The listing page pins more: the tabs under the header, and on a phone the contact bar. */
+.property-marketplace main .property-detail-shell :is(a, button, input, select, textarea, summary) {
+  scroll-margin-top: var(--property-section-offset);
+}
+.property-marketplace main .property-sticky-nav a {
+  scroll-margin-top: 0;
+}
+@media (max-width: 1023px) and (min-height: 401px) {
+  html:has(.property-detail-page.has-contact-bar) {
+    scroll-padding-bottom: 96px;
+  }
+  /* The footer ends the page, so the room for the bar is under its last links. */
+  .property-marketplace:has(.property-detail-page.has-contact-bar) .property-footer {
+    padding-bottom: 96px;
+  }
 }
 
 @media (min-width: 640px) {
@@ -3987,6 +3965,15 @@ details.property-filter-group {
     flex-shrink: 0;
   }
 }
+/* What the keyboard reaches in the results stops below that row; the row itself never needs moving. */
+@media (max-width: 1023px) and (min-height: 401px) {
+  .property-marketplace main .property-search-results :is(a, button, input, select, textarea, summary) {
+    scroll-margin-top: 200px;
+  }
+  .property-marketplace main .property-search-toolbar :is(a, button, select) {
+    scroll-margin-top: 0;
+  }
+}
 @media (max-width: 639px) {
   /* Icons only on a phone; the words stay for screen readers. */
   .property-wide-label {
@@ -4004,6 +3991,16 @@ details.property-filter-group {
   }
   .property-search-intro p {
     display: none;
+  }
+  /* The count shares a row with Filters, so the sort box below has room for its words. */
+  .property-search-toolbar {
+    gap: 8px;
+  }
+  .property-search-actions {
+    display: contents;
+  }
+  .property-search-count {
+    flex: 1 1 calc(100% - 140px);
   }
 }
 
@@ -4173,7 +4170,7 @@ details.property-filter-group {
   font: inherit;
   font-size: var(--property-text-sm);
 }
-.project-count {
+.property-marketplace .project-count {
   margin: 8px 0 16px;
   color: var(--property-muted);
 }
@@ -4633,6 +4630,7 @@ details.property-filter-group {
   height: 18px;
   color: var(--property-sage);
 }
+.property-page-intro > p:not([class]) a,
 .project-listed a {
   color: var(--property-action);
   font-weight: 600;

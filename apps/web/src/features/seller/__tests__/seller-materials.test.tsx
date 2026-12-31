@@ -329,16 +329,68 @@ describe('My products', () => {
     fetchProducts.mockClear();
 
     fireEvent.change(box, { target: { value: 'cement' } });
-    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await waitFor(() => expect(router.state.location.search).toBe('?products-q=cement'));
 
     expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
-    expect(fetchProducts).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchProducts).toHaveBeenCalledTimes(1));
     expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ page: 1, q: 'cement' }));
     expect(router.state.preventScrollReset).toBe(true);
     // Page 2 of what was found can still be opened.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    expect(fetchProducts).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
+  });
+
+  test('the search is in the address: opened from it, replaced while typing, beside what else is there', async () => {
+    const router = renderPage('/seller/materials?from=mail&products=stock&products-q=acc');
+    const box = await screen.findByLabelText('Search your products');
+    expect(box).toHaveValue('acc');
+    expect(fetchProducts.mock.calls).toEqual([[expect.objectContaining({ needs: 'stock', q: 'acc', page: 1 })]]);
+
+    fetchProducts.mockClear();
+    for (const value of ['u', 'ul', 'ultra']) fireEvent.change(box, { target: { value } });
+    await waitFor(() => expect(router.state.location.search).toBe('?from=mail&products=stock&products-q=ultra'));
+    expect(router.state.historyAction).toBe('REPLACE');
+    await waitFor(() => expect(fetchProducts).toHaveBeenCalledTimes(1));
+    expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ needs: 'stock', q: 'ultra' }));
+
+    fireEvent.change(box, { target: { value: '' } });
+    await waitFor(() => expect(router.state.location.search).toBe('?from=mail&products=stock'));
+  });
+
+  test('the search box follows the address when a link or the back button changes it', async () => {
+    const router = renderPage('/seller/materials?products-q=acc');
+    const box = await screen.findByLabelText('Search your products');
+
+    await act(() => router.navigate('/seller/materials'));
+    expect(box).toHaveValue('');
+    // Past the box's pause: it must not put the old search back.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(router.state.location.search).toBe('');
+
+    await act(() => router.navigate(-1));
+    expect(box).toHaveValue('acc');
+    expect(fetchProducts).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'acc' }));
+  });
+
+  test('pressing the list already open keeps the search; another list starts without it', async () => {
+    const router = renderPage('/seller/materials?products=stock&products-q=acc');
+    const box = await screen.findByLabelText('Search your products');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Out of stock 0' }));
+    expect(router.state.location.search).toBe('?products=stock&products-q=acc');
+    expect(box).toHaveValue('acc');
+
+    fireEvent.click(screen.getByRole('button', { name: 'All 2' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(await screen.findByLabelText('Search your products')).toHaveValue('');
+  });
+
+  test('a search opened from the address is not longer than the server takes', async () => {
+    renderPage(`/seller/materials?products-q=${'a'.repeat(200)}`);
+    await screen.findByLabelText('Search your products');
+    expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ q: 'a'.repeat(120) }));
   });
 
   test('Next pressed the moment a search shows page 1 is not lost', async () => {
@@ -554,6 +606,8 @@ describe('My products', () => {
         );
         expect(saveMany.mock.calls).toEqual([[[{ skuId: 'sku-two', pricePaise: 41000, stockQty: null, dispatchDays: null }]]]);
         await waitFor(() => expect(screen.getByRole('button', { name: 'Type a price to save' })).toBeDisabled());
+        // The page may be left once closing the tab is no longer asked about either.
+        await waitFor(() => expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true));
         await act(() => router.navigate('/seller/enquiries'));
         expect(confirm).not.toHaveBeenCalled();
       });

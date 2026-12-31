@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as api from '../api/listings.api';
 import { ListingVideoManager } from '../components/ListingVideoManager';
@@ -76,7 +76,9 @@ describe('replacing or removing a listing\'s voice-over', () => {
     await user.upload(input, new File(['x'], 'tour.mp3', { type: 'audio/mpeg' }));
     expect(upload).toHaveBeenCalledWith('lst-1', expect.any(File), expect.any(Function), 'voice-over', expect.any(AbortSignal));
 
-    await user.click(await screen.findByRole('button', { name: 'Remove voice-over' }));
+    // There from the start, but off until the new file is in.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove voice-over' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Remove voice-over' }));
     expect(remove).toHaveBeenCalledWith('lst-1', 'voice-over');
     expect(await screen.findByLabelText('Add a voice-over')).toBeInTheDocument();
   });

@@ -3,13 +3,15 @@
 Copy each grey box into the field with the same name. The limit and the measured length are next to each one.
 Anything written as `OWNER: ...` is for you to fill in.
 
-The iPhone app is released together with the Android app, from the company's own Apple account. These answers describe version 1.0.0 as the code is on 25 December 2026.
+The iPhone app is released together with the Android app, from the company's own Apple account. These answers describe version 1.0.0 (build 13) as the code is on 31 December 2026.
 
-Checked on 25 December 2026 against Apple's help pages, linked where they matter. App Store Connect itself has not been opened yet, so if a label differs, go with what the screen says.
+**Status on 31 December 2026:** the listing text, content rights and review sign-in details are saved in App Store Connect. The App Privacy answers are saved but not published. Still to do: the client's OK on the privacy wording, pressing Publish on those answers, the screenshots, attaching the build, the EU trader question, and sending the app for review.
+
+Checked on 25 December 2026 against Apple's help pages, linked where they matter. If a label differs, go with what the screen says.
 
 ## App record (New App window)
 
-**Done on 25 December 2026.** The record is "Buy N Build", Apple ID 6852006100. Version 1.0.0 is set to manual release and its listing text is saved as a draft. Build 1 was uploaded to TestFlight the same day. Nothing has been sent to App Review.
+**Done on 25 December 2026.** The record is "Buy N Build", Apple ID 6852006100. Version 1.0.0 is set to manual release. Build 13 is in TestFlight and testers confirmed it works. Nothing has been sent to App Review.
 
 Create this once. It needs the Account Holder, Admin or App Manager role, and Apple blocks it until the Account Holder has signed the latest agreement in **Business** ([Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)).
 
@@ -30,7 +32,7 @@ Create this once. It needs the Account Holder, Admin or App Manager role, and Ap
 Buy N Build
 ```
 
-If Apple says the name is taken, stop and tell the developer. Don't invent another one. The client should choose a second name in advance: on 25 December 2026 the Indian App Store had an app called "Buy and Build" from another developer. That is not the same name, but only the New App window shows whether "Buy N Build" is free.
+Apple accepted this name on 25 December 2026. The Indian App Store also had an app called "Buy and Build" from another developer that day. That is not the same name.
 
 ### Subtitle (limit 30 characters, now 30)
 
@@ -127,7 +129,7 @@ https://www.buynbuild.in
 https://www.buynbuild.in/privacy
 ```
 
-Always use the `www`. Fix the policy before you submit: see `privacy-policy-fixes.md`.
+Always use the `www`. Fix the policy before you send the app for review: see `privacy-policy-fixes.md`.
 
 ### Copyright
 
@@ -169,31 +171,31 @@ In **App Information**, click **Set Up Age Ratings**. Apple's categories were re
 | Question | Answer |
 |---|---|
 | Does the app use encryption? | Only the standard HTTPS built into iOS, which is the exempt answer. The build already says so (`ITSAppUsesNonExemptEncryption` is false), so Apple should not ask. If it does, choose the answer for standard or exempt encryption |
-| Does it contain third-party content? | Yes. Users post listings and photos, and confirm they have the right to (Terms, section 3) |
+| Does it contain third-party content? | Yes. Users post listings and photos, and confirm they have the right to (Terms, section 3). Answered |
 | Does it use the advertising identifier (IDFA)? | No |
-| EU trader status (DSA) | OWNER: this must be answered even for an India-only app. An Account Holder or Admin does it in **Business > Agreements > Compliance > Digital Services Act**. Apple says that if you don't distribute in the EU, "you're not acting as a trader on the App Store", which points to **This is not a trader account**. It is a legal statement by the company, so the client confirms it. If an EU country is ever added, answer it again first ([Apple's page](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)) |
+| EU trader status (DSA) | OWNER: not answered yet. This must be answered even for an India-only app. An Account Holder or Admin does it in **Business > Agreements > Compliance > Digital Services Act**. Apple says that if you don't distribute in the EU, "you're not acting as a trader on the App Store", which points to **This is not a trader account**. It is a legal statement by the company, so the client confirms it. If an EU country is ever added, answer it again first ([Apple's page](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)) |
 
 ## App Review information
 
-**Do not press Submit until the reviewer sign-in exists.** Sign-in is by SMS code only, and Apple's reviewer cannot receive your SMS. See `README.md`, "Before you can submit".
+Sign-in is by SMS code only, and Apple's reviewer cannot receive your SMS. So there is a reviewer sign-in. Done; its details are saved in App Store Connect only.
 
 Sign in with Apple is not needed: the app uses only its own sign-in (phone number and SMS code), with no third-party or social login. App Review Guideline 4.8 lists that as a case where another login service is not required.
 
 | Field | Answer |
 |---|---|
 | Sign-in required | Yes (tick it, so the sign-in fields appear) |
-| User name | OWNER: the reviewer phone number, once the developer has set it up |
-| Password | OWNER: the reviewer code, once the developer has set it up. Type it into App Store Connect only. Never save it in this folder or in chat |
+| User name | The reviewer phone number. Saved in App Store Connect. Never write it here |
+| Password | The reviewer code. Saved in App Store Connect only. Never save it in this folder or in chat |
 | Contact first and last name | OWNER: the person Apple can reach |
 | Contact phone | OWNER: a phone number that will be answered, starting +91 |
 | Contact email | OWNER: an email that will be read the same day |
 
 ### Review notes (limit 4000 bytes, now 3995; re-check if you add much)
 
-Before you paste:
+If you change the notes:
 
-- OWNER: the notes point to the User name and Password fields above, so put the number and the code only there.
-- OWNER: ask the developer to confirm that the live server has the blocked-word filter and the report and block controls, and that the build has no ordering and no Premium product, and that push alerts work (from build 9).
+- The notes point to the User name and Password fields above, so put the number and the code only there.
+- They must match the build you attach. Build 13 has no ordering and no Premium, and has push alerts on. The code has the blocked-word filter and the report and block controls.
 
 ```text
 Buy N Build is a compare-and-connect marketplace for India: property listings, building material prices by pincode with enquiries to shops, and a directory of local trades.
@@ -247,12 +249,12 @@ PRIVACY POLICY
 Linked from the sign-in screen and from You > About and policies.
 ```
 
-**Stop before submitting.** Looked at on the live server on 25 December 2026:
+**Stop before submitting.** What the live site showed on 31 December 2026:
 
-- Properties has one listing, titled "Test listing". Its text says "Please ignore it".
-- Materials prices come from shops marked "(Demo)".
+- Properties has one home, a test listing. There are no projects.
+- Materials has eight shops for pincode 580020, all marked "(Demo)".
 - Services has no businesses, so "Open a business" in the notes above cannot be done.
 
-App Review Guideline 2.1 says placeholder text and other temporary content must be removed before submission. OWNER: get real listings, shops and businesses in, and have the test ones removed, before the app goes to App Review. TestFlight with the company's own team can go ahead now.
+App Review Guideline 2.1 says placeholder text and other temporary content must be removed before submission. OWNER: get real listings, shops and businesses in, and have the test ones removed, before the app goes to App Review. TestFlight with the company's own team does not have to wait.
 
-OWNER: try pincode 580020 on the live app first and make sure it shows something. If it doesn't, put a pincode that does into the notes.
+OWNER: when the real shops are in, try pincode 580020 on the live app again. If it shows nothing, put a pincode that does into the notes.

@@ -5,6 +5,7 @@
 .services-reference .svc-promo .svc-promo-btn,
 .services-reference .svc-area-trigger,
 .services-reference .service-view-toggle button,
+.services-reference .service-toolbar-controls select,
 .services-reference .service-profile-tabs [role='tab'] {
   min-height: 44px;
 }
@@ -34,6 +35,15 @@
 /* The bigger tap area reaches into the panel's edge, so the × stays in line with it. */
 .services-reference .service-filter-close {
   margin: -10px -16px -10px 0;
+}
+/* Links on a line of their own: the margins give back the height they gain. */
+.services-reference .svc-hero-list-link,
+.services-reference .svc-browse-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-block: -10px;
 }
 .services-reference .svc-row-links {
   gap: 8px 12px;

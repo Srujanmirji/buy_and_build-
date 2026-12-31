@@ -1,6 +1,6 @@
 import { apiFetch } from '../../shared/api/api-origin';
 import { problemFrom } from '../../shared/api/problem';
-import { settleUpload } from './settle-upload';
+import { settleUpload } from '../../shared/lib/settle-upload';
 import { workspace } from './services.api';
 
 /** A file on a service request. Throws what the server said, or the browser's own failure. */

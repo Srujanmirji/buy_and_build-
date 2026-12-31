@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -137,9 +137,10 @@ describe('our team’s evidence panel', () => {
       status: 'approved',
       uploadedAt: PAN.uploadedAt,
     });
-    expect(await row('PAN card')).toHaveTextContent('Approved');
+    await waitFor(async () => expect(await row('PAN card')).toHaveTextContent('Approved'));
     // The pressed button is gone: focus lands on what happened, not the top of the page.
-    expect(await within(await row('PAN card')).findByRole('status')).toHaveFocus();
+    const said = await within(await row('PAN card')).findByRole('status');
+    await waitFor(() => expect(said).toHaveFocus());
     expect(within(await row('PAN card')).getByRole('status')).toHaveTextContent('Approved.');
   });
 

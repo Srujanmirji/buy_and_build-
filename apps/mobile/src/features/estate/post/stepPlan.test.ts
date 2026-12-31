@@ -135,6 +135,10 @@ describe('step titles', () => {
     assert.equal(stepCopy('photos', FLAT, { problems: 1 }).title, 'One thing to fix');
     assert.equal(fixLine([5], { title: 'x' }), 'Fix photo 5 and the title to go on');
     assert.equal(fixLine([], {}), '');
+    // One that can never go up has only Remove beside it.
+    assert.equal(fixLine([3], {}, [3]), 'Remove photo 3 to go on');
+    assert.equal(fixLine([3, 5], {}, [3, 5]), 'Remove photo 3 and photo 5 to go on');
+    assert.equal(fixLine([3, 5], { title: 'x' }, [3]), 'Remove photo 3, then fix photo 5 and the title to go on');
   });
 
   test('a refused rule opens the rules page, and the owner’s word is on the last page', () => {

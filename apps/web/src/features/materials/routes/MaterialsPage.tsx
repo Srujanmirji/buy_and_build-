@@ -33,6 +33,7 @@ import { ProductCard } from '../components/ProductCard';
 import { ProductRow } from '../components/ProductRow';
 import { SellersNearYou } from '../components/SellersNearYou';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import {
   BrandGrid,
   BulkStrip,
@@ -42,11 +43,16 @@ import {
   StorefrontHero,
   WhyBuyHere,
 } from '../components/MaterialsStorefront';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-export const meta: MetaFunction = () => [
-  { title: 'Construction Materials — Buy N Build' },
-  { name: 'description', content: 'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers who serve your pincode.' },
-];
+export const meta: MetaFunction = ({ matches, location }) =>
+  publicPageTags({
+    title: 'Construction Materials — Buy N Build',
+    description:
+      'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers who serve your pincode.',
+    url: pageUrl(matches, '/materials'),
+    isIndexed: isPlainAddress(location.search),
+  });
 
 /**
  * The same shell for every visitor: location and sign-in are read in the
@@ -67,6 +73,9 @@ const PAGE_SIZE = 100;
 const COLLAPSED_CATEGORY_COUNT = 10;
 
 
+/** 44px to tap round the 24px square; the margin keeps the cart row as tall as it was. */
+const CART_STEP = `relative -m-2.5 flex h-11 w-11 items-center justify-center rounded font-black text-slate-700 text-xs ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`;
+
 /** One applied filter, with a way to take it off. */
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
@@ -76,7 +85,8 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         type="button"
         onClick={onRemove}
         aria-label={`Remove filter ${label}`}
-        className="-my-3 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:text-slate-900 cursor-pointer"
+        data-tip="Remove"
+        className={`relative -my-3 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:text-slate-900 cursor-pointer ${ICON_TIP}`}
       >
         ×
       </button>
@@ -228,7 +238,8 @@ export function MaterialsPage() {
    * query as the shelf. Loaded apart from it, so a failure here leaves the
    * products on screen.
    */
-  const [facets, setFacets] = useState<CatalogueFacets | null>(null);
+  const [facetsLoaded, setFacetsLoaded] = useState<{ facets: CatalogueFacets; query: CatalogueQuery } | null>(null);
+  const facets = facetsLoaded?.facets ?? null;
   const [facetsError, setFacetsError] = useState('');
   const [facetsAttempt, setFacetsAttempt] = useState(0);
   // "Only this category's brands", on by default: a display choice, not a filter.
@@ -240,7 +251,7 @@ export function MaterialsPage() {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetchCatalogueFacets(shelfQuery, { allBrands, signal: controller.signal })
-        .then((found) => isCurrent && setFacets(found))
+        .then((found) => isCurrent && setFacetsLoaded({ facets: found, query: shelfQuery }))
         .catch((error: unknown) => {
           if (isCurrent) setFacetsError(error instanceof Error ? error.message : 'Could not load the filters.');
         });
@@ -439,7 +450,7 @@ export function MaterialsPage() {
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm [@media(max-height:275px)]:relative">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
               <span className="text-slate-950 font-black text-xl tracking-tighter">Materials</span>
             </div>
@@ -455,19 +466,24 @@ export function MaterialsPage() {
           <div className="w-full md:max-w-xl relative">
             <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 border border-slate-200 dark:border-slate-400 focus-within:border-brand-ink dark:focus-within:border-emerald-600 focus-within:bg-white transition shadow-sm">
               <MarketplaceIcon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
+              <label htmlFor="materials-search" className="sr-only">
+                Search materials
+              </label>
               <input
+                id="materials-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => updateFilter('search', e.target.value || null)}
                 placeholder="Search Cement, CenturyPly, Polycab wire, Asian Paints, Sinks..."
-                className="min-h-11 w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                className="min-h-11 w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-600 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => updateFilter('search', null)}
                   aria-label="Clear search"
-                  className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
+                  data-tip="Clear search"
+                  className={`relative -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-slate-600 hover:text-slate-900 font-bold text-xs cursor-pointer ${ICON_TIP}`}
                 >
                   <MarketplaceIcon name="close" className="h-4 w-4" />
                 </button>
@@ -511,7 +527,8 @@ export function MaterialsPage() {
         <div className="max-w-7xl mx-auto space-y-4">
           <h3 className="font-heading font-black text-lg md:text-xl text-slate-900">Explore Building Categories</h3>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {/* --column caps the columns at 2, 3, 4 and 5; the rem minimum makes fewer of them when the text is enlarged. */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,var(--column))),1fr))] gap-3 [--column:34%] sm:[--column:26%] md:[--column:21%] lg:[--column:17%]">
             {visibleCategories.map((cat) => (
               // Straight to the list of its products, with the filters beside it.
               <Link
@@ -525,12 +542,12 @@ export function MaterialsPage() {
                     src={cat.photo}
                     category={cat.slug}
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    artClassName="h-24 w-24 transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"
+                    artClassName="h-24 w-24 dark:rounded-xl dark:bg-[#F9F9F9] transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"
                   />
                 </span>
                 <span className="block px-3 pb-2 pt-1">
                   <span className="block font-heading text-sm font-black leading-tight text-slate-900">{cat.label}</span>
-                  <span className="block truncate text-[11px] font-semibold text-slate-500">{cat.subtitle}</span>
+                  <span className="block truncate text-[11px] font-semibold text-slate-600">{cat.subtitle}</span>
                 </span>
                 <span className="mt-auto flex items-center justify-between bg-[var(--color-accent)] px-3 py-2 text-xs font-black text-white">
                   Shop now
@@ -583,7 +600,7 @@ export function MaterialsPage() {
           directory, so the products are the first thing under the categories
           instead of a long box of checkboxes.
         */}
-        <div className="lg:hidden flex items-center justify-between gap-3">
+        <div className="lg:hidden flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setFiltersOpen((current) => !current)}
@@ -600,7 +617,7 @@ export function MaterialsPage() {
             )}
           </button>
           {!catalogueError && (
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-600">
               {cardTotal} {cardTotal === 1 ? 'product' : 'products'}
             </p>
           )}
@@ -627,7 +644,8 @@ export function MaterialsPage() {
                 type="button"
                 onClick={() => setFiltersOpen(false)}
                 aria-label="Close filters"
-                className="lg:hidden h-11 w-11 text-lg leading-none text-slate-500 cursor-pointer"
+                data-tip="Close filters"
+                className={`relative lg:hidden h-11 w-11 text-lg leading-none text-slate-600 cursor-pointer ${ICON_TIP}`}
               >
                 ×
               </button>
@@ -636,6 +654,7 @@ export function MaterialsPage() {
 
           <MaterialFilters
             facets={facets}
+            facetsQuery={facetsLoaded?.query ?? null}
             facetsError={facetsError}
             onRetryFacets={() => setFacetsAttempt((n) => n + 1)}
             categorySlug={categorySlug}
@@ -677,7 +696,7 @@ export function MaterialsPage() {
         </aside>
 
         <div ref={results} className="lg:col-span-9 space-y-6 scroll-mt-40">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-600">
             <Link to="/" className="hover:text-[var(--color-accent)]">Home</Link>
             <span aria-hidden="true">›</span>
             <Link to="/materials" className="hover:text-[var(--color-accent)]">Materials</Link>
@@ -721,14 +740,14 @@ export function MaterialsPage() {
                     : 'Building products'}
               </h2>
               {!catalogueError && (
-                <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                <p className="text-xs text-slate-600 font-semibold mt-0.5">
                   Showing {cards.length === 0 ? 0 : `1–${cards.length}`} of {cardTotal} {cardTotal === 1 ? 'result' : 'results'} for {deliveryPincode}
                 </p>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="materials-sort" className="text-xs font-extrabold text-slate-500">Sort by:</label>
+              <label htmlFor="materials-sort" className="text-xs font-extrabold text-slate-600">Sort by:</label>
               <select
                 id="materials-sort"
                 value={sortBy}
@@ -887,7 +906,7 @@ export function MaterialsPage() {
           ) : (
             <>
             <ul
-              className={layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'space-y-3'}
+              className={layout === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,var(--column))),1fr))] gap-3 [--column:34%] sm:[--column:26%]' : 'space-y-3'}
               aria-label="Products"
             >
               {cards.map((prod, index) => {
@@ -930,7 +949,7 @@ export function MaterialsPage() {
                   {/* Not a number: a page of products can be fewer cards. */}
                   {isLoadingMore ? 'Loading…' : 'Show more'}
                 </button>
-                <p className="text-xs font-semibold text-slate-500">
+                <p className="text-xs font-semibold text-slate-600">
                   {cards.length} of {cardTotal} shown
                 </p>
               </div>
@@ -971,9 +990,12 @@ export function MaterialsPage() {
                 type="button"
                 onClick={() => setIsCartDrawerOpen(false)}
                 aria-label="Close cart"
-                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center text-sm cursor-pointer"
+                data-tip="Close cart"
+                className={`group relative -m-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-700 cursor-pointer ${ICON_TIP}`}
               >
-                <MarketplaceIcon name="close" className="h-4 w-4" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 group-hover:bg-slate-300">
+                  <MarketplaceIcon name="close" className="h-4 w-4" />
+                </span>
               </button>
             </div>
 
@@ -982,7 +1004,7 @@ export function MaterialsPage() {
                 <div className="text-center py-12 space-y-3">
                   <MarketplaceIcon name="cart" className="mx-auto h-12 w-12 text-slate-300" />
                   <p className="font-bold text-slate-700 text-sm">Your order cart is empty.</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600">
                     Add UltraTech cement, CenturyPly or Polycab wires to get started.
                   </p>
                 </div>
@@ -1020,14 +1042,14 @@ export function MaterialsPage() {
                                   category={item.sku.category}
                                   alt={item.sku.name}
                                   className="h-full w-full object-contain"
-                                  artClassName="h-full w-full"
+                                  artClassName="h-full w-full dark:rounded-xl dark:bg-[#F9F9F9]"
                                 />
                               </span>
                               <div className="flex-1 space-y-1">
                                 <h4 className="font-bold text-xs text-slate-900 leading-snug line-clamp-1">
                                   {item.sku.name}
                                 </h4>
-                                <p className="text-[11px] text-slate-500 font-semibold">
+                                <p className="text-[11px] text-slate-600 font-semibold">
                                   {formatINR(item.sku.pricePaise)} / {item.sku.unit} + GST
                                 </p>
 
@@ -1036,9 +1058,10 @@ export function MaterialsPage() {
                                     type="button"
                                     onClick={() => addToCart(item.sku, -1)}
                                     aria-label={`Fewer ${item.sku.name}`}
-                                    className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                                    data-tip="Fewer"
+                                    className={CART_STEP}
                                   >
-                                    -
+                                    <span className="flex h-6 w-6 items-center justify-center rounded bg-slate-200">-</span>
                                   </button>
                                   <span className="font-mono font-bold text-xs text-slate-900">
                                     {item.quantity}
@@ -1047,9 +1070,10 @@ export function MaterialsPage() {
                                     type="button"
                                     onClick={() => addToCart(item.sku, 1)}
                                     aria-label={`More ${item.sku.name}`}
-                                    className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                                    data-tip="More"
+                                    className={CART_STEP}
                                   >
-                                    +
+                                    <span className="flex h-6 w-6 items-center justify-center rounded bg-slate-200">+</span>
                                   </button>
                                 </div>
                               </div>
@@ -1076,7 +1100,7 @@ export function MaterialsPage() {
                     {formatINR(cartTotalPaise)}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 -mt-2">
+                <p className="text-[11px] text-slate-600 -mt-2">
                   GST is added at checkout, and delivery when you place the order.
                 </p>
 
@@ -1095,7 +1119,7 @@ export function MaterialsPage() {
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="w-full text-xs font-bold text-slate-500 hover:text-slate-800 bg-transparent border-none cursor-pointer"
+                  className="w-full text-xs font-bold text-slate-600 hover:text-slate-800 bg-transparent border-none cursor-pointer"
                 >
                   Empty cart
                 </button>

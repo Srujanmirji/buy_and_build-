@@ -15,6 +15,7 @@ import { ReportProject } from '../components/ReportPage';
 import { propertyTypeLabel } from '../listing-facts';
 import { bhkSummary, constructionLabel, possessionLabel, priceRange } from '../project-display';
 import { photoAt } from '../../../shared/lib/photo-size';
+import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   return loaded(fetchPublicProject(params.projectCode ?? '', visitorHeaders(request)));
@@ -24,15 +25,14 @@ export function headers() {
   return { 'Cache-Control': PUBLIC_PAGE_CACHE };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) =>
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) =>
   data
-    ? [
-        { title: `${data.name} by ${data.builder.name}, ${data.localityPublic} — Buy N Build` },
-        {
-          name: 'description',
-          content: `${constructionLabel(data.constructionStatus)} project in ${data.localityPublic}, ${data.city}. ${priceRange(data.pricePaiseFrom, data.pricePaiseTo)}.`,
-        },
-      ]
+    ? publicPageTags({
+        title: `${data.name} by ${data.builder.name}, ${data.localityPublic} — Buy N Build`,
+        description: `${constructionLabel(data.constructionStatus)} project in ${data.localityPublic}, ${data.city}. ${priceRange(data.pricePaiseFrom, data.pricePaiseTo)}.`,
+        url: pageUrl(matches, `/properties/projects/${encodeURIComponent(data.projectCode)}`),
+        image: data.coverImageUrl,
+      })
     : [{ title: 'Project not found — Buy N Build' }];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

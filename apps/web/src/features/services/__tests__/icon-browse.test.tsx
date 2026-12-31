@@ -14,9 +14,9 @@ it('stacks every section and opens independent category panels on demand', async
   );
   expect(screen.queryByRole('group', { name: 'Browse sections' })).not.toBeInTheDocument();
   for (const heading of [
-    'Build and Repair',
-    'Home Hygiene',
-    'Appliance and Electronics Repair',
+    'Build and repair',
+    'Home hygiene',
+    'Appliance and electronics repair',
     'Events',
     'Travel',
     'Other',
@@ -28,7 +28,7 @@ it('stacks every section and opens independent category panels on demand', async
     'src',
     '/repairs_technician_banner.jpg',
   );
-  const workers = screen.getByRole('button', { name: 'Construction Workers' });
+  const workers = screen.getByRole('button', { name: 'Construction workers' });
   expect(workers).toHaveAttribute('aria-expanded', 'false');
   await user.click(workers);
   expect(document.getElementById(workers.getAttribute('aria-controls')!)).toHaveAttribute(
@@ -39,30 +39,30 @@ it('stacks every section and opens independent category panels on demand', async
     'href',
     '/services?serviceFilter=construction_workers%3A2',
   );
-  expect(screen.getByRole('link', { name: 'Site Cleaner' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Site cleaner' })).toBeVisible();
   const hygiene = within(
-    screen.getByRole('heading', { name: 'Home Hygiene', level: 2 }).closest('section')!,
+    screen.getByRole('heading', { name: 'Home hygiene', level: 2 }).closest('section')!,
   );
-  await user.click(hygiene.getByRole('button', { name: 'House Keeping / Cleaning' }));
-  expect(hygiene.getByRole('link', { name: 'Bathroom / Toilet Cleaning' })).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Site Cleaner' })).toBeVisible();
+  await user.click(hygiene.getByRole('button', { name: 'Housekeeping / cleaning' }));
+  expect(hygiene.getByRole('link', { name: 'Bathroom / toilet cleaning' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Site cleaner' })).toBeVisible();
   await user.click(hygiene.getByRole('button', { name: 'Collapse services' }));
-  expect(hygiene.getByRole('button', { name: 'House Keeping / Cleaning' })).toHaveFocus();
+  expect(hygiene.getByRole('button', { name: 'Housekeeping / cleaning' })).toHaveFocus();
   expect(
-    hygiene.queryByRole('link', { name: 'Bathroom / Toilet Cleaning' }),
+    hygiene.queryByRole('link', { name: 'Bathroom / toilet cleaning' }),
   ).not.toBeInTheDocument();
   const appliances = within(
     screen
-      .getByRole('heading', { name: 'Appliance and Electronics Repair', level: 2 })
+      .getByRole('heading', { name: 'Appliance and electronics repair', level: 2 })
       .closest('section')!,
   );
-  await user.click(appliances.getByRole('button', { name: 'Appliance and Electronics Repair' }));
-  expect(appliances.getByRole('link', { name: 'AC Technician' })).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Rent and Hire' })).toHaveAttribute(
+  await user.click(appliances.getByRole('button', { name: 'Appliance and electronics repair' }));
+  expect(appliances.getByRole('link', { name: 'AC technician' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Rent and hire' })).toHaveAttribute(
     'href',
     expect.stringContaining('serviceFilter='),
   );
-  expect(screen.getByRole('link', { name: 'Event Organisers' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Event organisers' })).toBeVisible();
 });
 
 it('shows every Home Repairs choice immediately, without a second expansion', async () => {
@@ -72,14 +72,14 @@ it('shows every Home Repairs choice immediately, without a second expansion', as
       <ServicesHome />
     </MemoryRouter>,
   );
-  await user.click(screen.getByRole('button', { name: 'Home Repairs' }));
-  const panel = within(screen.getByRole('region', { name: 'Home Repairs' }));
+  await user.click(screen.getByRole('button', { name: 'Home repairs' }));
+  const panel = within(screen.getByRole('region', { name: 'Home repairs' }));
   const repairs = directorySections
     .flatMap((section) => section.groups)
     .find((group) => group.slug === 'home-repairs')!;
   for (const option of specificOptions(repairs)) {
     expect(panel.getByRole('link', { name: option.label })).toBeVisible();
   }
-  expect(panel.getByRole('link', { name: 'Solar Technician' })).toBeVisible();
+  expect(panel.getByRole('link', { name: 'Solar technician' })).toBeVisible();
   expect(panel.queryByRole('button', { name: /View all/ })).not.toBeInTheDocument();
 });

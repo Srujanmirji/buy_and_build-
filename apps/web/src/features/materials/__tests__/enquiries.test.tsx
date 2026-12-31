@@ -120,6 +120,13 @@ describe('the materials listing', () => {
     expect(screen.queryByRole('button', { name: /^Cart/ })).not.toBeInTheDocument();
   });
 
+  it('says Enquire on a grid card, naming the product to a screen reader', async () => {
+    renderAt('/materials?view=all');
+
+    const button = await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' });
+    expect(button).toHaveTextContent(/^Enquire$/);
+  });
+
   it('sends a signed-in buyer’s enquiry to the sellers they keep ticked', async () => {
     signInAsBuyer();
     const user = userEvent.setup();
@@ -128,14 +135,15 @@ describe('the materials listing', () => {
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
-    // The ones in stock come ticked; the out-of-stock one does not.
+    // Everyone who sells it comes ticked, the one with none in stock too.
     const hubli = await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ });
     expect(hubli).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: /Dharwad Cement Depot/ })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: /Dharwad Cement Depot/ })).toBeChecked();
     // Names only: no seller's price in the picker.
     expect(within(dialog).queryByText(/₹/)).not.toBeInTheDocument();
 
     await user.click(hubli);
+    await user.click(within(dialog).getByRole('checkbox', { name: /Dharwad Cement Depot/ }));
     await user.type(within(dialog).getByLabelText(/Quantity, in bag/), '50');
     await user.click(within(dialog).getByRole('button', { name: 'Send to 1 seller' }));
 
@@ -156,10 +164,43 @@ describe('the materials listing', () => {
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ });
-    await user.click(within(dialog).getByRole('button', { name: 'Sign in and send to 2 sellers' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Sign in and send to 3 sellers' }));
 
     expect(sendMaterialEnquiry).not.toHaveBeenCalled();
     expect(await screen.findByText('Sign in to send your enquiry')).toBeInTheDocument();
+  });
+
+  it('ticks every seller when all are out of stock, and with none ticked the button says to pick one', async () => {
+    const user = userEvent.setup();
+    const { fetchSellersStocking } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellersStocking).mockResolvedValue({
+      items: [
+        { id: SELLER_A, businessName: 'Sri Basaveshwar Traders', inStock: false },
+        { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: false },
+      ],
+    });
+    renderAt('/materials?view=all&layout=list');
+
+    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('button', { name: 'Sign in and send to 2 sellers' })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole('checkbox', { name: /Sri Basaveshwar Traders/ }));
+    await user.click(within(dialog).getByRole('checkbox', { name: /Hubli Building Mart/ }));
+    expect(within(dialog).getByRole('button', { name: 'Pick a seller to send' })).toBeDisabled();
+    expect(within(dialog).queryByText(/0 sellers/)).not.toBeInTheDocument();
+  });
+
+  it('offers nothing to send when nobody near the buyer sells it', async () => {
+    const user = userEvent.setup();
+    const { fetchSellersStocking } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellersStocking).mockResolvedValue({ items: [] });
+    renderAt('/materials?view=all&layout=list');
+
+    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/No seller near 580020 sells this yet/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /[Ss]end|Pick/ })).not.toBeInTheDocument();
   });
 });
 
@@ -198,6 +239,18 @@ describe('sellers near you', () => {
       'href',
       `/materials/sellers/${SELLER_A}`,
     );
+  });
+
+  it('draws no empty box on a seller with nothing in stock to feature', async () => {
+    const { fetchSellersNearby } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellersNearby).mockResolvedValue({
+      items: [{ id: SELLER_A, businessName: 'Sri Basaveshwar Traders', productCount: 12, categories: [], products: [] }],
+    });
+    renderAt('/materials');
+
+    const card = await screen.findByTestId('seller-card');
+    expect(within(card).queryByRole('list')).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Enquire' })).toBeInTheDocument();
   });
 
   it('says so when no seller serves the pincode', async () => {
@@ -310,7 +363,7 @@ describe("a seller's page", () => {
 });
 
 describe('the product page', () => {
-  it("lists each seller near you with their exact price, stock and dispatch time, cheapest first", async () => {
+  it("lists each seller near you with their exact price and stock, cheapest first, and no dispatch time", async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({
       items: [
@@ -327,12 +380,13 @@ describe('the product page', () => {
     expect(panel).toHaveTextContent('From Sri Basaveshwar Traders');
     const facts = within(panel).getByTestId('picked-seller-facts');
     expect(facts).toHaveTextContent('Stock1,000 bag');
-    expect(facts).toHaveTextContent('DispatchSame day');
+    // Nothing can be ordered here, so nothing says when it would be sent.
+    expect(panel).not.toHaveTextContent(/dispatch/i);
     expect(within(panel).getByTestId('tax-strip')).toHaveTextContent('GST: 28%');
     const rows = within(within(panel).getByTestId('product-sellers')).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringMatching(/Sri Basaveshwar Traders.*1,000 bag in stock · Dispatch same day.*₹467\.20/),
-      expect.stringMatching(/Hubli Building Mart.*In stock · Dispatch in 3 days.*₹518\.40/),
+      expect.stringMatching(/Sri Basaveshwar Traders.*1,000 bag in stock₹467\.20/),
+      expect.stringMatching(/Hubli Building Mart.*In stock₹518\.40/),
       expect.stringMatching(/Dharwad Cement Depot.*Out of stock now.*₹448/),
     ]);
     // Still no way to call them from here: that is an enquiry.
@@ -359,7 +413,7 @@ describe('the product page', () => {
     expect(within(panel).queryByText('Prices could not be loaded.')).not.toBeInTheDocument();
   });
 
-  it('picking a seller shows their price, stock and dispatch; each seller has an Enquire of their own', async () => {
+  it('picking a seller shows their price and stock; each seller has an Enquire of their own', async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({
       items: [
@@ -374,13 +428,13 @@ describe('the product page', () => {
 
     expect(within(panel).getByTestId('selected-price')).toHaveTextContent('₹518.40');
     expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Stock250 bag');
-    expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Dispatch3 Days');
 
     // Picking only compares: the big button still asks every seller who has it.
     fireEvent.click(within(panel).getByRole('button', { name: 'Enquire with all sellers' }));
     let dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: /Anything else/ })).toHaveClass('placeholder:text-slate-600');
     fireEvent.click(within(dialog).getByRole('button', { name: /Close|Cancel/ }));
 
     // A seller's own button asks that seller only.
@@ -388,6 +442,58 @@ describe('the product page', () => {
     dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: /Hubli Building Mart/ })).not.toBeChecked();
+  });
+
+  it.each(['-5', '0', '1.5', '1000001'])('says so under the box when the quantity is %s, and sends nothing', async (typed) => {
+    const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
+    signInAsBuyer();
+    renderAt('/materials?view=all');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const quantity = within(dialog).getByLabelText(/Quantity, in bag/);
+    fireEvent.input(quantity, { target: { value: typed } });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Send to 3 sellers' }));
+
+    expect(quantity).toBeInvalid();
+    expect(quantity).toHaveAccessibleDescription('Enter a whole number from 1 to 10,00,000, or leave it empty.');
+    expect(quantity).toHaveFocus();
+    expect(sendMaterialEnquiry).not.toHaveBeenCalled();
+
+    // The message goes with the next key, and a whole number is sent as typed.
+    fireEvent.input(quantity, { target: { value: '200' } });
+    expect(quantity).toBeValid();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send to 3 sellers' }));
+    await screen.findByText(/your name\s+and number/);
+    expect(sendMaterialEnquiry).toHaveBeenCalledWith(expect.objectContaining({ quantity: 200 }));
+  });
+
+  it('asks for a right quantity before asking a visitor to sign in', async () => {
+    renderAt('/materials?view=all');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.input(within(dialog).getByLabelText(/Quantity, in bag/), { target: { value: '-5' } });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Sign in and send to 3 sellers' }));
+
+    expect(within(dialog).getByText(/Enter a whole number from 1/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Sign in to send your enquiry' })).not.toBeInTheDocument();
+  });
+
+  it('asks as many sellers as one enquiry can reach when more than that sell it', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({
+      items: Array.from({ length: 6 }, (_, index) => ({
+        id: `seller-${index}`,
+        businessName: `Shop ${index}`,
+        inStock: true,
+        pricePaise: 36500 + index,
+      })),
+    });
+    renderAt('/materials/mat-101');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire with 5 sellers' }));
+    expect(await screen.findByRole('button', { name: 'Sign in and send to 5 sellers' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enquire with all sellers' })).not.toBeInTheDocument();
   });
 
   it('sorts the sellers from the address, and keeps the choice in it', async () => {
@@ -405,13 +511,31 @@ describe('the product page', () => {
     await within(sellers).findByRole('radio', { name: /Hubli/ });
     expect(names()[0]).toMatch(/Hubli Building Mart/);
 
-    fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'dispatch' } });
-    expect(screen.getByTestId('where')).toHaveTextContent('/materials/mat-101?sellers=dispatch');
-    expect(names()[0]).toMatch(/Hubli Building Mart/);
-
     fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'price_asc' } });
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/materials\/mat-101$/);
     expect(names()[0]).toMatch(/Sri Basaveshwar Traders/);
+
+    fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'price_desc' } });
+    expect(screen.getByTestId('where')).toHaveTextContent('/materials/mat-101?sellers=price_desc');
+    expect(names()[0]).toMatch(/Hubli Building Mart/);
+  });
+
+  it('opens a shared address with the old dispatch sort, cheapest first', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({
+      items: [
+        { id: SELLER_A, businessName: 'Sri Basaveshwar Traders', inStock: true, pricePaise: 36500, stockQty: null, dispatchDays: 4 },
+        { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: true, pricePaise: 40500, stockQty: null, dispatchDays: 1 },
+      ],
+    });
+    renderAt('/materials/mat-101?sellers=dispatch');
+
+    const sellers = await screen.findByTestId('product-sellers');
+    const radios = await within(sellers).findAllByRole('radio');
+    expect(radios[0]?.closest('label')).toHaveTextContent('Sri Basaveshwar Traders');
+    const sort = within(sellers).getByRole('combobox', { name: 'Sort sellers' });
+    expect(sort).toHaveValue('price_asc');
+    expect(within(sort).queryByRole('option', { name: /dispatch/i })).not.toBeInTheDocument();
   });
 
   it('shows a picker for each option, each choice a link to that option', async () => {
@@ -459,6 +583,8 @@ describe('the product page', () => {
     const pack25 = within(picker).getByRole('link', { name: /Pack 25 kg, not with this choice/ });
     expect(pack25).toHaveAttribute('data-available', 'false');
     expect(pack25).toHaveAttribute('href', '/materials/mat-103');
+    // It still opens, so its words are the full grey, never a faded one.
+    expect(pack25).toHaveClass('text-on-surface-variant');
     expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('data-available', 'true');
   });
 
@@ -506,6 +632,7 @@ describe('the product page', () => {
     expect(shown()).toHaveLength(30);
 
     const search = within(picker).getByRole('searchbox', { name: 'Search Design' });
+    expect(search).toHaveClass('placeholder:text-slate-600');
     fireEvent.change(search, { target: { value: 'oak 2' } });
     expect(shown()).toEqual(['Oak 2', ...Array.from({ length: 10 }, (_, i) => `Oak ${20 + i}`)]);
     fireEvent.change(search, { target: { value: 'teak' } });
