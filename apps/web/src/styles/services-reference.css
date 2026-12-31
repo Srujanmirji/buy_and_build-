@@ -3348,7 +3348,6 @@ html.dark
   margin: 4px 0 0;
   color: var(--svc-muted);
   font-size: 13px;
-  text-transform: capitalize;
 }
 .biz-head-actions {
   display: flex;

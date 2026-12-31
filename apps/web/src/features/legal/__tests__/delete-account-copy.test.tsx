@@ -21,7 +21,7 @@ describe('the delete account page', () => {
   it('speaks of no order, buyer or delivery while ordering is off, and still says what is kept', async () => {
     const text = await pageText(false);
     expect(text).not.toMatch(/\border|buyer can cancel|deliver/i);
-    expect(text).toContain('already bought or paid for here');
+    expect(text).toContain('already bought, sold or paid for here');
     expect(text).toContain('the address, pincode, totals, GST and payment reference stay');
     expect(text).toContain('money is still owed to you or something you bought or sold here');
     expect(text).toContain('tell you what to settle first and how');
