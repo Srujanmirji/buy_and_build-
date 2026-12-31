@@ -469,6 +469,7 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **A photo the phone cannot read** is no longer blamed on the connection alone: "A photo could not be read, so none were
   added. It may be damaged, or kept online and not on this phone. Choose again without it, or check your connection."
   The same words wherever a photo is chosen. The picker hands over every photo or none, so the good ones cannot be kept.
+- **The clock on your own listing** is dark in the light theme while the pale strip is open, scrolled or not.
 
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 

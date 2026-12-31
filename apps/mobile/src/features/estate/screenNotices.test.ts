@@ -781,3 +781,48 @@ test('Search has Projects, which keeps the place and the words typed, searched o
     { pathname: '/projects', params: { q: 'Vidyagiri', city: 'Dharwad' } },
   ]);
 });
+
+test('the clock is dark over the pale strip on your own listing, and white once it is closed', () => {
+  const { react, again } = hooks();
+  const { ListingDetail } = load('./ListingDetail.tsx', {
+    ...phone,
+    react: { ...react, useEffect: () => {}, useRef: () => ({ current: null }) },
+    'react-native-safe-area-context': {
+      useSafeAreaInsets: () => ({ top: 24, bottom: 0, left: 0, right: 0 }),
+      SafeAreaInsetsContext: { Provider: 'Provider' },
+    },
+    '@/lib/theme': {
+      ...phone['@/lib/theme'],
+      fonts: {},
+      textStyles: new Proxy({}, { get: () => ({}) }),
+    },
+    '@/features/ui/PhotoTop': { PHOTO_LAP: 0 },
+    '@/lib/api': { ApiError: Error },
+    '@/features/reveals/useContact': { useContact: () => ({}) },
+    './stickyAction': { stickyAction: () => ({ kind: 'none' }), listingStanding: words },
+    './listingDisplay': { listingPhotos: () => [], priceParts: () => ({ amount: '1' }) },
+    './listingPage': { floorPlanUrls: () => [] },
+    './detail/detailModel': { contactPoster: () => 'owner', ownerCard: () => null },
+    './detail/OwnListingCards': { OwnStrip: 'OwnStrip' },
+    '@/features/ui/StatusBarCover': {
+      useScrolled: () => ({ isScrolled: true, scrolling: {} }),
+      StatusBarCover: 'StatusBarCover',
+    },
+  });
+  /** The page as its own function returns it, without drawing its cards. */
+  const draw = () => {
+    again();
+    const parts = (each: unknown): Drawn[] =>
+      Array.isArray(each)
+        ? each.flatMap(parts)
+        : isDrawn(each)
+          ? [each, ...parts(each.props.children)]
+          : [];
+    return parts(ListingDetail?.({ listing: home, own: { status: 'published' }, now: new Date() }));
+  };
+  const isPale = () => draw().find((each) => each.type === 'StatusBarCover')?.props.isPale;
+  assert.equal(isPale(), true);
+  const strip = draw().find((each) => each.type === 'OwnStrip');
+  (strip?.props.onClose as () => void)();
+  assert.equal(isPale(), false);
+});
