@@ -9,7 +9,7 @@ import * as geoApi from '../../../shared/api/geo.api';
 import * as referralApi from '../../../shared/api/referral.api';
 import * as otpApi from '../../../shared/api/otp-auth.api';
 import { setStoredPlace } from '../../../shared/stores/location.store';
-import { clearSession } from '../../../shared/stores/session.store';
+import { clearSession, setSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import { ApiError } from '../../../shared/api/problem';
 import { EMPTY_DRAFT, newPgRoom } from '@buybuild/utils/listing-form/post-property';
@@ -1489,6 +1489,131 @@ describe('posting a property', () => {
     }
     expect(unsentMark()).toBeNull();
     expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+  });
+
+  describe('when the account changes in another tab', () => {
+    const OTHER = { id: 'user-other', phone: '+919845012345', name: 'Asha', isOnboarded: true };
+    const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    const holdsNothing = () => {
+      for (const theirs of [READY.title, READY.locality]) {
+        expect(localStorage.getItem('buybuild_owner_listing_draft_v1') ?? '').not.toContain(theirs);
+        expect(document.body).not.toHaveTextContent(theirs);
+        expect(screen.queryByDisplayValue(theirs)).not.toBeInTheDocument();
+      }
+      expect(unsentMark()).toBeNull();
+    };
+
+    test('the next person gets an empty form', async () => {
+      signInAsBuyer();
+      saveDraft(READY);
+      renderAt('photos');
+      await screen.findByLabelText('Listing title');
+      act(() => setSession(OTHER, 'buyer'));
+
+      await screen.findByRole('heading', { name: /What are you listing/ });
+      holdsNothing();
+    });
+
+    test('signing out empties the form, and nothing of it is written back', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      saveDraft(READY);
+      renderAt('photos');
+      await screen.findByLabelText('Listing title');
+      act(() => clearSession());
+
+      await screen.findByRole('heading', { name: /What are you listing/ });
+      await user.click(screen.getByRole('radio', { name: 'Agent' }));
+      const stored = localStorage.getItem('buybuild_owner_listing_draft_v1')!;
+      expect(stored).toContain('agent');
+      expect(stored).not.toContain(READY.title);
+      expect(stored).not.toContain(READY.locality);
+    });
+
+    test('the last notice and the linked draft do not follow', async () => {
+      signInAsBuyer();
+      onServerDraft();
+      render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/properties/post',
+              search: '?draft=d-1',
+              state: { postAgain: { listingCode: 'PROP-2026-000001', reason: 'Add a clearer photo.' } },
+            },
+          ]}
+        >
+          <PostPropertyPage />
+        </MemoryRouter>,
+      );
+      await screen.findByRole('region', { name: 'Posting again' });
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      vi.mocked(listingsApi.fetchOwnListing).mockClear();
+      act(() => setSession(OTHER, 'buyer'));
+
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Posting again' })).not.toBeInTheDocument());
+      await settle();
+      expect(listingsApi.fetchOwnListing).not.toHaveBeenCalled();
+      holdsNothing();
+    });
+
+    test('a save on its way starts no draft for the next person', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      onServerDraft();
+      let deleted = () => {};
+      vi.mocked(listingsApi.deleteListing).mockReturnValue(new Promise((resolve) => (deleted = resolve)));
+      renderAt();
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      await user.click(screen.getByRole('radio', { name: 'Agent' }));
+      await user.click(screen.getByRole('radio', { name: 'Exclusive mandate' }));
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      await waitFor(() => expect(listingsApi.deleteListing).toHaveBeenCalled());
+      act(() => setSession(OTHER, 'buyer'));
+      deleted();
+      await settle();
+
+      expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+      expect(listingsApi.updateListing).not.toHaveBeenCalled();
+      holdsNothing();
+    });
+
+    test('photos still waiting are not sent', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      onServerDraft();
+      const names: string[] = [];
+      let arrived = () => {};
+      vi.mocked(listingsApi.uploadListingPhoto).mockImplementation(async (_id, file) => {
+        names.push(file.name);
+        await new Promise<void>((resolve) => (arrived = resolve));
+        return { id: file.name, url: '/p', isCover: false, kind: 'photo' as const, tag: null };
+      });
+      renderAt('photos');
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      await user.upload(screen.getByLabelText(/^Photos/), [png('one.png'), png('two.png')]);
+      await waitFor(() => expect(names).toEqual(['one.png']));
+      act(() => setSession(OTHER, 'buyer'));
+      arrived();
+      await settle();
+
+      expect(names).toEqual(['one.png']);
+      expect(listingsApi.setListingCover).not.toHaveBeenCalled();
+    });
+
+    test('an expired session keeps the form for the same person', async () => {
+      const user = userEvent.setup();
+      signInAsBuyer();
+      onServerDraft();
+      renderAt('photos');
+      await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalled());
+      await user.type(screen.getByLabelText('Listing title'), ' today');
+      act(() => clearSession({ keepSellerDraft: true }));
+      act(() => signInAsBuyer());
+      await settle();
+
+      expect(screen.getByLabelText('Listing title')).toHaveValue(`${READY.title} today`);
+    });
   });
 
   test('a retry overtaken by "Start a new one" changes nothing', async () => {

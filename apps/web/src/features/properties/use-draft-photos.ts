@@ -8,6 +8,7 @@ import {
   uploadListingPhoto,
 } from '../../shared/api/listings.api';
 import { refusalOf } from '../../shared/lib/file-refusal';
+import { accountHere } from '../../shared/stores/session.store';
 
 /**
  * A photo or floor plan on the post form: picked in this visit (with its file
@@ -106,10 +107,12 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
   );
 
   const uploadWaiting = useCallback(
-    async (draftId: string) => {
+    async (draftId: string, sender: string | null) => {
       const generation = generationRef.current;
+      // The draft was replaced, or someone else signed in: what is left is not sent for them.
+      const isStale = () => generation !== generationRef.current || accountHere() !== sender;
       for (;;) {
-        if (generation !== generationRef.current) return;
+        if (isStale()) return;
         const item = itemsRef.current.find((photo) => photo.status === 'waiting');
         if (!item?.file) return;
         patch(item.id, { status: 'uploading' });
@@ -117,11 +120,11 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
         try {
           uploaded = await uploadListingPhoto(draftId, item.file, { kind: item.kind, tag: item.tag });
         } catch (cause) {
-          if (generation === generationRef.current) patch(item.id, { status: 'failed', refusal: refusalOf(cause) });
+          if (!isStale()) patch(item.id, { status: 'failed', refusal: refusalOf(cause) });
           continue;
         }
         // The draft was replaced meanwhile: this copy went with the old one, and the photo waits again.
-        if (generation !== generationRef.current) return;
+        if (isStale()) return;
         const now = itemsRef.current.find((photo) => photo.id === item.id);
         if (!now) {
           // Removed while it was on its way.
@@ -152,7 +155,9 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
   /** Sends whatever is waiting to this draft; resolves when nothing is left on its way. */
   const drain = useCallback(
     (draftId: string) => {
-      runningRef.current = runningRef.current.then(() => uploadWaiting(draftId));
+      // Read now, not when its turn comes: by then someone else may be signed in.
+      const sender = accountHere();
+      runningRef.current = runningRef.current.then(() => uploadWaiting(draftId, sender));
       return runningRef.current;
     },
     [uploadWaiting],

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import { readPostAgainNotice } from '../../../shared/lib/post-again';
 import { contactDetailsCode } from '@buybuild/contracts/contact-details';
@@ -32,7 +32,7 @@ import { LeaveGuard } from '../../../shared/components/LeaveGuard';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
-import { forgetRefusedUser, getSession, refusedUserId, useSession } from '../../../shared/stores/session.store';
+import { accountHere, forgetRefusedUser, getSession, refusedUserId, useSession } from '../../../shared/stores/session.store';
 import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
@@ -163,13 +163,26 @@ interface PostPropertyPageProps {
   editListingId?: string;
 }
 
-/** The form, begun again when someone else signs in on the open page: an address and a second number are its owner's. */
+/**
+ * The form, begun again when its owner signs out or someone else signs in on the
+ * open page: an address and a second number are its owner's. An expired session
+ * keeps it, for the same person to sign in again and carry on.
+ */
 export function PostPropertyPage({ editListingId }: PostPropertyPageProps = {}) {
   const userId = useSession()?.user.id;
-  const [holder, setHolder] = useState({ userId, turn: 0 });
-  if (userId !== undefined && userId !== holder.userId) {
-    setHolder({ userId, turn: holder.userId === undefined ? holder.turn : holder.turn + 1 });
+  const location = useLocation();
+  const [holder, setHolder] = useState({ userId, isSignedIn: userId !== undefined, turn: 0, leftKey: '' });
+  if (userId !== (holder.isSignedIn ? holder.userId : undefined)) {
+    const isSameForm = holder.userId === undefined || (userId ?? refusedUserId()) === holder.userId;
+    setHolder({
+      userId: isSameForm ? (userId ?? holder.userId) : userId,
+      isSignedIn: userId !== undefined,
+      turn: isSameForm ? holder.turn : holder.turn + 1,
+      leftKey: isSameForm ? holder.leftKey : location.key,
+    });
   }
+  // The address and its state name the last person's draft, step and refusal.
+  if (holder.leftKey === location.key) return <Navigate to={location.pathname} replace state={null} />;
   return <PostPropertyForm key={holder.turn} editListingId={editListingId} holderId={holder.userId} />;
 }
 
@@ -463,6 +476,16 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
   }, [serverErrors, step]);
 
   /**
+   * Someone else signed in while a request ran, in this tab or another: nothing
+   * more is sent, or written in this browser, for the person who started it.
+   */
+  const hasChangedHands = (sender: string | null) => {
+    if (accountHere() === sender) return false;
+    setSubmission({ state: 'editing' });
+    return true;
+  };
+
+  /**
    * Saves what is said so far to the server draft, starting one first if
    * needed. Purpose and who is posting cannot change on a draft, so a change
    * to either starts a new one in place of the old. Returns the draft's id, or
@@ -471,6 +494,7 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
   const saveToServer = async (): Promise<string | null> => {
     setSubmission({ state: 'sending', message: 'Saving…' });
     const changesSent = changes.current;
+    const sender = accountHere();
     try {
       let id = draft.serverId;
       if (isEditing) {
@@ -482,6 +506,7 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
         const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
         if (Object.keys(changed).length > 0) {
           const updated = await updateListing(id, changed);
+          if (hasChangedHands(sender)) return null;
           isAwaitingCheck.current = updated.status === 'pending_review';
           if (updated.listingCode) refreshBrowserCopies(updated.listingCode);
         }
@@ -497,7 +522,9 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
       if (!id || draft.serverKey !== draftKey(draft)) {
         const isRestart = id !== '';
         if (id) await deleteListing(id).catch(() => undefined);
+        if (hasChangedHands(sender)) return null;
         id = (await startListingDraft(startRequest(draft))).id;
+        if (hasChangedHands(sender)) return null;
         if (isRestart) {
           // Photos picked here go up again to the new draft; ones only on the old draft went with it.
           const lost = draftPhotos.restart();
@@ -516,12 +543,14 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
       const sent = sentText.current;
       const patch = savePatch(draft, sent);
       await updateListing(id, patch);
+      if (hasChangedHands(sender)) return null;
       sentText.current = { title: patch.title ?? sent.title, description: patch.description ?? sent.description };
       // What was typed while this ran is not on the account yet.
       setUnsent([...unsent.current].filter((key) => latest.current[key as keyof OwnerListingDraft] !== draft[key as keyof OwnerListingDraft]));
       setSubmission({ state: 'editing' });
       return id;
     } catch (cause) {
+      if (hasChangedHands(sender)) return null;
       refused(cause, 'Could not save your answers. Try again.');
       return null;
     }
@@ -536,11 +565,13 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
   }, [heldNow, submission]);
 
   const advance = async () => {
+    const sender = accountHere();
     const id = await saveToServer();
     if (id === null) return;
     if (step === 'photos' || step === 'review') {
       // Anything picked before there was a draft goes up now.
       await draftPhotos.drain(id);
+      if (hasChangedHands(sender)) return;
       const hold = photoHold(draftPhotos.current(), canRetryPhoto);
       if (hold) {
         setSubmission({ state: 'failed', message: hold });
@@ -581,7 +612,9 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
     const controller = new AbortController();
     sendingMedia.current = controller;
     const failed: FailedMedia[] = [];
+    const sender = accountHere();
     for (const item of queue) {
+      if (hasChangedHands(sender)) break;
       if (item.refusal) {
         failed.push(item);
         continue;
@@ -609,10 +642,13 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
 
   const publish = async (id: string) => {
     setSubmission({ state: 'sending', message: 'Posting your listing…' });
+    const sender = accountHere();
     let listing: Listing;
     try {
       listing = await publishListingDraft(id);
+      if (hasChangedHands(sender)) return;
     } catch (cause) {
+      if (hasChangedHands(sender)) return;
       refused(cause, 'Could not post your listing. Try again.');
       return;
     }
