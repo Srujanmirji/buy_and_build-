@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
+import {
+  MutationObserver,
+  QueryClient,
+  QueryObserver,
+  type MutationObserverOptions,
+} from '@tanstack/react-query';
 import ts from 'typescript';
 import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
@@ -53,6 +58,9 @@ function load<T = Record<string, (props?: object) => Drawn>>(
 const HOME = { listingCode: 'BB-1' };
 
 interface Shortlist {
+  error: Error | null;
+  clearError: () => void;
+  removeGone: (code: string) => void;
   isSaved: (code: string) => boolean;
   toggle: (listing: object) => void;
   setSaved: (listing: object, save: boolean) => void;
@@ -65,15 +73,24 @@ function refusing(loaded?: { items: object[] }) {
   const told: string[][] = [];
   const running: Promise<unknown>[] = [];
   const refuse = () => Promise.reject(new Error('Try later.'));
+  // The hook's two changes, kept between reads in the order it makes them.
+  const changes: MutationObserver<unknown, Error, unknown>[] = [];
+  let next = 0;
   const { useShortlist: readList } = load<{ useShortlist: () => Shortlist }>('./useShortlist.ts', {
     'react-native': { Alert: { alert: (...words: string[]) => void told.push(words) } },
     '@tanstack/react-query': {
       useQueryClient: () => client,
       useQuery: () => ({ data: undefined }),
-      useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => ({
-        mutate: (given: unknown) =>
-          void running.push(new MutationObserver(client, options).mutate(given).catch(() => {})),
-      }),
+      useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => {
+        const change = (changes[next++] ??= new MutationObserver(client, options));
+        const { error, isError } = change.getCurrentResult();
+        return {
+          error,
+          isError,
+          reset: () => change.reset(),
+          mutate: (given: unknown) => void running.push(change.mutate(given).catch(() => {})),
+        };
+      },
     },
     '@/features/reveals/useHiddenCodes': { useHiddenCodes: () => ({ listings: new Set() }) },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
@@ -85,7 +102,11 @@ function refusing(loaded?: { items: object[] }) {
     client.clear();
     return list;
   };
-  return { list: readList(), told, settled };
+  const read = () => {
+    next = 0;
+    return readList();
+  };
+  return { list: read(), read, told, settled };
 }
 
 test('a refused tap on a heart says why', async () => {
@@ -106,6 +127,20 @@ test('a refused save on a list that never loaded leaves the heart empty', async 
   const { list, settled } = refusing();
   list.toggle(HOME);
   assert.equal(await settled(), undefined);
+});
+
+test('what a refusal said on the Saved tab goes when it is cleared', async () => {
+  for (const change of [
+    (list: Shortlist) => list.setSaved(HOME, false),
+    (list: Shortlist) => list.removeGone('BB-1'),
+  ]) {
+    const { list, read, settled } = refusing({ items: [HOME] });
+    change(list);
+    await settled();
+    assert.equal(read().error?.message, 'Try later.');
+    read().clearError();
+    assert.equal(read().error, null);
+  }
 });
 
 const isDrawn = (each: unknown): each is Drawn =>
@@ -163,7 +198,11 @@ function hooks() {
 }
 
 /** The Saved tab holding one home that has been sold, unless given others. */
-function savedTab(isReduced = false, data: object = { items: [{ ...home, isAvailable: false }] }) {
+function savedTab(
+  isReduced = false,
+  data: object = { items: [{ ...home, isAvailable: false }] },
+  failed: Error | null = null,
+) {
   const scrolled: object[] = [];
   const told: string[] = [];
   // The tab keeps the home that can still be taken back, for the count on its switch.
@@ -188,6 +227,8 @@ function savedTab(isReduced = false, data: object = { items: [{ ...home, isAvail
         query: { data },
         setSaved: () => {},
         removeGone: (code: string) => void told.push(code),
+        error: failed,
+        clearError: () => void (failed = null),
       }),
     },
     './listingPage': listingPage,
@@ -376,6 +417,20 @@ test('a home no longer listed can be taken back, and the server is told once the
   assert.deepEqual(draw.told, ['BB-2']);
 });
 
+test('removing a home puts away what was said about the one before', () => {
+  const sold = { items: [{ ...home, isAvailable: false }] };
+  const stub = { listingCode: 'BB-2', title: 'Home', localityPublic: 'Area', city: 'City' };
+  const unlisted = { items: [], noLongerListed: [{ ...stub, reason: 'expired' }] };
+  for (const data of [sold, unlisted]) {
+    const draw = savedTab(false, data, new Error('Try later.'));
+    const said = () => draw().drawn.filter((each) => each.props.accessibilityRole === 'alert').length;
+    assert.equal(said(), 1);
+    (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+    assert.equal(said(), 0);
+    assert.equal(draw().drawn.some((each) => each.type === 'UndoBar'), true);
+  }
+});
+
 test('a removed saved search can be taken back before the server is told', () => {
   const sent: string[] = [];
   const { react, again } = hooks();
@@ -534,6 +589,56 @@ test('a new requirement opens with what was typed before, and forgets it once it
   assert.equal((draw()?.props.initial as { city: string }).city, '');
 });
 
+test('a sent requirement is in the loaded list at once, before that list loads again', async () => {
+  const client = new QueryClient();
+  const loaded = ['requirements', 'mine', 'u1'];
+  const unread = ['requirements', 'mine', 'u2'];
+  const empty = ['requirements', 'mine', 'u3'];
+  client.setQueryData(loaded, [{ id: 'r1' }]);
+  client.setQueryData(empty, []);
+  // On screen, as under the form, with a reload that never answers.
+  const stop = new QueryObserver(client, {
+    queryKey: loaded,
+    queryFn: () => new Promise(() => {}),
+    staleTime: Infinity,
+  }).subscribe(() => {});
+  void client.prefetchQuery({ queryKey: unread, queryFn: () => new Promise(() => {}) });
+  const { usePostRequirement } = load<{
+    usePostRequirement: () => { mutateAsync: (body: object) => Promise<unknown> };
+  }>('../requirements/useRequirements.ts', {
+    '@tanstack/react-query': {
+      useQueryClient: () => client,
+      useMutation: (options: MutationObserverOptions<unknown, Error, object>) => ({
+        mutateAsync: (body: object) => new MutationObserver(client, options).mutate(body),
+      }),
+    },
+    './requirements.client': { postRequirement: async () => ({ id: 'r2' }) },
+  });
+  const { mutateAsync } = usePostRequirement();
+  const post = () => {
+    const soon = new Promise((done) => setTimeout(done, 50, 'still waiting'));
+    return Promise.race([mutateAsync({}), soon]);
+  };
+
+  const sent = await post();
+  const list = client.getQueryData(loaded);
+  const reload = client.getQueryState(loaded)?.fetchStatus;
+  // A reload that already had it, landing first, must not make two of it.
+  await post();
+  const again = client.getQueryData(loaded);
+  const first = client.getQueryData(empty);
+  const never = client.getQueryData(unread);
+  stop();
+  client.clear();
+
+  assert.deepEqual(sent, { id: 'r2' });
+  assert.deepEqual(list, [{ id: 'r2' }, { id: 'r1' }]);
+  assert.equal(reload, 'fetching');
+  assert.deepEqual(again, [{ id: 'r2' }, { id: 'r1' }]);
+  assert.deepEqual(first, [{ id: 'r2' }]);
+  assert.equal(never, undefined);
+});
+
 test('a shop shows the category in its address, and signing in comes back to it', () => {
   const params: Record<string, string> = { id: 's1', category: 'steel' };
   const asked: unknown[] = [];
@@ -586,6 +691,52 @@ test('a shop shows the category in its address, and signing in comes back to it'
   (first.chips[0]?.props.onPress as () => void)();
   assert.equal(draw().returnTo, '/shop/s1');
   assert.equal(asked.at(-1), null);
+});
+
+test('finding a pincode by area name says what Show shops waits for', () => {
+  const { react, again } = hooks();
+  const { PincodeSheet } = load('../marketplace/PincodeSheet.tsx', {
+    ...phone,
+    'react-native': { ...phone['react-native'], Text: 'Text' },
+    react,
+    '@tanstack/react-query': { useQuery: () => ({}) },
+    '@/features/location/locationStore': {
+      useLocation: () => ({ pincode: null, isFromAccount: false }),
+    },
+    '@/features/location/PlaceSearch': { PlaceSearch: 'PlaceSearch' },
+    '@/features/trades/providerSearch': { pincodeWhy: () => '', siteNote: words },
+    '@/features/ui/Button': { Button: 'Button' },
+    '@/features/ui/Sheet': { Sheet: 'Sheet' },
+    '@/features/ui/TextField': { TextField: 'TextField' },
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+    '@/lib/useColors': { useColors: () => ({}) },
+  });
+  const draw = () => {
+    again();
+    const drawn = all(PincodeSheet?.({ isVisible: true, onClose: () => {} }));
+    const foot = all(drawn.find((each) => each.type === 'Sheet')?.props.footer);
+    return {
+      drawn,
+      said: foot.filter((each) => each.type === 'Text').flatMap((each) => each.props.children),
+      button: foot.find((each) => each.type === 'Button')?.props,
+    };
+  };
+  const press = (label: string) =>
+    (draw().drawn.find((each) => each.props.label === label)?.props.onPress as () => void)();
+
+  press('Find it by area name');
+  const why = 'Pick an area to use Show shops.';
+  const waiting = draw();
+  assert.deepEqual(waiting.said, [why]);
+  assert.equal(waiting.button?.accessibilityHint, why);
+  assert.equal(waiting.button?.disabled, true);
+
+  const search = waiting.drawn.find((each) => each.type === 'PlaceSearch');
+  (search?.props.onSelect as (place: object) => void)({ key: 'a', pincode: '580020' });
+  const picked = draw();
+  assert.deepEqual(picked.said, []);
+  assert.equal(picked.button?.accessibilityHint, undefined);
+  assert.equal(picked.button?.disabled, false);
 });
 
 /** The page's deal pills by name, and where the Projects one goes. */

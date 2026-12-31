@@ -468,6 +468,8 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
 - **Show shops says what it waits for.** Until the pincode is whole, the line under the box is "Enter a 6-digit pincode to
   use Show shops.", which a screen reader also hears on the button. The words are the ones beside Show on Services.
+  Once it is whole the line is "Tap Show shops to see who serves this pincode.", or where the number came from while it is
+  still the account's. On "Find your pincode" the line stands above the button: "Pick an area to use Show shops."
 - **Removing a home that is no longer listed shows Undo too,** in the same bar: "Removed <title>". The server does not
   save a home that is not listed, so the removal waits on the phone, as a saved search's does, until the next removal,
   leaving the list or the app going to the background. Undo puts it back in its place. Rejected: asking first, which

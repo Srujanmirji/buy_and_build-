@@ -1,5 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BuyerRequirementRequest, RespondToRequirementRequest, UpdateBuyerRequirementRequest } from '@buybuild/contracts/types';
+import type {
+  BuyerRequirementRequest,
+  MyBuyerRequirement,
+  RespondToRequirementRequest,
+  UpdateBuyerRequirementRequest,
+} from '@buybuild/contracts/types';
 import { ApiError } from '@/lib/api';
 import { failureMessage } from './requirementState';
 import { mergeBoardPages, type BoardFilters } from './board';
@@ -40,10 +45,19 @@ function useRefreshMine() {
 }
 
 export function usePostRequirement() {
+  const queryClient = useQueryClient();
   const refresh = useRefreshMine();
   return useMutation({
     mutationFn: (body: BuyerRequirementRequest) => postRequirement(body),
-    onSuccess: refresh,
+    // The reload is not waited for: the form is done with what was typed as soon as the server
+    // has it. So the new one goes on top of a loaded list here, as the server orders it.
+    onSuccess: (sent) => {
+      queryClient.setQueriesData<MyBuyerRequirement[]>(
+        { queryKey: MINE },
+        (list) => list && [sent, ...list.filter(({ id }) => id !== sent.id)],
+      );
+      void refresh();
+    },
   });
 }
 

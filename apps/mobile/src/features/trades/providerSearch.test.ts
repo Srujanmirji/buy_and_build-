@@ -7,6 +7,7 @@ import {
   providerSearchPath,
   searchArea,
   signInReturn,
+  siteNote,
 } from './providerSearch.ts';
 
 test('the search names the trade and the district only when there is one', () => {
@@ -90,4 +91,19 @@ test('Show says what it is waiting for until the pincode is whole', () => {
   assert.equal(pincodeWhy('580020'), '');
   assert.equal(pincodeWhy('58'), 'Enter a 6-digit pincode to use Show.');
   assert.equal(pincodeWhy('', 'Show shops'), 'Enter a 6-digit pincode to use Show shops.');
+});
+
+test('the line under the site pincode follows what is typed', () => {
+  const next = 'Tap Show shops to see who serves this pincode.';
+  const account = { pincode: '580020', isFromAccount: true };
+  const none = { pincode: null, isFromAccount: false };
+  assert.equal(siteNote({ ...none, typed: '58002' }), 'Enter a 6-digit pincode to use Show shops.');
+  assert.equal(siteNote({ ...none, typed: '580020' }), next);
+  assert.equal(
+    siteNote({ ...none, typed: '', city: 'Hubballi' }),
+    'Hubballi has many pincodes. Enter a 6-digit pincode to use Show shops.',
+  );
+  assert.equal(siteNote({ ...none, typed: '580020', city: 'Hubballi' }), next);
+  assert.match(siteNote({ ...account, typed: '580020' }), /^From your account\./);
+  assert.equal(siteNote({ ...account, typed: '560001' }), next);
 });

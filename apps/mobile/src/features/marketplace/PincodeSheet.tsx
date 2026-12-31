@@ -7,7 +7,7 @@ import { lookupPincode } from '@/features/estate/estate.client';
 import { useLocation } from '@/features/location/locationStore';
 import { PlaceSearch } from '@/features/location/PlaceSearch';
 import type { PlaceRow } from '@/features/location/places';
-import { pincodeWhy } from '@/features/trades/providerSearch';
+import { pincodeWhy, siteNote } from '@/features/trades/providerSearch';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
@@ -74,6 +74,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
   };
 
   if (isFinding) {
+    const whyFind = found ? '' : 'Pick an area to use Show shops.';
     return (
       <Sheet
         isVisible
@@ -81,11 +82,17 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
         onClose={onClose}
         onBack={() => setFinding(false)}
         footer={
-          <Button
-            label={found ? `Show shops for ${found.pincode}` : 'Show shops'}
-            onPress={() => found && choose(found.pincode)}
-            disabled={!found}
-          />
+          <View style={styles.show}>
+            {whyFind ? (
+              <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{whyFind}</Text>
+            ) : null}
+            <Button
+              label={found ? `Show shops for ${found.pincode}` : 'Show shops'}
+              onPress={() => found && choose(found.pincode)}
+              disabled={!found}
+              accessibilityHint={whyFind || undefined}
+            />
+          </View>
         }
       >
         <PlaceSearch selected={found} onSelect={setFound} onWholeCity={typeDigits} />
@@ -124,12 +131,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
           onSubmitEditing={() => isReady && choose(draft)}
         />
         <Text style={[textStyles.note, { color: c.muted }]}>
-          {city
-            ? `${city.name} has many pincodes. ${why || 'Type yours.'}`
-            : why ||
-              (isFromAccount
-                ? 'From your account. Change it here for a site somewhere else.'
-                : 'Enter your site’s pincode to see the shops that serve it.')}
+          {siteNote({ typed: draft, pincode, isFromAccount, city: city?.name })}
         </Text>
       </View>
       {place ? (
@@ -154,6 +156,8 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
+  show: { gap: 10 },
+  why: { textAlign: 'center' },
   link: { alignItems: 'flex-start' },
   clear: { alignItems: 'center' },
 });
