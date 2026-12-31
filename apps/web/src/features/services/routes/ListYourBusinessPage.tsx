@@ -48,7 +48,7 @@ import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches }) =>
   publicPageTags({
-    title: 'List my business or service — BuyNBuild',
+    title: 'List my business or service — Buy N Build',
     description:
       'List your business or trade on Buy N Build so buyers and builders near you can find you.',
     url: pageUrl(matches, '/services/list-your-business'),
@@ -103,7 +103,7 @@ export function ListYourBusinessPage() {
     setConfirmed(false);
   };
   useEffect(() => {
-    document.title = 'List my business or service — BuyNBuild';
+    document.title = 'List my business or service — Buy N Build';
   }, []);
   useEffect(() => {
     if (!draftKey) return;
@@ -432,7 +432,7 @@ export function ListYourBusinessPage() {
           ← Back to services
         </Link>
         <header className="professional-intro">
-          <p>Grow your business with BuyNBuild</p>
+          <p>Grow your business with Buy N Build</p>
           <h1>List my business or service</h1>
           <p>Help customers near you find your services and expertise.</p>
         </header>
@@ -440,7 +440,7 @@ export function ListYourBusinessPage() {
           <section className="professional-form-panel" aria-label="Professional onboarding">
             {!session && !localPreview ? (
               <div className="professional-account">
-                <h2>Start with your BuyNBuild account</h2>
+                <h2>Start with your Buy N Build account</h2>
                 <p>
                   Sign in with your mobile number to connect this profile to you and manage
                   enquiries and bookings.
@@ -452,8 +452,8 @@ export function ListYourBusinessPage() {
                   Sign in to continue
                 </Link>
                 <p>
-                  Your phone number follows BuyNBuild’s contact access settings. Creating a profile
-                  does not grant a verified badge.
+                  Your phone number follows Buy N Build’s contact access settings. Creating a
+                  profile does not grant a verified badge.
                 </p>
               </div>
             ) : complete ? (
@@ -905,7 +905,7 @@ export function ListYourBusinessPage() {
                         </dl>
                       </article>
                       <p className="professional-privacy">
-                        Your account contact information follows BuyNBuild’s contact access
+                        Your account contact information follows Buy N Build’s contact access
                         settings. A verified badge is a separate check we do afterwards.
                       </p>
                       <label className="professional-confirm">

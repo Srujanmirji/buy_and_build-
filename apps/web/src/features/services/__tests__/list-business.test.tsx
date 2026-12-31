@@ -119,6 +119,9 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
       );
       expect(screen.getByRole('link', { name: 'Sign in to continue' })).toBeInTheDocument();
       expect(screen.queryByTestId('list-business-form')).not.toBeInTheDocument();
+      expect(screen.getByText('Grow your business with Buy N Build')).toBeInTheDocument();
+      expect(document.title).toBe('List my business or service — Buy N Build');
+      expect(document.body).not.toHaveTextContent('BuyNBuild');
     } finally {
       vi.unstubAllEnvs();
     }

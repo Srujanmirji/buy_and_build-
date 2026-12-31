@@ -104,7 +104,7 @@ function JobCard({ job, run, busy }: { job: ServiceJob; run: Run; busy: boolean 
         {job.address}, {job.pincode}
       </p>
       <p className="text-sm">
-        Direct payment: {label(job.paymentStatus)}. BuyNBuild does not collect this payment.
+        Direct payment: {label(job.paymentStatus)}. Buy N Build does not collect this payment.
       </p>
       {job.arrivalCode && job.status !== 'completed' ? (
         <div className="rounded-xl bg-slate-100 p-4">
@@ -556,7 +556,7 @@ export function ServiceWorkspacePage({ admin = false }: { admin?: boolean }) {
       <p className="text-sm text-on-surface-variant">
         {admin
           ? 'Review service businesses, the catalogue, job history and disputes.'
-          : 'Manage quotes, appointments and work progress. Pay providers directly; payment reports are acknowledgments, not BuyNBuild settlements.'}
+          : 'Manage quotes, appointments and work progress. Pay providers directly; payment reports are acknowledgments, not Buy N Build settlements.'}
       </p>
       {error ? (
         <div role="alert" className="rounded-xl border border-rose-200 p-4">
