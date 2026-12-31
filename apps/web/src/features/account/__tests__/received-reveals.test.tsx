@@ -179,8 +179,9 @@ describe('who asked for your number', () => {
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
     expect(save).toHaveBeenCalledWith('1', { note: 'Call after 6pm' });
-    expect(await screen.findByText('Call after 6pm')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument();
+    // The box is gone by then, so the words below are the saved note's.
+    expect(await screen.findByRole('button', { name: 'Edit note' })).toBeInTheDocument();
+    expect(screen.getByText('Call after 6pm')).toBeInTheDocument();
   });
 
   test('nobody yet says what will appear, rather than nothing', async () => {

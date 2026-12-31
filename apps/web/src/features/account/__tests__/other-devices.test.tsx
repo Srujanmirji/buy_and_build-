@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OtherDevices } from '../components/OtherDevices';
 
@@ -24,7 +24,9 @@ describe('Sign out of other devices', () => {
       '/v1/auth/logout-others',
       expect.objectContaining({ method: 'POST', credentials: 'include' }),
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Signed out everywhere else.');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Signed out everywhere else.'),
+    );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -45,12 +47,14 @@ describe('Sign out of other devices', () => {
     render(<OtherDevices />);
 
     await user.click(button());
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not sign out your other devices. Please try again.',
     );
 
     await user.click(button());
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Signed out everywhere else.'),
+    );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Signed out everywhere else.');
   });
 });

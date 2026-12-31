@@ -74,12 +74,13 @@ describe('Delete account', () => {
     await waitFor(() => expect(otp.sendPhoneOtp).toHaveBeenCalledWith('9845012345'));
 
     for (const [index, digit] of [...'123456'].entries()) {
-      await user.type(screen.getByLabelText(`Digit ${index + 1}`), digit);
+      await user.type(await screen.findByLabelText(`Digit ${index + 1}`), digit);
     }
 
     expect(await screen.findByText('Deleted page')).toBeInTheDocument();
     expect(api.deleteAccount).toHaveBeenCalledWith({ phone: '9845012345', code: '123456' });
-    expect(getSession()).toBeNull();
+    // The session goes as the account page does, a moment after the next one shows.
+    await waitFor(() => expect(getSession()).toBeNull());
     expect(sessionStorage.getItem('bnb:draft:request:x')).toBeNull();
   });
 

@@ -215,7 +215,7 @@ describe('editing a posted listing in the post form', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save and finish' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Your changes are saved.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Your changes are saved.'));
     expect(listingsApi.publishListingDraft).not.toHaveBeenCalled();
     expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
   });
@@ -232,7 +232,9 @@ describe('editing a posted listing in the post form', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save and finish' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Our team checks them before your listing shows again.');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Our team checks them before your listing shows again.'),
+    );
   });
 
   test('a live PG rent edit is sent as its room options, which is where the server prices it', async () => {

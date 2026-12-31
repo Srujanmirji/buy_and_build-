@@ -137,7 +137,7 @@ describe('our team’s evidence panel', () => {
       status: 'approved',
       uploadedAt: PAN.uploadedAt,
     });
-    expect(await row('PAN card')).toHaveTextContent('Approved');
+    await waitFor(async () => expect(await row('PAN card')).toHaveTextContent('Approved'));
     // The pressed button is gone: focus lands on what happened, not the top of the page.
     const said = await within(await row('PAN card')).findByRole('status');
     await waitFor(() => expect(said).toHaveFocus());

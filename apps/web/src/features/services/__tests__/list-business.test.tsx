@@ -57,9 +57,12 @@ function mount(expert = false) {
     </MemoryRouter>,
   );
 }
+/** The form is there, but off, while the account is checked. */
+const formOpen = () => waitFor(() => expect(screen.getByLabelText('Name')).toBeEnabled());
 async function business(user: ReturnType<typeof userEvent.setup>, expert = false) {
+  await formOpen();
   if (expert) await user.click(await screen.findByRole('button', { name: 'Expert consultants' }));
-  await user.type(await screen.findByLabelText('Name'), provider.businessName);
+  await user.type(screen.getByLabelText('Name'), provider.businessName);
   if (!expert) {
     await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
@@ -143,11 +146,12 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     setStoredPlace({ pincode: '201301', district: 'Noida', state: 'Uttar Pradesh', isDeliverable: true });
     const second = mount();
     expect(await screen.findByLabelText('City')).toHaveValue('Noida');
+    await formOpen();
     await userEvent.type(screen.getByLabelText('Name'), 'Asha');
     second.unmount();
 
     mount();
-    expect(await screen.findByLabelText('Name')).toHaveValue('Asha');
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Asha'));
     expect(screen.getByText(/kept in this browser until you sign out/)).toBeInTheDocument();
   });
   it('opens an isolated local preview without signing in and cannot publish', async () => {
@@ -264,7 +268,9 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('validates the whole page before publishing, including name and pincode', async () => {
     const user = userEvent.setup();
     mount();
+    await formOpen();
     await review(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish service profile' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Publish service profile' }));
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
     await business(user);
@@ -284,7 +290,8 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('restores a draft in the same account and keeps a different account isolated', async () => {
     const user = userEvent.setup();
     const first = mount();
-    await user.type(await screen.findByLabelText('Name'), 'Saved Draft');
+    await formOpen();
+    await user.type(screen.getByLabelText('Name'), 'Saved Draft');
     first.unmount();
     sessionStorage.clear(); // the tab closed
     const second = mount();
@@ -327,7 +334,10 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
       </MemoryRouter>,
     );
     await screen.findByRole('heading', { name: 'Professional details' });
-    await waitFor(() => expect(screen.getByLabelText('Years of experience')).toBeDisabled());
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(provider.businessName));
+    // Its details stay locked; the rest of the form opens once its profile is in.
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Residential' })).toBeEnabled());
+    expect(screen.getByLabelText('Years of experience')).toBeDisabled();
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Languages you speak' }),
       'Kannada',
@@ -411,7 +421,8 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('will not take a phone number in the business name', async () => {
     const user = userEvent.setup();
     mount();
-    await user.type(await screen.findByLabelText('Name'), 'Ravi Plumbing 98450 12345');
+    await formOpen();
+    await user.type(screen.getByLabelText('Name'), 'Ravi Plumbing 98450 12345');
     await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));

@@ -242,7 +242,7 @@ describe('Photos & details', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel upload' }));
 
     const said = await screen.findByText('Upload cancelled. 1 of 2 added');
-    expect(said).toHaveFocus();
+    await waitFor(() => expect(said).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
     expect(screen.getByText(/12" Steel Tape.* · main photo/)).toBeInTheDocument();
 

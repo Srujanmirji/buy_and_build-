@@ -148,7 +148,7 @@ describe('recording a payout from the payouts screen', () => {
     await user.type(screen.getByLabelText(/bank reference/i), ' UTR123456 ');
     await user.click(screen.getByRole('button', { name: /record ₹500 paid/i }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/recorded ₹500/i);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/recorded ₹500/i));
     expect(record).toHaveBeenCalledWith({
       payoutId: expect.stringMatching(/^[0-9a-f-]{36}$/),
       sellerId: SELLER,
@@ -156,8 +156,9 @@ describe('recording a payout from the payouts screen', () => {
       reference: 'UTR123456',
       amountPaise: 50_000,
     });
-    await waitFor(() => expect(screen.queryByText('BB-0001')).not.toBeInTheDocument());
-    expect(screen.getByText('BB-0002')).toBeInTheDocument();
+    // The list is read again: what is still due comes back, what was paid does not.
+    expect(await screen.findByText('BB-0002')).toBeInTheDocument();
+    expect(screen.queryByText('BB-0001')).not.toBeInTheDocument();
   });
 
   test('a refusal keeps the form filled in, and a retry sends the same payout id', async () => {

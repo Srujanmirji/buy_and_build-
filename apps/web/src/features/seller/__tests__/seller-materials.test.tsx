@@ -332,11 +332,12 @@ describe('My products', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?products-q=cement'));
 
     expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
-    expect(fetchProducts).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchProducts).toHaveBeenCalledTimes(1));
     expect(fetchProducts).toHaveBeenCalledWith(expect.objectContaining({ page: 1, q: 'cement' }));
     expect(router.state.preventScrollReset).toBe(true);
     // Page 2 of what was found can still be opened.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    expect(fetchProducts).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
   });
@@ -605,6 +606,8 @@ describe('My products', () => {
         );
         expect(saveMany.mock.calls).toEqual([[[{ skuId: 'sku-two', pricePaise: 41000, stockQty: null, dispatchDays: null }]]]);
         await waitFor(() => expect(screen.getByRole('button', { name: 'Type a price to save' })).toBeDisabled());
+        // The page may be left once closing the tab is no longer asked about either.
+        await waitFor(() => expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true));
         await act(() => router.navigate('/seller/enquiries'));
         expect(confirm).not.toHaveBeenCalled();
       });

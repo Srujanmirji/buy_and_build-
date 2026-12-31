@@ -89,7 +89,7 @@ describe('the compare page', () => {
     await user.click(screen.getByRole('button', { name: `Remove ${A.title} from comparison` }));
 
     await waitFor(() => expect(screen.queryByRole('link', { name: A.title })).not.toBeInTheDocument());
-    expect(screen.getByRole('link', { name: B.title })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: B.title })).toBeInTheDocument();
     expect(readList<string>(COMPARE.key)).toEqual([B.listingCode]);
   });
 
