@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
 import { INDIA_CENTER, geocode, loadGoogleMaps } from '../api/google-maps.api';
 import { LocationError, currentPosition } from '../api/geo.api';
+import { ICON_TIP } from '../lib/icon-tip';
 import { MarketplaceIcon } from './MarketplaceIcon';
 import type { MapPoint } from './LocationPin';
 
@@ -125,11 +126,16 @@ export function MapPicker({ point, near, onConfirm, onClose }: MapPickerProps) {
           <Button
             variant="ghost"
             size="md"
-            className="min-w-11 shrink-0"
+            className="group relative min-w-11 shrink-0"
             onClick={() => dialog.current?.close()}
           >
             <MarketplaceIcon name="close" className="h-5 w-5" />
             <span className="sr-only">Close</span>
+            <span
+              aria-hidden="true"
+              data-tip="Close"
+              className={`pointer-events-none absolute inset-0 group-focus-visible:after:block [@media(hover:hover)]:group-hover:after:block ${ICON_TIP}`}
+            />
           </Button>
         </header>
 

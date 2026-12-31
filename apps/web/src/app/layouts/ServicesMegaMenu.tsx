@@ -162,7 +162,7 @@ export function ServicesMegaMenu({
                 type="button"
                 onMouseEnter={() => setActiveTab(tab.key)}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-extrabold transition cursor-pointer ${
+                className={`flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-extrabold transition cursor-pointer ${
                   isActive
                     ? 'bg-amber-50/60 text-amber-700 shadow-sm'
                     : 'text-slate-700 hover:text-amber-600 hover:bg-slate-50'
@@ -187,13 +187,13 @@ export function ServicesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 {column.heading}
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs">
                 {column.links.map((link) => (
                   <li key={link.label}>
                     <Link
                       to={link.to}
                       onClick={onClose}
-                      className={`block text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full${
+                      className={`flex min-h-11 items-center text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full${
                         link.strong ? ' font-bold' : ''
                       }`}
                     >

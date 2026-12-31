@@ -65,6 +65,25 @@ describe('cart drawer', () => {
     expect(screen.queryByText(/Total Payable/i)).not.toBeInTheDocument();
   });
 
+  it('gives plus, minus and close 44px to tap, and plus and minus still change the count', async () => {
+    await stubCatalogue();
+    seedTwoSellers();
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/materials?view=all&layout=list']}><MaterialsPage /></MemoryRouter>);
+
+    await user.click(await screen.findByRole('button', { name: /^Cart/i }));
+
+    const more = await screen.findByRole('button', { name: 'More UltraTech Cement' });
+    const fewer = screen.getByRole('button', { name: 'Fewer UltraTech Cement' });
+    for (const button of [more, fewer, screen.getByRole('button', { name: 'Close cart' })]) {
+      expect(button).toHaveClass('h-11', 'w-11');
+    }
+    await user.click(more);
+    expect(more.previousElementSibling).toHaveTextContent('3');
+    await user.click(fewer);
+    expect(more.previousElementSibling).toHaveTextContent('2');
+  });
+
   it('never promises free delivery, and has no progress bar towards it', async () => {
     // Delivery is each seller's own rate for the pincode, decided by the
     // server. A "free above ₹1,999" promise here was not what anyone charged.

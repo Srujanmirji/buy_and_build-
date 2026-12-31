@@ -29,6 +29,7 @@ import type {
   ListedProduct,
 } from '../types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { stepAfter, stepBefore, stepFromUrl, wizardSteps, type WizardStepName } from '../wizard-steps';
 
@@ -320,7 +321,8 @@ export function SellerPage() {
             type="button"
             onClick={() => setIsSavedNoticeOpen(false)}
             aria-label="Dismiss notice"
-            className="min-h-11 min-w-11 shrink-0 text-emerald-700 hover:text-emerald-950 font-bold"
+            data-tip="Dismiss notice"
+            className={`relative min-h-11 min-w-11 shrink-0 text-emerald-700 hover:text-emerald-950 font-bold ${ICON_TIP}`}
           >
             <MarketplaceIcon name="close" className="h-4 w-4" />
           </button>

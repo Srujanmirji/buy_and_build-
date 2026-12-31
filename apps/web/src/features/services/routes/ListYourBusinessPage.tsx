@@ -41,6 +41,7 @@ import {
   providerWorkCredentialChoices,
   rolesFromProfile,
 } from '../onboarding-options';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
 
@@ -1096,6 +1097,8 @@ function LanguagePicker({
               <button
                 type="button"
                 aria-label={`Remove ${language}`}
+                data-tip="Remove"
+                className={`relative ${ICON_TIP}`}
                 onClick={() => onChange(selected.filter((item) => item !== language))}
               >
                 ×

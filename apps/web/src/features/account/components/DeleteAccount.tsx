@@ -9,6 +9,7 @@ import { OtpInput } from '../../../shared/components/OtpInput';
 import { usePhoneOtp } from '../../../shared/hooks/use-phone-otp';
 import { clearSession, clearTabDrafts, useSession } from '../../../shared/stores/session.store';
 import { clearCheckoutAttempt } from '../../../shared/stores/checkout-attempt.store';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { deleteAccount, fetchDeletionCheck } from '../account-deletion.api';
 import { DeletionConsequences } from './DeletionConsequences';
 
@@ -149,7 +150,8 @@ function DeleteAccountDialog({ onClose, onDeleted }: { onClose: () => void; onDe
           onClick={onClose}
           disabled={otp.isSubmitting}
           aria-label="Close"
-          className="absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+          data-tip="Close"
+          className={`absolute right-3 top-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container ${ICON_TIP}`}
         >
           <MarketplaceIcon name="close" className="h-5 w-5" />
         </button>
