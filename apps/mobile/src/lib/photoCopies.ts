@@ -19,15 +19,19 @@ export interface Opened {
   release(): void;
 }
 type Open = (uri: string) => Opened;
+type Discard = (uri: string) => void;
 
 /**
  * Below quality 1 the picker decodes the photos itself, and one it cannot decode loses the whole
  * pick. At 1 it hands over the originals unread, and each is compressed here on its own.
+ * What it hands over is the app's own duplicate, full size and with its location in it, so each is
+ * deleted once it has been dealt with. The person's photo is not touched.
  */
 export async function launchCopies(
   launch: Launch,
   options: LaunchOptions,
   open: Open,
+  discard: Discard,
 ): Promise<PickedPhotos> {
   const result = await launch({ ...options, quality: 1 });
   if (result.canceled) return { ...result, leftOut: 0 };
@@ -38,6 +42,11 @@ export async function launchCopies(
       assets.push(await copyOf(asset, options.quality, open));
     } catch {
       // Left out, and counted below.
+    }
+    try {
+      discard(asset.uri);
+    } catch {
+      // It only takes up room until Android clears the cache; the copy is still good.
     }
   }
   return { ...result, assets, leftOut: result.assets.length - assets.length };
