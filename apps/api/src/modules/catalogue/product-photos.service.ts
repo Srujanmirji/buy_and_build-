@@ -1,7 +1,7 @@
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import { makePhotoSizes } from '../../platform/storage/photo-sizes.js';
 import type { StorageService } from '../../platform/storage/storage.service.js';
-import { stripImageMetadata } from '../../platform/storage/strip-metadata.js';
+import { pictureType, stripImageMetadata } from '../../platform/storage/strip-metadata.js';
 import type { CatalogueRepository } from './catalogue.repository.js';
 import { parsePhotoTarget, productPhotoKey, productPhotoUrl } from './product-photos.js';
 
@@ -38,7 +38,7 @@ export class ProductPhotosService {
     }
 
     // The same check as listing photos, so every photo has the same limits.
-    const clean = stripImageMetadata(bytes, contentType);
+    const clean = stripImageMetadata(bytes, pictureType(bytes, contentType));
     const sizes = new Map((await makePhotoSizes(clean)).map((size) => [size.width, size.bytes]));
     const full = sizes.get(STORED_WIDTH);
     const card = sizes.get(CARD_WIDTH);

@@ -9,7 +9,7 @@ import type {
 import { BadRequestError, NotFoundError } from '../../platform/http/app-error.js';
 import type { StorageService } from '../../platform/storage/storage.service.js';
 import { makePhotoSizes } from '../../platform/storage/photo-sizes.js';
-import { stripImageMetadata } from '../../platform/storage/strip-metadata.js';
+import { pictureType, stripImageMetadata } from '../../platform/storage/strip-metadata.js';
 import type { AuditRepository } from '../admin/audit.repository.js';
 import type { AdChanges, AdsRepository } from './ads.repository.js';
 import { AD_PLACEMENTS, type AdPlacement, type AdRow } from './ads.schema.js';
@@ -253,7 +253,7 @@ export class AdsService {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
       throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', 'The image must be a JPEG, PNG or WebP.');
     }
-    const clean = stripImageMetadata(bytes, contentType);
+    const clean = stripImageMetadata(bytes, pictureType(bytes, contentType));
     const sized = (await makePhotoSizes(clean)).find((size) => size.width === STORED_WIDTH);
     const stored = await this.storage.save('ads', (sized ?? { bytes: clean }).bytes, 'image/webp');
 

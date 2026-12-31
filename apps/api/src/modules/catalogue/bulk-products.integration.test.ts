@@ -169,6 +169,26 @@ test('a product photo has the same limit on parts as a listing photo', async () 
   });
 });
 
+test('a product photo is read as what it is, whatever type its name gave it', async () => {
+  await withServer(async ({ call }) => {
+    const send = (body: Buffer, type: string) =>
+      call('/v1/admin/products/photos?codes=cem-1', {
+        method: 'POST',
+        headers: { 'content-type': type },
+        body: new Uint8Array(body),
+      });
+    const picture = sharp({ create: { width: 40, height: 20, channels: 3, background: '#c33' } });
+
+    assert.equal((await send(await picture.clone().webp().toBuffer(), 'image/jpeg')).status, 200);
+    assert.equal((await send(await picture.clone().png().toBuffer(), 'image/jpeg')).status, 200);
+    assert.equal((await send(await picture.clone().jpeg().toBuffer(), 'image/png')).status, 200);
+    // The limits are those of the real type.
+    const manyParts = await send(await pngInManyParts(), 'image/jpeg');
+    assert.equal(manyParts.status, 400);
+    assert.match(await manyParts.text(), /IMAGE_UNREADABLE/);
+  });
+});
+
 test('the sheet fills what it holds and keeps what it leaves out', async () => {
   await withServer(async ({ call, audited }) => {
     const first = await call(

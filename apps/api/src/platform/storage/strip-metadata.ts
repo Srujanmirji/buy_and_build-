@@ -320,6 +320,20 @@ function stripWebp(bytes: Buffer): Buffer {
 }
 
 /**
+ * The type a picture's first bytes say it is, or the claimed one when they say
+ * none. A browser takes the type from the file name, so a WebP renamed to .jpg
+ * arrives as a JPEG. Only for photos that are re-encoded before storing: one
+ * kept as sent is served under its claimed type, which has to be true.
+ */
+export function pictureType(bytes: Buffer, claimedType: string): string {
+  if (bytes[0] === 0xff && bytes[1] === SOI) return 'image/jpeg';
+  if (bytes.subarray(0, 8).equals(PNG_SIGNATURE)) return 'image/png';
+  const isWebp =
+    bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP';
+  return isWebp ? 'image/webp' : claimedType;
+}
+
+/**
  * For private papers: a photo loses its hidden data; a PDF, or a picture that
  * cannot be read, is kept as sent.
  */

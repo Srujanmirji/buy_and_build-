@@ -342,3 +342,24 @@ test('an ad image has the same limit on parts as a listing photo', async (t) => 
   assert.deepEqual((await pg.query('select image_key from ads.ads')).rows, [{ image_key: null }]);
   assert.ok(!audit.includes('ad.image_set'));
 });
+
+test('an ad image is read as what it is, whatever type its name gave it', async (t) => {
+  const { call, createAd } = await setup(t);
+  const id = await createAd({}, false);
+  const send = (body: Buffer, type: string) =>
+    call(`/admin/${id}/image`, {
+      method: 'PUT',
+      as: 'admin',
+      body: new Uint8Array(body),
+      headers: { 'content-type': type },
+    });
+  const picture = sharp({ create: { width: 40, height: 20, channels: 3, background: '#336699' } });
+
+  assert.equal((await send(await picture.clone().webp().toBuffer(), 'image/jpeg')).status, 200);
+  assert.equal((await send(await picture.clone().png().toBuffer(), 'image/jpeg')).status, 200);
+  assert.equal((await send(await picture.clone().jpeg().toBuffer(), 'image/png')).status, 200);
+  // The limits are those of the real type.
+  const manyParts = await send(await pngInManyParts(), 'image/jpeg');
+  assert.equal(manyParts.status, 400);
+  assert.match(await manyParts.text(), /IMAGE_UNREADABLE/);
+});
