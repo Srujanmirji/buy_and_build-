@@ -55,6 +55,8 @@ const ALLOWED = new Set([
   'payouts/payouts.repository.ts -> orders/orders.schema.js',
   'premium/premium.repository.ts -> identity/identity.schema.js',
   'referral/agent-applications.repository.ts -> identity/identity.schema.js',
+  // A code is looked up together with whether its account still exists; one joined query.
+  'referral/referral.repository.ts -> identity/identity.schema.js',
   'reveals/reveals.repository.ts -> identity/identity.schema.js',
   // Seller tables live in identity's schema, so shop reports and their erasure do too.
   'seller/account-erasure.ts -> identity/identity.schema.js',
