@@ -15,7 +15,7 @@ import { PhotoTagSelect } from '../../../../shared/components/PhotoTagSelect';
 import { PostMedia } from './PostMedia';
 import { TextArea, TextField } from './PostFields';
 import { photoAt } from '../../../../shared/lib/photo-size';
-import type { DraftPhotos, PickedPhoto } from '../../use-draft-photos';
+import { canRetryPhoto, type DraftPhotos, type PickedPhoto } from '../../use-draft-photos';
 
 export type { PickedPhoto } from '../../use-draft-photos';
 
@@ -124,7 +124,7 @@ export function PhotosStep({
       <>
         <p className="property-post-photo-state" data-status={photo.status}>
           {PHOTO_STATUS_TEXT[photo.status]}
-          {photo.status === 'failed' && !refusal ? (
+          {photo.status === 'failed' && canRetryPhoto(photo) ? (
             <button type="button" onClick={() => retry(photo.id)}>
               Retry<span className="sr-only"> {name}</span>
             </button>
@@ -229,7 +229,7 @@ export function PhotosStep({
           ) : null}
           {/* Polite, and only when a photo lands or fails: not once per byte. */}
           <p className="property-post-hint" role="status">
-            {uploadProgress(photos)}
+            {uploadProgress(photos, canRetryPhoto)}
           </p>
         </div>
 
@@ -282,7 +282,7 @@ export function PhotosStep({
               </ul>
             ) : null}
             <p className="property-post-hint" role="status">
-              {uploadProgress(floorPlans)}
+              {uploadProgress(floorPlans, canRetryPhoto)}
             </p>
           </div>
         ) : null}

@@ -30,6 +30,9 @@ export interface PickedPhoto {
   refusal?: string | null;
 }
 
+/** Whether one that failed is offered a Retry. */
+export const canRetryPhoto = (photo: PickedPhoto): boolean => !photo.refusal;
+
 /** Why the file just sent can never go up, or null when sending it again may work. */
 export const refusalOf = (cause: unknown): string | null =>
   cause instanceof ApiError ? fileRefusal(cause.code, cause.message) : null;

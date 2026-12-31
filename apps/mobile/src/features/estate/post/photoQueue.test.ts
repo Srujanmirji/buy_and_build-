@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
-import { PHOTO_FAILED_HOLD, PHOTO_UPLOADING_HOLD } from '@buybuild/utils/listing-form/post-photos';
+import { PHOTO_FAILED_HOLD, PHOTO_REFUSED_HOLD, PHOTO_UPLOADING_HOLD } from '@buybuild/utils/listing-form/post-photos';
 import { CANCEL_CHECK_HOLD, PHOTO_LOADING_HOLD, PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, standingNote, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
 
 type Call = [string, ...unknown[]];
@@ -102,9 +102,10 @@ describe('photo queue', () => {
 
   test('a full storage quota or an oversize photo says why instead of leaving a silent failed tile', async () => {
     const refused = (code: string, message: string) => Object.assign(new Error(message), { code });
-    for (const [code, message] of [
-      ['STORAGE_QUOTA_EXCEEDED', 'Your listings have reached their storage limit.'],
-      ['PHOTO_TOO_LARGE', 'That photo is too large.'],
+    for (const [code, message, hold] of [
+      // Can go up once room is made, so its Retry stays.
+      ['STORAGE_QUOTA_EXCEEDED', 'Your listings have reached their storage limit.', PHOTO_FAILED_HOLD],
+      ['PHOTO_TOO_LARGE', 'That photo is too large.', PHOTO_REFUSED_HOLD],
     ] as const) {
       const server = fakeServer();
       server.api.upload = async () => {
@@ -115,6 +116,7 @@ describe('photo queue', () => {
       await queue.add(picked('a'), 'photo');
       assert.deepEqual(state().items.map((item) => item.status), ['failed'], code);
       assert.deepEqual(problems, [message], code);
+      assert.equal(queue.hold(), hold, code);
     }
   });
 
