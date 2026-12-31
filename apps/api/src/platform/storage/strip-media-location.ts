@@ -50,7 +50,7 @@ const CONTAINERS = new Set(['moov', 'trak', 'udta']);
 const APPLE_LOCATION_KEY = 'com.apple.quicktime.location';
 
 /**
- * Each box is a read from storage, and each location rewrites a stored piece.
+ * A box can cost a read from storage, and a location rewrites a stored piece.
  * A phone's video has a few dozen boxes and a handful of locations; a file over
  * either limit is refused, as one checked only in part could still say where.
  */
@@ -64,6 +64,8 @@ const MAX_KEYS_BYTES = 64 * 1024;
  * (VIDEO_PIECE_BYTES), so on R2 each stored piece is fetched and put once.
  */
 const WRITE_BLOCK = 3 * 1024 * 1024;
+/** Boxes sit side by side and are small, so one read brings many. */
+const READ_AHEAD = 64 * 1024;
 
 function unreadable(): never {
   throw new BadRequestError('MEDIA_UNREADABLE', 'That file could not be read. Save a new copy of it and send that one.');
@@ -80,12 +82,28 @@ interface Box {
 class BoxWalker {
   private seen = 0;
   private readonly blanked: Blanked = [];
+  private ahead: { start: number; bytes: Buffer } = { start: 0, bytes: Buffer.alloc(0) };
 
   constructor(private readonly media: MediaBytes) {}
 
   async run(): Promise<Blanked> {
     await this.walk(0, this.media.size, 0);
     return this.blanked;
+  }
+
+  /**
+   * Bytes from the last read when they are in it. Blanking does not refresh
+   * them: a blanked box is never read again.
+   */
+  private async read(start: number, length: number): Promise<Buffer> {
+    const wanted = Math.min(length, this.media.size - start);
+    const { ahead } = this;
+    if (start < ahead.start || start + wanted > ahead.start + ahead.bytes.length) {
+      const size = Math.min(Math.max(wanted, READ_AHEAD), this.media.size - start);
+      this.ahead = { start, bytes: size > 0 ? await this.media.read(start, size) : Buffer.alloc(0) };
+    }
+    const from = start - this.ahead.start;
+    return this.ahead.bytes.subarray(from, from + Math.max(wanted, 0));
   }
 
   /**
@@ -98,7 +116,7 @@ class BoxWalker {
     while (at + 8 <= end) {
       this.seen += 1;
       if (this.seen > MAX_BOXES) unreadable();
-      const head = await this.media.read(at, 16);
+      const head = await this.read(at, 16);
       if (head.length < 8) break;
       let size = head.readUInt32BE(0);
       const type = head.toString('latin1', 4, 8);
@@ -133,7 +151,7 @@ class BoxWalker {
    * tells them apart.
    */
   private async walkMeta(meta: Box, depth: number): Promise<void> {
-    const peek = await this.media.read(meta.body, 8);
+    const peek = await this.read(meta.body, 8);
     const first = peek.toString('latin1', 4, 8) === 'hdlr' ? meta.body : meta.body + 4;
     const boxes: Box[] = [];
     for await (const box of this.children(first, meta.end)) boxes.push(box);
@@ -152,7 +170,7 @@ class BoxWalker {
   private async locationKeyIndexes(keys: Box): Promise<Set<number>> {
     const indexes = new Set<number>();
     if (keys.end - keys.body > MAX_KEYS_BYTES) return indexes;
-    const body = await this.media.read(keys.body, keys.end - keys.body);
+    const body = await this.read(keys.body, keys.end - keys.body);
     if (body.length < 8) return indexes;
 
     const count = body.readUInt32BE(4);

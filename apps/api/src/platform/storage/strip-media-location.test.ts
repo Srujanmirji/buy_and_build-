@@ -284,3 +284,25 @@ test('a video in more boxes than its metadata needs is refused, not published ha
   const file = box('moov', ...Array<Buffer>(600).fill(box('free')), box('udta', box('\xa9xyz', latin(GPS))));
   await assert.rejects(stripMediaLocation(inMemory(file), 'video/mp4'), REFUSED);
 });
+
+test('small boxes side by side are read together, not one trip to storage each', async () => {
+  const file = box(
+    'moov',
+    ...Array<Buffer>(200).fill(box('meta', hdlr('mdta'))),
+    box('udta', box('\xa9xyz', latin(GPS))),
+  );
+  const inner = inMemory(file);
+  let reads = 0;
+  await stripMediaLocation(
+    {
+      ...inner,
+      read: (start, length) => {
+        reads += 1;
+        return inner.read(start, length);
+      },
+    },
+    'video/mp4',
+  );
+  assert.equal(file.includes(latin(GPS)), false);
+  assert.ok(reads < 5, `${reads} reads`);
+});
