@@ -13,7 +13,7 @@
     "android": {
       "package": "in.buynbuild.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 10,
+      "versionCode": 12,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -31,7 +31,7 @@
     },
     "ios": {
       "bundleIdentifier": "in.buynbuild.app",
-      "buildNumber": "11",
+      "buildNumber": "13",
       "supportsTablet": false,
       "config": { "usesNonExemptEncryption": false },
       "privacyManifests": {
