@@ -243,7 +243,7 @@ describe('the one address of every public page', () => {
   const someData = {
     total: 1,
     results: { items: [], total: 1 },
-    cities: [],
+    cities: [{ name: 'Hubballi', slug: 'hubballi', total: 8 }],
     origin: 'https://buynbuild.app',
     canonicalUrl: 'https://buynbuild.app/properties/in',
   };
