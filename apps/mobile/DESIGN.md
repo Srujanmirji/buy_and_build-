@@ -473,7 +473,8 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
   the whole width, with the price and then Enquire under it. Nothing moves below that size.
   A note's button ("Post your need") and Remove on a saved home that is gone do the same.
 - **Every slash in a trade's name has a space on both sides,** and "Road roller with operator" is one, like its neighbours.
-  On screen only, here and on the website: the names saved and the addresses are as they were.
+  Here and on the website; the category ids, the saved interest names and the addresses are as they were. The headline
+  the website writes for a new business uses the new words, and older headlines are shown with them.
 - **Words that send someone to the last tab call it "the You tab",** its name in the bar, never "Account".
 - **"No photo yet" on a project card starts at the top once text is larger than normal,** so the stage does not cover it.
 

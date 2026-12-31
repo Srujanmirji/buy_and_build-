@@ -216,7 +216,7 @@ export default function OnboardingScreen() {
           <View style={styles.note}>
             <Icon name="eye" color={c.accent} />
             <Text style={[textStyles.body, styles.fill, { color: c.muted }]}>
-              Sellers and owners see your name when you contact them. You can change these in You any time.
+              Sellers and owners see your name when you contact them. You can change these in the You tab any time.
             </Text>
           </View>
         </View>
