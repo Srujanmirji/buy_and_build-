@@ -113,11 +113,7 @@ export function Header() {
             <UnreadBadge className="relative ml-1.5 shrink-0" />
           </Link>
           {premium?.isEnabled && (
-            <Link
-              to="/premium"
-              prefetch={prefetch}
-              className="marketplace-button"
-            >
+            <Link to="/premium" prefetch={prefetch} className="marketplace-button">
               Get Premium
             </Link>
           )}
