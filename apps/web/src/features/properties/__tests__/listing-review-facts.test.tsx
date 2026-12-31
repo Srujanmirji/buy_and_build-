@@ -85,6 +85,6 @@ describe('the public page after the review step', () => {
 
     expect(container.innerHTML).not.toContain('9845012345');
     expect(container.innerHTML).not.toMatch(/neighbour/i);
-    expect(container.innerHTML).not.toMatch(/only on BuyNBuild|exclusive/i);
+    expect(container.innerHTML).not.toMatch(/only on Buy ?N ?Build|exclusive/i);
   });
 });

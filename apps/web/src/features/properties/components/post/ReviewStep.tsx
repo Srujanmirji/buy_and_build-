@@ -164,7 +164,7 @@ export function ReviewStep({ draft, errors, update, earlier, onEdit, isSending }
                 onChange={(event) => update({ isExclusive: event.target.checked })}
                 aria-describedby="post-exclusive-hint"
               />
-              <span>I&apos;m listing this only on BuyNBuild</span>
+              <span>I&apos;m listing this only on Buy N Build</span>
             </label>
             <p id="post-exclusive-hint" className="property-post-hint">
               Only our team sees this.

@@ -20,7 +20,6 @@ export const BUYER_CATEGORIES = [
   'Commercial',
   'Popular Areas',
   'Insights',
-  'Articles & News',
 ];
 
 interface NavLink {
@@ -40,6 +39,11 @@ export function navigationContent(section: string, category: string, city: strin
     href: propertyUrl(city, values),
   });
   const link = (label: string, href: string) => ({ label, href });
+  const calculators = [
+    link('Home loan EMI calculator', '/properties/tools#emi'),
+    link('How much home can I afford?', '/properties/tools#affordability'),
+    link('Price per sq ft calculator', '/properties/tools#price-per-sqft'),
+  ];
   const guides = [
     link('Browse by city and locality', '/properties/in'),
     link('Legal information', '/terms'),
@@ -60,9 +64,7 @@ export function navigationContent(section: string, category: string, city: strin
     return {
       title: 'Plan before you visit',
       links: [
-        link('Home loan EMI calculator', '/properties/tools#emi'),
-        link('How much home can I afford?', '/properties/tools#affordability'),
-        link('Price per sq ft calculator', '/properties/tools#price-per-sqft'),
+        ...calculators,
         link('Compare properties', '/properties/compare'),
         link('Post what you are looking for', '/properties/requirements/new'),
       ],
@@ -123,9 +125,9 @@ export function navigationContent(section: string, category: string, city: strin
     };
   if (
     section === 'Insights' ||
-    (section === CATEGORY_SECTION && ['Insights', 'Articles & News'].includes(category))
+    (section === CATEGORY_SECTION && category === 'Insights')
   )
-    return { title: 'Make your next move informed', links: guides, popular: [] };
+    return { title: 'Make your next move informed', links: guides, popular: calculators };
   if (section === 'Rent')
     return {
       title: `Homes to rent in ${city}`,

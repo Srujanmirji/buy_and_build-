@@ -1869,12 +1869,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
     width: 40px;
     height: 40px;
   }
-  .property-mega-insights > p,
-  .property-unavailable {
-    font-size: var(--property-text-xs);
-    color: var(--property-muted);
-    margin-top: 12px !important;
-  }
   .property-header[data-compact='true'] .property-desktop-nav {
     display: none;
   }
@@ -4599,7 +4593,7 @@ details.property-filter-group {
   height: 18px;
   color: var(--property-sage);
 }
-.property-page-intro a,
+.property-page-intro > p:not([class]) a,
 .project-listed a {
   color: var(--property-action);
   font-weight: 600;
