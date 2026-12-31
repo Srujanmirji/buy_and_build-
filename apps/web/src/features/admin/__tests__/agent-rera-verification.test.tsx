@@ -169,14 +169,14 @@ it('follows the agent when the list hands it fresh data, not the tick it showed 
 
   await user.click(box());
   await vi.waitFor(() => expect(box()).toBeChecked());
-  await user.click(screen.getByRole('button', { name: 'Grant Buy N Build Verified' }));
+  await user.click(screen.getByRole('button', { name: 'Grant badge' }));
   await user.type(
     screen.getByLabelText('Why does this agent earn it?'),
     'Ten closed deals, office visited.',
   );
   await user.click(screen.getByRole('button', { name: 'Grant' }));
 
-  await screen.findByText(/Buy N Build Verified Agent since/);
+  await screen.findByText(/Checked by Buy N Build since/);
   expect(box()).not.toBeChecked();
   expect(box()).toHaveAccessibleName(new RegExp(`${RERA.replace(/\//g, '\\/')}9`));
 });

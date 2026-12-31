@@ -19,7 +19,7 @@
   --property-photo-plate: rgb(255 255 255 / 92%);
   --property-orange-line: #e7b9a3;
   --property-orange-pale: #fff0e7;
-  /* Seller badges: owner (no check), approved agent, Buy N Build verified agent. */
+  /* Seller badges: owner (no check), approved agent, agent or builder our team checked. */
   --property-badge-owner-line: #ffb38a;
   --property-badge-agent-bg: #eaf0f5;
   --property-badge-agent-line: #b8c7d5;
@@ -4008,19 +4008,16 @@ details.property-filter-group {
 .property-seller-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   max-width: 100%;
-  padding: 3px 9px;
+  padding: 3px 7px;
   border: 1px solid var(--property-border);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--property-white);
   color: var(--property-muted);
   font-size: var(--property-text-xs);
   font-weight: 700;
   line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .property-seller-badge svg {
   flex: none;
@@ -4388,7 +4385,8 @@ details.property-filter-group {
 .builder-card-body h3 a:focus-visible {
   outline: none;
 }
-.builder-card .project-verified {
+.builder-card .project-verified,
+.project-builder-meta .project-verified {
   margin-left: 0;
 }
 .builder-card-facts {
@@ -4638,7 +4636,8 @@ details.property-filter-group {
 }
 .project-builder-meta {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   align-items: center;
 }
 .project-builder-meta a {

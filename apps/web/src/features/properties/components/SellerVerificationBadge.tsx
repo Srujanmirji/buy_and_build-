@@ -2,10 +2,11 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { sellerBadgeKind, type SellerBadgeKind } from '../listing-facts';
 import { PropertyIcon } from './PropertyIcon';
 
+// Only an owner is called verified; an agent or builder our team has checked is "checked".
 const BADGE: Record<SellerBadgeKind, { label: string; icon: 'user' | 'shield' }> = {
   owner: { label: 'Posted by Owner', icon: 'user' },
-  owner_verified: { label: 'Verified Owner · ID checked', icon: 'shield' },
-  bnb_verified_agent: { label: 'Buy N Build Verified Agent', icon: 'shield' },
+  owner_verified: { label: 'Verified by Buy N Build', icon: 'shield' },
+  bnb_verified_agent: { label: 'Checked by Buy N Build', icon: 'shield' },
   agent: { label: 'Posted by Agent', icon: 'user' },
   builder: { label: 'Posted by Builder', icon: 'user' },
 };
@@ -14,7 +15,7 @@ const BADGE: Record<SellerBadgeKind, { label: string; icon: 'user' | 'shield' }>
 const MEANING: Partial<Record<SellerBadgeKind, string>> = {
   owner: 'Listed directly by the owner. Buy N Build has not verified the owner.',
   owner_verified: 'The owner verified their identity with DigiLocker. This checks who they are, not who owns the property.',
-  bnb_verified_agent: 'This agent passed Buy N Build’s verification and approval.',
+  bnb_verified_agent: 'Our team has checked and approved who posted this listing.',
 };
 
 interface SellerVerificationBadgeProps {

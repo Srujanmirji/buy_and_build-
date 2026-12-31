@@ -80,7 +80,7 @@ export function ProjectDetailPage() {
               by <Link to={`/properties/builders/${project.builder.slug}`}>{project.builder.name}</Link>
               {project.builder.isVerified ? (
                 <span className="project-verified">
-                  <PropertyIcon name="shield" /> Verified builder
+                  <PropertyIcon name="shield" /> Registration papers checked
                 </span>
               ) : null}
             </p>

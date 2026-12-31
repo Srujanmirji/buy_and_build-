@@ -297,6 +297,17 @@ describe('the filter bar on the page', () => {
     expect(screen.queryByRole('button', { name: /Clear filters/ })).not.toBeInTheDocument();
   });
 
+  test('clear filters also unticks who posted it', async () => {
+    const user = userEvent.setup();
+    const search = await renderPage('/properties?posted=verified_owner,bnb_agent');
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters (2)' }));
+
+    await waitFor(() => expect(lastSearch(search) ?? {}).not.toHaveProperty('postedBy'));
+    expect(screen.getByTestId('url').textContent).toBe('');
+    expect(screen.queryByRole('button', { name: /Clear filters/ })).not.toBeInTheDocument();
+  });
+
   test('there is no Map button that does nothing', async () => {
     await renderPage();
 

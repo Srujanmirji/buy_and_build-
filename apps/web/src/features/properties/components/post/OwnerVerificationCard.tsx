@@ -6,7 +6,7 @@ import { PropertyIcon } from '../PropertyIcon';
 
 /**
  * The optional "Get verified" offer while posting. Verifying an ID with
- * DigiLocker turns "Posted by Owner" into "Verified Owner" on every listing.
+ * DigiLocker turns "Posted by Owner" into "Verified by Buy N Build" on every listing.
  *
  * Posting never waits on it. Until the DigiLocker connection is live the API
  * says it cannot be started, and this says so plainly instead of offering a
@@ -36,7 +36,7 @@ export function OwnerVerificationCard() {
         <PropertyIcon name="shield" />
         <div>
           <h2 id="post-verify-heading">Your ID is verified</h2>
-          <p>This listing will show the Verified Owner badge.</p>
+          <p>This listing will show the “Verified by Buy N Build” badge.</p>
         </div>
       </section>
     );
@@ -50,8 +50,8 @@ export function OwnerVerificationCard() {
           Get verified <span>(optional)</span>
         </h2>
         <p>
-          Verify your ID with DigiLocker using your Aadhaar and PAN, and your listings show a Verified
-          Owner badge instead of Posted by Owner. We keep only your verified name and the last four
+          Verify your ID with DigiLocker using your Aadhaar and PAN, and your listings show “Verified
+          by Buy N Build” instead of “Posted by Owner”. We keep only your verified name and the last four
           digits of your Aadhaar, never the documents.
         </p>
         {verification?.canStart ? null : (

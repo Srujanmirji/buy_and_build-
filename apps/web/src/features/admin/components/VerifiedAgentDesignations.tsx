@@ -11,7 +11,7 @@ const dateOf = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 /**
- * Approved agents, and the Buy N Build Verified Agent designation staff can
+ * Approved agents, and the "Checked by Buy N Build" badge staff can
  * grant on top of approval. Every change needs a written reason, which the
  * server records in the audit log.
  */
@@ -31,7 +31,7 @@ export function VerifiedAgentDesignations() {
         Approved agents
       </h3>
       <p className="text-xs text-slate-500 font-medium mb-3">
-        Grant the Buy N Build Verified Agent badge to agents you trust beyond approval. It shows on their
+        Grant the “Checked by Buy N Build” badge to agents you trust beyond approval. It shows on their
         listings while their approval stands.
       </p>
 
@@ -97,7 +97,7 @@ function AgentRow({ agent, onChanged }: { agent: ApprovedAgent; onChanged: (agen
           </p>
           {isDesignated && (
             <p className="mt-1 text-xs font-semibold text-emerald-800">
-              Buy N Build Verified Agent since {dateOf(agent.bnbVerifiedAt)}
+              Checked by Buy N Build since {dateOf(agent.bnbVerifiedAt)}
               {agent.bnbVerifiedReason ? ` — “${agent.bnbVerifiedReason}”` : ''}
             </p>
           )}
@@ -111,7 +111,7 @@ function AgentRow({ agent, onChanged }: { agent: ApprovedAgent; onChanged: (agen
         </div>
         {!isOpen && (
           <Button variant="outline" size="md" className="text-xs" onClick={() => setIsOpen(true)}>
-            {isDesignated ? 'Revoke badge' : 'Grant Buy N Build Verified'}
+            {isDesignated ? 'Revoke badge' : 'Grant badge'}
           </Button>
         )}
       </div>

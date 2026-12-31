@@ -18,7 +18,7 @@ const AGENT: ApprovedAgent = {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('granting the Buy N Build Verified Agent badge', () => {
+describe('granting the Checked by Buy N Build badge', () => {
   it('needs a written reason, then shows the agent as designated', async () => {
     const user = userEvent.setup();
     vi.spyOn(admin, 'fetchApprovedAgents').mockResolvedValue([AGENT]);
@@ -29,7 +29,7 @@ describe('granting the Buy N Build Verified Agent badge', () => {
     });
     render(<VerifiedAgentDesignations />);
 
-    await user.click(await screen.findByRole('button', { name: 'Grant Buy N Build Verified' }));
+    await user.click(await screen.findByRole('button', { name: 'Grant badge' }));
     const grant = screen.getByRole('button', { name: 'Grant' });
     expect(grant).toBeDisabled();
     expect(grant).toHaveAccessibleDescription(/at least \d+ characters/);
@@ -38,7 +38,7 @@ describe('granting the Buy N Build Verified Agent badge', () => {
     await user.click(grant);
 
     expect(set).toHaveBeenCalledWith('app-1', true, 'Ten closed deals, office visited.');
-    expect(await screen.findByText(/Buy N Build Verified Agent since/)).toBeInTheDocument();
+    expect(await screen.findByText(/Checked by Buy N Build since/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Revoke badge' })).toBeInTheDocument();
   });
 

@@ -40,7 +40,7 @@ export function BuilderCard({ builder }: Props) {
         </h3>
         {builder.isVerified ? (
           <span className="project-verified">
-            <PropertyIcon name="shield" /> Verified builder
+            <PropertyIcon name="shield" /> Registration papers checked
           </span>
         ) : null}
         <p className="builder-card-facts">

@@ -42,20 +42,21 @@ describe('BuilderCard', () => {
     expect(screen.getByText('Belagavi, Dharwad, Hubballi +2 more')).toBeInTheDocument();
   });
 
-  it('shows the verified badge only when our team verified the builder', () => {
+  it('says the papers were checked only when our team has seen them, and never calls a builder verified', () => {
     const { rerender } = render(
       <MemoryRouter>
         <BuilderCard builder={BUILDER} />
       </MemoryRouter>,
     );
-    expect(screen.queryByText('Verified builder')).not.toBeInTheDocument();
+    expect(screen.queryByText('Registration papers checked')).not.toBeInTheDocument();
 
     rerender(
       <MemoryRouter>
         <BuilderCard builder={{ ...BUILDER, isVerified: true, projectCount: 1 }} />
       </MemoryRouter>,
     );
-    expect(screen.getByText('Verified builder')).toBeInTheDocument();
+    expect(screen.getByText('Registration papers checked')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/verified/i);
     expect(screen.getByText('1 live project')).toBeInTheDocument();
   });
 });

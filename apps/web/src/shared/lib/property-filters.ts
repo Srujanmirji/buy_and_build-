@@ -193,9 +193,9 @@ const POSTED_BY_QUERY: Record<string, string> = {
 
 export const POSTED_BY_FILTERS = [
   { value: 'owner', label: 'Posted by Owner (Not Verified)' },
-  { value: 'verified_owner', label: 'Verified Owner (ID checked)' },
-  { value: 'bnb_agent', label: 'Buy N Build Verified Agent' },
-  { value: 'any_agent', label: 'Posted by Agent' },
+  { value: 'verified_owner', label: 'Verified by Buy N Build (Owner)' },
+  { value: 'bnb_agent', label: 'Checked by Buy N Build (Agent or Builder)' },
+  { value: 'any_agent', label: 'Posted by Agent or Builder' },
 ] as const;
 
 /**
@@ -287,6 +287,7 @@ export const FILTER_KEYS = [
   'parking',
   'owner',
   'verified',
+  'posted',
   'available',
   'tenant',
   'pets',

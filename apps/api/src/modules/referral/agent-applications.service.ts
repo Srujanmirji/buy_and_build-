@@ -485,7 +485,7 @@ export class AgentApplicationsService {
       if ((await this.repository.findById(input.id)) === null) {
         throw new NotFoundError('APPLICATION_NOT_FOUND', 'No such application.');
       }
-      throw new BadRequestError('NOT_APPROVED', 'Only an approved agent can be a Buy N Build Verified Agent.');
+      throw new BadRequestError('NOT_APPROVED', 'Only an approved agent can have the “Checked by Buy N Build” badge.');
     }
 
     const [agent] = await this.repository.listApproved(1, input.id);

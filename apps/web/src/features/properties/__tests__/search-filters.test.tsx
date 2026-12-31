@@ -155,9 +155,15 @@ describe('the filter panel', () => {
     expect(url().get('amenany')).toBe('1');
   });
 
+  test('the filters for agents say they cover builders too, as the search does', () => {
+    renderFilters('/properties/search?tab=buy');
+    expect(screen.getByRole('checkbox', { name: 'Checked by Buy N Build (Agent or Builder)' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Posted by Agent or Builder' })).toBeInTheDocument();
+  });
+
   test('Clear all removes every new filter', async () => {
     const user = userEvent.setup();
-    renderFilters('/properties/search?tab=buy&bathrooms=3&facing=east&amenities=lift&age=1&rera=1&txn=new&minfloor=1');
+    renderFilters('/properties/search?tab=buy&bathrooms=3&facing=east&amenities=lift&age=1&rera=1&txn=new&minfloor=1&posted=verified_owner,bnb_agent');
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(url().toString()).toBe('tab=buy');
   });

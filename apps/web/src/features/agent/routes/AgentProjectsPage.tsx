@@ -111,7 +111,7 @@ function BuilderProfile({ builder, onSaved }: { builder: Builder | null; onSaved
       <div>
         <h2 className="font-heading font-black text-lg text-slate-900">Builder profile</h2>
         <p className="text-xs text-slate-600 mt-0.5">
-          Buyers see this on every project. {builder?.isVerified ? 'Verified by our team.' : 'Our team verifies it from your registration document.'}
+          Buyers see this on every project. {builder?.isVerified ? 'Our team has checked your registration papers.' : 'Our team checks it against your registration document.'}
         </p>
       </div>
       <label className="block text-sm font-bold text-slate-800">
