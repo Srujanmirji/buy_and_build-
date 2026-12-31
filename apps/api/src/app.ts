@@ -18,6 +18,9 @@ import { createErrorHandler } from './platform/http/error.middleware.js';
 
 const MAX_REQUEST_ID_LENGTH = 128;
 
+/** The same value the website sends (apps/web/src/entry.server.tsx). Not sent in development, which is http. */
+const HTTPS_ONLY = 'max-age=31536000; includeSubDomains; preload';
+
 /**
  * The pattern that answered (`/v1/orders/:orderCode`), so error rate and
  * latency can be grouped per route, not per order code. None for a 404.
@@ -148,6 +151,7 @@ export function createApp(
   });
 
   const recent = new RecentRequests();
+  const isProduction = process.env.NODE_ENV === 'production';
 
   app.use((request, response, next) => {
     const suppliedRequestId = request.get('x-request-id')?.trim();
@@ -162,6 +166,8 @@ export function createApp(
     const isHealthCheck = /^\/health(\/|$)/i.test(request.path);
 
     response.setHeader('x-request-id', requestId);
+    response.setHeader('x-content-type-options', 'nosniff');
+    if (isProduction) response.setHeader('strict-transport-security', HTTPS_ONLY);
     // Time spent in this process, so a client can tell it apart from the network.
     const writeHead = response.writeHead;
     response.writeHead = ((...args: Parameters<typeof writeHead>) => {
