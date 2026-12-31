@@ -49,6 +49,7 @@ import {
   type PostAgainNotice,
 } from './editFlow';
 import { PHOTO_LOADING_HOLD, PHOTO_LOAD_HOLD } from './photoQueue';
+import { canRetryPhoto } from './photoTile';
 import { refusalErrorsOn, type HeldRefusal, type Refusal } from './postErrors';
 import { useDraftPhotos } from './useDraftPhotos';
 import { OnAndroidBack, OnBackground, useLeaveGuard } from './useLeaveGuard';
@@ -408,6 +409,9 @@ export function DraftWizard({
   const failedPhotos = photos.photos.flatMap((photo, index) =>
     photo.status === 'failed' ? [index + 1] : [],
   );
+  const refusedPhotos = photos.photos.flatMap((photo, index) =>
+    photo.status === 'failed' && !canRetryPhoto(photo) ? [index + 1] : [],
+  );
   const isPhotos = step === 'photos';
   // Not over a new listing, or another draft, opened in its place.
   const copied = load.isAsked ? postAgain : null;
@@ -423,7 +427,11 @@ export function DraftWizard({
   // Said until every photo is up; it goes by itself after a Retry or a Remove.
   const hold = isHoldShown && (isPhotos || step === 'review') ? photos.hold : '';
   const fixes = isPhotos
-    ? fixLine(isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [], errors)
+    ? fixLine(
+        isHoldShown || Object.keys(errors).length > 0 ? failedPhotos : [],
+        errors,
+        refusedPhotos,
+      )
     : '';
   const firstError = fixes || (firstProblem(errors, shownProblems) ?? hold);
   const gone = load.isMissing ? GONE_NOTE : '';

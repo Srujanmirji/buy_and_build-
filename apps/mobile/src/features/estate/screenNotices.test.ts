@@ -58,7 +58,7 @@ function load<T = Record<string, (props?: object) => Drawn>>(
 const HOME = { listingCode: 'BB-1' };
 
 interface Shortlist {
-  error: Error | null;
+  error: { code: string; message: string } | null;
   clearError: () => void;
   removeGone: (code: string) => void;
   isSaved: (code: string) => boolean;
@@ -67,7 +67,7 @@ interface Shortlist {
 }
 
 /** The saved list of a signed-in person whose every change the server refuses. */
-function refusing(loaded?: { items: object[] }) {
+function refusing(loaded?: { items: object[]; noLongerListed?: object[] }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (loaded) client.setQueryData(['shortlist', 'u1'], loaded);
   const told: string[][] = [];
@@ -83,10 +83,8 @@ function refusing(loaded?: { items: object[] }) {
       useQuery: () => ({ data: undefined }),
       useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => {
         const change = (changes[next++] ??= new MutationObserver(client, options));
-        const { error, isError } = change.getCurrentResult();
         return {
-          error,
-          isError,
+          ...change.getCurrentResult(),
           reset: () => change.reset(),
           mutate: (given: unknown) => void running.push(change.mutate(given).catch(() => {})),
         };
@@ -95,6 +93,8 @@ function refusing(loaded?: { items: object[] }) {
     '@/features/reveals/useHiddenCodes': { useHiddenCodes: () => ({ listings: new Set() }) },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
     './estate.client': { saveListing: refuse, unsaveListing: refuse },
+    './listingCard': { cardTitle: () => '3 BHK flat, Area' },
+    './listingPage': listingPage,
   });
   const settled = async () => {
     await Promise.all(running);
@@ -129,15 +129,18 @@ test('a refused save on a list that never loaded leaves the heart empty', async 
   assert.equal(await settled(), undefined);
 });
 
-test('what a refusal said on the Saved tab goes when it is cleared', async () => {
-  for (const change of [
-    (list: Shortlist) => list.setSaved(HOME, false),
-    (list: Shortlist) => list.removeGone('BB-1'),
-  ]) {
-    const { list, read, settled } = refusing({ items: [HOME] });
+test('a refusal on the Saved tab names the home, and goes when it is cleared', async () => {
+  const gone = { listingCode: 'BB-2', title: 'Quiet villa' };
+  const changes: [(list: Shortlist) => void, string, string][] = [
+    [(list) => list.setSaved(HOME, false), 'BB-1', '3 BHK flat, Area was not removed. Try later.'],
+    [(list) => list.setSaved(HOME, true), 'BB-1', '3 BHK flat, Area was not saved again. Try later.'],
+    [(list) => list.removeGone('BB-2'), 'BB-2', 'Quiet villa was not removed. Try later.'],
+  ];
+  for (const [change, code, message] of changes) {
+    const { list, read, settled } = refusing({ items: [HOME], noLongerListed: [gone] });
     change(list);
     await settled();
-    assert.equal(read().error?.message, 'Try later.');
+    assert.deepEqual(read().error, { code, message });
     read().clearError();
     assert.equal(read().error, null);
   }
@@ -164,6 +167,7 @@ const phone = {
     StyleSheet: { create: (styles: object) => styles, absoluteFill: {} },
     useWindowDimensions: () => ({ width: 412, fontScale: 1 }),
     View: 'View',
+    Text: 'Text',
     ScrollView: 'ScrollView',
     FlatList: 'FlatList',
   },
@@ -201,7 +205,7 @@ function hooks() {
 function savedTab(
   isReduced = false,
   data: object = { items: [{ ...home, isAvailable: false }] },
-  failed: Error | null = null,
+  failed: { code: string; message: string } | null = null,
 ) {
   const scrolled: object[] = [];
   const told: string[] = [];
@@ -235,7 +239,7 @@ function savedTab(
     '@/features/reveals/pendingUnblock': pendingUnblock,
     './listingDisplay': {
       listingPlace: words,
-      priceParts: () => ({ amount: '1' }),
+      priceParts: () => ({ amount: '1', per: 'a month' }),
       unavailableLabel: words,
     },
     './listingCard': { homeName: words, cardTitle: words },
@@ -251,11 +255,28 @@ function savedTab(
     const rows = list.data.map((item, index) => list.renderItem({ item, index }));
     return { drawn, rows };
   };
-  return Object.assign(draw, { scrolled, told, leave: () => leave() });
+  const fail = (error: typeof failed) => void (failed = error);
+  return Object.assign(draw, { scrolled, told, fail, leave: () => leave() });
 }
 
 test('a sold home on the Saved tab asks for the small photo', () => {
   assert.deepEqual(photos(savedTab()().rows), [SMALL]);
+});
+
+test('a rented-out home on the Saved tab still says its rent is a month', () => {
+  const row = savedTab()().rows.find((each) => each.props.onRemove);
+  assert.match(String(row?.props.label), /1 a month, /);
+  const drawn = all(row).filter((each) => each.type === 'Text');
+  assert.ok(drawn.some((each) => [each.props.children].flat(3).join('') === ' a month'));
+});
+
+test('a home that could not be removed is not also said to be removed', () => {
+  const draw = savedTab();
+  const has = (type: string) => draw().drawn.some((each) => each.type === type);
+  (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+  assert.equal(has('UndoBar'), true);
+  draw.fail({ code: 'BB-1', message: 'Try later.' });
+  assert.equal(has('UndoBar'), false);
 });
 
 test('the row of other homes asks for small photos', () => {
@@ -422,7 +443,7 @@ test('removing a home puts away what was said about the one before', () => {
   const stub = { listingCode: 'BB-2', title: 'Home', localityPublic: 'Area', city: 'City' };
   const unlisted = { items: [], noLongerListed: [{ ...stub, reason: 'expired' }] };
   for (const data of [sold, unlisted]) {
-    const draw = savedTab(false, data, new Error('Try later.'));
+    const draw = savedTab(false, data, { code: 'BB-9', message: 'Try later.' });
     const said = () => draw().drawn.filter((each) => each.props.accessibilityRole === 'alert').length;
     assert.equal(said(), 1);
     (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();

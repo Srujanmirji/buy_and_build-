@@ -155,14 +155,16 @@ export function SavedHomes({ held, onHold }: SavedHomesProps) {
     const status = unavailableLabel(listing);
     const name = homeName(listing);
     const place = listingPlace(listing);
+    const { amount, per } = priceParts(listing);
     return (
       <GoneCard
         status={status}
         name={name}
         place={place}
-        price={priceParts(listing).amount}
+        price={amount}
+        priceUnit={per}
         photo={smallCopy(imageUri(listing.coverImageUrl, API_BASE_URL))}
-        label={`${status}. ${priceParts(listing).amount}, ${name}, ${place}`}
+        label={`${status}. ${[amount, per].filter(Boolean).join(' ')}, ${name}, ${place}`}
         onRemove={() => remove(listing)}
       />
     );
@@ -171,7 +173,7 @@ export function SavedHomes({ held, onHold }: SavedHomesProps) {
   return (
     <UnsaveContext value={remove}>
       <View style={styles.notices}>
-        {removed ? (
+        {removed && error?.code !== removed.listingCode ? (
           <View style={styles.undo}>
             <UndoBar
               key={removed.listingCode}
@@ -242,6 +244,8 @@ interface GoneCardProps {
   place: string;
   /** Only a sold or rented home still comes with these. */
   price?: string;
+  /** "a month", for a rent. */
+  priceUnit?: string | null;
   photo?: string | null;
   /** What a screen reader hears for the three lines. */
   label: string;
@@ -251,7 +255,17 @@ interface GoneCardProps {
 }
 
 /** A saved home that left the market: kept, so the buyer sees what happened rather than a silent gap. */
-function GoneCard({ status, name, place, price, photo, label, onOpen, onRemove }: GoneCardProps) {
+function GoneCard({
+  status,
+  name,
+  place,
+  price,
+  priceUnit,
+  photo,
+  label,
+  onOpen,
+  onRemove,
+}: GoneCardProps) {
   const c = useColors();
   return (
     <View style={[styles.gone, { backgroundColor: c.page }]}>
@@ -274,7 +288,12 @@ function GoneCard({ status, name, place, price, photo, label, onOpen, onRemove }
         <View style={styles.fill}>
           <Badge label={status} tone={status === 'Paused' ? 'wait' : 'neutral'} />
           {price ? (
-            <Text style={[textStyles.price, styles.name, { color: c.ink }]}>{price}</Text>
+            <Text style={[textStyles.price, styles.name, { color: c.ink }]}>
+              {price}
+              {priceUnit ? (
+                <Text style={[textStyles.note, { color: c.muted }]}> {priceUnit}</Text>
+              ) : null}
+            </Text>
           ) : null}
           <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{name}</Text>
           <Text style={[textStyles.note, { color: c.muted }]}>{place}</Text>

@@ -166,6 +166,11 @@ export function savedRows(
   ];
 }
 
+/** "3 BHK flat, Keshwapur was not removed." and the server's reason. A save is Undo's: it was saved before. */
+export function refusedChange(name: string | undefined, isSave: boolean, reason: string): string {
+  return name ? `${name} was not ${isSave ? 'saved again' : 'removed'}. ${reason}` : reason;
+}
+
 /** What a screen reader hears for a row that dropped out: why, which home, where. */
 export function goneLabel(stub: UnavailableListing): string {
   return `${goneBadge(stub)}. ${stub.title}, ${stub.localityPublic}, ${stub.city}`;
