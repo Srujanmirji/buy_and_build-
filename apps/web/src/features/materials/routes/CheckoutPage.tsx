@@ -209,7 +209,7 @@ function LineQuantity({
         if (kept !== line.quantity) setQuantity(line, kept);
         setDraft(String(kept));
       }}
-      className="w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
+      className="min-h-11 w-20 px-3 py-2 rounded-lg border border-outline-variant text-sm font-bold text-center bg-surface-container-lowest"
     />
   );
 }
@@ -1182,7 +1182,7 @@ export function CheckoutPage() {
                                     heldSellers.includes(group.sellerKey) ? holdNoteId : undefined
                                   }
                                   aria-label={`Remove ${line.name}`}
-                                  className="text-xs font-bold text-error hover:underline aria-disabled:opacity-50 aria-disabled:no-underline aria-disabled:cursor-not-allowed"
+                                  className="min-h-11 min-w-11 text-xs font-bold text-error hover:underline aria-disabled:opacity-50 aria-disabled:no-underline aria-disabled:cursor-not-allowed"
                                 >
                                   Remove
                                 </button>

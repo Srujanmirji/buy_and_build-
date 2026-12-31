@@ -8,6 +8,12 @@ it('gives the property filter rows 44px to tap', () => {
   expect(rule).toContain('min-height: 44px');
 });
 
+it('gives the quantity box and Remove at checkout 44px to tap', () => {
+  const page = readFileSync('src/features/materials/routes/CheckoutPage.tsx', 'utf8');
+  expect(page).toContain('className="min-h-11 w-20 ');
+  expect(page).toContain('className="min-h-11 min-w-11 text-xs font-bold text-error ');
+});
+
 it('gives "Reveal contact number" and the footer "Cookie settings" 44px to tap', () => {
   const card = readFileSync('src/shared/components/RevealContactCard.tsx', 'utf8');
   expect(card).toContain("'mt-3 min-h-11 ");
