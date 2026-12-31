@@ -362,7 +362,7 @@ const projectsService = new ProjectsService(new ProjectsRepository(database), st
 }, notificationsService, auditRepository);
 
 const publicReadCache = responseCache(cacheStore, logger, PUBLIC_READ_TTL_SECONDS);
-// Also kept by browsers and Vercel's edge, so most of these never reach the API.
+// Browsers, and a shared cache in front if there is one, may keep these too, so repeats need not reach the API.
 const rareReadCache = responseCache(cacheStore, logger, RARE_READ_TTL_SECONDS, { shareable: true });
 const listingVideos = new ListingVideoService(estateRepository, storage, LISTING_VIDEO, forgetListing);
 const listingVoiceOvers = new ListingVideoService(estateRepository, storage, LISTING_VOICE_OVER, forgetListing);

@@ -82,5 +82,5 @@ nothing.
 
 ## Not in this plan
 
-Uploading straight from the browser to R2 (would lift the 3MB piece size and the Vercel body
-limit), serving public photos from the CDN, and image resizing. Each can follow.
+Uploading straight from the browser to R2 (would lift the 3MB piece size), serving public photos
+from the CDN, and image resizing. Each can follow.
