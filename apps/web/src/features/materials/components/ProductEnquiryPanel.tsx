@@ -14,7 +14,7 @@ type StockingSeller = StockingSellerList['items'][number];
 interface ProductEnquiryPanelProps {
   /** Every seller's row for this product, as the catalogue returned them. */
   offers: MaterialSKU[];
-  /** The product's code, for its sellers' prices, stock and dispatch times. */
+  /** The product's code, for its sellers' prices and stock. */
   skuCode: string;
   /** The product's GST rate: every seller's price is before GST. */
   gstRateBp: number;
@@ -30,11 +30,13 @@ interface ProductEnquiryPanelProps {
   onAskTeam: () => void;
 }
 
-/** How the buyer can order the sellers. Kept in the URL, like every other sort. */
+/**
+ * How the buyer can order the sellers. Kept in the URL, like every other sort;
+ * an address with a sort no longer offered ("dispatch") opens on the first.
+ */
 export const SELLER_SORTS = [
   { value: 'price_asc', label: 'Price: Low to High' },
   { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'dispatch', label: 'Fastest dispatch' },
 ] as const;
 type SellerSort = (typeof SELLER_SORTS)[number]['value'];
 const SORT_PARAM = 'sellers';
@@ -42,9 +44,10 @@ const SORT_PARAM = 'sellers';
 /**
  * The product page's buying box while ordering is off, GoBuildMart's way.
  *
- * Every seller near the buyer with their own price, stock and dispatch time.
- * One of them is picked (the cheapest in stock, until the buyer picks another),
- * and the price, stock and dispatch at the top are that seller's.
+ * Every seller near the buyer with their own price and stock. One of them is
+ * picked (the cheapest in stock, until the buyer picks another), and the price
+ * and stock at the top are that seller's. No dispatch time: there is no order
+ * to send out, and delivery is agreed on the seller's call.
  *
  * Each seller has their own Enquire button, for a buyer who has chosen; the
  * big one asks all of them at once. Picking a seller only compares: it never
@@ -74,7 +77,7 @@ export function ProductEnquiryPanel({
     ).values(),
   ];
 
-  // Each seller's price, stock and dispatch time. Until they arrive (or if
+  // Each seller's price and stock. Until they arrive (or if
   // they cannot be loaded) the box still shows the range and the names.
   const [priced, setPriced] = useState<StockingSeller[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -246,10 +249,7 @@ export function ProductEnquiryPanel({
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-on-surface">{seller.businessName}</span>
-                      <span className="block text-xs text-on-surface-variant">
-                        {stockText(seller, unit)}
-                        {seller.dispatchDays != null ? ` · ${dispatchText(seller.dispatchDays)}` : ''}
-                      </span>
+                      <span className="block text-xs text-on-surface-variant">{stockText(seller, unit)}</span>
                     </span>
                     {seller.pricePaise != null && (
                       <span className="shrink-0 text-right font-heading text-base font-black text-brand-ink">
@@ -302,13 +302,12 @@ function toSort(value: string | null): SellerSort {
 
 /**
  * In stock always before out of stock: a cheap seller who has none is no
- * use at the top. Then by the sort asked for, a price or dispatch nobody gave
+ * use at the top. Then by the sort asked for, a price nobody gave
  * last, and by name so the order never shuffles between visits.
  */
 function sortSellers(sellers: StockingSeller[], sort: SellerSort): StockingSeller[] {
   const last = Number.MAX_SAFE_INTEGER;
   const key = (seller: StockingSeller) => {
-    if (sort === 'dispatch') return seller.dispatchDays ?? last;
     const price = seller.pricePaise ?? null;
     if (price === null) return last;
     return sort === 'price_desc' ? -price : price;
@@ -323,24 +322,27 @@ function sortSellers(sellers: StockingSeller[], sort: SellerSort): StockingSelle
 
 /**
  * A seller's stock and dispatch as two tiles, then the HSN code and GST, the
- * way GoBuildMart shows them under the price. Used by the enquiry panel and by
- * the cart view, so both read the same.
+ * way GoBuildMart shows them under the price. Used by the cart view and, with
+ * no dispatch time, by the enquiry panel.
  */
 export function SellerFacts({
   seller,
   unit,
   hsnCode,
   gstRateBp,
+  hasDispatch = false,
 }: {
   seller: StockingSeller | null;
   unit: string;
   hsnCode: string | null;
   gstRateBp: number;
+  /** Only where buyers can order: a dispatch time is a promise about an order. */
+  hasDispatch?: boolean;
 }) {
   return (
     <>
       {seller !== null && (
-        <dl className="mt-4 grid grid-cols-2 gap-3" data-testid="picked-seller-facts">
+        <dl className={`mt-4 grid gap-3 ${hasDispatch ? 'grid-cols-2' : ''}`} data-testid="picked-seller-facts">
           <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
             <MarketplaceIcon name="box" className="h-5 w-5 shrink-0 text-on-surface-variant" />
             <div>
@@ -350,15 +352,17 @@ export function SellerFacts({
               </dd>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
-            <MarketplaceIcon name="clock" className="h-5 w-5 shrink-0 text-on-surface-variant" />
-            <div>
-              <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Dispatch</dt>
-              <dd className="text-sm font-extrabold text-on-surface">
-                {seller.dispatchDays == null ? 'Ask the seller' : dispatchTile(seller.dispatchDays)}
-              </dd>
+          {hasDispatch && (
+            <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
+              <MarketplaceIcon name="clock" className="h-5 w-5 shrink-0 text-on-surface-variant" />
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Dispatch</dt>
+                <dd className="text-sm font-extrabold text-on-surface">
+                  {seller.dispatchDays == null ? 'Ask the seller' : dispatchTile(seller.dispatchDays)}
+                </dd>
+              </div>
             </div>
-          </div>
+          )}
         </dl>
       )}
 
@@ -389,11 +393,6 @@ function stockTile(seller: StockingSeller, unit: string) {
   if (!seller.inStock) return 'Out of stock';
   if (seller.stockQty != null && seller.stockQty > 0) return `${seller.stockQty.toLocaleString('en-IN')} ${unit}`;
   return 'In stock';
-}
-
-function dispatchText(days: number) {
-  if (days === 0) return 'Dispatch same day';
-  return `Dispatch in ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 function dispatchTile(days: number) {

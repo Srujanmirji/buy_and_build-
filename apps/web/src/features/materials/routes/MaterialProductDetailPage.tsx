@@ -541,6 +541,7 @@ export function MaterialProductDetailPage() {
                   unit={product.unit}
                   hsnCode={product.hsnCode ?? null}
                   gstRateBp={product.gstRateBp}
+                  hasDispatch
                 />
                 <p className="mt-3 text-xs text-on-surface-variant">
                   Minimum order <span className="font-bold text-on-surface">{product.minOrderQty} {product.unit}s</span> · prices for{' '}

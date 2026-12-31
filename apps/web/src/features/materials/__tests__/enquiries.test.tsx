@@ -344,7 +344,7 @@ describe("a seller's page", () => {
 });
 
 describe('the product page', () => {
-  it("lists each seller near you with their exact price, stock and dispatch time, cheapest first", async () => {
+  it("lists each seller near you with their exact price and stock, cheapest first, and no dispatch time", async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({
       items: [
@@ -361,12 +361,13 @@ describe('the product page', () => {
     expect(panel).toHaveTextContent('From Sri Basaveshwar Traders');
     const facts = within(panel).getByTestId('picked-seller-facts');
     expect(facts).toHaveTextContent('Stock1,000 bag');
-    expect(facts).toHaveTextContent('DispatchSame day');
+    // Nothing can be ordered here, so nothing says when it would be sent.
+    expect(panel).not.toHaveTextContent(/dispatch/i);
     expect(within(panel).getByTestId('tax-strip')).toHaveTextContent('GST: 28%');
     const rows = within(within(panel).getByTestId('product-sellers')).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringMatching(/Sri Basaveshwar Traders.*1,000 bag in stock · Dispatch same day.*₹467\.20/),
-      expect.stringMatching(/Hubli Building Mart.*In stock · Dispatch in 3 days.*₹518\.40/),
+      expect.stringMatching(/Sri Basaveshwar Traders.*1,000 bag in stock₹467\.20/),
+      expect.stringMatching(/Hubli Building Mart.*In stock₹518\.40/),
       expect.stringMatching(/Dharwad Cement Depot.*Out of stock now.*₹448/),
     ]);
     // Still no way to call them from here: that is an enquiry.
@@ -393,7 +394,7 @@ describe('the product page', () => {
     expect(within(panel).queryByText('Prices could not be loaded.')).not.toBeInTheDocument();
   });
 
-  it('picking a seller shows their price, stock and dispatch; each seller has an Enquire of their own', async () => {
+  it('picking a seller shows their price and stock; each seller has an Enquire of their own', async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({
       items: [
@@ -408,7 +409,6 @@ describe('the product page', () => {
 
     expect(within(panel).getByTestId('selected-price')).toHaveTextContent('₹518.40');
     expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Stock250 bag');
-    expect(within(panel).getByTestId('picked-seller-facts')).toHaveTextContent('Dispatch3 Days');
 
     // Picking only compares: the big button still asks every seller who has it.
     fireEvent.click(within(panel).getByRole('button', { name: 'Enquire with all sellers' }));
@@ -456,13 +456,31 @@ describe('the product page', () => {
     await within(sellers).findByRole('radio', { name: /Hubli/ });
     expect(names()[0]).toMatch(/Hubli Building Mart/);
 
-    fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'dispatch' } });
-    expect(screen.getByTestId('where')).toHaveTextContent('/materials/mat-101?sellers=dispatch');
-    expect(names()[0]).toMatch(/Hubli Building Mart/);
-
     fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'price_asc' } });
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/materials\/mat-101$/);
     expect(names()[0]).toMatch(/Sri Basaveshwar Traders/);
+
+    fireEvent.change(within(sellers).getByRole('combobox', { name: 'Sort sellers' }), { target: { value: 'price_desc' } });
+    expect(screen.getByTestId('where')).toHaveTextContent('/materials/mat-101?sellers=price_desc');
+    expect(names()[0]).toMatch(/Hubli Building Mart/);
+  });
+
+  it('opens a shared address with the old dispatch sort, cheapest first', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({
+      items: [
+        { id: SELLER_A, businessName: 'Sri Basaveshwar Traders', inStock: true, pricePaise: 36500, stockQty: null, dispatchDays: 4 },
+        { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: true, pricePaise: 40500, stockQty: null, dispatchDays: 1 },
+      ],
+    });
+    renderAt('/materials/mat-101?sellers=dispatch');
+
+    const sellers = await screen.findByTestId('product-sellers');
+    const radios = await within(sellers).findAllByRole('radio');
+    expect(radios[0]?.closest('label')).toHaveTextContent('Sri Basaveshwar Traders');
+    const sort = within(sellers).getByRole('combobox', { name: 'Sort sellers' });
+    expect(sort).toHaveValue('price_asc');
+    expect(within(sort).queryByRole('option', { name: /dispatch/i })).not.toBeInTheDocument();
   });
 
   it('shows a picker for each option, each choice a link to that option', async () => {
