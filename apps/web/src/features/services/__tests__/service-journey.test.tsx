@@ -386,7 +386,8 @@ describe('service customer journeys', () => {
       {},
       { timeout: 4000 },
     );
-    expect(said).toHaveFocus();
+    // React runs the effect that moves the focus in a task after the one that shows the text.
+    await waitFor(() => expect(said).toHaveFocus());
     expect(mutateService).toHaveBeenCalledTimes(1);
     upload.mockRestore();
     form.mockRestore();
@@ -544,7 +545,7 @@ it('a booking refused because the package was repriced shows the error and the c
     vi.mocked(serviceOfferings).mockResolvedValue([{ ...offering, pricePaise: 18000 }]),
   );
   const alert = await screen.findByRole('alert');
-  expect(alert).toHaveFocus();
+  await waitFor(() => expect(alert).toHaveFocus());
   await waitFor(() =>
     expect(alert).toHaveTextContent(
       'This package now costs ₹180 per visit, not ₹150. Check the new total and book again.',
