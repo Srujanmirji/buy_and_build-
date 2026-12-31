@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, app]
 
+permissions:
+  contents: read
+
 # Pull requests: a new push cancels the old run. main: one group per commit, so a
 # later merge never cancels (or replaces the queued run of) an earlier one, and
 # Railway, which waits on each commit's CI, can deploy every merge.
