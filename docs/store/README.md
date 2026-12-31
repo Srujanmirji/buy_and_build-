@@ -41,15 +41,19 @@ The account is set up. Keep these in mind:
 
 ## The order to do things
 
-1. Check both company accounts (above).
-2. Test that `support@buynbuild.in` receives mail.
-3. Send `privacy-policy-fixes.md` to your client or lawyer. Have the developer publish the approved text.
-4. Get the reviewer sign-in and both builds from the developer. Try each on a real phone.
-5. Take the screenshots from those builds. Look at the feature graphic and icon in `images/` and approve them.
-6. Google: fill in `play-store-listing.md`, then `play-app-content.md`. Upload to internal testing first.
-7. Apple: the Account Holder signs the latest agreement and the trader question is answered. Create the app record, fill in `app-store-connect.md`, then `apple-app-privacy.md`. Try the build in TestFlight first.
-8. Read both listings once more, then submit both.
-9. When Apple approves the app it is not live yet: its status is Pending Developer Release. Once Android is ready too, release the iPhone version by hand in App Store Connect.
+Only what is left on 31 December 2026. The account admin is anyone with the Admin role in both consoles; the developer has it too.
+
+1. **Client:** get real homes, shops and service businesses listed. At least one shop must serve pincode 580020 ([first-shop.md](../engineering/runbooks/first-shop.md)).
+2. **Developer:** remove the test home and the shops marked "(Demo)" once real ones are in.
+3. **Client, with a lawyer if you use one:** approve the wording in `privacy-policy-fixes.md`, for the Privacy page and the Terms.
+4. **Developer:** publish the approved wording on the website.
+5. **Account admin:** in App Store Connect, press **Publish** on the App Privacy answers.
+6. **Client:** decide the EU trader answer for Apple. **Account admin:** enter it. See `app-store-connect.md`, "Other questions Apple asks".
+7. **Developer:** take the phone screenshots for both stores (below) and add them. In App Store Connect, attach the build to version 1.0.0.
+8. **Developer:** on both apps, try the reviewer sign-in, a report and a block, and pincode 580020 once more.
+9. **Client:** read both listings and agree a release date.
+10. **Account admin:** check the package name (above), then send both apps for review.
+11. **Account admin:** release both together, by hand, on the agreed date. An approved iPhone app waits as Pending Developer Release. **Check when you fill this in:** before you send the Android app, turn on managed publishing in Play Console, or it may go live as soon as Google approves it.
 
 ## Screenshots for both stores
 
