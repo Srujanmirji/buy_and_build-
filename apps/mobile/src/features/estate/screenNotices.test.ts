@@ -534,6 +534,32 @@ test('a new requirement opens with what was typed before, and forgets it once it
   assert.equal((draw()?.props.initial as { city: string }).city, '');
 });
 
+test('a requirement counts as sent once the server has it, before the list loads again', async () => {
+  const client = new QueryClient();
+  const asked: unknown[] = [];
+  const { usePostRequirement } = load<{
+    usePostRequirement: () => { mutateAsync: (body: object) => Promise<unknown> };
+  }>('../requirements/useRequirements.ts', {
+    '@tanstack/react-query': {
+      useQueryClient: () => ({
+        invalidateQueries: (which: object) => {
+          asked.push(which);
+          return new Promise(() => {});
+        },
+      }),
+      useMutation: (options: MutationObserverOptions<unknown, Error, object>) => ({
+        mutateAsync: (body: object) => new MutationObserver(client, options).mutate(body),
+      }),
+    },
+    './requirements.client': { postRequirement: async () => ({ id: 'r1' }) },
+  });
+  const soon = new Promise((done) => setTimeout(done, 50, 'still waiting'));
+  const sent = await Promise.race([usePostRequirement().mutateAsync({}), soon]);
+  client.clear();
+  assert.deepEqual(sent, { id: 'r1' });
+  assert.deepEqual(asked, [{ queryKey: ['requirements', 'mine'] }]);
+});
+
 test('a shop shows the category in its address, and signing in comes back to it', () => {
   const params: Record<string, string> = { id: 's1', category: 'steel' };
   const asked: unknown[] = [];

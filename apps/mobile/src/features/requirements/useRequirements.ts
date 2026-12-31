@@ -43,7 +43,8 @@ export function usePostRequirement() {
   const refresh = useRefreshMine();
   return useMutation({
     mutationFn: (body: BuyerRequirementRequest) => postRequirement(body),
-    onSuccess: refresh,
+    // Not waited for: the form is done with what was typed as soon as the server has it.
+    onSuccess: () => void refresh(),
   });
 }
 
