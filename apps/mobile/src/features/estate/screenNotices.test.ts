@@ -789,8 +789,10 @@ test('a shop shows the category in its address, and signing in comes back to it'
   });
   const draw = () => {
     const drawn = all(Shop());
-    const header = drawn.find((each) => each.type === 'FlatList')?.props.ListHeaderComponent;
+    const list = drawn.find((each) => each.type === 'FlatList')?.props;
+    const header = list?.ListHeaderComponent;
     return {
+      page: Object.assign({}, ...(list?.contentContainerStyle as object[])) as object,
       chips: all(header).filter((each) => each.type === 'Chip'),
       returnTo: drawn.find((each) => each.type === 'EnquireSheet')?.props.returnTo,
     };
@@ -798,6 +800,8 @@ test('a shop shows the category in its address, and signing in comes back to it'
 
   const first = draw();
   assert.equal(asked.at(-1), 'steel');
+  // Android cuts a button's touch box to the list's own margin, and Back reaches into it.
+  assert.equal('paddingHorizontal' in first.page, false);
   assert.equal(first.returnTo, '/shop/s1?category=steel');
   assert.deepEqual(first.chips.map((chip) => chip.props.isSelected), [false, false, true]);
   (first.chips[0]?.props.onPress as () => void)();
