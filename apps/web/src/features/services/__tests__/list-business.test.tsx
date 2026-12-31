@@ -349,6 +349,27 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     await screen.findByRole('heading', { name: 'Your service provider profile is ready' });
     expect(listProvider).not.toHaveBeenCalled();
   });
+  it('moves focus to the next language, then the list, as languages are taken off', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/services/list-your-business']}>
+        <ListYourBusinessPage />
+      </MemoryRouter>,
+    );
+    await formOpen();
+    const list = screen.getByRole('combobox', { name: 'Languages you speak' });
+    await user.selectOptions(list, 'Hindi');
+    await user.selectOptions(list, 'Kannada');
+    const cross = (name: string) => screen.getByRole('button', { name: `Remove ${name}` });
+
+    cross('Hindi').focus();
+    await user.keyboard('{Enter}');
+    expect(cross('Kannada')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(cross('English')).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(list).toHaveFocus();
+  });
   it('starts a new listing when the owner’s business in that trade was unlisted', async () => {
     vi.mocked(myBusinesses).mockResolvedValue([
       { ...provider, status: 'archived', reviewerFeedback: null },

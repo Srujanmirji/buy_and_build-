@@ -146,6 +146,21 @@ describe('Ads manager', () => {
     expect(await screen.findByText('Ad created.')).toBeInTheDocument();
   });
 
+  test('opening the form with the keyboard moves focus to its heading', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    (await screen.findByRole('button', { name: 'New ad' })).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { name: 'New ad' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByLabelText('Placement')).toHaveFocus();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Homes near Vidyanagar' }));
+    expect(screen.getByRole('heading', { name: 'Edit “Homes near Vidyanagar”' })).toHaveFocus();
+  });
+
   test('each mistake is said beside its field, and focus goes to the first one', async () => {
     vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([]);
     const create = vi.spyOn(client, 'createAd').mockResolvedValue(ad());

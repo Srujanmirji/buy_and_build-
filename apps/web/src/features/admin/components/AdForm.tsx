@@ -65,6 +65,9 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
   /** Cancel was pressed, and the server is being asked whether it has the picture. */
   const [isChecking, setIsChecking] = useState(false);
   const sending = useRef<AbortController | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // The button that opened the form goes away or stays far below, so focus moves here.
+  useEffect(() => headingRef.current?.focus(), []);
   /** Where focus goes once saving stops: the button that had it is off or gone. */
   const focusAfter = useRef('');
   useEffect(() => {
@@ -151,7 +154,7 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
       className="space-y-4 rounded-2xl border border-on-surface bg-surface-variant p-4"
       noValidate
     >
-      <h3 id="ad-form-title" className="text-sm font-bold text-on-surface">
+      <h3 id="ad-form-title" ref={headingRef} tabIndex={-1} className="text-sm font-bold text-on-surface">
         {ad ? `Edit “${ad.headline}”` : 'New ad'}
       </h3>
 
