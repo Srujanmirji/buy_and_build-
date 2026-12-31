@@ -254,7 +254,7 @@ export function FeaturedProducts({
         <div>
           <h2 className={HEADING}>Featured products</h2>
           {items.some((item) => item.sellerCount > 0) && (
-            <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs md:text-sm text-slate-600 mt-0.5">
               Popular building materials from sellers who serve your pincode
             </p>
           )}
@@ -277,7 +277,7 @@ export function FeaturedProducts({
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="col-span-full text-sm text-slate-500">
+          <div className="col-span-full text-sm text-slate-600">
             <p>No products to show for this pincode yet. Try another place from the header.</p>
             <Link
               to="/support?about=a%20material%20I%20could%20not%20find#ticket"
@@ -307,7 +307,7 @@ export function FeaturedProducts({
                 />
               </div>
               <div className="flex flex-1 flex-col gap-1 p-3">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">
                   {item.brand === 'Unbranded' ? item.category : item.brand}
                 </span>
                 <span className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
@@ -324,7 +324,7 @@ export function FeaturedProducts({
                     {item.priceRange ? (
                       <>
                         {formatINRRange(item.priceRange)}
-                        <span className="ml-0.5 text-[11px] font-semibold text-slate-500">
+                        <span className="ml-0.5 text-[11px] font-semibold text-slate-600">
                           /{item.unit} incl. GST
                         </span>
                       </>
@@ -377,7 +377,7 @@ export function BrandGrid({ brands }: BrandGridProps) {
     <section className="bg-white border-y border-slate-200" data-testid="brand-grid">
       <div className={`${SECTION} py-8`}>
         <h2 className={HEADING}>Shop by brand</h2>
-        <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+        <p className="text-xs md:text-sm text-slate-600 mt-0.5">
           Trusted building-material brands, sold by local sellers
         </p>
         <ul className="mt-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
@@ -461,7 +461,7 @@ export function HowItWorks() {
   return (
     <section className={`${SECTION} py-8`} data-testid="how-it-works">
       <h2 className={HEADING}>How it works</h2>
-      <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+      <p className="text-xs md:text-sm text-slate-600 mt-0.5">
         {MATERIALS_ORDERING ? 'From browsing to your site in five steps' : 'From browsing to a seller’s call in four steps'}
       </p>
       <ol
@@ -473,7 +473,7 @@ export function HowItWorks() {
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-800">
                 <MarketplaceIcon name={step.icon} className="h-5 w-5" />
               </span>
-              <span className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+              <span className="text-[11px] font-black uppercase tracking-widest text-slate-600">
                 Step {position + 1}
               </span>
             </div>

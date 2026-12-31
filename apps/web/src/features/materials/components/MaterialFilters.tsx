@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, useId } from 'react';
 import type { CatalogueFacet, CatalogueFacets } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import type { CatalogueQuery } from '../../../shared/api/orders.api';
 import { byDemand } from '../categories';
 
 /** Rows of a list shown before "Show all". */
@@ -9,6 +10,8 @@ const COLLAPSED_ROWS = 6;
 interface MaterialFiltersProps {
   /** The categories and brands with their counts; null while they load. */
   facets: CatalogueFacets | null;
+  /** The place and filters those counts are for: not always the ones just chosen. */
+  facetsQuery: CatalogueQuery | null;
   facetsError: string;
   onRetryFacets: () => void;
   categorySlug: string;
@@ -215,7 +218,7 @@ function OpenButton({ isOpen, label, onClick }: { isOpen: boolean; label: string
       onClick={onClick}
       aria-expanded={isOpen}
       aria-label={`${isOpen ? 'Hide' : 'Show'} ${label}`}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 cursor-pointer"
     >
       <MarketplaceIcon name="chevron" className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
     </button>
@@ -266,7 +269,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
 
   return (
     <FilterBox title="Price range">
-      <p className="text-[11px] text-slate-500">Per unit, with GST.</p>
+      <p className="text-[11px] text-slate-600">Per unit, with GST.</p>
       <form
         className="space-y-2"
         onSubmit={(event) => {
@@ -276,26 +279,26 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
       >
         <div className="flex items-center gap-2">
           <label className="flex-1">
-            <span className="block text-[11px] font-bold text-slate-500">Min</span>
+            <span className="block text-[11px] font-bold text-slate-600">Min</span>
             <input
               value={min}
               inputMode="numeric"
               aria-label="Minimum price in rupees"
               placeholder="₹ 0"
               onChange={(event) => setMin(event.target.value.replace(/\D/g, '').slice(0, 9))}
-              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm placeholder:text-slate-600"
             />
           </label>
-          <span className="pt-4 text-xs text-slate-400">to</span>
+          <span className="pt-4 text-xs text-slate-600">to</span>
           <label className="flex-1">
-            <span className="block text-[11px] font-bold text-slate-500">Max</span>
+            <span className="block text-[11px] font-bold text-slate-600">Max</span>
             <input
               value={max}
               inputMode="numeric"
               aria-label="Maximum price in rupees"
               placeholder="₹ Any"
               onChange={(event) => setMax(event.target.value.replace(/\D/g, '').slice(0, 9))}
-              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+              className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm placeholder:text-slate-600"
             />
           </label>
         </div>
@@ -350,12 +353,12 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
         onChange={(event) => setSearch(event.target.value)}
         placeholder="Search brands…"
         aria-label="Search brands"
-        className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+        className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm placeholder:text-slate-600"
       />
       {facets === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
-        <p className="text-xs text-slate-500">{term ? `No brand matches "${search.trim()}".` : 'No brands here yet.'}</p>
+        <p className="text-xs text-slate-600">{term ? `No brand matches "${search.trim()}".` : 'No brands here yet.'}</p>
       ) : (
         <ul className="max-h-72 space-y-1 overflow-y-auto">
           {visible.map((brand) => {
@@ -389,8 +392,20 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
   );
 }
 
+/**
+ * Why the seller list is empty. The server counts sellers under every other
+ * filter, so an empty list says nobody is here only when nothing was filtered.
+ */
+function noSellersText(query: CatalogueQuery | null): string {
+  if (!query?.pincode) return 'Choose your place in the header to see its sellers.';
+  const isNarrowed = Object.entries(query).some(
+    ([name, value]) => value !== undefined && !['pincode', 'sort', 'sellers'].includes(name),
+  );
+  return isNarrowed ? `No seller near ${query.pincode} has a match.` : `No sellers serve ${query.pincode} yet.`;
+}
+
 /** The sellers who serve this pincode, each with how many products it would show. */
-function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFiltersProps) {
+function SellerList({ facets, facetsQuery, selectedSellers, onSellersChange }: MaterialFiltersProps) {
   const [showAll, setShowAll] = useState(false);
   const sellers = facets?.sellers ?? [];
   // A ticked seller stays on screen even past the cut.
@@ -403,7 +418,7 @@ function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFilter
       {facets === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
-        <p className="text-xs text-slate-500">No sellers serve this pincode yet.</p>
+        <p className="text-xs text-slate-600">{noSellersText(facetsQuery)}</p>
       ) : (
         <ul className="max-h-72 space-y-1 overflow-y-auto">
           {visible.map((seller) => {
@@ -451,7 +466,7 @@ function ShowAllButton({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => 
 }
 
 function Count({ value }: { value: number }) {
-  return <span className="whitespace-nowrap text-xs font-normal text-slate-500">({value})</span>;
+  return <span className="whitespace-nowrap text-xs font-normal text-slate-600">({value})</span>;
 }
 
 function ListSkeleton() {

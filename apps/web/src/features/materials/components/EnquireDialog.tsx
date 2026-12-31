@@ -93,13 +93,13 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
         if (cancelled) return;
         setSellers({ status: 'ready', items });
         // The seller picked on the product page, when there is one: they chose.
-        // Otherwise the ones who have it now, up to the limit: most buyers
-        // want them all.
+        // Otherwise all of them, up to the limit: one with none in stock now
+        // can still be asked. The server lists those in stock first.
         const chosen = target.preselect && items.some((seller) => seller.id === target.preselect);
         setPicked(
           chosen
             ? [target.preselect as string]
-            : items.filter((seller) => seller.inStock).slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id),
+            : items.slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id),
         );
       })
       .catch((error: unknown) => {
@@ -166,7 +166,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             </p>
           )}
           {alreadySent.length > 0 && (
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-600">
               You had already asked {names(alreadySent.map((seller) => seller.businessName))}, so they were not sent it
               again.
             </p>
@@ -185,6 +185,16 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 
   const isSending = sending.status === 'sending';
   const isNobodySelling = target.kind === 'product' && sellers.status === 'ready' && sellers.items.length === 0;
+  // Sellers are on screen and none is ticked. While they load, or when there
+  // are none, there is nothing to pick yet.
+  const needsPick = picked.length === 0 && sellers.status === 'ready' && !isNobodySelling;
+  const sendLabel = needsPick
+    ? 'Pick a seller to send'
+    : picked.length === 0
+      ? 'Loading sellers…'
+      : `${session ? 'Send' : 'Sign in and send'} to ${picked.length} ${picked.length === 1 ? 'seller' : 'sellers'}`;
+  // Nobody to send to: the message above says what to do instead.
+  const canSend = picked.length > 0 || needsPick || sellers.status === 'loading';
 
   return (
     <Modal isOpen onClose={onClose} title={title}>
@@ -194,7 +204,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             {!isNobodySelling && (
               <legend className="text-xs font-black text-slate-900">
                 Sellers near {pincode} who sell this{' '}
-                <span className="font-semibold text-slate-500">(pick up to {MAX_ENQUIRY_SELLERS})</span>
+                <span className="font-semibold text-slate-600">(pick up to {MAX_ENQUIRY_SELLERS})</span>
               </legend>
             )}
             {sellers.status === 'loading' && (
@@ -241,7 +251,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
                         />
                         <span className="flex-1 font-bold text-slate-900">{seller.businessName}</span>
                         {!seller.inStock && (
-                          <span className="text-[11px] font-semibold text-slate-500">Out of stock now</span>
+                          <span className="text-[11px] font-semibold text-slate-600">Out of stock now</span>
                         )}
                       </label>
                     </li>
@@ -261,7 +271,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
         {product && (
           <div className="space-y-1">
             <label htmlFor={`${ids}-quantity`} className="block text-xs font-black text-slate-900">
-              Quantity, in {product.unit} <span className="font-semibold text-slate-500">(optional)</span>
+              Quantity, in {product.unit} <span className="font-semibold text-slate-600">(optional)</span>
             </label>
             <input
               id={`${ids}-quantity`}
@@ -278,7 +288,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 
         <div className="space-y-1">
           <label htmlFor={`${ids}-message`} className="block text-xs font-black text-slate-900">
-            Anything else? <span className="font-semibold text-slate-500">(optional)</span>
+            Anything else? <span className="font-semibold text-slate-600">(optional)</span>
           </label>
           <textarea
             id={`${ids}-message`}
@@ -287,12 +297,12 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             placeholder="When you need it, grade or size, site location…"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-600"
           />
         </div>
 
         {!isNobodySelling && (
-          <p className="text-[11px] font-semibold text-slate-500">
+          <p className="text-[11px] font-semibold text-slate-600">
             Sending shares your name and phone number with the {picked.length === 1 ? 'seller' : 'sellers'} you picked, so
             they can call you with a price.
           </p>
@@ -304,22 +314,22 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
           </p>
         )}
 
-        {picked.length === 0 && (
+        {needsPick && (
           <p id="enquire-why" className="text-xs font-semibold text-slate-600">
             Pick at least one seller to send your enquiry.
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={isSending || picked.length === 0}
-          aria-describedby={picked.length === 0 ? 'enquire-why' : undefined}
-          className="min-h-11 w-full rounded-2xl bg-[var(--color-accent)] text-sm font-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSending
-            ? 'Sending…'
-            : `${session ? 'Send' : 'Sign in and send'} to ${picked.length} ${picked.length === 1 ? 'seller' : 'sellers'}`}
-        </button>
+        {canSend && (
+          <button
+            type="submit"
+            disabled={isSending || picked.length === 0}
+            aria-describedby={needsPick ? 'enquire-why' : undefined}
+            className="min-h-11 w-full rounded-2xl bg-[var(--color-accent)] text-sm font-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSending ? 'Sending…' : sendLabel}
+          </button>
+        )}
       </form>
 
       <SignInDialog

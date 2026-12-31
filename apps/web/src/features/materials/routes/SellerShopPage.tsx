@@ -109,7 +109,7 @@ export function SellerShopPage() {
   return (
     <div className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900" data-testid="seller-shop-page">
       <div className="max-w-5xl mx-auto px-4 md:px-8 py-6 space-y-5">
-        <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500">
+        <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-600">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
               <Link to="/materials" className="hover:underline">

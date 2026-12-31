@@ -31,6 +31,22 @@ describe('theme colours', () => {
     expect(pairs.filter(([on, ink]) => contrast(on, ink) < 4.5)).toEqual([]);
   });
 
+  it('keeps the small grey words of the materials pages readable in both themes', () => {
+    const grounds = [
+      String(ground.white),
+      ground.surface?.DEFAULT,
+      ground.slate?.['50'],
+      ground.slate?.['100'],
+    ];
+    for (const theme of [light, { ...light, ...dark }] as Record<string, string>[]) {
+      for (const on of grounds) {
+        for (const ink of [words.slate?.['600'], words['on-surface']?.variant]) {
+          expect(contrast(theme[name(on)], theme[name(ink)])).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
   it('keeps words on orange grounds dark in both themes', () => {
     expect(dark).not.toHaveProperty(name(words['on-primary']?.container));
     expect(onOrange).toHaveProperty(name(words.brand?.ink), '9 38 52');

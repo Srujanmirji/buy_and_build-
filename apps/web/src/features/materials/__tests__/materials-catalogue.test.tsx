@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import userEvent from '@testing-library/user-event';
+import { MaterialFilters } from '../components/MaterialFilters';
 import { MaterialsPage } from '../routes/MaterialsPage';
 
 vi.mock('../../../shared/api/orders.api', async () => {
@@ -191,7 +192,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     expect(crumbs).toHaveTextContent('Cement & binders');
     expect(screen.getByTestId('shelf-heading')).toHaveTextContent('Cement & binders');
     expect(screen.getByText(/Showing 1–3 of 3 results/)).toBeInTheDocument();
-    // No seller has priced these here, so a card offers the page rather than an inquiry.
+    // No seller has priced these here, so a card offers the page rather than an enquiry.
     expect(within(screen.getAllByTestId('product-card')[0]!).getByRole('link', { name: 'View' })).toBeInTheDocument();
   });
 
@@ -245,6 +246,46 @@ describe('the shelf laid out as GoBuildMart does', () => {
     expect(await screen.findByRole('button', { name: 'Remove filter Hubli Building Mart' })).toBeInTheDocument();
   });
 
+  test('says why the seller list is empty: no match for a search, or nobody serving the pincode', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([]);
+    const { unmount } = shelfAt('/materials?search=zzz');
+    expect(await screen.findByText('No seller near 580020 has a match.')).toBeInTheDocument();
+    expect(screen.queryByText(/No sellers serve/)).not.toBeInTheDocument();
+    unmount();
+
+    shelfAt('/materials?view=all');
+    expect(await screen.findByText('No sellers serve 580020 yet.')).toBeInTheDocument();
+  });
+
+  test('asks for a place before it says anything about sellers', () => {
+    const none = vi.fn();
+    render(
+      <MaterialFilters
+        facets={{ categories: [], brands: [], sellers: [] }}
+        facetsQuery={{}}
+        facetsError=""
+        onRetryFacets={none}
+        categorySlug=""
+        selectedSubcategories={[]}
+        selectedBrands={[]}
+        selectedSellers={[]}
+        inStockOnly={false}
+        minPrice=""
+        maxPrice=""
+        allBrands={false}
+        onAllBrandsChange={none}
+        onCategoryChange={none}
+        onSubcategoriesChange={none}
+        onBrandsChange={none}
+        onSellersChange={none}
+        onInStockChange={none}
+        onPriceChange={none}
+      />,
+    );
+    expect(screen.getByText('Choose your place in the header to see its sellers.')).toBeInTheDocument();
+  });
+
   test('inside a category the results come straight after the header, with no banner', async () => {
     shelfAt('/materials?category=cement');
     await screen.findByTestId('material-filters');
@@ -258,6 +299,10 @@ describe('the shelf laid out as GoBuildMart does', () => {
 
     const min = screen.getByRole('textbox', { name: 'Minimum price in rupees' });
     const max = screen.getByRole('textbox', { name: 'Maximum price in rupees' });
+    // The hints in the boxes are the theme's darker grey, not the browser's pale one.
+    for (const box of [min, max, screen.getByRole('searchbox', { name: 'Search brands' })]) {
+      expect(box).toHaveClass('placeholder:text-slate-600');
+    }
     fireEvent.change(min, { target: { value: '500' } });
     fireEvent.change(max, { target: { value: '100' } });
     expect(screen.getByText('The minimum is above the maximum.')).toBeInTheDocument();

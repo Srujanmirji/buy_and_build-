@@ -87,7 +87,9 @@ export function MaterialCategoryPage() {
     // The server counts the brands over the whole category; a page of products only holds the first few.
     const shelf = { pincode: place.pincode, category: categorySlug };
     Promise.all([fetchCataloguePage({ ...shelf, limit: 1 }), fetchCatalogueFacets(shelf)])
-      .then(([{ items, total }, facets]) => {
+      // Cards, not products: sizes of one product share a card on the shelf
+      // this page opens, and the brands below are counted the same way.
+      .then(([{ items, cardTotal: total }, facets]) => {
         if (cancelled) return;
         // Real brands by how much they carry; "Unbranded" is a catch-all, so it goes last.
         const brands = [...facets.brands].sort(
@@ -122,7 +124,7 @@ export function MaterialCategoryPage() {
   return (
     <div className="bg-slate-50 min-h-screen pb-24 font-sans text-slate-900">
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
-        <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500">
+        <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-600">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
               <Link to="/" className="hover:underline">
@@ -153,7 +155,7 @@ export function MaterialCategoryPage() {
               </h1>
               <p className="mt-1 text-sm text-slate-600">{description}</p>
               {state.status === 'ready' && state.total > 0 && (
-                <p className="mt-2 text-xs font-bold text-slate-500">
+                <p className="mt-2 text-xs font-bold text-slate-600">
                   {state.total} {state.total === 1 ? 'product' : 'products'}. Open one to see
                   whether anyone sells it in {place.pincode}.
                 </p>
@@ -236,7 +238,7 @@ export function MaterialCategoryPage() {
                     className="flex h-full flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center no-underline transition hover:border-slate-300 hover:shadow-md"
                   >
                     <span className="text-sm font-black text-slate-900">{brand.name}</span>
-                    <span className="text-xs font-semibold text-slate-500">
+                    <span className="text-xs font-semibold text-slate-600">
                       {brand.count} {brand.count === 1 ? 'product' : 'products'}
                     </span>
                   </Link>

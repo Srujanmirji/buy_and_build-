@@ -86,7 +86,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         onClick={onRemove}
         aria-label={`Remove filter ${label}`}
         data-tip="Remove"
-        className={`relative -my-3 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:text-slate-900 cursor-pointer ${ICON_TIP}`}
+        className={`relative -my-3 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:text-slate-900 cursor-pointer ${ICON_TIP}`}
       >
         ×
       </button>
@@ -238,7 +238,8 @@ export function MaterialsPage() {
    * query as the shelf. Loaded apart from it, so a failure here leaves the
    * products on screen.
    */
-  const [facets, setFacets] = useState<CatalogueFacets | null>(null);
+  const [facetsLoaded, setFacetsLoaded] = useState<{ facets: CatalogueFacets; query: CatalogueQuery } | null>(null);
+  const facets = facetsLoaded?.facets ?? null;
   const [facetsError, setFacetsError] = useState('');
   const [facetsAttempt, setFacetsAttempt] = useState(0);
   // "Only this category's brands", on by default: a display choice, not a filter.
@@ -250,7 +251,7 @@ export function MaterialsPage() {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetchCatalogueFacets(shelfQuery, { allBrands, signal: controller.signal })
-        .then((found) => isCurrent && setFacets(found))
+        .then((found) => isCurrent && setFacetsLoaded({ facets: found, query: shelfQuery }))
         .catch((error: unknown) => {
           if (isCurrent) setFacetsError(error instanceof Error ? error.message : 'Could not load the filters.');
         });
@@ -470,7 +471,7 @@ export function MaterialsPage() {
                 value={searchQuery}
                 onChange={(e) => updateFilter('search', e.target.value || null)}
                 placeholder="Search Cement, CenturyPly, Polycab wire, Asian Paints, Sinks..."
-                className="min-h-11 w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                className="min-h-11 w-full bg-transparent text-xs md:text-sm font-semibold text-slate-900 placeholder:text-slate-600 focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -478,7 +479,7 @@ export function MaterialsPage() {
                   onClick={() => updateFilter('search', null)}
                   aria-label="Clear search"
                   data-tip="Clear search"
-                  className={`relative -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer ${ICON_TIP}`}
+                  className={`relative -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-slate-600 hover:text-slate-900 font-bold text-xs cursor-pointer ${ICON_TIP}`}
                 >
                   <MarketplaceIcon name="close" className="h-4 w-4" />
                 </button>
@@ -541,7 +542,7 @@ export function MaterialsPage() {
                 </span>
                 <span className="block px-3 pb-2 pt-1">
                   <span className="block font-heading text-sm font-black leading-tight text-slate-900">{cat.label}</span>
-                  <span className="block truncate text-[11px] font-semibold text-slate-500">{cat.subtitle}</span>
+                  <span className="block truncate text-[11px] font-semibold text-slate-600">{cat.subtitle}</span>
                 </span>
                 <span className="mt-auto flex items-center justify-between bg-[var(--color-accent)] px-3 py-2 text-xs font-black text-white">
                   Shop now
@@ -611,7 +612,7 @@ export function MaterialsPage() {
             )}
           </button>
           {!catalogueError && (
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-600">
               {cardTotal} {cardTotal === 1 ? 'product' : 'products'}
             </p>
           )}
@@ -639,7 +640,7 @@ export function MaterialsPage() {
                 onClick={() => setFiltersOpen(false)}
                 aria-label="Close filters"
                 data-tip="Close filters"
-                className={`relative lg:hidden h-11 w-11 text-lg leading-none text-slate-500 cursor-pointer ${ICON_TIP}`}
+                className={`relative lg:hidden h-11 w-11 text-lg leading-none text-slate-600 cursor-pointer ${ICON_TIP}`}
               >
                 ×
               </button>
@@ -648,6 +649,7 @@ export function MaterialsPage() {
 
           <MaterialFilters
             facets={facets}
+            facetsQuery={facetsLoaded?.query ?? null}
             facetsError={facetsError}
             onRetryFacets={() => setFacetsAttempt((n) => n + 1)}
             categorySlug={categorySlug}
@@ -689,7 +691,7 @@ export function MaterialsPage() {
         </aside>
 
         <div ref={results} className="lg:col-span-9 space-y-6 scroll-mt-40">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-600">
             <Link to="/" className="hover:text-[var(--color-accent)]">Home</Link>
             <span aria-hidden="true">›</span>
             <Link to="/materials" className="hover:text-[var(--color-accent)]">Materials</Link>
@@ -733,14 +735,14 @@ export function MaterialsPage() {
                     : 'Building products'}
               </h2>
               {!catalogueError && (
-                <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                <p className="text-xs text-slate-600 font-semibold mt-0.5">
                   Showing {cards.length === 0 ? 0 : `1–${cards.length}`} of {cardTotal} {cardTotal === 1 ? 'result' : 'results'} for {deliveryPincode}
                 </p>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="materials-sort" className="text-xs font-extrabold text-slate-500">Sort by:</label>
+              <label htmlFor="materials-sort" className="text-xs font-extrabold text-slate-600">Sort by:</label>
               <select
                 id="materials-sort"
                 value={sortBy}
@@ -942,7 +944,7 @@ export function MaterialsPage() {
                   {/* Not a number: a page of products can be fewer cards. */}
                   {isLoadingMore ? 'Loading…' : 'Show more'}
                 </button>
-                <p className="text-xs font-semibold text-slate-500">
+                <p className="text-xs font-semibold text-slate-600">
                   {cards.length} of {cardTotal} shown
                 </p>
               </div>
@@ -997,7 +999,7 @@ export function MaterialsPage() {
                 <div className="text-center py-12 space-y-3">
                   <MarketplaceIcon name="cart" className="mx-auto h-12 w-12 text-slate-300" />
                   <p className="font-bold text-slate-700 text-sm">Your order cart is empty.</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600">
                     Add UltraTech cement, CenturyPly or Polycab wires to get started.
                   </p>
                 </div>
@@ -1042,7 +1044,7 @@ export function MaterialsPage() {
                                 <h4 className="font-bold text-xs text-slate-900 leading-snug line-clamp-1">
                                   {item.sku.name}
                                 </h4>
-                                <p className="text-[11px] text-slate-500 font-semibold">
+                                <p className="text-[11px] text-slate-600 font-semibold">
                                   {formatINR(item.sku.pricePaise)} / {item.sku.unit} + GST
                                 </p>
 
@@ -1093,7 +1095,7 @@ export function MaterialsPage() {
                     {formatINR(cartTotalPaise)}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 -mt-2">
+                <p className="text-[11px] text-slate-600 -mt-2">
                   GST is added at checkout, and delivery when you place the order.
                 </p>
 
@@ -1112,7 +1114,7 @@ export function MaterialsPage() {
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="w-full text-xs font-bold text-slate-500 hover:text-slate-800 bg-transparent border-none cursor-pointer"
+                  className="w-full text-xs font-bold text-slate-600 hover:text-slate-800 bg-transparent border-none cursor-pointer"
                 >
                   Empty cart
                 </button>
