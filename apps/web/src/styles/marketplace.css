@@ -487,6 +487,7 @@ html.dark {
   background: var(--marketplace-peach);
 }
 .discovery-card {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1241,6 +1242,10 @@ html.dark {
 .marketplace-footer-brand {
   grid-column: 1 / -1;
 }
+/* With larger text the name goes under the badge, which would shrink to nothing beside it. */
+.marketplace-footer-brand > a {
+  flex-wrap: wrap;
+}
 .marketplace-footer-brand p {
   max-width: 18rem;
   color: var(--marketplace-muted);
@@ -1430,6 +1435,20 @@ html.dark {
   }
   .marketplace-footer-brand {
     grid-column: auto;
+  }
+}
+/* A home card is under 12rem only with enlarged text: the words after a price wrap,
+   and a material's photo goes above its words. */
+@container (max-width: 12rem) {
+  .discovery-price small,
+  .discovery-price del {
+    white-space: normal;
+  }
+  .discovery-material > * {
+    grid-column: 1 / -1;
+  }
+  .discovery-material .marketplace-image {
+    aspect-ratio: 4 / 3;
   }
 }
 /* Enlarged text, measured in the page's own text size. At the usual size a search

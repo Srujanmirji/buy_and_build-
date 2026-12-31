@@ -48,7 +48,7 @@ export function ErrorState({ kind, detail, onRetry }: ErrorStateProps) {
       />
 
       <div
-        className="relative grid w-full max-w-5xl overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-lowest shadow-[0_28px_80px_rgba(9,38,52,0.12)] md:grid-cols-[0.8fr_1.2fr]"
+        className="relative grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-lowest shadow-[0_28px_80px_rgba(9,38,52,0.12)] md:grid-cols-[0.8fr_1.2fr]"
         data-testid={`error-${kind}`}
       >
         <div className="relative flex min-h-[250px] flex-col justify-between overflow-hidden bg-brand-ink p-7 text-white sm:min-h-[310px] sm:p-10">
@@ -76,7 +76,7 @@ export function ErrorState({ kind, detail, onRetry }: ErrorStateProps) {
         </div>
 
         {/* `!`: the property pages reset paragraph margins with a rule that outranks a plain class. */}
-        <div className="flex flex-col justify-center p-7 sm:p-10 md:p-12">
+        <div className="flex flex-col justify-center p-[min(1.75rem,8.75vw)] sm:p-10 md:p-12">
           <h1 className="text-balance font-heading text-3xl font-extrabold leading-tight tracking-[-0.035em] text-on-surface sm:text-4xl">
             {content.title}
           </h1>
