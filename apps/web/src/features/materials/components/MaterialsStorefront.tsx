@@ -296,7 +296,7 @@ export function FeaturedProducts({
             >
               <div className="relative flex h-48 items-center justify-center overflow-hidden bg-[#ffffff]">
                 {item.sellerCount > 1 && (
-                  <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
+                  <span className="absolute left-2 top-2 z-10 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
                     {item.sellerCount} sellers
                   </span>
                 )}
