@@ -126,7 +126,7 @@ describe('Checkout', () => {
 
     const summary = await screen.findByTestId('order-summary');
     expect(summary).toHaveTextContent(/Delivery.*added when you place the order/i);
-    expect(screen.getByTestId('order-total')).toHaveTextContent('3,200'); // ₹2,500 + ₹700 GST
+    await waitFor(() => expect(screen.getByTestId('order-total')).toHaveTextContent('3,200')); // ₹2,500 + ₹700 GST
     expect(screen.getByText(/Total before delivery/i)).toBeInTheDocument();
     const page = document.body.textContent ?? '';
     expect(page).not.toMatch(/free delivery|delivery free|for free/i);

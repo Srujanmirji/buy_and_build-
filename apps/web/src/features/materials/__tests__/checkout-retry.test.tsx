@@ -112,8 +112,9 @@ async function fill(
   await user.type(screen.getByLabelText(/Site address/i), address);
 }
 
-const place = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole('button', { name: /^Place order$/i }));
+// Named so once the prices are in, and again once an earlier try has been answered.
+const place = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(await screen.findByRole('button', { name: /^Place order$/i }));
 
 const keyOfCall = (index: number) => vi.mocked(placeOrder).mock.calls[index]?.[1];
 
