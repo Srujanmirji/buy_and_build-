@@ -27,7 +27,7 @@ import {
   toggleValue,
   type ProfessionalDraft,
 } from '../onboarding';
-import { nicheForTerm, tradeLabel, tradeNiches } from '@buybuild/contracts/trade-labels';
+import { nicheForTerm, tradeName, tradeNiches } from '@buybuild/contracts/trade-labels';
 import {
   experienceChoices,
   genderChoices,
@@ -373,10 +373,7 @@ export function ListYourBusinessPage() {
       setSaving(false);
     }
   };
-  const categoryName =
-    tradeLabel(draft.category) ??
-    data?.categories.find((category) => category.slug === draft.category)?.name ??
-    draft.category.replaceAll('_', ' ');
+  const categoryName = tradeName(draft.category);
   // Only a category the database already has can be published under. Sheet1
   // trades it lacks show as coming soon until migration 0054 has run.
   const liveCategories = new Set((data?.categories ?? []).map((category) => category.slug));
@@ -545,9 +542,7 @@ export function ListYourBusinessPage() {
                         <p>
                           Listed under <strong>{categoryName}</strong>
                           {draft.alsoCategories.length
-                            ? `, also ${draft.alsoCategories
-                                .map((term) => tradeLabel(term) ?? term.replaceAll('_', ' '))
-                                .join(', ')}`
+                            ? `, also ${draft.alsoCategories.map(tradeName).join(', ')}`
                             : ''}
                           . A listing keeps its services; list another business to work in a
                           different niche.
@@ -588,7 +583,7 @@ export function ListYourBusinessPage() {
                                 errors.expertRoles ? 'registration-expert-role-error' : undefined
                               }
                             >
-                              <legend>Expert Consultants — your roles *</legend>
+                              <legend>Expert consultants — your roles *</legend>
                               <div className="registration-trade-grid">
                                 {expertRoleChoices.map(({ value, label }) => (
                                   <label className="registration-trade-choice" key={value}>
@@ -855,12 +850,7 @@ export function ListYourBusinessPage() {
                         <strong>{headlineFor(draft)}</strong>
                         <p>{expert ? roleLabels(draft.expertRoles).join(', ') : categoryName}</p>
                         {!expert && draft.alsoCategories.length ? (
-                          <p>
-                            Also:{' '}
-                            {draft.alsoCategories
-                              .map((term) => tradeLabel(term) ?? term.replaceAll('_', ' '))
-                              .join(', ')}
-                          </p>
+                          <p>Also: {draft.alsoCategories.map(tradeName).join(', ')}</p>
                         ) : null}
                         <p>
                           {[draft.locality, draft.city].filter(Boolean).join(', ')}

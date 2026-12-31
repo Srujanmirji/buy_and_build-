@@ -89,7 +89,7 @@ function ServiceSection({ section }: { section: DirectorySection }) {
             <div className="svc-browse-actions">
               {all ? (
                 <Link className="svc-browse-all" to={resultsHref(selected, all)}>
-                  All {selected.heading.toLowerCase()}
+                  {all.label}
                 </Link>
               ) : null}
               <button

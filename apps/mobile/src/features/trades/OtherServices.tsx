@@ -181,7 +181,7 @@ interface AddProps {
 function Add({ name, kinds, value, onToggle }: AddProps) {
   return (
     <View style={styles.add}>
-      <SectionTitle title={`Add more from ${name.toLowerCase()}`} />
+      <SectionTitle title={`Add more from ${name.charAt(0).toLowerCase()}${name.slice(1)}`} />
       <KindChips
         kinds={kinds}
         role="checkbox"

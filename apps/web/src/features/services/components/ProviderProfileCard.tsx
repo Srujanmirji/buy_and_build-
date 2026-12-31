@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
+import { savedName, tradeName } from '@buybuild/contracts/trade-labels';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { type ProviderContact } from '../../../shared/lib/provider-contact';
 import { exampleProfessionalDetail, providerPhoto } from '../directory-examples';
@@ -66,7 +67,7 @@ export function ProviderProfileCard({
         <div className="svc-profile-identity">
           <h2>{p.businessName}</h2>
           <p className="svc-profile-trade">
-            {detail?.profile?.headline || p.category.replace(/_/g, ' ')}
+            {savedName(detail?.profile?.headline ?? '') || tradeName(p.category)}
           </p>
           <ul className="svc-profile-meta">
             <li>⌖ {[p.locality, p.city].filter(Boolean).join(', ')}</li>
@@ -150,7 +151,7 @@ export function ProviderProfileCard({
           <section className="svc-profile-section">
             <h3>Services offered</h3>
             <div className="svc-chips">
-              {(services.length ? services : [p.category.replace(/_/g, ' ')]).map((service) => (
+              {(services.length ? services : [tradeName(p.category)]).map((service) => (
                 <span key={service}>{service}</span>
               ))}
             </div>

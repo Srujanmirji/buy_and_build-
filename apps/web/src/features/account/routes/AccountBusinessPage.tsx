@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { OwnProvider, ProviderInterestSummary, PublicProvider } from '@buybuild/contracts/types';
+import { savedName, tradeName } from '@buybuild/contracts/trade-labels';
 import { Card } from '@buybuild/ui/Card';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
 import { interestSummary, timeAgo } from '../../../shared/api/interests.api';
@@ -99,7 +100,7 @@ function InterestPanel({ provider, shareHref }: { provider: PublicProvider; shar
         />
         <Stat
           label="Most wanted service"
-          value={summary.topService?.name ?? '—'}
+          value={summary.topService ? savedName(summary.topService.name) : '—'}
           note={
             summary.topService
               ? `${summary.topService.count} of ${summary.thisMonth} people`
@@ -136,7 +137,7 @@ function InterestPanel({ provider, shareHref }: { provider: PublicProvider; shar
                   <div>
                     <p className="biz-hidden-name">Name hidden</p>
                     <p>
-                      Interested in {item.service}
+                      Interested in {savedName(item.service)}
                       {item.area ? ` · ${item.area}` : ''} · {timeAgo(item.createdAt)}
                     </p>
                   </div>
@@ -316,7 +317,7 @@ export function AccountBusinessPage() {
           <p className="biz-eyebrow">Your business</p>
           <h2 id="business-heading">{current.businessName}</h2>
           <p className="biz-sub">
-            {current.category.replace(/_/g, ' ')} · {current.locality}, {current.city}
+            {tradeName(current.category)} · {current.locality}, {current.city}
           </p>
         </div>
         <div className="biz-head-actions">

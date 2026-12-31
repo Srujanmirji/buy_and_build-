@@ -5,7 +5,7 @@ import type {
 } from '@buybuild/contracts/types';
 import { zListProviderRequest, zSaveProfessionalProfile } from '@buybuild/contracts/schemas';
 import { CONTACT_DETAILS_MESSAGE, hasContactDetails } from '@buybuild/contracts/contact-details';
-import { tradeLabel, tradeTerms } from '@buybuild/contracts/trade-labels';
+import { tradeName, tradeTerms } from '@buybuild/contracts/trade-labels';
 import {
   expertRoleChoices,
   genderChoices,
@@ -82,9 +82,7 @@ export const roleLabels = (roles: readonly string[]) =>
 export function headlineFor(draft: ProfessionalDraft) {
   const where = draft.locality.trim() || draft.city.trim();
   const what =
-    draft.role === 'expert'
-      ? roleLabels(draft.expertRoles).join(' · ')
-      : (tradeLabel(draft.category) ?? draft.category.replaceAll('_', ' '));
+    draft.role === 'expert' ? roleLabels(draft.expertRoles).join(' · ') : tradeName(draft.category);
   const headline = where && draft.role !== 'expert' ? `${what} in ${where}` : what;
   return (headline.trim().length >= 3 ? headline : 'Professional services').slice(0, 160);
 }

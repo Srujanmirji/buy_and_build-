@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { MyInterest } from '@buybuild/contracts/types';
+import { savedName } from '@buybuild/contracts/trade-labels';
 import { Badge } from '@buybuild/ui/Badge';
 import { Card } from '@buybuild/ui/Card';
 import { myInterests, timeAgo } from '../../../shared/api/interests.api';
@@ -85,7 +86,7 @@ export function AccountInterestsPage() {
             <li key={item.listingCode}>
               <Card className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <Badge variant="neutral">{item.service}</Badge>
+                  <Badge variant="neutral">{savedName(item.service)}</Badge>
                   <p className="font-heading font-bold text-sm text-on-surface mt-1 truncate">
                     {item.businessName}
                   </p>

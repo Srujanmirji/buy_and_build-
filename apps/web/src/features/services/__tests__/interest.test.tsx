@@ -52,6 +52,30 @@ describe('I’m interested', () => {
     expect(Object.keys(body).every((key) => key === 'service' || key === 'area')).toBe(true);
   });
 
+  it('shows a trade’s corrected name and sends the words the business’s counts go by', async () => {
+    session.current = { user: { id: 'customer' } };
+    const fetchMock = vi.fn(() => json({ interestCount: 1 }, 201));
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <InterestDialog
+          listingCode="SRV-2026-000001"
+          businessName="Vijay Repairs"
+          services={['Handyman', 'Wiring & Elecrtician']}
+          onClose={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Wiring & electrician' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, I’m interested' }));
+
+    expect(await screen.findByText('Interest sent!')).toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({ service: 'Wiring & Elecrtician' });
+  });
+
   it('asks a visitor to sign in before anything is sent', async () => {
     const fetchMock = vi.fn(() => json({ interestCount: 1 }, 201));
     vi.stubGlobal('fetch', fetchMock);

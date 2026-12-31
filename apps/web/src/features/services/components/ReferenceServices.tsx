@@ -6,7 +6,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { RevealContactCard } from '../../../shared/components/RevealContactCard';
 import { LOCKED_CONTACT, type ProviderContact } from '../../../shared/lib/provider-contact';
 import { findExampleProvider, providerPhoto, providerServiceNames } from '../directory-examples';
-import { tradeLabel } from '@buybuild/contracts/trade-labels';
+import { tradeLabel, tradeName } from '@buybuild/contracts/trade-labels';
 import { ExampleRevealCard } from './ExampleContact';
 import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
@@ -240,19 +240,21 @@ export function ReferenceProfessionalCard({
   };
   const isExample = findExampleProvider(p.listingCode) !== undefined;
   const href = expert ? `/services/experts/${p.listingCode}` : `/services/${p.listingCode}`;
-  const category = p.category.replace(/_/g, ' ');
-  // The other sub-services the business also does, as named in the catalogue.
-  const alsoNames = (p.alsoCategories ?? []).map(
-    (term) => tradeLabel(term) ?? term.replaceAll('_', ' '),
-  );
+  const category = tradeName(p.category);
   const offered = providerServiceNames(p.listingCode);
-  const services = [...offered, ...alsoNames];
+  // The services offered, and the other sub-services the business also does.
+  const services = [...offered, ...(p.alsoCategories ?? []).map(tradeName)];
   // The trade line names each thing once: no service repeating the trade.
   const extraServices = services.filter((name) => name.toLowerCase() !== category.toLowerCase());
-  const mainName = category.charAt(0).toUpperCase() + category.slice(1);
   // What an interested customer can pick: the services offered, else the trade
-  // itself — and any sub-service it also does.
-  const interestServices = offered.length ? services : [mainName, ...alsoNames];
+  // itself — and any sub-service it also does. Sent in the catalogue's saved
+  // words, which the business's counts and the app go by; the dialog shows them
+  // corrected.
+  const words = p.category.replace(/_/g, ' ');
+  const interestServices = [
+    ...(offered.length ? offered : [words.charAt(0).toUpperCase() + words.slice(1)]),
+    ...(p.alsoCategories ?? []).map((term) => tradeLabel(term) ?? term.replaceAll('_', ' ')),
+  ];
   const dialogs = (
     <>
       {connect ? (

@@ -58,14 +58,14 @@ function mount(expert = false) {
   );
 }
 async function business(user: ReturnType<typeof userEvent.setup>, expert = false) {
-  if (expert) await user.click(await screen.findByRole('button', { name: 'Expert Consultants' }));
+  if (expert) await user.click(await screen.findByRole('button', { name: 'Expert consultants' }));
   await user.type(await screen.findByLabelText('Name'), provider.businessName);
   if (!expert) {
-    await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
+    await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));
   } else {
-    await user.click(screen.getByRole('checkbox', { name: 'Civil Engineers' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Civil engineers' }));
     await user.click(screen.getByRole('checkbox', { name: 'Astrologers' }));
   }
 }
@@ -172,8 +172,8 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   });
   it('opens Expert Consultants in the unified form from an old expert registration link', async () => {
     mount(true);
-    expect(await screen.findByRole('checkbox', { name: 'Civil Engineers' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Expert Consultants' })).toHaveAttribute(
+    expect(await screen.findByRole('checkbox', { name: 'Civil engineers' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expert consultants' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -249,7 +249,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
         // A role in the API's list is an expert type; a Sheet1-only one, a specialization.
         expertTypes: ['Civil Engineer'],
         specializations: ['Astrologers', 'Residential'],
-        headline: 'Civil Engineers · Astrologers',
+        headline: 'Civil engineers · Astrologers',
         consultationModes: ['video', 'chat'],
       }),
       'PUT',
@@ -409,7 +409,7 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     mount();
     await user.type(await screen.findByLabelText('Name'), 'Ravi Plumbing 98450 12345');
-    await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
+    await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));
     await review(user);
@@ -419,10 +419,10 @@ describe('Professional onboarding', { timeout: 15_000 }, () => {
   it('offers the Sheet1 trades, holding back any the database cannot take yet', async () => {
     const user = userEvent.setup();
     mount();
-    await user.click(screen.getByRole('button', { name: 'Construction Workers' }));
+    await user.click(screen.getByRole('button', { name: 'Construction workers' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Plumber' })).toBeEnabled());
     expect(screen.getByRole('radio', { name: 'Mason' })).toBeEnabled();
-    expect(screen.getByRole('radio', { name: /General Labour/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /General labour/ })).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: 'Plumber' }));
     expect(screen.queryByRole('radio', { name: 'Mason' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('City')).toBeEnabled();

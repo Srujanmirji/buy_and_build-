@@ -29,12 +29,12 @@ it('uses Sheet1 expert options and sends their search terms to the expert direct
   expect(screen.queryByRole('combobox', { name: 'Expert type' })).not.toBeInTheDocument();
   // jsdom's 1024px window is tablet width, where the filters sit behind this button.
   await user.click(screen.getByRole('button', { name: 'Filters' }));
-  await user.click(screen.getByText('BUILD AND REPAIR', { selector: 'summary' }));
-  await user.click(screen.getByText('EXPERT CONSULTANTS', { selector: 'summary' }));
-  await user.click(screen.getByRole('checkbox', { name: 'CIVIL ENGINEERS' }));
-  await user.click(screen.getByRole('checkbox', { name: 'TAX CONSULTANTS' }));
-  expect(screen.getByRole('checkbox', { name: 'CIVIL ENGINEERS' })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: 'TAX CONSULTANTS' })).toBeChecked();
+  await user.click(screen.getByText('Build and repair', { selector: 'summary' }));
+  await user.click(screen.getByText('Expert consultants', { selector: 'summary' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Civil engineers' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Tax consultants' }));
+  expect(screen.getByRole('checkbox', { name: 'Civil engineers' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Tax consultants' })).toBeChecked();
   expect(screen.getByLabelText('Current URL').textContent).toContain('serviceFilter=');
   await waitFor(() =>
     expect(
@@ -47,9 +47,9 @@ it('uses Sheet1 expert options and sends their search terms to the expert direct
   );
   expect(screen.queryByRole('button', { name: 'Grid view' })).not.toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: 'Residential' })).not.toBeInTheDocument();
-  await user.click(screen.getByRole('checkbox', { name: 'ALL OPTION' }));
-  expect(screen.getByRole('checkbox', { name: 'ALL OPTION' })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: 'CIVIL ENGINEERS' })).not.toBeChecked();
+  await user.click(screen.getByRole('checkbox', { name: 'All expert consultants' }));
+  expect(screen.getByRole('checkbox', { name: 'All expert consultants' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Civil engineers' })).not.toBeChecked();
 });
 it('keeps provider niches independent and restores selected Sheet1 filters from the URL', async () => {
   const fetcher = vi.fn(async (_url: string) => ({
@@ -65,13 +65,13 @@ it('keeps provider niches independent and restores selected Sheet1 filters from 
   );
   await screen.findByText('No providers match these filters.');
   await user.click(screen.getByRole('button', { name: 'Filters' }));
-  const workers = screen.getByText('CONSTRUCTION WORKERS', { selector: 'summary' }).parentElement!;
-  expect(within(workers).getByRole('checkbox', { name: 'PLUMBER' })).toBeChecked();
-  await user.click(screen.getByText('HOME REPAIRS', { selector: 'summary' }));
-  const repairs = screen.getByText('HOME REPAIRS', { selector: 'summary' }).parentElement!;
-  expect(within(repairs).getByRole('checkbox', { name: 'PLUMBER' })).not.toBeChecked();
-  await user.click(within(repairs).getByRole('checkbox', { name: 'ALL OPTION' }));
-  expect(within(workers).getByRole('checkbox', { name: 'PLUMBER' })).toBeChecked();
+  const workers = screen.getByText('Construction workers', { selector: 'summary' }).parentElement!;
+  expect(within(workers).getByRole('checkbox', { name: 'Plumber' })).toBeChecked();
+  await user.click(screen.getByText('Home repairs', { selector: 'summary' }));
+  const repairs = screen.getByText('Home repairs', { selector: 'summary' }).parentElement!;
+  expect(within(repairs).getByRole('checkbox', { name: 'Plumber' })).not.toBeChecked();
+  await user.click(within(repairs).getByRole('checkbox', { name: 'All home repairs' }));
+  expect(within(workers).getByRole('checkbox', { name: 'Plumber' })).toBeChecked();
   await waitFor(() =>
     expect(
       fetcher.mock.calls.some(([url]) => {

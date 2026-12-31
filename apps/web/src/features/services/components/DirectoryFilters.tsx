@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalogue';
+import { allOf, displayLabel } from '@buybuild/contracts/trade-labels';
 import { filterValues } from '../directory-catalogue';
 import { AreaFilter } from './AreaFilter';
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
@@ -99,7 +100,7 @@ export function DirectoryFilters({
                     )
                   }
                 />
-                {option.label}
+                {option.all ? allOf(displayLabel(niche.heading)) : displayLabel(option.label)}
               </label>
             ));
             if (!niche.choices || niche.heading === heading) {
@@ -111,7 +112,7 @@ export function DirectoryFilters({
                 key={niche.id}
                 open={niche.options.some(({ id }) => selected.includes(id)) || undefined}
               >
-                <summary>{niche.heading}</summary>
+                <summary>{displayLabel(niche.heading)}</summary>
                 <div className="service-subtype-options">{choices}</div>
               </details>
             );
@@ -126,7 +127,7 @@ export function DirectoryFilters({
                 undefined
               }
             >
-              <summary>{heading}</summary>
+              <summary>{displayLabel(heading)}</summary>
               <div className="service-subtype-options">{items}</div>
             </details>
           );
