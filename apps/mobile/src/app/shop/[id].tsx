@@ -20,10 +20,11 @@ import { shopRows } from '@/features/marketplace/productWords';
 import { NothingListed, ShopHeader, ShopTop } from '@/features/marketplace/ShopHeader';
 import { ShopProductRow, type ShopProduct } from '@/features/marketplace/ShopProducts';
 import { ShopError, ShopPincode } from '@/features/marketplace/ShopStates';
-import { shopNotice } from '@/features/marketplace/shopState';
+import { shopCategory, shopNotice } from '@/features/marketplace/shopState';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useSellerShop, useShopState } from '@/features/marketplace/useMarketplace';
 import { ReportShop } from '@/features/reveals/ReportShop';
+import { signInReturn } from '@/features/trades/providerSearch';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -131,7 +132,12 @@ interface ShopProps {
 function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
   const c = useColors();
   const bottomInset = useBottomInset();
-  const [category, setCategory] = useState<string | null>(null);
+  // In the route, so Back and a link restore it. `setParams` keeps what it is not given, so it is cleared with ''.
+  const params = useLocalSearchParams<{ category?: string }>();
+  const category = shopCategory(params.category, seller.categories);
+  const setCategory = (slug: string | null) => router.setParams({ category: slug ?? '' });
+  // Signing in from here comes back to the same category.
+  const returnTo = signInReturn(`/shop/${seller.id}`, { category: category ?? '' });
   const enquiry = useEnquirySheet(`/shop/${seller.id}`);
   const shelf = useSellerShop(seller.id, pincode, category);
   const items = shelf.data?.pages.flatMap((page) => page.items) ?? [];
@@ -264,7 +270,13 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         ListFooterComponent={
           <>
             {footer()}
-            <ReportShop id={seller.id} name={seller.businessName} total={total} pincode={pincode} />
+            <ReportShop
+              id={seller.id}
+              name={seller.businessName}
+              total={total}
+              pincode={pincode}
+              returnTo={returnTo}
+            />
           </>
         }
         renderItem={({ item, index }) => (
@@ -274,7 +286,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         )}
       />
       <StatusBarCover />
-      <EnquireSheet {...enquiry.sheet} />
+      <EnquireSheet {...enquiry.sheet} returnTo={returnTo} />
     </>
   );
 }

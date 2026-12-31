@@ -7,8 +7,10 @@ import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
 import { tabMethod } from '../navigation/sections.ts';
 import { projectListParams, withWords } from '../projects/projectSearch.ts';
+import { shopCategory } from '../marketplace/shopState.ts';
 import * as pendingUnblock from '../reveals/pendingUnblock.ts';
 import * as requirementForm from '../requirements/requirementForm.ts';
+import { signInReturn } from '../trades/providerSearch.ts';
 import * as deals from './deals.ts';
 import * as listingPage from './listingPage.ts';
 import { EMPTY_FILTERS } from './searchFilters.ts';
@@ -530,6 +532,60 @@ test('a new requirement opens with what was typed before, and forgets it once it
   assert.equal(posted?.type, 'PostedPanel');
   (posted?.props.onAnother as () => void)();
   assert.equal((draw()?.props.initial as { city: string }).city, '');
+});
+
+test('a shop shows the category in its address, and signing in comes back to it', () => {
+  const params: Record<string, string> = { id: 's1', category: 'steel' };
+  const asked: unknown[] = [];
+  const seller = {
+    id: 's1',
+    businessName: 'Sample Traders',
+    categories: [
+      { slug: 'cement', name: 'Cement' },
+      { slug: 'steel', name: 'Steel' },
+    ],
+  };
+  const { default: Shop } = load<{ default: () => Drawn }>('../../app/shop/[id].tsx', {
+    ...phone,
+    react: hooks().react,
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useLocalSearchParams: () => params,
+      router: { setParams: (change: object) => void Object.assign(params, change) },
+    },
+    '@/features/catalogue/categoryList': { chipCategory: (each: object) => each },
+    '@/features/location/locationStore': { useLocation: () => ({ pincode: '580020' }) },
+    '@/features/marketplace/EnquireSheet': { EnquireSheet: 'EnquireSheet' },
+    '@/features/marketplace/productWords': { shopRows: () => [] },
+    '@/features/marketplace/shopState': { shopCategory },
+    '@/features/marketplace/useEnquirySheet': { useEnquirySheet: () => ({ sheet: {} }) },
+    '@/features/marketplace/useMarketplace': {
+      useShopState: () => ({ state: { kind: 'ready', seller, total: 2 } }),
+      useSellerShop: (_id: string, _pincode: string, category: string | null) => {
+        asked.push(category);
+        return {};
+      },
+    },
+    '@/features/trades/providerSearch': { signInReturn },
+    '@/features/ui/Chip': { Chip: 'Chip' },
+    '@/lib/useBottomInset': { useBottomInset: () => 0 },
+  });
+  const draw = () => {
+    const drawn = all(Shop());
+    const header = drawn.find((each) => each.type === 'FlatList')?.props.ListHeaderComponent;
+    return {
+      chips: all(header).filter((each) => each.type === 'Chip'),
+      returnTo: drawn.find((each) => each.type === 'EnquireSheet')?.props.returnTo,
+    };
+  };
+
+  const first = draw();
+  assert.equal(asked.at(-1), 'steel');
+  assert.equal(first.returnTo, '/shop/s1?category=steel');
+  assert.deepEqual(first.chips.map((chip) => chip.props.isSelected), [false, false, true]);
+  (first.chips[0]?.props.onPress as () => void)();
+  assert.equal(draw().returnTo, '/shop/s1');
+  assert.equal(asked.at(-1), null);
 });
 
 /** The page's deal pills by name, and where the Projects one goes. */

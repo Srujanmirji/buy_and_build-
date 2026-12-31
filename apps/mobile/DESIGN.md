@@ -475,6 +475,8 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **A new requirement is kept on the phone until it is sent,** as a new business listing is, so closing the app does not
   lose it. Close still asks "Discard your changes?"; Discard, sending and signing out clear it. Changing a posted
   requirement keeps nothing: what was posted is still there to start from.
+- **The category chosen on a shop's page is in its address** (`/shop/<id>?category=<slug>`), as on the website. One the
+  shop does not have shows everything.
 
 **2026-12-31, Projects beside the deals on Properties and Search.** Both rows are now Buy, Rent, PG, Projects, Commercial,
 the order on Home. The owner looked for projects there and found none. This replaces "No Projects chip on Search"
