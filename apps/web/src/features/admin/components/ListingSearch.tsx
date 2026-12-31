@@ -51,7 +51,7 @@ const STATUS_FILTERS = [
 ];
 
 const FIELD =
-  'w-full min-h-[44px] bg-white border border-slate-300 rounded-xl px-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500';
+  'w-full min-h-[44px] bg-white border border-slate-300 rounded-xl px-3 text-sm font-semibold text-slate-900';
 
 type Notice = { tone: 'success' | 'error'; text: string };
 

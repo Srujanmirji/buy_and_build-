@@ -337,7 +337,7 @@ function DeliveryCharge({
               value={fee}
               onChange={(event) => setFee(event.target.value)}
               inputMode="decimal"
-              className="ml-2 w-24 rounded-lg border border-outline px-2 py-1 text-sm"
+              className="ml-2 w-24 rounded-lg border border-outline px-2 py-1 text-sm text-on-surface"
             />
           </label>
           <label className="text-xs text-on-surface-variant">
@@ -348,7 +348,7 @@ function DeliveryCharge({
               onChange={(event) => setFreeAbove(event.target.value)}
               inputMode="decimal"
               placeholder="optional"
-              className="ml-2 w-24 rounded-lg border border-outline px-2 py-1 text-sm"
+              className="ml-2 w-24 rounded-lg border border-outline px-2 py-1 text-sm text-on-surface"
             />
           </label>
         </div>

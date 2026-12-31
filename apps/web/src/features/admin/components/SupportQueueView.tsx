@@ -231,7 +231,7 @@ function TicketCard({
             maxLength={4000}
             onChange={(event) => setNote(event.target.value)}
             placeholder="We refunded the duplicate charge. It reaches your account in 5 to 7 days."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 resize-y"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 resize-y"
           />
 
           <div className="flex flex-wrap gap-2 pt-1">

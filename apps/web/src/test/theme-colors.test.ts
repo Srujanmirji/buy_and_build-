@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ground, variables, words } from '../../theme-colors.js';
 
@@ -59,4 +60,19 @@ describe('theme colours', () => {
       for (const edge of edges) expect(contrast(edge, dark[name(on)])).toBeGreaterThanOrEqual(3);
     }
   });
+});
+
+it('leaves the colour of example text in boxes to the one readable style', () => {
+  const css = readFileSync('src/styles/global.css', 'utf8');
+  expect(css).toMatch(/input::placeholder,\s+textarea::placeholder \{\s+color: var\(--color-text-secondary\)/);
+
+  const files = ['src', '../../packages/ui/src'].flatMap((folder) =>
+    readdirSync(folder, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx') && !file.includes('__tests__'))
+      .map((file) => `${folder}/${file}`),
+  );
+  const paler = files.filter((file) =>
+    /placeholder:text-slate-[1-5]00/.test(readFileSync(file, 'utf8')),
+  );
+  expect(paler).toEqual([]);
 });

@@ -101,6 +101,12 @@
     font: inherit;
   }
 
+  /* Example text in a box: readable, and still paler than what is typed. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-text-secondary);
+  }
+
   img {
     color: transparent;
     outline: 1px solid var(--image-edge);
