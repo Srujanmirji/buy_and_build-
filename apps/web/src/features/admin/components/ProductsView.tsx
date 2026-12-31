@@ -175,14 +175,25 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
           </p>
         </div>
         {!readOnly ? (
-          <button
-            type="button"
-            onClick={() => setEditing({ ...BLANK, category: categories[0]?.slug ?? '' })}
-            disabled={categories.length === 0}
-            className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-          >
-            Add a product
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEditing({ ...BLANK, category: categories[0]?.slug ?? '' })}
+              disabled={categories.length === 0}
+              // No categories because nothing loaded is not the same as having none.
+              aria-describedby={
+                categories.length > 0 ? undefined : error === '' ? 'add-product-why' : 'products-error'
+              }
+              className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            >
+              Add a product
+            </button>
+            {categories.length === 0 && error === '' && (
+              <p id="add-product-why" role="status" className="text-sm font-bold text-amber-800">
+                Add a category first — every product belongs to one.
+              </p>
+            )}
+          </div>
         ) : (
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
             Read-only GST view
@@ -191,7 +202,7 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
       </div>
 
       {error !== '' && (
-        <p role="alert" className="text-sm font-bold text-rose-700">
+        <p id="products-error" role="alert" className="text-sm font-bold text-rose-700">
           {error}
         </p>
       )}
@@ -216,12 +227,6 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
             setSubcategories((current) => [...current.filter((each) => each.slug !== saved.slug), saved])
           }
         />
-      )}
-
-      {categories.length === 0 && (
-        <p role="status" className="text-sm font-bold text-amber-800">
-          Add a category first — every product belongs to one.
-        </p>
       )}
 
       {editing !== null && (
