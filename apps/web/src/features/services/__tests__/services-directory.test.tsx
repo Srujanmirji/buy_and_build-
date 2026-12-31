@@ -50,7 +50,7 @@ describe('Services directory', () => {
         <ServicesPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: 'Build and Repair' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Build and repair' })).toBeInTheDocument();
     expect(vi.mocked(searchProviders)).not.toHaveBeenCalled();
   });
 
@@ -88,7 +88,7 @@ describe('Services directory', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Patil Home Repairs');
-    expect(screen.getByText(/electricians • Handyman • Locksmith/)).toBeInTheDocument();
+    expect(screen.getByText(/Wiring & electrician • Handyman • Locksmith/)).toBeInTheDocument();
     expect(screen.getByText(/service professional found/)).toHaveTextContent('1 service professional found');
   });
 

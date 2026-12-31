@@ -124,7 +124,7 @@ export function requirementTextProblem(field: 'city' | 'localities', text: strin
 
 /** What the form and the API say when they refuse it. */
 export const CONTACT_DETAILS_MESSAGE =
-  'Leave out phone numbers, emails and links — customers reach you through BuyNBuild.';
+  'Leave out phone numbers, emails and links — customers reach you through Buy N Build.';
 
 // --- How it is found -------------------------------------------------------
 

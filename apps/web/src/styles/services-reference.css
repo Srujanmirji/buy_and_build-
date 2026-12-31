@@ -1693,7 +1693,6 @@ html.dark
   margin: 0;
   color: var(--svc-muted);
   font-size: 13px;
-  text-transform: capitalize;
 }
 .svc-row-meta {
   display: flex;
@@ -1818,7 +1817,6 @@ html.dark
 .svc-profile-trade {
   margin: 0;
   color: var(--svc-muted);
-  text-transform: capitalize;
 }
 .svc-profile-meta {
   display: flex;

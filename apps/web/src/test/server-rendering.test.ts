@@ -391,7 +391,7 @@ describe('the one address of every public page', () => {
     expect(canonicalsOf(workers)).toEqual([
       'https://buynbuild.app/services/build-and-repair/construction-workers',
     ]);
-    expect(workers[0]?.title).toBe('Construction Workers — Buy N Build');
+    expect(workers[0]?.title).toBe('Construction workers — Buy N Build');
     expect(robotsOf(tagsAt('build-and-repair', 'no-such-group'))).toBe('noindex');
   });
 

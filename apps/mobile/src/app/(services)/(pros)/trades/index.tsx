@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { allOf } from '@buybuild/contracts/trade-labels';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { AskUsCard } from '@/features/trades/TintCard';
 import { TradeSectionBlock } from '@/features/trades/TradeSectionBlock';
@@ -136,7 +137,7 @@ export default function AllTrades() {
         {choosing ? (
           <View style={styles.wrap}>
             <Chip
-              label={`All ${choosing.group.name.toLowerCase()}`}
+              label={allOf(choosing.group.name)}
               isSelected={false}
               onPress={() => pick(groupTarget(choosing.group))}
             />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { savedName } from '@buybuild/contracts/trade-labels';
 import { zShowInterestResult } from '@buybuild/contracts/schemas';
 import { problemError } from '../../../shared/api/problem';
 import { SignInDialog } from '../../../shared/components/SignInDialog';
@@ -78,7 +79,8 @@ export function InterestDialog({
           </span>
           <h3>Interest sent!</h3>
           <p>
-            {businessName} can now see that someone in {area} wants {service.toLowerCase()}.
+            {businessName} can now see that someone in {area} wants{' '}
+            {savedName(service).toLowerCase()}.
           </p>
           <p className="svc-interest-count">
             You’re 1 of {count} {count === 1 ? 'person' : 'people'} interested this month.
@@ -105,7 +107,7 @@ export function InterestDialog({
                   aria-pressed={service === name}
                   onClick={() => setService(name)}
                 >
-                  {name}
+                  {savedName(name)}
                 </button>
               ))}
             </div>

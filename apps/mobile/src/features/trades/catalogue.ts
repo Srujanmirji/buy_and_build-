@@ -60,20 +60,9 @@ const LOOKS: Readonly<Record<string, readonly [IconName, PictureName?]>> = {
   'book-tickets': ['tag'],
 };
 
-const ACRONYMS = new Set(['AC', 'TV', 'CCTV', 'POP', '2D', '3D', 'B2B', 'HVAC']);
-
-/** "BOREWELL / PUMP REPAIR" → "Borewell / pump repair", with the website's spelling fixes. */
-export function sentenceCase(raw: string): string {
-  const words = displayLabel(raw)
-    .split(' ')
-    .map((word) => (ACRONYMS.has(word) ? word : word.toLowerCase()))
-    .join(' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 /** The twelve keep their own names; "Electrical contractors" still says it means contractors. */
 function toKind(slug: string, catalogueLabel: string): Kind {
-  const label = sentenceCase(catalogueLabel.toUpperCase());
+  const label = displayLabel(catalogueLabel);
   const one = findTrade(slug)?.one;
   return { slug, label: one && !label.endsWith('contractors') ? one : label };
 }
@@ -84,7 +73,7 @@ function toGroup(niche: (typeof providerFilters)[number]['niches'][number]): Tra
   const choices = tradeNiches.find((each) => each.id === niche.id)?.choices ?? [];
   return {
     slug,
-    name: sentenceCase(niche.heading),
+    name: displayLabel(niche.heading),
     kinds: choices.map((choice) => toKind(choice.term, choice.label)),
     terms: (niche.options.find((option) => option.all) ?? niche.options[0])?.terms ?? [],
     icon,
@@ -110,7 +99,7 @@ function buildSections(): TradeSection[] {
   for (const section of providerFilters) {
     const groups = section.niches.map(toGroup);
     const last = sections.at(-1);
-    if (section.heading) sections.push({ name: sentenceCase(section.heading), groups });
+    if (section.heading) sections.push({ name: displayLabel(section.heading), groups });
     else if (last) {
       last.name = `${last.name} and more`;
       last.groups.push(...groups);
@@ -153,16 +142,21 @@ export const groupTarget = (group: TradeGroup): string =>
 export const tradeCategories = (trade: string): string =>
   findGroup(trade)?.terms.join(',') ?? trade;
 
+/** Whether a name holds the words, also when they are typed apart: "house keeping". */
+function holds(name: string, words: string): boolean {
+  const text = name.toLowerCase();
+  return text.includes(words) || (/\s/.test(words) && text.includes(words.replace(/\s+/g, '')));
+}
+
 /** Kinds of work whose own name, or whose group's, holds the words. Each category once. */
 export function findKinds(query: string): Kind[] {
   const words = query.trim().toLowerCase();
   if (words === '') return [];
   const found = new Map<string, Kind>();
   for (const group of GROUPS) {
-    const isWholeGroup = group.name.toLowerCase().includes(words);
+    const isWholeGroup = holds(group.name, words);
     for (const kind of group.kinds) {
-      if (found.has(kind.slug) || !(isWholeGroup || kind.label.toLowerCase().includes(words)))
-        continue;
+      if (found.has(kind.slug) || !(isWholeGroup || holds(kind.label, words))) continue;
       found.set(kind.slug, kind);
     }
   }

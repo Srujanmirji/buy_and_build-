@@ -17,7 +17,7 @@ import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 const ACCOUNT_DELETION: LegalDocument = {
   title: 'Delete your account',
   subtitle: 'How to delete your Buy N Build account, and what happens to your data',
-  lastUpdated: '4 December 2026',
+  lastUpdated: '31 December 2026',
   intro:
     'You can delete your Buy N Build account yourself, on the website or in the Buy N Build app. You confirm it with a code we text to your registered number.',
   sections: [

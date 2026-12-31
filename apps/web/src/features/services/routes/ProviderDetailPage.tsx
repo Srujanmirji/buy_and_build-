@@ -6,6 +6,7 @@ import { loaded } from '../../../shared/api/problem';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import type { ProfessionalDetail, PublicProvider } from '@buybuild/contracts/types';
 import { zProfessionalDetail } from '@buybuild/contracts/schemas';
+import { savedName, tradeName } from '@buybuild/contracts/trade-labels';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { ProfessionalProfileTabs } from '../components/ProfessionalProfileTabs';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
@@ -126,7 +127,7 @@ export function ProviderDetailPage() {
                   <TrustBadge subscribed={contact.state === 'public'} verified={p.isVerified} />
                 </div>
                 <p className="service-profile-headline">
-                  {data.profile?.headline || p.category.replace(/_/g, ' ')}
+                  {savedName(data.profile?.headline ?? '') || tradeName(p.category)}
                 </p>
                 <p>{data.profile?.expertTypes.join(' · ')}</p>
                 <div className="service-card-facts">

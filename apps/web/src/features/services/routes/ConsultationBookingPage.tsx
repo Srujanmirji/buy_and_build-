@@ -393,7 +393,7 @@ export default function ConsultationBookingPage() {
                 <strong>{offering ? formatINR(offering.pricePaise) : '—'}</strong>
               </div>
               <p className="service-appointment-payment">
-                Pay your expert directly. No payment is collected by BuyNBuild.
+                Pay your expert directly. No payment is collected by Buy N Build.
               </p>
               {!selectedSlot || !mode ? (
                 <p id="appointment-why" className="service-appointment-payment">

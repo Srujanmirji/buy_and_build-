@@ -9,6 +9,7 @@ import { openSupportTicket } from '../../../shared/api/support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useBillingTopic } from '../../../shared/hooks/use-billing-topic';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches }) =>
@@ -107,6 +108,7 @@ function ticketProblems(name: string, email: string, message: string): FieldErro
 }
 
 export function SupportPage() {
+  const hasBillingTopic = useBillingTopic();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
@@ -737,7 +739,9 @@ export function SupportPage() {
                     onChange={(e) => setCategory(e.target.value as SupportTopic)}
                     className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
                   >
-                    {TOPICS.map(({ value, label }) => (
+                    {TOPICS.filter(
+                      ({ value }) => hasBillingTopic || value !== 'Payments & Pricing',
+                    ).map(({ value, label }) => (
                       <option key={value} value={value}>
                         {label}
                       </option>

@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { allOf } from '@buybuild/contracts/trade-labels';
 import { Chip } from '@/features/ui/Chip';
 import { PICTURES } from '@/features/ui/pictures';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -106,7 +107,7 @@ function Featured({ group, onOpen }: { group: TradeGroup; onOpen: (trade: string
           />
         ))}
         <Chip
-          label={`All ${group.name.toLowerCase()}`}
+          label={allOf(group.name)}
           isSelected={false}
           onPress={() => onOpen(groupTarget(group))}
         />

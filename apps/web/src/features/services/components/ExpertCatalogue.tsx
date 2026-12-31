@@ -15,7 +15,7 @@ export function ExpertCatalogue() {
   return (
     <section className="svc-home-section svc-browse-section" aria-labelledby="expert-types-heading">
       <div className="svc-browse-heading">
-        <h2 id="expert-types-heading">Expert Consultants</h2>
+        <h2 id="expert-types-heading">Expert consultants</h2>
         {all ? (
           <Link className="svc-browse-all" to={resultsHref(group, all)}>
             Browse all expert advisors

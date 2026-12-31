@@ -44,12 +44,12 @@ export function ProviderServicePicker({
   const section =
     directorySections.find(
       (item) =>
-        item.heading === displayLabel(sectionLabel.toUpperCase()) ||
+        item.heading === displayLabel(sectionLabel) ||
         (item.heading === 'More' && sectionLabel === 'More Services'),
     ) ?? directorySections[0];
   const groups = tradeNiches.filter(
     (item) =>
-      displayLabel(item.section.toUpperCase()) === section.heading ||
+      displayLabel(item.section) === section.heading ||
       (section.heading === 'More' && item.section === 'More Services'),
   );
   const directCategories = tradeNiches.filter((item) => item.section === 'More Services');
@@ -63,7 +63,6 @@ export function ProviderServicePicker({
       choices: [],
     });
   }
-  const label = (value: string) => displayLabel(value.toUpperCase());
   const selectNiche = (id: string, trigger: HTMLButtonElement) => {
     categoryTrigger.current = trigger;
     setExpanded(nicheId === id && category ? !expanded : true);
@@ -117,12 +116,12 @@ export function ProviderServicePicker({
             <span className="svc-browse-icon" aria-hidden="true">
               <MarketplaceIcon
                 name={
-                  moreSection?.groups.find((group) => group.heading === label(item.heading))
+                  moreSection?.groups.find((group) => group.heading === displayLabel(item.heading))
                     ?.icon ?? 'grid'
                 }
               />
             </span>
-            <span className="svc-browse-name">{label(item.heading)}</span>
+            <span className="svc-browse-name">{displayLabel(item.heading)}</span>
           </button>
         ))}
       </div>
@@ -140,8 +139,8 @@ export function ProviderServicePicker({
           >
             {groups.map((item) => {
               const icon =
-                section.groups.find((group) => label(item.heading) === group.heading)?.icon ??
-                'grid';
+                section.groups.find((group) => displayLabel(item.heading) === group.heading)
+                  ?.icon ?? 'grid';
               return (
                 <button
                   type="button"
@@ -156,7 +155,7 @@ export function ProviderServicePicker({
                   <span className="svc-browse-icon" aria-hidden="true">
                     <MarketplaceIcon name={icon} />
                   </span>
-                  <span className="svc-browse-name">{label(item.heading)}</span>
+                  <span className="svc-browse-name">{displayLabel(item.heading)}</span>
                   <MarketplaceIcon name="chevron" />
                 </button>
               );
@@ -168,7 +167,7 @@ export function ProviderServicePicker({
         <div id="registration-services">{expertOptions}</div>
       ) : niche && tradesOpen ? (
         <fieldset className="registration-service-options" id="registration-services">
-          <legend>{label(niche.heading)} — main service</legend>
+          <legend>{displayLabel(niche.heading)} — main service</legend>
           <div className="registration-trade-grid">
             {niche.choices.map((choice) => {
               const disabled = locked || loading || !available.has(choice.term);
@@ -190,7 +189,7 @@ export function ProviderServicePicker({
                     <MarketplaceIcon name={serviceIcon(choice.label, 'tool')} />
                   </span>
                   <span>
-                    {label(choice.label)}
+                    {displayLabel(choice.label)}
                     {!loading && disabled ? <small>Coming soon</small> : null}
                   </span>
                 </label>
@@ -203,7 +202,9 @@ export function ProviderServicePicker({
         <p className="registration-selected-service">
           Main service{' '}
           <strong>
-            {label(niche.choices.find((choice) => choice.term === category)?.label ?? category)}
+            {displayLabel(
+              niche.choices.find((choice) => choice.term === category)?.label ?? category,
+            )}
           </strong>
         </p>
       ) : null}

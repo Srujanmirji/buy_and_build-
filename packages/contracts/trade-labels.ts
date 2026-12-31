@@ -6,7 +6,7 @@ import { providerFilters } from './trade-catalogue.ts';
  * The website and the app both use these, so a trade has one name and one slug.
  */
 
-/** Spelling fixes for the client sheet. On-screen text only. */
+/** Spelling fixes for the client sheet. On-screen text and addresses only. */
 const FIXES: readonly [RegExp, string][] = [
   [/ELECRTICIAN/g, 'ELECTRICIAN'],
   [/DOMESTIIC/g, 'DOMESTIC'],
@@ -18,43 +18,60 @@ const FIXES: readonly [RegExp, string][] = [
   [/PAVOUR/g, 'PAVER'],
   [/EQUIPMENTS/g, 'EQUIPMENT'],
   [/\s+MULTI OPTIONAL$/, ''],
-  [/\s{2,}/g, ' '],
 ];
 
-/** Words that stay in capitals when the rest is title-cased. */
-const ACRONYMS = new Set(['AC', 'TV', 'CCTV', 'POP', '2D', '3D', 'B2B', 'HVAC']);
-const SMALL_WORDS = new Set(['and', 'or', 'with', 'for', 'of', 'in', 'the', 'a']);
+/** Wording fixes. Names only: a group's address is already shared, so `urlSlug` leaves these out. */
+const WORDING: readonly [RegExp, string][] = [
+  [/\bHOUSE KEEPING\b/, 'HOUSEKEEPING'],
+  [/^LIGHTINGS$/, 'LIGHTING'],
+  [/\bBODY GUARDS\b/, 'BODYGUARDS'],
+  [/\bSET BACK\b/, 'SETBACK'],
+  [/\bUN PACKING\b/, 'UNPACKING'],
+  [/\bUTENSILS WASHING\b/, 'UTENSIL WASHING'],
+  [/\bWINDOWS AND VENTILATOR\b/, 'WINDOW AND VENTILATOR'],
+  [/\bOTHER APPLIANCES\b/, 'OTHER APPLIANCE'],
+  [/\bDUSTING WIPING\b/, 'DUSTING, WIPING'],
+  [/ (OCCUPIED|EMPTY) HOME$/, ', $1 HOME'],
+  [/^SPACE PLANNING 2D 3D\b/, 'SPACE PLANNING AND 2D / 3D'],
+  [/(\w)\/ /g, '$1 / '],
+];
 
-/** "WIRING & ELECRTICIAN" → "Wiring & Electrician". "B2B" → "For offices and shops". */
+const fix = (text: string, fixes: readonly [RegExp, string][]) =>
+  fixes.reduce((fixed, [pattern, replacement]) => fixed.replace(pattern, replacement), text);
+
+const respell = (raw: string) => fix(raw.trim().replace(/\s+/g, ' ').toUpperCase(), FIXES);
+
+/** Words that stay in capitals. */
+const ACRONYMS = new Set(['AC', 'TV', 'CCTV', 'POP', '2D', '3D', 'B2B', 'HVAC']);
+const ACRONYM = new RegExp(`\\b(?:${[...ACRONYMS].join('|')})\\b`, 'gi');
+
+/** "WIRING & ELECRTICIAN" → "Wiring & electrician". "B2B" → "For offices and shops". */
 export function displayLabel(raw: string): string {
-  let text = raw.trim();
-  for (const [pattern, replacement] of FIXES) text = text.replace(pattern, replacement);
+  const text = fix(respell(raw), WORDING);
   if (text === 'B2B') return 'For offices and shops';
   if (text === 'CCTV B2B') return 'CCTV for offices and shops';
-  return text
-    .split(' ')
-    .map((word, index) => {
-      if (ACRONYMS.has(word)) return word;
-      const lower = word.toLowerCase();
-      if (index > 0 && SMALL_WORDS.has(lower)) return lower;
-      return lower.replace(
-        /(^|[-/(])([a-z])/g,
-        (_, before: string, letter: string) => before + letter.toUpperCase(),
-      );
-    })
-    .join(' ');
+  const words = text.toLowerCase().replace(ACRONYM, (word) => word.toUpperCase());
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The choice that means the whole group: "Security, CCTV sales and services" → "All security, CCTV sales and services". */
+export function allOf(heading: string): string {
+  return `All ${heading.charAt(0).toLowerCase()}${heading.slice(1)}`;
 }
 
 /** "Security, CCTV Sales and Services" → "security-cctv-sales-and-services". */
 export function urlSlug(label: string): string {
-  return displayLabel(label)
+  return respell(label)
     .toLowerCase()
     .replaceAll('&', ' and ')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
 
-/** "WIRING & ELECRTICIAN" → "Wiring & Elecrtician"; acronyms stay upper case. */
+/**
+ * "WIRING & ELECRTICIAN" → "Wiring & Elecrtician"; acronyms stay upper case.
+ * The sheet's own spelling, as expert roles are saved. `displayLabel` is for the screen.
+ */
 export function titleCase(label: string) {
   return label
     .trim()
@@ -113,11 +130,39 @@ export function nicheForTerm(term: string) {
   return tradeNiches.find((niche) => niche.choices.some((choice) => choice.term === term));
 }
 
+/**
+ * The words an interest in this trade is saved under, and counted by for the
+ * business: the sheet's own spelling. `tradeName` is for the screen.
+ */
 export function tradeLabel(term: string) {
   return nicheForTerm(term)?.choices.find((choice) => choice.term === term)?.label;
+}
+
+/** A category as people read it: "owen_repair_technician" → "Oven repair technician". */
+export function tradeName(category: string): string {
+  return displayLabel(
+    tradeLabel(canonicalServiceType(category)) ?? category.replace(/[_-]+/g, ' '),
+  );
 }
 
 /** Every trade term a professional can register under, once each. */
 export const tradeTerms = [
   ...new Set(tradeNiches.flatMap((niche) => niche.choices.map((choice) => choice.term))),
 ];
+
+/** The catalogue's names as they were saved: the sheet's label, or the category's id in words. */
+const SAVED_NAMES = new Set(
+  tradeTerms.flatMap((term) =>
+    [tradeLabel(term) ?? '', term.replaceAll('_', ' ')].map((name) => name.toLowerCase()),
+  ),
+);
+
+/**
+ * Saved text that is a catalogue name, or one followed by its place ("Owen
+ * Repair Technician in Vidyagiri"), as people read it. A person's own words
+ * come back as they were typed.
+ */
+export function savedName(text: string): string {
+  const [name = ''] = text.split(' in ', 1);
+  return SAVED_NAMES.has(name.toLowerCase()) ? displayLabel(name) + text.slice(name.length) : text;
+}
