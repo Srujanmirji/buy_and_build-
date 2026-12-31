@@ -91,7 +91,7 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:w-64 sm:shrink-0 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:w-64 sm:shrink-0 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
         <p className="text-left sm:text-right">
           {item.priceRange ? (
             <>

@@ -218,14 +218,14 @@ export function ContactPage() {
                   {channel.href ? (
                     <a
                       href={channel.href}
-                      className="relative inline-flex min-h-11 -my-3 items-center text-sm font-bold text-primary hover:underline break-words"
+                      className="relative -my-3 inline-block max-w-full py-3 text-sm font-bold text-primary hover:underline [overflow-wrap:anywhere]"
                     >
                       {channel.value}
                     </a>
                   ) : (
                     <p className="text-sm font-bold text-on-surface break-words">{channel.value}</p>
                   )}
-                  <p className="text-xs text-on-surface-variant mt-0.5">{channel.detail}</p>
+                  <p className="break-words text-xs text-on-surface-variant mt-0.5">{channel.detail}</p>
                 </div>
               </div>
             </Card>

@@ -152,7 +152,7 @@ export function ProductEnquiryPanel({
           <>
             <p className="font-heading text-3xl font-black text-brand-ink" data-testid="selected-price">
               {formatINR(withGstPaise(picked.pricePaise, gstRateBp))}
-              <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+              <span className="ml-1 inline-block text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
             </p>
             <p className="mt-1 text-xs font-medium text-on-surface-variant">
               From <span className="font-bold text-on-surface">{picked.businessName}</span>
@@ -164,7 +164,7 @@ export function ProductEnquiryPanel({
             <p className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">Price range near you</p>
             <p className="mt-1 font-heading text-3xl font-black text-brand-ink">
               {formatINRRange(range)}
-              <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+              <span className="ml-1 inline-block text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
             </p>
           </>
         ) : (
@@ -196,12 +196,12 @@ export function ProductEnquiryPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-heading text-sm font-black text-brand-ink">Available sellers ({sellerCount})</h2>
           {sorted !== null && sorted.length > 1 && (
-            <label className="flex items-center gap-2 text-xs font-bold text-on-surface-variant">
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-xs font-bold text-on-surface-variant">
               <span className="sr-only">Sort sellers</span>
               <select
                 value={sort}
                 onChange={(event) => changeSort(event.target.value)}
-                className="min-h-11 rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-on-surface"
+                className="min-h-11 min-w-0 rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-on-surface"
               >
                 {SELLER_SORTS.map((option) => (
                   <option key={option.value} value={option.value}>

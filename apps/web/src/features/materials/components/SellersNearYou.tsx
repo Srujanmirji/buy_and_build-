@@ -174,7 +174,7 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
         </ul>
       )}
 
-      <div className="mt-auto flex items-center gap-2 pt-4">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
         <button
           type="button"
           onClick={() => onEnquire({ kind: 'seller', sellerId: seller.id, businessName: seller.businessName })}
