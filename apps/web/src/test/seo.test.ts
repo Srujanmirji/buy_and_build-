@@ -321,6 +321,44 @@ describe('sitemap.xml', () => {
     });
   });
 
+  describe('category pages', () => {
+    const run = async (facets: () => Response) => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+        String(input).includes('/v1/catalogue/facets')
+          ? facets()
+          : Response.json({ listings: [], places: [] }),
+      );
+      return (
+        await sitemap.loader({ request: request('https://buynbuild.app/sitemap.xml') } as never)
+      ).text();
+    };
+    const facet = (slug: string, count: number) => ({ slug, name: slug, count });
+
+    it('lists each materials category that has products', async () => {
+      const body = await run(() =>
+        Response.json({
+          categories: [facet('cement', 12), facet('solar', 3), facet('safety', 0)],
+          brands: [],
+          sellers: [],
+        }),
+      );
+
+      expect(body).toContain('<loc>https://buynbuild.app/materials/category/cement</loc>');
+      expect(body).toContain('<loc>https://buynbuild.app/materials/category/solar</loc>');
+      expect(body).not.toContain('/materials/category/safety');
+    });
+
+    it('lists the services groups that have a page, even when the categories cannot be read', async () => {
+      const body = await run(() => Response.json({ title: 'down' }, { status: 503 }));
+
+      expect(body).toContain(
+        '<loc>https://buynbuild.app/services/build-and-repair/construction-workers</loc>',
+      );
+      expect(body).not.toContain('serviceFilter');
+      expect(body).not.toContain('/materials/category/');
+    });
+  });
+
   it('answers 503 rather than an empty sitemap when the API is down', async () => {
     // An empty sitemap reads to a crawler as "these pages are gone".
     serve({ error: 'down' }, 500);
