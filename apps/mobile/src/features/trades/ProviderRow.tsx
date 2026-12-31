@@ -6,7 +6,7 @@ import { Button } from '@/features/ui/Button';
 import { Photo } from '@/features/ui/Photo';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import { providerFacts, providerPlace, tradeLabel } from './providerDisplay';
+import { providerFacts, providerPlace, rowSpoken, tradeLabel } from './providerDisplay';
 import { tradeCrop, tradeIcon, tradeRowPhoto } from './tradePhotos';
 import type { SendInterest } from './useSendInterest';
 
@@ -93,10 +93,7 @@ export function ProviderSummary({
           onPress={onPress}
           disabled={!onPress}
           accessibilityRole={onPress ? 'button' : undefined}
-          accessibilityLabel={
-            accessibilityLabel ??
-            [provider.businessName, tradeLabel(provider.category), detail, ...facts].join(', ')
-          }
+          accessibilityLabel={accessibilityLabel ?? rowSpoken(provider, detail)}
           style={({ pressed }) => [styles.row, isBeside && styles.grow, pressed && styles.pressed]}
         >
           <View style={styles.photo}>
