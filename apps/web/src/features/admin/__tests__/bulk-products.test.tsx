@@ -239,6 +239,7 @@ describe('Photos & details', () => {
 
     expect(await screen.findByText('Uploading 2 of 2…')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Upload progress' })).toHaveValue(1);
+    expect(screen.queryByText('No photo is ready to upload.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel upload' }));
 
     const said = await screen.findByText('Upload cancelled. 1 of 2 added');
