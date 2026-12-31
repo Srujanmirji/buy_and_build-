@@ -300,8 +300,8 @@ A second plan on the same machinery: an owner (anyone who posts a listing or a b
 ## Going live
 
 Our own checklist, not copied from a Cashfree page. Steps 1–5 can all happen
-before launch: until `MATERIALS_ORDERING=true`, the server lets only admins
-place or pay for orders.
+before launch: until the head admin turns on **Admin → Online ordering**, the
+server lets only admins place or pay for orders.
 
 1. **The client finishes merchant KYC.** Cashfree's reviewers read the live
    site, so it needs first: the real domain, the legal entity's name, the
@@ -336,6 +336,6 @@ place or pay for orders.
    from the ledger and check the refund settles. While you are there, run the
    two checks still open from sandbox: a payment on an order after it was
    cancelled, and two successful payments on one order.
-6. **Launch.** `MATERIALS_ORDERING=true` on the API; `VITE_MATERIALS_ORDERING=true`
-   on the website and rebuild it (a `VITE_` value is compiled in);
-   `EXPO_PUBLIC_MATERIALS_ORDERING=true` in the next app build.
+6. **Launch.** Admin → Online ordering → Turn ordering on. The website follows
+   at once, with no deploy. The app needs `EXPO_PUBLIC_MATERIALS_ORDERING=true`
+   in its next build.

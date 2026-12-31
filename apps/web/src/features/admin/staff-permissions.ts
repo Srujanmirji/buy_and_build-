@@ -20,6 +20,7 @@ export type AdminTab =
   | 'brands'
   | 'localities'
   | 'deliveries'
+  | 'ordering'
   | 'services'
   | 'ads'
   | 'sellers'
@@ -137,6 +138,7 @@ export const ADMIN_NAV_SECTIONS: readonly AdminNavSectionSpec[] = [
       { id: 'brands', label: 'Brands', icon: 'tag', roles: ['catalogue_ops'] },
       { id: 'localities', label: 'Delivery areas', icon: 'truck', roles: ['catalogue_ops'] },
       { id: 'deliveries', label: 'Deliveries', icon: 'truck', roles: ['catalogue_ops', 'support'] },
+      { id: 'ordering', label: 'Online ordering', icon: 'cart', roles: ['head_admin'] },
       {
         id: 'services',
         label: 'Service operations',

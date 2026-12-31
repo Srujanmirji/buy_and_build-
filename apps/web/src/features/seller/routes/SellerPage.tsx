@@ -30,7 +30,7 @@ import type {
 } from '../types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { stepAfter, stepBefore, stepFromUrl, wizardSteps, type WizardStepName } from '../wizard-steps';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
@@ -54,6 +54,7 @@ export const meta: MetaFunction = ({ matches }) =>
 
 export function SellerPage() {
   const session = useSession();
+  const isOrdering = useIsOrderingOpen();
   const [searchParams, setSearchParams] = useSearchParams();
   const [application, setApplication] = useState<SellerApplication>(EMPTY_SELLER_APPLICATION);
   const [isSavedNoticeOpen, setIsSavedNoticeOpen] = useState(false);
@@ -128,7 +129,7 @@ export function SellerPage() {
   const isMaterialsSelected = application.selling.selectedTypes.includes('materials');
   // Which steps there are, in order: business, delivery areas and products
   // for materials; bank details only while ordering is on (wizard-steps.ts).
-  const steps = wizardSteps({ isMaterials: isMaterialsSelected, isOrdering: MATERIALS_ORDERING });
+  const steps = wizardSteps({ isMaterials: isMaterialsSelected, isOrdering });
   const activeStep = stepFromUrl(steps, rawStep);
   const isWizardActive = viewMode === 'wizard' || Boolean(rawStep);
 
@@ -245,7 +246,7 @@ export function SellerPage() {
         <Link to="/seller/enquiries" className="ml-4 font-bold text-emerald-800 underline">
           See enquiries →
         </Link>
-        {MATERIALS_ORDERING && (
+        {isOrdering && (
           <>
             <Link to="/seller/orders" className="ml-4 font-bold text-emerald-800 underline">
               See your orders →
@@ -364,7 +365,7 @@ export function SellerPage() {
             // materials here adds the steps that follow.
             const after = wizardSteps({
               isMaterials: data.selectedTypes.includes('materials'),
-              isOrdering: MATERIALS_ORDERING,
+              isOrdering,
             });
             navigateToStep(stepAfter(after, 'selling-type'));
           }}

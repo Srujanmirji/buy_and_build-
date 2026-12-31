@@ -19,6 +19,7 @@ import {
   zAgentRera,
   zSellerApplicationReview,
   zSupportTicket,
+  zAdminOrdering,
   zAdminPremium,
   zDeliveryArea,
   zAdminSeller,
@@ -86,12 +87,14 @@ import type {
   SellerApplicationReview,
   SupportTicket,
   AdminOverview,
+  AdminOrdering,
   AdminPremium,
   AuditEntry,
   DeliveryArea,
   AdminProductGroup,
   ProductGroupSuggestion,
   SaveProductGroupRequest,
+  SetOrderingRequest,
 } from '@buybuild/contracts/types';
 import { apiFetch } from '../../shared/api/api-origin';
 
@@ -232,6 +235,29 @@ export async function saveAdminPremium(input: {
   if (!response.ok) throw await problemFrom(response, 'Could not save membership settings.');
 
   const parsed = zAdminPremium.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function fetchAdminOrdering(): Promise<AdminOrdering> {
+  const response = await apiFetch('/v1/admin/ordering', { credentials: 'include' });
+  if (!response.ok) throw await problemFrom(response, 'Could not load the ordering setting.');
+
+  const parsed = zAdminOrdering.safeParse(await response.json());
+  if (!parsed.success) throw new Error('The server returned an unexpected response.');
+  return parsed.data;
+}
+
+export async function saveAdminOrdering(input: SetOrderingRequest): Promise<AdminOrdering> {
+  const response = await apiFetch('/v1/admin/ordering', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await problemFrom(response, 'Could not save the ordering setting.');
+
+  const parsed = zAdminOrdering.safeParse(await response.json());
   if (!parsed.success) throw new Error('The server returned an unexpected response.');
   return parsed.data;
 }

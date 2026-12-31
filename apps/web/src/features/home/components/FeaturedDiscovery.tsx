@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { toMaterialSKU } from '../../../shared/lib/catalogue';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import { toFeaturedProperty } from '../featured';
 import { useMarketplaceCollection } from '../use-marketplace-collection';
@@ -28,6 +28,7 @@ async function featuredMaterials(pincode: string, inStock?: true) {
 }
 
 export function FeaturedDiscovery() {
+  const isOrdering = useIsOrderingOpen();
   const place = useSelectedPlace();
 
   /** Up to four approved listings, the ones with a cover photo first. */
@@ -45,12 +46,12 @@ export function FeaturedDiscovery() {
       const inStock = await featuredMaterials(place.pincode, true);
       // A seller with none in stock can still be asked, just not ordered from.
       // The cards say nothing about stock.
-      return inStock.length > 0 || MATERIALS_ORDERING ? inStock : featuredMaterials(place.pincode);
-    }, [place.pincode]),
+      return inStock.length > 0 || isOrdering ? inStock : featuredMaterials(place.pincode);
+    }, [place.pincode, isOrdering]),
   );
   // Nobody here to enquire with: no section, rather than a promise of more.
   const hasNoMaterials =
-    !MATERIALS_ORDERING && materials.status === 'ready' && materials.items.length === 0;
+    !isOrdering && materials.status === 'ready' && materials.items.length === 0;
   const [cartMessage, setCartMessage] = useState('');
 
   return (

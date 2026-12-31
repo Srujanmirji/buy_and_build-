@@ -21,6 +21,7 @@ import type { GeoRepository } from '../geo/geo.repository.js';
 import type { PremiumService } from '../premium/premium.service.js';
 import type { PayoutsService } from '../payouts/payouts.service.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
+import type { OrderingService } from '../orders/ordering.service.js';
 import type { RefundsService } from '../orders/refunds.service.js';
 import type { UnappliedPaymentsService } from '../orders/unapplied-payments.service.js';
 import type { SellerService } from '../seller/seller.service.js';
@@ -169,6 +170,8 @@ export function createAdminRouter(
   revenueSheets?: Pick<RevenueSheetsRepository, 'getSheet' | 'getOrderGstRegister'>,
   /** Optional so existing route tests build the router unchanged. Absent, the memberships route answers 404. */
   billing?: Pick<BillingService, 'listForAdmin'>,
+  /** Optional so existing route tests build the router unchanged. Absent, the ordering routes answer 404. */
+  ordering?: Pick<OrderingService, 'getForAdmin' | 'save'>,
 ): Router {
   const router = Router();
 
@@ -1191,6 +1194,32 @@ export function createAdminRouter(
 
     response.status(200).json(after);
   });
+
+  if (ordering) {
+    router.get('/ordering', async (request, response) => {
+      await requireRoles(identity, readSessionToken(request), ['head_admin']);
+
+      response.status(200).json(await ordering.getForAdmin());
+    });
+
+    /** Opens or closes the materials checkout for every buyer. */
+    router.put('/ordering', async (request, response) => {
+      const admin = await identity.requireRecentStaffRole(readSessionToken(request), ['head_admin']);
+
+      const before = await ordering.getForAdmin();
+      const after = await ordering.save(request.body, admin.id);
+
+      await audit.record({
+        actorUserId: admin.id,
+        action: 'ordering.settings.changed',
+        subjectType: 'ordering_settings',
+        subjectId: 'global',
+        detail: { before, after },
+      });
+
+      response.status(200).json(after);
+    });
+  }
 
   if (billing) {
     /** Who holds a membership and from which store. Support looks one up when a member writes in. */

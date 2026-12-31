@@ -1,0 +1,62 @@
+import { useSyncExternalStore } from 'react';
+import { zOrdering } from '@buybuild/contracts/schemas';
+import { apiFetch } from './api-origin';
+
+/**
+ * Whether buyers can order materials, as the head admin last set it.
+ *
+ * A shared store, like the Premium price: the header, the page and the footer
+ * ask the same question on one render, and one request answers all of them.
+ */
+let cached: boolean | null = null;
+let inFlight: Promise<void> | null = null;
+
+const listeners = new Set<() => void>();
+
+function announce(): void {
+  for (const listener of listeners) listener();
+}
+
+async function fetchIsOpen(): Promise<boolean> {
+  const response = await apiFetch('/v1/materials/ordering');
+  if (!response.ok) throw new Error('Could not load the ordering setting.');
+  return zOrdering.parse(await response.json()).isOpen;
+}
+
+function load(): void {
+  inFlight ??= fetchIsOpen()
+    // Closed when we cannot tell: the server would refuse the order anyway.
+    .catch(() => false)
+    .then((isOpen) => setOrderingOpen(isOpen));
+}
+
+/** Also called by the admin's switch, so the console follows it without a reload. */
+export function setOrderingOpen(isOpen: boolean): void {
+  cached = isOpen;
+  announce();
+}
+
+/** Forgets what was fetched. Exists so tests start from a clean store. */
+export function resetOrderingCache(): void {
+  cached = null;
+  inFlight = null;
+  announce();
+}
+
+function subscribe(onChange: () => void): () => void {
+  listeners.add(onChange);
+  load();
+
+  return () => {
+    listeners.delete(onChange);
+  };
+}
+
+/** Null until the server has answered. */
+export function useOrderingSetting(): boolean | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => cached,
+    () => null,
+  );
+}

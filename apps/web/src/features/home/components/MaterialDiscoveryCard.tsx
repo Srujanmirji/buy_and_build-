@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { addToCart, useCart } from '../../../shared/stores/cart.store';
 import { formatINR, formatINRRange } from '@buybuild/utils/formatters';
 import { withGstPaise } from '../../../shared/lib/catalogue';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { isBuyable, type MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceImage } from './MarketplaceImage';
 import { photoAt } from '../../../shared/lib/photo-size';
@@ -16,6 +16,7 @@ export function MaterialDiscoveryCard({
   onAdded: (message: string) => void;
 }) {
   const cart = useCart();
+  const isOrdering = useIsOrderingOpen();
   const quantity = cart.find((line) => line.sku.offerId === item.offerId)?.quantity ?? 0;
   const canBuy = isBuyable(item) && item.inStock;
   return (
@@ -28,7 +29,7 @@ export function MaterialDiscoveryCard({
           <Link to={`/materials/${encodeURIComponent(item.id)}`}>{item.name}</Link>
         </h3>
         <p className="discovery-specification">{item.specification}</p>
-        {!MATERIALS_ORDERING ? (
+        {!isOrdering ? (
           <>
             {/* Ordering is off: a range, and the product page to enquire from. */}
             <p className="discovery-price">

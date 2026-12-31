@@ -8,6 +8,9 @@ import pino from 'pino';
 import { createApp } from '../../app.js';
 import { createOrdersRouter, PAYMENT_WEBHOOK_PATH } from './orders.routes.js';
 
+/** Ordering is open: ordering-switch.routes.test.ts covers it closed. */
+const OPEN = { isOpen: async () => true };
+
 /**
  * A membership event arrives on the same signed webhook as payments. It must
  * be signed, and even then it only names a subscription: whatever the body
@@ -28,6 +31,7 @@ async function serve(t: test.TestContext) {
       { recordWebhookPayment: async () => undefined } as never,
       { requireUser: async () => ({ id: 'u' }) } as never,
       { categories: async () => [] } as never,
+      OPEN,
       undefined,
       undefined,
       undefined,

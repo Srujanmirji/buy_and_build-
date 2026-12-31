@@ -841,6 +841,13 @@
       "when": 1798214959175,
       "tag": "0119_brief_the_professor",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1798747535979,
+      "tag": "0120_safe_living_lightning",
+      "breakpoints": true
     }
   ]
 }

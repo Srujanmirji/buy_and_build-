@@ -3446,6 +3446,26 @@ export type Premium = {
     priceNotice: PremiumPriceNotice | null;
 };
 
+export type Ordering = {
+    /**
+     * True once buyers can place and pay for materials orders.
+     */
+    isOpen: boolean;
+};
+
+export type SetOrderingRequest = {
+    isOpen: boolean;
+};
+
+export type AdminOrdering = {
+    isOpen: boolean;
+    /**
+     * Whether the server has working Cashfree keys. Ordering cannot be opened without them.
+     */
+    isPaymentReady: boolean;
+    updatedAt: string;
+};
+
 export type AdminPremium = {
     isEnabled: boolean;
     /**
@@ -13588,6 +13608,64 @@ export type SetAdminPremiumResponses = {
 
 export type SetAdminPremiumResponse = SetAdminPremiumResponses[keyof SetAdminPremiumResponses];
 
+export type GetAdminOrderingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/ordering';
+};
+
+export type GetAdminOrderingErrors = {
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+};
+
+export type GetAdminOrderingError = GetAdminOrderingErrors[keyof GetAdminOrderingErrors];
+
+export type GetAdminOrderingResponses = {
+    /**
+     * The ordering setting
+     */
+    200: AdminOrdering;
+};
+
+export type GetAdminOrderingResponse = GetAdminOrderingResponses[keyof GetAdminOrderingResponses];
+
+export type SetAdminOrderingData = {
+    body: SetOrderingRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/ordering';
+};
+
+export type SetAdminOrderingErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * The session is valid but lacks the required role.
+     */
+    403: Problem;
+    /**
+     * Online payment is not set up, so ordering cannot be opened.
+     */
+    409: Problem;
+};
+
+export type SetAdminOrderingError = SetAdminOrderingErrors[keyof SetAdminOrderingErrors];
+
+export type SetAdminOrderingResponses = {
+    /**
+     * The saved setting
+     */
+    200: AdminOrdering;
+};
+
+export type SetAdminOrderingResponse = SetAdminOrderingResponses[keyof SetAdminOrderingResponses];
+
 export type ListDeliveryAreasData = {
     body?: never;
     path?: never;
@@ -14140,6 +14218,22 @@ export type ListProductOptionsResponses = {
 };
 
 export type ListProductOptionsResponse = ListProductOptionsResponses[keyof ListProductOptionsResponses];
+
+export type GetOrderingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/materials/ordering';
+};
+
+export type GetOrderingResponses = {
+    /**
+     * Open or closed
+     */
+    200: Ordering;
+};
+
+export type GetOrderingResponse = GetOrderingResponses[keyof GetOrderingResponses];
 
 export type ListMyMaterialEnquiriesData = {
     body?: never;

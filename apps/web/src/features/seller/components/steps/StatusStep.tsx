@@ -5,9 +5,8 @@ import { SELLER_SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../../shared/lib/cont
 import type { SellerApplication } from '../../types';
 import { SELLER_DOCUMENTS } from '../../seller.api';
 import { DocumentUpload } from '../../../../shared/components/DocumentUpload';
-import { MATERIALS_ORDERING } from '../../../../shared/lib/materials-ordering';
 import { describeApplication } from '../../application-state';
-import { useMaterialsOrdering } from '../../../../shared/hooks/use-materials-ordering';
+import { useIsOrderingOpen, useMaterialsOrdering } from '../../../../shared/hooks/use-materials-ordering';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
 
 interface StatusStepProps {
@@ -17,7 +16,7 @@ interface StatusStepProps {
 }
 
 /** Everything the wizard asks for, for somebody who sent the form without it. */
-function documentKinds(isMaterials: boolean) {
+function documentKinds(isMaterials: boolean, isOrderingOpen: boolean) {
   return [
     { kind: 'pan', label: 'PAN card copy' },
     { kind: 'address_proof', label: 'Address proof' },
@@ -27,7 +26,7 @@ function documentKinds(isMaterials: boolean) {
           { kind: 'business_proof', label: 'Business registration proof' },
         ]
       : []),
-    ...(isMaterials && MATERIALS_ORDERING
+    ...(isMaterials && isOrderingOpen
       ? [{ kind: 'bank_proof', label: 'Cancelled cheque or bank statement' }]
       : []),
   ];
@@ -49,6 +48,7 @@ const TIMELINE = ['Submitted', 'Identity review', 'Business review', 'Decision']
 export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
   const state = describeApplication(application.status);
   const isOrdering = useMaterialsOrdering();
+  const isOrderingOpen = useIsOrderingOpen();
 
   const submittedDate =
     application.submittedAt === undefined
@@ -159,7 +159,7 @@ export function StatusStep({ application, onUpdateInfo }: StatusStepProps) {
             </p>
             <DocumentUpload
               api={SELLER_DOCUMENTS}
-              kinds={documentKinds(application.selling.selectedTypes.includes('materials'))}
+              kinds={documentKinds(application.selling.selectedTypes.includes('materials'), isOrderingOpen)}
             />
           </div>
         )}

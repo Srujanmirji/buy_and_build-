@@ -1,0 +1,76 @@
+import { act, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Footer } from '../../../app/layouts/Footer';
+import { resetOrderingCache, setOrderingOpen } from '../../../shared/api/ordering.api';
+import { clearSession } from '../../../shared/stores/session.store';
+import { signInAsBuyer } from '../../../test/sessionTestUtils';
+import CheckoutRoute from '../routes/CheckoutPage';
+
+/** The admin's switch, as a buyer sees it: no cart until ordering is open. */
+vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: false }));
+
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
+vi.mock('../../../shared/api/api-origin', async (original) => ({
+  ...(await original<typeof import('../../../shared/api/api-origin')>()),
+  apiFetch,
+}));
+
+const answer = (isOpen: boolean) =>
+  apiFetch.mockImplementation(async (path: string) =>
+    path === '/v1/materials/ordering' ? Response.json({ isOpen }) : Response.json({}, { status: 503 }),
+  );
+
+const renderCheckout = () =>
+  render(
+    <MemoryRouter initialEntries={['/checkout']}>
+      <Routes>
+        <Route path="/checkout" element={<CheckoutRoute />} />
+        <Route path="/materials" element={<p>the materials list</p>} />
+      </Routes>
+      <Footer />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  resetOrderingCache();
+  signInAsBuyer();
+});
+afterEach(() => {
+  clearSession();
+  resetOrderingCache();
+});
+
+describe('the ordering switch, for a buyer', () => {
+  it('hides the cart link and the checkout while ordering is off', async () => {
+    answer(false);
+    renderCheckout();
+
+    expect(await screen.findByText('the materials list')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Your cart' })).not.toBeInTheDocument();
+  });
+
+  it('shows both once ordering is on, without bouncing the buyer while it loads', async () => {
+    answer(true);
+    renderCheckout();
+    expect(screen.getByRole('status', { name: 'Loading checkout' })).toBeInTheDocument();
+
+    expect(await screen.findByTestId('checkout-empty')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Your cart' })).toHaveAttribute('href', '/checkout');
+  });
+
+  it('follows the switch without a reload', async () => {
+    answer(false);
+    renderCheckout();
+    await screen.findByText('the materials list');
+
+    act(() => setOrderingOpen(true));
+    expect(screen.getByRole('link', { name: 'Your cart' })).toBeInTheDocument();
+  });
+
+  it('stays hidden when the setting cannot be read', async () => {
+    apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderCheckout();
+    expect(await screen.findByText('the materials list')).toBeInTheDocument();
+  });
+});

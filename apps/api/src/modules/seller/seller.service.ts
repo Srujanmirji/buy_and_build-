@@ -21,6 +21,7 @@ import { parseListing, parseOffers, storedListing, type ApplicationListing } fro
 import { erasedPhone } from '../identity/erased-phone.js';
 import { refuseOwnReview } from '../identity/refuse-own-review.js';
 import { assertCleanText } from '../../platform/content/word-filter.js';
+import { isOrderingOpen } from '../orders/ordering.service.js';
 import { stripPaperMetadata } from '../../platform/storage/strip-metadata.js';
 
 type Repository = Pick<
@@ -67,8 +68,7 @@ export function newSellerReference(): string {
  * order: until then an approved shop is shown without one (orders.repository.ts).
  */
 function isLive(commissionBp: number | null, pincodeCount: number): boolean {
-  const isOrdering = process.env.MATERIALS_ORDERING?.trim() === 'true';
-  return pincodeCount > 0 && (commissionBp !== null || !isOrdering);
+  return pincodeCount > 0 && (commissionBp !== null || !isOrderingOpen());
 }
 
 /** Digits only, so "•••• •••• 8890" and "1234-5678" both give "8890". */

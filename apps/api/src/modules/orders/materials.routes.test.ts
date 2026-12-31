@@ -37,7 +37,7 @@ async function postEnquiry(body: unknown, { signedIn = true } = {}) {
     undefined,
     undefined,
     undefined,
-    createMaterialsRouter(shops as never, enquiries as never, identity as never),
+    createMaterialsRouter(shops as never, enquiries as never, identity as never, { getPublic: async () => ({ isOpen: false }) }),
   ).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();

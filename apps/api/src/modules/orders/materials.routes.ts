@@ -5,6 +5,7 @@ import { BadRequestError } from '../../platform/http/app-error.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import type { MaterialEnquiriesService } from './material-enquiries.service.js';
+import type { OrderingService } from './ordering.service.js';
 import type { ShopsService } from './shops.service.js';
 
 /**
@@ -16,6 +17,7 @@ export function createMaterialsRouter(
   shops: Pick<ShopsService, 'sellersNearby' | 'sellerShop' | 'sellersStocking' | 'productOptions'>,
   enquiries: Pick<MaterialEnquiriesService, 'listMine' | 'send'>,
   identity: Pick<IdentityService, 'requireUser'>,
+  ordering: Pick<OrderingService, 'getPublic'>,
   // Public, the same for every viewer, keyed by URL: safe to cache.
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
 ): Router {
@@ -35,6 +37,12 @@ export function createMaterialsRouter(
 
   router.get('/catalogue/skus/:skuCode/options', publicReadCache, async (request, response) => {
     response.status(200).json(await shops.productOptions(String(request.params.skuCode)));
+  });
+
+  // Not cached: a page that says ordering is open when it has closed offers a
+  // checkout the server then refuses.
+  router.get('/materials/ordering', async (_request, response) => {
+    response.status(200).set('Cache-Control', 'no-store').json(await ordering.getPublic());
   });
 
   router.get('/materials/enquiries', async (request, response) => {

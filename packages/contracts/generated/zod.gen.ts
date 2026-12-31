@@ -4218,6 +4218,24 @@ export const zPremium = z.object({
     priceNotice: zPremiumPriceNotice.nullable()
 });
 
+export const zOrdering = z.object({
+    isOpen: z.boolean().register(z.globalRegistry, {
+        description: 'True once buyers can place and pay for materials orders.'
+    })
+});
+
+export const zSetOrderingRequest = z.object({
+    isOpen: z.boolean()
+});
+
+export const zAdminOrdering = z.object({
+    isOpen: z.boolean(),
+    isPaymentReady: z.boolean().register(z.globalRegistry, {
+        description: 'Whether the server has working Cashfree keys. Ordering cannot be opened without them.'
+    }),
+    updatedAt: z.iso.datetime()
+});
+
 export const zAdminPremium = z.object({
     isEnabled: z.boolean(),
     isBillingEnabled: z.boolean().register(z.globalRegistry, {
@@ -8968,6 +8986,18 @@ export const zSetAdminPremiumBody = z.object({
 export const zSetAdminPremiumResponse = zAdminPremium;
 
 /**
+ * The ordering setting
+ */
+export const zGetAdminOrderingResponse = zAdminOrdering;
+
+export const zSetAdminOrderingBody = zSetOrderingRequest;
+
+/**
+ * The saved setting
+ */
+export const zSetAdminOrderingResponse = zAdminOrdering;
+
+/**
  * Delivery areas, by state then district
  */
 export const zListDeliveryAreasResponse = z.array(zDeliveryArea).register(z.globalRegistry, {
@@ -9154,6 +9184,11 @@ export const zListProductOptionsPath = z.object({
  * The options; `group` is null when this product has none.
  */
 export const zListProductOptionsResponse = zProductOptions;
+
+/**
+ * Open or closed
+ */
+export const zGetOrderingResponse = zOrdering;
 
 export const zListMyMaterialEnquiriesQuery = z.object({
     page: z.int().gte(1).optional().default(1),

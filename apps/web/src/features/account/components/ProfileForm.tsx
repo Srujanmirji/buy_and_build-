@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { UpdateProfileRequest, UserProfile } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { startFromPincode } from '../../../shared/stores/session.store';
 import { ApiError } from '../../../shared/api/problem';
 import { fetchProfile, updateProfile } from '../profile.api';
@@ -53,6 +53,7 @@ function profileErrors(draft: UpdateProfileRequest): FieldErrors {
 }
 
 export function ProfileForm() {
+  const isOrdering = useIsOrderingOpen();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [draft, setDraft] = useState<UpdateProfileRequest>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -149,7 +150,7 @@ export function ProfileForm() {
         </p>
         <Skeleton width="40%" height="1.75rem" />
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {Array.from({ length: MATERIALS_ORDERING ? 8 : 7 }, (_, field) => (
+          {Array.from({ length: isOrdering ? 8 : 7 }, (_, field) => (
             <Skeleton key={field} variant="rectangular" height="4.75rem" />
           ))}
         </div>
@@ -181,7 +182,7 @@ export function ProfileForm() {
           <div>
             <h2 className="font-heading font-black text-lg text-on-surface">Your details</h2>
             <p className="text-xs text-on-surface-variant font-semibold mt-0.5">
-              {MATERIALS_ORDERING
+              {isOrdering
                 ? 'Used for delivery, invoices and order updates.'
                 : 'Owners and sellers you contact can see your name and phone number.'}
             </p>
@@ -244,7 +245,7 @@ export function ProfileForm() {
             />
           </Field>
 
-          <Field label="House, street and area" id="addressLine" hint={MATERIALS_ORDERING ? 'Optional — for deliveries. Never shown to anyone.' : 'Optional. Never shown to anyone.'}>
+          <Field label="House, street and area" id="addressLine" hint={isOrdering ? 'Optional — for deliveries. Never shown to anyone.' : 'Optional. Never shown to anyone.'}>
             <input
               id="addressLine"
               autoComplete="street-address"
@@ -255,7 +256,7 @@ export function ProfileForm() {
             />
           </Field>
 
-          <Field label="GSTIN" id="gstin" error={fieldErrors.gstin} hint={MATERIALS_ORDERING ? 'Optional — needed for a GST tax invoice' : 'Optional'}>
+          <Field label="GSTIN" id="gstin" error={fieldErrors.gstin} hint={isOrdering ? 'Optional — needed for a GST tax invoice' : 'Optional'}>
             <input
               id="gstin"
               className={inputClass}
@@ -265,7 +266,7 @@ export function ProfileForm() {
             />
           </Field>
 
-          {MATERIALS_ORDERING && (
+          {isOrdering && (
             <Field label="Preferred delivery" id="deliverySpeed">
               <select
                 id="deliverySpeed"
@@ -283,7 +284,7 @@ export function ProfileForm() {
           )}
         </div>
 
-        {MATERIALS_ORDERING && (
+        {isOrdering && (
           <label className="flex items-center gap-3 mt-5 cursor-pointer">
             <input
               type="checkbox"
