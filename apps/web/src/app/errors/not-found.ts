@@ -1,5 +1,7 @@
 import { RouteErrorBoundary } from '../../shared/components/RouteErrorBoundary';
 
+export const meta = () => [{ title: 'Page not found — Buy N Build' }];
+
 /**
  * A URL that matches nothing.
  *

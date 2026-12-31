@@ -450,7 +450,7 @@ export function MaterialsPage() {
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm [@media(max-height:275px)]:relative">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
               <span className="text-slate-950 font-black text-xl tracking-tighter">Materials</span>
             </div>
@@ -466,7 +466,11 @@ export function MaterialsPage() {
           <div className="w-full md:max-w-xl relative">
             <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-4 border border-slate-200 dark:border-slate-400 focus-within:border-brand-ink dark:focus-within:border-emerald-600 focus-within:bg-white transition shadow-sm">
               <MarketplaceIcon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
+              <label htmlFor="materials-search" className="sr-only">
+                Search materials
+              </label>
               <input
+                id="materials-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => updateFilter('search', e.target.value || null)}
@@ -595,7 +599,7 @@ export function MaterialsPage() {
           directory, so the products are the first thing under the categories
           instead of a long box of checkboxes.
         */}
-        <div className="lg:hidden flex items-center justify-between gap-3">
+        <div className="lg:hidden flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setFiltersOpen((current) => !current)}

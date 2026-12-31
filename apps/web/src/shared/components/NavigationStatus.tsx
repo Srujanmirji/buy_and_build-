@@ -77,9 +77,10 @@ export function NavigationStatus() {
       </span>
       {offlineIn &&
         createPortal(
+          // Below the header, whichever one the page has, so its buttons stay in reach.
           <p
             role="alert"
-            className="fixed inset-x-4 top-3 z-[60] mx-auto max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 text-center text-sm font-bold text-on-surface shadow-card-hover"
+            className="fixed inset-x-4 top-24 z-[60] mx-auto max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 text-center text-sm font-bold text-on-surface shadow-card-hover"
           >
             You seem to be offline. Check your connection and try again.
           </p>,

@@ -273,7 +273,11 @@ export function SupportPage() {
 
           <div className="relative max-w-2xl mx-auto pt-4">
             <div className="relative">
+              <label htmlFor="support-search" className="sr-only">
+                Search help articles
+              </label>
               <input
+                id="support-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
