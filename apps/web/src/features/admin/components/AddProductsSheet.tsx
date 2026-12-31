@@ -113,7 +113,7 @@ export function AddProductsSheet({ onDone }: SectionProps) {
             input.value = '';
           });
         }}
-        className="!mt-1.5 -mb-2.5 block min-h-11 w-full py-2.5 text-sm"
+        className="!mt-1.5 !-mb-2.5 block min-h-11 w-full py-2.5 text-sm"
       />
 
       {isReading && (
