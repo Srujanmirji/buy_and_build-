@@ -337,6 +337,7 @@ describe('My products', () => {
     expect(router.state.preventScrollReset).toBe(true);
     // Page 2 of what was found can still be opened.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    expect(fetchProducts).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
   });
