@@ -265,8 +265,10 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   // the last save: a draft named in the link, else the one this browser was
   // saving to. With neither, a draft saved elsewhere is offered.
   const sessionId = session?.user.id;
-  const serverIdRef = useRef(draft.serverId);
-  serverIdRef.current = draft.serverId;
+  const latest = useRef(draft);
+  latest.current = draft;
+  /** This browser's copy when the account's was first asked for, and whether it held unsent answers then. */
+  const kept = useRef({ draft, hasUnsent: false });
   /** A saved draft that could not be read; `isGone` when the server says there is none. */
   const [openFailure, setOpenFailure] = useState<{ id: string; isGone: boolean } | null>(null);
   const resume = useCallback((id: string, isCurrent: () => boolean) => {
@@ -276,11 +278,18 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         setOpenFailure(null);
         if (owned.status === 'draft') {
           sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
-          // Typed on this page, or left unsent by an earlier one. The count also covers signing
-          // in again here: the session that ended took the stored mark with it.
-          if (serverIdRef.current !== id || (changes.current === 0 && !hasUnsentAnswers())) {
-            setDraft(fromOwnedListing(owned));
+          const saved = fromOwnedListing(owned);
+          if (latest.current.serverId !== id) {
+            setDraft(saved);
             markUnsent(false);
+          } else if (!kept.current.hasUnsent) {
+            // Only what was typed here while it loaded stays; the rest of this browser's copy may be older.
+            const before = kept.current.draft;
+            const typed = Object.entries(latest.current).filter(
+              ([key, value]) => before[key as keyof OwnerListingDraft] !== value,
+            );
+            setDraft({ ...saved, ...Object.fromEntries(typed) });
+            if (typed.length === 0) markUnsent(false);
           }
           void loadPhotos(id);
         }
@@ -313,33 +322,44 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   // signed out: Continue is then the way back to sign-in, which reads the draft again.
   const isUnopened = sessionId !== undefined && openFailure !== null && !openFailure.isGone;
 
+  /** The account's copy of the draft is on its way. Continue waits, or this browser's older copy would replace it. */
+  const [isOpening, setIsOpening] = useState(false);
+  const open = useCallback((id: string) => {
+    let isCurrent = true;
+    // The count also covers signing in again here: the session that ended took the stored mark with it.
+    kept.current = { draft: latest.current, hasUnsent: changes.current > 0 || hasUnsentAnswers() };
+    setIsOpening(true);
+    void resume(id, () => isCurrent).finally(() => {
+      if (isCurrent) setIsOpening(false);
+    });
+    return () => {
+      isCurrent = false;
+      setIsOpening(false);
+    };
+  }, [resume]);
+
   // Once per sign-in: this browser's own draft, or an offer of one saved elsewhere.
   useEffect(() => {
     if (!sessionId || !isRestored || requestedDraft || isEditing) return;
+    if (latest.current.serverId) return open(latest.current.serverId);
     let isCurrent = true;
-    if (serverIdRef.current) void resume(serverIdRef.current, () => isCurrent);
-    else
-      fetchMyListings()
-        .then((mine) => {
-          if (isCurrent) setElsewhere(mine.find((listing) => listing.status === 'draft') ?? null);
-        })
-        .catch(() => undefined);
+    fetchMyListings()
+      .then((mine) => {
+        if (isCurrent) setElsewhere(mine.find((listing) => listing.status === 'draft') ?? null);
+      })
+      .catch(() => undefined);
     return () => {
       isCurrent = false;
     };
     // requestedDraft is left out on purpose: it is handled below, and re-running
     // this whenever a step changes the URL would reload over unsaved typing.
-  }, [sessionId, isRestored, isEditing, resume]);
+  }, [sessionId, isRestored, isEditing, open]);
 
   // A draft opened by its link, from "Continue it" or from the account's listings.
   useEffect(() => {
     if (!sessionId || !isRestored || !requestedDraft || isEditing) return;
-    let isCurrent = true;
-    void resume(requestedDraft, () => isCurrent);
-    return () => {
-      isCurrent = false;
-    };
-  }, [sessionId, isRestored, isEditing, requestedDraft, resume]);
+    return open(requestedDraft);
+  }, [sessionId, isRestored, isEditing, requestedDraft, open]);
 
   // A posted listing opened for editing: the owner's own read of it fills the form.
   useEffect(() => {
@@ -852,11 +872,11 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
             <button
               type="submit"
               className="property-primary-button"
-              disabled={isSending || isUnopened}
+              disabled={isSending || isOpening || isUnopened}
               aria-disabled={isSending}
             >
-              {isSending ? submission.message : step === 'review' ? (isEditing ? 'Save and finish' : 'Post listing') : 'Continue'}
-              {isSending ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
+              {isSending ? submission.message : isOpening ? 'Opening your draft…' : step === 'review' ? (isEditing ? 'Save and finish' : 'Post listing') : 'Continue'}
+              {isSending || isOpening ? null : <MarketplaceIcon name="arrow" className="h-4 w-4" />}
             </button>
           </div>
 
