@@ -464,6 +464,12 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, words and small faults found by posting a home and saving some.**
+
+- **A photo the phone cannot read** is no longer blamed on the connection alone: "A photo could not be read, so none were
+  added. It may be damaged, or kept online and not on this phone. Choose again without it, or check your connection."
+  The same words wherever a photo is chosen. The picker hands over every photo or none, so the good ones cannot be kept.
+
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 
 - **Show shops says what it waits for.** Until the pincode is whole, the line under the box is "Enter a 6-digit pincode to

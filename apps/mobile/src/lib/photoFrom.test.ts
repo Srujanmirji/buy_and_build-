@@ -18,7 +18,15 @@ test('the camera takes one still photo, compressed as a picked one is', () => {
 test('a camera that fails is not blamed on the photo library', () => {
   assert.match(pickFailedWords('camera'), /camera/i);
   assert.doesNotMatch(pickFailedWords('camera'), /library/i);
-  assert.match(pickFailedWords('library'), /photo library/);
+  assert.doesNotMatch(pickFailedWords('library'), /camera/i);
+});
+
+test('photos the phone would not hand over: says none were added, and does not blame only the connection', () => {
+  const words = pickFailedWords('library');
+  assert.match(words, /none were added/);
+  assert.match(words, /damaged/);
+  // One kept only in iCloud, while offline, fails in the same way.
+  assert.match(words, /connection/);
 });
 
 test('the build asks for the camera in words, never for the microphone, and nothing blocks CAMERA', () => {
