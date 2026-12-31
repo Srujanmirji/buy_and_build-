@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { toMaterialSKU } from '../../../shared/lib/catalogue';
+import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 import { searchListings } from '../../../shared/api/listings-search.api';
 import { toFeaturedProperty } from '../featured';
 import { useMarketplaceCollection } from '../use-marketplace-collection';
@@ -13,6 +14,18 @@ import { ServiceCategories } from './ServiceCategories';
 
 /** How many live listings to look through for ones with a photo worth featuring. */
 const FEATURE_CANDIDATES = 24;
+
+/** Up to four products a seller here prices; the server puts those first, so a small page is enough. */
+async function featuredMaterials(pincode: string, inStock?: true) {
+  return (
+    (await fetchCataloguePage({ pincode, inStock, limit: 4 })).items
+      .filter((sku) => sku.offerId !== null && sku.pricePaise !== null)
+      // One row per seller's offer comes back; one card per product goes up.
+      .filter((sku, index, all) => all.findIndex((other) => other.id === sku.id) === index)
+      .slice(0, 4)
+      .map(toMaterialSKU)
+  );
+}
 
 export function FeaturedDiscovery() {
   const place = useSelectedPlace();
@@ -28,19 +41,16 @@ export function FeaturedDiscovery() {
     }, []),
   );
   const materials = useMarketplaceCollection(
-    useCallback(
-      async () =>
-        // Four in-stock products that can be bought here; the server puts
-        // buyable ones first, so a small page is enough.
-        (await fetchCataloguePage({ pincode: place.pincode, inStock: true, limit: 4 })).items
-          .filter((sku) => sku.offerId !== null && sku.pricePaise !== null)
-          // One row per seller's offer comes back; one card per product goes up.
-          .filter((sku, index, all) => all.findIndex((other) => other.id === sku.id) === index)
-          .slice(0, 4)
-          .map(toMaterialSKU),
-      [place.pincode],
-    ),
+    useCallback(async () => {
+      const inStock = await featuredMaterials(place.pincode, true);
+      // A seller with none in stock can still be asked, just not ordered from.
+      // The cards say nothing about stock.
+      return inStock.length > 0 || MATERIALS_ORDERING ? inStock : featuredMaterials(place.pincode);
+    }, [place.pincode]),
   );
+  // Nobody here to enquire with: no section, rather than a promise of more.
+  const hasNoMaterials =
+    !MATERIALS_ORDERING && materials.status === 'ready' && materials.items.length === 0;
   const [cartMessage, setCartMessage] = useState('');
 
   return (
@@ -58,19 +68,21 @@ export function FeaturedDiscovery() {
           <PropertyDiscoveryCard key={item.id} item={item} />
         ))}
       </DiscoverySection>
-      <DiscoverySection
-        title="Featured Building Materials"
-        description="Construction essentials from local suppliers."
-        destination="/materials"
-        kind="materials"
-        status={materials.status}
-        count={materials.items.length}
-        retry={materials.retry}
-      >
-        {materials.items.map((item) => (
-          <MaterialDiscoveryCard key={item.offerId} item={item} onAdded={setCartMessage} />
-        ))}
-      </DiscoverySection>
+      {!hasNoMaterials && (
+        <DiscoverySection
+          title="Featured Building Materials"
+          description="Construction essentials from local suppliers."
+          destination="/materials"
+          kind="materials"
+          status={materials.status}
+          count={materials.items.length}
+          retry={materials.retry}
+        >
+          {materials.items.map((item) => (
+            <MaterialDiscoveryCard key={item.offerId} item={item} onAdded={setCartMessage} />
+          ))}
+        </DiscoverySection>
+      )}
       {cartMessage && (
         <div className="marketplace-container">
           <div className="marketplace-cart-feedback" role="status">
