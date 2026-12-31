@@ -112,7 +112,7 @@ function SpecTable({ rows }: { rows: [string, string][] }) {
   return (
     <dl className="mt-4 divide-y divide-outline-variant">
       {rows.map(([label, value]) => (
-        <div key={label} className="flex flex-wrap gap-x-4 py-2.5 text-sm">
+        <div key={label} className="flex flex-wrap gap-x-4 py-2.5 text-sm md:grid md:grid-cols-[minmax(120px,0.75fr)_minmax(0,1.25fr)]">
           <dt className="min-w-0 flex-[3_1_6rem] break-words font-semibold text-on-surface-variant">{label}</dt>
           <dd className="min-w-0 flex-[5_1_6rem] break-words font-bold text-on-surface">{value}</dd>
         </div>

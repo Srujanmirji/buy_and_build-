@@ -230,7 +230,7 @@ export function MaterialCategoryPage() {
                 View all →
               </Link>
             </div>
-            <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {state.brands.map((brand) => (
                 <li key={brand.slug}>
                   <Link
