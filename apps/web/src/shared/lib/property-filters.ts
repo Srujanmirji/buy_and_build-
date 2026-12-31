@@ -287,6 +287,7 @@ export const FILTER_KEYS = [
   'parking',
   'owner',
   'verified',
+  'posted',
   'available',
   'tenant',
   'pets',

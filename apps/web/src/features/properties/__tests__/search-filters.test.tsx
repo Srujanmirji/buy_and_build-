@@ -157,7 +157,7 @@ describe('the filter panel', () => {
 
   test('Clear all removes every new filter', async () => {
     const user = userEvent.setup();
-    renderFilters('/properties/search?tab=buy&bathrooms=3&facing=east&amenities=lift&age=1&rera=1&txn=new&minfloor=1');
+    renderFilters('/properties/search?tab=buy&bathrooms=3&facing=east&amenities=lift&age=1&rera=1&txn=new&minfloor=1&posted=verified_owner,bnb_agent');
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(url().toString()).toBe('tab=buy');
   });
