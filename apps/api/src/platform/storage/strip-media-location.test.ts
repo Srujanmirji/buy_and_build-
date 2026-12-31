@@ -306,3 +306,29 @@ test('small boxes side by side are read together, not one trip to storage each',
   assert.equal(file.includes(latin(GPS)), false);
   assert.ok(reads < 5, `${reads} reads`);
 });
+
+test('locations far apart in the metadata are all blanked, and nothing between them changes', async () => {
+  const padding = () => box('mdia', Buffer.alloc(100 * 1024, 7));
+  const before = box(
+    'moov',
+    box('udta', box('\xa9xyz', latin(GPS))),
+    padding(),
+    box(
+      'meta',
+      hdlr('mdta'),
+      appleKeys('com.apple.quicktime.make', 'com.apple.quicktime.location.ISO6709'),
+      padding(),
+      box('ilst', appleItem(1, 'Apple'), appleItem(2, GPS)),
+    ),
+    padding(),
+    box('trak', TKHD, box('udta', box('loci', FULL, latin(GPS)))),
+  );
+  const after = Buffer.from(before);
+
+  const blanked = await stripMediaLocation(inMemory(after), 'video/mp4');
+
+  assert.equal(blanked.length, 3);
+  assert.equal(after.includes(latin(GPS)), false);
+  assert.equal(after.includes(latin('Apple')), true);
+  assertOnlyBlankedChanged(before, after, blanked);
+});
