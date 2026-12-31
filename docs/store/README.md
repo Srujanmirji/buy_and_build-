@@ -52,8 +52,12 @@ Only what is left on 31 December 2026. The account admin is anyone with the Admi
 7. **Developer:** take the phone screenshots for both stores (below) and add them. In App Store Connect, attach the build to version 1.0.0.
 8. **Developer:** on both apps, try the reviewer sign-in, a report and a block, and pincode 580020 once more.
 9. **Client:** read both listings and agree a release date.
-10. **Account admin:** check the package name (above), then send both apps for review.
-11. **Account admin:** release both together, by hand, on the agreed date. An approved iPhone app waits as Pending Developer Release. **Check when you fill this in:** before you send the Android app, turn on managed publishing in Play Console, or it may go live as soon as Google approves it.
+10. **Account admin:** get both apps ready to send.
+    - Check the package name (above).
+    - In App Store Connect, check that the App Review contact name, phone and email are saved.
+    - In Play Console, open **Publishing overview** and turn on managed publishing. Without it, the Android app goes live as soon as Google approves it. **Check when you fill this in:** Google says it can't be used the first time an app is published, and recommends publishing to a closed testing track first. If you can't turn it on, don't send the Android app yet: ask the developer to set up a closed test first. Read on 31 December 2026: [Control when app changes are reviewed and published](https://support.google.com/googleplay/android-developer/answer/9859654).
+11. **Account admin:** once managed publishing is on, send both apps for review.
+12. **Account admin:** release both together, by hand, on the agreed date. Until then, an approved iPhone app waits as Pending Developer Release, and an approved Android app waits under "Changes ready to publish".
 
 ## Screenshots for both stores
 
