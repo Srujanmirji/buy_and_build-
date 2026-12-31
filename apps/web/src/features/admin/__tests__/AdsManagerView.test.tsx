@@ -248,6 +248,15 @@ describe('Ads manager', () => {
     expect(screen.getByLabelText('Headline')).toHaveValue('Homes near you');
     expect(screen.getByLabelText('Link (https only)')).toHaveValue('https://acme.example');
 
+    // Choosing no file after all: the ad has no picture yet, so one is still asked for.
+    const picture = screen.getByLabelText(/^Image —/);
+    expect(picture).toBeRequired();
+    fireEvent.change(picture, { target: { files: [] } });
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(picture).toHaveAccessibleDescription(/Choose an image/);
+    expect(update).not.toHaveBeenCalled();
+
+    await user.upload(picture, file);
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     expect(create).toHaveBeenCalledTimes(1);
@@ -269,6 +278,7 @@ describe('Ads manager', () => {
     expect(said).not.toHaveTextContent('cancelled');
     expect(said).toHaveFocus();
     expect(await screen.findByText('Live')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Replace image \(optional\)/)).not.toBeRequired();
     expect(screen.getByRole('button', { name: 'Pause Homes near you' })).toBeEnabled();
   });
 
@@ -283,6 +293,20 @@ describe('Ads manager', () => {
     await createThenCancel();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Check in the list whether the picture was sent');
+  });
+
+  test('an ad opened without a picture can have its details changed', async () => {
+    const bare = ad({ imageUrl: null, status: 'needs_image' });
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([bare]);
+    const update = vi.spyOn(client, 'updateAd').mockResolvedValue(bare);
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Homes near Vidyanagar' }));
+    expect(screen.getByLabelText(/^Image \(optional\)/)).not.toBeRequired();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(update).toHaveBeenCalledTimes(1);
   });
 
   test('deleting asks first and does nothing when declined', async () => {

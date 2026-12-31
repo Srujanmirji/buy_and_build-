@@ -41,7 +41,9 @@ interface AdFormProps {
 
 /**
  * Create and edit share this form. An image is required to create: an ad
- * without one is saved but never shown, which is a trap better not set.
+ * without one is saved but never shown, which is a trap better not set. So a
+ * new ad saved without its picture still needs one here, while an ad opened
+ * from the list without one can have its details changed.
  */
 export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
   const [placement, setPlacement] = useState<AdPlacement>(ad?.placement ?? 'property_detail_sidebar');
@@ -54,6 +56,8 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
   const [endsAt, setEndsAt] = useState(
     localInput(ad?.endsAt ?? new Date(Date.now() + 30 * DAY_MS).toISOString()),
   );
+  const [isNew] = useState(!ad);
+  const needsImage = isNew && !ad?.imageUrl;
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -79,7 +83,7 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
     if (startsAt === '') found.startsAt = 'Choose when the ad starts.';
     if (endsAt === '') found.endsAt = 'Choose when the ad ends.';
     else if (new Date(endsAt) <= new Date(startsAt)) found.endsAt = 'The end must be after the start.';
-    if (!ad && image === null) found.image = 'Choose an image. An ad without one is never shown.';
+    if (needsImage && image === null) found.image = 'Choose an image. An ad without one is never shown.';
     return found;
   }
 
@@ -218,10 +222,10 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
         />
         <AdField
           {...checked('image')}
-          label={`${ad ? 'Replace image (optional)' : 'Image'} — 16:9, at least 1200px wide; JPEG, PNG or WebP`}
+          label={`${ad?.imageUrl ? 'Replace image (optional)' : needsImage ? 'Image' : 'Image (optional)'} — 16:9, at least 1200px wide; JPEG, PNG or WebP`}
           type="file"
           accept={IMAGE_TYPES}
-          required={!ad}
+          required={needsImage}
           onChange={(e) => setImage(e.target.files?.[0] ?? null)}
           wrapperClassName="md:col-span-2"
         />
