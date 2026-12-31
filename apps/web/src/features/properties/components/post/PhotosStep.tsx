@@ -118,16 +118,26 @@ export function PhotosStep({
     setFocusTick((tick) => tick + 1);
   };
 
-  const state =(photo: PickedPhoto, name: string) => (
-    <p className="property-post-photo-state" data-status={photo.status}>
-      {PHOTO_STATUS_TEXT[photo.status]}
-      {photo.status === 'failed' ? (
-        <button type="button" onClick={() => retry(photo.id)}>
-          Retry<span className="sr-only"> {name}</span>
-        </button>
-      ) : null}
-    </p>
-  );
+  const state = (photo: PickedPhoto, name: string) => {
+    const refusal = photo.status === 'failed' ? photo.refusal : null;
+    return (
+      <>
+        <p className="property-post-photo-state" data-status={photo.status}>
+          {PHOTO_STATUS_TEXT[photo.status]}
+          {photo.status === 'failed' && !refusal ? (
+            <button type="button" onClick={() => retry(photo.id)}>
+              Retry<span className="sr-only"> {name}</span>
+            </button>
+          ) : null}
+        </p>
+        {refusal ? (
+          <p className="property-post-error" role="alert">
+            {refusal}
+          </p>
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <div className="property-post-photos-layout">

@@ -37,11 +37,11 @@ import '../post-property.css';
 import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep } from '../components/post/PhotosStep';
-import { useDraftPhotos } from '../use-draft-photos';
+import { refusalOf, useDraftPhotos } from '../use-draft-photos';
 import { PricingStep } from '../components/post/PricingStep';
 import { AmenitiesStep } from '../components/post/AmenitiesStep';
 import { LocationStep } from '../components/post/LocationStep';
-import { PostDone } from '../components/post/PostDone';
+import { PostDone, type FailedMedia } from '../components/post/PostDone';
 import { PostPreview } from '../components/post/PostPreview';
 import { ReviewStep } from '../components/post/ReviewStep';
 import { postedHealth } from '@buybuild/utils/listing-form/post-health';
@@ -104,7 +104,7 @@ type Submission =
   | { state: 'editing' }
   | { state: 'sending'; message: string }
   | { state: 'failed'; message: string }
-  | { state: 'done'; listing: Listing; failedMedia: FailedMedia; isRetrying: boolean };
+  | { state: 'done'; listing: Listing; failedMedia: FailedMedia[]; isRetrying: boolean };
 
 /** A video that did not go up with the listing, kept to try again. */
 /**
@@ -117,8 +117,6 @@ function refreshBrowserCopies(listingCode: string): void {
     void apiFetch(path, { cache: 'reload' }).catch((): null => null);
   }
 }
-
-type FailedMedia = { media: StreamedMedia; file: File }[];
 
 /** Fields the server refuses by code, and the step each is on; its message goes on the field. */
 type RefusedField = (typeof FORM_TEXT_FIELDS)[number]['key'] | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
@@ -522,18 +520,27 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
   const [mediaUpload, setMediaUpload] = useState<{ media: StreamedMedia; fraction: number } | null>(null);
   const sendingMedia = useRef<AbortController | null>(null);
-  /** Cancel stops the file on its way and the ones after it; all are offered again. */
-  const uploadMedia = async (listing: Listing, queue: FailedMedia) => {
+  /**
+   * Cancel stops the file on its way and the ones after it; all are offered
+   * again. One already refused for good is not sent: it only keeps its reason.
+   */
+  const uploadMedia = async (listing: Listing, queue: readonly FailedMedia[]) => {
     const controller = new AbortController();
     sendingMedia.current = controller;
-    const failed: FailedMedia = [];
+    const failed: FailedMedia[] = [];
     for (const item of queue) {
+      if (item.refusal) {
+        failed.push(item);
+        continue;
+      }
       const show = (fraction: number) => setMediaUpload({ media: item.media, fraction });
       setSubmission((current) =>
         current.state === 'sending' ? { state: 'sending', message: `Uploading the ${item.media}…` } : current,
       );
       show(0);
-      await uploadListingVideo(listing.id, item.file, show, item.media, controller.signal).catch(() => failed.push(item));
+      await uploadListingVideo(listing.id, item.file, show, item.media, controller.signal).catch((cause: unknown) =>
+        failed.push({ ...item, refusal: refusalOf(cause) }),
+      );
     }
     setMediaUpload(null);
     return failed;
@@ -559,9 +566,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
 
     // Live from here on: nothing below may send it a second time. Photos are on it already.
     clearDraft();
-    const media: FailedMedia = [
-      ...(video ? [{ media: 'video' as const, file: video }] : []),
-      ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver }] : []),
+    const media: FailedMedia[] = [
+      ...(video ? [{ media: 'video' as const, file: video, refusal: null }] : []),
+      ...(voiceOver ? [{ media: 'voice-over' as const, file: voiceOver, refusal: null }] : []),
     ];
     const failedMedia = await uploadMedia(listing, media);
     setSubmission({ state: 'done', listing, failedMedia, isRetrying: false });
@@ -599,7 +606,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
           listing={submission.listing}
           health={postedHealth(draft, draftPhotos.photos.filter((photo) => photo.status === 'uploaded').length)}
           listingsPath={returnPath}
-          failedMedia={submission.failedMedia.map((item) => item.media)}
+          failedMedia={submission.failedMedia}
           isRetrying={submission.isRetrying}
           onRetry={() => void retryPhotos()}
         />

@@ -7,6 +7,8 @@ import {
   setListingPhotoTag,
   uploadListingPhoto,
 } from '../../shared/api/listings.api';
+import { fileRefusal } from '@buybuild/utils/listing-form/post-photos';
+import { ApiError } from '../../shared/api/problem';
 
 /**
  * A photo or floor plan on the post form: picked in this visit (with its file
@@ -24,7 +26,13 @@ export interface PickedPhoto {
   /** The server's id once it is on the draft. */
   serverId: string | null;
   status: 'waiting' | 'uploading' | 'uploaded' | 'failed';
+  /** While failed: why this file can never go up, or null when Retry may work. */
+  refusal?: string | null;
 }
+
+/** Why the file just sent can never go up, or null when sending it again may work. */
+export const refusalOf = (cause: unknown): string | null =>
+  cause instanceof ApiError ? fileRefusal(cause.code, cause.message) : null;
 
 const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
@@ -110,8 +118,8 @@ export function useDraftPhotos(listingId: string, onProblem: (message: string) =
         let uploaded: ListingPhoto;
         try {
           uploaded = await uploadListingPhoto(draftId, item.file, { kind: item.kind, tag: item.tag });
-        } catch {
-          if (generation === generationRef.current) patch(item.id, { status: 'failed' });
+        } catch (cause) {
+          if (generation === generationRef.current) patch(item.id, { status: 'failed', refusal: refusalOf(cause) });
           continue;
         }
         // The draft was replaced meanwhile: this copy went with the old one, and the photo waits again.
