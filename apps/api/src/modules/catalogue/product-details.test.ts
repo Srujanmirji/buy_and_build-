@@ -38,6 +38,7 @@ test('specifications have limits: a list, 30 rows, unique labels, short text', (
 
 test('a description keeps its paragraphs and has a limit', () => {
   assert.equal(parseDescription('  First line.  \r\n\r\nSecond.  '), 'First line.\n\nSecond.');
+  assert.throws(() => parseDescription(`Long gap${' '.repeat(100_000)}.`), { code: 'DESCRIPTION_TOO_LONG' });
   assert.equal(parseDescription(''), '');
   assert.throws(() => parseDescription('x'.repeat(2001)), { code: 'DESCRIPTION_TOO_LONG' });
   assert.throws(() => parseDescription(42), { code: 'INVALID_DESCRIPTION' });

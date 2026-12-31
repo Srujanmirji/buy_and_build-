@@ -70,7 +70,7 @@ export function parseDescription(raw: unknown): string {
   if (typeof raw !== 'string') {
     throw new BadRequestError('INVALID_DESCRIPTION', 'A description is text.');
   }
-  const description = raw.replace(/\r\n/g, '\n').replace(/[ \t]+$/gm, '').trim();
+  const description = raw.replace(/\r\n/g, '\n').replace(/(?<![ \t])[ \t]+$/gm, '').trim();
   if (description.length > MAX_DESCRIPTION) {
     throw new BadRequestError(
       'DESCRIPTION_TOO_LONG',

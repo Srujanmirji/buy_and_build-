@@ -252,3 +252,83 @@ test('a fragmented MP4 loses its location though thousands of boxes follow moov,
   assert.equal(after.includes(latin(GPS)), false);
   assert.ok(reads < 20, `${reads} reads`);
 });
+
+const REFUSED = { code: 'MEDIA_UNREADABLE' };
+
+test('a video naming more places than any phone writes is refused before much of it is rewritten', async () => {
+  const xyz = box('\xa9xyz', latin(GPS));
+  const ofXyz = (count: number) => box('moov', box('udta', ...Array<Buffer>(count).fill(xyz)));
+  const ofItems = (count: number) =>
+    box(
+      'moov',
+      box(
+        'meta',
+        hdlr('mdta'),
+        appleKeys('com.apple.quicktime.location.ISO6709'),
+        box('ilst', ...Array<Buffer>(count).fill(appleItem(1, GPS))),
+      ),
+    );
+
+  for (const build of [ofXyz, ofItems]) {
+    const allowed = build(32);
+    await stripMediaLocation(inMemory(allowed), 'video/mp4');
+    assert.equal(allowed.includes(latin(GPS)), false);
+
+    const { media, writes } = recording(build(200));
+    await assert.rejects(stripMediaLocation(media, 'video/mp4'), REFUSED);
+    assert.ok(writes.length <= 32, `${writes.length} writes`);
+  }
+});
+
+test('a video in more boxes than its metadata needs is refused, not published half checked', async () => {
+  const file = box('moov', ...Array<Buffer>(600).fill(box('free')), box('udta', box('\xa9xyz', latin(GPS))));
+  await assert.rejects(stripMediaLocation(inMemory(file), 'video/mp4'), REFUSED);
+});
+
+test('small boxes side by side are read together, not one trip to storage each', async () => {
+  const file = box(
+    'moov',
+    ...Array<Buffer>(200).fill(box('meta', hdlr('mdta'))),
+    box('udta', box('\xa9xyz', latin(GPS))),
+  );
+  const inner = inMemory(file);
+  let reads = 0;
+  await stripMediaLocation(
+    {
+      ...inner,
+      read: (start, length) => {
+        reads += 1;
+        return inner.read(start, length);
+      },
+    },
+    'video/mp4',
+  );
+  assert.equal(file.includes(latin(GPS)), false);
+  assert.ok(reads < 5, `${reads} reads`);
+});
+
+test('locations far apart in the metadata are all blanked, and nothing between them changes', async () => {
+  const padding = () => box('mdia', Buffer.alloc(100 * 1024, 7));
+  const before = box(
+    'moov',
+    box('udta', box('\xa9xyz', latin(GPS))),
+    padding(),
+    box(
+      'meta',
+      hdlr('mdta'),
+      appleKeys('com.apple.quicktime.make', 'com.apple.quicktime.location.ISO6709'),
+      padding(),
+      box('ilst', appleItem(1, 'Apple'), appleItem(2, GPS)),
+    ),
+    padding(),
+    box('trak', TKHD, box('udta', box('loci', FULL, latin(GPS)))),
+  );
+  const after = Buffer.from(before);
+
+  const blanked = await stripMediaLocation(inMemory(after), 'video/mp4');
+
+  assert.equal(blanked.length, 3);
+  assert.equal(after.includes(latin(GPS)), false);
+  assert.equal(after.includes(latin('Apple')), true);
+  assertOnlyBlankedChanged(before, after, blanked);
+});

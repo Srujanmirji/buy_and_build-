@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
 import test, { type TestContext } from 'node:test';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 
 import express, { type Router } from 'express';
 import { pino } from 'pino';
@@ -172,6 +173,28 @@ function openRoute(stallMs?: number) {
   );
   return router;
 }
+
+test('a compressed file is refused: the limit is on the bytes sent', async (t) => {
+  const port = await listen(t, openRoute());
+  const send = (headers: Record<string, string>, body: Buffer) =>
+    fetch(`http://127.0.0.1:${port}/file`, {
+      method: 'PUT',
+      headers: { 'content-type': IMAGE, authorization: 'compressed', ...headers },
+      body: new Uint8Array(body),
+      signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
+    });
+
+  const picture = Buffer.alloc(1000, 1);
+  assert.equal((await send({}, picture)).status, 204);
+  for (const [encoding, body] of [
+    ['gzip', gzipSync(picture)],
+    ['br', brotliCompressSync(picture)],
+  ] as const) {
+    const refused = await send({ 'content-encoding': encoding }, body);
+    assert.equal(refused.status, 400);
+    assert.equal(((await refused.json()) as { code: string }).code, 'INVALID_REQUEST');
+  }
+});
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 

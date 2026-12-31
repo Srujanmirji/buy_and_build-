@@ -87,7 +87,7 @@ test('refuses a message too short to act on', async () => {
 test('refuses an address that cannot be replied to', async () => {
   const { service } = buildService();
 
-  for (const email of ['', 'not-an-email', 'a@b', 'a b@c.in']) {
+  for (const email of ['', 'not-an-email', 'a@b', 'a b@c.in', `${'a'.repeat(250)}@b.in`]) {
     await assert.rejects(
       () => service.open({ ...TICKET, email }, null, 'BNB-HELP-2026-1'),
       /email address/i,
@@ -166,4 +166,16 @@ test('refuses a status that is not a decision', async () => {
     () => service.respond({ id: 't1', status: 'deleted', note: 'x', adminUserId: 'admin-1' }),
     /answer the ticket/i,
   );
+});
+
+test('refuses a phone box holding far more than a phone number', async () => {
+  const { service, stored } = buildService();
+  await assert.rejects(service.open({ ...TICKET, phone: '9'.repeat(61) }, null, 'BNB-HELP-2026-1'), {
+    code: 'INVALID_PHONE',
+  });
+  assert.equal(stored(), undefined);
+
+  const two = '+91 98450 12345 / +91 98450 12346 (after 6pm)';
+  await service.open({ ...TICKET, phone: two }, null, 'BNB-HELP-2026-1');
+  assert.equal(stored()?.phone, two);
 });

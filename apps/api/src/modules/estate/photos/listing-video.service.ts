@@ -229,9 +229,12 @@ export class ListingVideoService {
     }
     // The declared type is the sender's word; the first bytes are the file's.
     const head = await this.storage.headOfPieces(upload.storageKey, SIGNATURE_BYTES);
-    if (!matchesSignature(upload.contentType ?? '', head)) {
+    const discard = async () => {
       await this.storage.remove(upload.storageKey);
       await this.repository.discardVideoUpload(uploadId);
+    };
+    if (!matchesSignature(upload.contentType ?? '', head)) {
+      await discard();
       throw new BadRequestError('FILE_TYPE_NOT_ALLOWED', this.media.typeProblem);
     }
     // Before it is public: a phone's video can carry where it was filmed.
@@ -243,7 +246,11 @@ export class ListingVideoService {
         write: (offset, bytes) => this.storage.patchPieces(key, offset, bytes),
       },
       upload.contentType ?? '',
-    );
+    ).catch(async (error: unknown) => {
+      // The file's own fault, so asking again cannot end differently.
+      if (error instanceof BadRequestError) await discard();
+      throw error;
+    });
     const storageKey = await this.storage.promote(upload.storageKey, 'listings', true);
     const url = this.url(uploadId);
     const oldKeys = await this.repository

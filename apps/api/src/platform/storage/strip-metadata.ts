@@ -37,6 +37,14 @@ function unreadable(): never {
   throw new BadRequestError('IMAGE_UNREADABLE', 'That photo could not be read. Try another one.');
 }
 
+/**
+ * Far more parts than a real picture has: an 8MB PNG in the usual 8KB chunks
+ * has a thousand, and a JPEG or WebP a few dozen.
+ */
+const MAX_PARTS = 10_000;
+/** Each scan redraws the whole picture. A progressive JPEG has about ten. */
+const MAX_SCANS = 100;
+
 // ── JPEG ────────────────────────────────────────────────────────────────────
 
 const SOI = 0xd8;
@@ -68,16 +76,12 @@ function keepsSegment(marker: number, payload: Buffer): boolean {
  * that is not stuffing (FF00), a restart (FFD0-D7) or fill (FFFF).
  */
 function scanEnd(bytes: Buffer, from: number): number {
-  let at = from;
-  while (at < bytes.length - 1) {
-    const next = bytes.indexOf(0xff, at);
-    if (next === -1 || next >= bytes.length - 1) break;
-    const following = bytes[next + 1] as number;
-    if (following === 0x00 || following === 0xff || (following >= 0xd0 && following <= 0xd7)) {
-      at = next + 1;
+  for (let at = from; at < bytes.length - 1; at += 1) {
+    if (bytes[at] !== 0xff) continue;
+    const following = bytes[at + 1] as number;
+    if (following === 0x00 || following === 0xff || (following >= 0xd0 && following <= 0xd7))
       continue;
-    }
-    return next;
+    return at;
   }
   return unreadable(); // no EOI: a cut-off file, or one hiding what follows
 }
@@ -88,9 +92,11 @@ function stripJpeg(bytes: Buffer): Buffer {
   const kept: Buffer[] = [bytes.subarray(0, 2)];
   let orientation: number | null = null;
   let offset = 2;
+  let scans = 0;
   let sawEnd = false;
 
-  while (offset < bytes.length) {
+  for (let part = 0; offset < bytes.length; part += 1) {
+    if (part >= MAX_PARTS) unreadable();
     if (bytes[offset] !== 0xff) unreadable();
 
     // Fill bytes: any number of 0xFF may precede a marker.
@@ -120,6 +126,8 @@ function stripJpeg(bytes: Buffer): Buffer {
     if (length < 2 || end > bytes.length) unreadable();
 
     if (marker === SOS) {
+      scans += 1;
+      if (scans > MAX_SCANS) unreadable();
       // The scan header and its compressed data. A progressive JPEG has
       // several scans, with tables between them, so the walk resumes after.
       const dataEnd = scanEnd(bytes, end);
@@ -217,7 +225,8 @@ function stripPng(bytes: Buffer): Buffer {
   let offset = 8;
   let sawEnd = false;
 
-  while (offset < bytes.length) {
+  for (let part = 0; offset < bytes.length; part += 1) {
+    if (part >= MAX_PARTS) unreadable();
     if (offset + 12 > bytes.length) unreadable();
     const length = bytes.readUInt32BE(offset);
     const type = bytes.toString('latin1', offset + 4, offset + 8);
@@ -268,7 +277,8 @@ function stripWebp(bytes: Buffer): Buffer {
   let orientation: number | null = null;
   let offset = 12;
 
-  while (offset < bytes.length) {
+  for (let part = 0; offset < bytes.length; part += 1) {
+    if (part >= MAX_PARTS) unreadable();
     if (offset + 8 > bytes.length) unreadable();
     const fourcc = bytes.toString('latin1', offset, offset + 4);
     const size = bytes.readUInt32LE(offset + 4);

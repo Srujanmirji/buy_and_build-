@@ -22,6 +22,10 @@ type Repository = Pick<
 export const MAX_TICKETS_PER_HOUR = 5;
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
+/** The longest address mail can be delivered to (RFC 5321). */
+const EMAIL_MAX = 254;
+/** Room for two numbers and a note, as people type them. */
+const PHONE_MAX = 60;
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 4000;
 
@@ -54,8 +58,14 @@ export class SupportService {
     // Lowercased because the CHECK constraint requires it, and because two
     // tickets from the same person should count as the same person.
     const email = text(source.email).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    // Length first: the pattern is only meant for text the size of an address.
+    if (email.length > EMAIL_MAX || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new BadRequestError('INVALID_EMAIL', 'Enter an email address we can reply to.');
+    }
+
+    const phone = text(source.phone);
+    if (phone.length > PHONE_MAX) {
+      throw new BadRequestError('INVALID_PHONE', 'Enter one phone number, or leave it empty.');
     }
 
     const message = text(source.message);
@@ -89,7 +99,7 @@ export class SupportService {
       userId,
       name,
       email,
-      phone: text(source.phone) === '' ? null : text(source.phone),
+      phone: phone === '' ? null : phone,
       category,
       priority,
       message,
