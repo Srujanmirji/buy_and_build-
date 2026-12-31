@@ -167,3 +167,15 @@ test('refuses a status that is not a decision', async () => {
     /answer the ticket/i,
   );
 });
+
+test('refuses a phone box holding far more than a phone number', async () => {
+  const { service, stored } = buildService();
+  await assert.rejects(service.open({ ...TICKET, phone: '9'.repeat(61) }, null, 'BNB-HELP-2026-1'), {
+    code: 'INVALID_PHONE',
+  });
+  assert.equal(stored(), undefined);
+
+  const two = '+91 98450 12345 / +91 98450 12346 (after 6pm)';
+  await service.open({ ...TICKET, phone: two }, null, 'BNB-HELP-2026-1');
+  assert.equal(stored()?.phone, two);
+});
