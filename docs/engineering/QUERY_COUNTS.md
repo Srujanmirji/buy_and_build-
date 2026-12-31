@@ -92,3 +92,5 @@ statement twice, it is for two different kinds of media, however many files ther
 The data above did not grow these reads past one or two rows, so their counts do not show
 how they behave with many: the project page, the expert page, my service businesses, support
 tickets, the service workspace, seller enquiries and the seller statement.
+Those seven are asked for 2 rows and for 15 in
+`apps/api/src/modules/query-count.integration.test.ts`, which fails if the counts differ.
