@@ -59,7 +59,10 @@ export function MyProducts() {
           key={show}
           show={show}
           prices={prices}
-          onShow={(next) => go(next === 'all' ? null : next)}
+          onShow={(next) => {
+            // Pressing the one already open changes nothing, so its search and page stay.
+            if (next !== show) go(next === 'all' ? null : next);
+          }}
           onSelect={() => go('select')}
         />
       )}
