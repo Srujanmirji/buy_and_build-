@@ -53,6 +53,9 @@ function load<T = Record<string, (props?: object) => Drawn>>(
 const HOME = { listingCode: 'BB-1' };
 
 interface Shortlist {
+  error: Error | null;
+  clearError: () => void;
+  removeGone: (code: string) => void;
   isSaved: (code: string) => boolean;
   toggle: (listing: object) => void;
   setSaved: (listing: object, save: boolean) => void;
@@ -65,15 +68,24 @@ function refusing(loaded?: { items: object[] }) {
   const told: string[][] = [];
   const running: Promise<unknown>[] = [];
   const refuse = () => Promise.reject(new Error('Try later.'));
+  // The hook's two changes, kept between reads in the order it makes them.
+  const changes: MutationObserver<unknown, Error, unknown>[] = [];
+  let next = 0;
   const { useShortlist: readList } = load<{ useShortlist: () => Shortlist }>('./useShortlist.ts', {
     'react-native': { Alert: { alert: (...words: string[]) => void told.push(words) } },
     '@tanstack/react-query': {
       useQueryClient: () => client,
       useQuery: () => ({ data: undefined }),
-      useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => ({
-        mutate: (given: unknown) =>
-          void running.push(new MutationObserver(client, options).mutate(given).catch(() => {})),
-      }),
+      useMutation: (options: MutationObserverOptions<unknown, Error, unknown>) => {
+        const change = (changes[next++] ??= new MutationObserver(client, options));
+        const { error, isError } = change.getCurrentResult();
+        return {
+          error,
+          isError,
+          reset: () => change.reset(),
+          mutate: (given: unknown) => void running.push(change.mutate(given).catch(() => {})),
+        };
+      },
     },
     '@/features/reveals/useHiddenCodes': { useHiddenCodes: () => ({ listings: new Set() }) },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
@@ -85,7 +97,11 @@ function refusing(loaded?: { items: object[] }) {
     client.clear();
     return list;
   };
-  return { list: readList(), told, settled };
+  const read = () => {
+    next = 0;
+    return readList();
+  };
+  return { list: read(), read, told, settled };
 }
 
 test('a refused tap on a heart says why', async () => {
@@ -106,6 +122,20 @@ test('a refused save on a list that never loaded leaves the heart empty', async 
   const { list, settled } = refusing();
   list.toggle(HOME);
   assert.equal(await settled(), undefined);
+});
+
+test('what a refusal said on the Saved tab goes when it is cleared', async () => {
+  for (const change of [
+    (list: Shortlist) => list.setSaved(HOME, false),
+    (list: Shortlist) => list.removeGone('BB-1'),
+  ]) {
+    const { list, read, settled } = refusing({ items: [HOME] });
+    change(list);
+    await settled();
+    assert.equal(read().error?.message, 'Try later.');
+    read().clearError();
+    assert.equal(read().error, null);
+  }
 });
 
 const isDrawn = (each: unknown): each is Drawn =>
