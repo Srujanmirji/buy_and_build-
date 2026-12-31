@@ -3955,6 +3955,16 @@ details.property-filter-group {
   .property-search-intro p {
     display: none;
   }
+  /* The count shares a row with Filters, so the sort box below has room for its words. */
+  .property-search-toolbar {
+    gap: 8px;
+  }
+  .property-search-actions {
+    display: contents;
+  }
+  .property-search-count {
+    flex: 1 1 calc(100% - 140px);
+  }
 }
 
 /* ── Seller badge: one per listing, from review fields only ─────────────── */
