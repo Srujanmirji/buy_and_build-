@@ -15,6 +15,8 @@ test.each([
     'UsersManager',
     /className=(?:"|\{`)[^"`]*(?:cursor-pointer bg-transparent|rounded-lg text-\[11px\])[^"`]*/g,
   ],
+  ['UsersManager', /className=\{`[^`]*px-3 py-1\.5 rounded-full[^`]*/g],
+  ['SupportQueueView', /className=\{`[^`]*px-3 py-1\.5 rounded-full[^`]*/g],
   ['AdForm', /'mt-1 block [^']*'/g],
   ['BulkProductsView', /className="[^"]*(?:block [^"]*w-full|w-48)[^"]*"/g],
   ['AddProductsSheet', /className="[^"]*block [^"]*w-full[^"]*"/g],
