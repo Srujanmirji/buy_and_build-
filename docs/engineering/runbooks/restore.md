@@ -161,3 +161,4 @@ old or more.
 | ---------- | --------------------------- | ------------------------------- | -------------------------- | ------------- |
 | 2026-11-09 | (recorded in db-backup.yml) |                                 | 44 / — (21,131 rows total) |               |
 | 2026-12-23 | Srujanmirji                 | railway-2026-12-23T0548Z.sql.gz | 81 tables, 117500 rows     | load took 3 s |
+| 2026-12-31 | Srujanmirji                 | railway-2026-12-31T0613Z.sql.gz | 85 tables, 117555 rows     | load took 2 s |
