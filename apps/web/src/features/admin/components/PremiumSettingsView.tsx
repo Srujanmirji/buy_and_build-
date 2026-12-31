@@ -374,7 +374,7 @@ export function PremiumSettingsView() {
             <button
               type="submit"
               disabled={isSaving}
-              className="mt-4 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl transition-colors cursor-pointer border-none"
+              className="mt-4 min-h-11 px-5 py-2.5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl transition-colors cursor-pointer border-none"
             >
               {isSaving ? 'Saving…' : 'Save membership settings'}
             </button>

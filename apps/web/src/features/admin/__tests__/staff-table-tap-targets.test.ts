@@ -20,3 +20,15 @@ test.each([
   expect(found.length).toBeGreaterThan(0);
   for (const control of found) expect(control).toContain('min-h-11');
 });
+
+test.each([
+  'DeliveryAreasView',
+  'PremiumSettingsView',
+  'ProductsView',
+  'RevenueSheetsView',
+  'SellersView',
+])('%s gives every button and link a 44 px height', (name) => {
+  const found = read(name).match(/<(button|a)\b[\s\S]*?<\/\1>/g) ?? [];
+  expect(found.length).toBeGreaterThan(0);
+  for (const control of found) expect(control).toContain('min-h-11');
+});

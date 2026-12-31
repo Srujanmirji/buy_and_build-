@@ -149,7 +149,7 @@ export function RevenueSheetsView() {
           <button
             type="button"
             onClick={() => exportCsv('summary')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-ink text-white text-xs font-bold hover:opacity-90 transition border-none cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-ink text-white text-xs font-bold hover:opacity-90 transition border-none cursor-pointer"
           >
             <MarketplaceIcon name="file" className="h-3.5 w-3.5" />
             <span>Export Period Summary CSV</span>
@@ -157,7 +157,7 @@ export function RevenueSheetsView() {
           <button
             type="button"
             onClick={() => exportCsv('orders')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-brand-ink text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-brand-ink text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
           >
             <MarketplaceIcon name="file" className="h-3.5 w-3.5" />
             <span>Export Order &amp; GST Register CSV</span>
@@ -191,7 +191,7 @@ export function RevenueSheetsView() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleGranularityChange(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border-none ${
+                  className={`min-h-11 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border-none ${
                     active
                       ? 'bg-brand-ink text-white shadow-sm'
                       : 'bg-transparent text-slate-600 hover:text-brand-ink'
@@ -211,7 +211,7 @@ export function RevenueSheetsView() {
               <button
                 type="button"
                 onClick={() => setFiscalMode('indian_fy')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer border-none ${
+                className={`min-h-11 px-3 py-1 rounded-lg text-xs font-bold cursor-pointer border-none ${
                   fiscalMode === 'indian_fy'
                     ? 'bg-white text-brand-ink shadow-sm'
                     : 'bg-transparent text-slate-600'
@@ -222,7 +222,7 @@ export function RevenueSheetsView() {
               <button
                 type="button"
                 onClick={() => setFiscalMode('calendar')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer border-none ${
+                className={`min-h-11 px-3 py-1 rounded-lg text-xs font-bold cursor-pointer border-none ${
                   fiscalMode === 'calendar'
                     ? 'bg-white text-brand-ink shadow-sm'
                     : 'bg-transparent text-slate-600'
@@ -264,28 +264,28 @@ export function RevenueSheetsView() {
             <button
               type="button"
               onClick={() => applyPreset('30d')}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
+              className="min-h-11 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
             >
               Last 30 days
             </button>
             <button
               type="button"
               onClick={() => applyPreset('month')}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
+              className="min-h-11 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
             >
               This Month
             </button>
             <button
               type="button"
               onClick={() => applyPreset('this_fy')}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
+              className="min-h-11 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
             >
               This FY
             </button>
             <button
               type="button"
               onClick={() => applyPreset('last_fy')}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
+              className="min-h-11 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
             >
               Last FY
             </button>
@@ -302,7 +302,7 @@ export function RevenueSheetsView() {
           <button
             type="button"
             onClick={() => setReloadNonce((n) => n + 1)}
-            className="px-3 py-1.5 rounded-lg bg-rose-900 text-white text-xs font-bold cursor-pointer border-none"
+            className="min-h-11 px-3 py-1.5 rounded-lg bg-rose-900 text-white text-xs font-bold cursor-pointer border-none"
           >
             Retry
           </button>
@@ -397,7 +397,7 @@ export function RevenueSheetsView() {
             <button
               type="button"
               onClick={() => setShowGstSlabs((v) => !v)}
-              className="w-full px-4 py-3 flex items-center justify-between text-left bg-slate-50/70 hover:bg-slate-50 cursor-pointer border-none"
+              className="w-full min-h-11 px-4 py-3 flex items-center justify-between text-left bg-slate-50/70 hover:bg-slate-50 cursor-pointer border-none"
             >
               <span className="text-xs font-black uppercase tracking-wider text-slate-600">
                 GST Slab Breakdown ({sheet.from} to {sheet.to} IST)

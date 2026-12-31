@@ -179,7 +179,7 @@ export function ProductsView({ readOnly = false }: { readOnly?: boolean } = {}) 
             type="button"
             onClick={() => setEditing({ ...BLANK, category: categories[0]?.slug ?? '' })}
             disabled={categories.length === 0}
-            className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           >
             Add a product
           </button>
@@ -390,7 +390,7 @@ function AttentionChip({
       type="button"
       onClick={onClick}
       aria-pressed={isOn}
-      className={`rounded-full border px-3 py-1 text-xs font-bold ${
+      className={`min-h-11 rounded-full border px-3 py-1 text-xs font-bold ${
         isOn
           ? 'border-on-surface bg-on-surface text-white'
           : 'border-outline-variant text-on-surface-variant hover:bg-surface-variant'
@@ -461,7 +461,7 @@ function BulkGst({
             )
             .finally(() => setIsSaving(false));
         }}
-        className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+        className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
       >
         {isSaving ? 'Applying…' : `Apply to ${count}`}
       </button>
@@ -469,7 +469,7 @@ function BulkGst({
       <button
         type="button"
         onClick={onCancel}
-        className="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold text-on-surface"
+        className="min-h-11 rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold text-on-surface"
       >
         Clear selection
       </button>
@@ -515,7 +515,7 @@ function Paging({
           type="button"
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
-          className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+          className="min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
         >
           Previous
         </button>
@@ -526,7 +526,7 @@ function Paging({
           type="button"
           disabled={page >= lastPage}
           onClick={() => onPage(page + 1)}
-          className="rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
+          className="min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-bold text-on-surface disabled:opacity-40"
         >
           Next
         </button>
@@ -941,7 +941,7 @@ function ProductForm({
         />
       </Field>
 
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={draft.isActive !== false}
@@ -957,11 +957,11 @@ function ProductForm({
         <button
           type="submit"
           disabled={isSaving}
-          className="rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-on-surface px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
         >
           {isSaving ? 'Saving…' : 'Save product'}
         </button>
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-bold">
+        <button type="button" onClick={onCancel} className="min-h-11 px-4 py-2 text-sm font-bold">
           Cancel
         </button>
       </div>
@@ -1014,7 +1014,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onClick={() => move(index, -1)}
             aria-label={`Move specification ${index + 1} up`}
             data-tip={`Move specification ${index + 1} up`}
-            className={`relative px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
+            className={`relative -my-1 inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
           >
             ↑
           </button>
@@ -1024,7 +1024,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onClick={() => move(index, 1)}
             aria-label={`Move specification ${index + 1} down`}
             data-tip={`Move specification ${index + 1} down`}
-            className={`relative px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
+            className={`relative -my-1 inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-xs font-bold disabled:opacity-30 ${ICON_TIP}`}
           >
             ↓
           </button>
@@ -1032,7 +1032,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             type="button"
             onClick={() => onChange(specs.filter((_, i) => i !== index))}
             aria-label={`Remove specification ${index + 1}`}
-            className="px-1 text-xs font-bold text-rose-700"
+            className="-my-1 inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-xs font-bold text-rose-700"
           >
             Remove
           </button>
@@ -1042,7 +1042,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
         <button
           type="button"
           onClick={() => onChange([...specs, { label: '', value: '' }])}
-          className="text-xs font-bold underline"
+          className="inline-flex min-h-11 items-center text-xs font-bold underline"
         >
           + Add a specification
         </button>
@@ -1095,7 +1095,7 @@ function CategoryManager({
         <button
           type="button"
           onClick={() => setIsOpen((open) => !open)}
-          className="text-xs font-bold underline"
+          className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold underline"
         >
           {isOpen ? 'Close' : 'Add a category'}
         </button>
@@ -1123,7 +1123,7 @@ function CategoryManager({
             <button
               type="button"
               onClick={() => void add()}
-              className="rounded-lg border border-outline px-3 py-1 text-xs font-bold"
+              className="min-h-11 rounded-lg border border-outline px-3 py-1 text-xs font-bold"
             >
               Add
             </button>
@@ -1200,7 +1200,11 @@ function SubcategoryManager({
             ({shelves.length}, with {subcategories.length - shelves.length} types inside them)
           </span>
         </h3>
-        <button type="button" onClick={() => setIsOpen((open) => !open)} className="text-xs font-bold underline">
+        <button
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold underline"
+        >
           {isOpen ? 'Close' : 'Add a sub-category or type'}
         </button>
       </div>
@@ -1220,7 +1224,7 @@ function SubcategoryManager({
                   .join(' · ')}
                 {subcategories.some((sub) => sub.parentSlug && sub.categorySlug === category.slug) && (
                   <details>
-                    <summary className="cursor-pointer font-bold">Types</summary>
+                    <summary className="-my-2 cursor-pointer py-3.5 font-bold">Types</summary>
                     <ul className="ml-4">
                       {shelves
                         .filter((sub) => sub.categorySlug === category.slug && typesOf(sub.slug).length > 0)
@@ -1285,7 +1289,7 @@ function SubcategoryManager({
             <button
               type="button"
               onClick={() => void add()}
-              className="rounded-lg border border-outline px-3 py-1 text-xs font-bold"
+              className="min-h-11 rounded-lg border border-outline px-3 py-1 text-xs font-bold"
             >
               Add
             </button>
