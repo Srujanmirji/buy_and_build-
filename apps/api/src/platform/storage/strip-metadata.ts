@@ -74,16 +74,11 @@ function keepsSegment(marker: number, payload: Buffer): boolean {
  * that is not stuffing (FF00), a restart (FFD0-D7) or fill (FFFF).
  */
 function scanEnd(bytes: Buffer, from: number): number {
-  let at = from;
-  while (at < bytes.length - 1) {
-    const next = bytes.indexOf(0xff, at);
-    if (next === -1 || next >= bytes.length - 1) break;
-    const following = bytes[next + 1] as number;
-    if (following === 0x00 || following === 0xff || (following >= 0xd0 && following <= 0xd7)) {
-      at = next + 1;
-      continue;
-    }
-    return next;
+  for (let at = from; at < bytes.length - 1; at += 1) {
+    if (bytes[at] !== 0xff) continue;
+    const following = bytes[at + 1] as number;
+    if (following === 0x00 || following === 0xff || (following >= 0xd0 && following <= 0xd7)) continue;
+    return at;
   }
   return unreadable(); // no EOI: a cut-off file, or one hiding what follows
 }
