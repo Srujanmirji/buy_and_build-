@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import type { AdInput, AdminAd, AdPlacement } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { ApiError } from '../../../shared/api/problem';
 
 export const PLACEMENT_LABELS: Record<AdPlacement, string> = {
   property_detail_sidebar: 'Property page, beside the contact card',
@@ -20,6 +21,15 @@ function localInput(iso: string): string {
   const date = new Date(iso);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
+
+/** Each field with a message of its own, in the order they are on the form. */
+type Field = 'advertiserName' | 'headline' | 'ctaLabel' | 'targetUrl' | 'startsAt' | 'endsAt' | 'image';
+type FieldErrors = Partial<Record<Field, string>>;
+
+const FIELD =
+  'mt-1 block w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface aria-[invalid=true]:border-rose-500';
+const LABEL = 'block text-xs font-bold text-on-surface-variant';
+const fieldId = (field: Field) => `ad-${field}`;
 
 interface AdFormProps {
   /** The ad being edited, or undefined to create one. */
@@ -46,6 +56,7 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
   );
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const sending = useRef<AbortController | null>(null);
   /** Where focus goes once saving stops: the button that had it is off or gone. */
@@ -56,19 +67,28 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
     focusAfter.current = '';
   }, [isSaving]);
 
+  /** What is wrong, top field first. */
+  function problems(): FieldErrors {
+    const found: FieldErrors = {};
+    if (advertiserName.trim() === '') found.advertiserName = 'Enter the advertiser.';
+    if (headline.trim() === '') found.headline = 'Enter a headline.';
+    if (ctaLabel.trim() === '') found.ctaLabel = 'Enter the button text.';
+    if (!targetUrl.trim().startsWith('https://')) found.targetUrl = 'The link must start with https://.';
+    if (startsAt === '') found.startsAt = 'Choose when the ad starts.';
+    if (endsAt === '') found.endsAt = 'Choose when the ad ends.';
+    else if (new Date(endsAt) <= new Date(startsAt)) found.endsAt = 'The end must be after the start.';
+    if (!ad && image === null) found.image = 'Choose an image. An ad without one is never shown.';
+    return found;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    if (!targetUrl.trim().startsWith('https://')) {
-      setError('The link must start with https://.');
-      return;
-    }
-    if (new Date(endsAt) <= new Date(startsAt)) {
-      setError('The end must be after the start.');
-      return;
-    }
-    if (!ad && image === null) {
-      setError('Choose an image. An ad without one is never shown.');
+    const found = problems();
+    setFieldErrors(found);
+    const [first] = Object.keys(found) as Field[];
+    if (first) {
+      document.getElementById(fieldId(first))?.focus();
       return;
     }
 
@@ -91,15 +111,25 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
         controller.signal,
       );
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Could not save the ad.');
-      focusAfter.current = ERROR_ID;
+      // The server reads the link more closely than the check above.
+      if (cause instanceof ApiError && cause.code === 'INVALID_TARGET_URL') {
+        setFieldErrors({ targetUrl: cause.message });
+        focusAfter.current = fieldId('targetUrl');
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Could not save the ad.');
+        focusAfter.current = ERROR_ID;
+      }
     } finally {
       setIsSaving(false);
     }
   }
 
-  const field = 'mt-1 block w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface';
-  const label = 'block text-xs font-bold text-on-surface-variant';
+  /** The message goes when the field is changed. */
+  const checked = (name: Field) => ({
+    name,
+    error: fieldErrors[name],
+    onInput: () => setFieldErrors((current) => ({ ...current, [name]: undefined })),
+  });
 
   return (
     <form
@@ -114,9 +144,9 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
 
       {/* Off while saving: what is typed then would not be in what was sent. */}
       <fieldset disabled={isSaving} className="grid min-w-0 gap-4 md:grid-cols-2">
-        <label className={label}>
+        <label className={LABEL}>
           Placement
-          <select value={placement} onChange={(e) => setPlacement(e.target.value as AdPlacement)} className={field}>
+          <select value={placement} onChange={(e) => setPlacement(e.target.value as AdPlacement)} className={FIELD}>
             {Object.entries(PLACEMENT_LABELS).map(([value, text]) => (
               <option key={value} value={value}>
                 {text}
@@ -124,44 +154,68 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
             ))}
           </select>
         </label>
-        <label className={label}>
-          Advertiser
-          <input required maxLength={80} value={advertiserName} onChange={(e) => setAdvertiserName(e.target.value)} className={field} />
-        </label>
-        <label className={label}>
-          Headline
-          <input required maxLength={90} value={headline} onChange={(e) => setHeadline(e.target.value)} className={field} />
-        </label>
-        <label className={label}>
-          Button text
-          <input required maxLength={24} value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} className={field} />
-        </label>
-        <label className={label}>
-          Link (https only)
-          <input required type="url" maxLength={2048} value={targetUrl} onChange={(e) => setTargetUrl(e.target.value)} className={field} />
-        </label>
-        <label className={label}>
+        <AdField
+          {...checked('advertiserName')}
+          label="Advertiser"
+          required
+          maxLength={80}
+          value={advertiserName}
+          onChange={(e) => setAdvertiserName(e.target.value)}
+        />
+        <AdField
+          {...checked('headline')}
+          label="Headline"
+          required
+          maxLength={90}
+          value={headline}
+          onChange={(e) => setHeadline(e.target.value)}
+        />
+        <AdField
+          {...checked('ctaLabel')}
+          label="Button text"
+          required
+          maxLength={24}
+          value={ctaLabel}
+          onChange={(e) => setCtaLabel(e.target.value)}
+        />
+        <AdField
+          {...checked('targetUrl')}
+          label="Link (https only)"
+          required
+          type="url"
+          maxLength={2048}
+          value={targetUrl}
+          onChange={(e) => setTargetUrl(e.target.value)}
+        />
+        <label className={LABEL}>
           City (leave empty for every city)
-          <input maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} className={field} />
+          <input maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} className={FIELD} />
         </label>
-        <label className={label}>
-          Starts
-          <input required type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className={field} />
-        </label>
-        <label className={label}>
-          Ends
-          <input required type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className={field} />
-        </label>
-        <label className={`${label} md:col-span-2`}>
-          {ad ? 'Replace image (optional)' : 'Image'} — 16:9, at least 1200px wide; JPEG, PNG or WebP
-          <input
-            type="file"
-            accept={IMAGE_TYPES}
-            required={!ad}
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-            className={field}
-          />
-        </label>
+        <AdField
+          {...checked('startsAt')}
+          label="Starts"
+          required
+          type="datetime-local"
+          value={startsAt}
+          onChange={(e) => setStartsAt(e.target.value)}
+        />
+        <AdField
+          {...checked('endsAt')}
+          label="Ends"
+          required
+          type="datetime-local"
+          value={endsAt}
+          onChange={(e) => setEndsAt(e.target.value)}
+        />
+        <AdField
+          {...checked('image')}
+          label={`${ad ? 'Replace image (optional)' : 'Image'} — 16:9, at least 1200px wide; JPEG, PNG or WebP`}
+          type="file"
+          accept={IMAGE_TYPES}
+          required={!ad}
+          onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+          wrapperClassName="md:col-span-2"
+        />
       </fieldset>
 
       {isSaving && image !== null && (
@@ -198,5 +252,36 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
         </button>
       </div>
     </form>
+  );
+}
+
+interface AdFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  name: Field;
+  label: string;
+  error?: string;
+  wrapperClassName?: string;
+}
+
+/** A labelled input. Its message is outside the label, so it is read as a description, not as the name. */
+function AdField({ name, label, error, wrapperClassName, ...input }: AdFieldProps) {
+  const id = fieldId(name);
+  return (
+    <div className={wrapperClassName}>
+      <label className={LABEL}>
+        {label}
+        <input
+          {...input}
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={FIELD}
+        />
+      </label>
+      {error && (
+        <p id={`${id}-error`} role="alert" className="mt-1 text-xs font-bold text-rose-700">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

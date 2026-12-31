@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AdminAd } from '@buybuild/contracts/types';
+import { ApiError } from '../../../shared/api/problem';
 import { AdsManagerView } from '../components/AdsManagerView';
 import * as client from '../ads-admin.api';
 
@@ -98,13 +99,15 @@ describe('Ads manager', () => {
     await user.clear(link);
     await user.type(link, 'javascript:alert(1)');
     await user.click(screen.getByRole('button', { name: 'Create ad' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The link must start with https://.');
+    expect(link).toHaveAccessibleDescription('The link must start with https://.');
+    expect(link).toHaveFocus();
     expect(create).not.toHaveBeenCalled();
 
     await user.clear(link);
     await user.type(link, 'https://acme.example');
     await user.click(screen.getByRole('button', { name: 'Create ad' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Choose an image/);
+    expect(screen.getByLabelText(/^Image/)).toHaveAccessibleDescription(/Choose an image/);
+    expect(screen.getByLabelText(/^Image/)).toHaveFocus();
 
     const file = new File(['x'], 'ad.png', { type: 'image/png' });
     await user.upload(screen.getByLabelText(/^Image/), file);
@@ -121,6 +124,64 @@ describe('Ads manager', () => {
       }),
     );
     expect(await screen.findByText('Ad created.')).toBeInTheDocument();
+  });
+
+  test('each mistake is said beside its field, and focus goes to the first one', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([]);
+    const create = vi.spyOn(client, 'createAd').mockResolvedValue(ad());
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'New ad' }));
+    await user.type(screen.getByLabelText('Advertiser'), 'Acme Homes');
+    fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2026-12-10T10:00' } });
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2026-12-09T10:00' } });
+    await user.click(screen.getByRole('button', { name: 'Create ad' }));
+
+    const headline = screen.getByLabelText('Headline');
+    expect(headline).toHaveFocus();
+    expect(headline).toBeInvalid();
+    expect(headline).toHaveAccessibleDescription('Enter a headline.');
+    expect(screen.getByLabelText('Button text')).toHaveAccessibleDescription('Enter the button text.');
+    expect(screen.getByLabelText('Ends')).toHaveAccessibleDescription('The end must be after the start.');
+    expect(screen.getByLabelText(/^Image/)).toHaveAccessibleDescription(/Choose an image/);
+    expect(screen.getByLabelText('Advertiser')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByLabelText('Starts')).not.toHaveAttribute('aria-invalid');
+    expect(create).not.toHaveBeenCalled();
+
+    await user.type(headline, 'Homes near you');
+    expect(headline).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText('Enter a headline.')).not.toBeInTheDocument();
+  });
+
+  test('an emptied date is asked for again', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    const update = vi.spyOn(client, 'updateAd').mockResolvedValue(ad());
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Homes near Vidyanagar' }));
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByLabelText('Ends')).toHaveFocus();
+    expect(screen.getByLabelText('Ends')).toHaveAccessibleDescription('Choose when the ad ends.');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  test('what the server says about the link is shown at the link', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    vi.spyOn(client, 'updateAd').mockRejectedValue(
+      new ApiError(400, 'The link must be a full https:// address.', 'INVALID_TARGET_URL'),
+    );
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Homes near Vidyanagar' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    const link = screen.getByLabelText('Link (https only)');
+    await waitFor(() => expect(link).toHaveFocus());
+    expect(link).toBeInvalid();
+    expect(link).toHaveAccessibleDescription('The link must be a full https:// address.');
   });
 
   test('cancelling the picture keeps the form, and saving again changes the same ad', async () => {
