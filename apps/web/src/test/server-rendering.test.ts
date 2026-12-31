@@ -11,6 +11,7 @@ import * as providerPage from '../features/services/routes/ProviderDetailPage';
 import * as groupPage from '../features/services/routes/ServiceGroupPage';
 import * as root from '../root';
 import routes from '../routes';
+import { PRIVATE_ROUTES } from '../seo/private-pages';
 
 /**
  * What the server does before it writes any HTML.
@@ -247,7 +248,7 @@ describe('the one address of every public page', () => {
     canonicalUrl: 'https://buynbuild.app/properties/in',
   };
 
-  it.each([
+  const INDEXED: [string, string][] = [
     ['properties', '/properties'],
     ['properties/in', '/properties/in'],
     ['properties/post', '/properties/post'],
@@ -271,11 +272,30 @@ describe('the one address of every public page', () => {
     ['privacy', '/privacy'],
     ['terms', '/terms'],
     ['delete-account', '/delete-account'],
-  ])('/%s is indexed at %s', async (path, address) => {
+  ];
+
+  it.each(INDEXED)('/%s is indexed at %s', async (path, address) => {
     const tags = (await metaAt(path))(metaArgs(someData));
 
     expect(canonicalsOf(tags)).toEqual([`https://buynbuild.app${address}`]);
     expect(robotsOf(tags)).toBeUndefined();
+  });
+
+  it('covers every page at a fixed address that is not private or noindex', async () => {
+    const isOpen = (entry: Entry) =>
+      !PRIVATE_ROUTES.has(entry.id ?? entry.file.replace(/\.tsx?$/, ''));
+    const open = (entries: Entry[]): Entry[] =>
+      entries.filter(isOpen).flatMap((entry) => [entry, ...open(entry.children ?? [])]);
+    const unlisted: string[] = [];
+    for (const { path, file } of open(routes as Entry[])) {
+      if (!path || /[:*]/.test(path) || !modules[`../${file}`]) continue;
+      if (INDEXED.some(([listed]) => listed === path)) continue;
+      const { meta } = await modules[`../${file}`]!();
+      if (!meta || !robotsOf(meta(metaArgs(someData)))) unlisted.push(path);
+    }
+
+    // The search has an address per city and tab, covered above; the other only redirects.
+    expect(unlisted).toEqual(['properties/search', 'services/become-an-expert']);
   });
 
   it.each([

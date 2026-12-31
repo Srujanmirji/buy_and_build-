@@ -9,6 +9,7 @@ import { checkApiOrigin } from '@/shared/api/api-origin';
 import { writeAccessLogAsJson } from '@/shared/lib/access-log';
 import { isAdminHost } from '@/shared/lib/admin-host';
 import { logServerError, requestIdOf } from '@/shared/lib/server-log';
+import { isPrivatePage } from './seo/private-pages';
 
 // Once, as the server loads this module.
 if (import.meta.env.PROD) {
@@ -118,6 +119,9 @@ export default function handleRequest(
           // should only ever know the main one.
           if (isAdminHost(request.headers.get('host'))) {
             responseHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+          } else if (isPrivatePage(routerContext.staticHandlerContext.matches)) {
+            // robots.txt leaves these open, or a crawler would never read this.
+            responseHeaders.set('X-Robots-Tag', 'noindex');
           }
           if (import.meta.env.PROD) {
             responseHeaders.set('Content-Security-Policy', contentSecurityPolicy(nonce));

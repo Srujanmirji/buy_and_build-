@@ -1,11 +1,14 @@
+import { matchRoutes, type RouteObject } from 'react-router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
+import { isPrivatePage, PRIVATE_ROUTES } from '../seo/private-pages';
 import * as robots from '../seo/robots';
 import * as sitemap from '../seo/sitemap';
 import * as detailPage from '../features/properties/routes/PropertyDetailPage';
 import * as placePage from '../features/properties/routes/PlacePage';
 import * as homePage from '../features/home/routes/HomePage';
 import * as sellerPage from '../features/seller/routes/SellerPage';
+import routes from '../routes';
 
 /**
  * What crawlers are told: what they may read, every page worth reading, and
@@ -37,18 +40,86 @@ describe('links shared in a chat', () => {
 });
 
 describe('robots.txt', () => {
-  it('opens the public site, closes private screens, and points at the sitemap', async () => {
+  it('leaves private screens readable, so their noindex is seen, and points at the sitemap', async () => {
     const response = robots.loader({ request: request('https://buynbuild.app/robots.txt') } as never);
     const body = await response.text();
 
     expect(response.headers.get('Content-Type')).toMatch(/text\/plain/);
     expect(body).toContain('Allow: /');
-    for (const closed of ['/admin', '/account', '/checkout', '/agent/']) {
-      expect(body).toContain(`Disallow: ${closed}`);
-    }
     // The filtered search is endless near-duplicates; place pages replace it.
-    expect(body).toContain('Disallow: /properties?');
+    expect(body.match(/^Disallow: .*$/gm)).toEqual(['Disallow: /properties?']);
     expect(body).toContain('Sitemap: https://buynbuild.app/sitemap.xml');
+  });
+});
+
+describe('pages that are someone’s own', () => {
+  type Entry = { id?: string; path?: string; index?: boolean; file: string; children?: Entry[] };
+  /** The route table with the ids the framework gives it. */
+  const withIds = (entries: Entry[]): RouteObject[] =>
+    entries.map(
+      ({ id, path, index, file, children }) =>
+        ({
+          id: id ?? file.replace(/\.tsx?$/, ''),
+          path,
+          index,
+          children: children && withIds(children),
+        }) as RouteObject,
+    );
+  const table = withIds(routes as Entry[]);
+  const isPrivate = (address: string) =>
+    isPrivatePage((matchRoutes(table, address) ?? []) as { route: { id: string } }[]);
+
+  it.each([
+    '/account',
+    '/account/profile',
+    '/Account/Orders/',
+    '/admin',
+    '/admin/services',
+    '/service-operations',
+    '/verify',
+    '/auth',
+    '/checkout',
+    '/seller/materials',
+    '/seller/orders',
+    '/seller/earnings',
+    '/seller/enquiries',
+    '/agent/login',
+    '/agent/onboarding',
+    '/agent/onboarding/details',
+    '/agent/application-status',
+    '/agent/application-submitted',
+    '/agent/dashboard',
+    '/agent/projects/new',
+    '/services/workspace',
+    '/services/request',
+    '/services/experts/PRO-1/book',
+    '/properties/requirements/mine',
+    '/error/500',
+  ])('%s asks not to be listed', (address) => {
+    expect(isPrivate(address)).toBe(true);
+  });
+
+  it.each([
+    '/',
+    '/properties',
+    '/properties/PROP-2026-000001',
+    '/materials/sellers/shop-1',
+    '/materials/category/cement',
+    '/services/experts/PRO-1',
+    '/services/list-your-business',
+    '/services/become-a-provider',
+    '/seller',
+    '/agent',
+    '/premium',
+  ])('%s is left as it is', (address) => {
+    expect(isPrivate(address)).toBe(false);
+  });
+
+  it('names only routes that exist', () => {
+    const ids = (entries: RouteObject[]): string[] =>
+      entries.flatMap((entry) => [entry.id!, ...ids(entry.children ?? [])]);
+
+    expect([...PRIVATE_ROUTES].filter((id) => !ids(table).includes(id))).toEqual([]);
   });
 });
 
