@@ -487,6 +487,9 @@ interface ProductPictureProps {
   artClassName?: string;
   /** The page's main picture: load it first, not lazily. */
   priority?: boolean;
+  /** Both kept sizes and how wide it is drawn, so a sharp screen takes the large one. */
+  srcSet?: string;
+  sizes?: string;
 }
 
 /**
@@ -501,6 +504,8 @@ export function ProductPicture({
   className,
   artClassName,
   priority = false,
+  srcSet,
+  sizes,
 }: ProductPictureProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const image = useRef<HTMLImageElement>(null);
@@ -519,6 +524,8 @@ export function ProductPicture({
     <img
       ref={image}
       src={src}
+      srcSet={srcSet}
+      sizes={srcSet && sizes}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}

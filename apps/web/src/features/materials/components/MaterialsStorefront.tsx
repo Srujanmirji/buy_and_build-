@@ -10,7 +10,7 @@ import type { MaterialSKU } from '../../../shared/types/materials';
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { categoryPath, findMaterialCategory } from '../categories';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
-import { photoAt } from '../../../shared/lib/photo-size';
+import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
 import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
 
 /**
@@ -293,7 +293,7 @@ export function FeaturedProducts({
               to={`/materials/${item.id}`}
               className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg"
             >
-              <div className="relative flex h-40 items-center justify-center bg-gradient-to-b from-white to-slate-100 p-3">
+              <div className="relative flex h-48 items-center justify-center overflow-hidden bg-[#ffffff]">
                 {item.sellerCount > 1 && (
                   <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
                     {item.sellerCount} sellers
@@ -301,8 +301,10 @@ export function FeaturedProducts({
                 )}
                 <ProductPicture
                   src={photoAt(item.imageUrl, 480)}
+                  srcSet={photoSrcSet(item.imageUrl)}
+                  sizes="192px"
                   category={item.category}
-                  className="max-h-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-105"
+                  className="h-full w-full object-contain outline-none transition-transform duration-300 group-hover:scale-105"
                   artClassName="h-32 w-32 transition-transform duration-300 group-hover:scale-105"
                 />
               </div>

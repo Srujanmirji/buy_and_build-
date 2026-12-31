@@ -18,7 +18,7 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { publicUrl } from '../../../shared/lib/public-url';
 import { publicPageTags } from '../../../shared/lib/page-meta';
-import { photoAt } from '../../../shared/lib/photo-size';
+import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductDescription } from '../components/ProductDescription';
 import { ProductDetailTabs } from '../components/ProductDetailTabs';
@@ -416,13 +416,13 @@ export function MaterialProductDetailPage() {
         <section className="grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.95fr)]">
           {/* The photo, with its thumbnails in a row underneath, GoBuildMart's way. */}
           <div className="flex min-w-0 flex-col gap-3">
-            <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low p-8 shadow-sm">
+            <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-[#ffffff] shadow-sm">
               <ProductPicture
                 src={galleryImages[activeImage]}
                 category={product.category}
                 subcategory={product.subcategory}
                 alt={`${product.name} product view ${activeImage + 1}`}
-                className="max-h-full max-w-full object-contain drop-shadow-xl"
+                className="max-h-full max-w-full object-contain outline-none"
                 artClassName="h-3/4 w-3/4 drop-shadow-xl"
                 priority
               />
@@ -435,7 +435,7 @@ export function MaterialProductDetailPage() {
                   aria-label={`Show product image ${index + 1}`}
                   aria-pressed={activeImage === index}
                   onClick={() => setActiveImage(index)}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-surface-container-lowest p-1.5 transition sm:h-20 sm:w-20 ${
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-[#ffffff] p-0.5 transition sm:h-20 sm:w-20 ${
                     activeImage === index
                       ? 'border-primary shadow-sm'
                       : 'border-outline-variant opacity-75 hover:opacity-100'
@@ -857,13 +857,15 @@ export function MaterialProductDetailPage() {
                 to={`/materials/${item.id}`}
                 className="group overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm transition hover:-translate-y-0.5 hover:shadow-card"
               >
-                <div className="flex aspect-[4/3] items-center justify-center bg-surface-container-low p-5">
+                <div className="flex aspect-square items-center justify-center bg-[#ffffff]">
                   <ProductPicture
                     src={photoAt(item.imageUrl, 480)}
+                    srcSet={photoSrcSet(item.imageUrl)}
+                    sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw"
                     category={item.category}
                     subcategory={item.subcategory}
                     alt={item.name}
-                    className="max-h-full max-w-full object-contain"
+                    className="max-h-full max-w-full object-contain outline-none"
                     artClassName="h-full max-h-32 w-full"
                   />
                 </div>
