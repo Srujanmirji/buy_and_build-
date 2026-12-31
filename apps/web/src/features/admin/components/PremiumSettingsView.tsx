@@ -15,9 +15,27 @@ const RUPEES_PER_PAISA = 100;
 const MIN_MONTHLY_REVEALS = 1;
 const MAX_MONTHLY_REVEALS = 1000;
 
+/** What is wrong with each field, by the id of its input. */
+type FieldErrors = Partial<
+  Record<
+    | 'premium-price'
+    | 'premium-free-months'
+    | 'premium-monthly-reveals'
+    | 'premium-member-reveals'
+    | 'premium-owner-price',
+    string
+  >
+>;
+
+const isPrice = (rupees: number) => Number.isFinite(rupees) && rupees > 0;
+/** A blank box reads as 0, which is under the minimum. */
+const isRevealCount = (count: number) =>
+  Number.isInteger(count) && count >= MIN_MONTHLY_REVEALS && count <= MAX_MONTHLY_REVEALS;
+
 export function PremiumSettingsView() {
   const [saved, setSaved] = useState<AdminPremium | null>(null);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -61,42 +79,34 @@ export function PremiumSettingsView() {
     setMessage('');
 
     const rupees = Number(priceRupees.trim());
-    if (!Number.isFinite(rupees) || rupees <= 0) {
-      setError('Enter the monthly price in rupees.');
-      return;
-    }
-
-    const months = Number(freeTrialMonths.trim() === '' ? 0 : freeTrialMonths.trim());
-    if (!Number.isInteger(months) || months < 0) {
-      setError('Free months must be a whole number, or zero.');
-      return;
-    }
-
+    const months = Number(freeTrialMonths.trim());
     const reveals = Number(monthlyReveals.trim());
-    if (
-      monthlyReveals.trim() === '' ||
-      !Number.isInteger(reveals) ||
-      reveals < MIN_MONTHLY_REVEALS ||
-      reveals > MAX_MONTHLY_REVEALS
-    ) {
-      setError('Contact reveals a month must be a whole number between 1 and 1,000.');
-      return;
-    }
-
     const memberCount = Number(memberReveals.trim());
-    if (
-      memberReveals.trim() === '' ||
-      !Number.isInteger(memberCount) ||
-      memberCount < MIN_MONTHLY_REVEALS ||
-      memberCount > MAX_MONTHLY_REVEALS
-    ) {
-      setError('Contact reveals a month for members must be a whole number between 1 and 1,000.');
-      return;
-    }
-
     const ownerRupees = Number(ownerPriceRupees.trim());
-    if (!Number.isFinite(ownerRupees) || ownerRupees <= 0) {
-      setError('Enter the owner plan’s monthly price in rupees.');
+
+    // In the order they are on the screen: the first one takes the focus.
+    const problems: FieldErrors = {};
+    if (!isPrice(rupees)) problems['premium-price'] = 'Enter the monthly price in rupees.';
+    if (!Number.isInteger(months) || months < 0) {
+      problems['premium-free-months'] = 'Free months must be a whole number, or zero.';
+    }
+    if (!isRevealCount(reveals)) {
+      problems['premium-monthly-reveals'] =
+        'Contact reveals a month must be a whole number between 1 and 1,000.';
+    }
+    if (!isRevealCount(memberCount)) {
+      problems['premium-member-reveals'] =
+        'Contact reveals a month for members must be a whole number between 1 and 1,000.';
+    }
+    if (!isPrice(ownerRupees)) {
+      problems['premium-owner-price'] = 'Enter the owner plan’s monthly price in rupees.';
+    }
+    setFieldErrors(problems);
+    // Kept while nothing has loaded: without it the page would say it is still loading.
+    if (saved) setError('');
+    const [first] = Object.keys(problems);
+    if (first) {
+      document.getElementById(first)?.focus();
       return;
     }
 
@@ -128,6 +138,23 @@ export function PremiumSettingsView() {
       setIsSaving(false);
     }
   };
+
+  const clearProblem = (id: keyof FieldErrors) =>
+    setFieldErrors((current) => ({ ...current, [id]: undefined }));
+
+  /** What ties an input to the message under it, after any help it already has. */
+  const describe = (id: keyof FieldErrors, helpId?: string) => ({
+    'aria-invalid': fieldErrors[id] ? true : undefined,
+    'aria-describedby':
+      [helpId, fieldErrors[id] && `${id}-error`].filter(Boolean).join(' ') || undefined,
+  });
+
+  const problemUnder = (id: keyof FieldErrors) =>
+    fieldErrors[id] && (
+      <p id={`${id}-error`} role="alert" className="mt-1 text-xs font-bold text-rose-700">
+        {fieldErrors[id]}
+      </p>
+    );
 
   return (
     <div className="space-y-6" data-testid="premium-settings-view">
@@ -196,11 +223,16 @@ export function PremiumSettingsView() {
               <input
                 id="premium-price"
                 value={priceRupees}
-                onChange={(event) => setPriceRupees(event.target.value)}
+                onChange={(event) => {
+                  setPriceRupees(event.target.value);
+                  clearProblem('premium-price');
+                }}
                 inputMode="decimal"
                 placeholder="499"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+                {...describe('premium-price')}
+                className="w-full bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
               />
+              {problemUnder('premium-price')}
             </div>
 
             <div>
@@ -213,11 +245,16 @@ export function PremiumSettingsView() {
               <input
                 id="premium-free-months"
                 value={freeTrialMonths}
-                onChange={(event) => setFreeTrialMonths(event.target.value)}
+                onChange={(event) => {
+                  setFreeTrialMonths(event.target.value);
+                  clearProblem('premium-free-months');
+                }}
                 inputMode="numeric"
                 placeholder="3"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+                {...describe('premium-free-months')}
+                className="w-full bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
               />
+              {problemUnder('premium-free-months')}
             </div>
           </div>
 
@@ -231,12 +268,16 @@ export function PremiumSettingsView() {
             <input
               id="premium-monthly-reveals"
               value={monthlyReveals}
-              onChange={(event) => setMonthlyReveals(event.target.value)}
+              onChange={(event) => {
+                setMonthlyReveals(event.target.value);
+                clearProblem('premium-monthly-reveals');
+              }}
               inputMode="numeric"
               placeholder="5"
-              aria-describedby="premium-monthly-reveals-help"
-              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+              {...describe('premium-monthly-reveals', 'premium-monthly-reveals-help')}
+              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
             />
+            {problemUnder('premium-monthly-reveals')}
             <p id="premium-monthly-reveals-help" className="text-xs text-slate-500 font-medium mt-1">
               Owner phone numbers every account can see a month, free. Applies at once, whether or
               not membership is on sale. Lowering it takes back nothing already revealed.
@@ -253,11 +294,16 @@ export function PremiumSettingsView() {
             <input
               id="premium-member-reveals"
               value={memberReveals}
-              onChange={(event) => setMemberReveals(event.target.value)}
+              onChange={(event) => {
+                setMemberReveals(event.target.value);
+                clearProblem('premium-member-reveals');
+              }}
               inputMode="numeric"
               placeholder="50"
-              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+              {...describe('premium-member-reveals')}
+              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
             />
+            {problemUnder('premium-member-reveals')}
           </div>
 
           <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-amber-200 bg-amber-50 p-3">
@@ -289,10 +335,15 @@ export function PremiumSettingsView() {
             <input
               id="premium-owner-price"
               value={ownerPriceRupees}
-              onChange={(event) => setOwnerPriceRupees(event.target.value)}
+              onChange={(event) => {
+                setOwnerPriceRupees(event.target.value);
+                clearProblem('premium-owner-price');
+              }}
               inputMode="decimal"
-              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+              {...describe('premium-owner-price')}
+              className="w-full sm:w-1/2 bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
             />
+            {problemUnder('premium-owner-price')}
           </div>
 
           <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-amber-200 bg-amber-50 p-3">

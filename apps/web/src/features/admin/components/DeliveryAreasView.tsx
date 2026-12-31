@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DeliveryArea } from '@buybuild/contracts/types';
 import { clearDeliveryArea, fetchDeliveryAreas, setDeliveryArea } from '../admin.api';
+import { ApiError } from '../../../shared/api/problem';
 import { formatINR } from '@buybuild/utils/formatters';
 
 /**
@@ -28,9 +29,13 @@ function toPaise(rupees: string): number | null {
   return Math.round(amount * RUPEES_PER_PAISA);
 }
 
+/** What is wrong with each field, by the id of its input. */
+type FieldErrors = Partial<Record<'area-pincode' | 'area-fee' | 'area-free-above', string>>;
+
 export function DeliveryAreasView() {
   const [areas, setAreas] = useState<DeliveryArea[] | null>(null);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
   const [pincode, setPincode] = useState('');
@@ -57,20 +62,29 @@ export function DeliveryAreasView() {
     event.preventDefault();
 
     const baseFeePaise = toPaise(fee);
+    const freeAbovePaise = toPaise(freeAbove);
+
+    // In the order they are on the screen: the first one takes the focus.
+    const problems: FieldErrors = {};
     if (!/^[1-9][0-9]{5}$/.test(pincode.trim())) {
-      setError('Enter a six-digit pincode.');
-      return;
+      problems['area-pincode'] = 'Enter a six-digit pincode.';
     }
-    if (baseFeePaise === null) {
-      setError('Enter the delivery fee in rupees.');
-      return;
+    if (baseFeePaise === null) problems['area-fee'] = 'Enter the delivery fee in rupees.';
+    if (freeAbovePaise === null && freeAbove.trim() !== '') {
+      problems['area-free-above'] = 'Enter an amount in rupees, or leave it blank.';
     }
+    setFieldErrors(problems);
+    // Kept while nothing has loaded: without it the page would say it is still loading.
+    if (areas) setError('');
+    const [first] = Object.keys(problems);
+    if (first) document.getElementById(first)?.focus();
+    if (first || baseFeePaise === null) return;
 
     setIsSaving(true);
     try {
       await setDeliveryArea(pincode.trim(), {
         baseFeePaise,
-        freeAbovePaise: toPaise(freeAbove),
+        freeAbovePaise,
         isServiceable,
       });
       setPincode('');
@@ -79,7 +93,12 @@ export function DeliveryAreasView() {
       setIsServiceable(true);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save this delivery area.');
+      if (cause instanceof ApiError && cause.code === 'UNKNOWN_PINCODE') {
+        setFieldErrors({ 'area-pincode': cause.message });
+        document.getElementById('area-pincode')?.focus();
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Could not save this delivery area.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -93,6 +112,20 @@ export function DeliveryAreasView() {
       setError(cause instanceof Error ? cause.message : 'Could not remove this delivery area.');
     }
   };
+
+  const clearProblem = (id: keyof FieldErrors) =>
+    setFieldErrors((current) => ({ ...current, [id]: undefined }));
+
+  /** What ties an input to the message under it. */
+  const invalid = (id: keyof FieldErrors) =>
+    fieldErrors[id] ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : undefined;
+
+  const problemUnder = (id: keyof FieldErrors) =>
+    fieldErrors[id] && (
+      <p id={`${id}-error`} role="alert" className="mt-1 text-xs font-bold text-rose-700">
+        {fieldErrors[id]}
+      </p>
+    );
 
   return (
     <div className="space-y-6" data-testid="delivery-areas-view">
@@ -117,7 +150,7 @@ export function DeliveryAreasView() {
 
       <form
         onSubmit={handleSave}
-        className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+        className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-start"
       >
         <div>
           <label
@@ -129,11 +162,16 @@ export function DeliveryAreasView() {
           <input
             id="area-pincode"
             value={pincode}
-            onChange={(event) => setPincode(event.target.value)}
+            onChange={(event) => {
+              setPincode(event.target.value);
+              clearProblem('area-pincode');
+            }}
             placeholder="580030"
             inputMode="numeric"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
+            {...invalid('area-pincode')}
+            className="w-full bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
           />
+          {problemUnder('area-pincode')}
         </div>
 
         <div>
@@ -146,11 +184,16 @@ export function DeliveryAreasView() {
           <input
             id="area-fee"
             value={fee}
-            onChange={(event) => setFee(event.target.value)}
+            onChange={(event) => {
+              setFee(event.target.value);
+              clearProblem('area-fee');
+            }}
             placeholder="250"
             inputMode="decimal"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
+            {...invalid('area-fee')}
+            className="w-full bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
           />
+          {problemUnder('area-fee')}
         </div>
 
         <div>
@@ -163,14 +206,20 @@ export function DeliveryAreasView() {
           <input
             id="area-free-above"
             value={freeAbove}
-            onChange={(event) => setFreeAbove(event.target.value)}
+            onChange={(event) => {
+              setFreeAbove(event.target.value);
+              clearProblem('area-free-above');
+            }}
             placeholder="1999"
             inputMode="decimal"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
+            {...invalid('area-free-above')}
+            className="w-full bg-slate-50 border border-slate-200 aria-[invalid=true]:border-rose-500 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
           />
+          {problemUnder('area-free-above')}
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Below the labels, level with the boxes. */}
+        <div className="flex items-center gap-3 sm:pt-5">
           <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
             <input
               type="checkbox"
