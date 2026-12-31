@@ -238,7 +238,8 @@ export function MaterialsPage() {
    * query as the shelf. Loaded apart from it, so a failure here leaves the
    * products on screen.
    */
-  const [facets, setFacets] = useState<CatalogueFacets | null>(null);
+  const [facetsLoaded, setFacetsLoaded] = useState<{ facets: CatalogueFacets; query: CatalogueQuery } | null>(null);
+  const facets = facetsLoaded?.facets ?? null;
   const [facetsError, setFacetsError] = useState('');
   const [facetsAttempt, setFacetsAttempt] = useState(0);
   // "Only this category's brands", on by default: a display choice, not a filter.
@@ -250,7 +251,7 @@ export function MaterialsPage() {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetchCatalogueFacets(shelfQuery, { allBrands, signal: controller.signal })
-        .then((found) => isCurrent && setFacets(found))
+        .then((found) => isCurrent && setFacetsLoaded({ facets: found, query: shelfQuery }))
         .catch((error: unknown) => {
           if (isCurrent) setFacetsError(error instanceof Error ? error.message : 'Could not load the filters.');
         });
@@ -648,6 +649,7 @@ export function MaterialsPage() {
 
           <MaterialFilters
             facets={facets}
+            facetsQuery={facetsLoaded?.query ?? null}
             facetsError={facetsError}
             onRetryFacets={() => setFacetsAttempt((n) => n + 1)}
             categorySlug={categorySlug}

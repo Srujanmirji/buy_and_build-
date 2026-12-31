@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, useId } from 'react';
 import type { CatalogueFacet, CatalogueFacets } from '@buybuild/contracts/types';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
+import type { CatalogueQuery } from '../../../shared/api/orders.api';
 import { byDemand } from '../categories';
 
 /** Rows of a list shown before "Show all". */
@@ -9,6 +10,8 @@ const COLLAPSED_ROWS = 6;
 interface MaterialFiltersProps {
   /** The categories and brands with their counts; null while they load. */
   facets: CatalogueFacets | null;
+  /** The place and filters those counts are for: not always the ones just chosen. */
+  facetsQuery: CatalogueQuery | null;
   facetsError: string;
   onRetryFacets: () => void;
   categorySlug: string;
@@ -389,8 +392,20 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
   );
 }
 
+/**
+ * Why the seller list is empty. The server counts sellers under every other
+ * filter, so an empty list says nobody is here only when nothing was filtered.
+ */
+function noSellersText(query: CatalogueQuery | null): string {
+  if (!query?.pincode) return 'Choose your place in the header to see its sellers.';
+  const isNarrowed = Object.entries(query).some(
+    ([name, value]) => value !== undefined && !['pincode', 'sort', 'sellers'].includes(name),
+  );
+  return isNarrowed ? `No seller near ${query.pincode} has a match.` : `No sellers serve ${query.pincode} yet.`;
+}
+
 /** The sellers who serve this pincode, each with how many products it would show. */
-function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFiltersProps) {
+function SellerList({ facets, facetsQuery, selectedSellers, onSellersChange }: MaterialFiltersProps) {
   const [showAll, setShowAll] = useState(false);
   const sellers = facets?.sellers ?? [];
   // A ticked seller stays on screen even past the cut.
@@ -403,7 +418,7 @@ function SellerList({ facets, selectedSellers, onSellersChange }: MaterialFilter
       {facets === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
-        <p className="text-xs text-slate-500">No sellers serve this pincode yet.</p>
+        <p className="text-xs text-slate-500">{noSellersText(facetsQuery)}</p>
       ) : (
         <ul className="max-h-72 space-y-1 overflow-y-auto">
           {visible.map((seller) => {

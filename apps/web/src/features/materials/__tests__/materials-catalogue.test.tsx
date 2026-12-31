@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import userEvent from '@testing-library/user-event';
+import { MaterialFilters } from '../components/MaterialFilters';
 import { MaterialsPage } from '../routes/MaterialsPage';
 
 vi.mock('../../../shared/api/orders.api', async () => {
@@ -243,6 +244,46 @@ describe('the shelf laid out as GoBuildMart does', () => {
       expect(vi.mocked(fetchCataloguePage)).toHaveBeenLastCalledWith(expect.objectContaining({ sellers: [HUBLI] }), undefined, expect.any(AbortSignal)),
     );
     expect(await screen.findByRole('button', { name: 'Remove filter Hubli Building Mart' })).toBeInTheDocument();
+  });
+
+  test('says why the seller list is empty: no match for a search, or nobody serving the pincode', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([]);
+    const { unmount } = shelfAt('/materials?search=zzz');
+    expect(await screen.findByText('No seller near 580020 has a match.')).toBeInTheDocument();
+    expect(screen.queryByText(/No sellers serve/)).not.toBeInTheDocument();
+    unmount();
+
+    shelfAt('/materials?view=all');
+    expect(await screen.findByText('No sellers serve 580020 yet.')).toBeInTheDocument();
+  });
+
+  test('asks for a place before it says anything about sellers', () => {
+    const none = vi.fn();
+    render(
+      <MaterialFilters
+        facets={{ categories: [], brands: [], sellers: [] }}
+        facetsQuery={{}}
+        facetsError=""
+        onRetryFacets={none}
+        categorySlug=""
+        selectedSubcategories={[]}
+        selectedBrands={[]}
+        selectedSellers={[]}
+        inStockOnly={false}
+        minPrice=""
+        maxPrice=""
+        allBrands={false}
+        onAllBrandsChange={none}
+        onCategoryChange={none}
+        onSubcategoriesChange={none}
+        onBrandsChange={none}
+        onSellersChange={none}
+        onInStockChange={none}
+        onPriceChange={none}
+      />,
+    );
+    expect(screen.getByText('Choose your place in the header to see its sellers.')).toBeInTheDocument();
   });
 
   test('inside a category the results come straight after the header, with no banner', async () => {
