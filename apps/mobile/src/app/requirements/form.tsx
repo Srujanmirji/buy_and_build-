@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
@@ -12,6 +12,7 @@ import { PostedPanel } from '@/features/requirements/PostedPanel';
 import { RemovedPanel } from '@/features/requirements/RemovedPanel';
 import { RequirementFormView } from '@/features/requirements/RequirementFormView';
 import { FORM_TITLE, RequirementsPage } from '@/features/requirements/RequirementsPage';
+import { requirementDraft } from '@/features/requirements/requirementDraft';
 import {
   EMPTY_REQUIREMENT_DRAFT,
   fromRequirement,
@@ -51,6 +52,29 @@ export default function RequirementFormScreen() {
   useEffect(() => {
     if (isChanged) router.back();
   }, [isChanged]);
+  const userId = user?.id;
+  // Undefined until the phone has said what it kept: the form takes its starting answers once.
+  // A form already open with nobody signed in stays: swapping it later would drop what was typed.
+  const [kept, setKept] = useState(id || userId === undefined ? NEW_DRAFT : undefined);
+  useEffect(() => {
+    if (id || userId === undefined) return;
+    let isOpen = true;
+    void requirementDraft
+      .read(userId)
+      .catch(() => null)
+      .then((draft) => isOpen && setKept((current) => current ?? draft ?? NEW_DRAFT));
+    return () => {
+      isOpen = false;
+    };
+  }, [id, userId]);
+  // A phone that cannot keep it still sends it.
+  const keep = useCallback(
+    (draft: RequirementDraft) => {
+      if (userId !== undefined) void requirementDraft.save(userId, draft).catch(() => undefined);
+    },
+    [userId],
+  );
+  const drop = () => void requirementDraft.clear().catch(() => undefined);
   const saved = id ? mine.data?.find((requirement) => requirement.id === id) : undefined;
 
   if (block) return <BlockedPage block={block} leading="back" />;
@@ -96,6 +120,7 @@ export default function RequirementFormScreen() {
 
   // The API holds the cap too; this saves typing a form that cannot be sent.
   if (!id && mine.data && !canOpenAnother(mine.data)) return <LimitPanel all={mine.data} />;
+  if (!kept) return null;
 
   const submit = async (draft: RequirementDraft) => {
     setFailure('');
@@ -106,7 +131,10 @@ export default function RequirementFormScreen() {
         if (Object.keys(patch).length > 0) await update.mutateAsync({ id: saved.id, patch });
         setChanged(true);
       } else {
-        setPosted(await post.mutateAsync(toRequest(draft)));
+        const sent = await post.mutateAsync(toRequest(draft));
+        drop();
+        setKept(NEW_DRAFT);
+        setPosted(sent);
       }
     } catch (error) {
       setFailure(describeFailure(error, saved ? 'Could not save your changes.' : 'Could not post your requirement.'));
@@ -116,7 +144,8 @@ export default function RequirementFormScreen() {
   return (
     <RequirementFormView
       key={`${saved?.id ?? 'new'}-${formKey}`}
-      initial={saved ? fromRequirement(saved) : NEW_DRAFT}
+      initial={saved ? fromRequirement(saved) : kept}
+      blank={saved ? undefined : NEW_DRAFT}
       title={saved ? 'Change your requirement' : FORM_TITLE}
       saved={saved}
       submitLabel={saved ? 'Save changes' : 'Post it'}
@@ -124,6 +153,8 @@ export default function RequirementFormScreen() {
       failure={failure}
       isSending={post.isPending || update.isPending}
       canLeaveFreely={isChanged || user === null}
+      onChange={saved ? undefined : keep}
+      onDiscard={saved ? undefined : drop}
     />
   );
 }

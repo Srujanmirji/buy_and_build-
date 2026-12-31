@@ -8,6 +8,7 @@ import { HOME_DEALS } from '../home/homeDeals.ts';
 import { tabMethod } from '../navigation/sections.ts';
 import { projectListParams, withWords } from '../projects/projectSearch.ts';
 import * as pendingUnblock from '../reveals/pendingUnblock.ts';
+import * as requirementForm from '../requirements/requirementForm.ts';
 import * as deals from './deals.ts';
 import * as listingPage from './listingPage.ts';
 import { EMPTY_FILTERS } from './searchFilters.ts';
@@ -151,7 +152,9 @@ function hooks() {
       useState: (initial: unknown) => {
         const mine = slot++;
         if (!(mine in slots)) slots[mine] = typeof initial === 'function' ? initial() : initial;
-        return [slots[mine], (value: unknown) => void (slots[mine] = value)];
+        const set = (value: unknown) =>
+          void (slots[mine] = typeof value === 'function' ? value(slots[mine]) : value);
+        return [slots[mine], set];
       },
     },
   };
@@ -472,6 +475,61 @@ test('the switch on Saved counts the searches shown, without one that can still 
   assert.equal(first.label, 'Searches 2');
   (first.list?.props.onHold as (search: object | null) => void)({ id: 's1' });
   assert.equal(draw().label, 'Searches 1');
+});
+
+test('a new requirement opens with what was typed before, and forgets it once it is sent', async () => {
+  const typed = {
+    ...requirementForm.EMPTY_REQUIREMENT_DRAFT,
+    intent: 'buy',
+    propertyTypes: ['apartment'],
+    city: 'Hubballi',
+  };
+  const phoneDid: string[] = [];
+  const { react, again } = hooks();
+  const { default: Screen } = load<{ default: () => Drawn | null }>('../../app/requirements/form.tsx', {
+    ...phone,
+    react: { ...react, useCallback: (fn: unknown) => fn, useEffect: (run: () => void) => void run() },
+    'expo-router': { useLocalSearchParams: () => ({}) },
+    '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+    '@/features/requirements/requirementForm': requirementForm,
+    '@/features/requirements/requirementState': { canOpenAnother: () => true },
+    '@/features/requirements/requirementDraft': {
+      requirementDraft: {
+        read: async () => typed,
+        save: async (userId: string) => void phoneDid.push(`save ${userId}`),
+        clear: async () => void phoneDid.push('clear'),
+      },
+    },
+    '@/features/requirements/useRequirements': {
+      useMyRequirements: () => ({ data: [] }),
+      usePostRequirement: () => ({ mutateAsync: async () => ({ id: 'r1' }) }),
+      useUpdateRequirement: () => ({}),
+    },
+    '@/features/requirements/PostedPanel': { PostedPanel: 'PostedPanel' },
+    '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+  });
+  const draw = () => {
+    again();
+    return Screen();
+  };
+
+  assert.equal(draw(), null);
+  await new Promise((done) => setTimeout(done));
+  const form = draw()?.props as {
+    initial: object;
+    onChange: (draft: object) => void;
+    onSubmit: (draft: object) => Promise<void>;
+  };
+  assert.deepEqual(form.initial, typed);
+  form.onChange(typed);
+  await form.onSubmit(typed);
+  assert.deepEqual(phoneDid, ['save u1', 'clear']);
+
+  const posted = draw();
+  assert.equal(posted?.type, 'PostedPanel');
+  (posted?.props.onAnother as () => void)();
+  assert.equal((draw()?.props.initial as { city: string }).city, '');
 });
 
 /** The page's deal pills by name, and where the Projects one goes. */

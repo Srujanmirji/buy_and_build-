@@ -472,6 +472,9 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
   save a home that is not listed, so the removal waits on the phone, as a saved search's does, until the next removal,
   leaving the list or the app going to the background. Undo puts it back in its place. Rejected: asking first, which
   every other removal on Saved does without.
+- **A new requirement is kept on the phone until it is sent,** as a new business listing is, so closing the app does not
+  lose it. Close still asks "Discard your changes?"; Discard, sending and signing out clear it. Changing a posted
+  requirement keeps nothing: what was posted is still there to start from.
 
 **2026-12-31, Projects beside the deals on Properties and Search.** Both rows are now Buy, Rent, PG, Projects, Commercial,
 the order on Home. The owner looked for projects there and found none. This replaces "No Projects chip on Search"

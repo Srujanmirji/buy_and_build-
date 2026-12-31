@@ -7,6 +7,7 @@ import {
   fromRequirement,
   hasDraftChanges,
   intentPatch,
+  isWholeDraft,
   requirementErrors,
   toPatch,
   toRequest,
@@ -50,6 +51,14 @@ test('only a real change to the answers counts as one', () => {
   assert.equal(hasDraftChanges({ ...first, propertyTypes: ['villa', 'apartment'] }, first), false);
   assert.equal(hasDraftChanges({ ...first, propertyTypes: ['apartment'] }, first), true);
   assert.equal(hasDraftChanges({ ...first, note: 'Near a school' }, first), true);
+});
+
+test('a kept draft is shown again only when the form still has every answer in it', () => {
+  const kept = JSON.parse(JSON.stringify(draft({ note: 'Near a school' })));
+  assert.equal(isWholeDraft(kept), true);
+  assert.equal(isWholeDraft({ ...kept, note: undefined }), false);
+  assert.equal(isWholeDraft({ ...kept, bedrooms: [2] }), false);
+  assert.equal(isWholeDraft({ ...kept, propertyTypes: ['castle'] }), false);
 });
 
 test('a valid draft has no errors and leaves empty answers out of the request', () => {
