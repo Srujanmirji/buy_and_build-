@@ -654,8 +654,31 @@ describe('posting a property', () => {
 
     expect(await screen.findByText(reason)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Retry/ })).not.toBeInTheDocument();
+    expect(screen.getByText('1 did not upload. Remove it to go on.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('A photo did not upload. Remove it to go on.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
     await waitFor(() => expect(screen.queryByText(reason)).not.toBeInTheDocument());
+    // Removed, so nothing holds the step any more.
+    await waitFor(() => expect(screen.queryByText(/A photo did not upload\./)).not.toBeInTheDocument());
+  });
+
+  test('the hold stops naming Retry once the only photo offered it is removed', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    vi.mocked(listingsApi.uploadListingPhoto)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new ApiError(400, 'That photo could not be read.', 'IMAGE_UNREADABLE'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png'), png('kitchen.png')]);
+    expect(await screen.findByText('2 did not upload. Retry, or remove them to go on.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('A photo did not upload. Retry it, or remove it, to go on.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+    expect(await screen.findByText('A photo did not upload. Remove it to go on.')).toBeInTheDocument();
   });
 
   test('Continue waits while a photo is still uploading', async () => {

@@ -29,6 +29,9 @@ export interface PickedPhoto {
   refusal?: string | null;
 }
 
+/** Whether one that failed is offered a Retry. */
+export const canRetryPhoto = (photo: PickedPhoto): boolean => !photo.refusal;
+
 const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
 const revoke = (photo: PickedPhoto) => {

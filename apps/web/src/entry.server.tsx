@@ -24,12 +24,12 @@ const ABORT_AFTER_MS = 10_000;
  * Content-Security-Policy headers are intersected by the browser, so the
  * policy must come from exactly one place.
  *
- * Known trade-off: public pages are edge-cached (public-page-cache.ts), so one
- * render's nonce, in its header and its HTML, is served to every visitor until
- * the edge refreshes. On those pages the nonce is public and script-src gives
- * no more than 'self' plus the hosts listed. That is accepted because React
- * escapes all listing text and nothing renders user HTML; an HTML injection
- * found later would get no help from the nonce there. A hash- or
+ * Known trade-off: a shared cache may keep public pages (public-page-cache.ts),
+ * and then one render's nonce, in its header and its HTML, is served to every
+ * visitor until the cache refreshes. On those copies the nonce is public and
+ * script-src gives no more than 'self' plus the hosts listed. That is accepted
+ * because React escapes all listing text and nothing renders user HTML; an HTML
+ * injection found later would get no help from the nonce there. A hash- or
  * strict-dynamic-based policy is not a drop-in fix, as the inline hydration
  * data differs per page. See docs/engineering/SECURITY.md.
  */
@@ -114,8 +114,8 @@ export default function handleRequest(
         /**
          * `onAllReady`, not `onShellReady`: a crawler reading the HTML must
          * find the listings in it, and a streamed shell would hand it the
-         * fallback instead. These pages are small and edge-cached, so waiting
-         * for the whole document costs little.
+         * fallback instead. These pages are small, so waiting for the whole
+         * document costs little.
          */
         onAllReady() {
           const body = new PassThrough();

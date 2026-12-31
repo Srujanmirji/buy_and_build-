@@ -373,6 +373,19 @@ describe('My products', () => {
     expect(fetchProducts).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'acc' }));
   });
 
+  test('pressing the list already open keeps the search; another list starts without it', async () => {
+    const router = renderPage('/seller/materials?products=stock&products-q=acc');
+    const box = await screen.findByLabelText('Search your products');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Out of stock 0' }));
+    expect(router.state.location.search).toBe('?products=stock&products-q=acc');
+    expect(box).toHaveValue('acc');
+
+    fireEvent.click(screen.getByRole('button', { name: 'All 2' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(await screen.findByLabelText('Search your products')).toHaveValue('');
+  });
+
   test('a search opened from the address is not longer than the server takes', async () => {
     renderPage(`/seller/materials?products-q=${'a'.repeat(200)}`);
     await screen.findByLabelText('Search your products');

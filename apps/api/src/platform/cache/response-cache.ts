@@ -85,9 +85,10 @@ export function responseCache(
   ttlSeconds: number,
   options: {
     /**
-     * Also let browsers and the CDN in front (Vercel's edge) keep a successful
-     * response: briefly in a browser, for `ttlSeconds` at the edge. Only for
-     * reads that change rarely — an edge copy cannot be taken back early.
+     * Also let browsers, and a shared cache in front if there is one, keep a
+     * successful response: briefly in a browser, for `ttlSeconds` in the shared
+     * cache. Only for reads that change rarely — a kept copy cannot be taken
+     * back early.
      */
     shareable?: boolean;
   } = {},

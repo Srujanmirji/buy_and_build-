@@ -3,7 +3,7 @@ import { photoHold, type PhotoStatus } from '@buybuild/utils/listing-form/post-p
 import { isGatewayAnswer, type UploadOptions } from '../../../lib/upload.ts';
 import { postingFailureMessage } from './postingErrors.ts';
 import { mediaRefusal } from './postErrors.ts';
-import { uploadFailure, type PhotoFailure } from './photoTile.ts';
+import { canRetryPhoto, uploadFailure, type PhotoFailure } from './photoTile.ts';
 
 /**
  * Photos and floor plans sent to the server draft as soon as they are picked,
@@ -507,7 +507,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     /** Why the step cannot be left yet, or '' once every photo and plan is on the draft. */
     hold: (): string => {
       if (loadState !== 'done') return loadState === 'loading' ? PHOTO_LOADING_HOLD : PHOTO_LOAD_HOLD;
-      return photoHold(items) || (settling > 0 ? CANCEL_CHECK_HOLD : '');
+      return photoHold(items, canRetryPhoto) || (settling > 0 ? CANCEL_CHECK_HOLD : '');
     },
   };
   return queue;

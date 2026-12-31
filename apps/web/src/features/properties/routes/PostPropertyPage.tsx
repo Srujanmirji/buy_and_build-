@@ -38,7 +38,7 @@ import { BasicsStep } from '../components/post/BasicsStep';
 import { DetailsStep } from '../components/post/DetailsStep';
 import { PhotosStep } from '../components/post/PhotosStep';
 import { refusalOf } from '../../../shared/lib/file-refusal';
-import { useDraftPhotos } from '../use-draft-photos';
+import { canRetryPhoto, useDraftPhotos } from '../use-draft-photos';
 import { PricingStep } from '../components/post/PricingStep';
 import { AmenitiesStep } from '../components/post/AmenitiesStep';
 import { LocationStep } from '../components/post/LocationStep';
@@ -475,13 +475,12 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   };
 
 
-  // A hold message goes once its photos are up (after a Retry or a Remove), so it never contradicts them.
-  const isHeld = photoHold([...draftPhotos.photos, ...draftPhotos.floorPlans]) !== '';
+  // A hold message follows its photos (after a Retry or a Remove) and goes once they are up, so it never contradicts them.
+  const heldNow = photoHold([...draftPhotos.photos, ...draftPhotos.floorPlans], canRetryPhoto);
   useEffect(() => {
-    if (!isHeld && submission.state === 'failed' && PHOTO_HOLDS.includes(submission.message)) {
-      setSubmission({ state: 'editing' });
-    }
-  }, [isHeld, submission]);
+    if (submission.state !== 'failed' || submission.message === heldNow || !PHOTO_HOLDS.includes(submission.message)) return;
+    setSubmission(heldNow ? { state: 'failed', message: heldNow } : { state: 'editing' });
+  }, [heldNow, submission]);
 
   const advance = async () => {
     const id = await saveToServer();
@@ -489,7 +488,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
     if (step === 'photos' || step === 'review') {
       // Anything picked before there was a draft goes up now.
       await draftPhotos.drain(id);
-      const hold = photoHold(draftPhotos.current());
+      const hold = photoHold(draftPhotos.current(), canRetryPhoto);
       if (hold) {
         setSubmission({ state: 'failed', message: hold });
         return;
@@ -505,7 +504,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       focusFirstError();
       return;
     }
-    const hold = step === 'photos' || step === 'review' ? photoHold(draftPhotos.current()) : '';
+    const hold = step === 'photos' || step === 'review' ? photoHold(draftPhotos.current(), canRetryPhoto) : '';
     // Waiting with no draft yet is fine: advancing starts the draft and sends them.
     if (hold && (draftPhotos.isUploading || draftPhotos.failedCount > 0)) {
       setSubmission({ state: 'failed', message: hold });

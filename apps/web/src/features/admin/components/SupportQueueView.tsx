@@ -83,7 +83,7 @@ export function SupportQueueView({ onDecided }: { onDecided?: () => void }) {
               key={id}
               type="button"
               onClick={() => setFilter(id, { preventScrollReset: true })}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
+              className={`min-h-11 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer border ${
                 filter === id
                   ? 'bg-brand-ink text-white border-brand-ink'
                   : 'bg-slate-100 text-slate-600 border-slate-200'
