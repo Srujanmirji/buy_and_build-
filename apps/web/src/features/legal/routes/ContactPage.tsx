@@ -13,6 +13,7 @@ import { COMPANY_CIN, COMPANY_GSTIN, COMPANY_NAME } from '../../../shared/lib/co
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
+import { useBillingTopic } from '../../../shared/hooks/use-billing-topic';
 import { type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
@@ -113,6 +114,7 @@ interface FormErrors {
  */
 
 export function ContactPage() {
+  const hasBillingTopic = useBillingTopic();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -365,7 +367,9 @@ export function ContactPage() {
                     onChange={(event) => setTopic(event.target.value as EnquiryTopic)}
                     className={inputClass}
                   >
-                    {TOPIC_OPTIONS.map((option) => (
+                    {TOPIC_OPTIONS.filter(
+                      ({ value }) => hasBillingTopic || value !== 'billing',
+                    ).map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
