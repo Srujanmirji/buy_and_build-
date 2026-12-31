@@ -1,4 +1,5 @@
 import { publicUrl } from '../../../shared/lib/public-url';
+import { publicPageTags } from '../../../shared/lib/page-meta';
 import { Link, redirect } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import type { PlaceSummary } from '@buybuild/contracts/types';
@@ -81,13 +82,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const description = describe(place);
 
   return [
-    { title },
-    { name: 'description', content: description },
-    { tagName: 'link', rel: 'canonical', href: canonicalUrl },
-    { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: title },
-    { property: 'og:description', content: description },
-    { property: 'og:url', content: canonicalUrl },
+    ...publicPageTags({ title, description, url: canonicalUrl }),
     breadcrumbs([
       { name: 'Buy N Build', url: `${new URL(canonicalUrl).origin}/` },
       { name: 'Property by city', url: `${new URL(canonicalUrl).origin}/properties/in` },

@@ -481,7 +481,9 @@ describe('a product page', () => {
     expect(og('image')).toBe('https://buynbuild.app/v1/catalogue/photos/8f14e45f-ceea-467a-9575-0a2f1e3a9c11');
   });
 
-  it('claims no picture when the product has none', async () => {
-    expect((await load(null)).some((tag) => tag.property === 'og:image')).toBe(false);
+  it('shows the site’s picture when the product has none', async () => {
+    expect(
+      (await load(null)).filter((tag) => tag.property === 'og:image').map((tag) => tag.content),
+    ).toEqual(['https://buynbuild.app/hd_architectural_villa.jpg']);
   });
 });

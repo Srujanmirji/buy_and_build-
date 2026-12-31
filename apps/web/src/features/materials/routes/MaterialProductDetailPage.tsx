@@ -17,6 +17,7 @@ import type { MaterialSKU } from '../../../shared/types/materials';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { publicUrl } from '../../../shared/lib/public-url';
+import { publicPageTags } from '../../../shared/lib/page-meta';
 import { photoAt } from '../../../shared/lib/photo-size';
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductDescription } from '../components/ProductDescription';
@@ -144,18 +145,13 @@ export const meta: MetaFunction<typeof loader> = ({ data: product }) => {
   if (!product) return [{ title: 'Product not found — Buy N Build' }];
 
   const description = `${product.name} by ${product.brand}: compare sellers and prices near you on Buy N Build.`;
-  return [
-    { title: `${product.name} — Buy N Build` },
-    { name: 'description', content: description },
-    { tagName: 'link', rel: 'canonical', href: product.canonicalUrl },
-    { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: product.name },
-    { property: 'og:description', content: description },
-    { property: 'og:url', content: product.canonicalUrl },
-    ...(product.imageUrl
-      ? [{ property: 'og:image', content: new URL(product.imageUrl, product.canonicalUrl).toString() }]
-      : []),
-  ];
+  return publicPageTags({
+    title: `${product.name} — Buy N Build`,
+    description,
+    url: product.canonicalUrl,
+    shareTitle: product.name,
+    image: product.imageUrl,
+  });
 };
 
 export { RouteErrorBoundary as ErrorBoundary };

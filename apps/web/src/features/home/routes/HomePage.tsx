@@ -1,4 +1,5 @@
 import { publicUrl } from '../../../shared/lib/public-url';
+import { publicPageTags } from '../../../shared/lib/page-meta';
 import { data } from 'react-router';
 import type { HeadersFunction, LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { isAdminHost } from '../../../shared/lib/admin-host';
@@ -27,24 +28,14 @@ const HOME_TITLE = "Buy N Build — India's 3-in-1 Marketplace";
 const HOME_DESCRIPTION =
   'Properties for sale and rent, construction materials from local sellers, and trusted local tradespeople — in one marketplace.';
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => data?.isAdminHost ? [{ title: 'Admin — Buy N Build' }] : [
-  { title: HOME_TITLE },
-  { name: 'description', content: HOME_DESCRIPTION },
-  ...(data
-    ? [
-        { tagName: 'link', rel: 'canonical', href: data.canonicalUrl },
-        { property: 'og:url', content: data.canonicalUrl },
-        {
-          property: 'og:image',
-          content: new URL('/hd_architectural_villa.jpg', data.canonicalUrl).toString(),
-        },
-      ]
-    : []),
-  { property: 'og:type', content: 'website' },
-  { property: 'og:site_name', content: 'Buy N Build' },
-  { property: 'og:title', content: HOME_TITLE },
-  { property: 'og:description', content: HOME_DESCRIPTION },
-];
+export const meta: MetaFunction<typeof loader> = ({ data }) =>
+  data?.isAdminHost
+    ? [{ title: 'Admin — Buy N Build' }]
+    : publicPageTags({
+        title: HOME_TITLE,
+        description: HOME_DESCRIPTION,
+        url: data?.canonicalUrl,
+      });
 
 /**
  * The same shell for every visitor: location and sign-in are read in the

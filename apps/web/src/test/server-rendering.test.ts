@@ -279,6 +279,18 @@ describe('the one address of every public page', () => {
 
     expect(canonicalsOf(tags)).toEqual([`https://buynbuild.app${address}`]);
     expect(robotsOf(tags)).toBeUndefined();
+
+    // And what a chat shows of a link to it.
+    const shared = Object.fromEntries(
+      tags.filter((tag) => tag.property).map((tag) => [tag.property, tag.content]),
+    );
+    expect(shared).toMatchObject({
+      'og:title': tags.find((tag) => tag.title)?.title,
+      'og:description': tags.find((tag) => tag.name === 'description')?.content,
+      'og:url': `https://buynbuild.app${address}`,
+      'og:image': 'https://buynbuild.app/hd_architectural_villa.jpg',
+    });
+    expect(tags.find((tag) => tag.name === 'twitter:card')?.content).toBe('summary_large_image');
   });
 
   it('covers every page at a fixed address that is not private or noindex', async () => {
@@ -310,6 +322,9 @@ describe('the one address of every public page', () => {
 
     expect(robotsOf(tags)).toBe('noindex, follow');
     expect(canonicalsOf(tags)).toEqual([]);
+    // A shared link to a filtered list must open that list, not the whole one.
+    expect(tags.some((tag) => tag.property === 'og:url')).toBe(false);
+    expect(tags.some((tag) => tag.property === 'og:image')).toBe(true);
   });
 
   it('follows the scheme the visitor used, not the one behind the proxy', () => {
