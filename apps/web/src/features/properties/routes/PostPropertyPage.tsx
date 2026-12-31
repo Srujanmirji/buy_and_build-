@@ -57,7 +57,7 @@ import {
   stepSummary,
 } from '@buybuild/utils/listing-form/post-property';
 import { rolePatch } from '@buybuild/utils/listing-form/post-basics';
-import { clearDraft, hasUnsentAnswers, loadDraft, markUnsent, saveDraft } from '../post-draft-storage';
+import { clearDraft, loadDraft, loadUnsent, saveDraft, saveUnsent } from '../post-draft-storage';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches }) =>
@@ -212,13 +212,20 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   const changes = useRef(0);
   /** Editing a posted listing: the count at its last save. */
   const savedChanges = useRef(0);
+  /** The answers changed here since the account last had them, by name: these win over its copy, no others. */
+  const unsent = useRef<ReadonlySet<string>>(new Set());
+  const setUnsent = (names: Iterable<string>) => {
+    unsent.current = new Set(names);
+    saveUnsent(unsent.current);
+  };
   const update = useCallback((patch: Partial<OwnerListingDraft>) => {
     setDraft((current) => {
       // A step can write back what is already there (the pincode's city): that is not a change.
       const isChange = Object.entries(patch).some(([key, value]) => current[key as keyof OwnerListingDraft] !== value);
       if (isChange) {
         changes.current += 1;
-        if (!isEditing) markUnsent(true);
+        // All of the patch: a new property type also empties the answers that went with the old one.
+        if (!isEditing) setUnsent([...unsent.current, ...Object.keys(patch)]);
       }
       return { ...current, ...patch };
     });
@@ -245,6 +252,7 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       const owner = refusedUserId();
       isAnothersDraft.current = owner !== null && owner !== getSession()?.user.id;
       const restored = isAnothersDraft.current ? EMPTY_DRAFT : loadDraft();
+      unsent.current = new Set(isAnothersDraft.current ? [] : loadUnsent());
       setDraft(presetRole && !restored.serverId ? { ...restored, ...rolePatch(presetRole) } : restored);
     }
     setIsRestored(true);
@@ -267,8 +275,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   const sessionId = session?.user.id;
   const latest = useRef(draft);
   latest.current = draft;
-  /** This browser's copy when the account's was first asked for, and whether it held unsent answers then. */
-  const kept = useRef({ draft, hasUnsent: false });
+  /** The form as it was when another draft was asked for by its link. */
+  const beforeLink = useRef(draft);
   /** A saved draft that could not be read; `isGone` when the server says there is none. */
   const [openFailure, setOpenFailure] = useState<{ id: string; isGone: boolean } | null>(null);
   const resume = useCallback((id: string, isCurrent: () => boolean) => {
@@ -279,18 +287,20 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         if (owned.status === 'draft') {
           sentText.current = { title: owned.listing.title, description: owned.listing.description ?? '' };
           const saved = fromOwnedListing(owned);
-          if (latest.current.serverId !== id) {
-            setDraft(saved);
-            markUnsent(false);
-          } else if (!kept.current.hasUnsent) {
-            // Only what was typed here while it loaded stays; the rest of this browser's copy may be older.
-            const before = kept.current.draft;
-            const typed = Object.entries(latest.current).filter(
-              ([key, value]) => before[key as keyof OwnerListingDraft] !== value,
-            );
-            setDraft({ ...saved, ...Object.fromEntries(typed) });
-            if (typed.length === 0) markUnsent(false);
-          }
+          const mine = latest.current;
+          // Of another draft, only what was typed while this one loaded belongs to it.
+          const typed = Object.keys(mine).filter((key) =>
+            mine.serverId === id
+              ? unsent.current.has(key)
+              : mine[key as keyof OwnerListingDraft] !== beforeLink.current[key as keyof OwnerListingDraft],
+          );
+          setUnsent(typed);
+          setDraft({
+            ...saved,
+            ...Object.fromEntries(typed.map((key) => [key, mine[key as keyof OwnerListingDraft]])),
+            serverId: saved.serverId,
+            serverKey: saved.serverKey,
+          });
           void loadPhotos(id);
         }
         // Posted already, here or elsewhere: this browser stops saving to it.
@@ -306,42 +316,36 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         setOpenFailure({ id, isGone });
       });
   }, [loadPhotos]);
-  /** The latest "Try again": "Start a new one" and leaving the page overtake it. */
+  /**
+   * The account's copy is on its way. Continue waits, or this browser's older copy would replace it.
+   * A later read, "Start a new one", signing out and leaving the page all overtake it.
+   */
   const attempt = useRef(0);
-  const [isRetrying, setIsRetrying] = useState(false);
-  useEffect(() => () => void (attempt.current += 1), []);
-  const retryOpen = (id: string) => {
+  const [isOpening, setIsOpening] = useState(false);
+  const stopOpening = useCallback(() => {
+    attempt.current += 1;
+    setIsOpening(false);
+  }, []);
+  const open = useCallback((id: string) => {
     const mine = ++attempt.current;
     const isLatest = () => attempt.current === mine;
-    setIsRetrying(true);
+    setIsOpening(true);
     void resume(id, isLatest).finally(() => {
-      if (isLatest()) setIsRetrying(false);
+      if (isLatest()) setIsOpening(false);
     });
-  };
+  }, [resume]);
+  useEffect(() => stopOpening, [sessionId, stopOpening]);
   // Continue waits, or it would start a second draft beside the one not yet read. Not once
   // signed out: Continue is then the way back to sign-in, which reads the draft again.
   const isUnopened = sessionId !== undefined && openFailure !== null && !openFailure.isGone;
 
-  /** The account's copy of the draft is on its way. Continue waits, or this browser's older copy would replace it. */
-  const [isOpening, setIsOpening] = useState(false);
-  const open = useCallback((id: string) => {
-    let isCurrent = true;
-    // The count also covers signing in again here: the session that ended took the stored mark with it.
-    kept.current = { draft: latest.current, hasUnsent: changes.current > 0 || hasUnsentAnswers() };
-    setIsOpening(true);
-    void resume(id, () => isCurrent).finally(() => {
-      if (isCurrent) setIsOpening(false);
-    });
-    return () => {
-      isCurrent = false;
-      setIsOpening(false);
-    };
-  }, [resume]);
-
   // Once per sign-in: this browser's own draft, or an offer of one saved elsewhere.
   useEffect(() => {
     if (!sessionId || !isRestored || requestedDraft || isEditing) return;
-    if (latest.current.serverId) return open(latest.current.serverId);
+    if (latest.current.serverId) {
+      open(latest.current.serverId);
+      return;
+    }
     let isCurrent = true;
     fetchMyListings()
       .then((mine) => {
@@ -358,7 +362,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
   // A draft opened by its link, from "Continue it" or from the account's listings.
   useEffect(() => {
     if (!sessionId || !isRestored || !requestedDraft || isEditing) return;
-    return open(requestedDraft);
+    beforeLink.current = latest.current;
+    open(requestedDraft);
   }, [sessionId, isRestored, isEditing, requestedDraft, open]);
 
   // A posted listing opened for editing: the owner's own read of it fills the form.
@@ -485,7 +490,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       const patch = savePatch(draft, sent);
       await updateListing(id, patch);
       sentText.current = { title: patch.title ?? sent.title, description: patch.description ?? sent.description };
-      if (changes.current === changesSent) markUnsent(false);
+      // What was typed while this ran is not on the account yet.
+      setUnsent([...unsent.current].filter((key) => latest.current[key as keyof OwnerListingDraft] !== draft[key as keyof OwnerListingDraft]));
       setSubmission({ state: 'editing' });
       return id;
     } catch (cause) {
@@ -747,17 +753,16 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
                 <button
                   type="button"
                   className="property-primary-button"
-                  disabled={isRetrying}
-                  onClick={() => retryOpen(openFailure.id)}
+                  disabled={isOpening}
+                  onClick={() => open(openFailure.id)}
                 >
-                  {isRetrying ? 'Trying…' : 'Try again'}
+                  {isOpening ? 'Trying…' : 'Try again'}
                 </button>
                 <button
                   type="button"
                   className="property-outline-button"
                   onClick={() => {
-                    attempt.current += 1;
-                    setIsRetrying(false);
+                    stopOpening();
                     setOpenFailure(null);
                     setDraft((current) => ({ ...current, serverId: '', serverKey: '' }));
                   }}
@@ -923,8 +928,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         title="Sign in to post your property"
         onSignedIn={() => {
           setIsSigningIn(false);
-          // Carry on with what they pressed: the next step, or posting.
-          void advance();
+          // Carry on with what they pressed: the next step, or posting. Not over a draft the
+          // account holds: its copy is read first, and may be newer than this one.
+          if (isEditing || !(draft.serverId || requestedDraft)) void advance();
         }}
       />
     </div>
