@@ -5,6 +5,7 @@ import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { SellerApplication } from '../../types';
 import type { WizardStep, WizardStepName } from '../../wizard-steps';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
+import { MATERIALS_ORDERING } from '../../../../shared/lib/materials-ordering';
 
 interface ReviewStepProps {
   application: SellerApplication;
@@ -197,9 +198,9 @@ export function ReviewStep({
                 <p className="text-xs font-bold text-slate-900">None added</p>
               )}
               <p className="text-xs text-slate-600">
-                Once approved, buyers in these pincodes see your price (with GST), stock and dispatch
-                time beside other sellers&apos;, and can send you enquiries. Your number is shared only
-                through an enquiry.
+                Once approved, buyers in these pincodes see your price (with GST)
+                {MATERIALS_ORDERING ? ', stock and dispatch time' : ' and stock'} beside other
+                sellers&apos;, and can send you enquiries. Your number is shared only through an enquiry.
               </p>
             </div>
           )}
