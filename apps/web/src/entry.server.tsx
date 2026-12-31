@@ -77,7 +77,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   ...EVERY_ANSWER_HEADERS,
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), payment=(), interest-cohort=()',
+  'Permissions-Policy': 'camera=(), microphone=(), payment=()',
 };
 
 // Once, as the server loads this module.
