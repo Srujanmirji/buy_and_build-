@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../admin.api');
 
 import { fetchAuditLog } from '../admin.api';
-import { AUDIT_ACTION_FILTERS } from '../audit-labels';
+import { AUDIT_ACTION_FILTERS, auditActionLabel } from '../audit-labels';
 import { AuditLogView } from '../components/AuditLogView';
 
 const render = (ui: React.ReactElement) => bareRender(ui, { wrapper: MemoryRouter });
@@ -90,5 +90,15 @@ describe('AuditLogView', () => {
       expect(fetchAuditLog).toHaveBeenLastCalledWith(expect.objectContaining({ actor: 'ash' })),
     );
     expect(fetchAuditLog).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the words for a recorded action', () => {
+  it('never calls a builder or an agent verified', () => {
+    // The names the API records, not ones made up here.
+    expect(auditActionLabel('builder.verified')).toBe('Builder registration marked as seen');
+    expect(auditActionLabel('builder.unverified')).toBe('Builder registration no longer marked as seen');
+    expect(auditActionLabel('agent_application.designation_granted')).toBe('Checked by Buy N Build badge granted');
+    expect(auditActionLabel('agent_application.designation_revoked')).toBe('Checked by Buy N Build badge revoked');
   });
 });

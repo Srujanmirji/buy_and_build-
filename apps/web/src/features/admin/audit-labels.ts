@@ -30,7 +30,8 @@ export const AUDIT_ACTION_META: Record<string, AuditActionMeta> = {
   'agent.application.rejected': { label: 'Agent KYC rejected', category: 'sellers' },
   'agent.application.list_viewed': { label: 'Agent KYC queue viewed', category: 'sellers' },
   'agent.application.document_viewed': { label: 'Agent KYC document viewed', category: 'sellers' },
-  'agent.designation_updated': { label: 'Checked agent badge updated', category: 'moderation' },
+  'agent_application.designation_granted': { label: 'Checked by Buy N Build badge granted', category: 'moderation' },
+  'agent_application.designation_revoked': { label: 'Checked by Buy N Build badge revoked', category: 'moderation' },
   'agent.rera_verified': { label: 'Agent RERA verified', category: 'sellers' },
   'agent.removed': { label: 'Referral agent removed', category: 'finance' },
   'agent.redemption_blocked': { label: 'Agent redemption blocked', category: 'finance' },
@@ -60,6 +61,8 @@ export const AUDIT_ACTION_META: Record<string, AuditActionMeta> = {
   'project.rejected': { label: 'Project rejected', category: 'moderation' },
   'project.changes_requested': { label: 'Project changes requested', category: 'moderation' },
   'project.rera_verified': { label: 'Project RERA verified', category: 'moderation' },
+  'builder.verified': { label: 'Builder registration marked as seen', category: 'moderation' },
+  'builder.unverified': { label: 'Builder registration no longer marked as seen', category: 'moderation' },
   'support.ticket.responded': { label: 'Support ticket updated', category: 'moderation' },
 
   // Catalogue, Deliveries & Ads
