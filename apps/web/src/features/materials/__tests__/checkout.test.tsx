@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { CheckoutPage } from '../routes/CheckoutPage';
 
@@ -140,6 +141,35 @@ describe('Checkout', () => {
     render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
 
     expect(await screen.findByRole('button', { name: /Loading prices/i })).toBeDisabled();
+    // Nothing is known about the prices yet, so nothing is said about them.
+    expect(screen.queryByTestId('checkout-warnings')).not.toBeInTheDocument();
+    expect(screen.getByTestId('order-summary')).not.toHaveTextContent('₹0');
+  });
+
+  it('says nothing about the items while prices load on a page the server drew', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockReturnValue(new Promise(() => {}));
+    const page = <MemoryRouter><CheckoutPage /></MemoryRouter>;
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(page); // the server cannot see the cart
+    document.body.append(container);
+    seedCart();
+
+    render(page, { container, hydrate: true });
+
+    expect(await screen.findByRole('button', { name: /Loading prices/i })).toBeDisabled();
+    expect(screen.queryByTestId('checkout-warnings')).not.toBeInTheDocument();
+  });
+
+  it('does not call an item unavailable when its price could not be loaded', async () => {
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockRejectedValue(new Error('Could not load current prices.'));
+    seedCart();
+
+    render(<MemoryRouter><CheckoutPage /></MemoryRouter>);
+
+    expect(await screen.findByText('Could not load current prices.')).toBeInTheDocument();
+    expect(screen.queryByTestId('checkout-warnings')).not.toBeInTheDocument();
   });
 
   describe('a basket from several sellers', () => {
