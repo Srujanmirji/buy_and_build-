@@ -178,7 +178,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
               className="flex gap-3 animate-fade-up"
               style={{ animationDelay: `${120 + index * 90}ms` }}
             >
-              <MarketplaceIcon name={point.icon} className="mt-0.5 h-5 w-5 shrink-0" />
+              <MarketplaceIcon name={point.icon} className="mt-0.5 h-5 w-5 shrink-0 text-white" />
               <div>
                 <p className="text-sm font-bold text-white">{point.title}</p>
                 <p className="text-xs text-secondary-fixed-dim mt-0.5 leading-relaxed">
