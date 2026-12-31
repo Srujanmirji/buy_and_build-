@@ -128,14 +128,15 @@ describe('the materials listing', () => {
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
-    // The ones in stock come ticked; the out-of-stock one does not.
+    // Everyone who sells it comes ticked, the one with none in stock too.
     const hubli = await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ });
     expect(hubli).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: /Dharwad Cement Depot/ })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: /Dharwad Cement Depot/ })).toBeChecked();
     // Names only: no seller's price in the picker.
     expect(within(dialog).queryByText(/₹/)).not.toBeInTheDocument();
 
     await user.click(hubli);
+    await user.click(within(dialog).getByRole('checkbox', { name: /Dharwad Cement Depot/ }));
     await user.type(within(dialog).getByLabelText(/Quantity, in bag/), '50');
     await user.click(within(dialog).getByRole('button', { name: 'Send to 1 seller' }));
 
@@ -156,10 +157,43 @@ describe('the materials listing', () => {
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ });
-    await user.click(within(dialog).getByRole('button', { name: 'Sign in and send to 2 sellers' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Sign in and send to 3 sellers' }));
 
     expect(sendMaterialEnquiry).not.toHaveBeenCalled();
     expect(await screen.findByText('Sign in to send your enquiry')).toBeInTheDocument();
+  });
+
+  it('ticks every seller when all are out of stock, and with none ticked the button says to pick one', async () => {
+    const user = userEvent.setup();
+    const { fetchSellersStocking } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellersStocking).mockResolvedValue({
+      items: [
+        { id: SELLER_A, businessName: 'Sri Basaveshwar Traders', inStock: false },
+        { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: false },
+      ],
+    });
+    renderAt('/materials?view=all&layout=list');
+
+    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('button', { name: 'Sign in and send to 2 sellers' })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole('checkbox', { name: /Sri Basaveshwar Traders/ }));
+    await user.click(within(dialog).getByRole('checkbox', { name: /Hubli Building Mart/ }));
+    expect(within(dialog).getByRole('button', { name: 'Pick a seller to send' })).toBeDisabled();
+    expect(within(dialog).queryByText(/0 sellers/)).not.toBeInTheDocument();
+  });
+
+  it('offers nothing to send when nobody near the buyer sells it', async () => {
+    const user = userEvent.setup();
+    const { fetchSellersStocking } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellersStocking).mockResolvedValue({ items: [] });
+    renderAt('/materials?view=all&layout=list');
+
+    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/No seller near 580020 sells this yet/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /[Ss]end|Pick/ })).not.toBeInTheDocument();
   });
 });
 
@@ -388,6 +422,23 @@ describe('the product page', () => {
     dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('checkbox', { name: /Sri Basaveshwar Traders/ })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: /Hubli Building Mart/ })).not.toBeChecked();
+  });
+
+  it('asks as many sellers as one enquiry can reach when more than that sell it', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellersStocking).mockResolvedValue({
+      items: Array.from({ length: 6 }, (_, index) => ({
+        id: `seller-${index}`,
+        businessName: `Shop ${index}`,
+        inStock: true,
+        pricePaise: 36500 + index,
+      })),
+    });
+    renderAt('/materials/mat-101');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire with 5 sellers' }));
+    expect(await screen.findByRole('button', { name: 'Sign in and send to 5 sellers' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enquire with all sellers' })).not.toBeInTheDocument();
   });
 
   it('sorts the sellers from the address, and keeps the choice in it', async () => {

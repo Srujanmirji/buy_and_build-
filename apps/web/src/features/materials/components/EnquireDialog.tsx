@@ -93,13 +93,13 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
         if (cancelled) return;
         setSellers({ status: 'ready', items });
         // The seller picked on the product page, when there is one: they chose.
-        // Otherwise the ones who have it now, up to the limit: most buyers
-        // want them all.
+        // Otherwise all of them, up to the limit: one with none in stock now
+        // can still be asked. The server lists those in stock first.
         const chosen = target.preselect && items.some((seller) => seller.id === target.preselect);
         setPicked(
           chosen
             ? [target.preselect as string]
-            : items.filter((seller) => seller.inStock).slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id),
+            : items.slice(0, MAX_ENQUIRY_SELLERS).map((seller) => seller.id),
         );
       })
       .catch((error: unknown) => {
@@ -185,6 +185,16 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 
   const isSending = sending.status === 'sending';
   const isNobodySelling = target.kind === 'product' && sellers.status === 'ready' && sellers.items.length === 0;
+  // Sellers are on screen and none is ticked. While they load, or when there
+  // are none, there is nothing to pick yet.
+  const needsPick = picked.length === 0 && sellers.status === 'ready' && !isNobodySelling;
+  const sendLabel = needsPick
+    ? 'Pick a seller to send'
+    : picked.length === 0
+      ? 'Loading sellers…'
+      : `${session ? 'Send' : 'Sign in and send'} to ${picked.length} ${picked.length === 1 ? 'seller' : 'sellers'}`;
+  // Nobody to send to: the message above says what to do instead.
+  const canSend = picked.length > 0 || needsPick || sellers.status === 'loading';
 
   return (
     <Modal isOpen onClose={onClose} title={title}>
@@ -304,22 +314,22 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
           </p>
         )}
 
-        {picked.length === 0 && (
+        {needsPick && (
           <p id="enquire-why" className="text-xs font-semibold text-slate-600">
             Pick at least one seller to send your enquiry.
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={isSending || picked.length === 0}
-          aria-describedby={picked.length === 0 ? 'enquire-why' : undefined}
-          className="min-h-11 w-full rounded-2xl bg-[var(--color-accent)] text-sm font-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSending
-            ? 'Sending…'
-            : `${session ? 'Send' : 'Sign in and send'} to ${picked.length} ${picked.length === 1 ? 'seller' : 'sellers'}`}
-        </button>
+        {canSend && (
+          <button
+            type="submit"
+            disabled={isSending || picked.length === 0}
+            aria-describedby={needsPick ? 'enquire-why' : undefined}
+            className="min-h-11 w-full rounded-2xl bg-[var(--color-accent)] text-sm font-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSending ? 'Sending…' : sendLabel}
+          </button>
+        )}
       </form>
 
       <SignInDialog

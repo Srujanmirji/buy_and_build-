@@ -6,6 +6,7 @@ import { fetchSellersStocking } from '../../../shared/api/marketplace.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { withGstPaise } from '../../../shared/lib/catalogue';
 import type { MaterialSKU } from '../../../shared/types/materials';
+import { MAX_ENQUIRY_SELLERS } from './EnquireDialog';
 import { sellerPath } from './SellersNearYou';
 
 type StockingSeller = StockingSellerList['items'][number];
@@ -23,7 +24,7 @@ interface ProductEnquiryPanelProps {
   pincode: string;
   /**
    * Opens the enquiry: with only this seller ticked, from a seller's own
-   * Enquire button; with null, every seller who has it (the form's own pick).
+   * Enquire button; with null, every seller, up to the form's limit.
    */
   onEnquire: (sellerId: string | null) => void;
   onAskTeam: () => void;
@@ -176,7 +177,11 @@ export function ProductEnquiryPanel({
         className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#C6421B] cursor-pointer"
       >
         <MarketplaceIcon name="message" className="h-4 w-4" />
-        {sellerCount > 1 ? 'Enquire with all sellers' : 'Enquire now'}
+        {sellerCount > MAX_ENQUIRY_SELLERS
+          ? `Enquire with ${MAX_ENQUIRY_SELLERS} sellers`
+          : sellerCount > 1
+            ? 'Enquire with all sellers'
+            : 'Enquire now'}
       </button>
       <p className="mt-2 text-center text-[11px] font-semibold text-on-surface-variant">
         {sellerCount > 1
