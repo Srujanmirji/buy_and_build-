@@ -642,6 +642,22 @@ describe('posting a property', () => {
     expect(await screen.findByRole('heading', { name: /Amenities and rules/ })).toBeInTheDocument();
   });
 
+  test('a photo that cannot be read says why and offers only Remove', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    const reason = 'That photo could not be read. Try another one.';
+    vi.mocked(listingsApi.uploadListingPhoto).mockRejectedValue(new ApiError(400, reason, 'IMAGE_UNREADABLE'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png')]);
+
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Retry/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
+    await waitFor(() => expect(screen.queryByText(reason)).not.toBeInTheDocument());
+  });
+
   test('Continue waits while a photo is still uploading', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
@@ -829,6 +845,33 @@ describe('posting a property', () => {
 
     await waitFor(() => expect(sent).toEqual(['video', 'voice-over']));
     expect(listingsApi.uploadListingPhoto).not.toHaveBeenCalled();
+  });
+
+  test('a video that cannot be read keeps its reason, and Try again sends only the voice-over', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    saveDraft({ ...READY, isOwner: true });
+    const reason = 'That file could not be read. Save a new copy of it and send that one.';
+    const upload = vi
+      .spyOn(listingsApi, 'uploadListingVideo')
+      .mockRejectedValueOnce(new ApiError(400, reason, 'MEDIA_UNREADABLE'))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ id: 'v', url: '/v', contentType: 'video/mp4' as const });
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Video/), [new File(['v'], 'tour.mp4', { type: 'video/mp4' })]);
+    await user.upload(screen.getByLabelText(/^Voice-over/), [new File(['a'], 'talk.mp3', { type: 'audio/mpeg' })]);
+    await continueToReview(user);
+    await user.click(await screen.findByRole('button', { name: 'Post listing' }));
+
+    expect(await screen.findByText(`The video did not upload. ${reason}`)).toBeInTheDocument();
+    expect(screen.getByText('The voice-over did not upload.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(screen.queryByText('The voice-over did not upload.')).not.toBeInTheDocument());
+    expect(upload.mock.calls.map((call) => call[3])).toEqual(['video', 'voice-over', 'voice-over']);
+    expect(screen.getByText(`The video did not upload. ${reason}`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
   test('a description the server would refuse is kept back from step saves, even on a new draft', async () => {

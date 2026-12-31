@@ -6,12 +6,19 @@ import type { StreamedMedia } from '../../../../shared/api/listings.api';
 import type { ListingHealth } from '@buybuild/utils/listing-form/listing-health';
 import { editListingPath, nextActions, notUploaded } from '@buybuild/utils/listing-form/post-health';
 
+/** A picked video or voice-over that did not go up. */
+export interface FailedMedia {
+  media: StreamedMedia;
+  file: File;
+  /** Why this file can never go up, or null when trying again may work. */
+  refusal: string | null;
+}
+
 interface PostDoneProps {
   listing: Listing;
   /** How strong it is now, with the next things worth adding (photos counted as they went up). */
   health: ListingHealth;
-  /** A video or voice-over that did not go up. */
-  failedMedia: readonly StreamedMedia[];
+  failedMedia: readonly Pick<FailedMedia, 'media' | 'refusal'>[];
   isRetrying: boolean;
   onRetry: () => void;
   /** Where "your listings" is for this poster: the agent workspace has its own. */
@@ -24,6 +31,8 @@ interface PostDoneProps {
  * Verified badge.
  */
 export function PostDone({ listing, health, failedMedia, isRetrying, onRetry, listingsPath = '/account/listings' }: PostDoneProps) {
+  const refused = failedMedia.filter((item) => item.refusal);
+  const retryable = failedMedia.filter((item) => !item.refusal).map((item) => item.media);
   const heading = useRef<HTMLHeadingElement>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const path = `/properties/${listing.listingCode}`;
@@ -65,13 +74,20 @@ export function PostDone({ listing, health, failedMedia, isRetrying, onRetry, li
         </p>
       )}
 
-      {failedMedia.length > 0 ? (
+      {refused.map(({ media, refusal }) => (
+        <div key={media} className="property-post-warning" role="alert">
+          <p>
+            {notUploaded({ photos: 0, floorPlans: 0, media: [media] })} {refusal}
+          </p>
+        </div>
+      ))}
+      {retryable.length > 0 ? (
         <div className="property-post-warning" role="alert">
           <p>
             {notUploaded({
               photos: 0,
               floorPlans: 0,
-              media: failedMedia,
+              media: retryable,
             })}
           </p>
           <button type="button" className="property-outline-button" onClick={onRetry} disabled={isRetrying}>
