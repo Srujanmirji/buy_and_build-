@@ -199,7 +199,7 @@ export function ProductPicker({ chosen, onChange, fetchProducts }: ProductPicker
                     className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-left hover:border-[var(--color-primary)]"
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-50 p-1" aria-hidden="true">
-                      <ProductPicture src={null} category={CATEGORY_LABEL[shelf.slug] ?? shelf.name} artClassName="h-full w-full" />
+                      <ProductPicture src={null} category={CATEGORY_LABEL[shelf.slug] ?? shelf.name} artClassName="h-full w-full dark:rounded-xl dark:bg-[#F9F9F9]" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-bold text-slate-900">{shelf.name}</span>
@@ -318,7 +318,7 @@ function PickRow({ product, isChosen, onToggle }: { product: SellerProduct; isCh
             src={photoAt(product.imageUrl ?? null, 480)}
             category={CATEGORY_LABEL[product.category] ?? product.category}
             className="h-full w-full object-contain"
-            artClassName="h-full w-full"
+            artClassName="h-full w-full dark:rounded-xl dark:bg-[#F9F9F9]"
           />
         </span>
         <span className="min-w-0 flex-1">

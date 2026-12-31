@@ -168,10 +168,10 @@ export function SellerShopPage() {
         {state.status === 'ready' && seller && (
           <>
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                 <SellerMonogram name={seller.businessName} className="h-16 w-16 text-xl" />
-                <div className="min-w-0 flex-1">
-                  <h1 className="font-heading text-2xl font-black text-slate-900 md:text-3xl">{seller.businessName}</h1>
+                <div className="min-w-0 flex-1 sm:flex-[1_1_10rem]">
+                  <h1 className="break-words font-heading text-2xl font-black text-slate-900 md:text-3xl">{seller.businessName}</h1>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-slate-600">
                     <span className="inline-flex items-center gap-1 text-emerald-800">
                       <MarketplaceIcon name="shield" className="h-3.5 w-3.5" />

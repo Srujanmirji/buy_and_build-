@@ -264,7 +264,8 @@ export function FeaturedProducts({
         </Link>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      {/* --column caps the columns; the rem minimum makes fewer of them when the text is enlarged. */}
+      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,var(--column))),1fr))] gap-3 [--column:34%] md:gap-4 md:[--column:21%]">
         {isLoading ? (
           Array.from({ length: 4 }, (_, position) => (
             <Skeleton key={position} className="h-64 rounded-2xl" />
@@ -295,14 +296,14 @@ export function FeaturedProducts({
             >
               <div className="relative flex h-48 items-center justify-center overflow-hidden bg-[#ffffff]">
                 {item.sellerCount > 1 && (
-                  <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
+                  <span className="absolute left-2 top-2 z-10 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-black text-emerald-800 shadow-sm">
                     {item.sellerCount} sellers
                   </span>
                 )}
                 <ProductPicture
                   src={photoAt(item.imageUrl, 480)}
                   srcSet={photoSrcSet(item.imageUrl)}
-                  sizes="192px"
+                  sizes="(min-width: 1280px) 292px, (min-width: 768px) calc(25vw - 28px), 192px"
                   category={item.category}
                   className="h-full w-full object-contain outline-none transition-transform duration-300 group-hover:scale-105"
                   artClassName="h-32 w-32 transition-transform duration-300 group-hover:scale-105"
@@ -382,7 +383,7 @@ export function BrandGrid({ brands }: BrandGridProps) {
         <p className="text-xs md:text-sm text-slate-600 mt-0.5">
           Trusted building-material brands, sold by local sellers
         </p>
-        <ul className="mt-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+        <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5rem,var(--column))),1fr))] gap-3 [--column:26%] sm:[--column:21%] md:[--column:15%]">
           {brands.map((brand) => (
             <li key={brand.slug}>
               <Link

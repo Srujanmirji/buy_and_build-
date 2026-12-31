@@ -43,9 +43,10 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
   return (
     <li
       data-testid="product-row"
-      className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-slate-300 hover:shadow-md sm:flex-row sm:items-center sm:gap-4"
+      className="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-slate-300 hover:shadow-md sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+      {/* The 18rem makes the price drop below the name once the text is enlarged. */}
+      <div className="flex min-w-0 flex-1 items-center gap-3 sm:flex-[1_1_18rem] sm:gap-4">
         <Link
           to={href}
           aria-label={`View details for ${item.name}`}
@@ -91,7 +92,7 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:w-64 sm:shrink-0 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:ml-auto sm:w-64 sm:max-w-full sm:shrink-0 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
         <p className="flex-[1_1_6.5rem] text-left sm:flex-none sm:text-right">
           {item.priceRange ? (
             <>
