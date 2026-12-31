@@ -464,11 +464,15 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, on Android one unreadable photo no longer loses the others.** The app now prepares each photo itself, one at
+a time, and the page says how many were left out, why it may be, and that the others were added. The copies that are sent
+carry no location. iPhone still adds every photo or none. Where one is chosen, the words are about one and an earlier photo stays.
+
 **2026-12-31, words and small faults found by posting a home and saving some.**
 
 - **A photo the phone cannot read** is no longer blamed on the connection alone: "A photo could not be read, so none were
   added. It may be damaged, or kept online and not on this phone. Choose again without it, or check your connection."
-  The same words wherever a photo is chosen. The picker hands over every photo or none, so the good ones cannot be kept.
+  The picker hands over every photo or none, so the good ones cannot be kept. On Android they now are: see the entry above.
 - **The clock on your own listing** is dark in the light theme while the pale strip is open, scrolled or not.
 - **What stops the photos step names what can be done:** "Remove photo 3 to go on" when that photo can never go up, "Fix"
   when it can be sent again. The app says "Try again" where the shared sentence says "Retry", as its button does.

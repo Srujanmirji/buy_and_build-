@@ -10,7 +10,7 @@ import { TextField } from '@/features/ui/TextField';
 import { TextLink } from '@/features/ui/TextLink';
 import { UploadProgress } from '@/features/ui/UploadProgress';
 import { radius, textStyles } from '@/lib/theme';
-import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { photoFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { uploadMessageColor } from '@/lib/upload';
 import { useColors } from '@/lib/useColors';
 import { useUpload } from '@/lib/useUpload';
@@ -133,8 +133,8 @@ function CheckForm({
       if (problem) return fail(problem);
       setFile({ ...picked, name: documentName(picked, text.name) });
       AccessibilityInfo.announceForAccessibility('Photo chosen.');
-    } catch {
-      fail(pickFailedWords(from));
+    } catch (cause) {
+      fail(photoFailedWords(from, cause));
     }
   };
 

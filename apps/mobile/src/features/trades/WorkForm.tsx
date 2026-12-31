@@ -20,7 +20,7 @@ import { useFieldInView } from '@/features/ui/useFieldInView';
 import { pageEdge, radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardCover } from '@/lib/useKeyboardInset';
-import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { photoFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { uploadMessageColor } from '@/lib/upload';
 import { useUpload } from '@/lib/useUpload';
 import { addWork, uploadWorkPhoto } from './owner.client';
@@ -97,8 +97,8 @@ export function WorkForm({ business }: { business: OwnProvider }) {
       if (unusable) return fail(unusable, 'photo');
       setPhoto(picked);
       AccessibilityInfo.announceForAccessibility('Photo chosen.');
-    } catch {
-      fail(pickFailedWords(from));
+    } catch (cause) {
+      fail(photoFailedWords(from, cause), 'photo');
     }
   };
 
