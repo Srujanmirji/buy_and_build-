@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import sharp from 'sharp';
 
-import { stripImageMetadata, stripPaperMetadata } from './strip-metadata.js';
+import { pictureType, stripImageMetadata, stripPaperMetadata } from './strip-metadata.js';
 
 /** A marker that stands in for coordinates: if it survives, the address leaks. */
 const SECRET = Buffer.from('GPS 15.3647N 75.1240E', 'latin1');
@@ -187,6 +187,16 @@ test('a file that is not the type it claims is refused, not passed through', () 
       code: 'IMAGE_UNREADABLE',
     });
   }
+});
+
+test('a picture is known by its first bytes, and anything else keeps the type it claims', async () => {
+  const picture = sharp({ create: { width: 8, height: 8, channels: 3, background: '#a83' } });
+  for (const format of ['jpeg', 'png', 'webp'] as const) {
+    const bytes = await picture.clone().toFormat(format).toBuffer();
+    assert.equal(pictureType(bytes, 'image/other'), `image/${format}`);
+  }
+  for (const other of ['', 'not an image at all', 'RIFF....WAVE'])
+    assert.equal(pictureType(Buffer.from(other), 'image/png'), 'image/png');
 });
 
 test('a truncated JPEG is refused', () => {

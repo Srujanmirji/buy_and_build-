@@ -17,6 +17,7 @@ import { createApp } from '../../app.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { ForbiddenError, UnauthorizedError } from '../../platform/http/app-error.js';
 import { StorageService } from '../../platform/storage/storage.service.js';
+import { pngInManyParts } from '../../test-support/png-in-many-parts.js';
 import { SESSION_COOKIE } from '../identity/session-cookie.js';
 import { createBulkProductsRouter } from './bulk-products.routes.js';
 import { CatalogueRepository } from './catalogue.repository.js';
@@ -151,6 +152,40 @@ test('a photo for a code nobody has, or a file that is not a photo, changes noth
     const fake = { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: 'not a picture' };
     assert.equal((await call('/v1/admin/products/photos?codes=cem-1', fake)).status, 400);
     assert.equal((await details(call)).get('cem-1')?.photoCount, 0);
+  });
+});
+
+test('a product photo has the same limit on parts as a listing photo', async () => {
+  await withServer(async ({ call }) => {
+    const response = await call('/v1/admin/products/photos?codes=cem-1', {
+      method: 'POST',
+      headers: { 'content-type': 'image/png' },
+      body: new Uint8Array(await pngInManyParts()),
+    });
+
+    assert.equal(response.status, 400);
+    assert.match(await response.text(), /IMAGE_UNREADABLE/);
+    assert.equal((await details(call)).get('cem-1')?.photoCount, 0);
+  });
+});
+
+test('a product photo is read as what it is, whatever type its name gave it', async () => {
+  await withServer(async ({ call }) => {
+    const send = (body: Buffer, type: string) =>
+      call('/v1/admin/products/photos?codes=cem-1', {
+        method: 'POST',
+        headers: { 'content-type': type },
+        body: new Uint8Array(body),
+      });
+    const picture = sharp({ create: { width: 40, height: 20, channels: 3, background: '#c33' } });
+
+    assert.equal((await send(await picture.clone().webp().toBuffer(), 'image/jpeg')).status, 200);
+    assert.equal((await send(await picture.clone().png().toBuffer(), 'image/jpeg')).status, 200);
+    assert.equal((await send(await picture.clone().jpeg().toBuffer(), 'image/png')).status, 200);
+    // The limits are those of the real type.
+    const manyParts = await send(await pngInManyParts(), 'image/jpeg');
+    assert.equal(manyParts.status, 400);
+    assert.match(await manyParts.text(), /IMAGE_UNREADABLE/);
   });
 });
 
