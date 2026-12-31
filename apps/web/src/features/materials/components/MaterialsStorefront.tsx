@@ -303,7 +303,7 @@ export function FeaturedProducts({
                 <ProductPicture
                   src={photoAt(item.imageUrl, 480)}
                   srcSet={photoSrcSet(item.imageUrl)}
-                  sizes="192px"
+                  sizes="(min-width: 1280px) 292px, (min-width: 768px) calc(25vw - 28px), 192px"
                   category={item.category}
                   className="h-full w-full object-contain outline-none transition-transform duration-300 group-hover:scale-105"
                   artClassName="h-32 w-32 transition-transform duration-300 group-hover:scale-105"

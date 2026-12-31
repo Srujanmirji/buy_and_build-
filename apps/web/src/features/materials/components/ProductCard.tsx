@@ -35,7 +35,7 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
         <ProductPicture
           src={photoAt(item.imageUrl, 480) ?? undefined}
           srcSet={photoSrcSet(item.imageUrl)}
-          sizes="(min-width: 1024px) 300px, 50vw"
+          sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
           category={item.category}
           subcategory={item.subcategory}
           alt={item.name}
