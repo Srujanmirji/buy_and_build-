@@ -49,7 +49,7 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
         <Link
           to={href}
           aria-label={`View details for ${item.name}`}
-          className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 sm:h-24 sm:w-24"
+          className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#ffffff] sm:h-24 sm:w-24"
         >
           <ProductPicture
             src={photoAt(item.imageUrl, 480) ?? undefined}
@@ -57,7 +57,7 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
             subcategory={item.subcategory}
             alt={item.name}
             priority={priority}
-            className="max-h-full max-w-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-105"
+            className="h-full w-full object-contain outline-none transition-transform duration-300 group-hover:scale-105"
             artClassName="h-16 w-16 transition-transform duration-300 group-hover:scale-110 sm:h-20 sm:w-20"
           />
         </Link>
