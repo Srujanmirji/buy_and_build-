@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
+import {
+  MutationObserver,
+  QueryClient,
+  QueryObserver,
+  type MutationObserverOptions,
+} from '@tanstack/react-query';
 import ts from 'typescript';
 import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
@@ -584,30 +589,50 @@ test('a new requirement opens with what was typed before, and forgets it once it
   assert.equal((draw()?.props.initial as { city: string }).city, '');
 });
 
-test('a requirement counts as sent once the server has it, before the list loads again', async () => {
+test('a sent requirement is in the loaded list at once, before that list loads again', async () => {
   const client = new QueryClient();
-  const asked: unknown[] = [];
+  const loaded = ['requirements', 'mine', 'u1'];
+  const unread = ['requirements', 'mine', 'u2'];
+  client.setQueryData(loaded, [{ id: 'r1' }]);
+  // On screen, as under the form, with a reload that never answers.
+  const stop = new QueryObserver(client, {
+    queryKey: loaded,
+    queryFn: () => new Promise(() => {}),
+    staleTime: Infinity,
+  }).subscribe(() => {});
+  void client.prefetchQuery({ queryKey: unread, queryFn: () => new Promise(() => {}) });
   const { usePostRequirement } = load<{
     usePostRequirement: () => { mutateAsync: (body: object) => Promise<unknown> };
   }>('../requirements/useRequirements.ts', {
     '@tanstack/react-query': {
-      useQueryClient: () => ({
-        invalidateQueries: (which: object) => {
-          asked.push(which);
-          return new Promise(() => {});
-        },
-      }),
+      useQueryClient: () => client,
       useMutation: (options: MutationObserverOptions<unknown, Error, object>) => ({
         mutateAsync: (body: object) => new MutationObserver(client, options).mutate(body),
       }),
     },
-    './requirements.client': { postRequirement: async () => ({ id: 'r1' }) },
+    './requirements.client': { postRequirement: async () => ({ id: 'r2' }) },
   });
-  const soon = new Promise((done) => setTimeout(done, 50, 'still waiting'));
-  const sent = await Promise.race([usePostRequirement().mutateAsync({}), soon]);
+  const { mutateAsync } = usePostRequirement();
+  const post = () => {
+    const soon = new Promise((done) => setTimeout(done, 50, 'still waiting'));
+    return Promise.race([mutateAsync({}), soon]);
+  };
+
+  const sent = await post();
+  const list = client.getQueryData(loaded);
+  const reload = client.getQueryState(loaded)?.fetchStatus;
+  // A reload that already had it, landing first, must not make two of it.
+  await post();
+  const again = client.getQueryData(loaded);
+  const never = client.getQueryData(unread);
+  stop();
   client.clear();
-  assert.deepEqual(sent, { id: 'r1' });
-  assert.deepEqual(asked, [{ queryKey: ['requirements', 'mine'] }]);
+
+  assert.deepEqual(sent, { id: 'r2' });
+  assert.deepEqual(list, [{ id: 'r2' }, { id: 'r1' }]);
+  assert.equal(reload, 'fetching');
+  assert.deepEqual(again, [{ id: 'r2' }, { id: 'r1' }]);
+  assert.equal(never, undefined);
 });
 
 test('a shop shows the category in its address, and signing in comes back to it', () => {
