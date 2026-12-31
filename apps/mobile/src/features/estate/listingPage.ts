@@ -147,13 +147,22 @@ export function mediaPhotos(
 export type SavedRow =
   { kind: 'live'; listing: PublicListing } | { kind: 'gone'; stub: UnavailableListing };
 
-/** Live homes first, newest saved first as the server sends them, then the ones no longer listed. */
+/**
+ * Live homes first, newest saved first as the server sends them, then the ones no longer listed.
+ * Without the homes in `removed`, which the server has yet to be told about.
+ */
 export function savedRows(
   shortlist: Pick<Shortlist, 'items' | 'noLongerListed'> | undefined,
+  ...removed: (string | undefined)[]
 ): SavedRow[] {
+  const isKept = (home: { listingCode: string }) => !removed.includes(home.listingCode);
   return [
-    ...(shortlist?.items ?? []).map((listing): SavedRow => ({ kind: 'live', listing })),
-    ...(shortlist?.noLongerListed ?? []).map((stub): SavedRow => ({ kind: 'gone', stub })),
+    ...(shortlist?.items ?? [])
+      .filter(isKept)
+      .map((listing): SavedRow => ({ kind: 'live', listing })),
+    ...(shortlist?.noLongerListed ?? [])
+      .filter(isKept)
+      .map((stub): SavedRow => ({ kind: 'gone', stub })),
   ];
 }
 

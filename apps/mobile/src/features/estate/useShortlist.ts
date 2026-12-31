@@ -90,6 +90,8 @@ export function useShortlist() {
     /** Remove, or put back for Undo: saving again lands it at the top, as the server orders it. */
     setSaved: (listing: PublicListing, save: boolean) => toggle.mutate({ listing, save }),
     removeGone: (listingCode: string) => removeGone.mutate(listingCode),
+    /** The one the server is being told about now. */
+    removingGone: removeGone.isPending ? removeGone.variables : undefined,
     error: toggle.error ?? removeGone.error,
   };
 }
