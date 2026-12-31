@@ -26,6 +26,26 @@ const ad = (over: Partial<AdminAd> = {}): AdminAd => ({
   ...over,
 });
 
+/** An upload that ends only when it is cancelled. */
+const hanging: typeof client.setAdImage = (_id, _file, signal) =>
+  new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+
+/** Fills in a new ad, sends it with a picture and cancels the picture. */
+async function createThenCancel() {
+  const user = userEvent.setup();
+  render(<AdsManagerView />);
+  await user.click(await screen.findByRole('button', { name: 'New ad' }));
+  await user.type(screen.getByLabelText('Advertiser'), 'Acme Homes');
+  await user.type(screen.getByLabelText('Headline'), 'Homes near you');
+  await user.type(screen.getByLabelText('Button text'), 'See homes');
+  await user.type(screen.getByLabelText('Link (https only)'), 'acme.example');
+  const file = new File(['x'], 'ad.png', { type: 'image/png' });
+  await user.upload(screen.getByLabelText(/^Image/), file);
+  await user.click(screen.getByRole('button', { name: 'Create ad' }));
+  await user.click(await screen.findByRole('button', { name: 'Cancel upload' }));
+  return { user, file };
+}
+
 describe('Ads manager', () => {
   beforeEach(() => vi.restoreAllMocks());
 
@@ -206,38 +226,25 @@ describe('Ads manager', () => {
   });
 
   test('cancelling the picture keeps the form, and saving again changes the same ad', async () => {
-    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad({ id: 'other', headline: 'Another ad' })]);
-    const create = vi.spyOn(client, 'createAd').mockResolvedValue(ad({ id: 'new', headline: 'Homes near you' }));
-    const update = vi.spyOn(client, 'updateAd').mockResolvedValue(ad({ id: 'new' }));
+    const saved = ad({ id: 'new', headline: 'Homes near you', imageUrl: null, status: 'needs_image' });
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad({ id: 'other', headline: 'Another ad' }), saved]);
+    const create = vi.spyOn(client, 'createAd').mockResolvedValue(saved);
+    const update = vi.spyOn(client, 'updateAd').mockResolvedValue(saved);
     const upload = vi
       .spyOn(client, 'setAdImage')
-      .mockImplementationOnce(
-        (_id, _file, signal) =>
-          new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason))),
-      )
+      .mockImplementationOnce(hanging)
       .mockResolvedValueOnce(ad({ id: 'new' }));
-    const user = userEvent.setup();
-    render(<AdsManagerView />);
+    const { user, file } = await createThenCancel();
 
-    await user.click(await screen.findByRole('button', { name: 'New ad' }));
-    await user.type(screen.getByLabelText('Advertiser'), 'Acme Homes');
-    await user.type(screen.getByLabelText('Headline'), 'Homes near you');
-    await user.type(screen.getByLabelText('Button text'), 'See homes');
-    await user.type(screen.getByLabelText('Link (https only)'), 'acme.example');
-    const file = new File(['x'], 'ad.png', { type: 'image/png' });
-    await user.upload(screen.getByLabelText(/^Image/), file);
-    await user.click(screen.getByRole('button', { name: 'Create ad' }));
-
-    expect(await screen.findByText('Uploading the picture…')).toBeInTheDocument();
+    expect(screen.getByText('Checking whether it was sent…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
     const edit = screen.getByRole('button', { name: 'Edit Another ad' });
     expect(edit).toBeDisabled();
-    expect(edit).toHaveAccessibleDescription('Uploading the picture…');
-    await user.click(screen.getByRole('button', { name: 'Cancel upload' }));
+    expect(edit).toHaveAccessibleDescription('Checking whether it was sent…');
 
-    const said = await screen.findByRole('alert');
+    const said = await screen.findByRole('alert', {}, { timeout: 4000 });
     expect(said).toHaveTextContent('Upload cancelled. The other details are saved.');
     expect(said).toHaveFocus();
-    expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Headline')).toHaveValue('Homes near you');
     expect(screen.getByLabelText('Link (https only)')).toHaveValue('https://acme.example');
 
@@ -246,6 +253,36 @@ describe('Ads manager', () => {
     expect(create).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith('new', expect.objectContaining({ headline: 'Homes near you' }));
     expect(upload).toHaveBeenLastCalledWith('new', file, expect.any(AbortSignal));
+  }, 10_000);
+
+  test('a cancelled picture the server has anyway is said to be sent, and the list shows it', async () => {
+    const saved = ad({ id: 'new', headline: 'Homes near you', imageUrl: null, status: 'needs_image' });
+    vi.spyOn(client, 'fetchAdminAds')
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ ...saved, imageUrl: '/v1/ads/new/image?v=b', status: 'live' }]);
+    vi.spyOn(client, 'createAd').mockResolvedValue(saved);
+    vi.spyOn(client, 'setAdImage').mockImplementation(hanging);
+    await createThenCancel();
+
+    const said = await screen.findByRole('alert');
+    expect(said).toHaveTextContent('The picture was already sent');
+    expect(said).not.toHaveTextContent('cancelled');
+    expect(said).toHaveFocus();
+    expect(await screen.findByText('Live')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause Homes near you' })).toBeEnabled();
+  });
+
+  test('a cancelled picture nobody could ask about is left to be checked', async () => {
+    const saved = ad({ id: 'new', headline: 'Homes near you', imageUrl: null, status: 'needs_image' });
+    vi.spyOn(client, 'fetchAdminAds')
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('Could not load ads.'))
+      .mockResolvedValue([saved]);
+    vi.spyOn(client, 'createAd').mockResolvedValue(saved);
+    vi.spyOn(client, 'setAdImage').mockImplementation(hanging);
+    await createThenCancel();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check in the list whether the picture was sent');
   });
 
   test('deleting asks first and does nothing when declined', async () => {

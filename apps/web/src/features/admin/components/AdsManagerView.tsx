@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AdInput, AdminAd, AdStatus } from '@buybuild/contracts/types';
+import { settleUpload } from '../../services/settle-upload';
 import { createAd, deleteAd, fetchAdminAds, setAdImage, updateAd } from '../ads-admin.api';
 import { AD_PROGRESS_ID, AdForm, PLACEMENT_LABELS } from './AdForm';
 
@@ -9,6 +10,13 @@ const STATUS: Record<AdStatus, { label: string; className: string }> = {
   paused: { label: 'Paused', className: 'bg-amber-100 text-amber-900' },
   ended: { label: 'Ended', className: 'bg-slate-100 text-slate-700' },
   needs_image: { label: 'Needs an image', className: 'bg-rose-100 text-rose-900' },
+};
+
+/** What the form says after "Cancel upload", by what the server was found to hold. */
+const AFTER_CANCEL: Record<Awaited<ReturnType<typeof settleUpload>>, string> = {
+  sent: 'The picture was already sent, and the ad has it now. Choose another to replace it, or pause the ad.',
+  cancelled: 'Upload cancelled. The other details are saved. Save again to send the picture.',
+  unknown: 'The other details are saved. Check in the list whether the picture was sent before you save again.',
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -46,6 +54,18 @@ export function AdsManagerView() {
     void load();
   }, [load]);
 
+  /** The server may have the picture already, so it is asked before the form says what happened. */
+  async function settleCancel(saved: AdminAd, key: string): Promise<string> {
+    let held = saved;
+    const outcome = await settleUpload(async () => {
+      held = (await fetchAdminAds()).find((each) => each.id === saved.id) ?? saved;
+      return held.imageUrl !== saved.imageUrl;
+    });
+    setEditing({ mode: 'edit', ad: held, key });
+    void load();
+    return AFTER_CANCEL[outcome];
+  }
+
   /** Throws what the form should say, and the form stays open with it. */
   async function handleSubmit(input: AdInput, image: File | null, signal: AbortSignal) {
     if (editing.mode === 'closed') return;
@@ -59,15 +79,11 @@ export function AdsManagerView() {
           await setAdImage(saved.id, image, signal);
         } catch (cause: unknown) {
           // The same form now edits the saved ad, so saving again does not add a second one.
+          if (signal.aborted) throw new Error(await settleCancel(saved, editing.key), { cause });
           setEditing({ mode: 'edit', ad: saved, key: editing.key });
           void load();
           const reason = cause instanceof Error ? cause.message : 'The upload failed.';
-          throw new Error(
-            signal.aborted
-              ? 'Upload cancelled. The other details are saved. Save again to send the picture.'
-              : `The ad was saved but its image was not: ${reason} Save again to send it.`,
-            { cause },
-          );
+          throw new Error(`The ad was saved but its image was not: ${reason} Save again to send it.`, { cause });
         }
       }
       setEditing({ mode: 'closed' });

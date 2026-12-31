@@ -58,6 +58,8 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
+  /** Cancel was pressed, and the server is being asked whether it has the picture. */
+  const [isChecking, setIsChecking] = useState(false);
   const sending = useRef<AbortController | null>(null);
   /** Where focus goes once saving stops: the button that had it is off or gone. */
   const focusAfter = useRef('');
@@ -121,6 +123,7 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
       }
     } finally {
       setIsSaving(false);
+      setIsChecking(false);
     }
   }
 
@@ -227,11 +230,19 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
       {isSaving && image !== null && (
         <div className="flex flex-wrap items-center gap-3">
           <p id={AD_PROGRESS_ID} role="status" className="text-sm font-bold text-on-surface-variant">
-            Uploading the picture…
+            {isChecking ? 'Checking whether it was sent…' : 'Uploading the picture…'}
           </p>
-          <Button variant="outline" onClick={() => sending.current?.abort()}>
-            Cancel upload
-          </Button>
+          {!isChecking && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                sending.current?.abort();
+                setIsChecking(true);
+              }}
+            >
+              Cancel upload
+            </Button>
+          )}
         </div>
       )}
       {error !== '' && (
