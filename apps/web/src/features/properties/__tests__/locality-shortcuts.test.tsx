@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { PlaceSummary } from '@buybuild/contracts/types';
 import { PropertyDiscovery } from '../components/PropertyDiscovery';
@@ -23,13 +23,12 @@ const HUBBALLI = {
   ],
 } as unknown as PlaceSummary;
 
-function renderFor(city: string) {
-  render(
-    <MemoryRouter>
-      <PropertyDiscovery city={city} />
-    </MemoryRouter>,
-  );
-}
+const discoveryFor = (city: string) => (
+  <MemoryRouter>
+    <PropertyDiscovery city={city} />
+  </MemoryRouter>
+);
+const renderFor = (city: string) => render(discoveryFor(city));
 
 describe('a city without a page', () => {
   test('is asked for as an ordinary answer, so nothing fails in the console', async () => {
@@ -82,12 +81,31 @@ describe('locality shortcuts', () => {
     );
   });
 
-  test('a city with no locality pages says so, and invents none', async () => {
+  test('a city with no locality pages has no localities section', async () => {
     vi.mocked(fetchPlace).mockResolvedValue(null);
     renderFor('Hyderabad');
 
-    expect(await screen.findByText(/No locality in Hyderabad has enough listings/)).toBeInTheDocument();
+    // The answer has arrived and been drawn, not just asked for.
+    await act(async () => {});
+    expect(fetchPlace).toHaveBeenCalledWith('hyderabad');
+    expect(screen.queryByRole('heading', { name: /localities/i })).not.toBeInTheDocument();
     expect(screen.queryByText('Gachibowli')).not.toBeInTheDocument();
+  });
+
+  test('the section comes back for a city that has localities', async () => {
+    vi.mocked(fetchPlace).mockImplementation(async (slug) => (slug === 'hubballi' ? HUBBALLI : null));
+    const { rerender } = renderFor('Hyderabad');
+    await act(async () => {});
+    rerender(discoveryFor('Hubballi'));
+
+    expect(await screen.findByRole('heading', { name: 'Explore localities in Hubballi' })).toBeInTheDocument();
+  });
+
+  test('the page offers nothing that is not there yet', () => {
+    vi.mocked(fetchPlace).mockResolvedValue(null);
+    const { container } = renderFor('Hubballi');
+
+    expect(container).not.toHaveTextContent(/not available yet|on its way|articles/i);
   });
 
   test('a failed load says so instead of showing an empty city', async () => {

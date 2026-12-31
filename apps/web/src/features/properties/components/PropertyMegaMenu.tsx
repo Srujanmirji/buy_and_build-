@@ -85,8 +85,8 @@ export function PropertyMegaMenu({
         {[
           {
             title: 'Understand localities',
-            text: 'Explore places in your selected city.',
-            href: landingUrl(city, 'localities'),
+            text: 'Browse homes by city and locality.',
+            href: '/properties/in',
             icon: 'pin',
           },
           {
