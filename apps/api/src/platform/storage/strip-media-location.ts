@@ -18,6 +18,8 @@
  * every byte after, which means rewriting the whole file.
  */
 
+import { BadRequestError } from '../http/app-error.js';
+
 export interface MediaBytes {
   size: number;
   read(start: number, length: number): Promise<Buffer>;
@@ -47,8 +49,13 @@ const LOCATION_BOXES = new Set(['\xa9xyz', 'loci']);
 const CONTAINERS = new Set(['moov', 'trak', 'udta']);
 const APPLE_LOCATION_KEY = 'com.apple.quicktime.location';
 
-/** A crafted file of millions of tiny boxes must not mean millions of reads. */
-const MAX_BOXES = 4096;
+/**
+ * Each box is a read from storage, and each location rewrites a stored piece.
+ * A phone's video has a few dozen boxes and a handful of locations; a file over
+ * either limit is refused, as one checked only in part could still say where.
+ */
+const MAX_BOXES = 512;
+const MAX_LOCATIONS = 32;
 const MAX_DEPTH = 8;
 /** keys lists are a few hundred bytes; one bigger than this is not read. */
 const MAX_KEYS_BYTES = 64 * 1024;
@@ -57,6 +64,10 @@ const MAX_KEYS_BYTES = 64 * 1024;
  * (VIDEO_PIECE_BYTES), so on R2 each stored piece is fetched and put once.
  */
 const WRITE_BLOCK = 3 * 1024 * 1024;
+
+function unreadable(): never {
+  throw new BadRequestError('MEDIA_UNREADABLE', 'That file could not be read. Save a new copy of it and send that one.');
+}
 
 interface Box {
   start: number;
@@ -84,8 +95,9 @@ class BoxWalker {
    */
   private async *children(start: number, end: number): AsyncGenerator<Box> {
     let at = start;
-    while (at + 8 <= end && this.seen < MAX_BOXES) {
+    while (at + 8 <= end) {
       this.seen += 1;
+      if (this.seen > MAX_BOXES) unreadable();
       const head = await this.media.read(at, 16);
       if (head.length < 8) break;
       let size = head.readUInt32BE(0);
@@ -168,6 +180,7 @@ class BoxWalker {
         for await (const data of this.children(item.body, item.end)) {
           // data: 4 bytes of type, 4 of locale, then the value.
           if (data.type !== 'data') continue;
+          if (this.blanked.length >= MAX_LOCATIONS) unreadable();
           const value = Math.min(data.body + 8, data.end);
           await blank(this.media, value, data.end);
           this.blanked.push([value, data.end]);
@@ -178,6 +191,7 @@ class BoxWalker {
 
   /** Renamed `free` and emptied. Same size, so nothing after it moves. */
   private async free(box: Box): Promise<void> {
+    if (this.blanked.length >= MAX_LOCATIONS) unreadable();
     const rename = Buffer.from('free', 'latin1');
     if (box.body === box.start + 8) {
       await blank(this.media, box.start + 4, box.end, rename);

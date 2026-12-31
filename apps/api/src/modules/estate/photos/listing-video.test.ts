@@ -150,15 +150,21 @@ test('a finished voice-over is served from its own path', async () => {
   assert.equal((calls.finishVideo[0] as unknown[])[4], 'voice_over');
 });
 
-const CONTENT_CASES = [
+const MANY_BOXES = Buffer.concat([
+  Buffer.from('\0\0\0\x18ftypisom0000isom0000', 'latin1'),
+  ...Array<Buffer>(600).fill(Buffer.from('\0\0\0\x08free', 'latin1')),
+]);
+
+const CONTENT_CASES: Array<{ contentType: string; bytes: Buffer; isReal: boolean; refusal?: { code: string } }> = [
+  { contentType: 'video/mp4', bytes: MANY_BOXES, isReal: false, refusal: { code: 'MEDIA_UNREADABLE' } },
   { contentType: 'video/mp4', bytes: Buffer.alloc(16, 0x01), isReal: false },
   { contentType: 'audio/mpeg', bytes: Buffer.alloc(16, 0x01), isReal: false },
   { contentType: 'video/mp4', bytes: Buffer.from('\0\0\0\x18ftypisom0000', 'latin1'), isReal: true },
   { contentType: 'audio/mpeg', bytes: Buffer.from('ID3\x04rest of a tag', 'latin1'), isReal: true },
 ];
 
-for (const { contentType, bytes, isReal } of CONTENT_CASES) {
-  test(`${isReal ? 'a real' : 'a fake'} ${contentType} is ${isReal ? 'kept' : 'refused and cleaned up'}`, async () => {
+for (const { contentType, bytes, isReal, refusal } of CONTENT_CASES) {
+  test(`${isReal ? 'a real' : refusal ? 'an unreadable' : 'a fake'} ${contentType} is ${isReal ? 'kept' : 'refused and cleaned up'}`, async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'listing-media-'));
     try {
       const storage = new StorageService(root);
@@ -188,7 +194,7 @@ for (const { contentType, bytes, isReal } of CONTENT_CASES) {
         assert.deepEqual(discarded, []);
         assert.equal((await readdir(path.join(root, 'listings'))).length, 1);
       } else {
-        await assert.rejects(completing, { code: 'FILE_TYPE_NOT_ALLOWED', message: (media?.typeProblem ?? 'Send the video as MP4 or WebM.') });
+        await assert.rejects(completing, refusal ?? { code: 'FILE_TYPE_NOT_ALLOWED', message: (media?.typeProblem ?? 'Send the video as MP4 or WebM.') });
         assert.deepEqual(finished, []);
         assert.deepEqual(discarded, ['up-1']);
         assert.deepEqual((await readdir(root, { recursive: true })).sort(), ['uploads']);
