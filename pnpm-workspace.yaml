@@ -45,6 +45,9 @@ overrides:
   # Only @hey-api/openapi-ts asks for the older ones. Remove when it moves on.
   cross-spawn@7.0.6: 7.1.2
   js-yaml@4.2.0: 4.3.3
+  semver@7.8.4: 7.8.6
+  # One terser 5 for Metro and Vite. Remove when Metro's minifier asks for this or newer.
+  terser@5: ^5.51.3
   # Expo 57's own versions (expo/bundledNativeModules.json). Nothing here imports them:
   # pnpm installs them as peers of expo-router and Expo links them into the Android and
   # iOS builds, where newer ones do not match expo-modules-core. Raise with the Expo SDK.
