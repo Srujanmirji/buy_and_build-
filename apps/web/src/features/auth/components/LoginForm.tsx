@@ -268,7 +268,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       required
-                      className="-ml-px flex-[1_1_9.5rem] min-w-0 border-l border-outline-variant px-[min(1rem,5vw)] py-3.5 bg-transparent text-[length:min(1.125rem,9vw)] leading-7 font-bold tracking-wide text-on-surface outline-none placeholder:text-on-surface-variant placeholder:font-medium"
+                      className="-ml-px flex-[1_1_9.5rem] min-w-0 border-l border-[color:var(--color-border)] px-[min(1rem,5vw)] py-3.5 bg-transparent text-[length:min(1.125rem,9vw)] leading-7 font-bold tracking-wide text-on-surface outline-none placeholder:text-on-surface-variant placeholder:font-medium"
                     />
                   </div>
                 </div>
