@@ -1275,6 +1275,25 @@ describe('posting a property', () => {
     expect(listingsApi.fetchOwnListing).not.toHaveBeenCalled();
   });
 
+  test('Continue waits for the account’s newer copy, which keeps all but what was typed meanwhile', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft({ title: 'Changed on the phone', description: 'Written on the phone.' });
+    const newer = await listingsApi.fetchOwnListing('d-1');
+    let answer = (_value: typeof newer) => {};
+    vi.mocked(listingsApi.fetchOwnListing).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    renderAt('photos');
+
+    expect(await screen.findByRole('button', { name: 'Opening your draft…' })).toBeDisabled();
+    await user.clear(screen.getByLabelText('Listing title'));
+    await user.type(screen.getByLabelText('Listing title'), 'Typed while it loaded');
+    await act(async () => answer(newer));
+
+    expect(screen.getByLabelText('Listing title')).toHaveValue('Typed while it loaded');
+    expect(screen.getByLabelText(/description/i)).toHaveValue('Written on the phone.');
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  });
+
   test('a retry overtaken by "Start a new one" changes nothing', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
