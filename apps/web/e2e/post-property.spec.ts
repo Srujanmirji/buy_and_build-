@@ -40,7 +40,10 @@ test('an owner posts a flat to rent through every step, and the public page show
 
   // Property profile
   await expect(page.getByRole('heading', { name: /Property profile/ })).toBeVisible();
-  await page.getByRole('radio', { name: '2 BHK', exact: true }).check({ force: true });
+  // Through the visible label: the page is still gliding to its top, and a forced click does not wait for that.
+  const twoBhk = page.getByRole('radio', { name: '2 BHK', exact: true });
+  await page.locator('label').filter({ has: twoBhk }).click();
+  await expect(twoBhk).toBeChecked();
   await page.getByLabel('Built-up area', { exact: true }).fill('1050');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
