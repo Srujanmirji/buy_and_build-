@@ -25,7 +25,7 @@ import { YourActivity } from '../components/YourActivity';
 import { PropertyHeroCarousel } from '../components/PropertyHeroCarousel';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { PropertySearchPanel } from '../components/PropertySearchPanel';
-import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const SKELETON_CARDS = 4;
 
@@ -74,7 +74,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches, location }) =
       ? `${total} propert${total === 1 ? 'y' : 'ies'} for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.`
       : 'Properties for sale and rent on Buy N Build. Filter by locality, budget, BHK and furnishing, and contact the owner.',
     url: pageUrl(matches, '/properties'),
-    isIndexed: location.search === '',
+    isIndexed: isPlainAddress(location.search),
   });
 };
 

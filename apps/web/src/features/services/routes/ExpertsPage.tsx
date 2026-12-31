@@ -2,7 +2,7 @@ import type { MetaFunction } from 'react-router';
 import { ReferenceDirectory } from '../components/ReferenceDirectory';
 import { useSearchParams } from 'react-router';
 import { ServicesHome } from '../components/ServicesHome';
-import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches, location }) =>
   publicPageTags({
@@ -10,7 +10,7 @@ export const meta: MetaFunction = ({ matches, location }) =>
     description:
       'Civil engineers, architects, tax consultants and other expert advisors for building and buying property.',
     url: pageUrl(matches, '/services/experts'),
-    isIndexed: location.search === '',
+    isIndexed: isPlainAddress(location.search),
   });
 export default function ExpertsPage() {
   const [params] = useSearchParams();

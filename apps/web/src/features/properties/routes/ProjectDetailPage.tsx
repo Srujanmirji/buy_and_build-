@@ -31,6 +31,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches }) =>
         title: `${data.name} by ${data.builder.name}, ${data.localityPublic} — Buy N Build`,
         description: `${constructionLabel(data.constructionStatus)} project in ${data.localityPublic}, ${data.city}. ${priceRange(data.pricePaiseFrom, data.pricePaiseTo)}.`,
         url: pageUrl(matches, `/properties/projects/${encodeURIComponent(data.projectCode)}`),
+        image: data.coverImageUrl,
       })
     : [{ title: 'Project not found — Buy N Build' }];
 

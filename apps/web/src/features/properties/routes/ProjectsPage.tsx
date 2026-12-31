@@ -8,7 +8,7 @@ import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { ProjectCard } from '../components/ProjectCard';
 import { PropertyIcon } from '../components/PropertyIcon';
 import { CONSTRUCTION_FILTERS } from '../project-display';
-import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const PAGE_SIZE = 24;
 const BHK_FILTERS = [
@@ -49,7 +49,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches, location }) =
       'New launches, under-construction and ready-to-move projects from builders on Buy N Build, with unit types, prices and RERA details.',
     url: pageUrl(matches, '/properties/projects'),
     // An empty or filtered list should not rank in place of real project pages.
-    isIndexed: data !== undefined && data.total > 0 && location.search === '',
+    isIndexed: data !== undefined && data.total > 0 && isPlainAddress(location.search),
   });
 
 /**

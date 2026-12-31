@@ -327,6 +327,37 @@ describe('the one address of every public page', () => {
     expect(tags.some((tag) => tag.property === 'og:image')).toBe(true);
   });
 
+  it.each(['properties', 'materials', 'services'])(
+    '/%s opened from an ad or a shared link is still the one page',
+    async (path) => {
+      const search = '?utm_source=whatsapp&utm_medium=social&fbclid=x1';
+      const tags = (await metaAt(path))(metaArgs(someData, { search }));
+
+      expect(robotsOf(tags)).toBeFalsy();
+      expect(canonicalsOf(tags)).toEqual([`https://buynbuild.app/${path}`]);
+    },
+  );
+
+  it('a project’s shared link shows the project’s own photo', async () => {
+    const { meta } = await import('../features/properties/routes/ProjectDetailPage');
+    const project = {
+      name: 'Green Acres',
+      builder: { name: 'Acme Homes' },
+      localityPublic: 'Vidyanagar',
+      city: 'Hubballi',
+      projectCode: 'PROJ-1',
+      constructionStatus: 'ready',
+      pricePaiseFrom: null,
+      pricePaiseTo: null,
+      coverImageUrl: '/v1/media/cover',
+    };
+
+    expect(meta(metaArgs(project) as never)).toContainEqual({
+      property: 'og:image',
+      content: 'https://buynbuild.app/v1/media/cover',
+    });
+  });
+
   it('follows the scheme the visitor used, not the one behind the proxy', () => {
     const behindProxy = new Request('http://buynbuild.app/about', {
       headers: { 'X-Forwarded-Proto': 'https' },
