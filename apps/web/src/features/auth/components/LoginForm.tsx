@@ -148,10 +148,10 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
   const handleResendOtp = () => void resend();
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] rounded-3xl overflow-hidden shadow-card-hover border border-outline-variant bg-surface-container-lowest max-w-4xl mx-auto">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] rounded-3xl overflow-hidden shadow-card-hover border border-outline-variant bg-surface-container-lowest max-w-4xl mx-auto">
       {/* Brand panel — hidden on small screens, where it would push the actual
           form below the fold. */}
-      <aside className="hidden lg:flex flex-col justify-between bg-brand-ink p-10 relative overflow-hidden">
+      <aside className="hidden lg:flex flex-col justify-between bg-brand-ink p-[min(2.5rem,4vw)] relative overflow-hidden">
         <div
           aria-hidden="true"
           className="absolute -top-24 -right-20 w-72 h-72 rounded-full bg-primary-container/20 blur-3xl"
@@ -194,7 +194,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
         </p>
       </aside>
 
-      <div className="p-7 sm:p-10 flex flex-col justify-center min-h-[30rem]">
+      <div className="p-[min(1.75rem,8.75vw)] sm:p-[min(2.5rem,6.25vw)] lg:p-[min(2.5rem,4vw)] flex flex-col justify-center min-h-[30rem]">
         {isVerified ? (
           <div className="text-center animate-pop-in" data-testid="otp-verified">
             <div className="relative w-20 h-20 mx-auto">
@@ -254,8 +254,9 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                   >
                     Mobile number
                   </label>
-                  <div className="flex items-stretch rounded-xl border-2 border-outline-variant dark:border-slate-400 dark:focus-within:border-primary-container bg-surface-container-lowest focus-within:border-primary-container focus-within:ring-4 focus-within:ring-primary-container/25 transition">
-                    <span className="inline-flex items-center px-4 text-sm font-black text-on-surface-variant border-r border-outline-variant select-none">
+                  {/* One row at the usual text size; larger text puts the number under the +91. */}
+                  <div className="flex flex-wrap items-stretch overflow-hidden rounded-xl border-2 border-outline-variant dark:border-slate-400 dark:focus-within:border-primary-container bg-surface-container-lowest focus-within:border-primary-container focus-within:ring-4 focus-within:ring-primary-container/25 transition">
+                    <span className="inline-flex items-center py-2 pl-[min(1rem,5vw)] pr-[calc(min(1rem,5vw)+1px)] text-sm font-black text-on-surface-variant select-none">
                       +91
                     </span>
                     <input
@@ -267,7 +268,7 @@ export function LoginForm({ onLoginSuccess, audience = 'customer' }: LoginFormPr
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       required
-                      className="flex-1 min-w-0 px-4 py-3.5 bg-transparent text-lg font-bold tracking-wide text-on-surface outline-none placeholder:text-on-surface-variant placeholder:font-medium"
+                      className="-ml-px flex-[1_1_9.5rem] min-w-0 border-l border-outline-variant px-[min(1rem,5vw)] py-3.5 bg-transparent text-[length:min(1.125rem,9vw)] leading-7 font-bold tracking-wide text-on-surface outline-none placeholder:text-on-surface-variant placeholder:font-medium"
                     />
                   </div>
                 </div>
