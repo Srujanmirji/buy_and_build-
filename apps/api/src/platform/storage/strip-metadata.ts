@@ -37,6 +37,12 @@ function unreadable(): never {
   throw new BadRequestError('IMAGE_UNREADABLE', 'That photo could not be read. Try another one.');
 }
 
+/**
+ * Far more parts than a real picture has: an 8MB PNG in the usual 8KB chunks
+ * has a thousand, and a JPEG or WebP a few dozen.
+ */
+const MAX_PARTS = 10_000;
+
 // ── JPEG ────────────────────────────────────────────────────────────────────
 
 const SOI = 0xd8;
@@ -90,7 +96,8 @@ function stripJpeg(bytes: Buffer): Buffer {
   let offset = 2;
   let sawEnd = false;
 
-  while (offset < bytes.length) {
+  for (let part = 0; offset < bytes.length; part += 1) {
+    if (part >= MAX_PARTS) unreadable();
     if (bytes[offset] !== 0xff) unreadable();
 
     // Fill bytes: any number of 0xFF may precede a marker.
@@ -217,7 +224,8 @@ function stripPng(bytes: Buffer): Buffer {
   let offset = 8;
   let sawEnd = false;
 
-  while (offset < bytes.length) {
+  for (let part = 0; offset < bytes.length; part += 1) {
+    if (part >= MAX_PARTS) unreadable();
     if (offset + 12 > bytes.length) unreadable();
     const length = bytes.readUInt32BE(offset);
     const type = bytes.toString('latin1', offset + 4, offset + 8);
@@ -268,7 +276,8 @@ function stripWebp(bytes: Buffer): Buffer {
   let orientation: number | null = null;
   let offset = 12;
 
-  while (offset < bytes.length) {
+  for (let part = 0; offset < bytes.length; part += 1) {
+    if (part >= MAX_PARTS) unreadable();
     if (offset + 8 > bytes.length) unreadable();
     const fourcc = bytes.toString('latin1', offset, offset + 4);
     const size = bytes.readUInt32LE(offset + 4);

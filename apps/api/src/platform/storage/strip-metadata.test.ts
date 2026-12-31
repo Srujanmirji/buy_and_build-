@@ -197,6 +197,38 @@ test('a truncated JPEG is refused', () => {
   });
 });
 
+test('a picture in more parts than any camera or editor writes is refused', () => {
+  const pngPart = Buffer.from('\0\0\0\0IDAT\0\0\0\0', 'latin1');
+  const wrap: Record<string, (parts: number) => Buffer> = {
+    'image/jpeg': (parts) =>
+      Buffer.concat([
+        Buffer.from([0xff, 0xd8]),
+        ...Array<Buffer>(parts).fill(segment(0xdb, Buffer.alloc(1))),
+        Buffer.from([0xff, 0xd9]),
+      ]),
+    'image/png': (parts) =>
+      Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        ...Array<Buffer>(parts).fill(pngPart),
+        Buffer.from('\0\0\0\0IEND\0\0\0\0', 'latin1'),
+      ]),
+    'image/webp': (parts) =>
+      Buffer.concat([
+        Buffer.from('RIFF\0\0\0\0WEBP', 'latin1'),
+        ...Array<Buffer>(parts).fill(Buffer.from('VP8 \0\0\0\0', 'latin1')),
+      ]),
+  };
+
+  for (const [type, build] of Object.entries(wrap)) {
+    assert.doesNotThrow(() => stripImageMetadata(build(9_000), type), type);
+    assert.throws(
+      () => stripImageMetadata(build(10_001), type),
+      { code: 'IMAGE_UNREADABLE' },
+      type,
+    );
+  }
+});
+
 for (const format of ['png', 'webp'] as const) {
   test(`a turned ${format} keeps its turn and loses the rest`, async () => {
     const marker = SECRET.toString('latin1');

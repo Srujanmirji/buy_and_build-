@@ -45,7 +45,9 @@ export function uploadBody(
   },
 ): ReturnType<typeof express.raw> {
   // Typed as express.raw is, so the route keeps its own params.
-  const read = express.raw(options);
+  // Photos and PDFs are compressed already, and neither the website nor the apps
+  // compress them again: `limit` is then the size that was really sent.
+  const read = express.raw({ ...options, inflate: false });
 
   // Express 5 passes a rejection from here to the error handler.
   return async (incoming, outgoing, next) => {
