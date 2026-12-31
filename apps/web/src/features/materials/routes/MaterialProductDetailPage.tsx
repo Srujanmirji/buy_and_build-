@@ -865,7 +865,7 @@ export function MaterialProductDetailPage() {
                     category={item.category}
                     subcategory={item.subcategory}
                     alt={item.name}
-                    className="max-h-full max-w-full object-contain outline-none"
+                    className="h-full w-full object-contain outline-none"
                     artClassName="h-full max-h-32 w-full"
                   />
                 </div>
