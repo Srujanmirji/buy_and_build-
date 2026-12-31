@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProductDetailsRow } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
-import { refusalOf } from '../../properties/use-draft-photos';
+import { refusalOf } from '../../../shared/lib/file-refusal';
 import { fetchProductDetails, saveProductDetails, uploadProductPhoto } from '../bulk-products.api';
 import { AddProductsSheet, BrandOnSale } from './AddProductsSheet';
 import { decodeSheet, makeSheet, photoTarget, planSheet, type PhotoTarget, type SheetPlan } from '../product-sheet';

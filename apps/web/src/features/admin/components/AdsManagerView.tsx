@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AdInput, AdminAd, AdStatus } from '@buybuild/contracts/types';
-import { refusalOf } from '../../properties/use-draft-photos';
-import { settleUpload } from '../../services/settle-upload';
+import { refusalOf } from '../../../shared/lib/file-refusal';
+import { settleUpload } from '../../../shared/lib/settle-upload';
 import { createAd, deleteAd, fetchAdminAds, setAdImage, updateAd } from '../ads-admin.api';
 import { AD_PROGRESS_ID, AdForm, PLACEMENT_LABELS } from './AdForm';
 

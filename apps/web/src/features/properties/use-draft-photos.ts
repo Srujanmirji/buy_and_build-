@@ -7,8 +7,7 @@ import {
   setListingPhotoTag,
   uploadListingPhoto,
 } from '../../shared/api/listings.api';
-import { fileRefusal } from '@buybuild/utils/listing-form/post-photos';
-import { ApiError } from '../../shared/api/problem';
+import { refusalOf } from '../../shared/lib/file-refusal';
 
 /**
  * A photo or floor plan on the post form: picked in this visit (with its file
@@ -29,10 +28,6 @@ export interface PickedPhoto {
   /** While failed: why this file can never go up, or null when Retry may work. */
   refusal?: string | null;
 }
-
-/** Why the file just sent can never go up, or null when sending it again may work. */
-export const refusalOf = (cause: unknown): string | null =>
-  cause instanceof ApiError ? fileRefusal(cause.code, cause.message) : null;
 
 const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
