@@ -571,7 +571,8 @@ describe('posting a property', () => {
     vi.mocked(listingsApi.publishListingDraft).mockResolvedValue({ ...LISTING, id: 'd-1' });
     renderAt();
 
-    await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
+    // The account's copy has been read, and is the one kept here now.
+    await waitFor(() => expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toContain(oldDescription));
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('heading', { name: /Where is it/ })).toBeInTheDocument();
     const firstSave = vi.mocked(listingsApi.updateListing).mock.calls[0]![1];
@@ -697,7 +698,9 @@ describe('posting a property', () => {
 
     await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
     expect(listingsApi.deleteListingPhoto).toHaveBeenCalledWith('d-1', 'front.png');
-    expect(within(screen.getByRole('list', { name: 'Photos you picked' })).getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Photos you picked' })).getAllByRole('listitem')).toHaveLength(1),
+    );
     await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
     // The cover went, so the one left is made the cover.
     await waitFor(() => expect(listingsApi.setListingCover).toHaveBeenCalledWith('d-1', 'kitchen.png'));
@@ -737,7 +740,7 @@ describe('posting a property', () => {
     await user.click(screen.getByRole('button', { name: /Make cover, photo 2/ }));
 
     expect(listingsApi.setListingCover).toHaveBeenCalledWith('d-1', 'kitchen.png');
-    expect(screen.getByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', 'blob:kitchen.png');
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', 'blob:kitchen.png'));
     await waitFor(() => expect(screen.getByRole('button', { name: /^Remove\s?photo 1$/ })).toHaveFocus());
   });
 
@@ -1060,7 +1063,7 @@ describe('posting a property', () => {
     await user.click(screen.getByRole('button', { name: 'Continue it' }));
 
     await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
-    expect(await screen.findByRole('radio', { name: 'Villa' })).toBeChecked();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Villa' })).toBeChecked());
     expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1');
     expect(screen.getByRole('radio', { name: 'Sell it' })).toBeChecked();
     expect(screen.queryByText(/Continue where you left off/)).not.toBeInTheDocument();
