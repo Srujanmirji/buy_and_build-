@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProductDetailsRow } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { fetchProductDetails, saveProductDetails, uploadProductPhoto } from '../bulk-products.api';
@@ -124,11 +124,21 @@ function refusal(file: File): string {
 
 function PhotoUpload({ products, onDone }: UploadProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [isSending, setIsSending] = useState(false);
+  /** Photos dealt with out of those being sent, while they go up. */
+  const [sent, setSent] = useState<{ done: number; total: number } | null>(null);
+  const isSending = sent !== null;
+  const [isCancelled, setIsCancelled] = useState(false);
+  const sending = useRef<AbortController | null>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
+  // The cancel button goes away when pressed, so focus moves to what happened.
+  useEffect(() => {
+    if (isCancelled) statusRef.current?.focus();
+  }, [isCancelled]);
   const byCode = useMemo(() => new Map(products.map((product) => [product.skuCode, product])), [products]);
   const codes = useMemo(() => new Set(byCode.keys()), [byCode]);
 
   const choose = (files: FileList | null) => {
+    setIsCancelled(false);
     setPhotos(
       Array.from(files ?? [], (file, index) => {
         const problem = refusal(file);
@@ -155,20 +165,29 @@ function PhotoUpload({ products, onDone }: UploadProps) {
   ).length;
 
   const send = async () => {
-    setIsSending(true);
+    const controller = new AbortController();
+    sending.current = controller;
+    setIsCancelled(false);
     // Main photos first, then second, third: the gallery fills in order.
     const queue = [...ready].sort((a, b) => (a.target?.position ?? 1) - (b.target?.position ?? 1));
-    for (const photo of queue) {
+    for (const [done, photo] of queue.entries()) {
       if (photo.target === null) continue;
+      setSent({ done, total: queue.length });
       change(photo.key, { state: 'sending', problem: '' });
       try {
-        await uploadProductPhoto(photo.file, photo.target);
+        await uploadProductPhoto(photo.file, photo.target, controller.signal);
         change(photo.key, { state: 'done' });
       } catch (cause) {
+        if (controller.signal.aborted) {
+          // Ready again: if it did arrive, sending it once more replaces it with itself.
+          change(photo.key, { state: 'waiting' });
+          setIsCancelled(true);
+          break;
+        }
         change(photo.key, { state: 'failed', problem: message(cause, 'Could not upload this photo.') });
       }
     }
-    setIsSending(false);
+    setSent(null);
     await onDone();
   };
 
@@ -279,10 +298,22 @@ function PhotoUpload({ products, onDone }: UploadProps) {
                 No photo is ready to upload.
               </p>
             )}
-            <span role="status" className="text-sm font-bold text-on-surface-variant">
-              {doneCount > 0 ? `${doneCount} of ${photos.length} added` : ''}
+            <span ref={statusRef} tabIndex={-1} role="status" className="text-sm font-bold text-on-surface-variant">
+              {sent
+                ? `Uploading ${sent.done + 1} of ${sent.total}…`
+                : `${isCancelled ? 'Upload cancelled. ' : ''}${
+                    doneCount > 0 || isCancelled ? `${doneCount} of ${photos.length} added` : ''
+                  }`}
             </span>
           </div>
+          {sent && (
+            <div className="flex flex-wrap items-center gap-3">
+              <progress value={sent.done} max={sent.total} className="w-full max-w-md" aria-label="Upload progress" />
+              <Button variant="outline" onClick={() => sending.current?.abort()}>
+                Cancel upload
+              </Button>
+            </div>
+          )}
         </>
       )}
     </section>

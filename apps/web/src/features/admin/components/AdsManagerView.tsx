@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AdInput, AdminAd, AdStatus } from '@buybuild/contracts/types';
 import { createAd, deleteAd, fetchAdminAds, setAdImage, updateAd } from '../ads-admin.api';
-import { AdForm, PLACEMENT_LABELS } from './AdForm';
+import { AD_PROGRESS_ID, AdForm, PLACEMENT_LABELS } from './AdForm';
 
 const STATUS: Record<AdStatus, { label: string; className: string }> = {
   live: { label: 'Live', className: 'bg-emerald-100 text-emerald-900' },
@@ -18,7 +18,8 @@ function clickRate(ad: AdminAd): string {
   return `${((ad.clicks / ad.impressions) * 100).toFixed(1)}%`;
 }
 
-type Editing = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; ad: AdminAd };
+/** The form keeps what is typed for as long as its `key` stays the same. */
+type Editing = { mode: 'closed' } | { mode: 'create'; key: string } | { mode: 'edit'; ad: AdminAd; key: string };
 
 /**
  * The ads staff run on the property pages. Admin-only until self-serve ads
@@ -30,6 +31,7 @@ export function AdsManagerView() {
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [editing, setEditing] = useState<Editing>({ mode: 'closed' });
+  const [isSaving, setIsSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError('');
@@ -44,20 +46,35 @@ export function AdsManagerView() {
     void load();
   }, [load]);
 
-  async function handleSubmit(input: AdInput, image: File | null) {
-    const saved = editing.mode === 'edit' ? await updateAd(editing.ad.id, input) : await createAd(input);
-    setEditing({ mode: 'closed' });
-    if (image !== null) {
-      try {
-        await setAdImage(saved.id, image);
-      } catch (cause: unknown) {
-        const reason = cause instanceof Error ? cause.message : 'The upload failed.';
-        setActionError(`The ad was saved but its image was not: ${reason} Edit it to try again.`);
-        await load();
-        return;
+  /** Throws what the form should say, and the form stays open with it. */
+  async function handleSubmit(input: AdInput, image: File | null, signal: AbortSignal) {
+    if (editing.mode === 'closed') return;
+    setNotice('');
+    setActionError('');
+    setIsSaving(true);
+    try {
+      const saved = editing.mode === 'edit' ? await updateAd(editing.ad.id, input) : await createAd(input);
+      if (image !== null) {
+        try {
+          await setAdImage(saved.id, image, signal);
+        } catch (cause: unknown) {
+          // The same form now edits the saved ad, so saving again does not add a second one.
+          setEditing({ mode: 'edit', ad: saved, key: editing.key });
+          void load();
+          const reason = cause instanceof Error ? cause.message : 'The upload failed.';
+          throw new Error(
+            signal.aborted
+              ? 'Upload cancelled. The other details are saved. Save again to send the picture.'
+              : `The ad was saved but its image was not: ${reason} Save again to send it.`,
+            { cause },
+          );
+        }
       }
+      setEditing({ mode: 'closed' });
+      setNotice(editing.mode === 'edit' ? 'Saved.' : 'Ad created.');
+    } finally {
+      setIsSaving(false);
     }
-    setNotice(editing.mode === 'edit' ? 'Saved.' : 'Ad created.');
     await load();
   }
 
@@ -93,7 +110,7 @@ export function AdsManagerView() {
         {editing.mode === 'closed' && (
           <button
             type="button"
-            onClick={() => setEditing({ mode: 'create' })}
+            onClick={() => setEditing({ mode: 'create', key: 'new' })}
             className="min-h-11 rounded-xl bg-brand-ink px-4 py-2 text-sm font-bold text-white"
           >
             New ad
@@ -114,7 +131,7 @@ export function AdsManagerView() {
 
       {editing.mode !== 'closed' && (
         <AdForm
-          key={editing.mode === 'edit' ? editing.ad.id : 'new'}
+          key={editing.key}
           ad={editing.mode === 'edit' ? editing.ad : undefined}
           onSubmit={handleSubmit}
           onCancel={() => setEditing({ mode: 'closed' })}
@@ -124,8 +141,9 @@ export function AdsManagerView() {
       <AdList
         ads={ads}
         loadError={loadError}
+        isSaving={isSaving}
         onRetry={() => void load()}
-        onEdit={(ad) => setEditing({ mode: 'edit', ad })}
+        onEdit={(ad) => setEditing({ mode: 'edit', ad, key: ad.id })}
         onToggle={(ad) =>
           void run(() => updateAd(ad.id, { isActive: !ad.isActive }), ad.isActive ? 'Paused.' : 'Resumed.')
         }
@@ -138,6 +156,7 @@ export function AdsManagerView() {
 function AdList({
   ads,
   loadError,
+  isSaving,
   onRetry,
   onEdit,
   onToggle,
@@ -145,6 +164,8 @@ function AdList({
 }: {
   ads: AdminAd[] | null;
   loadError: string;
+  /** A form is being saved: opening another one would lose it. */
+  isSaving: boolean;
   onRetry: () => void;
   onEdit: (ad: AdminAd) => void;
   onToggle: (ad: AdminAd) => void;
@@ -211,9 +232,11 @@ function AdList({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              disabled={isSaving}
+              aria-describedby={isSaving ? AD_PROGRESS_ID : undefined}
               onClick={() => onEdit(ad)}
               aria-label={`Edit ${ad.headline}`}
-              className="min-h-11 rounded-xl border border-outline-variant px-3 text-sm font-bold text-on-surface"
+              className="min-h-11 rounded-xl border border-outline-variant px-3 text-sm font-bold text-on-surface disabled:opacity-60"
             >
               Edit
             </button>

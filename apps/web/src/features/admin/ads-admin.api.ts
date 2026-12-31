@@ -41,12 +41,13 @@ export async function updateAd(id: string, patch: AdPatch): Promise<AdminAd> {
   );
 }
 
-export async function setAdImage(id: string, file: File): Promise<AdminAd> {
+export async function setAdImage(id: string, file: File, signal?: AbortSignal): Promise<AdminAd> {
   const response = await apiFetch(`/v1/ads/admin/${encodeURIComponent(id)}/image`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': file.type },
     body: file,
+    signal,
   });
   return adFrom(response, 'Could not upload the image.');
 }

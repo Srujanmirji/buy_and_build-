@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ProductDetailsRow } from '@buybuild/contracts/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { uploadProductPhoto } from '../bulk-products.api';
 import { BulkProductsView } from '../components/BulkProductsView';
 import { decodeSheet, makeSheet, parseCsv, photoTarget, planSheet } from '../product-sheet';
 
@@ -203,6 +204,45 @@ describe('Photos & details', () => {
     refuse = null;
     await user.click(screen.getByRole('button', { name: 'Upload 1 photo' }));
     expect(await screen.findByText('2 of 2 added')).toBeInTheDocument();
+  });
+
+  it('can be cancelled part way, keeping the photos and codes for another try', async () => {
+    const user = userEvent.setup();
+    const answer = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((url, init) =>
+      String(url).includes('codes=imp-0002')
+        ? new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)))
+        : answer!(url, init),
+    );
+    render(<BulkProductsView />);
+    await user.upload(await screen.findByLabelText('Choose product photos'), [photo('imp-0001.jpg'), photo('IMG_2031.jpg')]);
+    await user.type(screen.getByLabelText('Product code for IMG_2031.jpg'), 'imp-0002');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Upload 2 photos' }));
+
+    expect(await screen.findByText('Uploading 2 of 2…')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Upload progress' })).toHaveValue(1);
+    await user.click(screen.getByRole('button', { name: 'Cancel upload' }));
+
+    const said = await screen.findByText('Upload cancelled. 1 of 2 added');
+    expect(said).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Cancel upload' })).not.toBeInTheDocument();
+    expect(screen.getByText(/12" Steel Tape.* · main photo/)).toBeInTheDocument();
+
+    vi.mocked(fetch).mockImplementation(answer!);
+    await user.click(screen.getByRole('button', { name: 'Upload 1 photo' }));
+    expect(await screen.findByText('2 of 2 added')).toBeInTheDocument();
+    expect(posts).toHaveLength(2);
+  });
+
+  it('stops at once when cancelled while waiting for a busy server', async () => {
+    refuse = () => problem(429, 'Too many at once.');
+    const controller = new AbortController();
+    const pending = uploadProductPhoto(photo('imp-0001.jpg'), { skuCodes: ['imp-0001'], position: 1 }, controller.signal);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    controller.abort();
+    await expect(pending).rejects.toBe(controller.signal.reason);
+    expect(posts).toHaveLength(0);
   });
 
   it('shows what a sheet will change before saving any of it', async () => {

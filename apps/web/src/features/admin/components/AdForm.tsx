@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AdInput, AdminAd, AdPlacement } from '@buybuild/contracts/types';
+import { Button } from '@buybuild/ui/Button';
 
 export const PLACEMENT_LABELS: Record<AdPlacement, string> = {
   property_detail_sidebar: 'Property page, beside the contact card',
@@ -10,6 +11,9 @@ export const PLACEMENT_LABELS: Record<AdPlacement, string> = {
 
 const IMAGE_TYPES = 'image/jpeg,image/png,image/webp';
 const DAY_MS = 86_400_000;
+const ERROR_ID = 'ad-form-error';
+/** Said while a picture goes up, and the reason the list's Edit buttons are off. */
+export const AD_PROGRESS_ID = 'ad-form-progress';
 
 /** `2026-12-04T15:30` in the admin's own clock, as `<input type="datetime-local">` wants it. */
 function localInput(iso: string): string {
@@ -20,7 +24,8 @@ function localInput(iso: string): string {
 interface AdFormProps {
   /** The ad being edited, or undefined to create one. */
   ad?: AdminAd;
-  onSubmit: (input: AdInput, image: File | null) => Promise<void>;
+  /** `signal` stops the picture on its way up; the other details are saved by then. */
+  onSubmit: (input: AdInput, image: File | null, signal: AbortSignal) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -42,6 +47,14 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const sending = useRef<AbortController | null>(null);
+  /** Where focus goes once saving stops: the button that had it is off or gone. */
+  const focusAfter = useRef('');
+  useEffect(() => {
+    if (isSaving || focusAfter.current === '') return;
+    document.getElementById(focusAfter.current)?.focus();
+    focusAfter.current = '';
+  }, [isSaving]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,6 +72,8 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
       return;
     }
 
+    const controller = new AbortController();
+    sending.current = controller;
     setIsSaving(true);
     try {
       await onSubmit(
@@ -73,9 +88,11 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
           endsAt: new Date(endsAt).toISOString(),
         },
         image,
+        controller.signal,
       );
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : 'Could not save the ad.');
+      focusAfter.current = ERROR_ID;
     } finally {
       setIsSaving(false);
     }
@@ -95,7 +112,8 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
         {ad ? `Edit “${ad.headline}”` : 'New ad'}
       </h3>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Off while saving: what is typed then would not be in what was sent. */}
+      <fieldset disabled={isSaving} className="grid min-w-0 gap-4 md:grid-cols-2">
         <label className={label}>
           Placement
           <select value={placement} onChange={(e) => setPlacement(e.target.value as AdPlacement)} className={field}>
@@ -144,10 +162,20 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
             className={field}
           />
         </label>
-      </div>
+      </fieldset>
 
+      {isSaving && image !== null && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p id={AD_PROGRESS_ID} role="status" className="text-sm font-bold text-on-surface-variant">
+            Uploading the picture…
+          </p>
+          <Button variant="outline" onClick={() => sending.current?.abort()}>
+            Cancel upload
+          </Button>
+        </div>
+      )}
       {error !== '' && (
-        <p role="alert" className="text-sm font-bold text-rose-700">
+        <p id={ERROR_ID} tabIndex={-1} role="alert" className="text-sm font-bold text-rose-700">
           {error}
         </p>
       )}
@@ -162,8 +190,9 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
         </button>
         <button
           type="button"
+          disabled={isSaving}
           onClick={onCancel}
-          className="min-h-11 rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold text-on-surface"
+          className="min-h-11 rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold text-on-surface disabled:opacity-60"
         >
           Cancel
         </button>
