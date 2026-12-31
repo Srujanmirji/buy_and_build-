@@ -659,6 +659,7 @@ describe('posting a property', () => {
     expect(screen.getByText('1 did not upload. Remove it to go on.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText('A photo did not upload. Remove it to go on.')).toBeInTheDocument();
+    expect(screen.queryByText('Cover')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Remove\s?photo 1$/ }));
     await waitFor(() => expect(screen.queryByText(reason)).not.toBeInTheDocument());
     // Removed, so nothing holds the step any more.

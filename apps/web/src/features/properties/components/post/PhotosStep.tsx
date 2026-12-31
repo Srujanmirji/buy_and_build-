@@ -204,7 +204,7 @@ export function PhotosStep({
               {photos.map((photo, index) => (
                 <li key={photo.id}>
                   <TilePicture url={photo.url} alt={`Photo ${index + 1}`} />
-                  {index === 0 ? <span className="property-post-cover">Cover</span> : null}
+                  {index === 0 && !isRefused(photo) ? <span className="property-post-cover">Cover</span> : null}
                   {state(photo, `photo ${index + 1}`)}
                   {isRefused(photo) ? null : (
                     <PhotoTagSelect
