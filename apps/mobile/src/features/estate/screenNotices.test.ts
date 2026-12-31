@@ -951,3 +951,16 @@ test('on Saved, a button goes under its words once the text is large', () => {
   assert.equal(gone(1), 'row');
   assert.equal(gone(1.5), 'column');
 });
+
+test('on a project with no photo, larger text moves its words up, clear of the stage', () => {
+  const emptyTop = (fontScale: number) => {
+    const { ProjectCardView } = load('../projects/ProjectCardView.tsx', {
+      ...phoneAt(fontScale),
+      './projectWords': { projectWords: () => ({ stage: 'Ready to move' }) },
+    });
+    const photo = all(ProjectCardView?.({ project: { coverImageUrl: null } }));
+    return photo.find((each) => each.type === 'Photo')?.props.emptyTop;
+  };
+  assert.equal(emptyTop(1), undefined);
+  assert.equal(emptyTop(2), 16);
+});

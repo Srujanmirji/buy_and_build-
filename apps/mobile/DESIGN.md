@@ -475,6 +475,7 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **Every slash in a trade's name has a space on both sides,** and "Road roller with operator" is one, like its neighbours.
   On screen only, here and on the website: the names saved and the addresses are as they were.
 - **Words that send someone to the last tab call it "the You tab",** its name in the bar, never "Account".
+- **"No photo yet" on a project card starts at the top once text is larger than normal,** so the stage does not cover it.
 
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 
