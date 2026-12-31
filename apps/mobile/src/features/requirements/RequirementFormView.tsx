@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
@@ -62,6 +62,8 @@ const toggled = <T,>(list: readonly T[], value: T): T[] =>
 
 interface Props {
   initial: RequirementDraft;
+  /** What a blank form holds, when `initial` is something kept from before: that counts as typed. */
+  blank?: RequirementDraft;
   /** Set when changing a requirement: some saved answers cannot be taken away. */
   saved?: MyBuyerRequirement;
   title: string;
@@ -72,18 +74,37 @@ interface Props {
   isSending: boolean;
   /** Saved, or signed out and on the way to sign-in: leaving asks nothing. */
   canLeaveFreely: boolean;
+  /** Told of each change, to keep it. */
+  onChange?: (draft: RequirementDraft) => void;
+  onDiscard?: () => void;
 }
 
 /** "What do you want?" (board RequirementForm), and the same form to change one. Every rule is in requirementForm.ts. */
-export function RequirementFormView({ initial, saved, title, submitLabel, onSubmit, failure, isSending, canLeaveFreely }: Props) {
+export function RequirementFormView({
+  initial,
+  blank,
+  saved,
+  title,
+  submitLabel,
+  onSubmit,
+  failure,
+  isSending,
+  canLeaveFreely,
+  onChange,
+  onDiscard,
+}: Props) {
   const c = useColors();
   // Kept, because the page makes a new `initial` each time it draws.
   const [first] = useState(initial);
   const [draft, setDraft] = useState(first);
   useUnsavedChangesGuard({
-    isDirty: !canLeaveFreely && hasDraftChanges(draft, first),
+    isDirty: !canLeaveFreely && hasDraftChanges(draft, blank ?? first),
     isSaving: !canLeaveFreely && isSending,
+    onDiscard,
   });
+  useEffect(() => {
+    if (draft !== first) onChange?.(draft);
+  }, [draft, first, onChange]);
   const [errors, setErrors] = useState<RequirementErrors>({});
   // A saved kind that is not among the first six must not be hidden.
   const [isShowingAll, setShowingAll] = useState(() => initial.propertyTypes.some((kind) => !FIRST_KINDS.includes(kind)));

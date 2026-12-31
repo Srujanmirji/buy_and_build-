@@ -7,8 +7,12 @@ import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
 import { tabMethod } from '../navigation/sections.ts';
 import { projectListParams, withWords } from '../projects/projectSearch.ts';
+import { shopCategory } from '../marketplace/shopState.ts';
 import * as pendingUnblock from '../reveals/pendingUnblock.ts';
+import * as requirementForm from '../requirements/requirementForm.ts';
+import { signInReturn } from '../trades/providerSearch.ts';
 import * as deals from './deals.ts';
+import * as listingPage from './listingPage.ts';
 import { EMPTY_FILTERS } from './searchFilters.ts';
 
 const anything = (): unknown =>
@@ -150,15 +154,20 @@ function hooks() {
       useState: (initial: unknown) => {
         const mine = slot++;
         if (!(mine in slots)) slots[mine] = typeof initial === 'function' ? initial() : initial;
-        return [slots[mine], (value: unknown) => void (slots[mine] = value)];
+        const set = (value: unknown) =>
+          void (slots[mine] = typeof value === 'function' ? value(slots[mine]) : value);
+        return [slots[mine], set];
       },
     },
   };
 }
 
-/** The Saved tab holding one home that has been sold. */
-function savedTab(isReduced = false) {
+/** The Saved tab holding one home that has been sold, unless given others. */
+function savedTab(isReduced = false, data: object = { items: [{ ...home, isAvailable: false }] }) {
   const scrolled: object[] = [];
+  const told: string[] = [];
+  // The tab keeps the home that can still be taken back, for the count on its switch.
+  let held: { title: string } | null = null;
   let leave = () => {};
   const { react, again } = hooks();
   const { SavedHomes } = load('./SavedHomes.tsx', {
@@ -166,6 +175,7 @@ function savedTab(isReduced = false) {
     react: {
       ...react,
       useCallback: (fn: unknown) => fn,
+      useEffect: () => {},
       useRef: () => ({
         current: { scrollToOffset: (given: object) => void scrolled.push(given) },
       }),
@@ -174,11 +184,14 @@ function savedTab(isReduced = false) {
     '@/lib/motion': { useReduceMotion: () => isReduced },
     '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
     './useShortlist': {
-      useShortlist: () => ({ query: { data: {} }, setSaved: () => {}, removeGone: () => {} }),
+      useShortlist: () => ({
+        query: { data },
+        setSaved: () => {},
+        removeGone: (code: string) => void told.push(code),
+      }),
     },
-    './listingPage': {
-      savedRows: () => [{ kind: 'live', listing: { ...home, isAvailable: false } }],
-    },
+    './listingPage': listingPage,
+    '@/features/reveals/pendingUnblock': pendingUnblock,
     './listingDisplay': {
       listingPlace: words,
       priceParts: () => ({ amount: '1' }),
@@ -189,7 +202,7 @@ function savedTab(isReduced = false) {
   });
   const draw = () => {
     again();
-    const drawn = all(SavedHomes?.({}));
+    const drawn = all(SavedHomes?.({ held, onHold: (each: typeof held) => void (held = each) }));
     const list = drawn.find((each) => each.type === 'FlatList')?.props as {
       data: unknown[];
       renderItem: (given: { item: unknown; index: number }) => Drawn;
@@ -197,7 +210,7 @@ function savedTab(isReduced = false) {
     const rows = list.data.map((item, index) => list.renderItem({ item, index }));
     return { drawn, rows };
   };
-  return Object.assign(draw, { scrolled, leave: () => leave() });
+  return Object.assign(draw, { scrolled, told, leave: () => leave() });
 }
 
 test('a sold home on the Saved tab asks for the small photo', () => {
@@ -335,6 +348,34 @@ test('Undo is gone once Saved homes has been left', () => {
   assert.equal(hasUndo(), false);
 });
 
+test('a home no longer listed can be taken back, and the server is told once the list is left', () => {
+  const gone = (listingCode: string) => ({
+    listingCode,
+    title: `Home ${listingCode}`,
+    localityPublic: 'Area',
+    city: 'City',
+    reason: 'expired',
+  });
+  const draw = savedTab(false, { items: [], noLongerListed: [gone('BB-2'), gone('BB-3')] });
+  const removeFirst = () =>
+    (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+  const bar = () => draw().drawn.find((each) => each.type === 'UndoBar');
+  const left = () => draw().rows.filter((each) => each.props.onRemove).length;
+
+  removeFirst();
+  assert.equal(bar()?.props.message, 'Removed Home BB-2');
+  assert.equal(left(), 1);
+  (bar()?.props.onAction as () => void)();
+  assert.equal(bar(), undefined);
+  assert.equal(left(), 2);
+  assert.deepEqual(draw.told, []);
+
+  removeFirst();
+  draw.leave();
+  assert.equal(bar(), undefined);
+  assert.deepEqual(draw.told, ['BB-2']);
+});
+
 test('a removed saved search can be taken back before the server is told', () => {
   const sent: string[] = [];
   const { react, again } = hooks();
@@ -436,6 +477,115 @@ test('the switch on Saved counts the searches shown, without one that can still 
   assert.equal(first.label, 'Searches 2');
   (first.list?.props.onHold as (search: object | null) => void)({ id: 's1' });
   assert.equal(draw().label, 'Searches 1');
+});
+
+test('a new requirement opens with what was typed before, and forgets it once it is sent', async () => {
+  const typed = {
+    ...requirementForm.EMPTY_REQUIREMENT_DRAFT,
+    intent: 'buy',
+    propertyTypes: ['apartment'],
+    city: 'Hubballi',
+  };
+  const phoneDid: string[] = [];
+  const { react, again } = hooks();
+  const { default: Screen } = load<{ default: () => Drawn | null }>('../../app/requirements/form.tsx', {
+    ...phone,
+    react: { ...react, useCallback: (fn: unknown) => fn, useEffect: (run: () => void) => void run() },
+    'expo-router': { useLocalSearchParams: () => ({}) },
+    '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+    '@/features/requirements/requirementForm': requirementForm,
+    '@/features/requirements/requirementState': { canOpenAnother: () => true },
+    '@/features/requirements/requirementDraft': {
+      requirementDraft: {
+        read: async () => typed,
+        save: async (userId: string) => void phoneDid.push(`save ${userId}`),
+        clear: async () => void phoneDid.push('clear'),
+      },
+    },
+    '@/features/requirements/useRequirements': {
+      useMyRequirements: () => ({ data: [] }),
+      usePostRequirement: () => ({ mutateAsync: async () => ({ id: 'r1' }) }),
+      useUpdateRequirement: () => ({}),
+    },
+    '@/features/requirements/PostedPanel': { PostedPanel: 'PostedPanel' },
+    '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+  });
+  const draw = () => {
+    again();
+    return Screen();
+  };
+
+  assert.equal(draw(), null);
+  await new Promise((done) => setTimeout(done));
+  const form = draw()?.props as {
+    initial: object;
+    onChange: (draft: object) => void;
+    onSubmit: (draft: object) => Promise<void>;
+  };
+  assert.deepEqual(form.initial, typed);
+  form.onChange(typed);
+  await form.onSubmit(typed);
+  assert.deepEqual(phoneDid, ['save u1', 'clear']);
+
+  const posted = draw();
+  assert.equal(posted?.type, 'PostedPanel');
+  (posted?.props.onAnother as () => void)();
+  assert.equal((draw()?.props.initial as { city: string }).city, '');
+});
+
+test('a shop shows the category in its address, and signing in comes back to it', () => {
+  const params: Record<string, string> = { id: 's1', category: 'steel' };
+  const asked: unknown[] = [];
+  const seller = {
+    id: 's1',
+    businessName: 'Sample Traders',
+    categories: [
+      { slug: 'cement', name: 'Cement' },
+      { slug: 'steel', name: 'Steel' },
+    ],
+  };
+  const { default: Shop } = load<{ default: () => Drawn }>('../../app/shop/[id].tsx', {
+    ...phone,
+    react: hooks().react,
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useLocalSearchParams: () => params,
+      router: { setParams: (change: object) => void Object.assign(params, change) },
+    },
+    '@/features/catalogue/categoryList': { chipCategory: (each: object) => each },
+    '@/features/location/locationStore': { useLocation: () => ({ pincode: '580020' }) },
+    '@/features/marketplace/EnquireSheet': { EnquireSheet: 'EnquireSheet' },
+    '@/features/marketplace/productWords': { shopRows: () => [] },
+    '@/features/marketplace/shopState': { shopCategory },
+    '@/features/marketplace/useEnquirySheet': { useEnquirySheet: () => ({ sheet: {} }) },
+    '@/features/marketplace/useMarketplace': {
+      useShopState: () => ({ state: { kind: 'ready', seller, total: 2 } }),
+      useSellerShop: (_id: string, _pincode: string, category: string | null) => {
+        asked.push(category);
+        return {};
+      },
+    },
+    '@/features/trades/providerSearch': { signInReturn },
+    '@/features/ui/Chip': { Chip: 'Chip' },
+    '@/lib/useBottomInset': { useBottomInset: () => 0 },
+  });
+  const draw = () => {
+    const drawn = all(Shop());
+    const header = drawn.find((each) => each.type === 'FlatList')?.props.ListHeaderComponent;
+    return {
+      chips: all(header).filter((each) => each.type === 'Chip'),
+      returnTo: drawn.find((each) => each.type === 'EnquireSheet')?.props.returnTo,
+    };
+  };
+
+  const first = draw();
+  assert.equal(asked.at(-1), 'steel');
+  assert.equal(first.returnTo, '/shop/s1?category=steel');
+  assert.deepEqual(first.chips.map((chip) => chip.props.isSelected), [false, false, true]);
+  (first.chips[0]?.props.onPress as () => void)();
+  assert.equal(draw().returnTo, '/shop/s1');
+  assert.equal(asked.at(-1), null);
 });
 
 /** The page's deal pills by name, and where the Projects one goes. */

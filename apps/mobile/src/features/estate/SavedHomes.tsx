@@ -1,11 +1,12 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { PublicListing } from '@buybuild/contracts/types';
+import { AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { NewNearYou } from '@/features/home/NewNearYou';
 import { useCity } from '@/features/home/useCity';
 import { useNewestHomes } from '@/features/home/useNewestHomes';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { createPendingUnblock } from '@/features/reveals/pendingUnblock';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
@@ -30,6 +31,20 @@ import { RefreshError } from './RefreshError';
 import { UnsaveContext } from './SaveHeart';
 import { useShortlist } from './useShortlist';
 
+/** A home no longer listed, removed with Undo still offered. */
+export interface HeldHome {
+  /** Its listing code. */
+  id: string;
+  title: string;
+}
+
+interface SavedHomesProps {
+  /** The Saved tab keeps it, so its count leaves it out too. */
+  held: HeldHome | null;
+  /** Must keep its identity, as a state setter does. */
+  onHold: (home: HeldHome | null) => void;
+}
+
 /** What the list draws: a section's title, or a home. */
 type Item = { kind: 'title'; title: string } | SavedRow;
 
@@ -49,19 +64,39 @@ const keyOf = (row: Item) =>
  * Undo does). The bar stays until Undo, the next removal or leaving this list:
  * no timer, so nobody using a screen reader loses it before reaching it.
  * Undo saves it again, and the list scrolls to the top where it returns.
+ *
+ * The server will not save a home that is no longer listed, so removing one of
+ * those is held on the phone, as a saved search is, and Undo is not sending it.
  */
-export function SavedHomes() {
+export function SavedHomes({ held, onHold }: SavedHomesProps) {
   const tabSpace = useTabBarSpace();
   const c = useColors();
   const isReduced = useReduceMotion();
-  const { query, setSaved, removeGone, error } = useShortlist();
+  const { query, setSaved, removeGone, removingGone, error } = useShortlist();
   const [removed, setRemoved] = useState<PublicListing | null>(null);
   // The tab stays mounted behind the others, so leaving it has to be heard.
-  useFocusEffect(useCallback(() => () => setRemoved(null), []));
+  const [queue] = useState(() =>
+    createPendingUnblock<HeldHome>((home) => removeGone(home.id), onHold),
+  );
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setRemoved(null);
+        queue.flush();
+      },
+      [queue],
+    ),
+  );
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') queue.flush();
+    });
+    return () => subscription.remove();
+  }, [queue]);
   const list = useRef<FlatList<Item>>(null);
   // One clock per render, so every card agrees.
   const now = new Date();
-  const saved = savedRows(query.data);
+  const saved = savedRows(query.data, held?.id, removingGone);
   const live = saved.filter(isLive);
   const gone = saved.filter((row) => !isLive(row));
   const rows: Item[] = [
@@ -72,9 +107,16 @@ export function SavedHomes() {
   ];
   const refresh = <PullToRefresh onRefresh={() => query.refetch()} />;
 
+  // One Undo at a time, for the last home removed.
   const remove = (listing: PublicListing) => {
+    queue.flush();
     setSaved(listing, false);
     setRemoved(listing);
+  };
+
+  const removeUnlisted = ({ listingCode, title }: UnavailableListing) => {
+    setRemoved(null);
+    queue.start({ id: listingCode, title });
   };
 
   const undo = () => {
@@ -101,7 +143,7 @@ export function SavedHomes() {
           place={`${stub.localityPublic}, ${stub.city}`}
           label={goneLabel(stub)}
           onOpen={() => router.push(`/properties/${stub.listingCode}`)}
-          onRemove={() => removeGone(stub.listingCode)}
+          onRemove={() => removeUnlisted(stub)}
         />
       );
     }
@@ -134,6 +176,10 @@ export function SavedHomes() {
               message={`Removed ${cardTitle(removed)}`}
               onAction={undo}
             />
+          </View>
+        ) : held ? (
+          <View style={styles.undo}>
+            <UndoBar key={held.id} message={`Removed ${held.title}`} onAction={queue.undo} />
           </View>
         ) : null}
         {query.error && query.data ? (

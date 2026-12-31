@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import { shopCount } from '@/features/marketplace/productWords';
 import { Sheet } from '@/features/ui/Sheet';
 import { useSession } from '@/lib/sessionContext';
@@ -15,18 +15,19 @@ interface Props {
   name: string;
   total: number;
   pincode: string;
+  /** This page's address, for coming back from signing in. */
+  returnTo: string;
 }
 
 /** "Report this shop" at the foot of a shop's page (board ReportShop). Signed-in people only; the server refuses your own. */
-export function ReportShop({ id, name, total, pincode }: Props) {
+export function ReportShop({ id, name, total, pincode, returnTo }: Props) {
   const c = useColors();
   const { user } = useSession();
-  const path = usePathname();
   const [isOpen, setOpen] = useState(false);
   const form = useReportForm({ kind: 'seller', code: id });
 
   const open = () =>
-    user === null ? router.push(`/auth?next=${encodeURIComponent(path)}`) : setOpen(true);
+    user === null ? router.push(`/auth?next=${encodeURIComponent(returnTo)}`) : setOpen(true);
 
   return (
     <View>

@@ -464,6 +464,20 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
+
+- **Show shops says what it waits for.** Until the pincode is whole, the line under the box is "Enter a 6-digit pincode to
+  use Show shops.", which a screen reader also hears on the button. The words are the ones beside Show on Services.
+- **Removing a home that is no longer listed shows Undo too,** in the same bar: "Removed <title>". The server does not
+  save a home that is not listed, so the removal waits on the phone, as a saved search's does, until the next removal,
+  leaving the list or the app going to the background. Undo puts it back in its place. Rejected: asking first, which
+  every other removal on Saved does without.
+- **A new requirement is kept on the phone until it is sent,** as a new business listing is, so closing the app does not
+  lose it. Close still asks "Discard your changes?"; Discard, sending and signing out clear it. Changing a posted
+  requirement keeps nothing: what was posted is still there to start from.
+- **The category chosen on a shop's page is in its address** (`/shop/<id>?category=<slug>`), as on the website. One the
+  shop does not have shows everything.
+
 **2026-12-31, Projects beside the deals on Properties and Search.** Both rows are now Buy, Rent, PG, Projects, Commercial,
 the order on Home. The owner looked for projects there and found none. This replaces "No Projects chip on Search"
 (2026-11-20), from before the app had a list of projects.
