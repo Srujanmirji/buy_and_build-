@@ -55,7 +55,7 @@ export const STAFF_ROLE_LIST: readonly StaffRoleMeta[] = [
     label: 'Moderation & Trust',
     shortLabel: 'Moderator',
     description:
-      'Property listings, projects & service businesses review, abuse queue, verified agent designations, seller suspend & user block.',
+      'Property listings, projects & service businesses review, abuse queue, checked agent badges, seller suspend & user block.',
   },
   {
     id: 'verifier',

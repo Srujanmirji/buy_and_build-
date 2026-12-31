@@ -30,7 +30,7 @@ export const AUDIT_ACTION_META: Record<string, AuditActionMeta> = {
   'agent.application.rejected': { label: 'Agent KYC rejected', category: 'sellers' },
   'agent.application.list_viewed': { label: 'Agent KYC queue viewed', category: 'sellers' },
   'agent.application.document_viewed': { label: 'Agent KYC document viewed', category: 'sellers' },
-  'agent.designation_updated': { label: 'Verified agent designation updated', category: 'moderation' },
+  'agent.designation_updated': { label: 'Checked agent badge updated', category: 'moderation' },
   'agent.rera_verified': { label: 'Agent RERA verified', category: 'sellers' },
   'agent.removed': { label: 'Referral agent removed', category: 'finance' },
   'agent.redemption_blocked': { label: 'Agent redemption blocked', category: 'finance' },
