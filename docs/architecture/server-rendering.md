@@ -11,15 +11,15 @@ away from).
 
 ## How it is put together
 
-| Piece                                                                    | File                                           |
-| ------------------------------------------------------------------------ | ---------------------------------------------- |
-| Framework config — `ssr: true`, `appDirectory: 'src'`, the Vercel preset | `apps/web/react-router.config.ts`              |
-| The document (what `index.html` used to be)                              | `apps/web/src/root.tsx`                        |
-| The server render, and the per-request CSP nonce                         | `apps/web/src/entry.server.tsx`                |
-| Hydration                                                                | `apps/web/src/entry.client.tsx`                |
-| The route table (what `routes/router.tsx` used to be)                    | `apps/web/src/routes.ts`                       |
-| Where `/v1` is, per side                                                 | `apps/web/src/shared/api/api-origin.ts`        |
-| How long the edge may hold a public page                                 | `apps/web/src/shared/lib/public-page-cache.ts` |
+| Piece                                                 | File                                           |
+| ----------------------------------------------------- | ---------------------------------------------- |
+| Framework config — `ssr: true`, `appDirectory: 'src'` | `apps/web/react-router.config.ts`              |
+| The document (what `index.html` used to be)           | `apps/web/src/root.tsx`                        |
+| The server render, and the per-request CSP nonce      | `apps/web/src/entry.server.tsx`                |
+| Hydration                                             | `apps/web/src/entry.client.tsx`                |
+| The route table (what `routes/router.tsx` used to be) | `apps/web/src/routes.ts`                       |
+| Where `/v1` is, per side                              | `apps/web/src/shared/api/api-origin.ts`        |
+| How long the edge may hold a public page              | `apps/web/src/shared/lib/public-page-cache.ts` |
 
 Route components are the default export of the page file. Three layouts —
 `RequireAuthLayout`, `RequireAdminLayout`, `AgentWorkspaceLayout` — replace the

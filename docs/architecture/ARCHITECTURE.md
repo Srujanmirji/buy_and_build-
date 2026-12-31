@@ -4,7 +4,7 @@
 
 ```
 apps/
-  web/          React Router 7 website, server-rendered on Vercel   (@buybuild/frontend)
+  web/          React Router 7 website, server-rendered on Railway  (@buybuild/frontend)
   api/          Express API, modular monolith, on Railway           (@buybuild/backend)
   mobile/       Expo (React Native) app, Android first              (@buybuild/app)
 packages/
