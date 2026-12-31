@@ -5,6 +5,8 @@ import {
   MAX_PHOTOS,
   PHOTO_FAILED_HOLD,
   PHOTO_UPLOADING_HOLD,
+  REFUSED_FILE_WORDS,
+  fileRefusal,
   photoHold,
   pickPhotos,
   uploadProgress,
@@ -32,4 +34,13 @@ test('progress is said per photo, and a hold says why the step cannot be left', 
   assert.equal(photoHold([{ status: 'uploaded' }]), '');
   assert.equal(photoHold([{ status: 'uploading' }, { status: 'failed' }]), PHOTO_FAILED_HOLD);
   assert.equal(photoHold([{ status: 'waiting' }]), PHOTO_UPLOADING_HOLD);
+});
+
+test('a file that can never go up is told apart from a fault that may pass', () => {
+  assert.equal(fileRefusal('MEDIA_UNREADABLE', 'Server words.'), 'Server words.');
+  assert.equal(fileRefusal('PAYLOAD_TOO_LARGE', 'Shorten the text.'), 'That file is too large. Choose a smaller one.');
+  for (const [code, words] of REFUSED_FILE_WORDS) assert.equal(fileRefusal(code, ' '), words, code);
+  for (const code of ['STORAGE_QUOTA_EXCEEDED', 'UPLOAD_INCOMPLETE', 'RATE_LIMITED', '', null, undefined]) {
+    assert.equal(fileRefusal(code, 'Server words.'), null, String(code));
+  }
 });

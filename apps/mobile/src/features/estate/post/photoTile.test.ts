@@ -54,7 +54,13 @@ describe('photo tile states', () => {
   });
 
   test('an unreadable file offers no Retry; a full quota does, once room is made', async () => {
-    for (const [code, canRetry] of [['PHOTO_UNREADABLE', false], ['STORAGE_QUOTA_EXCEEDED', true]] as const) {
+    const answers = [
+      ['PHOTO_UNREADABLE', false],
+      ['IMAGE_UNREADABLE', false],
+      ['FILE_TYPE_NOT_ALLOWED', false],
+      ['STORAGE_QUOTA_EXCEEDED', true],
+    ] as const;
+    for (const [code, canRetry] of answers) {
       const { server, add, item } = setUp();
       server.failure = refused('Refused.', code);
       await add();

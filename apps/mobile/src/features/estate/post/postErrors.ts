@@ -1,4 +1,5 @@
 import { contactDetailsCode, listingContactMessage } from '@buybuild/contracts/contact-details';
+import { REFUSED_FILE_WORDS, fileRefusal } from '@buybuild/utils/listing-form/post-photos';
 import { FORM_TEXT_FIELDS, type OwnerListingDraft, type PostStep } from '@buybuild/utils/listing-form/post-property';
 
 /**
@@ -23,7 +24,7 @@ const DEFAULT_MESSAGE: Record<string, string> = {
   LISTING_LIMIT_REACHED: 'You have reached the number of listings and drafts an account can hold. Delete one you no longer need first.',
   STORAGE_QUOTA_EXCEEDED:
     'Your listings have reached their storage limit. Remove photos or videos you no longer need, then try again.',
-  PHOTO_TOO_LARGE: 'That photo is too large. Use one under 50 megapixels and 12000 pixels on its longest side.',
+  ...Object.fromEntries(REFUSED_FILE_WORDS),
 };
 
 /** Refusals that name one answer: the website's own table, so the two say the same thing in the same place. */
@@ -61,19 +62,19 @@ export function refusalFor(cause: unknown, fallback: string): Refusal {
 /** The server's ways of saying a photo is too big: its pixels, its bytes, or the request itself. */
 export const TOO_LARGE_CODES: ReadonlySet<string> = new Set(['PHOTO_TOO_LARGE', 'FILE_TOO_LARGE', 'PAYLOAD_TOO_LARGE']);
 
-/** Refusals where the same file will be refused again however often it is sent. */
-export const HOPELESS_CODES: ReadonlySet<string> = new Set([...TOO_LARGE_CODES, 'PHOTO_UNREADABLE']);
+/** Refusals where the same file will be refused again however often it is sent: the website's own list. */
+export const HOPELESS_CODES: ReadonlySet<string> = new Set(REFUSED_FILE_WORDS.keys());
 
-/** Said once, instead of leaving a silent "failed" tile; a full quota can be retried once room is made. */
-const MEDIA_CODES: ReadonlySet<string> = new Set([...HOPELESS_CODES, 'STORAGE_QUOTA_EXCEEDED']);
-
-/** Why a photo upload is refused, or null when it may be a passing fault. */
+/**
+ * Why a photo or video upload is refused, or null when it may be a passing
+ * fault. Said once, instead of leaving a silent "failed" tile; a full quota
+ * can be retried once room is made.
+ */
 export function mediaRefusal(cause: unknown): string | null {
   const code = codeOf(cause);
-  if (!code || !MEDIA_CODES.has(code)) return null;
-  // The server's sentence for an oversize request is about any request ("Shorten the text...").
-  if (code === 'PAYLOAD_TOO_LARGE') return 'That file is too large. Choose a smaller one.';
-  return sentenceOf(cause) || DEFAULT_MESSAGE[code] || null;
+  const sentence = sentenceOf(cause);
+  if (code === 'STORAGE_QUOTA_EXCEEDED') return sentence || DEFAULT_MESSAGE[code] || null;
+  return fileRefusal(code, sentence);
 }
 
 /** A refusal pinned to an answer, with the step it was pinned on. */
