@@ -468,7 +468,7 @@ export async function fetchApprovedAgents(): Promise<ApprovedAgent[]> {
   return parsed.data;
 }
 
-/** Grants or revokes the Buy N Build Verified Agent designation, with a reason. */
+/** Grants or revokes the "Checked by Buy N Build" badge for an agent, with a reason. */
 export async function setAgentDesignation(id: string, grant: boolean, reason: string): Promise<ApprovedAgent> {
   const response = await apiFetch(`/v1/agent-applications/admin/${encodeURIComponent(id)}/designation`, {
     method: 'POST',

@@ -255,7 +255,7 @@ describe('sellerBadgeKind', () => {
     expect(sellerBadgeKind({})).toBeNull();
   });
 
-  it('gives the Buy N Build Verified Agent badge only to a designated agent', () => {
+  it('gives the Checked by Buy N Build badge only to a designated agent', () => {
     expect(sellerBadgeKind({ listedBy: 'agent', postedByApprovedAgent: true, postedByBnbVerifiedAgent: true })).toBe(
       'bnb_verified_agent',
     );
