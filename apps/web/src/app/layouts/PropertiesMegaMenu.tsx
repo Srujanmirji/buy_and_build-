@@ -127,7 +127,7 @@ export function PropertiesMegaMenu({
                 <li>
                   <button
                     type="button"
-                    onClick={() => handleItemClick('/properties?intent=buy&popular=new_projects')}
+                    onClick={() => handleItemClick('/properties/projects')}
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
                   >
                     New Projects
@@ -267,7 +267,11 @@ export function PropertiesMegaMenu({
                 <li>
                   <button
                     type="button"
-                    onClick={() => handleItemClick('/properties?explore=projects')}
+                    onClick={() =>
+                      handleItemClick(
+                        `/properties/projects?city=${encodeURIComponent(selectedCity)}`,
+                      )
+                    }
                     className="text-slate-600 hover:text-amber-600 hover:translate-x-0.5 transition text-left w-full cursor-pointer"
                   >
                     Projects in {selectedCity}
