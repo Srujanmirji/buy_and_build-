@@ -1,8 +1,10 @@
 # Putting Buy N Build on Google Play and the App Store
 
-Start here. The other files in this folder are what you copy and paste. Checked against the app's code on 25 December 2026. Google's and Apple's help pages were read on the dates each file gives.
+Start here. The other files in this folder are what you copy and paste. Checked against the app's code on 31 December 2026. Google's and Apple's help pages were read on the dates each file gives.
 
 **The Android and iPhone apps are released together.** Both store accounts belong to the client's company. Both apps have the bundle id or package name `in.buynbuild.app`, are offered in India, and are for people aged 18 and over. Neither takes orders, payments or delivery bookings or sells Premium at launch. Both send push alerts, only to people who allow them.
+
+**Where things stand on 31 December 2026.** Android version code 12 and iPhone build 13 of version 1.0.0 are with testers and confirmed working. Google's forms and listing are filled in, except the phone screenshots. Apple's are too, except the points in "The order to do things" below. Nothing has been sent for review.
 
 | File                      | What it's for                                                                            |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
@@ -15,47 +17,47 @@ Start here. The other files in this folder are what you copy and paste. Checked 
 
 ## Before you can submit
 
-Each one of these can stop or reject the app.
+A line without a tick can stop or reject the app.
 
-- [ ] **Company accounts.** OWNER: confirm that the Google Play and Apple Developer accounts are in the company's name and verified, and that the developer is added to both. See "Setting up the company Play account" below.
+- [x] **Company accounts.** Both exist, and the developer is an admin on each.
+- [x] **Support address.** `support@buynbuild.in` receives mail.
 - [ ] **Terms about children.** The Terms in the code ban abusive, threatening, hateful and sexually explicit content. They still do not forbid content that exploits or endangers children, and Google requires that. See `privacy-policy-fixes.md`, item 10.
 - [ ] **Privacy page.** It still leaves out photos, videos, enquiries, reports and the IP address, and says deletion takes up to 90 days when it is immediate. Get the open points in `privacy-policy-fixes.md` approved and published.
-- [ ] **What stays after an account is deleted.** Photos and video are now deleted with the account. The text of old listings is still kept with no end date, and Google wants the reason and period published. See `privacy-policy-fixes.md`, item 6.
-- [ ] **Report, block and word filter.** The stores ask for these where people can post. The code has "Report or block" on property pages, business pages, buyer requirements and their answers, the same controls on leads, and a server filter that refuses blocked words in text. OWNER: ask the developer to confirm that the builds you upload and the live server have all of it. Material seller pages have no report button.
-- [ ] **Reviewer sign-in.** Google's and Apple's reviewers can't get your SMS. The server supports a reviewer number with a fixed code, for signing in and for Delete account. The developer still has to set `REVIEW_LOGIN_PHONE` and `REVIEW_LOGIN_CODE` on the live API, then you try both on each build you upload.
-- [ ] **SMS for real users.** Website codes arrive. The app sends its code a different way, so sign in once on the release build with an ordinary number.
-- [ ] **Something to look at.** A reviewer who opens empty sections, test listings or demo shops may reject the app as unfinished. On 25 December 2026 that is what the live app showed. Properties, Materials (with pincode 580020) and Services must each show real content. Don't add made-up listings.
-- [ ] **The right builds.** Ask the developer to confirm, for the exact files you upload: made from the latest code, version 1.0.0, uses the live server and `https://www.buynbuild.in`, has ordering and Premium switched off, and has push alerts switched on (Android version code 8 or later, iPhone build 9 or later). Android: targets Android 16 (API level 36) or higher, is an Android App Bundle (.aab) and supports 16 KB memory pages.
-- [ ] **Package name.** After creating the app, check on the Play Console home page that `in.buynbuild.app` is registered to the company. It can never be changed or reused. OWNER: in App Store Connect, the bundle ID must be the same.
+- [ ] **What stays after an account is deleted.** Photos and video are deleted with the account. The text of old listings is still kept with no end date, and Google wants the reason and period published. See `privacy-policy-fixes.md`, item 6.
+- [x] **Report, block and word filter.** The stores ask for these where people can post. The code has "Report or block" on property pages, business pages, buyer requirements and their answers, the same controls on leads, a report link on material shops and products, and a server filter that refuses blocked words in text. Try a report and a block on the builds too: step 8 below.
+- [x] **Reviewer sign-in.** It is set up on the live server and tested on both apps. Never write the number or code in this folder.
+- [x] **SMS for real users.** Codes arrive on the website and in both released test builds.
+- [ ] **Something to look at.** A reviewer who opens empty sections, test listings or demo shops may reject the app as unfinished. On 31 December 2026 the live site showed one test home, no projects, no service businesses, and eight shops marked "(Demo)" for pincode 580020. Properties, Materials (with pincode 580020) and Services must each show real content. Don't add made-up listings.
+- [x] **The right builds.** Android version code 12 and iPhone build 13 of version 1.0.0 have push alerts on, and ordering and Premium off. If you send a newer build, check this again. An Android build must also target Android 16 (API level 36) or higher, be an Android App Bundle (.aab) and support 16 KB memory pages.
+- [ ] **Package name.** Check on the Play Console home page that `in.buynbuild.app` is registered to the company. It can never be changed or reused.
 
-## Setting up the company Play account
+## The company Play account
 
-Have these ready before you register. You cannot submit the app until Google has verified the account.
+The account is set up. Keep these in mind:
 
-- [ ] The company's D-U-N-S number. You said it has one: check that it is in the name BUY N BUILD INTERNET PRIVATE LIMITED, with the same address as the next line.
-- [ ] The company's legal name and address, written exactly the same in the Google payments profile and at Dun & Bradstreet. If they differ, Google can restrict the account.
-- [ ] An official company document, and a government ID.
-- [ ] The website https://www.buynbuild.in, verified in Google Search Console. Do this early: Google checks your identity and website before it lets you verify phone numbers.
-- [ ] The company's official phone number, used by Google for checking and not shown to users.
-- [ ] A developer phone number that someone answers. Google sends it a code and **shows it publicly**.
-- [ ] A developer email on the company's own domain. Google says it should not be a generic or personal address. Google sends it a code and **shows it publicly**.
-- [ ] A contact name, email and phone for Google to reach you. These are not shown to users.
-- [ ] A way to pay Google's one-time registration fee.
-- [ ] OWNER: trader or non-trader. Every active account must declare this under European and UK law by 1 February 2027, even if the app is only offered in India. Google says an account that doesn't distribute apps there can declare as a non-trader. Your answer must be true, so check it with your lawyer. It is under **Manage account > Account details > About you**. If you ever add a European country or the UK, look at it again first.
-
-Google Play will show the public the company's legal name, address, D-U-N-S number, developer email and developer phone.
+- The company's legal name and address must stay written exactly the same in the Google payments profile and at Dun & Bradstreet. If they differ, Google can restrict the account.
+- Google Play shows the public the company's legal name, address, D-U-N-S number, developer email and developer phone. Someone must answer that phone and read that email.
+- Trader status is answered. It is under **Manage account > Account details > About you**. If you ever add a European country or the UK, look at it again first.
 
 ## The order to do things
 
-1. Check both company accounts (above).
-2. Test that `support@buynbuild.in` receives mail.
-3. Send `privacy-policy-fixes.md` to your client or lawyer. Have the developer publish the approved text.
-4. Get the reviewer sign-in and both builds from the developer. Try each on a real phone.
-5. Take the screenshots from those builds. Look at the feature graphic and icon in `images/` and approve them.
-6. Google: fill in `play-store-listing.md`, then `play-app-content.md`. Upload to internal testing first.
-7. Apple: the Account Holder signs the latest agreement and the trader question is answered. Create the app record, fill in `app-store-connect.md`, then `apple-app-privacy.md`. Try the build in TestFlight first.
-8. Read both listings once more, then submit both.
-9. When Apple approves the app it is not live yet: its status is Pending Developer Release. Once Android is ready too, release the iPhone version by hand in App Store Connect.
+Only what is left on 31 December 2026. The account admin is anyone with the Admin role in both consoles; the developer has it too.
+
+1. **Client:** get real homes, shops and service businesses listed. At least one shop must serve pincode 580020 ([first-shop.md](../engineering/runbooks/first-shop.md)).
+2. **Developer:** remove the test home and the shops marked "(Demo)" once real ones are in.
+3. **Client, with a lawyer if you use one:** approve the wording in `privacy-policy-fixes.md`, for the Privacy page and the Terms.
+4. **Developer:** publish the approved wording on the website.
+5. **Account admin:** in App Store Connect, press **Publish** on the App Privacy answers.
+6. **Client:** decide the EU trader answer for Apple. **Account admin:** enter it. See `app-store-connect.md`, "Other questions Apple asks".
+7. **Developer:** take the phone screenshots for both stores (below) and add them. In App Store Connect, attach the build to version 1.0.0.
+8. **Developer:** on both apps, try the reviewer sign-in, a report and a block, and pincode 580020 once more.
+9. **Client:** read both listings and agree a release date.
+10. **Account admin:** get both apps ready to send.
+    - Check the package name (above).
+    - In App Store Connect, check that the App Review contact name, phone and email are saved.
+    - In Play Console, open **Publishing overview** and turn on managed publishing. Without it, the Android app goes live as soon as Google approves it. **Check when you fill this in:** Google says it can't be used the first time an app is published, and recommends publishing to a closed testing track first. If you can't turn it on, don't send the Android app yet: ask the developer to set up a closed test first. Read on 31 December 2026: [Control when app changes are reviewed and published](https://support.google.com/googleplay/android-developer/answer/9859654).
+11. **Account admin:** once managed publishing is on, send both apps for review.
+12. **Account admin:** release both together, by hand, on the agreed date. Until then, an approved iPhone app waits as Pending Developer Release, and an approved Android app waits under "Changes ready to publish".
 
 ## Screenshots for both stores
 
@@ -82,27 +84,21 @@ The six screens, in this order:
 5. Services: the directory or a business page
 6. Materials: one product's page with its price range. Don't use the signed-out You tab for the App Store: it is mostly a sign-in page. Five pictures are enough if there is no good sixth
 
-**Wait before taking the App Store set.** On 25 December 2026 the live app showed one test listing, shops marked "(Demo)" and no service businesses. Take the pictures once real content is in.
+**Wait before taking them.** On 31 December 2026 the live site showed one test home, shops marked "(Demo)" and no service businesses. Take the pictures once real content is in.
 
 Rules for every picture: use real content you are allowed to show. No made-up listings, shops or reviews. No phone number on screen. No "Verified" label or badge in the shot. Don't show Cart, Orders, Premium or a notification prompt. Clear the phone's notification bar first.
 
 ## The blanks only you can fill
 
-The main things marked `OWNER` in the store files are here.
+What is still open from the lines marked `OWNER` in the store files.
 
-| What                                                                                   | Where it goes                                                                         |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| OWNER: the reviewer phone number (from the developer)                                  | Play sign-in details and App Review information                                       |
-| OWNER: the reviewer code (from the developer)                                          | The same two places. Type it into the store console only. Never into a file or a chat |
-| OWNER: confirmation that support@buynbuild.in receives mail                            | The listing and the Privacy page show this address                                    |
-| OWNER: confirmation that both company accounts are verified and the developer is added | Play Console and App Store Connect                                                    |
-| OWNER: whether to tick Restrict Minor Access                                           | Target audience                                                                       |
-| OWNER: phone screenshots for both stores, from the release builds with real listings   | The listing. See "Screenshots for both stores"                                        |
-| OWNER: approval of the Play icon and feature graphic in `images/`                      | The listing                                                                           |
-| OWNER: the App Review contact name, phone and email                                    | App Store Connect                                                                     |
-| OWNER: that BUY N BUILD INTERNET PRIVATE LIMITED is the name on the Apple account      | App Store copyright line                                                              |
-| OWNER: trader or non-trader (ask your lawyer)                                          | The company Play account, and App Store Connect under Business > Agreements           |
-| OWNER: a second-choice app name, in case "Buy N Build" is taken                        | App Store Connect, New App window                                                     |
+| What                                                                                 | Where it goes                                                     |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| OWNER: phone screenshots for both stores, from the release builds with real listings | The listing. See "Screenshots for both stores"                    |
+| OWNER: the client's OK on the privacy wording                                        | The Privacy page, then **Publish** on Apple's App Privacy answers |
+| OWNER: trader or non-trader for Apple (ask your lawyer)                              | App Store Connect, under Business > Agreements                    |
+| OWNER: the App Review contact name, phone and email, if they are not saved yet       | App Store Connect, App Review information                         |
+| OWNER: whether to tick Restrict Minor Access. It is optional                         | Play Console, Target audience                                     |
 
 ## Three things to remember
 

@@ -1,5 +1,7 @@
 # Play Console: store listing (Google)
 
+**Status on 31 December 2026:** the text, the app icon, the feature graphic and the store contact details are in Play Console. Only the phone screenshots are left on this page.
+
 Text and pictures: Play Console, then **Grow users > Store presence > Store listings** (some screens say Main store listing). Category, tags and contact details: **Store settings**, in the same menu. Google moves these menus; search the Console for the field name if it isn't there.
 
 ## Text
@@ -57,25 +59,25 @@ Questions: support@buynbuild.in
 
 ## Store settings
 
-| Field            | Answer                                                                                                                                                                      |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App or game      | App                                                                                                                                                                         |
-| Free or paid     | Free                                                                                                                                                                        |
-| Category         | House & Home. Do not choose Social or Dating: those categories bring extra child safety requirements                                                                        |
-| Tags             | Up to five. Choose only ones that clearly fit, from the list Play Console offers                                                                                            |
-| Package name     | `in.buynbuild.app`                                                                                                                                                          |
-| Default language | English (India), `en-IN`                                                                                                                                                    |
-| Countries        | India                                                                                                                                                                       |
-| Contact email    | `support@buynbuild.in` (OWNER: send it a test mail first and confirm it arrives)                                                                                            |
-| Contact phone    | Optional on this page. The company's developer account does need a phone number, and Google shows that one publicly. See `README.md`, "Setting up the company Play account" |
-| Website          | `https://www.buynbuild.in`                                                                                                                                                  |
-| Privacy policy   | `https://www.buynbuild.in/privacy`                                                                                                                                          |
+| Field            | Answer                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App or game      | App                                                                                                                                                              |
+| Free or paid     | Free                                                                                                                                                             |
+| Category         | House & Home. Do not choose Social or Dating: those categories bring extra child safety requirements                                                             |
+| Tags             | Up to five. Choose only ones that clearly fit, from the list Play Console offers                                                                                 |
+| Package name     | `in.buynbuild.app`                                                                                                                                               |
+| Default language | English (India), `en-IN`                                                                                                                                         |
+| Countries        | India                                                                                                                                                            |
+| Contact email    | `support@buynbuild.in`. It receives mail                                                                                                                         |
+| Contact phone    | Optional on this page. The company's developer account does need a phone number, and Google shows that one publicly. See `README.md`, "The company Play account" |
+| Website          | `https://www.buynbuild.in`                                                                                                                                       |
+| Privacy policy   | `https://www.buynbuild.in/privacy`                                                                                                                               |
 
 Google's help page confirms all three limits: name 30, short description 80, full description 4,000.
 
 ## Graphics
 
-The app icon and the feature graphic are made. Upload these two files as they are:
+The app icon and the feature graphic are made and uploaded. These are the two files:
 
 - `images/play-icon-512.png`: the app's own icon. It is a plain full square because Google adds the rounded corners and the shadow.
 - `images/play-feature-graphic-1024x500.png`: the name, "Homes, materials and local trades", and three houses for Homes, Materials and Services.
