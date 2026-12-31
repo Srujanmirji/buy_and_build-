@@ -180,6 +180,13 @@ html.dark iframe {
   }
 }
 
+/* The phone's bottom bar stands over the foot of the page: whatever takes focus stops above it. */
+@media (max-width: 767.98px) and (min-height: 275.02px) {
+  html:has(nav[aria-label='Mobile Navigation']) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
 /*
  * A short screen (400% zoom): while the cookie box is up it keeps to the lower
  * 45%, and whatever takes focus scrolls into the part above it.

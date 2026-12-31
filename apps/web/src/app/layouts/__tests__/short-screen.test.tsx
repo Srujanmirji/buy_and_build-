@@ -35,6 +35,20 @@ test('on a short screen the bars scroll with the page and the cookie box scrolls
   );
 });
 
+test('on a phone whatever takes focus stops above the bottom bar', () => {
+  render(
+    <MemoryRouter>
+      <BottomNav />
+    </MemoryRouter>,
+  );
+
+  // The bar is 4rem tall and the page scrolls to 5rem above the screen's foot.
+  expect(screen.getByRole('navigation', { name: 'Mobile Navigation' })).toHaveClass('h-16');
+  expect(readFileSync('src/styles/global.css', 'utf8')).toMatch(
+    /html:has\(nav\[aria-label='Mobile Navigation'\]\) \{\s+scroll-padding-bottom: 5rem;/,
+  );
+});
+
 test('the account link is named once, whatever its tip shows', () => {
   render(
     <MemoryRouter>
