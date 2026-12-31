@@ -315,7 +315,8 @@ describe('report or block, on requirements', () => {
 
     await user.click(screen.getByRole('button', { name: /^Send report.*in Goa/ }));
     expect(send).toHaveBeenCalledWith(ID, { reason: 'not_genuine' });
-    expect(await screen.findByText('Thanks — our team will check this post.')).toHaveFocus();
+    const said = await screen.findByText('Thanks — our team will check this post.');
+    await waitFor(() => expect(said).toHaveFocus());
   });
 
   test('blocking a post removes it, keeps a focused Undo, and undo reads the board again', async () => {
@@ -398,7 +399,7 @@ describe('report or block, on requirements', () => {
     await blockResponder(user);
 
     expect(await screen.findByText('0 responses')).toBeInTheDocument();
-    expect(screen.getByText(/You blocked the person who responded/)).toHaveFocus();
+    await waitFor(() => expect(screen.getByText(/You blocked the person who responded/)).toHaveFocus());
     expect(screen.queryByText(/No responses yet/)).not.toBeInTheDocument();
     expect(screen.getByText(/No responses to show/)).toBeInTheDocument();
 

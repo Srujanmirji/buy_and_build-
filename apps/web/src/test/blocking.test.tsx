@@ -136,7 +136,7 @@ describe('Blocked people, in the profile', () => {
     await user.click(await screen.findByRole('button', { name: 'Unblock Ravi' }));
     expect(unblock).toHaveBeenCalledWith(BLOCK.id);
     expect(await screen.findByRole('status')).toHaveTextContent('Unblocked Ravi.');
-    expect(screen.getByRole('status')).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
     expect(screen.getByText(/You haven’t blocked anyone/)).toBeInTheDocument();
   });
 
@@ -274,11 +274,11 @@ describe('Report or block, on a page', () => {
     await user.click(screen.getByRole('radio', { name: /Not genuine/ }));
     await user.click(screen.getByRole('button', { name: 'Send report' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('our team will check'));
-    expect(screen.getByRole('status')).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Unblocked this builder.'));
-    expect(screen.getByRole('status')).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
   });
 
   test('signed out, a material asks to sign in to report', () => {

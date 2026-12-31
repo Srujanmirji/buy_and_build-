@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -282,7 +282,8 @@ describe('getting a business verified', () => {
     await user.type(within(pan).getByLabelText('PAN number'), 'ABCDE1234F');
     await user.upload(within(pan).getByLabelText('PAN card file'), pdf());
     await user.click(within(pan).getByRole('button', { name: 'Send' }));
-    expect(await within(pan).findByRole('status')).toHaveFocus();
+    const said = await within(pan).findByRole('status');
+    await waitFor(() => expect(said).toHaveFocus());
   });
 
   test('a file just over the limit says by how much', async () => {

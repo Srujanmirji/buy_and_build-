@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import * as api from '../../../shared/api/saved-searches.api';
@@ -45,7 +45,7 @@ describe('saved searches in the account', () => {
 
     await user.click(await screen.findByRole('button', { name: `Remove saved search: ${SEARCH.label}` }));
     const undo = await screen.findByRole('button', { name: 'Undo' });
-    expect(undo).toHaveFocus();
+    await waitFor(() => expect(undo).toHaveFocus());
     await user.click(undo);
 
     expect(save).toHaveBeenCalledWith({
