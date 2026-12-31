@@ -184,7 +184,7 @@ export function ContactPage() {
   };
 
   const inputClass =
-    'w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
+    'min-h-11 w-full px-4 py-2.5 rounded-xl border border-outline-variant text-sm bg-surface-container-lowest font-medium focus:outline-none focus:ring-2 focus:ring-primary-container';
 
   return (
     <div className="bg-surface min-h-screen">

@@ -317,7 +317,8 @@ export function AccountBusinessPage() {
           <p className="biz-eyebrow">Your business</p>
           <h2 id="business-heading">{current.businessName}</h2>
           <p className="biz-sub">
-            {tradeName(current.category)} · {current.locality}, {current.city}
+            {tradeName(current.category)} ·{' '}
+            {[current.locality, current.city].filter(Boolean).join(', ')}
           </p>
         </div>
         <div className="biz-head-actions">

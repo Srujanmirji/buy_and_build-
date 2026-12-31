@@ -97,7 +97,7 @@
   grid-column: 1 / -1;
 }
 .registration-area-heading button {
-  min-height: 36px;
+  min-height: 44px;
   color: var(--svc-action);
   text-align: left;
 }
@@ -359,6 +359,7 @@
 }
 .professional-field :is(input, select, textarea) {
   width: 100%;
+  min-height: 44px;
   border: 1px solid var(--svc-control, var(--svc-border));
   background: var(--svc-background);
   color: var(--svc-ink);

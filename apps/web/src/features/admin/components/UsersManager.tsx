@@ -203,7 +203,7 @@ export function UsersManager({
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search by name or phone"
           aria-label="Search accounts"
-          className="flex-1 min-w-[220px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
+          className="min-h-11 flex-1 min-w-[220px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800"
         />
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">

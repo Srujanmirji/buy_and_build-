@@ -239,7 +239,7 @@ function TicketCard({
               type="button"
               disabled={isBusy}
               onClick={() => void respond('answered')}
-              className="px-4 py-2 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
+              className="min-h-11 px-4 py-2 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
             >
               Mark answered
             </button>
@@ -247,7 +247,7 @@ function TicketCard({
               type="button"
               disabled={isBusy}
               onClick={() => void respond('closed')}
-              className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
             >
               Close without reply
             </button>

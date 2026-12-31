@@ -160,6 +160,8 @@ function PhotoUpload({ products, onDone }: UploadProps) {
   const ready = photos.filter(
     (photo) => photo.target !== null && (photo.state === 'waiting' || photo.state === 'failed'),
   );
+  // While the last photo goes up none is left to send, and nothing is wrong.
+  const hasNoneReady = ready.length === 0 && !isSending;
   const doneCount = photos.filter((photo) => photo.state === 'done').length;
   const replacedCount = ready.filter(
     ({ target }) => target?.position === 1 && target.skuCodes.some((code) => (byCode.get(code)?.photoCount ?? 0) > 0),
@@ -297,11 +299,11 @@ function PhotoUpload({ products, onDone }: UploadProps) {
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={() => void send()} isLoading={isSending} disabled={isSending || ready.length === 0}
-              aria-describedby={ready.length === 0 ? 'bulk-photos-why' : undefined}
+              aria-describedby={hasNoneReady ? 'bulk-photos-why' : undefined}
             >
               Upload {several(ready.length, 'photo')}
             </Button>
-            {ready.length === 0 && (
+            {hasNoneReady && (
               <p id="bulk-photos-why" className="text-xs font-medium text-on-surface-variant">
                 No photo is ready to upload.
               </p>

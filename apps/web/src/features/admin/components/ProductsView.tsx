@@ -326,7 +326,7 @@ function Filters({
             value={search}
             onChange={(e) => onSearch(e.target.value)}
             placeholder="Name, brand or code"
-            className="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="mt-1 w-full min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           />
         </label>
 
@@ -335,7 +335,7 @@ function Filters({
           <select
             value={query.category ?? ''}
             onChange={(e) => onNarrow({ category: e.target.value })}
-            className="mt-1 block rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="mt-1 block min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           >
             <option value="">All categories</option>
             {categories.map((c) => (
@@ -351,7 +351,7 @@ function Filters({
           <select
             value={query.status ?? 'all'}
             onChange={(e) => onNarrow({ status: e.target.value as ProductQuery['status'] })}
-            className="mt-1 block rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="mt-1 block min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           >
             <option value="all">Live and retired</option>
             <option value="active">Live only</option>
@@ -445,7 +445,7 @@ function BulkGst({
             step="0.01"
             value={percent}
             onChange={(e) => setPercent(e.target.value)}
-            className="w-24 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
+            className="w-24 min-h-11 rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface"
           />
           <span className="text-sm font-bold text-on-surface">%</span>
         </div>
@@ -781,7 +781,7 @@ function ProductForm({
             aria-label="Product code"
             value={draft.skuCode}
             onChange={(e) => set({ skuCode: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -790,7 +790,7 @@ function ProductForm({
             aria-label="Product name"
             value={draft.name}
             onChange={(e) => set({ name: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -800,7 +800,7 @@ function ProductForm({
             value={draft.category}
             // A sub-category of the old category does not fit the new one.
             onChange={(e) => set({ category: e.target.value, subcategory: null, productType: null })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           >
             {categories.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -816,7 +816,7 @@ function ProductForm({
             aria-label="Sub-category"
             value={draft.subcategory ?? ''}
             onChange={(e) => set({ subcategory: e.target.value === '' ? null : e.target.value, productType: null })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           >
             <option value="">None</option>
             {subcategories
@@ -836,7 +836,7 @@ function ProductForm({
               aria-label="Type"
               value={draft.productType ?? ''}
               onChange={(e) => set({ productType: e.target.value === '' ? null : e.target.value })}
-              className="w-full rounded-lg border border-outline px-2 py-1"
+              className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
             >
               <option value="">None</option>
               {subcategories
@@ -856,7 +856,7 @@ function ProductForm({
             aria-label="Brand"
             value={draft.brand}
             onChange={(e) => set({ brand: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -865,7 +865,7 @@ function ProductForm({
             aria-label="Unit"
             value={draft.unit}
             onChange={(e) => set({ unit: e.target.value })}
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
 
@@ -875,7 +875,7 @@ function ProductForm({
             value={gstPercent}
             onChange={(e) => setGstPercent(e.target.value)}
             inputMode="decimal"
-            className="w-full rounded-lg border border-outline px-2 py-1"
+            className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
         </Field>
       </div>
@@ -886,7 +886,7 @@ function ProductForm({
           value={draft.specification ?? ''}
           onChange={(e) => set({ specification: e.target.value })}
           rows={2}
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -899,7 +899,7 @@ function ProductForm({
           onChange={(e) => set({ description: e.target.value })}
           rows={4}
           maxLength={2000}
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -910,7 +910,7 @@ function ProductForm({
           value={(draft.features ?? []).join('\n')}
           onChange={(e) => set({ features: e.target.value.split('\n') })}
           rows={4}
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -920,7 +920,7 @@ function ProductForm({
           value={draft.hsnCode ?? ''}
           onChange={(e) => set({ hsnCode: e.target.value === '' ? null : e.target.value })}
           inputMode="numeric"
-          className="w-full rounded-lg border border-outline px-2 py-1 sm:w-40"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 sm:w-40"
         />
       </Field>
 
@@ -930,7 +930,7 @@ function ProductForm({
           value={draft.imageUrl ?? ''}
           onChange={(e) => set({ imageUrl: e.target.value === '' ? null : e.target.value })}
           placeholder="https://…"
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -942,7 +942,7 @@ function ProductForm({
           onChange={(e) => set({ images: e.target.value.split('\n') })}
           rows={3}
           placeholder="https://…"
-          className="w-full rounded-lg border border-outline px-2 py-1"
+          className="w-full min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
         />
       </Field>
 
@@ -1003,7 +1003,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onChange={(e) => update(index, { label: e.target.value })}
             placeholder="Grade"
             maxLength={60}
-            className="w-40 rounded-lg border border-outline px-2 py-1"
+            className="w-40 min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
           <input
             aria-label={`Specification ${index + 1} value`}
@@ -1011,7 +1011,7 @@ function SpecsEditor({ specs, onChange }: { specs: ProductSpec[]; onChange: (spe
             onChange={(e) => update(index, { value: e.target.value })}
             placeholder="OPC 53"
             maxLength={200}
-            className="min-w-[160px] flex-1 rounded-lg border border-outline px-2 py-1"
+            className="min-w-[160px] flex-1 min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0"
           />
           <button
             type="button"
@@ -1123,7 +1123,7 @@ function CategoryManager({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Tiles & flooring"
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             />
             <button
               type="button"
@@ -1261,7 +1261,7 @@ function SubcategoryManager({
                 setCategorySlug(e.target.value);
                 setParentSlug('');
               }}
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             >
               {categories.map((category) => (
                 <option key={category.slug} value={category.slug}>
@@ -1273,7 +1273,7 @@ function SubcategoryManager({
               aria-label="Sub-category of the new type"
               value={parentSlug}
               onChange={(e) => setParentSlug(e.target.value)}
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             >
               <option value="">A new sub-category</option>
               {shelves
@@ -1289,7 +1289,7 @@ function SubcategoryManager({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ordinary Portland Cement (OPC)"
-              className="rounded-lg border border-outline px-2 py-1 text-sm"
+              className="min-h-11 rounded-lg border border-outline px-2 py-1 lg:min-h-0 text-sm"
             />
             <button
               type="button"

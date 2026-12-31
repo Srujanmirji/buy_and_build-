@@ -211,6 +211,14 @@ describe('managing a business from the dashboard', () => {
     },
   );
 
+  test.each([
+    ['Deshpande Nagar', 'Deshpande Nagar, Dharwad'],
+    ['', 'Dharwad'],
+  ])('says where a business with the locality "%s" is', async (locality, place) => {
+    await renderPage({ ...BUSINESS, locality });
+    expect(screen.getByText((text) => text.endsWith(` · ${place}`))).toBeInTheDocument();
+  });
+
   test('a business listed without a locality can still be edited', async () => {
     vi.mocked(updateBusiness).mockResolvedValue({
       ...BUSINESS,

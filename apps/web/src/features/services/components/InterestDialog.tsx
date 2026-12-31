@@ -79,8 +79,7 @@ export function InterestDialog({
           </span>
           <h3>Interest sent!</h3>
           <p>
-            {businessName} can now see that someone in {area} wants{' '}
-            {savedName(service).toLowerCase()}.
+            {businessName} can now see that someone in {area} is looking for: {savedName(service)}.
           </p>
           <p className="svc-interest-count">
             You’re 1 of {count} {count === 1 ? 'person' : 'people'} interested this month.

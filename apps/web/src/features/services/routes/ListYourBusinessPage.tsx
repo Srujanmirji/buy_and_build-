@@ -44,6 +44,7 @@ import {
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import '../../../styles/services-reference.css';
 import '../services-onboarding.css';
+import '../components/services-touch.css';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches }) =>
@@ -1089,7 +1090,16 @@ function LanguagePicker({
                 aria-label={`Remove ${language}`}
                 data-tip="Remove"
                 className={`relative ${ICON_TIP}`}
-                onClick={() => onChange(selected.filter((item) => item !== language))}
+                onClick={(event) => {
+                  // The cross goes with its language, so focus moves to one beside it, or the list.
+                  const item = event.currentTarget.closest('li');
+                  const beside = item?.nextElementSibling ?? item?.previousElementSibling;
+                  (
+                    beside?.querySelector('button') ??
+                    document.getElementById('registration-language')
+                  )?.focus();
+                  onChange(selected.filter((each) => each !== language));
+                }}
               >
                 ×
               </button>
