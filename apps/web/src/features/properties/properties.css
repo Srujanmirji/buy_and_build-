@@ -154,6 +154,12 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 .property-marketplace :is(section, [id]) {
   scroll-margin-top: 100px;
 }
+/* Whatever the keyboard reaches stops below the header, not under it. A short screen pins none. */
+@media (min-height: 401px) {
+  .property-marketplace :is(main, .property-footer) :is(a, button, input, select, textarea, summary) {
+    scroll-margin-top: 96px;
+  }
+}
 .property-marketplace #main-content:focus {
   outline: none;
 }
@@ -3344,6 +3350,23 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   font-weight: 600;
 }
 
+/* The listing page pins more: the tabs under the header, and on a phone the contact bar. */
+.property-marketplace main .property-detail-shell :is(a, button, input, select, textarea, summary) {
+  scroll-margin-top: var(--property-section-offset);
+}
+.property-marketplace main .property-sticky-nav a {
+  scroll-margin-top: 0;
+}
+@media (max-width: 1023px) and (min-height: 401px) {
+  html:has(.property-detail-page.has-contact-bar) {
+    scroll-padding-bottom: 96px;
+  }
+  /* The footer ends the page, so the room for the bar is under its last links. */
+  .property-marketplace:has(.property-detail-page.has-contact-bar) .property-footer {
+    padding-bottom: 96px;
+  }
+}
+
 @media (min-width: 640px) {
   .property-spec-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3940,6 +3963,15 @@ details.property-filter-group {
   }
   .property-type-chips button {
     flex-shrink: 0;
+  }
+}
+/* What the keyboard reaches in the results stops below that row; the row itself never needs moving. */
+@media (max-width: 1023px) and (min-height: 401px) {
+  .property-marketplace main .property-search-results :is(a, button, input, select, textarea, summary) {
+    scroll-margin-top: 200px;
+  }
+  .property-marketplace main .property-search-toolbar :is(a, button, select) {
+    scroll-margin-top: 0;
   }
 }
 @media (max-width: 639px) {

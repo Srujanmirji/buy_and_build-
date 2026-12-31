@@ -946,6 +946,14 @@ html.dark {
   color: var(--marketplace-ink);
   font-family: var(--marketplace-font);
 }
+/* Whatever the keyboard reaches stops below the header, which larger text makes two rows tall.
+   No weight, so a control that names its own margin keeps it; one inside a pinned bar needs none. */
+@media (min-height: 276px) {
+  :where(.marketplace-desktop-header, .marketplace-mobile-header)
+    ~ :where(main, footer) :where(a, button, input, select, textarea, summary):where(:not(.sticky *)) {
+    scroll-margin-top: 6rem;
+  }
+}
 /* One row at the usual text size; larger text wraps rather than leave the screen. */
 .marketplace-header-content {
   display: flex;
