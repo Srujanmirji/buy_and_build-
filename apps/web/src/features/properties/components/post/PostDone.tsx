@@ -79,6 +79,9 @@ export function PostDone({ listing, health, failedMedia, isRetrying, onRetry, li
           <p>
             {notUploaded({ photos: 0, floorPlans: 0, media: [media] })} {refusal}
           </p>
+          <Link className="property-outline-button" to={editListingPath(listing.id, 'photos')}>
+            Choose another file
+          </Link>
         </div>
       ))}
       {retryable.length > 0 ? (

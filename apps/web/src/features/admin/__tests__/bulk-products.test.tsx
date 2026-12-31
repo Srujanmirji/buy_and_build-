@@ -206,6 +206,23 @@ describe('Photos & details', () => {
     expect(await screen.findByText('2 of 2 added')).toBeInTheDocument();
   });
 
+  it('does not offer to send a photo again that can never be accepted', async () => {
+    const user = userEvent.setup();
+    refuse = (url) =>
+      url.includes('imp-0001')
+        ? Response.json(
+            { type: 'about:blank', title: 'Error', status: 400, code: 'IMAGE_UNREADABLE', detail: 'That photo could not be read. Try another one.' },
+            { status: 400 },
+          )
+        : null;
+    render(<BulkProductsView />);
+    await user.upload(await screen.findByLabelText('Choose product photos'), [photo('imp-0001.jpg'), photo('imp-0002.jpg')]);
+    await user.click(screen.getByRole('button', { name: 'Upload 2 photos' }));
+
+    expect(await screen.findByText('That photo could not be read. Try another one.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upload 1 photo' })).not.toBeInTheDocument();
+  });
+
   it('can be cancelled part way, keeping the photos and codes for another try', async () => {
     const user = userEvent.setup();
     const answer = vi.mocked(fetch).getMockImplementation();
