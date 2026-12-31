@@ -116,8 +116,8 @@ export function isListingPublic(status: string): boolean {
 /**
  * Who posted it, and only what was actually checked: an owner's DigiLocker
  * pass or the staff-granted designation. Application approval is not shown.
- * Only an owner is called verified: an agent our team has checked is "checked" (the
- * website still says "Verified Agent").
+ * Only an owner is called verified: an agent our team has checked is "checked", on the
+ * website too.
  */
 export type SellerBadgeKind =
   'owner' | 'owner_verified' | 'bnb_verified_agent' | 'agent' | 'builder';

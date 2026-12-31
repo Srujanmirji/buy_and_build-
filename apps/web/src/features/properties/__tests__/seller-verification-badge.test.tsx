@@ -15,6 +15,7 @@ describe('SellerVerificationBadge', () => {
       );
       expect(container).toHaveTextContent('Checked by Buy N Build');
       expect(container.innerHTML).not.toMatch(/verified by|verified agent/i);
+      expect(container.querySelector('[title]')).toHaveAttribute('title', 'Our team has checked and approved who posted this listing.');
       unmount();
     }
   });

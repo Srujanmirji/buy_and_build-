@@ -405,7 +405,7 @@ Decided while building page 4 (2026-12-27), for the owner to confirm:
 
 37. The home filter reads "Checked by Buy N Build", because the server's answer to it
     includes agents, and only an owner's home may be called verified. An agent's home says the
-    same words under More details. The website still says "Verified Agent".
+    same words under More details. The website uses the same words.
 38. Send code and Sign in stay pressable and say what is wrong; page 4 greys them out.
 39. Dates and visit times are typed, with no picker.
 40. A Yes or No question in the post form is a switch, as drawn. After a No it also says

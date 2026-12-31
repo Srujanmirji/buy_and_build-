@@ -19,7 +19,7 @@
   --property-photo-plate: rgb(255 255 255 / 92%);
   --property-orange-line: #e7b9a3;
   --property-orange-pale: #fff0e7;
-  /* Seller badges: owner (no check), approved agent, Buy N Build verified agent. */
+  /* Seller badges: owner (no check), approved agent, agent or builder our team checked. */
   --property-badge-owner-line: #ffb38a;
   --property-badge-agent-bg: #eaf0f5;
   --property-badge-agent-line: #b8c7d5;

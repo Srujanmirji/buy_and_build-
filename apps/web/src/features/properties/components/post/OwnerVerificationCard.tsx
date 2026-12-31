@@ -50,8 +50,8 @@ export function OwnerVerificationCard() {
           Get verified <span>(optional)</span>
         </h2>
         <p>
-          Verify your ID with DigiLocker using your Aadhaar and PAN, and your listings show a Verified
-          Owner badge instead of Posted by Owner. We keep only your verified name and the last four
+          Verify your ID with DigiLocker using your Aadhaar and PAN, and your listings show “Verified
+          by Buy N Build” instead of “Posted by Owner”. We keep only your verified name and the last four
           digits of your Aadhaar, never the documents.
         </p>
         {verification?.canStart ? null : (
