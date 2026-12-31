@@ -1213,7 +1213,7 @@ html.dark {
     overflow-y: auto;
   }
 }
-.marketplace-mobile-menu a {
+.marketplace-mobile-menu :is(a, summary) {
   display: flex;
   align-items: center;
   min-height: 3rem;
@@ -1221,7 +1221,7 @@ html.dark {
   border-radius: var(--marketplace-radius-control);
   font-size: var(--marketplace-small);
 }
-.marketplace-mobile-menu a:hover {
+.marketplace-mobile-menu :is(a, summary):hover {
   background: var(--marketplace-peach);
 }
 .marketplace-footer {
