@@ -826,3 +826,30 @@ test('the clock is dark over the pale strip on your own listing, and white once 
   (strip?.props.onClose as () => void)();
   assert.equal(isPale(), false);
 });
+
+test('two details to add after posting are told apart, on screen and by a screen reader', () => {
+  const strength = load('./post/steps/review/StrengthCard.tsx', {
+    ...phone,
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+  });
+  const tips = ['Say whether it is furnished.', 'Add the security deposit.'];
+  const { PostDone } = load('./post/PostDone.tsx', {
+    ...phone,
+    react: { useEffect: () => {}, useRef: () => ({ current: null }) },
+    '@/features/ui/StatusBarCover': { useScrolled: () => ({}), StatusBarCover: 'StatusBarCover' },
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+    './parts': { Block: 'Block', Section: 'Section' },
+    './steps/review/StrengthCard': strength,
+    '@buybuild/utils/listing-form/post-health': {
+      nextActions: () => tips.map((text) => ({ label: 'Add details', text, step: 'details' })),
+    },
+  });
+  const listing = { id: '1', status: 'published', purpose: 'rent' };
+  const drawn = all(PostDone?.({ listing, cover: null, health: { percent: 80 }, isVideoFailed: false }));
+  const rows = drawn.filter((each) => each.type === strength.TipRow && each.props.title === 'Add details');
+  assert.deepEqual(rows.map((row) => row.props.key), tips);
+  const spoken = drawn
+    .filter((each) => each.type === 'TextLink' && each.props.label === 'Add')
+    .map((each) => each.props.accessibilityLabel);
+  assert.deepEqual(spoken, tips.map((tip) => `Add: ${tip}`));
+});

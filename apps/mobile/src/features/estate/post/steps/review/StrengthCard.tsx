@@ -9,7 +9,12 @@ export interface StrengthTipRow {
   title: string;
   detail?: string;
   /** The way to do it; left out where there is none. */
-  link?: { label: string; onPress: () => void };
+  link?: {
+    label: string;
+    onPress: () => void;
+    /** What a screen reader hears after the label, where two rows share a title. */
+    about?: string;
+  };
 }
 
 /** How complete the listing is, as a bar, with what would make it stronger under it. */
@@ -31,7 +36,7 @@ export function StrengthCard({ percent, tips }: { percent: number; tips: readonl
         <View style={[styles.fill, { width: `${percent}%`, backgroundColor: c.accent }]} />
       </View>
       {tips.map((tip) => (
-        <TipRow key={tip.title} {...tip} />
+        <TipRow key={tip.detail ?? tip.title} {...tip} />
       ))}
     </View>
   );
@@ -49,7 +54,7 @@ export function TipRow({ icon, title, detail, link }: StrengthTipRow) {
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
         {detail ? <Text style={[textStyles.caption, { color: c.muted }]}>{detail}</Text> : null}
       </View>
-      {link ? <TextLink label={link.label} accessibilityLabel={`${link.label}: ${title}`} isAtEnd onPress={link.onPress} /> : null}
+      {link ? <TextLink label={link.label} accessibilityLabel={`${link.label}: ${link.about ?? title}`} isAtEnd onPress={link.onPress} /> : null}
     </View>
   );
 }
