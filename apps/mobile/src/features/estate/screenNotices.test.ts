@@ -163,7 +163,11 @@ function hooks() {
 }
 
 /** The Saved tab holding one home that has been sold, unless given others. */
-function savedTab(isReduced = false, data: object = { items: [{ ...home, isAvailable: false }] }) {
+function savedTab(
+  isReduced = false,
+  data: object = { items: [{ ...home, isAvailable: false }] },
+  failed: Error | null = null,
+) {
   const scrolled: object[] = [];
   const told: string[] = [];
   // The tab keeps the home that can still be taken back, for the count on its switch.
@@ -188,6 +192,8 @@ function savedTab(isReduced = false, data: object = { items: [{ ...home, isAvail
         query: { data },
         setSaved: () => {},
         removeGone: (code: string) => void told.push(code),
+        error: failed,
+        clearError: () => void (failed = null),
       }),
     },
     './listingPage': listingPage,
@@ -374,6 +380,20 @@ test('a home no longer listed can be taken back, and the server is told once the
   draw.leave();
   assert.equal(bar(), undefined);
   assert.deepEqual(draw.told, ['BB-2']);
+});
+
+test('removing a home puts away what was said about the one before', () => {
+  const sold = { items: [{ ...home, isAvailable: false }] };
+  const stub = { listingCode: 'BB-2', title: 'Home', localityPublic: 'Area', city: 'City' };
+  const unlisted = { items: [], noLongerListed: [{ ...stub, reason: 'expired' }] };
+  for (const data of [sold, unlisted]) {
+    const draw = savedTab(false, data, new Error('Try later.'));
+    const said = () => draw().drawn.filter((each) => each.props.accessibilityRole === 'alert').length;
+    assert.equal(said(), 1);
+    (draw().rows.find((each) => each.props.onRemove)?.props.onRemove as () => void)();
+    assert.equal(said(), 0);
+    assert.equal(draw().drawn.some((each) => each.type === 'UndoBar'), true);
+  }
 });
 
 test('a removed saved search can be taken back before the server is told', () => {

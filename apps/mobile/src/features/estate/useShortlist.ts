@@ -93,5 +93,10 @@ export function useShortlist() {
     /** The one the server is being told about now. */
     removingGone: removeGone.isPending ? removeGone.variables : undefined,
     error: toggle.error ?? removeGone.error,
+    /** Before the next change. One still being sent keeps its place, so it can say so if refused. */
+    clearError: () => {
+      if (toggle.isError) toggle.reset();
+      if (removeGone.isError) removeGone.reset();
+    },
   };
 }

@@ -72,7 +72,7 @@ export function SavedHomes({ held, onHold }: SavedHomesProps) {
   const tabSpace = useTabBarSpace();
   const c = useColors();
   const isReduced = useReduceMotion();
-  const { query, setSaved, removeGone, removingGone, error } = useShortlist();
+  const { query, setSaved, removeGone, removingGone, error, clearError } = useShortlist();
   const [removed, setRemoved] = useState<PublicListing | null>(null);
   // The tab stays mounted behind the others, so leaving it has to be heard.
   const [queue] = useState(() =>
@@ -109,12 +109,14 @@ export function SavedHomes({ held, onHold }: SavedHomesProps) {
 
   // One Undo at a time, for the last home removed.
   const remove = (listing: PublicListing) => {
+    clearError();
     queue.flush();
     setSaved(listing, false);
     setRemoved(listing);
   };
 
   const removeUnlisted = ({ listingCode, title }: UnavailableListing) => {
+    clearError();
     setRemoved(null);
     queue.start({ id: listingCode, title });
   };
