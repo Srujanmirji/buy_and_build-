@@ -469,6 +469,8 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **Leaving a new requirement asks nothing,** because the phone keeps it and it is there next time. This replaces "Close
   still asks" just below. "Clear the form", an underlined link under the last card once something is filled in, asks and then
   empties it. The warning stays while changing a posted requirement, and where the phone could not keep the answers.
+- **At large text the yard card stacks:** past the size where words and buttons already part (`stackFromScale`), the name has
+  the whole width, with the price and then Enquire under it. Nothing moves below that size.
 
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 

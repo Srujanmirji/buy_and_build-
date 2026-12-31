@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { EnquireTarget } from '@/features/marketplace/enquiry';
 import { Button } from '@/features/ui/Button';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { ShelfCard } from './grouping';
 import { enquireAction, openCard } from './ShelfCards';
@@ -16,6 +16,7 @@ interface YardCardProps {
 /** What the home opens on: a few prices on a dark board, each with its button. */
 export function YardCard({ cards, pincode, onEnquire }: YardCardProps) {
   const c = useColors();
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
     <View style={[styles.card, { backgroundColor: c.board }]}>
       <View style={styles.head}>
@@ -25,8 +26,8 @@ export function YardCard({ cards, pincode, onEnquire }: YardCardProps) {
         <Text style={[textStyles.note, { color: c.onBoard }]}>Near {pincode}</Text>
       </View>
       {cards.map((card, index) => (
-        <View key={card.group.id} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: c.boardLine }]}>
-          <Material card={card} pincode={pincode} />
+        <View key={card.group.id} style={[isStacked ? styles.stacked : styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: c.boardLine }]}>
+          <Material card={card} pincode={pincode} isStacked={isStacked} />
           <Enquire card={card} pincode={pincode} onEnquire={onEnquire} />
         </View>
       ))}
@@ -34,7 +35,7 @@ export function YardCard({ cards, pincode, onEnquire }: YardCardProps) {
   );
 }
 
-function Material({ card, pincode }: { card: ShelfCard; pincode: string }) {
+function Material({ card, pincode, isStacked }: { card: ShelfCard; pincode: string; isStacked: boolean }) {
   const c = useColors();
   const { price, caption } = shelfPrice(card, pincode);
   const isOurs = price !== undefined && isEstimate(card);
@@ -45,9 +46,9 @@ function Material({ card, pincode }: { card: ShelfCard; pincode: string }) {
       onPress={() => openCard(card)}
       accessibilityRole="button"
       accessibilityLabel={[card.name, price, detail, isOurs && 'estimated price'].filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.material, pressed && styles.pressed]}
+      style={({ pressed }) => [isStacked ? styles.materialStacked : styles.material, pressed && styles.pressed]}
     >
-      <View style={styles.name}>
+      <View style={!isStacked && styles.name}>
         <Text style={[textStyles.rowTitle, { color: c.onBoard }]}>{card.name}</Text>
         {detail ? <Text style={[textStyles.note, { color: c.onBoardMuted }]}>{detail}</Text> : null}
       </View>
@@ -71,7 +72,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, marginBottom: 4 },
   title: { flexGrow: 1 },
   row: { minHeight: 63, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  // The price goes under the name where both do not fit.
+  // Large text: the name has the whole width, with the price and then the button under it.
+  stacked: { flexDirection: 'column', gap: 8, paddingVertical: 12 },
+  materialStacked: { minHeight: 48, gap: 2 },
   material: { flex: 1, minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 2 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 104 },
   pressed: { opacity: 0.75 },

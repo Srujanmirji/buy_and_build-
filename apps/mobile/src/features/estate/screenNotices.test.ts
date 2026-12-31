@@ -892,3 +892,43 @@ test('Search has Projects, which keeps the place and the words typed, searched o
     { pathname: '/projects', params: { q: 'Vidyagiri', city: 'Dharwad' } },
   ]);
 });
+
+/** The phone with its text set to a size. */
+const phoneAt = (fontScale: number) => ({
+  ...phone,
+  'react-native': {
+    ...phone['react-native'],
+    useWindowDimensions: () => ({ width: 412, fontScale }),
+    Text: 'Text',
+    Pressable: 'Pressable',
+  },
+  '@/lib/theme': { ...phone['@/lib/theme'], stackFromScale: 1.35 },
+  '@/lib/useColors': { useColors: () => ({}) },
+  '@/features/ui/Button': { Button: 'Button' },
+});
+/** Every style in use on the way down to a drawing's button, as one object each. */
+const directions = (drawn: unknown) =>
+  all(drawn)
+    .filter((each) => all(each.props.children).some((inner) => inner.type === 'Button'))
+    .map((each) => Object.assign({}, ...[each.props.style].flat(3).filter(Boolean)).flexDirection);
+
+test('in the yard, the price and Enquire go under the name once the text is large', () => {
+  const yard = (fontScale: number) => {
+    const { YardCard } = load('../catalogue/YardCard.tsx', {
+      ...phoneAt(fontScale),
+      './shelfLayout': { isEstimate: () => false, shelfPrice: () => ({ price: '1' }) },
+      './ShelfCards': { enquireAction: () => ({ label: 'Enquire' }) },
+    });
+    return YardCard?.({ cards: [{ name: 'Cement', group: { id: 'c' } }], pincode: '580020' });
+  };
+  const material = (drawn: unknown) => {
+    const pressable = all(drawn).find((each) => each.type === 'Pressable');
+    const style = pressable?.props.style as (state: object) => unknown;
+    return Object.assign({}, ...[style({ pressed: false })].flat(3).filter(Boolean));
+  };
+  assert.equal(directions(yard(1)).at(-1), 'row');
+  assert.equal(directions(yard(1.3)).at(-1), 'row');
+  assert.equal(material(yard(1)).flexDirection, 'row');
+  assert.equal(directions(yard(1.5)).at(-1), 'column');
+  assert.equal(material(yard(1.5)).flexDirection, undefined);
+});
