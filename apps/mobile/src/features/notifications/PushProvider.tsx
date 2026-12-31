@@ -328,7 +328,7 @@ function PushCard({ onAnswer }: { onAnswer: (isYes: boolean) => void }) {
         ))}
       </View>
       <Text style={[textStyles.note, { color: c.muted }]}>
-        Your phone asks next. You can turn these off any time in Account.
+        Your phone asks next. You can turn these off any time in the You tab.
       </Text>
     </Sheet>
   );

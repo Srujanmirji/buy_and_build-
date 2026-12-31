@@ -11,7 +11,7 @@ test('blocking a contact says their leads and what they list leave', () => {
       'They won’t be able to reveal your number or send you enquiries.',
       'Their leads leave your Leads.',
       'Their properties and businesses leave your app.',
-      'They are not told, and nothing is deleted. You can unblock them in Account.',
+      'They are not told, and nothing is deleted. You can unblock them in the You tab.',
     ]);
   }
 });
@@ -29,7 +29,7 @@ test('a block from a project or a builder never says their projects leave', () =
       'They won’t be able to reveal your number or send you enquiries.',
       'Their leads leave your Leads.',
       'Homes and businesses they list leave your app. Their projects and builder page still show.',
-      'They are not told, and nothing is deleted. You can unblock them in Account.',
+      'They are not told, and nothing is deleted. You can unblock them in the You tab.',
     ]);
     assert.equal(words(kind).join(' '), REPORT_COPY[kind].confirmText);
     assert.match(REPORT_COPY[kind].blockText, /Their projects and builder page still show\./);

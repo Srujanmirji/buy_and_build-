@@ -474,6 +474,7 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
   A note's button ("Post your need") and Remove on a saved home that is gone do the same.
 - **Every slash in a trade's name has a space on both sides,** and "Road roller with operator" is one, like its neighbours.
   On screen only, here and on the website: the names saved and the addresses are as they were.
+- **Words that send someone to the last tab call it "the You tab",** its name in the bar, never "Account".
 
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 
