@@ -66,7 +66,9 @@ describe('Delete account', () => {
     renderSection();
 
     await user.click(screen.getByRole('button', { name: 'Delete account…' }));
-    expect(await screen.findByText(/Orders, invoices and payment records/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Records of anything you have already bought or paid for here/),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Text a code to +91 9845012345' }));
     await waitFor(() => expect(otp.sendPhoneOtp).toHaveBeenCalledWith('9845012345'));
