@@ -49,7 +49,7 @@ export function BuilderPage() {
         <p className="project-builder-meta">
           {builder.isVerified ? (
             <span className="project-verified">
-              <PropertyIcon name="shield" /> Verified builder
+              <PropertyIcon name="shield" /> Registration papers checked
             </span>
           ) : null}
           {website ? (

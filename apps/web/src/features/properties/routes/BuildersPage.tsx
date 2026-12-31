@@ -38,7 +38,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches, location }) =
   publicPageTags({
     title: 'Builders and developers — Buy N Build',
     description:
-      'Builders with live projects on Buy N Build: who they are, where they build, and which ones our team has verified.',
+      'Builders with live projects on Buy N Build: who they are, where they build, and whose registration papers our team has checked.',
     url: pageUrl(matches, '/properties/builders'),
     // Only the plain, non-empty directory should rank; filtered and empty pages point back to it.
     isIndexed: data !== undefined && data.total > 0 && isPlainAddress(location.search),
@@ -72,7 +72,7 @@ export function BuildersPage() {
       </nav>
       <header className="property-page-intro">
         <h1>Builders</h1>
-        <p>Every builder with a live project here. A verified badge means our team has seen their registration documents.</p>
+        <p>Every builder with a live project here. “Registration papers checked” means our team has seen their registration documents.</p>
       </header>
 
       <Form method="get" className="project-filters builder-filters" aria-label="Filter builders">
@@ -86,7 +86,7 @@ export function BuildersPage() {
         </label>
         <label className="builder-filter-check">
           <input name="verified" type="checkbox" value="true" defaultChecked={params.get('verified') === 'true'} />
-          <span>Verified builders only</span>
+          <span>Registration papers checked</span>
         </label>
         <button type="submit" className="property-primary-button">
           <PropertyIcon name="search" />
