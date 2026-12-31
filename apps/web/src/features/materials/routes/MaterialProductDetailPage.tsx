@@ -480,7 +480,7 @@ export function MaterialProductDetailPage() {
             </div>
             )}
 
-            <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-card sm:p-6">
+            <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-[min(1.25rem,5.5vw)] shadow-card sm:p-6">
               {/* Ordering is off for now: a range and Enquire now instead of a
                   price and a cart. The cart below stays for when it is back. */}
               {!MATERIALS_ORDERING ? (
