@@ -166,7 +166,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             </p>
           )}
           {alreadySent.length > 0 && (
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-600">
               You had already asked {names(alreadySent.map((seller) => seller.businessName))}, so they were not sent it
               again.
             </p>
@@ -204,7 +204,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
             {!isNobodySelling && (
               <legend className="text-xs font-black text-slate-900">
                 Sellers near {pincode} who sell this{' '}
-                <span className="font-semibold text-slate-500">(pick up to {MAX_ENQUIRY_SELLERS})</span>
+                <span className="font-semibold text-slate-600">(pick up to {MAX_ENQUIRY_SELLERS})</span>
               </legend>
             )}
             {sellers.status === 'loading' && (
@@ -251,7 +251,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
                         />
                         <span className="flex-1 font-bold text-slate-900">{seller.businessName}</span>
                         {!seller.inStock && (
-                          <span className="text-[11px] font-semibold text-slate-500">Out of stock now</span>
+                          <span className="text-[11px] font-semibold text-slate-600">Out of stock now</span>
                         )}
                       </label>
                     </li>
@@ -271,7 +271,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
         {product && (
           <div className="space-y-1">
             <label htmlFor={`${ids}-quantity`} className="block text-xs font-black text-slate-900">
-              Quantity, in {product.unit} <span className="font-semibold text-slate-500">(optional)</span>
+              Quantity, in {product.unit} <span className="font-semibold text-slate-600">(optional)</span>
             </label>
             <input
               id={`${ids}-quantity`}
@@ -288,7 +288,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 
         <div className="space-y-1">
           <label htmlFor={`${ids}-message`} className="block text-xs font-black text-slate-900">
-            Anything else? <span className="font-semibold text-slate-500">(optional)</span>
+            Anything else? <span className="font-semibold text-slate-600">(optional)</span>
           </label>
           <textarea
             id={`${ids}-message`}
@@ -302,7 +302,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
         </div>
 
         {!isNobodySelling && (
-          <p className="text-[11px] font-semibold text-slate-500">
+          <p className="text-[11px] font-semibold text-slate-600">
             Sending shares your name and phone number with the {picked.length === 1 ? 'seller' : 'sellers'} you picked, so
             they can call you with a price.
           </p>

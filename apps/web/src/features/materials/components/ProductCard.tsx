@@ -44,13 +44,13 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
       </Link>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
+        <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-600">{label}</p>
         <h3 className="font-heading text-sm font-black leading-snug text-slate-900 line-clamp-2">
           <Link to={href} className="transition-colors hover:text-[var(--color-accent)]">
             {item.name}
           </Link>
         </h3>
-        <p className="truncate text-[11px] font-semibold uppercase text-slate-400">
+        <p className="truncate text-[11px] font-semibold uppercase text-slate-600">
           SKU: {item.skuCode}
           {item.moreOptions ? (
             <span className="ml-1 font-bold normal-case text-[var(--color-accent)]" data-testid="more-options">
@@ -63,10 +63,10 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
           {item.priceRange ? (
             <>
               <span className="block font-heading text-base font-black text-slate-900">{formatINRRange(item.priceRange)}</span>
-              <span className="text-[11px] font-semibold text-slate-500">per {item.unit} incl. GST</span>
+              <span className="text-[11px] font-semibold text-slate-600">per {item.unit} incl. GST</span>
             </>
           ) : (
-            <span className="text-xs font-bold text-slate-500">No seller near you yet</span>
+            <span className="text-xs font-bold text-slate-600">No seller near you yet</span>
           )}
         </p>
         {item.sellerCount !== undefined && item.sellerCount > 0 && (

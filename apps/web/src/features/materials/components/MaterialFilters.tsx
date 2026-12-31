@@ -218,7 +218,7 @@ function OpenButton({ isOpen, label, onClick }: { isOpen: boolean; label: string
       onClick={onClick}
       aria-expanded={isOpen}
       aria-label={`${isOpen ? 'Hide' : 'Show'} ${label}`}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 cursor-pointer"
     >
       <MarketplaceIcon name="chevron" className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
     </button>
@@ -269,7 +269,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
 
   return (
     <FilterBox title="Price range">
-      <p className="text-[11px] text-slate-500">Per unit, with GST.</p>
+      <p className="text-[11px] text-slate-600">Per unit, with GST.</p>
       <form
         className="space-y-2"
         onSubmit={(event) => {
@@ -279,7 +279,7 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
       >
         <div className="flex items-center gap-2">
           <label className="flex-1">
-            <span className="block text-[11px] font-bold text-slate-500">Min</span>
+            <span className="block text-[11px] font-bold text-slate-600">Min</span>
             <input
               value={min}
               inputMode="numeric"
@@ -289,9 +289,9 @@ function PriceRange({ minPrice, maxPrice, onPriceChange }: MaterialFiltersProps)
               className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
             />
           </label>
-          <span className="pt-4 text-xs text-slate-400">to</span>
+          <span className="pt-4 text-xs text-slate-600">to</span>
           <label className="flex-1">
-            <span className="block text-[11px] font-bold text-slate-500">Max</span>
+            <span className="block text-[11px] font-bold text-slate-600">Max</span>
             <input
               value={max}
               inputMode="numeric"
@@ -358,7 +358,7 @@ function BrandList({ facets, selectedBrands, allBrands, onAllBrandsChange, onBra
       {facets === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
-        <p className="text-xs text-slate-500">{term ? `No brand matches "${search.trim()}".` : 'No brands here yet.'}</p>
+        <p className="text-xs text-slate-600">{term ? `No brand matches "${search.trim()}".` : 'No brands here yet.'}</p>
       ) : (
         <ul className="max-h-72 space-y-1 overflow-y-auto">
           {visible.map((brand) => {
@@ -418,7 +418,7 @@ function SellerList({ facets, facetsQuery, selectedSellers, onSellersChange }: M
       {facets === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
-        <p className="text-xs text-slate-500">{noSellersText(facetsQuery)}</p>
+        <p className="text-xs text-slate-600">{noSellersText(facetsQuery)}</p>
       ) : (
         <ul className="max-h-72 space-y-1 overflow-y-auto">
           {visible.map((seller) => {
@@ -466,7 +466,7 @@ function ShowAllButton({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => 
 }
 
 function Count({ value }: { value: number }) {
-  return <span className="whitespace-nowrap text-xs font-normal text-slate-500">({value})</span>;
+  return <span className="whitespace-nowrap text-xs font-normal text-slate-600">({value})</span>;
 }
 
 function ListSkeleton() {

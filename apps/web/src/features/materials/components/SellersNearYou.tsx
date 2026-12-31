@@ -58,7 +58,7 @@ export function SellersNearYou({ pincode, onEnquire }: SellersNearYouProps) {
     <section className="max-w-7xl mx-auto px-4 md:px-8 py-8" data-testid="sellers-near-you">
       <div>
         <h2 className="font-heading font-black text-lg md:text-xl text-slate-900">Sellers near you</h2>
-        <p className="mt-0.5 text-xs text-slate-500 md:text-sm">
+        <p className="mt-0.5 text-xs text-slate-600 md:text-sm">
           Shops that serve {pincode}. Enquire with one, or open their page to see everything they sell.
         </p>
       </div>
@@ -90,7 +90,7 @@ export function SellersNearYou({ pincode, onEnquire }: SellersNearYouProps) {
       {state.status === 'ready' && state.items.length === 0 && (
         <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
           <p className="text-sm font-black text-slate-900">No sellers serve {pincode} yet</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             If {pincode} is not your own pincode, set yours from the header. You can also{' '}
             <Link to="/seller" className="font-bold text-[var(--color-accent)] hover:underline">
               become the first seller here
@@ -166,7 +166,7 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
                 <p className="truncate text-xs font-bold text-slate-900">{product.name}</p>
                 <p className="text-[11px] font-black text-slate-700">
                   {formatINRRange(product.priceRange)}
-                  <span className="font-semibold text-slate-500"> /{product.unit} incl. GST</span>
+                  <span className="font-semibold text-slate-600"> /{product.unit} incl. GST</span>
                 </p>
               </div>
             </li>
