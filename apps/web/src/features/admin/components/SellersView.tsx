@@ -105,7 +105,7 @@ export function SellersView({
               key={id}
               type="button"
               onClick={() => setFilter(id, { preventScrollReset: true })}
-              className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer border ${
+              className={`min-h-11 min-w-11 px-3 py-1 rounded-full text-xs font-bold cursor-pointer border ${
                 filter === id
                   ? 'bg-brand-ink text-white border-brand-ink'
                   : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -261,7 +261,7 @@ function SellerRow({
                 setShowStatusForm((v) => !v);
                 setStatusReason('');
               }}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
+              className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer ${
                 seller.status === 'active'
                   ? 'border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100'
                   : 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
@@ -298,7 +298,7 @@ function SellerRow({
             type="button"
             onClick={() => void save()}
             disabled={isSaving}
-            className="rounded-lg border border-outline px-3 py-1 text-xs font-bold disabled:opacity-60"
+            className="min-h-11 rounded-lg border border-outline px-3 py-1 text-xs font-bold disabled:opacity-60"
           >
             {isSaving ? 'Saving…' : 'Save rate'}
           </button>
@@ -339,7 +339,7 @@ function SellerRow({
             <button
               type="button"
               onClick={() => setShowStatusForm(false)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-600 cursor-pointer"
+              className="min-h-11 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-600 cursor-pointer"
             >
               Cancel
             </button>
@@ -347,7 +347,7 @@ function SellerRow({
               type="button"
               onClick={() => void submitStatusChange()}
               disabled={isUpdatingStatus}
-              className="rounded-lg bg-brand-ink px-3 py-1 text-xs font-bold text-white border-none cursor-pointer disabled:opacity-50"
+              className="min-h-11 rounded-lg bg-brand-ink px-3 py-1 text-xs font-bold text-white border-none cursor-pointer disabled:opacity-50"
             >
               {isUpdatingStatus ? 'Saving…' : `Confirm ${nextStatus === 'suspended' ? 'suspend' : 'reactivate'}`}
             </button>

@@ -244,7 +244,20 @@ describe('The product list in the console', () => {
     render(<ProductsView />);
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Add a category first/i));
-    expect(screen.getByRole('button', { name: /Add a product/i })).toBeDisabled();
+    const add = screen.getByRole('button', { name: /Add a product/i });
+    expect(add).toBeDisabled();
+    expect(add).toHaveAccessibleDescription('Add a category first — every product belongs to one.');
+  });
+
+  test('when the catalogue does not load, adding a product points to that instead', async () => {
+    vi.spyOn(client, 'fetchAdminProducts').mockRejectedValue(new Error('Could not load the catalogue.'));
+
+    render(<ProductsView />);
+
+    expect(await screen.findByRole('button', { name: /Add a product/i })).toHaveAccessibleDescription(
+      'Could not load the catalogue.',
+    );
+    expect(screen.queryByText(/Add a category first/i)).not.toBeInTheDocument();
   });
 
   test('a retired product is still listed, marked, not hidden', async () => {
