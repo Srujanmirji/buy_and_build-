@@ -122,6 +122,23 @@ export function professionalInput(draft: ProfessionalDraft): SaveProfessionalPro
     isActive: true,
   };
 }
+/** What to do about each answer the schemas refuse; their own messages are for programmers. */
+const FIELD_MESSAGES: Partial<
+  Record<keyof ListProviderRequest | keyof SaveProfessionalProfile, string>
+> = {
+  businessName: 'Enter your name or business name (at least 2 letters).',
+  category: 'Choose the service you offer.',
+  city: 'Enter your city (at least 2 letters).',
+  locality: 'Choose your area from the list, or leave it empty.',
+  pincode: 'Enter a valid six-digit pincode.',
+  experienceYears: 'Choose your experience.',
+  projectsCompleted: 'Choose how many projects you have completed.',
+  specializations: 'Choose the work you take on from the list.',
+  languages: 'Choose up to 10 languages from the list.',
+  credentials: 'Choose fewer qualifications.',
+};
+const fieldMessage = (key: string) =>
+  FIELD_MESSAGES[key as keyof typeof FIELD_MESSAGES] ?? 'Check this detail and change it.';
 export function onboardingErrors(draft: ProfessionalDraft, step: number): Record<string, string> {
   const errors: Record<string, string> = {};
   const business = zListProviderRequest.safeParse(businessInput(draft));
@@ -136,7 +153,7 @@ export function onboardingErrors(draft: ProfessionalDraft, step: number): Record
   if (!business.success)
     for (const issue of business.error.issues) {
       const key = String(issue.path[0]);
-      if (!relevant || relevant.includes(key)) errors[key] = issue.message;
+      if (!relevant || relevant.includes(key)) errors[key] = fieldMessage(key);
     }
   if (step === 1 || step >= 3)
     for (const key of ['city', 'locality'] as const)
@@ -148,7 +165,10 @@ export function onboardingErrors(draft: ProfessionalDraft, step: number): Record
   if (step >= 2) {
     const profile = zSaveProfessionalProfile.safeParse(professionalInput(draft));
     if (!profile.success)
-      for (const issue of profile.error.issues) errors[String(issue.path[0])] = issue.message;
+      for (const issue of profile.error.issues) {
+        const key = String(issue.path[0]);
+        errors[key] = fieldMessage(key);
+      }
     if (draft.role === 'expert' && !draft.modes.length)
       errors.modes = 'Choose at least one consultation mode.';
   }
