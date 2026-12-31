@@ -12,7 +12,7 @@ Inter is used for display and body. The UI scale is 12/14/16/18/20/24/32px, with
 
 Search lives in URL parameters, in the same vocabulary the server loader reads (`tab`, `city`, `q`, `type`, `budget`, `bhk`, `furnishing`, `possession`, `owner`, `verified`, `available`, `sort`). No autoplay is used. Menu transitions last 180ms and respect reduced motion. Focus is visible; native controls have labels and 44px targets.
 
-Product truth: listings come from the public search API and are rendered on the server. Nothing on these pages is a sample: no listing, price, badge, rating or phone number is invented. With no matching listings the page says so. A listing with no photo shows a plain placeholder, never stock imagery. Articles, alerts and comparison are not built, and the page says so instead of pretending.
+Product truth: listings come from the public search API and are rendered on the server. Nothing on these pages is a sample: no listing, price, badge, rating or phone number is invented. With no matching listings the page says so. A listing with no photo shows a plain placeholder, never stock imagery. A section with nothing to show, such as localities in a city that has none with a page, is left out until there is something.
 
 City images are locally served Wikimedia Commons photographs. Each source, author and license is recorded in city-images.json and available in the page's photo credits. Locality, hero and listing illustrations reuse existing repository assets.
 

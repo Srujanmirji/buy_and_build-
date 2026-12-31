@@ -85,8 +85,8 @@ const SERVICE_LINKS: Array<{
 const BUDGET_LINKS = SALE_BUDGETS.filter((band) => band.id !== 'all');
 
 export function PropertyDiscovery({ city }: { city: string }) {
-  const [articleTab, setArticleTab] = useState('All');
   const localities = useLocalities(city);
+  const hasLocalities = localities.state === 'ready' && localities.places.length > 0;
   return (
     <>
       <section className="property-section" id="cities">
@@ -155,7 +155,6 @@ export function PropertyDiscovery({ city }: { city: string }) {
             Start exploring
             <PropertyIcon name="arrow" />
           </a>
-          <small>Native app downloads are not available yet.</small>
         </div>
         <ul>
           <li>
@@ -173,58 +172,50 @@ export function PropertyDiscovery({ city }: { city: string }) {
         </ul>
       </section>
       <div className="property-split-section">
-        <section className="property-section" id="localities">
-          <div className="property-section-heading">
-            <div>
-              <h2>Explore localities in {city}</h2>
-              <p>A closer look at your next neighbourhood.</p>
+        {/* Left out until there is a locality to show, so it never opens as an empty box. */}
+        {(hasLocalities || localities.state === 'error') && (
+          <section className="property-section" id="localities">
+            <div className="property-section-heading">
+              <div>
+                <h2>Explore localities in {city}</h2>
+                <p>A closer look at your next neighbourhood.</p>
+              </div>
             </div>
-          </div>
-          {localities.state === 'loading' && (
-            <p className="property-empty" role="status">
-              Finding localities in {city}…
-            </p>
-          )}
-          {localities.state === 'error' && (
-            <p className="property-empty" role="alert">
-              Could not load localities right now.{' '}
-              <Link to="/properties/in">Browse by city and locality</Link>
-            </p>
-          )}
-          {localities.state === 'ready' && !localities.places.length && (
-            <p className="property-empty">
-              No locality in {city} has enough listings for its own page yet.{' '}
-              <Link to="/properties/in">Browse by city and locality</Link>
-            </p>
-          )}
-          {localities.state === 'ready' && localities.places.length > 0 && (
-            <div className="property-locality-grid">
-              {localities.places.slice(0, MAX_LOCALITIES).map((place, index) => (
-                <Link
-                  className="property-locality-card"
-                  key={place.slug}
-                  to={`/properties/in/${localities.citySlug}/${place.slug}`}
-                >
-                  <img
-                    src={LOCALITY_IMAGES[index % LOCALITY_IMAGES.length]}
-                    alt=""
-                    loading="lazy"
-                  />
-                  <strong>{place.name}</strong>
-                  <small>
-                    {place.total} {place.total === 1 ? 'listing' : 'listings'}
-                    <PropertyIcon name="arrow" />
-                  </small>
-                </Link>
-              ))}
-            </div>
-          )}
-          {localities.state === 'ready' && localities.places.length > 0 && (
-            <p className="property-caption">
-              Illustrative images. Each locality page has its own prices and listings.
-            </p>
-          )}
-        </section>
+            {localities.state === 'error' && (
+              <p className="property-empty" role="alert">
+                Could not load localities right now.{' '}
+                <Link to="/properties/in">Browse by city and locality</Link>
+              </p>
+            )}
+            {hasLocalities && (
+              <div className="property-locality-grid">
+                {localities.places.slice(0, MAX_LOCALITIES).map((place, index) => (
+                  <Link
+                    className="property-locality-card"
+                    key={place.slug}
+                    to={`/properties/in/${localities.citySlug}/${place.slug}`}
+                  >
+                    <img
+                      src={LOCALITY_IMAGES[index % LOCALITY_IMAGES.length]}
+                      alt=""
+                      loading="lazy"
+                    />
+                    <strong>{place.name}</strong>
+                    <small>
+                      {place.total} {place.total === 1 ? 'listing' : 'listings'}
+                      <PropertyIcon name="arrow" />
+                    </small>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {hasLocalities && (
+              <p className="property-caption">
+                Illustrative images. Each locality page has its own prices and listings.
+              </p>
+            )}
+          </section>
+        )}
         <section className="property-section">
           <div className="property-section-heading">
             <div>
@@ -314,45 +305,6 @@ export function PropertyDiscovery({ city }: { city: string }) {
         </section>
         <AdSlot placement="properties_landing" city={city} variant="banner" className="property-section" />
       </div>
-      <section className="property-section" id="insights">
-        <div className="property-section-heading">
-          <div>
-            <h2>Property insights & articles</h2>
-            <p>Space for useful reads before your next move.</p>
-          </div>
-          <Link className="property-text-link" to="/support">
-            Visit help centre
-            <PropertyIcon name="arrow" />
-          </Link>
-        </div>
-        <div className="property-article-tabs" role="group" aria-label="Article category">
-          {['All', 'News', 'Tax & Legal', 'Investment', 'Home Buying Guides'].map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              aria-pressed={tab === articleTab}
-              onClick={() => setArticleTab(tab)}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-        <div className="property-article-empty" role="status">
-          <PropertyIcon name="book" />
-          <div>
-            <h3>
-              {articleTab === 'All'
-                ? 'Our property reading room is on its way.'
-                : `No ${articleTab.toLowerCase()} articles published yet.`}
-            </h3>
-            <p>We’ll show dated articles here once a verified content source is connected.</p>
-          </div>
-          <Link className="property-outline-button" to="/support">
-            Property listing help
-            <PropertyIcon name="arrow" />
-          </Link>
-        </div>
-      </section>
       <section className="property-seller-banner">
         <div>
           <h2>Sell or rent your property with Buy N Build</h2>

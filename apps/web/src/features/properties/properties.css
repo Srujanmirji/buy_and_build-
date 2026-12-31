@@ -1172,12 +1172,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   color: var(--property-muted);
   margin-block: 8px 16px;
 }
-.property-app-banner small {
-  display: block;
-  margin-top: 8px;
-  color: var(--property-muted);
-  font-size: var(--property-text-xs);
-}
 .property-app-banner ul {
   list-style: none;
   padding: 0;
@@ -1310,48 +1304,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 }
 .property-budget-grid svg {
   width: 16px;
-}
-.property-article-tabs {
-  display: flex;
-  overflow-x: auto;
-  gap: 16px;
-  border-bottom: 1px solid var(--property-border);
-}
-.property-article-tabs button {
-  white-space: nowrap;
-  min-height: 44px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  font-size: var(--property-text-xs);
-}
-.property-article-tabs button[aria-pressed='true'] {
-  border-color: var(--property-action);
-  color: var(--property-action);
-  font-weight: 600;
-}
-.property-article-empty {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 24px;
-  background: var(--property-white);
-  border: 1px solid var(--property-border);
-  border-radius: 0 0 8px 8px;
-}
-.property-article-empty > svg {
-  color: var(--property-action);
-  width: 28px;
-  height: 28px;
-}
-.property-article-empty h3 {
-  font-size: var(--property-text-base);
-}
-.property-article-empty p {
-  margin-top: 4px;
-  color: var(--property-muted);
-  font-size: var(--property-text-sm);
 }
 .property-seller-banner {
   display: flex;
@@ -1605,12 +1557,6 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   .property-budget-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .property-article-empty {
-    align-items: center;
-  }
-  .property-article-empty .property-outline-button {
-    margin-left: auto;
-  }
   .property-seller-banner {
     padding: 32px 40px;
   }
@@ -1688,6 +1634,10 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
     display: grid;
     grid-template-columns: 1.1fr 1fr;
     gap: 32px;
+  }
+  /* A section left out leaves the other the whole row. */
+  .property-split-section > :only-child {
+    grid-column: 1/-1;
   }
   .property-split-section h2 {
     font-size: var(--property-text-lg);
@@ -4005,6 +3955,16 @@ details.property-filter-group {
   .property-search-intro p {
     display: none;
   }
+  /* The count shares a row with Filters, so the sort box below has room for its words. */
+  .property-search-toolbar {
+    gap: 8px;
+  }
+  .property-search-actions {
+    display: contents;
+  }
+  .property-search-count {
+    flex: 1 1 calc(100% - 140px);
+  }
 }
 
 /* ── Seller badge: one per listing, from review fields only ─────────────── */
@@ -4633,6 +4593,7 @@ details.property-filter-group {
   height: 18px;
   color: var(--property-sage);
 }
+.property-page-intro a,
 .project-listed a {
   color: var(--property-action);
   font-weight: 600;

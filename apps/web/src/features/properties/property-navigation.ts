@@ -1,4 +1,4 @@
-import { landingUrl, propertyUrl } from './property-search';
+import { propertyUrl } from './property-search';
 
 export const PROPERTY_NAV = [
   'Buy',
@@ -41,7 +41,6 @@ export function navigationContent(section: string, category: string, city: strin
   });
   const link = (label: string, href: string) => ({ label, href });
   const guides = [
-    link('Locality guides', landingUrl(city, 'localities')),
     link('Browse by city and locality', '/properties/in'),
     link('Legal information', '/terms'),
     link('Help with property listings', '/support'),
@@ -146,7 +145,6 @@ export function navigationContent(section: string, category: string, city: strin
     return {
       title: `Explore ${city}`,
       links: [
-        link(`Localities in ${city}`, landingUrl(city, 'localities')),
         link('Explore Indian cities', '/properties#cities'),
         link('Browse by city and locality', '/properties/in'),
       ],

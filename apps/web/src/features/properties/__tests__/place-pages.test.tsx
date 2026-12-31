@@ -201,13 +201,30 @@ describe('the city index', () => {
     );
   });
 
-  it('says plainly when no city has a page yet', () => {
+  it('offers a search when no city has a page yet', () => {
     render(
       <MemoryRouter>
         <placesIndex.PlacesIndexPage loaderData={{ cities: [], canonicalUrl: 'https://x/' }} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('No city has enough listings yet.')).toBeInTheDocument();
+    expect(screen.getByText('No city has a page of its own yet.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Search properties' })).toHaveAttribute(
+      'href',
+      '/properties/search',
+    );
+  });
+
+  it('asks to be listed only once it has a city', () => {
+    const robotsOf = (cities: { name: string; slug: string; total: number }[]) =>
+      (
+        placesIndex.meta({ data: { cities, canonicalUrl: 'https://x/properties/in' } } as never) as {
+          name?: string;
+          content?: string;
+        }[]
+      ).find((tag) => tag.name === 'robots')?.content;
+
+    expect(robotsOf([])).toBe('noindex, follow');
+    expect(robotsOf([{ name: 'Hubballi', slug: 'hubballi', total: 8 }])).toBeUndefined();
   });
 });

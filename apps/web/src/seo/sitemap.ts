@@ -20,7 +20,6 @@ import {
 const STATIC_PATHS = [
   '/',
   '/properties',
-  '/properties/in',
   '/materials',
   '/services',
   '/about',
@@ -135,6 +134,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // These index pages are noindex when empty, so list them only with content.
     ...(projects.length > 0 ? [entry(`${origin}/properties/projects`)] : []),
     ...(builders.length > 0 ? [entry(`${origin}/properties/builders`)] : []),
+    ...(parsed.data.places.some((place) => place.localitySlug === null)
+      ? [entry(`${origin}/properties/in`)]
+      : []),
     ...parsed.data.places.map((place) =>
       entry(
         place.localitySlug

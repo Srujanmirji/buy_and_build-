@@ -69,29 +69,30 @@ export function ErrorState({ kind, detail, onRetry }: ErrorStateProps) {
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-blue-200">
               Buy N Build
             </p>
-            <p className="mt-2 font-heading text-6xl font-extrabold leading-none tracking-[-0.06em] text-white sm:text-7xl">
+            <p className="!mt-2 font-heading text-6xl font-extrabold leading-none tracking-[-0.06em] text-white sm:text-7xl">
               {content.code ?? 'Oops'}
             </p>
           </div>
         </div>
 
+        {/* `!`: the property pages reset paragraph margins with a rule that outranks a plain class. */}
         <div className="flex flex-col justify-center p-7 sm:p-10 md:p-12">
           <h1 className="text-balance font-heading text-3xl font-extrabold leading-tight tracking-[-0.035em] text-on-surface sm:text-4xl">
             {content.title}
           </h1>
 
-          <p className="mt-4 max-w-xl text-sm leading-6 text-on-surface-variant sm:text-base sm:leading-7">
+          <p className="!mt-4 max-w-xl text-sm leading-6 text-on-surface-variant sm:text-base sm:leading-7">
             {content.body}
           </p>
 
           {content.reassurance && (
-            <p className="mt-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-on-surface">
+            <p className="!mt-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-on-surface">
               {content.reassurance}
             </p>
           )}
 
           {detail && (
-            <p className="mt-4 break-words rounded-lg bg-slate-100 px-3 py-2 font-mono text-xs text-on-surface-variant">
+            <p className="!mt-4 break-words rounded-lg bg-slate-100 px-3 py-2 font-mono text-xs text-on-surface-variant">
               {detail}
             </p>
           )}
@@ -114,7 +115,7 @@ export function ErrorState({ kind, detail, onRetry }: ErrorStateProps) {
             </a>
           </div>
 
-          <p className="mt-7 text-xs text-on-surface-variant">
+          <p className="!mt-7 text-xs text-on-surface-variant">
             Still stuck?{' '}
             <a href="/support" className="font-bold text-primary underline underline-offset-4">
               Contact support

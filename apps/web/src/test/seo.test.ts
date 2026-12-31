@@ -167,6 +167,7 @@ describe('sitemap.xml', () => {
     expect(response.headers.get('Content-Type')).toMatch(/application\/xml/);
     expect(body).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>/);
     expect(body).toContain('<loc>https://buynbuild.app/</loc>');
+    expect(body).toContain('<loc>https://buynbuild.app/properties/in</loc>');
     expect(body).toContain('<loc>https://buynbuild.app/properties/in/hubballi</loc>');
     expect(body).toContain('<loc>https://buynbuild.app/properties/in/hubballi/vidyanagar</loc>');
     expect(body).toContain(
@@ -175,6 +176,15 @@ describe('sitemap.xml', () => {
     // Private screens are not advertised.
     expect(body).not.toContain('/admin');
     expect(body).not.toContain('/account');
+  });
+
+  it('leaves out the city list until it has a city', async () => {
+    serve({ listings: [], places: [] });
+    const response = await sitemap.loader({
+      request: request('https://buynbuild.app/sitemap.xml'),
+    } as never);
+
+    expect(await response.text()).not.toContain('/properties/in');
   });
 
   describe('projects and builders', () => {

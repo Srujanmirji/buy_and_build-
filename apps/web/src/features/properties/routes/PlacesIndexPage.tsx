@@ -6,6 +6,7 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { visitorHeaders } from '../../../shared/api/api-origin';
 import { loaded } from '../../../shared/api/problem';
+import { PropertyIcon } from '../components/PropertyIcon';
 import { fetchPlaceCities } from '../places.api';
 import { publicPageTags } from '../../../shared/lib/page-meta';
 
@@ -42,6 +43,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) =>
           .join(', ')}${data.cities.length > 5 ? ' and more' : ''}, listed on Buy N Build.`
       : 'Homes, plots and commercial space for sale and rent, listed on Buy N Build.',
     url: data?.canonicalUrl,
+    // Like the projects and builders lists: nothing to rank until a city is listed.
+    isIndexed: data !== undefined && data.cities.length > 0,
   });
 
 export function PlacesIndexPage({ loaderData }: { loaderData: PlacesIndexLoaderData }) {
@@ -62,14 +65,14 @@ export function PlacesIndexPage({ loaderData }: { loaderData: PlacesIndexLoaderD
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
         {cities.length === 0 ? (
-          <div className="py-14 text-center">
-            <p className="text-sm font-bold text-slate-700">No city has enough listings yet.</p>
-            <p className="text-xs text-slate-600 mt-1">
-              <Link to="/properties" className="underline">
-                Browse every listing
-              </Link>{' '}
-              in the meantime.
-            </p>
+          <div className="property-empty" role="status">
+            <PropertyIcon name="pin" />
+            <h2>No city has a page of its own yet.</h2>
+            <p>You can still search the homes, plots and commercial space listed in any city.</p>
+            <Link className="property-outline-button" to="/properties/search">
+              Search properties
+              <PropertyIcon name="arrow" />
+            </Link>
           </div>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
