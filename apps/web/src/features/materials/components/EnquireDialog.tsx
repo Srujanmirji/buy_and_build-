@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { Modal } from '@buybuild/ui/Modal';
 import { Skeleton } from '@buybuild/ui/Skeleton';
 import type { MaterialEnquiryResult, StockingSellerList } from '@buybuild/contracts/types';
@@ -9,6 +9,8 @@ import { useSession } from '../../../shared/stores/session.store';
 /** The most sellers one enquiry can go to; the server holds the same limit. */
 export const MAX_ENQUIRY_SELLERS = 5;
 const MESSAGE_MAX = 500;
+/** The most units one enquiry can ask for; the server holds the same limit. */
+const QUANTITY_MAX = 1_000_000;
 
 export interface EnquiryProduct {
   skuCode: string;
@@ -80,6 +82,8 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
   );
   const [attempt, setAttempt] = useState(0);
   const [quantity, setQuantity] = useState('');
+  const [quantityError, setQuantityError] = useState('');
+  const quantityBox = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState<Sending>({ status: 'idle' });
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -128,13 +132,12 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 
   const send = async () => {
     setSending({ status: 'sending' });
-    const amount = Number.parseInt(quantity, 10);
     try {
       const result = await sendMaterialEnquiry({
         pincode,
         sellerIds: picked,
         ...(product ? { skuCode: product.skuCode } : {}),
-        ...(Number.isFinite(amount) && amount > 0 ? { quantity: amount } : {}),
+        ...(quantity === '' ? {} : { quantity: Number(quantity) }),
         ...(message.trim() ? { message: message.trim() } : {}),
       });
       setSending({ status: 'sent', result });
@@ -147,6 +150,12 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
     event.preventDefault();
     if (picked.length === 0) {
       setSending({ status: 'error', message: 'Pick at least one seller.' });
+      return;
+    }
+    // The box's own limits, which also catch words: it reports those as empty.
+    if (quantityBox.current && !quantityBox.current.validity.valid) {
+      setQuantityError(`Enter a whole number from 1 to ${QUANTITY_MAX.toLocaleString('en-IN')}, or leave it empty.`);
+      quantityBox.current.focus();
       return;
     }
     if (session) void send();
@@ -274,15 +283,25 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
               Quantity, in {product.unit} <span className="font-semibold text-slate-600">(optional)</span>
             </label>
             <input
+              ref={quantityBox}
               id={`${ids}-quantity`}
               type="number"
               inputMode="numeric"
               min={1}
-              max={1_000_000}
+              max={QUANTITY_MAX}
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
+              // On every key: clearing words the box cannot read changes no value.
+              onInput={() => setQuantityError('')}
+              aria-invalid={quantityError ? true : undefined}
+              aria-describedby={quantityError ? `${ids}-quantity-error` : undefined}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900 aria-[invalid=true]:border-error"
             />
+            {quantityError && (
+              <p id={`${ids}-quantity-error`} role="alert" className="text-xs font-bold text-error">
+                {quantityError}
+              </p>
+            )}
           </div>
         )}
 
