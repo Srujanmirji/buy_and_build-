@@ -244,7 +244,7 @@ describe('Ads manager', () => {
 
     const said = await screen.findByRole('alert', {}, { timeout: 4000 });
     expect(said).toHaveTextContent('Upload cancelled. The other details are saved.');
-    expect(said).toHaveFocus();
+    await waitFor(() => expect(said).toHaveFocus());
     expect(screen.getByLabelText('Headline')).toHaveValue('Homes near you');
     expect(screen.getByLabelText('Link (https only)')).toHaveValue('https://acme.example');
 
@@ -276,7 +276,7 @@ describe('Ads manager', () => {
     const said = await screen.findByRole('alert');
     expect(said).toHaveTextContent('The picture was already sent');
     expect(said).not.toHaveTextContent('cancelled');
-    expect(said).toHaveFocus();
+    await waitFor(() => expect(said).toHaveFocus());
     expect(await screen.findByText('Live')).toBeInTheDocument();
     expect(screen.getByLabelText(/^Replace image \(optional\)/)).not.toBeRequired();
     expect(screen.getByRole('button', { name: 'Pause Homes near you' })).toBeEnabled();
