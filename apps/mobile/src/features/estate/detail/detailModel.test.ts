@@ -83,6 +83,12 @@ test('the figures follow the kind, and only what was given', () => {
     'Facing',
     'Possession',
   ]);
+  const one = home({ bedrooms: 1, bathrooms: 1 });
+  const facts = [...keyFacts(one), ...moreRows(one, NOW, false)];
+  assert.deepEqual(
+    labels(facts).filter((label) => /^(Bed|Bath)room/.test(label)),
+    ['Bedroom', 'Bathroom'],
+  );
   const plot = home({
     propertyType: 'plot',
     bedrooms: null,

@@ -120,11 +120,10 @@ export function keyFacts(listing: PublicListing): IconFact[] {
       ['Possession', 'clock'],
     ],
   };
+  // One name for each: `detailFacts` says the plural even of one room, which would show it twice.
   const home: [string, IconName][] = [
-    ['Bedroom', 'bed'],
-    ['Bedrooms', 'bed'],
-    ['Bathroom', 'bath'],
-    ['Bathrooms', 'bath'],
+    [listing.bedrooms === 1 ? 'Bedroom' : 'Bedrooms', 'bed'],
+    [listing.bathrooms === 1 ? 'Bathroom' : 'Bathrooms', 'bath'],
     ['Square feet', 'area'],
   ];
   const rows = kind === 'sale' || kind === 'rent' ? [...home, ...wanted[kind]] : wanted[kind];
