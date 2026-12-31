@@ -184,7 +184,7 @@ describe('DeliveriesView', () => {
       'Another driver has already taken that one.',
     );
     // The pressed button is gone; focus stays on this row's message, not the page.
-    expect(within(card).getByRole('alert')).toHaveFocus();
+    await waitFor(() => expect(within(card).getByRole('alert')).toHaveFocus());
   });
 
   it('a wrong code and a locked code each show on the row, and nothing is refreshed', async () => {

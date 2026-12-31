@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { PublicListing } from '@buybuild/contracts/types';
@@ -31,7 +31,7 @@ describe('removing a saved property', () => {
       await screen.findByRole('button', { name: 'Remove 2 BHK in Vidyanagar from saved' }),
     );
     const undo = await screen.findByRole('button', { name: 'Undo' });
-    expect(undo).toHaveFocus();
+    await waitFor(() => expect(undo).toHaveFocus());
     await user.click(undo);
 
     expect(setSaved).toHaveBeenLastCalledWith('PROP-1', true);
