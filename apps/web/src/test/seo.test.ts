@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { matchRoutes, type RouteObject } from 'react-router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PlaceSummary, PublicListing } from '@buybuild/contracts/types';
@@ -8,6 +10,7 @@ import * as detailPage from '../features/properties/routes/PropertyDetailPage';
 import * as placePage from '../features/properties/routes/PlacePage';
 import * as homePage from '../features/home/routes/HomePage';
 import * as sellerPage from '../features/seller/routes/SellerPage';
+import * as root from '../root';
 import routes from '../routes';
 
 /**
@@ -523,5 +526,27 @@ describe('a product page', () => {
     expect(
       (await load(null)).filter((tag) => tag.property === 'og:image').map((tag) => tag.content),
     ).toEqual(['https://buynbuild.app/hd_architectural_villa.jpg']);
+  });
+});
+
+describe('the site’s icon', () => {
+  const inPublic = (path: string) => readFileSync(join(process.cwd(), 'public', path));
+
+  it('is at /favicon.ico, where browsers and crawlers look without being told', () => {
+    // An .ico file starts 00 00 01 00, then how many pictures it holds.
+    expect([...inPublic('favicon.ico').subarray(0, 6)]).toEqual([0, 0, 1, 0, 1, 0]);
+  });
+
+  it('is named by a manifest whose files exist, and which opens the site in the browser', () => {
+    const href = root.links().find((link) => 'rel' in link && link.rel === 'manifest');
+    expect(href).toEqual({ rel: 'manifest', href: '/site.webmanifest' });
+
+    const manifest = JSON.parse(inPublic('site.webmanifest').toString()) as {
+      display: string;
+      icons: { src: string }[];
+    };
+    expect(manifest.display).toBe('browser');
+    expect(manifest.icons.length).toBeGreaterThan(0);
+    for (const icon of manifest.icons) expect(inPublic(icon.src).length).toBeGreaterThan(0);
   });
 });

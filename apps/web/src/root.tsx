@@ -14,6 +14,7 @@ export const links: LinksFunction = () => [
   { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
   { rel: 'icon', type: 'image/png', sizes: '512x512', href: '/favicon-512.png' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+  { rel: 'manifest', href: '/site.webmanifest' },
   // Every page sets its text in Inter: fetch it with the page rather than after
   // the stylesheet asks for it. Manrope (headings in the account and dashboards,
   // not the home or property pages) and the ₹ file load when a page uses them.
