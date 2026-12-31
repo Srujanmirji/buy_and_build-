@@ -7,7 +7,7 @@ import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundar
 import { PUBLIC_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
 import { BuilderCard } from '../components/BuilderCard';
 import { PropertyIcon } from '../components/PropertyIcon';
-import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 const PAGE_SIZE = 24;
 const FILTER_KEYS = ['q', 'city', 'verified'] as const;
@@ -41,7 +41,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches, location }) =
       'Builders with live projects on Buy N Build: who they are, where they build, and which ones our team has verified.',
     url: pageUrl(matches, '/properties/builders'),
     // Only the plain, non-empty directory should rank; filtered and empty pages point back to it.
-    isIndexed: data !== undefined && data.total > 0 && location.search === '',
+    isIndexed: data !== undefined && data.total > 0 && isPlainAddress(location.search),
   });
 
 /**

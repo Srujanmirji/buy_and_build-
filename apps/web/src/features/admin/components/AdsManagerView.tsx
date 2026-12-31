@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AdInput, AdminAd, AdStatus } from '@buybuild/contracts/types';
-import { settleUpload } from '../../services/settle-upload';
+import { refusalOf } from '../../../shared/lib/file-refusal';
+import { settleUpload } from '../../../shared/lib/settle-upload';
 import { createAd, deleteAd, fetchAdminAds, setAdImage, updateAd } from '../ads-admin.api';
 import { AD_PROGRESS_ID, AdForm, PLACEMENT_LABELS } from './AdForm';
 
@@ -82,8 +83,14 @@ export function AdsManagerView() {
           if (signal.aborted) throw new Error(await settleCancel(saved, editing.key), { cause });
           setEditing({ mode: 'edit', ad: saved, key: editing.key });
           void load();
+          const refusal = refusalOf(cause);
           const reason = cause instanceof Error ? cause.message : 'The upload failed.';
-          throw new Error(`The ad was saved but its image was not: ${reason} Save again to send it.`, { cause });
+          throw new Error(
+            refusal
+              ? `The ad was saved but its image was not: ${refusal} Then save again.`
+              : `The ad was saved but its image was not: ${reason} Save again to send it.`,
+            { cause },
+          );
         }
       }
       setEditing({ mode: 'closed' });

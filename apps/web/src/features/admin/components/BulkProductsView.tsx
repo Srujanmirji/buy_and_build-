@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProductDetailsRow } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
+import { refusalOf } from '../../../shared/lib/file-refusal';
 import { fetchProductDetails, saveProductDetails, uploadProductPhoto } from '../bulk-products.api';
 import { AddProductsSheet, BrandOnSale } from './AddProductsSheet';
 import { decodeSheet, makeSheet, photoTarget, planSheet, type PhotoTarget, type SheetPlan } from '../product-sheet';
@@ -184,7 +185,13 @@ function PhotoUpload({ products, onDone }: UploadProps) {
           setIsCancelled(true);
           break;
         }
-        change(photo.key, { state: 'failed', problem: message(cause, 'Could not upload this photo.') });
+        const refused = refusalOf(cause);
+        change(
+          photo.key,
+          refused
+            ? { state: 'refused', problem: refused }
+            : { state: 'failed', problem: message(cause, 'Could not upload this photo.') },
+        );
       }
     }
     setSent(null);

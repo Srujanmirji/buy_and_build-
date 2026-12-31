@@ -14,7 +14,15 @@ export function pageUrl(matches: Matches, path: string): string | undefined {
   return new URL(path, String(root.origin)).toString();
 }
 
-/** Shown with a shared link to a page that has no picture of its own. */
+/** What links from other sites and ads add; none of it changes a page. */
+const TRACKING_PARAMETER = /^(utm_\w+|gclid|gbraid|wbraid|fbclid|msclkid)$/;
+
+/** Whether an address asks for a list as it is, with no filter, search or page of its own. */
+export function isPlainAddress(search: string): boolean {
+  return [...new URLSearchParams(search).keys()].every((name) => TRACKING_PARAMETER.test(name));
+}
+
+/** Shown with a shared link to a general page. */
 const SHARE_IMAGE = '/hd_architectural_villa.jpg';
 
 interface PublicPage {
@@ -29,7 +37,10 @@ interface PublicPage {
   isIndexed?: boolean;
   /** The name on a shared link, where the site's own name is already shown beside it. */
   shareTitle?: string;
-  /** The page's own picture, if it has one. */
+  /**
+   * The picture of the one thing a page is about. Null when that has no photo:
+   * the link then shows no picture, as the site's own would pass for it.
+   */
   image?: string | null;
 }
 
@@ -40,7 +51,7 @@ export function publicPageTags({
   url,
   isIndexed = true,
   shareTitle = title,
-  image,
+  image = SHARE_IMAGE,
 }: PublicPage): MetaDescriptor[] {
   return [
     { title },
@@ -56,10 +67,8 @@ export function publicPageTags({
     { property: 'og:site_name', content: 'Buy N Build' },
     { property: 'og:title', content: shareTitle },
     { property: 'og:description', content: description },
-    ...(url
-      ? [{ property: 'og:image', content: new URL(image ?? SHARE_IMAGE, url).toString() }]
-      : []),
+    ...(url && image ? [{ property: 'og:image', content: new URL(image, url).toString() }] : []),
     // X reads the title, text and picture from the og: tags above.
-    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:card', content: image ? 'summary_large_image' : 'summary' },
   ];
 }

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import type { Listing } from '@buybuild/contracts/types';
 import { PostDone, type FailedMedia } from '../components/post/PostDone';
 import { EMPTY_DRAFT } from '@buybuild/utils/listing-form/post-property';
-import { postedHealth } from '@buybuild/utils/listing-form/post-health';
+import { editListingPath, postedHealth } from '@buybuild/utils/listing-form/post-health';
 
 /** Just posted: where it is, how to share it, and what to do next. */
 const LISTING = { id: 'l1', listingCode: 'PROP-2026-000009', title: '2 BHK in Vidyanagar' } as Listing;
@@ -57,6 +57,10 @@ describe('after posting', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('The video did not upload. That file could not be read.');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose another file' })).toHaveAttribute(
+      'href',
+      editListingPath('l1', 'photos'),
+    );
   });
 
   test('links to the listing and to managing it', () => {

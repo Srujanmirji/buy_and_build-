@@ -2,7 +2,7 @@ import type { MetaFunction } from 'react-router';
 import { useSearchParams } from 'react-router';
 import { ReferenceDirectory } from '../components/ReferenceDirectory';
 import { ServicesHome } from '../components/ServicesHome';
-import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches, location }) =>
   publicPageTags({
@@ -10,7 +10,7 @@ export const meta: MetaFunction = ({ matches, location }) =>
     description:
       'Find construction workers, home repair specialists and other local service providers near you, and get in touch with them directly.',
     url: pageUrl(matches, '/services'),
-    isIndexed: location.search === '',
+    isIndexed: isPlainAddress(location.search),
   });
 
 /**

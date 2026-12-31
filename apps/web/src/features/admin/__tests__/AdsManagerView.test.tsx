@@ -225,6 +225,24 @@ describe('Ads manager', () => {
     expect(link).toHaveAccessibleDescription('The link must be a full https:// address.');
   });
 
+  test.each([
+    ['IMAGE_UNREADABLE', 'That photo could not be read. Try another one. Then save again.'],
+    ['SERVICE_UNAVAILABLE', 'That photo could not be read. Try another one. Save again to send it.'],
+  ])('a picture refused with %s is told apart from one that may go up next time', async (code, words) => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    vi.spyOn(client, 'updateAd').mockResolvedValue(ad());
+    vi.spyOn(client, 'setAdImage').mockRejectedValue(
+      new ApiError(400, 'That photo could not be read. Try another one.', code),
+    );
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Homes near Vidyanagar' }));
+    await user.upload(screen.getByLabelText(/image/i), new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+  });
+
   test('cancelling the picture keeps the form, and saving again changes the same ad', async () => {
     const saved = ad({ id: 'new', headline: 'Homes near you', imageUrl: null, status: 'needs_image' });
     vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad({ id: 'other', headline: 'Another ad' }), saved]);

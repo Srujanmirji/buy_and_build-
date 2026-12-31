@@ -43,7 +43,7 @@ import {
   StorefrontHero,
   WhyBuyHere,
 } from '../components/MaterialsStorefront';
-import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
+import { isPlainAddress, pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches, location }) =>
   publicPageTags({
@@ -51,7 +51,7 @@ export const meta: MetaFunction = ({ matches, location }) =>
     description:
       'Cement, steel, plywood, paint, electrical and plumbing supplies from local sellers who serve your pincode.',
     url: pageUrl(matches, '/materials'),
-    isIndexed: location.search === '',
+    isIndexed: isPlainAddress(location.search),
   });
 
 /**

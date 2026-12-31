@@ -5,7 +5,7 @@ import { Button } from '@buybuild/ui/Button';
 import { serviceCall, mutateService, uploadPortfolioImage, fieldClass } from '../services.api';
 import { useSession } from '../../../shared/stores/session.store';
 import { useFormDraft } from '../use-form-draft';
-import { settleUpload } from '../settle-upload';
+import { settleUpload } from '../../../shared/lib/settle-upload';
 import { CancelUpload } from './CancelUpload';
 import { ApiError } from '../../../shared/api/problem';
 type FailedPhoto = {
