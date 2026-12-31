@@ -6,9 +6,11 @@ import { DiscoverBrowse } from '@/features/estate/DiscoverBrowse';
 import { openSearch } from '@/features/estate/openSearch';
 import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
 import { CityPicker } from '@/features/home/CityPicker';
+import { HOME_DEALS } from '@/features/home/homeDeals';
 import { NoHomes } from '@/features/home/NoHomes';
 import { useCity } from '@/features/home/useCity';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { projectListParams } from '@/features/projects/projectSearch';
 import { Chip } from '@/features/ui/Chip';
 import { Icon } from '@/features/ui/Icon';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -65,17 +67,28 @@ export default function Discover() {
               openSearch(purpose, filters);
             }}
           />
-          <View accessibilityLabel="Deal type" style={styles.deals}>
-            {LISTING_DEALS.map(({ id, label }) => (
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            showsHorizontalScrollIndicator={false}
+            accessibilityLabel="Deal type"
+            style={styles.bleed}
+            contentContainerStyle={styles.deals}
+          >
+            {HOME_DEALS.map(({ id, label }) => (
               <Chip
                 key={id}
                 label={label}
                 isSelected={deal === id}
                 isOnHeader
-                onPress={() => router.setParams({ deal: id })}
+                onPress={() =>
+                  id === 'projects'
+                    ? router.push({ pathname: '/projects', params: projectListParams(cityName) })
+                    : router.setParams({ deal: id })
+                }
               />
             ))}
-          </View>
+          </ScrollView>
         </ScreenHeader>
 
         {/* Wait for the city, so the shortcuts and localities are for the right place. */}
@@ -138,6 +151,7 @@ const styles = StyleSheet.create({
   },
   placeName: { flexShrink: 1 },
   pressed: { opacity: 0.75 },
-  deals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  bleed: { marginHorizontal: -pageEdge },
+  deals: { gap: 8, paddingHorizontal: pageEdge },
   sides: { paddingTop: 20, paddingHorizontal: pageEdge },
 });

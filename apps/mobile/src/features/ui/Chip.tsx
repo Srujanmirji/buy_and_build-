@@ -13,6 +13,8 @@ export interface ChipProps {
   accessibilityLabel?: string;
   /** Shares its row equally with its neighbours, with no padding at the sides. */
   isEqual?: boolean;
+  /** The least padding at the sides on every phone, so that a long row which scrolls shows part of what is left. */
+  isTight?: boolean;
   /** On a `ScreenHeader`'s colour, where the outline is lost, so a tick shows it is on. */
   isOnHeader?: boolean;
   /** After the words: a cross on a filter that a tap takes off. */
@@ -30,6 +32,7 @@ export function Chip({
   role = 'button',
   accessibilityLabel = label,
   isEqual,
+  isTight = false,
   isOnHeader = false,
   trailingIcon,
 }: ChipProps) {
@@ -38,7 +41,7 @@ export function Chip({
   // The design is 412 wide. On a narrower phone the sides give way evenly, so
   // a row of four stays the one line it was drawn as.
   const isTicked = isSelected && !isEqual && !trailingIcon && (role !== 'button' || isOnHeader);
-  const side = Math.max(12, Math.min(16, 16 - (412 - width) / 8));
+  const side = isTight ? 12 : Math.max(12, Math.min(16, 16 - (412 - width) / 8));
 
   return (
     <Pressable

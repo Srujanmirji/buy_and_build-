@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { HOME_DEALS, type HomeDeal } from '@/features/home/homeDeals';
+import { projectListParams, withWords } from '@/features/projects/projectSearch';
 import { BudgetBars } from '@/features/ui/BudgetBars';
 import { Chip } from '@/features/ui/Chip';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -8,7 +11,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
-import { LISTING_DEALS, dealOf, dealSearch, type ListingDeal } from './deals';
+import { dealOf, dealSearch } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { filterLabels } from './filterLabels';
 import { SaveSearchButton } from './SaveSearchButton';
@@ -43,7 +46,11 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
   };
 
   // A new deal starts a fresh search in the same place, as budgets and types differ per deal.
-  const chooseDeal = (next: ListingDeal) => {
+  const chooseDeal = (next: HomeDeal) => {
+    if (next === 'projects') {
+      const params = withWords(words, projectListParams(filters.city));
+      return router.push({ pathname: '/projects', params });
+    }
     const fresh = dealSearch(next, filters.city, filters.q);
     onChange(fresh.purpose, { ...fresh.filters, sort: filters.sort });
   };
@@ -59,6 +66,7 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
       />
       <ScrollView
         horizontal
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
         style={styles.bleed}
         contentContainerStyle={styles.pills}
@@ -67,14 +75,16 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
           label={count > 0 ? `Filters (${count})` : 'Filters'}
           accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
           isSelected={count > 0}
+          isTight
           isOnHeader
           onPress={onOpenFilters}
         />
-        {LISTING_DEALS.map((option) => (
+        {HOME_DEALS.map((option) => (
           <Chip
             key={option.id}
             label={option.label}
             isSelected={option.id === deal}
+            isTight
             isOnHeader
             onPress={() => chooseDeal(option.id)}
           />

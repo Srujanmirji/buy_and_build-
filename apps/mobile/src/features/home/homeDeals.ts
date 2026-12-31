@@ -1,8 +1,8 @@
 import { LISTING_DEALS, type ListingDeal } from '../estate/deals.ts';
 
 /**
- * Home's chips: the listing deals plus Projects, which are not listings and
- * have their own search (`/v1/projects/search`).
+ * The chips on Home, Discover and Search: the listing deals plus Projects, which
+ * are not listings and have their own search (`/v1/projects/search`).
  */
 export type HomeDeal = ListingDeal | 'projects';
 

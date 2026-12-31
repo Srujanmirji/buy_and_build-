@@ -464,6 +464,18 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, Projects beside the deals on Properties and Search.** Both rows are now Buy, Rent, PG, Projects, Commercial,
+the order on Home. The owner looked for projects there and found none. This replaces "No Projects chip on Search"
+(2026-11-20), from before the app had a list of projects.
+
+- **It opens the list of projects**, for the same city, and from Search with the same words. It is never shown as chosen:
+  projects are not listings, so there is nothing to filter on the page it is on.
+- **Back returns to where it was tapped.** The lists of projects and of builders are in both the Home and Search tabs.
+  "Browse properties" on an empty list opens Properties in the Home tab, as "Browse homes" on Saved does.
+- **The row on Properties scrolls sideways**, as on Home and Search, since five pills do not fit one line.
+  Search's pills have 12 at the sides on every phone (`isTight`): at 16, Projects ended at the edge and hid that
+  Commercial follows.
+
 **2026-12-30, Close stays in view on the posting form.** The bar with Close is pinned on every posting step, the
 furnishing page and the documents page; before, it scrolled away. The step count and the question still scroll, to leave
 room for the answers.
