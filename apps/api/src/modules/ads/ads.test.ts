@@ -17,6 +17,7 @@ import { createApp } from '../../app.js';
 import { ForbiddenError, UnauthorizedError } from '../../platform/http/app-error.js';
 import { closeAfterEach } from '../../platform/database/test-databases.js';
 import { StorageService } from '../../platform/storage/storage.service.js';
+import { pngInManyParts } from '../../test-support/png-in-many-parts.js';
 import { AdsRepository } from './ads.repository.js';
 import { createAdsRouter } from './ads.routes.js';
 import { AdsService, safeTargetUrl } from './ads.service.js';
@@ -323,4 +324,21 @@ test('an unknown placement is refused rather than answered with nothing', async 
   const { call } = await setup(t);
   assert.equal((await call('/?placement=homepage_takeover')).status, 400);
   assert.equal((await call('/')).status, 400);
+});
+
+test('an ad image has the same limit on parts as a listing photo', async (t) => {
+  const { call, createAd, pg, audit } = await setup(t);
+  const id = await createAd({}, false);
+
+  const response = await call(`/admin/${id}/image`, {
+    method: 'PUT',
+    as: 'admin',
+    body: new Uint8Array(await pngInManyParts()),
+    headers: { 'content-type': 'image/png' },
+  });
+
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /IMAGE_UNREADABLE/);
+  assert.deepEqual((await pg.query('select image_key from ads.ads')).rows, [{ image_key: null }]);
+  assert.ok(!audit.includes('ad.image_set'));
 });
