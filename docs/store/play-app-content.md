@@ -22,10 +22,10 @@ The company name, address and grievance officer are published. The rest of the p
 
 **All or some functionality is restricted.** Browsing is open. Contacting owners, enquiring, saving and posting need a sign-in.
 
-The fixed-code sign-in is set up on the live server and tested on both apps. It works for signing in and for Delete account. The number and code are saved in Play Console.
+The reviewer sign-in is done. It works for signing in and for Delete account. Its details are saved in Play Console only.
 
 - The number and code must keep working for every future update too, and from any country. If the code stops working, Google can reject the app.
-- Test sparingly. From one network, the number can ask for a code 3 times an hour and 6 times a day, and 5 wrong codes lock it for an hour.
+- Test sparingly: the usual limits on asking for codes apply to this number too.
 - Never give this account a staff role, or the fixed code stops working.
 
 | Field                   | Answer                                                              |

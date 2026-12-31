@@ -177,7 +177,7 @@ In **App Information**, click **Set Up Age Ratings**. Apple's categories were re
 
 ## App Review information
 
-Sign-in is by SMS code only, and Apple's reviewer cannot receive your SMS. So there is a reviewer sign-in with a fixed code. It is set up on the live server, tested on both apps, and saved in App Store Connect.
+Sign-in is by SMS code only, and Apple's reviewer cannot receive your SMS. So there is a reviewer sign-in. Done; its details are saved in App Store Connect only.
 
 Sign in with Apple is not needed: the app uses only its own sign-in (phone number and SMS code), with no third-party or social login. App Review Guideline 4.8 lists that as a case where another login service is not required.
 
