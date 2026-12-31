@@ -4593,6 +4593,7 @@ details.property-filter-group {
   height: 18px;
   color: var(--property-sage);
 }
+.property-page-intro a,
 .project-listed a {
   color: var(--property-action);
   font-weight: 600;
