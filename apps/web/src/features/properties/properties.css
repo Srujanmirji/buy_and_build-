@@ -2919,6 +2919,7 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   font-size: var(--property-text-xs);
 }
 .property-seller #contact > p {
+  margin-top: 8px;
   font-size: var(--property-text-xs);
 }
 .property-seller-closed {
@@ -3076,6 +3077,10 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 .property-detail-muted {
   margin: 8px 0 12px;
   color: var(--property-muted);
+}
+/* The reset at the top of this file outranks a plain class, so the space is given here. */
+.property-detail-muted + .property-compare-button {
+  margin-top: 12px;
 }
 .property-facts {
   display: grid;
@@ -4133,7 +4138,7 @@ details.property-filter-group {
   font: inherit;
   font-size: var(--property-text-sm);
 }
-.project-count {
+.property-marketplace .project-count {
   margin: 8px 0 16px;
   color: var(--property-muted);
 }
