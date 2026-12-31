@@ -4385,7 +4385,8 @@ details.property-filter-group {
 .builder-card-body h3 a:focus-visible {
   outline: none;
 }
-.builder-card .project-verified {
+.builder-card .project-verified,
+.project-builder-meta .project-verified {
   margin-left: 0;
 }
 .builder-card-facts {
@@ -4635,7 +4636,8 @@ details.property-filter-group {
 }
 .project-builder-meta {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   align-items: center;
 }
 .project-builder-meta a {
