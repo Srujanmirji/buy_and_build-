@@ -64,7 +64,9 @@ test('one slug once inside a group', () => {
 test('words are in sentence case with the sheet’s spellings put right', () => {
   assert.equal(displayLabel('BOREWELL / PUMP REPAIR'), 'Borewell / pump repair');
   assert.equal(displayLabel('CCTV TECHNITIAN'), 'CCTV technician');
-  assert.equal(displayLabel('AUTOMOBILE/VEHICLE SERVICES'), 'Automobile/vehicle services');
+  assert.equal(displayLabel('AUTOMOBILE/VEHICLE SERVICES'), 'Automobile / vehicle services');
+  assert.equal(kindLabel('shuttering_centre_work_labour'), 'Shuttering / centre-work labour');
+  assert.equal(kindLabel('compactor_hire'), 'Road roller with operator');
   assert.equal(kindLabel('beuty_makeover'), 'Beauty makeover');
   assert.equal(kindLabel('owen_repair_technician'), 'Oven repair technician');
   assert.equal(kindLabel('passage_pavour_contractors'), 'Passage paving contractors');

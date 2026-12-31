@@ -472,6 +472,8 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **At large text the yard card stacks:** past the size where words and buttons already part (`stackFromScale`), the name has
   the whole width, with the price and then Enquire under it. Nothing moves below that size.
   A note's button ("Post your need") and Remove on a saved home that is gone do the same.
+- **Every slash in a trade's name has a space on both sides,** and "Road roller with operator" is one, like its neighbours.
+  On screen only, here and on the website: the names saved and the addresses are as they were.
 
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 
