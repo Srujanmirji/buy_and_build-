@@ -128,7 +128,13 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
   const checked = (name: Field) => ({
     name,
     error: fieldErrors[name],
-    onInput: () => setFieldErrors((current) => ({ ...current, [name]: undefined })),
+    onInput: () =>
+      setFieldErrors((current) => ({
+        ...current,
+        [name]: undefined,
+        // Dates in the wrong order are said at Ends, and moving Starts can be the correction.
+        ...(name === 'startsAt' && endsAt !== '' && { endsAt: undefined }),
+      })),
   });
 
   return (

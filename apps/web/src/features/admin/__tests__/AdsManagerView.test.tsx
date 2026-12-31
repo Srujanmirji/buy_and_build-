@@ -154,6 +154,27 @@ describe('Ads manager', () => {
     expect(screen.queryByText('Enter a headline.')).not.toBeInTheDocument();
   });
 
+  test('moving Starts takes back what was said about the order, not that Ends is empty', async () => {
+    vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
+    const user = userEvent.setup();
+    render(<AdsManagerView />);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Homes near Vidyanagar' }));
+    const starts = screen.getByLabelText('Starts');
+    const ends = screen.getByLabelText('Ends');
+    fireEvent.input(starts, { target: { value: '2027-02-10T10:00' } });
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(ends).toHaveAccessibleDescription('The end must be after the start.');
+    fireEvent.input(starts, { target: { value: '2026-12-02T10:00' } });
+    expect(ends).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText('The end must be after the start.')).not.toBeInTheDocument();
+
+    fireEvent.input(ends, { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.input(starts, { target: { value: '2026-12-03T10:00' } });
+    expect(ends).toHaveAccessibleDescription('Choose when the ad ends.');
+  });
+
   test('an emptied date is asked for again', async () => {
     vi.spyOn(client, 'fetchAdminAds').mockResolvedValue([ad()]);
     const update = vi.spyOn(client, 'updateAd').mockResolvedValue(ad());
