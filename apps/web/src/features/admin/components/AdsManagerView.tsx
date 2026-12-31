@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AdInput, AdminAd, AdStatus } from '@buybuild/contracts/types';
 import { refusalOf } from '../../../shared/lib/file-refusal';
 import { settleUpload } from '../../../shared/lib/settle-upload';
@@ -54,6 +54,14 @@ export function AdsManagerView() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The button that closed the form goes with it, so the keyboard goes back to where the form came from.
+  const newAdButton = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (editing.mode === 'closed' && wasOpen.current) newAdButton.current?.focus();
+    wasOpen.current = editing.mode !== 'closed';
+  }, [editing.mode]);
 
   /** The server may have the picture already, so it is asked before the form says what happened. */
   async function settleCancel(saved: AdminAd, key: string): Promise<string> {
@@ -132,6 +140,7 @@ export function AdsManagerView() {
         </div>
         {editing.mode === 'closed' && (
           <button
+            ref={newAdButton}
             type="button"
             onClick={() => setEditing({ mode: 'create', key: 'new' })}
             className="min-h-11 rounded-xl bg-brand-ink px-4 py-2 text-sm font-bold text-white"

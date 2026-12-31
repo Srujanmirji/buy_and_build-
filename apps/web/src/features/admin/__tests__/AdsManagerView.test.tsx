@@ -157,6 +157,10 @@ describe('Ads manager', () => {
     await user.tab();
     expect(screen.getByLabelText('Placement')).toHaveFocus();
 
+    screen.getByRole('button', { name: 'Cancel' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'New ad' })).toHaveFocus();
+
     await user.click(await screen.findByRole('button', { name: 'Edit Homes near Vidyanagar' }));
     expect(screen.getByRole('heading', { name: 'Edit “Homes near Vidyanagar”' })).toHaveFocus();
   });
