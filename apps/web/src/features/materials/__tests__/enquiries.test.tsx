@@ -120,6 +120,13 @@ describe('the materials listing', () => {
     expect(screen.queryByRole('button', { name: /^Cart/ })).not.toBeInTheDocument();
   });
 
+  it('says Enquire on a grid card, naming the product to a screen reader', async () => {
+    renderAt('/materials?view=all');
+
+    const button = await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' });
+    expect(button).toHaveTextContent(/^Enquire$/);
+  });
+
   it('sends a signed-in buyer’s enquiry to the sellers they keep ticked', async () => {
     signInAsBuyer();
     const user = userEvent.setup();

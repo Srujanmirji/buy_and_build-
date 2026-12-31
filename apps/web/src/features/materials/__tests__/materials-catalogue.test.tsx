@@ -192,7 +192,7 @@ describe('the shelf laid out as GoBuildMart does', () => {
     expect(crumbs).toHaveTextContent('Cement & binders');
     expect(screen.getByTestId('shelf-heading')).toHaveTextContent('Cement & binders');
     expect(screen.getByText(/Showing 1–3 of 3 results/)).toBeInTheDocument();
-    // No seller has priced these here, so a card offers the page rather than an inquiry.
+    // No seller has priced these here, so a card offers the page rather than an enquiry.
     expect(within(screen.getAllByTestId('product-card')[0]!).getByRole('link', { name: 'View' })).toBeInTheDocument();
   });
 

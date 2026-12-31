@@ -15,7 +15,7 @@ interface ProductCardProps {
 /**
  * One product as a grid card, for the shelf's grid view: picture, brand,
  * name, its code (with "+N more" for a product with options), the price range
- * with GST, and Send inquiry. The same facts as the row, laid out to scan
+ * with GST, and Enquire. The same facts as the row, laid out to scan
  * across rather than down.
  */
 export function ProductCard({ item, onEnquire, priority = false }: ProductCardProps) {
@@ -80,11 +80,11 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
           <button
             type="button"
             onClick={onEnquire}
-            aria-label={`Send inquiry about ${item.name}`}
+            aria-label={`Enquire about ${item.name}`}
             className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-container px-3 text-xs font-bold text-on-primary-container transition-opacity hover:opacity-90 cursor-pointer"
           >
             <MarketplaceIcon name="message" className="h-4 w-4" />
-            Send inquiry
+            Enquire
           </button>
         ) : (
           <Link
