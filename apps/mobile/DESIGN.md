@@ -467,7 +467,8 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 **2026-12-31, on Android one damaged photo no longer loses the others.** The app now prepares each photo itself, one at
 a time, and the page says how many were left out, why it may be, and that the others were added. The copies carry no location.
 The full-size duplicate the picker leaves in the app's cache is deleted once its photo is dealt with; the person's own photo is never touched.
-A photo the phone cannot hand over at all (kept online with no connection, or no free space) still stops the whole pick, as every failure does on iPhone.
+A photo the phone cannot hand over at all (kept online with no connection, or no free space) still stops the whole pick, as every failure does on iPhone;
+the duplicates already made for that pick stay until Android clears the cache.
 On both phones: where one is chosen the words are about one, an earlier paper that did not go up stays ("Try the earlier photo
 again"), and a video that cannot be read may be damaged.
 
