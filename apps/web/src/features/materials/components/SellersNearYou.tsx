@@ -122,7 +122,7 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
       <div className="flex items-center gap-3">
         <SellerMonogram name={seller.businessName} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-heading text-base font-black text-slate-900">
+          <h3 className="break-words font-heading text-base font-black leading-snug text-slate-900">
             <Link to={href} className="hover:text-[var(--color-accent)]">
               {seller.businessName}
             </Link>
@@ -144,34 +144,37 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
         </ul>
       )}
 
-      <ul className="mt-3 flex-1 divide-y divide-slate-100 rounded-2xl border border-slate-100">
-        {seller.products.map((product) => (
-          <li key={product.skuCode} className="flex items-center gap-3 p-2.5">
-            <Link
-              to={`/materials/${encodeURIComponent(product.skuCode)}`}
-              aria-label={product.name}
-              className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 to-slate-100"
-            >
-              <ProductPicture
-                src={photoAt(product.imageUrl, 480) ?? undefined}
-                category={product.category}
-                alt={product.name}
-                className="max-h-full max-w-full object-contain p-1"
-                artClassName="h-10 w-10"
-              />
-            </Link>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-slate-900">{product.name}</p>
-              <p className="text-[11px] font-black text-slate-700">
-                {formatINRRange(product.priceRange)}
-                <span className="font-semibold text-slate-500"> /{product.unit} incl. GST</span>
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {/* Only what they have in stock is featured, which can be nothing. */}
+      {seller.products.length > 0 && (
+        <ul className="mt-3 flex-1 divide-y divide-slate-100 rounded-2xl border border-slate-100">
+          {seller.products.map((product) => (
+            <li key={product.skuCode} className="flex items-center gap-3 p-2.5">
+              <Link
+                to={`/materials/${encodeURIComponent(product.skuCode)}`}
+                aria-label={product.name}
+                className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 to-slate-100"
+              >
+                <ProductPicture
+                  src={photoAt(product.imageUrl, 480) ?? undefined}
+                  category={product.category}
+                  alt={product.name}
+                  className="max-h-full max-w-full object-contain p-1"
+                  artClassName="h-10 w-10"
+                />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-900">{product.name}</p>
+                <p className="text-[11px] font-black text-slate-700">
+                  {formatINRRange(product.priceRange)}
+                  <span className="font-semibold text-slate-500"> /{product.unit} incl. GST</span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <div className="mt-4 flex items-center gap-2">
+      <div className="mt-auto flex items-center gap-2 pt-4">
         <button
           type="button"
           onClick={() => onEnquire({ kind: 'seller', sellerId: seller.id, businessName: seller.businessName })}

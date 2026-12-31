@@ -378,6 +378,10 @@ describe('Product detail page', () => {
 
     const table = within((await screen.findByText('Technical Specifications')).closest('section') as HTMLElement);
     expect(table.queryByText('HSN code')).toBeNull();
+    const particulars = within(screen.getByTestId('product-particulars'));
+    for (const label of ['HSN code', 'Sub-category', 'Type']) expect(particulars.queryByText(label)).toBeNull();
+    expect(particulars.getByText('GST rate')).toBeInTheDocument();
+    expect(particulars.queryByText('—')).toBeNull();
     expect(screen.queryByTestId('product-description')).toBeNull();
     expect(screen.getByText(/UltraTech Cement, 50kg bag\./)).toBeInTheDocument();
   });

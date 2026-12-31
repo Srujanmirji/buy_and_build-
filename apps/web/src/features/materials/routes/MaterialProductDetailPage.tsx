@@ -708,8 +708,9 @@ export function MaterialProductDetailPage() {
                     {/* Only when the list above is there to compare. */}
                     {comparedCount > 1 && ' Compare the sellers above, each at its own price for your pincode.'}
                   </p>
-                  {/* The product's particulars under its description, as GoBuildMart lists them. */}
-                  <div className="mt-5 overflow-hidden rounded-xl border border-outline-variant" data-testid="product-particulars">
+                  {/* The product's particulars under its description, as GoBuildMart
+                      lists them. One nobody has filled in is left out, not shown blank. */}
+                  <div className="mt-5 overflow-hidden rounded-xl border border-outline-variant px-4" data-testid="product-particulars">
                     <SpecTable
                       rows={(
                         [
@@ -717,13 +718,13 @@ export function MaterialProductDetailPage() {
                           ['Code', product.id.toUpperCase()],
                           ['Brand', product.brand],
                           ['Category', product.category],
-                          ['Sub-category', product.subcategoryName ?? '—'],
-                          ['Type', product.productTypeName ?? '—'],
+                          ['Sub-category', product.subcategoryName ?? ''],
+                          ['Type', product.productTypeName ?? ''],
                           ['Sold per', product.unit],
-                          ['HSN code', product.hsnCode ?? '—'],
+                          ['HSN code', product.hsnCode ?? ''],
                           ['GST rate', `${product.gstRateBp / 100}%`],
                         ] satisfies [string, string][]
-                      )}
+                      ).filter(([, value]) => value !== '')}
                     />
                   </div>
                 </section>

@@ -248,7 +248,7 @@ export function ProductEnquiryPanel({
                       className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold text-on-surface">{seller.businessName}</span>
+                      <span className="block break-words text-sm font-bold text-on-surface">{seller.businessName}</span>
                       <span className="block text-xs text-on-surface-variant">{stockText(seller, unit)}</span>
                     </span>
                     {seller.pricePaise != null && (
@@ -280,7 +280,7 @@ export function ProductEnquiryPanel({
           <ul className="mt-3 divide-y divide-outline-variant">
             {named.map((seller) => (
               <li key={seller.sellerId} className="flex items-center justify-between gap-3 py-2.5">
-                <p className="truncate text-sm font-bold text-on-surface">{seller.sellerName ?? 'Seller'}</p>
+                <p className="min-w-0 break-words text-sm font-bold text-on-surface">{seller.sellerName ?? 'Seller'}</p>
                 <Link
                   to={sellerPath(seller.sellerId as string)}
                   className="shrink-0 text-xs font-extrabold text-primary hover:underline"

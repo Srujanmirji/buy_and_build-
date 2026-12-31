@@ -234,6 +234,18 @@ describe('sellers near you', () => {
     );
   });
 
+  it('draws no empty box on a seller with nothing in stock to feature', async () => {
+    const { fetchSellersNearby } = await import('../../../shared/api/marketplace.api');
+    vi.mocked(fetchSellersNearby).mockResolvedValue({
+      items: [{ id: SELLER_A, businessName: 'Sri Basaveshwar Traders', productCount: 12, categories: [], products: [] }],
+    });
+    renderAt('/materials');
+
+    const card = await screen.findByTestId('seller-card');
+    expect(within(card).queryByRole('list')).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Enquire' })).toBeInTheDocument();
+  });
+
   it('says so when no seller serves the pincode', async () => {
     renderAt('/materials');
 
