@@ -150,13 +150,13 @@ function SellerCard({ seller, onEnquire }: { seller: NearbySeller; onEnquire: (t
             <Link
               to={`/materials/${encodeURIComponent(product.skuCode)}`}
               aria-label={product.name}
-              className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 to-slate-100"
+              className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#ffffff]"
             >
               <ProductPicture
                 src={photoAt(product.imageUrl, 480) ?? undefined}
                 category={product.category}
                 alt={product.name}
-                className="max-h-full max-w-full object-contain p-1"
+                className="h-full w-full object-contain outline-none"
                 artClassName="h-10 w-10"
               />
             </Link>

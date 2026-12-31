@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { formatINRRange } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
-import { photoAt } from '../../../shared/lib/photo-size';
+import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
 import type { ProductRowItem } from './ProductRow';
 
 interface ProductCardProps {
@@ -30,16 +30,18 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
       <Link
         to={href}
         aria-label={`View details for ${item.name}`}
-        className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-white"
+        className="relative flex aspect-square items-center justify-center overflow-hidden bg-[#ffffff]"
       >
         <ProductPicture
           src={photoAt(item.imageUrl, 480) ?? undefined}
+          srcSet={photoSrcSet(item.imageUrl)}
+          sizes="(min-width: 1024px) 300px, 50vw"
           category={item.category}
           subcategory={item.subcategory}
           alt={item.name}
           priority={priority}
-          className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-300 group-hover:scale-105"
-          artClassName="h-24 w-24 transition-transform duration-300 group-hover:scale-110"
+          className="absolute inset-0 h-full w-full object-contain outline-none transition-transform duration-300 group-hover:scale-105"
+          artClassName="h-1/2 w-1/2 transition-transform duration-300 group-hover:scale-110"
         />
       </Link>
 
