@@ -71,6 +71,7 @@ describe('Task 02 — Reusable UI Primitives', () => {
       expect(screen.getByText('Confirm Action')).toBeInTheDocument();
 
       const closeBtn = screen.getByRole('button', { name: 'Close dialog' });
+      expect(closeBtn).toHaveAttribute('data-tip', 'Close dialog');
       fireEvent.click(closeBtn);
       expect(handleClose).toHaveBeenCalledTimes(1);
     });

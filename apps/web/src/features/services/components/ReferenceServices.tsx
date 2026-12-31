@@ -11,6 +11,7 @@ import { ExampleRevealCard } from './ExampleContact';
 import { InterestDialog } from './InterestDialog';
 import { ProviderProfileCard } from './ProviderProfileCard';
 import { TrustBadge } from '../../../shared/components/TrustBadge';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import '../../../styles/services-reference.css';
 import './services-touch.css';
 
@@ -60,7 +61,13 @@ export function ServicesDialog({
     >
       <div className="service-dialog-heading">
         <h2 className={hideTitle ? 'sr-only' : undefined}>{title}</h2>
-        <button type="button" aria-label="Close dialog" onClick={onClose}>
+        <button
+          type="button"
+          aria-label="Close dialog"
+          data-tip="Close dialog"
+          className={`relative ${ICON_TIP}`}
+          onClick={onClose}
+        >
           ×
         </button>
       </div>

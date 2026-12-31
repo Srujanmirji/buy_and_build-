@@ -26,6 +26,7 @@ import { ProductEnquiryPanel, SellerFacts } from '../components/ProductEnquiryPa
 import { fetchSellersStocking } from '../../../shared/api/marketplace.api';
 import type { StockingSellerList } from '@buybuild/contracts/types';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 
 interface IconProps {
   className?: string;
@@ -556,9 +557,10 @@ export function MaterialProductDetailPage() {
                   <button
                     type="button"
                     aria-label="Decrease quantity"
+                    data-tip="Decrease quantity"
                     disabled={quantity <= product.minOrderQty}
                     onClick={() => changeQuantity(-1)}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-35"
+                    className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-35 ${ICON_TIP} after:!left-0 after:!right-auto`}
                   >
                     −
                   </button>
@@ -566,8 +568,9 @@ export function MaterialProductDetailPage() {
                   <button
                     type="button"
                     aria-label="Increase quantity"
+                    data-tip="Increase quantity"
                     onClick={() => changeQuantity(1)}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low"
+                    className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg font-black text-on-surface transition-colors hover:bg-surface-container-low ${ICON_TIP}`}
                   >
                     +
                   </button>

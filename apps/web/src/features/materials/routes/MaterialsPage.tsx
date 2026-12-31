@@ -33,6 +33,7 @@ import { ProductCard } from '../components/ProductCard';
 import { ProductRow } from '../components/ProductRow';
 import { SellersNearYou } from '../components/SellersNearYou';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import {
   BrandGrid,
   BulkStrip,
@@ -68,7 +69,7 @@ const COLLAPSED_CATEGORY_COUNT = 10;
 
 
 /** 44px to tap round the 24px square; the margin keeps the cart row as tall as it was. */
-const CART_STEP = '-m-2.5 flex h-11 w-11 items-center justify-center rounded font-black text-slate-700 text-xs';
+const CART_STEP = `relative -m-2.5 flex h-11 w-11 items-center justify-center rounded font-black text-slate-700 text-xs ${ICON_TIP} after:!bottom-full after:!top-auto after:!mb-1 after:!mt-0`;
 
 /** One applied filter, with a way to take it off. */
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
@@ -79,7 +80,8 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         type="button"
         onClick={onRemove}
         aria-label={`Remove filter ${label}`}
-        className="-my-3 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:text-slate-900 cursor-pointer"
+        data-tip="Remove"
+        className={`relative -my-3 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:text-slate-900 cursor-pointer ${ICON_TIP}`}
       >
         ×
       </button>
@@ -470,7 +472,8 @@ export function MaterialsPage() {
                   type="button"
                   onClick={() => updateFilter('search', null)}
                   aria-label="Clear search"
-                  className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
+                  data-tip="Clear search"
+                  className={`relative -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer ${ICON_TIP}`}
                 >
                   <MarketplaceIcon name="close" className="h-4 w-4" />
                 </button>
@@ -630,7 +633,8 @@ export function MaterialsPage() {
                 type="button"
                 onClick={() => setFiltersOpen(false)}
                 aria-label="Close filters"
-                className="lg:hidden h-11 w-11 text-lg leading-none text-slate-500 cursor-pointer"
+                data-tip="Close filters"
+                className={`relative lg:hidden h-11 w-11 text-lg leading-none text-slate-500 cursor-pointer ${ICON_TIP}`}
               >
                 ×
               </button>
@@ -974,7 +978,8 @@ export function MaterialsPage() {
                 type="button"
                 onClick={() => setIsCartDrawerOpen(false)}
                 aria-label="Close cart"
-                className="group -m-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-700 cursor-pointer"
+                data-tip="Close cart"
+                className={`group relative -m-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-700 cursor-pointer ${ICON_TIP}`}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 group-hover:bg-slate-300">
                   <MarketplaceIcon name="close" className="h-4 w-4" />
@@ -1041,6 +1046,7 @@ export function MaterialsPage() {
                                     type="button"
                                     onClick={() => addToCart(item.sku, -1)}
                                     aria-label={`Fewer ${item.sku.name}`}
+                                    data-tip="Fewer"
                                     className={CART_STEP}
                                   >
                                     <span className="flex h-6 w-6 items-center justify-center rounded bg-slate-200">-</span>
@@ -1052,6 +1058,7 @@ export function MaterialsPage() {
                                     type="button"
                                     onClick={() => addToCart(item.sku, 1)}
                                     aria-label={`More ${item.sku.name}`}
+                                    data-tip="More"
                                     className={CART_STEP}
                                   >
                                     <span className="flex h-6 w-6 items-center justify-center rounded bg-slate-200">+</span>

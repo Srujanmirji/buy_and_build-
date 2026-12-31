@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import { expertFilters, providerFilters } from '@buybuild/contracts/trade-catalogue';
 import { filterValues } from '../directory-catalogue';
 import { AreaFilter } from './AreaFilter';
+import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import '../../../styles/services-reference.css';
 import './services-touch.css';
 
@@ -56,7 +57,12 @@ export function DirectoryFilters({
             Clear filters
           </button>
         ) : null}
-        <button className="service-filter-close" aria-label="Close filters" onClick={onClose}>
+        <button
+          className={`service-filter-close relative ${ICON_TIP}`}
+          aria-label="Close filters"
+          data-tip="Close filters"
+          onClick={onClose}
+        >
           ×
         </button>
       </div>

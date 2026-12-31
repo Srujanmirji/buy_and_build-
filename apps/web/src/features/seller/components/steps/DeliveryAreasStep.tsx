@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Input } from '@buybuild/ui/Input';
 import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
+import { ICON_TIP } from '../../../../shared/lib/icon-tip';
 
 interface DeliveryAreasStepProps {
   initialPincodes?: string[];
@@ -112,7 +113,8 @@ export function DeliveryAreasStep({ initialPincodes = [], onNext, onBack, onSave
                   type="button"
                   onClick={() => setPincodes(pincodes.filter((each) => each !== pincode))}
                   aria-label={`Remove ${pincode}`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+                  data-tip="Remove"
+                  className={`relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-900 ${ICON_TIP}`}
                 >
                   <MarketplaceIcon name="close" className="h-3.5 w-3.5" />
                 </button>
