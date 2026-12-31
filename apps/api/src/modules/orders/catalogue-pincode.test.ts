@@ -261,3 +261,11 @@ test('a page of the cheapest cement is the cheapest cement, in order', async () 
   assert.deepEqual(buyable, [...buyable].sort((a, b) => a - b));
   assert.ok(productIds(rows).length <= 3);
 });
+
+test('without a pincode the categories are still counted: the website’s sitemap lists those with products', async () => {
+  const { categories } = await new OrdersService(repository).catalogueFacets({});
+  const countOf = (slug: string) => categories.find((category) => category.slug === slug)?.count;
+
+  assert.ok(Number(countOf('cement')) > 0);
+  assert.ok(categories.some((category) => category.count === 0));
+});
