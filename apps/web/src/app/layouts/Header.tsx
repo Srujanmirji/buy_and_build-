@@ -117,7 +117,6 @@ export function Header() {
               to="/premium"
               prefetch={prefetch}
               className="marketplace-button"
-              aria-label="Go Premium"
             >
               Get Premium
             </Link>

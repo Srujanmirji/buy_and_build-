@@ -39,20 +39,20 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     expect(screen.getAllByRole('link', { name: 'Services' }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders location indicator and Go Premium button', async () => {
+  it('renders location indicator and Get Premium button', async () => {
     stubPremium();
     render(<App />);
     // The home route has a loader, so the first render is a tick away.
     await screen.findByRole('main');
 
     expect(screen.getAllByText('Hubballi').length).toBeGreaterThanOrEqual(1);
-    expect(await screen.findByRole('link', { name: 'Go Premium' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Get Premium' })).toHaveAttribute(
       'href',
       '/premium',
     );
   });
 
-  it('hides the Go Premium button when membership is switched off', async () => {
+  it('hides the Get Premium button when membership is switched off', async () => {
     stubPremium({ isEnabled: false, pricePaise: null, freeTrialMonths: null });
     render(<App />);
     // The home route has a loader, so the first render is a tick away.
@@ -62,7 +62,7 @@ describe('Task 03 — Public Application Shell & Responsive Navigation', () => {
     // because membership is off, not because the shell failed to mount.
     expect(screen.getAllByText('Hubballi').length).toBeGreaterThanOrEqual(1);
     await waitFor(() =>
-      expect(screen.queryByRole('link', { name: 'Go Premium' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('link', { name: 'Get Premium' })).not.toBeInTheDocument(),
     );
   });
 
