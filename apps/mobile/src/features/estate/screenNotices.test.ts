@@ -588,6 +588,52 @@ test('a shop shows the category in its address, and signing in comes back to it'
   assert.equal(asked.at(-1), null);
 });
 
+test('finding a pincode by area name says what Show shops waits for', () => {
+  const { react, again } = hooks();
+  const { PincodeSheet } = load('../marketplace/PincodeSheet.tsx', {
+    ...phone,
+    'react-native': { ...phone['react-native'], Text: 'Text' },
+    react,
+    '@tanstack/react-query': { useQuery: () => ({}) },
+    '@/features/location/locationStore': {
+      useLocation: () => ({ pincode: null, isFromAccount: false }),
+    },
+    '@/features/location/PlaceSearch': { PlaceSearch: 'PlaceSearch' },
+    '@/features/trades/providerSearch': { pincodeWhy: () => '', siteNote: words },
+    '@/features/ui/Button': { Button: 'Button' },
+    '@/features/ui/Sheet': { Sheet: 'Sheet' },
+    '@/features/ui/TextField': { TextField: 'TextField' },
+    '@/features/ui/TextLink': { TextLink: 'TextLink' },
+    '@/lib/useColors': { useColors: () => ({}) },
+  });
+  const draw = () => {
+    again();
+    const drawn = all(PincodeSheet?.({ isVisible: true, onClose: () => {} }));
+    const foot = all(drawn.find((each) => each.type === 'Sheet')?.props.footer);
+    return {
+      drawn,
+      said: foot.filter((each) => each.type === 'Text').flatMap((each) => each.props.children),
+      button: foot.find((each) => each.type === 'Button')?.props,
+    };
+  };
+  const press = (label: string) =>
+    (draw().drawn.find((each) => each.props.label === label)?.props.onPress as () => void)();
+
+  press('Find it by area name');
+  const why = 'Pick an area to use Show shops.';
+  const waiting = draw();
+  assert.deepEqual(waiting.said, [why]);
+  assert.equal(waiting.button?.accessibilityHint, why);
+  assert.equal(waiting.button?.disabled, true);
+
+  const search = waiting.drawn.find((each) => each.type === 'PlaceSearch');
+  (search?.props.onSelect as (place: object) => void)({ key: 'a', pincode: '580020' });
+  const picked = draw();
+  assert.deepEqual(picked.said, []);
+  assert.equal(picked.button?.accessibilityHint, undefined);
+  assert.equal(picked.button?.disabled, false);
+});
+
 /** The page's deal pills by name, and where the Projects one goes. */
 function dealPills(file: string, exported: string, props: object, typed?: string) {
   const went: unknown[] = [];
