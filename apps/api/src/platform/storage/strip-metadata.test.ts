@@ -229,6 +229,17 @@ test('a picture in more parts than any camera or editor writes is refused', () =
   }
 });
 
+test('a JPEG drawn in more passes than any encoder makes is refused', () => {
+  const ofScans = (scans: number) =>
+    Buffer.concat([
+      Buffer.from([0xff, 0xd8]),
+      ...Array<Buffer>(scans).fill(segment(0xda, Buffer.from([1, 1, 0, 0, 63, 0]))),
+      Buffer.from([0xff, 0xd9]),
+    ]);
+  assert.doesNotThrow(() => stripImageMetadata(ofScans(100), 'image/jpeg'));
+  assert.throws(() => stripImageMetadata(ofScans(101), 'image/jpeg'), { code: 'IMAGE_UNREADABLE' });
+});
+
 for (const format of ['png', 'webp'] as const) {
   test(`a turned ${format} keeps its turn and loses the rest`, async () => {
     const marker = SECRET.toString('latin1');

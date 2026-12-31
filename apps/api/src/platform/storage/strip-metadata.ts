@@ -42,6 +42,8 @@ function unreadable(): never {
  * has a thousand, and a JPEG or WebP a few dozen.
  */
 const MAX_PARTS = 10_000;
+/** Each scan redraws the whole picture. A progressive JPEG has about ten. */
+const MAX_SCANS = 100;
 
 // ── JPEG ────────────────────────────────────────────────────────────────────
 
@@ -77,7 +79,8 @@ function scanEnd(bytes: Buffer, from: number): number {
   for (let at = from; at < bytes.length - 1; at += 1) {
     if (bytes[at] !== 0xff) continue;
     const following = bytes[at + 1] as number;
-    if (following === 0x00 || following === 0xff || (following >= 0xd0 && following <= 0xd7)) continue;
+    if (following === 0x00 || following === 0xff || (following >= 0xd0 && following <= 0xd7))
+      continue;
     return at;
   }
   return unreadable(); // no EOI: a cut-off file, or one hiding what follows
@@ -89,6 +92,7 @@ function stripJpeg(bytes: Buffer): Buffer {
   const kept: Buffer[] = [bytes.subarray(0, 2)];
   let orientation: number | null = null;
   let offset = 2;
+  let scans = 0;
   let sawEnd = false;
 
   for (let part = 0; offset < bytes.length; part += 1) {
@@ -122,6 +126,8 @@ function stripJpeg(bytes: Buffer): Buffer {
     if (length < 2 || end > bytes.length) unreadable();
 
     if (marker === SOS) {
+      scans += 1;
+      if (scans > MAX_SCANS) unreadable();
       // The scan header and its compressed data. A progressive JPEG has
       // several scans, with tables between them, so the walk resumes after.
       const dataEnd = scanEnd(bytes, end);
