@@ -156,7 +156,7 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
       </h3>
 
       {/* Off while saving: what is typed then would not be in what was sent. */}
-      <fieldset disabled={isSaving} className="grid min-w-0 gap-4 md:grid-cols-2">
+      <fieldset disabled={isSaving} className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
         <label className={LABEL}>
           Placement
           <select value={placement} onChange={(e) => setPlacement(e.target.value as AdPlacement)} className={FIELD}>
@@ -255,7 +255,7 @@ export function AdForm({ ad, onSubmit, onCancel }: AdFormProps) {
         </p>
       )}
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button
           type="submit"
           disabled={isSaving}

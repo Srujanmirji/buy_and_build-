@@ -289,7 +289,7 @@ function SellerRow({
               onChange={(event) => setPercent(event.target.value)}
               inputMode="decimal"
               placeholder="2.5"
-              className="mx-2 w-20 rounded-lg border border-outline px-2 py-1 text-sm"
+              className="mx-2 w-20 rounded-lg border border-outline px-2 py-1 text-sm text-on-surface"
             />
             % of each sale
           </label>
@@ -332,7 +332,7 @@ function SellerRow({
                   ? 'e.g. Repeated late deliveries and customer complaints'
                   : 'e.g. Issue resolved and stock verified'
               }
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-on-surface"
             />
           </label>
           <div className="flex justify-end gap-2">

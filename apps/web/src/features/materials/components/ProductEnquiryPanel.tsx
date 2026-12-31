@@ -152,7 +152,7 @@ export function ProductEnquiryPanel({
           <>
             <p className="font-heading text-3xl font-black text-brand-ink" data-testid="selected-price">
               {formatINR(withGstPaise(picked.pricePaise, gstRateBp))}
-              <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+              <span className="ml-1 inline-block text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
             </p>
             <p className="mt-1 text-xs font-medium text-on-surface-variant">
               From <span className="font-bold text-on-surface">{picked.businessName}</span>
@@ -164,7 +164,7 @@ export function ProductEnquiryPanel({
             <p className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">Price range near you</p>
             <p className="mt-1 font-heading text-3xl font-black text-brand-ink">
               {formatINRRange(range)}
-              <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+              <span className="ml-1 inline-block text-sm font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
             </p>
           </>
         ) : (
@@ -196,12 +196,12 @@ export function ProductEnquiryPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-heading text-sm font-black text-brand-ink">Available sellers ({sellerCount})</h2>
           {sorted !== null && sorted.length > 1 && (
-            <label className="flex items-center gap-2 text-xs font-bold text-on-surface-variant">
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-xs font-bold text-on-surface-variant">
               <span className="sr-only">Sort sellers</span>
               <select
                 value={sort}
                 onChange={(event) => changeSort(event.target.value)}
-                className="min-h-11 rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-on-surface"
+                className="min-h-11 min-w-0 rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-on-surface"
               >
                 {SELLER_SORTS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -235,11 +235,11 @@ export function ProductEnquiryPanel({
               return (
                 <li
                   key={seller.id}
-                  className={`rounded-xl border p-3 transition-colors ${
+                  className={`rounded-xl border p-[min(0.75rem,3.5vw)] transition-colors ${
                     isPicked ? 'border-primary bg-primary-fixed/40' : 'border-outline-variant bg-white'
                   }`}
                 >
-                  <label className="flex cursor-pointer items-start gap-3">
+                  <label className="flex cursor-pointer items-start gap-[min(0.75rem,3.5vw)]">
                     <input
                       type="radio"
                       name={radioName}
@@ -247,18 +247,21 @@ export function ProductEnquiryPanel({
                       onChange={() => setPickedId(seller.id)}
                       className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
                     />
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-sm font-bold text-on-surface">{seller.businessName}</span>
-                      <span className="block text-xs text-on-surface-variant">{stockText(seller, unit)}</span>
-                    </span>
-                    {seller.pricePaise != null && (
-                      <span className="shrink-0 text-right font-heading text-base font-black text-brand-ink">
-                        {formatINR(withGstPaise(seller.pricePaise, gstRateBp))}
-                        <span className="block text-[11px] font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+                    {/* Larger text leaves no room beside the price: the price goes under the name. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap gap-x-3">
+                      <span className="min-w-0 flex-[1_1_6.5rem]">
+                        <span className="block break-words text-sm font-bold text-on-surface">{seller.businessName}</span>
+                        <span className="block text-xs text-on-surface-variant">{stockText(seller, unit)}</span>
                       </span>
-                    )}
+                      {seller.pricePaise != null && (
+                        <span className="ml-auto min-w-0 text-right font-heading text-base font-black text-brand-ink">
+                          {formatINR(withGstPaise(seller.pricePaise, gstRateBp))}
+                          <span className="block text-[11px] font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+                        </span>
+                      )}
+                    </span>
                   </label>
-                  <div className="ml-7 mt-1 flex items-center justify-between gap-3">
+                  <div className="ml-[calc(1rem+min(0.75rem,3.5vw))] mt-1 flex flex-wrap items-center justify-between gap-x-3">
                     <Link to={sellerPath(seller.id)} className="text-xs font-extrabold text-primary hover:underline">
                       Their shop →
                     </Link>
@@ -279,8 +282,8 @@ export function ProductEnquiryPanel({
         ) : (
           <ul className="mt-3 divide-y divide-outline-variant">
             {named.map((seller) => (
-              <li key={seller.sellerId} className="flex items-center justify-between gap-3 py-2.5">
-                <p className="min-w-0 break-words text-sm font-bold text-on-surface">{seller.sellerName ?? 'Seller'}</p>
+              <li key={seller.sellerId} className="flex flex-wrap items-center justify-between gap-x-3 py-2.5">
+                <p className="min-w-0 flex-[1_1_6.5rem] break-words text-sm font-bold text-on-surface">{seller.sellerName ?? 'Seller'}</p>
                 <Link
                   to={sellerPath(seller.sellerId as string)}
                   className="shrink-0 text-xs font-extrabold text-primary hover:underline"

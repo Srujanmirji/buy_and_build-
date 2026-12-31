@@ -444,6 +444,41 @@ describe('the product page', () => {
     expect(within(dialog).getByRole('checkbox', { name: /Hubli Building Mart/ })).not.toBeChecked();
   });
 
+  it.each(['-5', '0', '1.5', '1000001'])('says so under the box when the quantity is %s, and sends nothing', async (typed) => {
+    const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
+    signInAsBuyer();
+    renderAt('/materials?view=all');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const quantity = within(dialog).getByLabelText(/Quantity, in bag/);
+    fireEvent.input(quantity, { target: { value: typed } });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Send to 3 sellers' }));
+
+    expect(quantity).toBeInvalid();
+    expect(quantity).toHaveAccessibleDescription('Enter a whole number from 1 to 10,00,000, or leave it empty.');
+    expect(quantity).toHaveFocus();
+    expect(sendMaterialEnquiry).not.toHaveBeenCalled();
+
+    // The message goes with the next key, and a whole number is sent as typed.
+    fireEvent.input(quantity, { target: { value: '200' } });
+    expect(quantity).toBeValid();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send to 3 sellers' }));
+    await screen.findByText(/your name\s+and number/);
+    expect(sendMaterialEnquiry).toHaveBeenCalledWith(expect.objectContaining({ quantity: 200 }));
+  });
+
+  it('asks for a right quantity before asking a visitor to sign in', async () => {
+    renderAt('/materials?view=all');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.input(within(dialog).getByLabelText(/Quantity, in bag/), { target: { value: '-5' } });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Sign in and send to 3 sellers' }));
+
+    expect(within(dialog).getByText(/Enter a whole number from 1/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Sign in to send your enquiry' })).not.toBeInTheDocument();
+  });
+
   it('asks as many sellers as one enquiry can reach when more than that sell it', async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({

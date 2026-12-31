@@ -145,12 +145,12 @@ export function MaterialCategoryPage() {
         </nav>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-          <div className="flex items-start gap-4">
+          <div className="flex flex-wrap items-start gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-800">
               <MarketplaceIcon name={known?.icon ?? 'box'} className="h-7 w-7" />
             </div>
-            <div className="min-w-0">
-              <h1 className="font-heading text-2xl font-black text-slate-900 md:text-3xl">
+            <div className="min-w-0 flex-[1_1_10rem]">
+              <h1 className="break-words font-heading text-2xl font-black text-slate-900 md:text-3xl">
                 {heading}
               </h1>
               <p className="mt-1 text-sm text-slate-600">{description}</p>
@@ -230,14 +230,14 @@ export function MaterialCategoryPage() {
                 View all →
               </Link>
             </div>
-            <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {state.brands.map((brand) => (
                 <li key={brand.slug}>
                   <Link
                     to={`${shelfPath}&brand=${encodeURIComponent(brand.slug)}`}
                     className="flex h-full flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center no-underline transition hover:border-slate-300 hover:shadow-md"
                   >
-                    <span className="text-sm font-black text-slate-900">{brand.name}</span>
+                    <span className="max-w-full break-words text-sm font-black text-slate-900">{brand.name}</span>
                     <span className="text-xs font-semibold text-slate-600">
                       {brand.count} {brand.count === 1 ? 'product' : 'products'}
                     </span>

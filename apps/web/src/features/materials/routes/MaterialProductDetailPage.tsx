@@ -112,9 +112,9 @@ function SpecTable({ rows }: { rows: [string, string][] }) {
   return (
     <dl className="mt-4 divide-y divide-outline-variant">
       {rows.map(([label, value]) => (
-        <div key={label} className="grid grid-cols-[minmax(120px,0.75fr)_minmax(0,1.25fr)] gap-4 py-2.5 text-sm">
-          <dt className="font-semibold text-on-surface-variant">{label}</dt>
-          <dd className="font-bold text-on-surface">{value}</dd>
+        <div key={label} className="flex flex-wrap gap-x-4 py-2.5 text-sm">
+          <dt className="min-w-0 flex-[3_1_6rem] break-words font-semibold text-on-surface-variant">{label}</dt>
+          <dd className="min-w-0 flex-[5_1_6rem] break-words font-bold text-on-surface">{value}</dd>
         </div>
       ))}
     </dl>
@@ -480,7 +480,7 @@ export function MaterialProductDetailPage() {
             </div>
             )}
 
-            <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-card sm:p-6">
+            <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-[min(1.25rem,5.5vw)] shadow-card sm:p-6">
               {/* Ordering is off for now: a range and Enquire now instead of a
                   price and a cart. The cart below stays for when it is back. */}
               {!MATERIALS_ORDERING ? (
@@ -510,7 +510,7 @@ export function MaterialProductDetailPage() {
                     ) : (
                       <>
                         {formatINR(withGstPaise(product.pricePaise, product.gstRateBp))}
-                        <span className="ml-1 whitespace-nowrap text-sm font-semibold text-on-surface-variant">
+                        <span className="ml-1 inline-block text-sm font-semibold text-on-surface-variant">
                           / {product.unit} incl. GST
                         </span>
                       </>
