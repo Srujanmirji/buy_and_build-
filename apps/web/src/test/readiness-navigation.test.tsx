@@ -170,6 +170,19 @@ describe.each([
     // Outside a modal dialog the page is covered and inert.
     expect(dialog).toContainElement(screen.getByText(OFFLINE));
 
+    // A menu that closes on the tap leaves the answer on the page.
+    act(() => dialog.close());
+    expect(dialog).not.toContainElement(screen.getByText(OFFLINE));
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument();
+  });
+
+  test('an offline message already gone does not come back when the dialog closes', () => {
+    renderLayout();
+    goOffline();
+    const dialog = screen.getByRole('dialog', { name: 'Sign in' }) as HTMLDialogElement;
+    fireEvent.click(screen.getByRole('link', { name: 'Read the terms' }));
+    act(() => void window.dispatchEvent(new Event('online')));
     act(() => dialog.close());
     expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument();
   });

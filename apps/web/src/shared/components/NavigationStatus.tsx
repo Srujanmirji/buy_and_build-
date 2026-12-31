@@ -50,7 +50,12 @@ export function NavigationStatus() {
       if (navigator.onLine !== false || !pageBehind(event)) return;
       event.preventDefault();
       const dialog = (event.target as Element).closest('dialog[open]');
-      dialog?.addEventListener('close', () => setOfflineIn(null), { once: true });
+      // A menu that closes on the tap must not take the answer with it.
+      dialog?.addEventListener(
+        'close',
+        () => setOfflineIn((current) => (current === dialog ? document.body : current)),
+        { once: true },
+      );
       setOfflineIn(dialog ?? document.body);
     };
     const onOnline = () => setOfflineIn(null);
