@@ -1396,6 +1396,74 @@ describe('posting a property', () => {
     expect(screen.getByLabelText(/^Description/)).toHaveValue('About the other flat.');
   });
 
+  test('a new draft whose first save fails loses nothing on a reload', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft({ description: 'Close to the bus stand.' });
+    const first = renderAt();
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.click(screen.getByRole('radio', { name: 'Agent' }));
+    await user.click(screen.getByRole('radio', { name: 'Exclusive mandate' }));
+    vi.mocked(listingsApi.startListingDraft).mockResolvedValue({ ...LISTING, id: 'd-2', status: 'draft' });
+    vi.mocked(listingsApi.updateListing).mockRejectedValue(new TypeError('Failed to fetch'));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(listingsApi.updateListing).toHaveBeenCalledWith('d-2', expect.anything()));
+    await waitFor(() => expect(storedDraft().serverId).toBe('d-2'));
+    first.unmount();
+
+    // The account's new draft: started, and nothing saved to it.
+    vi.mocked(listingsApi.fetchOwnListing).mockResolvedValue({
+      listing: {
+        id: 'd-2', listingCode: 'PROP-2026-000011', title: '', purpose: 'rent', propertyType: 'apartment',
+        localityPublic: '', city: '', state: '', isVerified: false, isAvailable: false, publishedAt: null,
+      },
+      status: 'draft',
+      relationship: 'exclusive_agent',
+    });
+    vi.mocked(listingsApi.fetchListingPhotos).mockClear();
+    renderAt();
+
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-2'));
+    expect(storedDraft()).toMatchObject({
+      role: 'agent', title: READY.title, description: 'Close to the bus stand.', locality: 'Vidyanagar', area: '1050',
+    });
+  });
+
+  test('a kind of property chosen here is kept with its group', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    renderAt();
+    await waitFor(() => expect(listingsApi.fetchListingPhotos).toHaveBeenCalledWith('d-1'));
+    await user.click(screen.getByRole('radio', { name: 'Villa' }));
+
+    expect(JSON.parse(unsentMark()!)).toEqual(expect.arrayContaining(['propertyType', 'category']));
+  });
+
+  test('someone else signing in on the open page starts an empty form, and nothing is saved for them', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(otpApi, 'sendPhoneOtp').mockResolvedValue();
+    vi.spyOn(otpApi, 'verifyPhoneOtp').mockResolvedValue({
+      onboardingRequired: false,
+      user: { id: 'user-other', phone: '+919845012345', fullName: 'Asha', role: 'buyer', isOnboarded: true },
+    });
+    signInAsBuyer();
+    saveDraft(READY);
+    renderAt('photos');
+    await user.type(await screen.findByLabelText('Listing title'), ' today');
+    act(() => clearSession({ keepSellerDraft: true }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Sign in to post your property' }));
+    await user.type(dialog.getByLabelText('Phone number'), '9845012345');
+    await user.click(dialog.getByRole('button', { name: 'Continue' }));
+    fireEvent.change(await dialog.findByLabelText(/Digit 1/i), { target: { value: '123456' } });
+
+    await screen.findByRole('heading', { name: /What are you listing/ });
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).not.toContain('today');
+    expect(unsentMark()).toBeNull();
+    expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
+  });
+
   test('a retry overtaken by "Start a new one" changes nothing', async () => {
     const user = userEvent.setup();
     signInAsBuyer();

@@ -150,7 +150,30 @@ const focusFirstError = () =>
       ?.focus(),
   );
 
-export function PostPropertyPage({ editListingId }: { editListingId?: string } = {}) {
+/** Answers that mean nothing apart: a number without its unit, a kind of property without its group. */
+const AREA_PARTS = ['areaUnit', 'bighaSqft'];
+const KEPT_WITH: Partial<Record<string, readonly string[]>> = {
+  propertyType: ['category'],
+  area: AREA_PARTS,
+  superBuiltUpArea: AREA_PARTS,
+  carpetArea: AREA_PARTS,
+};
+
+interface PostPropertyPageProps {
+  editListingId?: string;
+}
+
+/** The form, begun again when someone else signs in on the open page: an address and a second number are its owner's. */
+export function PostPropertyPage({ editListingId }: PostPropertyPageProps = {}) {
+  const userId = useSession()?.user.id;
+  const [holder, setHolder] = useState({ userId, turn: 0 });
+  if (userId !== undefined && userId !== holder.userId) {
+    setHolder({ userId, turn: holder.userId === undefined ? holder.turn : holder.turn + 1 });
+  }
+  return <PostPropertyForm key={holder.turn} editListingId={editListingId} holderId={holder.userId} />;
+}
+
+function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & { holderId: string | undefined }) {
   const isEditing = editListingId !== undefined;
   const navigate = useNavigate();
   const location = useLocation();
@@ -225,7 +248,9 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
       if (isChange) {
         changes.current += 1;
         // All of the patch: a new property type also empties the answers that went with the old one.
-        if (!isEditing) setUnsent([...unsent.current, ...Object.keys(patch)]);
+        if (!isEditing) {
+          setUnsent([...unsent.current, ...Object.keys(patch).flatMap((key) => [key, ...(KEPT_WITH[key] ?? [])])]);
+        }
       }
       return { ...current, ...patch };
     });
@@ -483,6 +508,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
           }
         }
         sentText.current = {};
+        // The new draft holds almost nothing until the save below: if that fails, all of these answers still win.
+        setUnsent(Object.keys(draft).filter((key) => key !== 'serverId' && key !== 'serverKey'));
         const serverKey = draftKey(draft);
         setDraft((current) => ({ ...current, serverId: id, serverKey }));
       }
@@ -928,6 +955,8 @@ export function PostPropertyPage({ editListingId }: { editListingId?: string } =
         title="Sign in to post your property"
         onSignedIn={() => {
           setIsSigningIn(false);
+          // Someone else than whose answers these are: the form begins again for them.
+          if (holderId !== undefined && getSession()?.user.id !== holderId) return;
           // Carry on with what they pressed: the next step, or posting. Not over a draft the
           // account holds: its copy is read first, and may be newer than this one.
           if (isEditing || !(draft.serverId || requestedDraft)) void advance();
