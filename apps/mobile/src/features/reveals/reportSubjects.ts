@@ -34,7 +34,7 @@ type BlockCopy = {
 
 /** The confirmation for a block made from a lead, a listing or a business. */
 export const CONTACT_CONFIRM =
-  'They won’t be able to reveal your number or send you enquiries. Their leads leave your Leads, and their properties and businesses leave your app. They are not told, and nothing is deleted. You can unblock them in Account.';
+  'They won’t be able to reveal your number or send you enquiries. Their leads leave your Leads, and their properties and businesses leave your app. They are not told, and nothing is deleted. You can unblock them in the You tab.';
 
 const CONTACT_BLOCK =
   'They can’t reveal your number or send you enquiries, and their properties and businesses leave your app. They are not told.';
@@ -44,14 +44,14 @@ const CONTACT_BLOCK =
 const BUILDER_STAYS = 'homes and businesses they list leave your app. Their projects and builder page still show.';
 const BUILDER_BLOCK = `They can’t reveal your number or send you enquiries, and ${BUILDER_STAYS} They are not told.`;
 const BUILDER_CONFIRM =
-  'They won’t be able to reveal your number or send you enquiries. Their leads leave your Leads. Homes and businesses they list leave your app. Their projects and builder page still show. They are not told, and nothing is deleted. You can unblock them in Account.';
+  'They won’t be able to reveal your number or send you enquiries. Their leads leave your Leads. Homes and businesses they list leave your app. Their projects and builder page still show. They are not told, and nothing is deleted. You can unblock them in the You tab.';
 
 // A block from the board or from a response hides things only there: never say their leads or what they list leave.
 const NO_CONTACT =
   'They can’t newly get your number, send you enquiries or see your requirements. They are not told, and your Leads don’t change.';
 const BOARD_BLOCK = `Posts like this one from them leave your board. ${NO_CONTACT}`;
 const RESPONSE_BLOCK = `Their responses are hidden. ${NO_CONTACT}`;
-const UNDOABLE = 'You can unblock them in Account.';
+const UNDOABLE = 'You can unblock them in the You tab.';
 
 /** The three reasons the API takes for anything but a listing. */
 const REASONS: Copy<ReportPageRequest['reason']>['reasons'] = [

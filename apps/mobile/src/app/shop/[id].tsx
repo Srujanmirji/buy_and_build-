@@ -189,22 +189,24 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
   const empty = () => {
     if (total === 0)
       return (
-        <NothingListed
-          sellerId={seller.id}
-          pincode={pincode}
-          onEnquire={enquireShop}
-          onChangePincode={onChangePincode}
-        />
+        <View style={styles.sides}>
+          <NothingListed
+            sellerId={seller.id}
+            pincode={pincode}
+            onEnquire={enquireShop}
+            onChangePincode={onChangePincode}
+          />
+        </View>
       );
     if (shelf.isPending) {
       return (
-        <View style={styles.firstRow}>
+        <View style={[styles.sides, styles.firstRow]}>
           <LoadingSkeleton label="Loading products" variant="row" count={3} />
         </View>
       );
     }
     return (
-      <View style={styles.bleed}>
+      <View>
         {shelf.error ? (
           <LoadProblem
             error={shelf.error}
@@ -244,16 +246,14 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         }
         ListHeaderComponent={
           <>
-            {/* The header pads itself for the sides, so it runs past the list's margin. */}
-            <View style={styles.bleed}>
-              <ShopHeader
-                sellerId={seller.id}
-                name={seller.businessName}
-                total={total}
-                pincode={pincode}
-                onEnquire={enquireShop}
-              />
-            </View>
+            {/* Pads itself for the sides. A margin on the list instead would cut Back's touch box on Android. */}
+            <ShopHeader
+              sellerId={seller.id}
+              name={seller.businessName}
+              total={total}
+              pincode={pincode}
+              onEnquire={enquireShop}
+            />
             {seller.categories.length > 1 ? (
               <CategoryChips
                 categories={seller.categories}
@@ -262,13 +262,18 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
               />
             ) : null}
             {shelf.isRefetchError && rows.length > 0 ? (
-              <RefreshError message={shelf.error.message} onRetry={() => void shelf.refetch()} />
+              <View style={styles.sides}>
+                <RefreshError
+                  message={shelf.error.message}
+                  onRetry={() => void shelf.refetch()}
+                />
+              </View>
             ) : null}
           </>
         }
         ListEmptyComponent={empty}
         ListFooterComponent={
-          <>
+          <View style={styles.sides}>
             {footer()}
             <ReportShop
               id={seller.id}
@@ -277,10 +282,10 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
               pincode={pincode}
               returnTo={returnTo}
             />
-          </>
+          </View>
         }
         renderItem={({ item, index }) => (
-          <View style={index > 0 ? styles.nextRow : styles.firstRow}>
+          <View style={[styles.sides, index > 0 ? styles.nextRow : styles.firstRow]}>
             <ShopProductRow row={item} isWide={index === 0} onEnquire={enquireAbout} />
           </View>
         )}
@@ -302,7 +307,7 @@ function CategoryChips({ categories, selected, onSelect }: CategoryChipsProps) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={[styles.chips, styles.bleed]}
+      style={styles.chips}
       contentContainerStyle={styles.line}
       accessibilityLabel="Category"
     >
@@ -344,8 +349,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   fill: { flexGrow: 1 },
   loading: { paddingHorizontal: pageEdge, paddingTop: 12 },
-  page: { flexGrow: 1, paddingHorizontal: pageEdge },
-  bleed: { marginHorizontal: -pageEdge },
+  page: { flexGrow: 1 },
+  sides: { paddingHorizontal: pageEdge },
   chips: { marginTop: 12 },
   line: { gap: 8, paddingHorizontal: pageEdge },
   firstRow: { marginTop: 12 },

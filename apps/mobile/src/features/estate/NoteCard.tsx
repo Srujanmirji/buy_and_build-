@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
 export interface NoteCardProps {
@@ -10,18 +10,19 @@ export interface NoteCardProps {
   message?: string;
   /** White, for a note that only explains; tinted, for one that offers something. */
   isPlain?: boolean;
-  /** Beside the words when there is room, under them when not. */
+  /** Beside the words, or under them at large text. */
   action?: ReactNode;
 }
 
 /** A short note among the cards: "Cannot find it?", "Before you pay a booking amount". */
 export function NoteCard({ icon, title, message, isPlain = false, action }: NoteCardProps) {
   const c = useColors();
+  const isStacked = useWindowDimensions().fontScale > stackFromScale && Boolean(action);
   return (
     <View style={[styles.card, { backgroundColor: isPlain ? c.page : c.tint }]}>
       {icon ? <Icon name={icon} size={22} color={c.ink} /> : null}
-      <View style={styles.body}>
-        <View style={styles.words}>
+      <View style={isStacked ? styles.stacked : styles.body}>
+        <View style={isStacked ? styles.wordsStacked : styles.words}>
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
           {message ? <Text style={[textStyles.body, { color: c.ink }]}>{message}</Text> : null}
         </View>
@@ -41,4 +42,6 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 2 },
+  stacked: { flex: 1, flexDirection: 'column', gap: 12 },
+  wordsStacked: { gap: 2 },
 });

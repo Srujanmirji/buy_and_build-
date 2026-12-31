@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
@@ -67,14 +67,26 @@ export default function RequirementFormScreen() {
       isOpen = false;
     };
   }, [id, userId]);
-  // A phone that cannot keep it still sends it.
+  // A phone that cannot keep it still sends it, and then leaving has to ask.
+  const [isKept, setIsKept] = useState(true);
   const keep = useCallback(
     (draft: RequirementDraft) => {
-      if (userId !== undefined) void requirementDraft.save(userId, draft).catch(() => undefined);
+      if (userId === undefined) return;
+      void requirementDraft.save(userId, draft).then(
+        () => setIsKept(true),
+        () => setIsKept(false),
+      );
     },
     [userId],
   );
   const drop = () => void requirementDraft.clear().catch(() => undefined);
+  const clear = () => {
+    drop();
+    setFailure('');
+    setKept(NEW_DRAFT);
+    setFormKey((key) => key + 1);
+    AccessibilityInfo.announceForAccessibility('Form cleared');
+  };
   const saved = id ? mine.data?.find((requirement) => requirement.id === id) : undefined;
 
   if (block) return <BlockedPage block={block} leading="back" />;
@@ -153,7 +165,9 @@ export default function RequirementFormScreen() {
       failure={failure}
       isSending={post.isPending || update.isPending}
       canLeaveFreely={isChanged || user === null}
+      isKept={!saved && isKept}
       onChange={saved ? undefined : keep}
+      onClear={saved ? undefined : clear}
       onDiscard={saved ? undefined : drop}
     />
   );

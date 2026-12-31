@@ -206,6 +206,7 @@ function savedTab(
   isReduced = false,
   data: object = { items: [{ ...home, isAvailable: false }] },
   failed: { code: string; message: string } | null = null,
+  device: object = phone,
 ) {
   const scrolled: object[] = [];
   const told: string[] = [];
@@ -214,7 +215,7 @@ function savedTab(
   let leave = () => {};
   const { react, again } = hooks();
   const { SavedHomes } = load('./SavedHomes.tsx', {
-    ...phone,
+    ...device,
     react: {
       ...react,
       useCallback: (fn: unknown) => fn,
@@ -610,6 +611,117 @@ test('a new requirement opens with what was typed before, and forgets it once it
   assert.equal((draw()?.props.initial as { city: string }).city, '');
 });
 
+/** The requirement form's page: what the phone was asked to do, and the form as drawn. */
+async function requirementPage(params: object, save = async () => {}) {
+  const did: string[] = [];
+  const typed = { ...requirementForm.EMPTY_REQUIREMENT_DRAFT, intent: 'buy', city: 'Hubballi' };
+  const { react, again } = hooks();
+  const { default: Screen } = load<{ default: () => Drawn }>('../../app/requirements/form.tsx', {
+    ...phone,
+    'react-native': {
+      ...phone['react-native'],
+      AccessibilityInfo: { announceForAccessibility: () => {} },
+    },
+    react: { ...react, useCallback: (fn: unknown) => fn, useEffect: (run: () => void) => void run() },
+    'expo-router': { useLocalSearchParams: () => params },
+    '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+    '@/features/requirements/requirementForm': { ...requirementForm, fromRequirement: () => typed },
+    '@/features/requirements/requirementState': { canOpenAnother: () => true },
+    '@/features/requirements/requirementDraft': {
+      requirementDraft: { read: async () => typed, save, clear: async () => void did.push('clear') },
+    },
+    '@/features/requirements/useRequirements': {
+      useMyRequirements: () => ({ data: [{ id: 'r1', status: 'open' }] }),
+      usePostRequirement: () => ({}),
+      useUpdateRequirement: () => ({}),
+    },
+    '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+  });
+  const draw = () => {
+    again();
+    return Screen()?.props as {
+      key: string;
+      initial: { city: string };
+      isKept: boolean;
+      onChange?: (draft: object) => void;
+      onClear?: () => void;
+    };
+  };
+  const settle = () => new Promise((done) => setTimeout(done));
+  draw();
+  await settle();
+  return { draw, settle, did, typed };
+}
+
+test('leaving a new requirement asks nothing while the phone keeps it, and a posted one still asks', async () => {
+  const fresh = await requirementPage({});
+  fresh.draw().onChange?.(fresh.typed);
+  await fresh.settle();
+  assert.equal(fresh.draw().isKept, true);
+
+  const refusing = await requirementPage({}, () => Promise.reject(new Error('Full.')));
+  refusing.draw().onChange?.(refusing.typed);
+  await refusing.settle();
+  assert.equal(refusing.draw().isKept, false);
+
+  const posted = (await requirementPage({ id: 'r1' })).draw();
+  assert.equal(posted.isKept, false);
+  assert.equal(posted.onChange, undefined);
+  assert.equal(posted.onClear, undefined);
+});
+
+test('clearing a new requirement empties the form and what the phone kept', async () => {
+  const { draw, did } = await requirementPage({});
+  const before = draw();
+  assert.equal(before.initial.city, 'Hubballi');
+  before.onClear?.();
+  const after = draw();
+  assert.equal(after.initial.city, '');
+  assert.notEqual(after.key, before.key);
+  assert.deepEqual(did, ['clear']);
+});
+
+test('the requirement form asks before it leaves only for what would be lost, and before it clears', () => {
+  const blank = requirementForm.EMPTY_REQUIREMENT_DRAFT;
+  const typed = { ...blank, city: 'Hubballi' };
+  const form = (props: object) => {
+    const guards: { isDirty: boolean; isSaving: boolean }[] = [];
+    const alerts: { onPress?: () => void }[][] = [];
+    const { RequirementFormView } = load('../requirements/RequirementFormView.tsx', {
+      ...phone,
+      'react-native': {
+        ...phone['react-native'],
+        Alert: { alert: (_title: string, _text: string, buttons: []) => void alerts.push(buttons) },
+      },
+      react: { ...hooks().react, useEffect: () => {} },
+      '@/features/account/unsavedChanges': {
+        useUnsavedChangesGuard: (state: (typeof guards)[number]) => void guards.push(state),
+      },
+      '@/features/ui/TextLink': { TextLink: 'TextLink' },
+      '@/lib/useKeyboardInset': { useKeyboardCover: () => 0 },
+      './requirementForm': requirementForm,
+    });
+    const drawn = all(RequirementFormView?.({ initial: typed, isSending: false, ...props }));
+    const clear = drawn.find((each) => each.type === 'TextLink' && each.props.label === 'Clear the form');
+    return { guard: guards[0], clear, alerts };
+  };
+
+  const kept = form({ blank, isKept: true, onClear: () => {} });
+  assert.equal(kept.guard?.isDirty, false);
+  assert.equal(form({ blank, isKept: true, isSending: true }).guard?.isSaving, true);
+  assert.equal(form({ blank, isKept: false }).guard?.isDirty, true);
+  assert.equal(form({ initial: blank, blank, isKept: true, onClear: () => {} }).clear, undefined);
+  assert.equal(form({ saved: {} }).clear, undefined);
+
+  let cleared = 0;
+  const { clear, alerts } = form({ blank, isKept: true, onClear: () => void cleared++ });
+  (clear?.props.onPress as () => void)();
+  assert.equal(cleared, 0);
+  alerts[0]?.at(-1)?.onPress?.();
+  assert.equal(cleared, 1);
+});
+
 test('a sent requirement is in the loaded list at once, before that list loads again', async () => {
   const client = new QueryClient();
   const loaded = ['requirements', 'mine', 'u1'];
@@ -698,8 +810,10 @@ test('a shop shows the category in its address, and signing in comes back to it'
   });
   const draw = () => {
     const drawn = all(Shop());
-    const header = drawn.find((each) => each.type === 'FlatList')?.props.ListHeaderComponent;
+    const list = drawn.find((each) => each.type === 'FlatList')?.props;
+    const header = list?.ListHeaderComponent;
     return {
+      page: Object.assign({}, ...(list?.contentContainerStyle as object[])) as object,
       chips: all(header).filter((each) => each.type === 'Chip'),
       returnTo: drawn.find((each) => each.type === 'EnquireSheet')?.props.returnTo,
     };
@@ -707,6 +821,8 @@ test('a shop shows the category in its address, and signing in comes back to it'
 
   const first = draw();
   assert.equal(asked.at(-1), 'steel');
+  // Android cuts a button's touch box to the list's own margin, and Back reaches into it.
+  assert.equal('paddingHorizontal' in first.page, false);
   assert.equal(first.returnTo, '/shop/s1?category=steel');
   assert.deepEqual(first.chips.map((chip) => chip.props.isSelected), [false, false, true]);
   (first.chips[0]?.props.onPress as () => void)();
@@ -873,4 +989,75 @@ test('two details to add after posting are told apart, on screen and by a screen
     .filter((each) => each.type === 'TextLink' && each.props.label === 'Add')
     .map((each) => each.props.accessibilityLabel);
   assert.deepEqual(spoken, tips.map((tip) => `Add: ${tip}`));
+});
+
+/** The phone with its text set to a size. */
+const phoneAt = (fontScale: number) => ({
+  ...phone,
+  'react-native': {
+    ...phone['react-native'],
+    useWindowDimensions: () => ({ width: 412, fontScale }),
+    Text: 'Text',
+    Pressable: 'Pressable',
+  },
+  '@/lib/theme': { ...phone['@/lib/theme'], stackFromScale: 1.35 },
+  '@/lib/useColors': { useColors: () => ({}) },
+  '@/features/ui/Button': { Button: 'Button' },
+});
+/** Every style in use on the way down to a drawing's button, as one object each. */
+const directions = (drawn: unknown) =>
+  all(drawn)
+    .filter((each) => all(each.props.children).some((inner) => inner.type === 'Button'))
+    .map((each) => Object.assign({}, ...[each.props.style].flat(3).filter(Boolean)).flexDirection);
+
+test('in the yard, the price and Enquire go under the name once the text is large', () => {
+  const yard = (fontScale: number) => {
+    const { YardCard } = load('../catalogue/YardCard.tsx', {
+      ...phoneAt(fontScale),
+      './shelfLayout': { isEstimate: () => false, shelfPrice: () => ({ price: '1' }) },
+      './ShelfCards': { enquireAction: () => ({ label: 'Enquire' }) },
+    });
+    return YardCard?.({ cards: [{ name: 'Cement', group: { id: 'c' } }], pincode: '580020' });
+  };
+  const material = (drawn: unknown) => {
+    const pressable = all(drawn).find((each) => each.type === 'Pressable');
+    const style = pressable?.props.style as (state: object) => unknown;
+    return Object.assign({}, ...[style({ pressed: false })].flat(3).filter(Boolean));
+  };
+  assert.equal(directions(yard(1)).at(-1), 'row');
+  assert.equal(directions(yard(1.3)).at(-1), 'row');
+  assert.equal(material(yard(1)).flexDirection, 'row');
+  assert.equal(directions(yard(1.5)).at(-1), 'column');
+  assert.equal(material(yard(1.5)).flexDirection, undefined);
+});
+
+test('on Saved, a button goes under its words once the text is large', () => {
+  const action = { type: 'Button', props: {} };
+  const note = (fontScale: number, props: object) => {
+    const { NoteCard } = load('./NoteCard.tsx', phoneAt(fontScale));
+    return NoteCard?.({ title: 'Not found the right one?', ...props });
+  };
+  assert.deepEqual(directions(note(1, { action })), ['row', 'row']);
+  assert.deepEqual(directions(note(1.3, { action })), ['row', 'row']);
+  assert.deepEqual(directions(note(1.5, { action })), ['row', 'column']);
+
+  const gone = (fontScale: number) => {
+    const list = all(savedTab(false, undefined, null, phoneAt(fontScale))().rows);
+    return directions(list).at(-1);
+  };
+  assert.equal(gone(1), 'row');
+  assert.equal(gone(1.5), 'column');
+});
+
+test('on a project with no photo, larger text moves its words up, clear of the stage', () => {
+  const emptyTop = (fontScale: number) => {
+    const { ProjectCardView } = load('../projects/ProjectCardView.tsx', {
+      ...phoneAt(fontScale),
+      './projectWords': { projectWords: () => ({ stage: 'Ready to move' }) },
+    });
+    const photo = all(ProjectCardView?.({ project: { coverImageUrl: null } }));
+    return photo.find((each) => each.type === 'Photo')?.props.emptyTop;
+  };
+  assert.equal(emptyTop(1), undefined);
+  assert.equal(emptyTop(2), 16);
 });

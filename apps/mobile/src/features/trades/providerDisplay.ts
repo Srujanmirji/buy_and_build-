@@ -100,6 +100,21 @@ export function providerFacts(
   return facts;
 }
 
+/** What a row says to a screen reader. The trade is left out where the line under the name already begins with it. */
+export function rowSpoken(
+  provider: Pick<
+    PublicProvider,
+    'businessName' | 'category' | 'experienceYears' | 'projectsCompleted'
+  >,
+  detail: string,
+): string {
+  const trade = tradeLabel(provider.category);
+  const isSaid = `${detail}, `.startsWith(`${trade}, `);
+  return [provider.businessName, isSaid ? null : trade, detail, ...providerFacts(provider)]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** The locality the provider chose to show, and the city. */
 export function providerPlace(provider: PublicProvider): string {
   return [provider.locality, provider.city].filter((part) => part.trim() !== '').join(', ');

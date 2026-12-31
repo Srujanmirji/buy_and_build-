@@ -29,7 +29,7 @@ it('shows all section icons, reveals category services, and clears the old selec
     within(screen.getByRole('group', { name: 'Main service sections' })).getAllByRole('button'),
   ).toHaveLength(7);
   const sections = within(screen.getByRole('group', { name: 'Main service sections' }));
-  expect(sections.getByRole('button', { name: 'Automobile/vehicle services' })).toBeVisible();
+  expect(sections.getByRole('button', { name: 'Automobile / vehicle services' })).toBeVisible();
   expect(sections.queryByRole('button', { name: /^Other$/ })).not.toBeInTheDocument();
   await user.click(sections.getByRole('button', { name: 'Book tickets' }));
   expect(screen.getByRole('group', { name: /Book tickets — main service/ })).toBeVisible();

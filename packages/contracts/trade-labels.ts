@@ -33,7 +33,8 @@ const WORDING: readonly [RegExp, string][] = [
   [/\bDUSTING WIPING\b/, 'DUSTING, WIPING'],
   [/ (OCCUPIED|EMPTY) HOME$/, ', $1 HOME'],
   [/^SPACE PLANNING 2D 3D\b/, 'SPACE PLANNING AND 2D / 3D'],
-  [/(\w)\/ /g, '$1 / '],
+  [/\bROAD ROLLERS WITH OPERATORS\b/, 'ROAD ROLLER WITH OPERATOR'],
+  [/ *\/ */g, ' / '],
 ];
 
 const fix = (text: string, fixes: readonly [RegExp, string][]) =>
