@@ -1025,7 +1025,8 @@ test('in the yard, the price and Enquire go under the name once the text is larg
     return Object.assign({}, ...[style({ pressed: false })].flat(3).filter(Boolean));
   };
   assert.equal(directions(yard(1)).at(-1), 'row');
-  assert.equal(directions(yard(1.3)).at(-1), 'row');
+  // The first larger step most phones offer: beside a price there is no room for a long word.
+  assert.equal(directions(yard(1.3)).at(-1), 'column');
   assert.equal(material(yard(1)).flexDirection, 'row');
   assert.equal(directions(yard(1.5)).at(-1), 'column');
   assert.equal(material(yard(1.5)).flexDirection, undefined);

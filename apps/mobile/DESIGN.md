@@ -480,9 +480,9 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 - **Leaving a new requirement asks nothing,** because the phone keeps it and it is there next time. This replaces "Close
   still asks" just below. "Clear the form", an underlined link under the last card once something is filled in, asks and then
   empties it. The warning stays while changing a posted requirement, and where the phone could not keep the answers.
-- **At large text the yard card stacks:** past the size where words and buttons already part (`stackFromScale`), the name has
-  the whole width, with the price and then Enquire under it. Nothing moves below that size.
-  A note's button ("Post your need") and Remove on a saved home that is gone do the same.
+- **At large text the yard card stacks:** past 1.15 times the normal size, the same limit as a business's row, the name
+  has the whole width, with the price and then Enquire under it. Nothing moves below that size.
+  A note's button ("Post your need") and Remove on a saved home that is gone do the same past `stackFromScale`.
 - **Every slash in a trade's name has a space on both sides,** and "Road roller with operator" is one, like its neighbours.
   Here and on the website; the category ids, the saved interest names and the addresses are as they were. The headline
   the website writes for a new business uses the new words, and older headlines are shown with them.
