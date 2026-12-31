@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, it } from 'vitest';
+import { afterAll, beforeEach, expect, it } from 'vitest';
 
 import { sendWithStaticFiles, serverExpress } from '../lib/static-files';
 
@@ -38,9 +38,17 @@ async function headersFor(options?: Parameters<typeof express.static>[1]) {
   }
 }
 
-it('sends the given headers with each file, and keeps what the server asked for', async () => {
+beforeEach(() => {
+  express.static = original;
   sendWithStaticFiles({ 'X-Content-Type-Options': 'nosniff' });
+});
 
+it('lets a browser keep a file whose name never changes for a day', async () => {
+  // The server gives no options for the files outside /assets.
+  expect((await headersFor()).get('cache-control')).toBe('public, max-age=86400');
+});
+
+it('sends the given headers with each file, and keeps what the server asked for', async () => {
   const headers = await headersFor({ immutable: true, maxAge: '1y' });
 
   expect(headers.get('x-content-type-options')).toBe('nosniff');

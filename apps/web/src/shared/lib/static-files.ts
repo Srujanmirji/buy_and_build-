@@ -19,8 +19,15 @@ export function serverExpress(): Express {
 }
 
 /**
- * Sends `headers` with every file the web server hands out itself. Those never
- * reach entry.server.tsx.
+ * How long a browser keeps a file whose name never changes: the font, icons,
+ * theme script and share picture. A new version of one is seen a day later at
+ * most. The hashed files in /assets ask for their own year.
+ */
+const UNHASHED_MAX_AGE = '1d';
+
+/**
+ * Sends `headers`, and a time to keep it, with every file the web server hands
+ * out itself. Those never reach entry.server.tsx.
  *
  * react-router-serve has no setting for it. It loads our build before it asks
  * express for its file handlers, so replacing the function that makes them is
@@ -31,6 +38,7 @@ export function sendWithStaticFiles(headers: Record<string, string>): void {
   const makeHandler = express.static;
   express.static = (root, options) =>
     makeHandler(root, {
+      maxAge: UNHASHED_MAX_AGE,
       ...options,
       setHeaders: (response) => {
         for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
