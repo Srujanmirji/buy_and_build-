@@ -4,8 +4,12 @@ import { test } from 'node:test';
 import { MutationObserver, QueryClient, type MutationObserverOptions } from '@tanstack/react-query';
 import ts from 'typescript';
 import * as images from '../../lib/images.ts';
-import * as pendingUnblock from '../reveals/pendingUnblock.ts';
+import { HOME_DEALS } from '../home/homeDeals.ts';
 import { tabMethod } from '../navigation/sections.ts';
+import { projectListParams, withWords } from '../projects/projectSearch.ts';
+import * as pendingUnblock from '../reveals/pendingUnblock.ts';
+import * as deals from './deals.ts';
+import { EMPTY_FILTERS } from './searchFilters.ts';
 
 const anything = (): unknown =>
   new Proxy(function () {}, { get: () => anything(), apply: () => anything() });
@@ -432,4 +436,49 @@ test('the switch on Saved counts the searches shown, without one that can still 
   assert.equal(first.label, 'Searches 2');
   (first.list?.props.onHold as (search: object | null) => void)({ id: 's1' });
   assert.equal(draw().label, 'Searches 1');
+});
+
+/** The page's deal pills by name, and where the Projects one goes. */
+function dealPills(file: string, exported: string, props: object) {
+  const went: unknown[] = [];
+  const page = load(file, {
+    ...phone,
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      useLocalSearchParams: () => ({}),
+      router: { push: (to: unknown) => went.push(to) },
+    },
+    '@/features/estate/deals': deals,
+    './deals': deals,
+    '@/features/home/homeDeals': { HOME_DEALS },
+    '@/features/projects/projectSearch': { projectListParams, withWords },
+    '@/features/home/useCity': {
+      useCity: () => ({ city: { name: 'Dharwad', slug: 'dharwad' }, isReady: true }),
+    },
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    '@/features/ui/ScreenHeader': { ScreenHeader: 'ScreenHeader' },
+    '@/features/ui/Chip': { Chip: 'Chip' },
+    './filterLabels': { filterLabels: () => [] },
+    react: { useState: (first: unknown) => [first, () => {}] },
+  });
+  const pills = all(page[exported]?.(props)).filter((each) => each.type === 'Chip');
+  (pills.find((pill) => pill.props.label === 'Projects')?.props.onPress as () => void)();
+  return { labels: pills.map((pill) => pill.props.label), went };
+}
+
+test('the Properties page has Projects, and it opens the list for the city', () => {
+  const { labels, went } = dealPills('../../app/(properties)/(home)/discover.tsx', 'default', {});
+  assert.deepEqual(labels, ['Buy', 'Rent', 'PG', 'Projects', 'Commercial']);
+  assert.deepEqual(went, [{ pathname: '/projects', params: { city: 'Dharwad' } }]);
+});
+
+test('Search has Projects, which keeps the place and the words and stays in its tab', () => {
+  const { labels, went } = dealPills('./SearchHeader.tsx', 'SearchHeader', {
+    purpose: 'sale',
+    filters: { ...EMPTY_FILTERS, city: 'Dharwad', q: 'Vidyagiri' },
+  });
+  assert.deepEqual(labels, ['Filters', 'Buy', 'Rent', 'PG', 'Projects', 'Commercial']);
+  assert.deepEqual(went, [
+    { pathname: '/project-list', params: { q: 'Vidyagiri', city: 'Dharwad' } },
+  ]);
 });
