@@ -364,6 +364,17 @@ describe('the one address of every public page', () => {
     expect(robotsOf(tagsAt('build-and-repair', 'no-such-group'))).toBe('noindex');
   });
 
+  it('promises no reviews of a professional, who may have none', async () => {
+    const services = (await metaAt('services'))(metaArgs(null));
+    const professional = (providerPage.meta as unknown as PageMeta)(
+      metaArgs({ name: 'Asha Rao', path: '/services/PRO-1' }),
+    );
+
+    for (const tag of [...services, ...professional]) {
+      expect(tag.content ?? '').not.toMatch(/rating|review/i);
+    }
+  });
+
   it('gives a professional the address their own links use', () => {
     const meta = providerPage.meta as unknown as PageMeta;
     const tags = meta(metaArgs({ name: 'Asha Rao', path: '/services/experts/PRO-1' }));

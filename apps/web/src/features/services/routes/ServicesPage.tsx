@@ -8,7 +8,7 @@ export const meta: MetaFunction = ({ matches, location }) =>
   publicPageTags({
     title: 'Local services and tradespeople — Buy N Build',
     description:
-      'Find construction workers, home repair specialists and other local service providers near you, with ratings and reviews.',
+      'Find construction workers, home repair specialists and other local service providers near you, and get in touch with them directly.',
     url: pageUrl(matches, '/services'),
     isIndexed: location.search === '',
   });

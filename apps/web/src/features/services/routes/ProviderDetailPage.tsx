@@ -53,7 +53,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches }) =>
   data
     ? publicPageTags({
         title: `${data.name} — Buy N Build`,
-        description: `${data.name}: services, ratings and reviews on Buy N Build.`,
+        description: `${data.name} on Buy N Build: the services they offer, their work and how to reach them.`,
         url: pageUrl(matches, data.path),
       })
     : [{ title: 'Professional not found — Buy N Build' }];
