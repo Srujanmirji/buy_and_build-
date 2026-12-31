@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { placeLabel, useSelectedPlace } from '../../shared/stores/location.store';
 import { BrandLogo } from '../../shared/components/BrandLogo';
@@ -23,10 +23,30 @@ export function Header() {
   const propertiesTrigger = useRef<HTMLButtonElement>(null);
   const [isServicesMenuOpen, setIsServicesMenuOpen] = useState(false);
   const servicesTrigger = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  /** Pointing at an arrow opened its menu, so the click that follows has nothing left to do. */
+  const isOpenedByPointing = useRef(false);
+  /** Opened with the keyboard: focus goes in once the menu is on the page. */
+  const isFocusDue = useRef(false);
   const closeMenus = () => {
     setIsPropertiesMenuOpen(false);
     setIsServicesMenuOpen(false);
   };
+  const toggleMenu = (event: MouseEvent, isOpen: boolean, setIsOpen: (isOpen: boolean) => void) => {
+    // A key press on a button is a click with no count.
+    const isByKey = event.detail === 0;
+    const isAnswered = !isByKey && isOpen && isOpenedByPointing.current;
+    isOpenedByPointing.current = false;
+    if (isAnswered) return;
+    isFocusDue.current = isByKey && !isOpen;
+    closeMenus();
+    setIsOpen(!isOpen);
+  };
+  useEffect(() => {
+    if (!isFocusDue.current) return;
+    isFocusDue.current = false;
+    header.current?.querySelector<HTMLElement>('[data-mega-menu] button')?.focus();
+  }, [isPropertiesMenuOpen, isServicesMenuOpen]);
   const location = useLocation();
   useEffect(() => {
     setIsPropertiesMenuOpen(false);
@@ -35,10 +55,15 @@ export function Header() {
 
   return (
     <header
+      ref={header}
       className="marketplace-desktop-header"
       onMouseLeave={closeMenus}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') closeMenus();
+        if (event.key !== 'Escape') return;
+        if ((event.target as Element).closest('[data-mega-menu]')) {
+          (isPropertiesMenuOpen ? propertiesTrigger : servicesTrigger).current?.focus();
+        }
+        closeMenus();
       }}
     >
       <div className="marketplace-container marketplace-header-content">
@@ -47,6 +72,7 @@ export function Header() {
           <div
             className="marketplace-properties-nav"
             onMouseEnter={() => {
+              isOpenedByPointing.current = !isPropertiesMenuOpen;
               setIsServicesMenuOpen(false);
               setIsPropertiesMenuOpen(true);
             }}
@@ -59,7 +85,7 @@ export function Header() {
               data-tip="Browse property categories"
               className={`relative ${ICON_TIP}`}
               aria-expanded={isPropertiesMenuOpen}
-              onClick={() => setIsPropertiesMenuOpen((open) => !open)}
+              onClick={(event) => toggleMenu(event, isPropertiesMenuOpen, setIsPropertiesMenuOpen)}
             >
               <MarketplaceIcon name="chevron" />
             </button>
@@ -70,6 +96,7 @@ export function Header() {
           <div
             className="marketplace-properties-nav"
             onMouseEnter={() => {
+              isOpenedByPointing.current = !isServicesMenuOpen;
               setIsPropertiesMenuOpen(false);
               setIsServicesMenuOpen(true);
             }}
@@ -84,7 +111,7 @@ export function Header() {
               data-tip="Browse service categories"
               className={`relative ${ICON_TIP}`}
               aria-expanded={isServicesMenuOpen}
-              onClick={() => setIsServicesMenuOpen((open) => !open)}
+              onClick={(event) => toggleMenu(event, isServicesMenuOpen, setIsServicesMenuOpen)}
             >
               <MarketplaceIcon name="chevron" />
             </button>

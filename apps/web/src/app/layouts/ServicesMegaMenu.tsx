@@ -150,6 +150,7 @@ export function ServicesMegaMenu({
   return (
     <div
       ref={menuRef}
+      data-mega-menu
       className="absolute top-full left-0 right-0 w-full bg-white border-b border-slate-200 shadow-xl z-50 transition duration-200 animate-in fade-in slide-in-from-top-2"
     >
       <div className="max-w-7xl mx-auto px-6 py-4">
