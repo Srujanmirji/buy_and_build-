@@ -48,8 +48,8 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
   // A new deal starts a fresh search in the same place, as budgets and types differ per deal.
   const chooseDeal = (next: HomeDeal) => {
     if (next === 'projects') {
-      const params = withWords(filters.q, projectListParams(filters.city));
-      return router.push({ pathname: '/project-list', params });
+      const params = withWords(words, projectListParams(filters.city));
+      return router.push({ pathname: '/projects', params });
     }
     const fresh = dealSearch(next, filters.city, filters.q);
     onChange(fresh.purpose, { ...fresh.filters, sort: filters.sort });
@@ -66,6 +66,7 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
       />
       <ScrollView
         horizontal
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
         style={styles.bleed}
         contentContainerStyle={styles.pills}
@@ -74,6 +75,7 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
           label={count > 0 ? `Filters (${count})` : 'Filters'}
           accessibilityLabel={count > 0 ? `Filters, ${count} applied` : 'Filters'}
           isSelected={count > 0}
+          isTight
           isOnHeader
           onPress={onOpenFilters}
         />
@@ -82,6 +84,7 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
             key={option.id}
             label={option.label}
             isSelected={option.id === deal}
+            isTight
             isOnHeader
             onPress={() => chooseDeal(option.id)}
           />

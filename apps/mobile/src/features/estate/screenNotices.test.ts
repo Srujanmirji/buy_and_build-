@@ -439,7 +439,7 @@ test('the switch on Saved counts the searches shown, without one that can still 
 });
 
 /** The page's deal pills by name, and where the Projects one goes. */
-function dealPills(file: string, exported: string, props: object) {
+function dealPills(file: string, exported: string, props: object, typed?: string) {
   const went: unknown[] = [];
   const page = load(file, {
     ...phone,
@@ -459,7 +459,7 @@ function dealPills(file: string, exported: string, props: object) {
     '@/features/ui/ScreenHeader': { ScreenHeader: 'ScreenHeader' },
     '@/features/ui/Chip': { Chip: 'Chip' },
     './filterLabels': { filterLabels: () => [] },
-    react: { useState: (first: unknown) => [first, () => {}] },
+    react: { useState: (first: unknown) => [typed ?? first, () => {}] },
   });
   const pills = all(page[exported]?.(props)).filter((each) => each.type === 'Chip');
   (pills.find((pill) => pill.props.label === 'Projects')?.props.onPress as () => void)();
@@ -472,13 +472,11 @@ test('the Properties page has Projects, and it opens the list for the city', () 
   assert.deepEqual(went, [{ pathname: '/projects', params: { city: 'Dharwad' } }]);
 });
 
-test('Search has Projects, which keeps the place and the words and stays in its tab', () => {
-  const { labels, went } = dealPills('./SearchHeader.tsx', 'SearchHeader', {
-    purpose: 'sale',
-    filters: { ...EMPTY_FILTERS, city: 'Dharwad', q: 'Vidyagiri' },
-  });
+test('Search has Projects, which keeps the place and the words typed, searched or not', () => {
+  const props = { purpose: 'sale', filters: { ...EMPTY_FILTERS, city: 'Dharwad', q: 'Old' } };
+  const { labels, went } = dealPills('./SearchHeader.tsx', 'SearchHeader', props, 'Vidyagiri');
   assert.deepEqual(labels, ['Filters', 'Buy', 'Rent', 'PG', 'Projects', 'Commercial']);
   assert.deepEqual(went, [
-    { pathname: '/project-list', params: { q: 'Vidyagiri', city: 'Dharwad' } },
+    { pathname: '/projects', params: { q: 'Vidyagiri', city: 'Dharwad' } },
   ]);
 });

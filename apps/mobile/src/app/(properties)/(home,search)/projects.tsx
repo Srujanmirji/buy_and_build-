@@ -29,8 +29,9 @@ import { useColors } from '@/lib/useColors';
 const LOAD_MORE_ERROR = 'Couldn’t load more projects. Try again.';
 
 /**
- * All new projects, with search and filters, opened by "See all" on Home. The
- * search lives in the route's parameters (project rule): `city` (a name, or
+ * All new projects, with search and filters, opened from Home, Properties and
+ * Search. It is in both tabs' stacks, so Back returns to the one it was opened
+ * in, as from the builders beside it. The search lives in the route's parameters (project rule): `city` (a name, or
  * "all"; the chosen city when unsaid), `q`, `stage`, `bhk` and `builder`.
  */
 export default function Projects() {

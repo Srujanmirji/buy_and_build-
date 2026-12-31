@@ -69,6 +69,7 @@ export default function Discover() {
           />
           <ScrollView
             horizontal
+            keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
             accessibilityLabel="Deal type"
             style={styles.bleed}
