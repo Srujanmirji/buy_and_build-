@@ -224,7 +224,8 @@ function PhotoUpload({ products, onDone }: UploadProps) {
         aria-label="Choose product photos"
         disabled={isSending}
         onChange={(event) => choose(event.target.files)}
-        className="block w-full text-sm"
+        // Taller to tap; the margins give the added space back, here and on the sheet pickers.
+        className="!mt-1.5 -mb-2.5 block min-h-11 w-full py-2.5 text-sm"
       />
 
       {photos.length > 0 && (
@@ -264,7 +265,7 @@ function PhotoUpload({ products, onDone }: UploadProps) {
                       const target = photoTarget(`${event.target.value}.jpg`, codes);
                       if (target) change(photo.key, { target });
                     }}
-                    className="w-48 rounded-lg border border-outline px-2 py-1.5 text-sm"
+                    className="min-h-11 w-48 rounded-lg border border-outline px-2 py-1.5 text-sm"
                   />
                 ) : (
                   <span
@@ -404,7 +405,7 @@ function SheetUpload({ products, onDone }: UploadProps) {
             input.value = '';
           });
         }}
-        className="block w-full text-sm"
+        className="!mt-1.5 -mb-2.5 block min-h-11 w-full py-2.5 text-sm"
       />
 
       {error !== '' && (

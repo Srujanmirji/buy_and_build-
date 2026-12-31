@@ -15,7 +15,10 @@ test.each([
     'UsersManager',
     /className=(?:"|\{`)[^"`]*(?:cursor-pointer bg-transparent|rounded-lg text-\[11px\])[^"`]*/g,
   ],
-])('%s gives its table buttons a 44 px height', (name, controls) => {
+  ['AdForm', /'mt-1 block [^']*'/g],
+  ['BulkProductsView', /className="[^"]*(?:block [^"]*w-full|w-48)[^"]*"/g],
+  ['AddProductsSheet', /className="[^"]*block [^"]*w-full[^"]*"/g],
+])('%s gives its controls a 44 px height', (name, controls) => {
   const found = read(name).match(controls) ?? [];
   expect(found.length).toBeGreaterThan(0);
   for (const control of found) expect(control).toContain('min-h-11');

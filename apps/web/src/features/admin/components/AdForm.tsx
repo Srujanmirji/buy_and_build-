@@ -27,7 +27,7 @@ type Field = 'advertiserName' | 'headline' | 'ctaLabel' | 'targetUrl' | 'startsA
 type FieldErrors = Partial<Record<Field, string>>;
 
 const FIELD =
-  'mt-1 block w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface aria-[invalid=true]:border-rose-500';
+  'mt-1 block min-h-11 w-full rounded-xl border border-outline-variant px-3 py-2 text-sm font-normal text-on-surface aria-[invalid=true]:border-rose-500';
 const LABEL = 'block text-xs font-bold text-on-surface-variant';
 const fieldId = (field: Field) => `ad-${field}`;
 
