@@ -593,7 +593,9 @@ test('a sent requirement is in the loaded list at once, before that list loads a
   const client = new QueryClient();
   const loaded = ['requirements', 'mine', 'u1'];
   const unread = ['requirements', 'mine', 'u2'];
+  const empty = ['requirements', 'mine', 'u3'];
   client.setQueryData(loaded, [{ id: 'r1' }]);
+  client.setQueryData(empty, []);
   // On screen, as under the form, with a reload that never answers.
   const stop = new QueryObserver(client, {
     queryKey: loaded,
@@ -624,6 +626,7 @@ test('a sent requirement is in the loaded list at once, before that list loads a
   // A reload that already had it, landing first, must not make two of it.
   await post();
   const again = client.getQueryData(loaded);
+  const first = client.getQueryData(empty);
   const never = client.getQueryData(unread);
   stop();
   client.clear();
@@ -632,6 +635,7 @@ test('a sent requirement is in the loaded list at once, before that list loads a
   assert.deepEqual(list, [{ id: 'r2' }, { id: 'r1' }]);
   assert.equal(reload, 'fetching');
   assert.deepEqual(again, [{ id: 'r2' }, { id: 'r1' }]);
+  assert.deepEqual(first, [{ id: 'r2' }]);
   assert.equal(never, undefined);
 });
 
