@@ -665,6 +665,29 @@ describe('posting a property', () => {
     await waitFor(() => expect(screen.queryByText(/A photo did not upload\./)).not.toBeInTheDocument());
   });
 
+  test('a photo that cannot go up is only removed: no cover, no room, and no broken picture', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    vi.mocked(listingsApi.uploadListingPhoto)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new ApiError(400, 'That photo could not be read.', 'IMAGE_UNREADABLE'));
+    renderAt('photos');
+
+    await user.upload(await screen.findByLabelText(/^Photos/), [png('front.png'), png('kitchen.png')]);
+    await screen.findByText('That photo could not be read.');
+
+    // The first may still go up, so it keeps its choices.
+    expect(screen.getByLabelText(/photo 1$/, { selector: 'select' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/photo 2$/, { selector: 'select' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Make cover/ })).not.toBeInTheDocument();
+
+    fireEvent.error(screen.getByRole('img', { name: 'Photo 2' }));
+    expect(screen.queryByRole('img', { name: 'Photo 2' })).not.toBeInTheDocument();
+    expect(screen.getByText('No preview')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Photo 1' })).toBeInTheDocument();
+  });
+
   test('the hold stops naming Retry once the only photo offered it is removed', async () => {
     const user = userEvent.setup();
     signInAsBuyer();

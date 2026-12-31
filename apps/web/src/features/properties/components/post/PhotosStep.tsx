@@ -38,6 +38,16 @@ interface PhotosStepProps {
 /** The picked files that may be sent (the shared rule), up to the room left, and why any were not kept. */
 const pick = (files: FileList, have: number, max: number, noun: string) => pickPhotos([...files], have, max, noun);
 
+/** A photo or plan on its tile, or words in its place when the browser cannot draw the file. */
+function TilePicture({ url, alt }: { url: string; alt: string }) {
+  const [isBroken, setIsBroken] = useState(false);
+  if (isBroken) return <p className="property-post-no-preview">No preview</p>;
+  return <img src={photoAt(url, 480)} alt={alt} loading="lazy" onError={() => setIsBroken(true)} />;
+}
+
+/** One that can never go up has only its Remove. */
+const isRefused = (photo: PickedPhoto) => photo.status === 'failed' && !canRetryPhoto(photo);
+
 /**
  * Photos, floor plans and a title — then a preview of the
  * card buyers will see, so nothing about it is a surprise.
@@ -193,18 +203,20 @@ export function PhotosStep({
             <ul className="property-post-thumbs" aria-label="Photos you picked">
               {photos.map((photo, index) => (
                 <li key={photo.id}>
-                  <img src={photoAt(photo.url, 480)} alt={`Photo ${index + 1}`} loading="lazy" />
+                  <TilePicture url={photo.url} alt={`Photo ${index + 1}`} />
                   {index === 0 ? <span className="property-post-cover">Cover</span> : null}
                   {state(photo, `photo ${index + 1}`)}
-                  <PhotoTagSelect
-                    className="property-post-photo-tag"
-                    kind={kind}
-                    value={photo.tag}
-                    onChange={(next) => uploads.setTag(photo.id, next)}
-                    photoName={`photo ${index + 1}`}
-                  />
+                  {isRefused(photo) ? null : (
+                    <PhotoTagSelect
+                      className="property-post-photo-tag"
+                      kind={kind}
+                      value={photo.tag}
+                      onChange={(next) => uploads.setTag(photo.id, next)}
+                      photoName={`photo ${index + 1}`}
+                    />
+                  )}
                   <div>
-                    {index > 0 ? (
+                    {index > 0 && !isRefused(photo) ? (
                       <button
                         type="button"
                         id={controlId('cover', photo.id)}
@@ -265,7 +277,7 @@ export function PhotosStep({
               <ul className="property-post-thumbs" aria-label="Floor plans you picked">
                 {floorPlans.map((plan, index) => (
                   <li key={plan.id}>
-                    <img src={photoAt(plan.url, 480)} alt={`Floor plan ${index + 1}`} loading="lazy" />
+                    <TilePicture url={plan.url} alt={`Floor plan ${index + 1}`} />
                     {state(plan, `floor plan ${index + 1}`)}
                     <div>
                       <button
