@@ -449,7 +449,7 @@ export function MaterialsPage() {
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm [@media(max-height:275px)]:relative">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+          <div className="flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
               <span className="text-slate-950 font-black text-xl tracking-tighter">Materials</span>
             </div>
@@ -594,7 +594,7 @@ export function MaterialsPage() {
           directory, so the products are the first thing under the categories
           instead of a long box of checkboxes.
         */}
-        <div className="lg:hidden flex items-center justify-between gap-3">
+        <div className="lg:hidden flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setFiltersOpen((current) => !current)}
