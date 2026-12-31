@@ -183,10 +183,23 @@ export function PostPropertyPage({ editListingId }: PostPropertyPageProps = {}) 
   }
   // The address and its state name the last person's draft, step and refusal.
   if (holder.leftKey === location.key) return <Navigate to={location.pathname} replace state={null} />;
-  return <PostPropertyForm key={holder.turn} editListingId={editListingId} holderId={holder.userId} />;
+  return (
+    <PostPropertyForm
+      key={holder.turn}
+      editListingId={editListingId}
+      holderId={holder.userId}
+      onOwnerBack={() => setHolder((current) => ({ ...current, turn: current.turn + 1 }))}
+    />
+  );
 }
 
-function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & { holderId: string | undefined }) {
+interface PostPropertyFormProps extends PostPropertyPageProps {
+  holderId: string | undefined;
+  /** The owner of the kept draft signed in before anything was typed: the form begins again with it. */
+  onOwnerBack: () => void;
+}
+
+function PostPropertyForm({ editListingId, holderId, onOwnerBack }: PostPropertyFormProps) {
   const isEditing = editListingId !== undefined;
   const navigate = useNavigate();
   const location = useLocation();
@@ -311,6 +324,10 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
   // the last save: a draft named in the link, else the one this browser was
   // saving to. With neither, a draft saved elsewhere is offered.
   const sessionId = session?.user.id;
+  useEffect(() => {
+    if (sessionId && isAnothersDraft.current && changes.current === 0) onOwnerBack();
+    // Only a sign-in brings the owner back.
+  }, [sessionId]);
   const latest = useRef(draft);
   latest.current = draft;
   /** The form as it was when another draft was asked for by its link. */
@@ -619,7 +636,10 @@ function PostPropertyForm({ editListingId, holderId }: PostPropertyPageProps & {
         failed.push(item);
         continue;
       }
-      const show = (fraction: number) => setMediaUpload({ media: item.media, fraction });
+      const show = (fraction: number) => {
+        if (accountHere() !== sender) controller.abort();
+        setMediaUpload({ media: item.media, fraction });
+      };
       setSubmission((current) =>
         current.state === 'sending' ? { state: 'sending', message: `Uploading the ${item.media}…` } : current,
       );

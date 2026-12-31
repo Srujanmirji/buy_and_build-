@@ -1616,6 +1616,20 @@ describe('posting a property', () => {
     });
   });
 
+  test('a draft kept after an expired session is opened again once its owner signs in', async () => {
+    const user = userEvent.setup();
+    signInAsBuyer();
+    onServerDraft();
+    clearSession({ keepSellerDraft: true });
+    renderAt('photos');
+    await screen.findByRole('heading', { name: /What are you listing/ });
+    act(() => signInAsBuyer());
+
+    await waitFor(() => expect(listingsApi.fetchOwnListing).toHaveBeenCalledWith('d-1'));
+    await user.click(await screen.findByRole('radio', { name: 'Agent' }));
+    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).toContain(READY.title);
+  });
+
   test('a retry overtaken by "Start a new one" changes nothing', async () => {
     const user = userEvent.setup();
     signInAsBuyer();
