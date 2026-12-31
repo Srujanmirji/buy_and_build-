@@ -85,6 +85,10 @@ describe('claims the site cannot back', () => {
     );
 
     expect(screen.queryByText(/Verified before visible/i)).toBeNull();
+    expect(screen.queryByText(/after a one-time verification/i)).toBeNull();
+    expect(
+      screen.getByText(/owners and trade professionals can list straight away, without documents/i),
+    ).toBeInTheDocument();
   });
 
   it('sign-in promises no 60-minute delivery', () => {
