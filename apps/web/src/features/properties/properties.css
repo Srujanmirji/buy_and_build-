@@ -636,6 +636,12 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 }
 .property-search-post {
   display: none;
+  /* Room for the focus ring; the link is pinned right, so its words stay put. */
+  padding-left: 6px;
+}
+/* The strip scrolls sideways and cuts off whatever is drawn outside it. */
+.property-marketplace .property-search-tabs :focus-visible {
+  outline-offset: -2px;
 }
 .property-search-form {
   display: grid;
