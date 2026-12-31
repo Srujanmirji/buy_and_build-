@@ -2,7 +2,9 @@
 
 App Store Connect, then your app, then **App Privacy**. Go screen by screen.
 
-These answers describe version 1.0.0 (build 9) as the code is on 28 December 2026, with push notifications switched on and materials ordering and Premium switched off. If either of those is turned on, or payments, ads, analytics or another company's crash reporting tool are added, come back and change them before that version goes out.
+**Status on 31 December 2026:** the answers are saved in App Store Connect but not published. The client approves the privacy wording first, then an account admin presses **Publish**.
+
+These answers describe version 1.0.0 (build 13) as the code is on 31 December 2026, with push notifications switched on and materials ordering and Premium switched off. If either of those is turned on, or payments, ads, analytics or another company's crash reporting tool are added, come back and change them before that version goes out.
 
 These answers cover the app. In the app, a service business that asks to be verified sends its PAN number and pictures of its papers, and that is declared below. OWNER: the website collects more papers, from sellers, agents and property owners. The app opens those pages in Safari, not inside itself; ask your lawyer whether they must be declared here too.
 
@@ -35,7 +37,7 @@ Fix the policy first. See `privacy-policy-fixes.md`. It must also mention error 
 | Identifiers | **Device ID** | The push token of a phone that allows alerts, sent to our server and Expo. In builds from 9 | `apps/mobile/src/features/notifications/pushDevice.ts` |
 | Usage Data | **Product Interaction** | Which numbers the user asked for, saved homes, "I'm interested", who they blocked, and which notifications they read. Opening a listing also adds one to its view count, without keeping who opened it | `apps/mobile/src/features/reveals/reveals.client.ts`, `apps/mobile/src/features/estate/useShortlist.ts`, `apps/mobile/src/features/trades/useSendInterest.ts`, `apps/mobile/src/features/reveals/blocks.client.ts`, `apps/mobile/src/features/estate/estate.client.ts` |
 | Other Data | **Other Data Types** | Optional GSTIN. For a service business that asks to be verified: its PAN number, and the number of its GST registration, trade licence or Council of Architecture registration. Also the IP address and software description stored with each sign-in, and a scrambled form of the IP address kept for a short time when a code is asked for, for security | `apps/mobile/src/features/account/EditProfileForm.tsx`, `apps/mobile/src/features/trades/checkRules.ts`, `apps/mobile/src/features/trades/owner.client.ts`, `apps/api/src/modules/identity/identity.schema.ts` (`sessions`) |
-| Diagnostics | **Crash Data** | When a screen breaks, the app sends our server the error message, technical trace, screen name (when known), app version and a short description of the phone software | `apps/mobile/src/lib/reportError.ts`, `apps/api/src/platform/observability/observability.routes.ts` |
+| Diagnostics | **Crash Data** | When something in the app breaks, it sends our server the error message, technical trace, screen name (when known), app version and a short description of the phone software | `apps/mobile/src/lib/reportError.ts`, `apps/api/src/platform/observability/observability.routes.ts` |
 | Diagnostics | **Other Diagnostic Data** | The same kind of report when the app cannot read an item in a list | `apps/mobile/src/lib/api.ts`, `apps/mobile/src/lib/reportError.ts` |
 
 ## Screen 4: For each data type you ticked
