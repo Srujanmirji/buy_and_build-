@@ -264,7 +264,8 @@ export function FeaturedProducts({
         </Link>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      {/* --column caps the columns; the rem minimum makes fewer of them when the text is enlarged. */}
+      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,var(--column))),1fr))] gap-3 [--column:34%] md:gap-4 md:[--column:21%]">
         {isLoading ? (
           Array.from({ length: 4 }, (_, position) => (
             <Skeleton key={position} className="h-64 rounded-2xl" />
@@ -382,7 +383,7 @@ export function BrandGrid({ brands }: BrandGridProps) {
         <p className="text-xs md:text-sm text-slate-600 mt-0.5">
           Trusted building-material brands, sold by local sellers
         </p>
-        <ul className="mt-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+        <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5rem,var(--column))),1fr))] gap-3 [--column:26%] sm:[--column:21%] md:[--column:15%]">
           {brands.map((brand) => (
             <li key={brand.slug}>
               <Link

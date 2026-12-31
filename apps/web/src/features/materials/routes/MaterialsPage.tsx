@@ -527,7 +527,8 @@ export function MaterialsPage() {
         <div className="max-w-7xl mx-auto space-y-4">
           <h3 className="font-heading font-black text-lg md:text-xl text-slate-900">Explore Building Categories</h3>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {/* --column caps the columns at 2, 3, 4 and 5; the rem minimum makes fewer of them when the text is enlarged. */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,var(--column))),1fr))] gap-3 [--column:34%] sm:[--column:26%] md:[--column:21%] lg:[--column:17%]">
             {visibleCategories.map((cat) => (
               // Straight to the list of its products, with the filters beside it.
               <Link
@@ -905,7 +906,7 @@ export function MaterialsPage() {
           ) : (
             <>
             <ul
-              className={layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'space-y-3'}
+              className={layout === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,var(--column))),1fr))] gap-3 [--column:34%] sm:[--column:26%]' : 'space-y-3'}
               aria-label="Products"
             >
               {cards.map((prod, index) => {
