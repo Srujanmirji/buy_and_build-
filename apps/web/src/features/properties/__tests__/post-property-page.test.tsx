@@ -1483,7 +1483,10 @@ describe('posting a property', () => {
     fireEvent.change(await dialog.findByLabelText(/Digit 1/i), { target: { value: '123456' } });
 
     await screen.findByRole('heading', { name: /What are you listing/ });
-    expect(localStorage.getItem('buybuild_owner_listing_draft_v1')).not.toContain('today');
+    for (const theirs of ['today', READY.title, READY.locality]) {
+      expect(localStorage.getItem('buybuild_owner_listing_draft_v1') ?? '').not.toContain(theirs);
+      expect(document.body).not.toHaveTextContent(theirs);
+    }
     expect(unsentMark()).toBeNull();
     expect(listingsApi.startListingDraft).not.toHaveBeenCalled();
   });
