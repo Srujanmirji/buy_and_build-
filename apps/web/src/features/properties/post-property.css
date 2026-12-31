@@ -750,7 +750,7 @@
     padding-inline: 32px;
   }
 }
-.property-post-aside {
+.property-marketplace .property-post-aside {
   margin-top: 20px;
   text-align: center;
   font-size: var(--property-text-sm);
@@ -930,6 +930,7 @@ button.property-post-upload:focus-visible {
 .property-post-thumbs li {
   position: relative;
   display: grid;
+  align-content: start;
   gap: 6px;
 }
 .property-post-thumbs img {
@@ -938,6 +939,16 @@ button.property-post-upload:focus-visible {
   object-fit: cover;
   border-radius: 10px;
   background: var(--property-mist);
+}
+.property-marketplace .property-post-no-preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: var(--property-mist);
+  color: var(--property-muted);
+  font-size: var(--property-text-xs);
 }
 .property-post-cover {
   position: absolute;
@@ -955,7 +966,8 @@ button.property-post-upload:focus-visible {
   gap: 6px;
 }
 .property-post-thumbs button {
-  flex: 1;
+  /* Shared out after the words, so the longer pair of words keeps space beside it. */
+  flex: 1 1 auto;
   min-height: 44px;
   border: 1px solid var(--property-chip-border);
   border-radius: var(--property-card-radius);

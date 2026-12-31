@@ -100,7 +100,8 @@ export function ReportOrBlock<R extends string>({
   if (!session) {
     if (!returnPath) return null;
     return (
-      <p className="mt-4 text-xs text-on-surface-variant" id="report">
+      // `!`: the property pages reset paragraph margins with a rule that outranks a plain class.
+      <p className="!mt-4 text-xs text-on-surface-variant" id="report">
         Something wrong with this {noun}?{' '}
         <Link
           to={`/auth?redirect=${encodeURIComponent(`${returnPath}#report`)}`}

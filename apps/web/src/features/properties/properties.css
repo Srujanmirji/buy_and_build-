@@ -154,6 +154,12 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 .property-marketplace :is(section, [id]) {
   scroll-margin-top: 100px;
 }
+/* Whatever the keyboard reaches stops below the header, not under it. A short screen pins none. */
+@media (min-height: 401px) {
+  .property-marketplace :is(main, .property-footer) :is(a, button, input, select, textarea, summary) {
+    scroll-margin-top: 96px;
+  }
+}
 .property-marketplace #main-content:focus {
   outline: none;
 }
@@ -2919,6 +2925,7 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   font-size: var(--property-text-xs);
 }
 .property-seller #contact > p {
+  margin-top: 8px;
   font-size: var(--property-text-xs);
 }
 .property-seller-closed {
@@ -3076,6 +3083,10 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
 .property-detail-muted {
   margin: 8px 0 12px;
   color: var(--property-muted);
+}
+/* The reset at the top of this file outranks a plain class, so the space is given here. */
+.property-detail-muted + .property-compare-button {
+  margin-top: 12px;
 }
 .property-facts {
   display: grid;
@@ -3337,6 +3348,23 @@ html.dark .property-nearby-categories button[aria-pressed='true']:focus-visible 
   color: var(--property-muted);
   font-size: var(--property-text-sm);
   font-weight: 600;
+}
+
+/* The listing page pins more: the tabs under the header, and on a phone the contact bar. */
+.property-marketplace main .property-detail-shell :is(a, button, input, select, textarea, summary) {
+  scroll-margin-top: var(--property-section-offset);
+}
+.property-marketplace main .property-sticky-nav a {
+  scroll-margin-top: 0;
+}
+@media (max-width: 1023px) and (min-height: 401px) {
+  html:has(.property-detail-page.has-contact-bar) {
+    scroll-padding-bottom: 96px;
+  }
+  /* The footer ends the page, so the room for the bar is under its last links. */
+  .property-marketplace:has(.property-detail-page.has-contact-bar) .property-footer {
+    padding-bottom: 96px;
+  }
 }
 
 @media (min-width: 640px) {
@@ -3937,6 +3965,15 @@ details.property-filter-group {
     flex-shrink: 0;
   }
 }
+/* What the keyboard reaches in the results stops below that row; the row itself never needs moving. */
+@media (max-width: 1023px) and (min-height: 401px) {
+  .property-marketplace main .property-search-results :is(a, button, input, select, textarea, summary) {
+    scroll-margin-top: 200px;
+  }
+  .property-marketplace main .property-search-toolbar :is(a, button, select) {
+    scroll-margin-top: 0;
+  }
+}
 @media (max-width: 639px) {
   /* Icons only on a phone; the words stay for screen readers. */
   .property-wide-label {
@@ -4133,7 +4170,7 @@ details.property-filter-group {
   font: inherit;
   font-size: var(--property-text-sm);
 }
-.project-count {
+.property-marketplace .project-count {
   margin: 8px 0 16px;
   color: var(--property-muted);
 }

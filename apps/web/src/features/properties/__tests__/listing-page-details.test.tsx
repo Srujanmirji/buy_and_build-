@@ -62,6 +62,15 @@ it('the locality line names the city once', () => {
   expect(own.querySelector('.property-locality-name')).toHaveTextContent(/^Hubballi Unkal$/);
 });
 
+it('keeps the band about listing a property out of the contact card’s columns', () => {
+  renderPage(FLAT);
+  // The card is pinned within its own columns, so anything inside them can end up under it.
+  const columns = screen.getByRole('complementary', { name: 'Contact' }).parentElement;
+  const band = screen.getByRole('complementary', { name: 'List your property' });
+  expect(columns).not.toContainElement(band);
+  expect(within(band).getByRole('link', { name: 'Post your property' })).toHaveAttribute('href', '/properties/post');
+});
+
 describe('the listing gallery', () => {
   const openViewer = async (user: ReturnType<typeof userEvent.setup>) => {
     // The phone strip and the wide-screen mosaic both open it; either will do.
