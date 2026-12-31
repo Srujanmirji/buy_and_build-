@@ -7,7 +7,7 @@ import { lookupPincode } from '@/features/estate/estate.client';
 import { useLocation } from '@/features/location/locationStore';
 import { PlaceSearch } from '@/features/location/PlaceSearch';
 import type { PlaceRow } from '@/features/location/places';
-import { pincodeWhy } from '@/features/trades/providerSearch';
+import { pincodeWhy, siteNote } from '@/features/trades/providerSearch';
 import { Button } from '@/features/ui/Button';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
@@ -124,12 +124,7 @@ function PincodeForm({ onClose, onChosen }: { onClose: () => void; onChosen: () 
           onSubmitEditing={() => isReady && choose(draft)}
         />
         <Text style={[textStyles.note, { color: c.muted }]}>
-          {city
-            ? `${city.name} has many pincodes. ${why || 'Type yours.'}`
-            : why ||
-              (isFromAccount
-                ? 'From your account. Change it here for a site somewhere else.'
-                : 'Enter your site’s pincode to see the shops that serve it.')}
+          {siteNote({ typed: draft, pincode, isFromAccount, city: city?.name })}
         </Text>
       </View>
       {place ? (
