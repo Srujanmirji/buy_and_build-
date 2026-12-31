@@ -7,7 +7,8 @@ import { listMyListingDocuments, uploadListingDocument } from '@/features/estate
 import { IconRow } from '@/features/estate/IconRow';
 import { launchPicker } from '@/features/ui/PhotoSourceSheet';
 import { useReduceMotion } from '@/lib/motion';
-import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { onlyPhoto } from '@/lib/photoCopies';
+import { photoFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { useUpload } from '@/lib/useUpload';
 import { documentName, sendDocument, type PickedDocument } from '../../documents';
 import { FieldError } from '../../fields';
@@ -26,8 +27,8 @@ function useDocuments(listingId: string) {
   /** The busy one is still being handed over by the phone, not going up yet. */
   const [isPreparing, setPreparing] = useState(false);
   const [problems, setProblems] = useState<Partial<Record<Kind, string>>>({});
-  // The last file for each kind that did not go up, so Try again does not ask for it twice.
-  const [failed, setFailed] = useState<Partial<Record<Kind, PickedDocument>>>({});
+  // The last file for each kind that did not go up, so Try again does not ask for it twice. `isEarlier`: a photo chosen since could not be read.
+  const [failed, setFailed] = useState<Partial<Record<Kind, { file: PickedDocument; isEarlier: boolean }>>>({});
 
   const send = async (kind: Kind, label: string, file: PickedDocument) => {
     setBusy(kind);
@@ -44,7 +45,7 @@ function useDocuments(listingId: string) {
       return;
     }
     setProblems((now) => ({ ...now, [kind]: result.message }));
-    setFailed((now) => ({ ...now, [kind]: file }));
+    setFailed((now) => ({ ...now, [kind]: { file, isEarlier: false } }));
     // A cancelled or dropped paper may be stored already: show what is really on file.
     void documents.refetch();
     AccessibilityInfo.announceForAccessibility(result.message);
@@ -62,13 +63,16 @@ function useDocuments(listingId: string) {
         quality: 0.9,
         exif: false,
       });
-      const asset = result.canceled ? undefined : result.assets[0];
-      if (asset) file = { ...exportedImage(asset, process.env.EXPO_OS), name: asset.fileName ?? '' };
-    } catch {
-      setProblems((now) => ({ ...now, [kind]: pickFailedWords(from) }));
-      // "Try that file again" would send the one before, not the one that could not be read.
-      setFailed((now) => ({ ...now, [kind]: undefined }));
-      AccessibilityInfo.announceForAccessibility(pickFailedWords(from));
+      const asset = onlyPhoto(result);
+      if (asset) file = { ...exportedImage(asset), name: asset.fileName ?? '' };
+    } catch (cause) {
+      const words = photoFailedWords(from, cause);
+      setProblems((now) => ({ ...now, [kind]: words }));
+      setFailed((now) => {
+        const last = now[kind];
+        return last ? { ...now, [kind]: { ...last, isEarlier: true } } : now;
+      });
+      AccessibilityInfo.announceForAccessibility(words);
     } finally {
       setPreparing(false);
       setBusy(null);

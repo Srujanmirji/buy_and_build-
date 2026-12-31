@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { cameraOptions, canTakePhoto, pickFailedWords } from './photoFrom.ts';
+import { PhotoUnreadError } from './photoCopies.ts';
+import {
+  cameraOptions,
+  canTakePhoto,
+  leftOutWords,
+  photoFailedWords,
+  pickFailedWords,
+} from './photoFrom.ts';
 
 test('the camera takes one still photo, compressed as a picked one is', () => {
   const library = {
@@ -27,6 +34,45 @@ test('photos the phone would not hand over: says none were added, and does not b
   assert.match(words, /damaged/);
   // One kept only in iCloud, while offline, fails in the same way.
   assert.match(words, /connection/);
+});
+
+test('some photos left out: how many, why it may be, and that the others were added', () => {
+  assert.equal(leftOutWords('library', 0, 3), '');
+  assert.equal(
+    leftOutWords('library', 1, 3),
+    '1 photo could not be read and was left out. It may be damaged, or a kind of file this phone cannot open. The other 3 were added.',
+  );
+  assert.equal(
+    leftOutWords('library', 2, 1),
+    '2 photos could not be read and were left out. They may be damaged, or a kind of file this phone cannot open. The other one was added.',
+  );
+});
+
+test('every photo left out: says none were added, and words for one fit one', () => {
+  assert.match(
+    leftOutWords('library', 3, 0),
+    /^None of the 3 photos could be read, so none were added\./,
+  );
+  assert.equal(leftOutWords('library', 1, 0), photoFailedWords('library', new PhotoUnreadError()));
+  assert.equal(leftOutWords('camera', 1, 0), photoFailedWords('camera', new PhotoUnreadError()));
+});
+
+test('where one photo is chosen, the words are about one', () => {
+  const unread = photoFailedWords('library', new PhotoUnreadError());
+  const notHandedOver = photoFailedWords('library', new Error());
+  for (const words of [unread, notHandedOver]) {
+    assert.match(words, /^That photo could not be read/);
+    assert.match(words, /damaged/);
+    assert.doesNotMatch(words, /none|without it|camera/);
+  }
+  // The phone already had the photo that could not be prepared.
+  assert.doesNotMatch(unread, /connection|online/);
+  assert.match(notHandedOver, /connection/);
+});
+
+test('a photo that was taken but cannot be read is not called a camera that failed', () => {
+  assert.match(photoFailedWords('camera', new PhotoUnreadError()), /you took could not be read/);
+  assert.equal(photoFailedWords('camera', new Error()), pickFailedWords('camera'));
 });
 
 test('the build asks for the camera in words, never for the microphone, and nothing blocks CAMERA', () => {
