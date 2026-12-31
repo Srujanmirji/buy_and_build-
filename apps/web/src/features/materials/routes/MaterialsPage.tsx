@@ -542,7 +542,7 @@ export function MaterialsPage() {
                     src={cat.photo}
                     category={cat.slug}
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    artClassName="h-24 w-24 transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"
+                    artClassName="h-24 w-24 dark:rounded-xl dark:bg-[#F9F9F9] transition-transform duration-300 group-hover:scale-110 sm:h-28 sm:w-28"
                   />
                 </span>
                 <span className="block px-3 pb-2 pt-1">
@@ -1042,7 +1042,7 @@ export function MaterialsPage() {
                                   category={item.sku.category}
                                   alt={item.sku.name}
                                   className="h-full w-full object-contain"
-                                  artClassName="h-full w-full"
+                                  artClassName="h-full w-full dark:rounded-xl dark:bg-[#F9F9F9]"
                                 />
                               </span>
                               <div className="flex-1 space-y-1">

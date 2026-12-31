@@ -471,7 +471,7 @@ interface MaterialArtProps {
 export function MaterialArt({ category, subcategory, className }: MaterialArtProps) {
   const draw = SHELF_ART[subcategory ?? ''] ?? ART[slugOf(category)] ?? (() => <Crate />);
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 120" className={`dark:rounded-xl dark:bg-[#F9F9F9] ${className ?? ''}`} data-testid="material-art">
+    <svg aria-hidden="true" viewBox="0 0 120 120" className={className} data-testid="material-art">
       {draw()}
     </svg>
   );
