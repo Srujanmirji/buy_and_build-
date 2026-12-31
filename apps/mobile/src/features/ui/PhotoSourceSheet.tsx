@@ -19,21 +19,22 @@ import {
   pickFailedWords,
   type PhotoFrom,
 } from '@/lib/photoFrom';
+import type { LaunchOptions } from '@/lib/photoCopies';
+import { launchPrepared } from '@/lib/preparePhotos';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 
-/** The camera or the library, whichever was chosen. Both answer alike, so what follows is one path. */
+/**
+ * The camera or the library, whichever was chosen. Both answer alike, so what follows is one path:
+ * the photos as they will be sent, and how many could not be read and were left out.
+ */
 export function launchPicker(
   from: PhotoFrom,
-  library: ImagePicker.ImagePickerOptions & {
-    mediaTypes: ImagePicker.MediaType[];
-    quality: number;
-    exif: boolean;
-  },
+  library: LaunchOptions & { mediaTypes: ImagePicker.MediaType[]; exif: boolean },
 ) {
   return from === 'camera'
-    ? ImagePicker.launchCameraAsync(cameraOptions(library))
-    : ImagePicker.launchImageLibraryAsync(library);
+    ? launchPrepared(ImagePicker.launchCameraAsync, cameraOptions(library))
+    : launchPrepared(ImagePicker.launchImageLibraryAsync, library);
 }
 
 interface PhotoSourceSheetProps {

@@ -8,7 +8,7 @@ import { launchPicker, PhotoSourceSheet } from '@/features/ui/PhotoSourceSheet';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { pickPhotos, uploadProgress } from '@buybuild/utils/listing-form/post-photos';
 import { radius, textStyles } from '@/lib/theme';
-import { pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
+import { leftOutWords, pickFailedWords, type PhotoFrom } from '@/lib/photoFrom';
 import { useColors } from '@/lib/useColors';
 import { FieldError, Note } from '../../fields';
 import { exportedImage } from '../../pickedImage';
@@ -31,7 +31,7 @@ interface PhotoGridProps {
 const ADD = 'add';
 /** Small photos shown before "See all"; Add takes the sixth place. */
 const SMALL_PLACES = 5;
-/** The picker hands over a compressed JPEG or PNG copy, whatever the photo was; the limit is on that. */
+/** What is sent is a compressed JPEG or PNG copy, whatever the photo was; the limit is on that. */
 const LIMITS = 'Any photo on your phone, up to 8 MB each once compressed';
 /** The sheet over the photos has to be gone before a screen reader can be sent back to them. */
 const SHEET_GONE_MS = 400;
@@ -112,12 +112,13 @@ export function PhotoGrid({ photos, kind, items, max, tags = [] }: PhotoGridProp
       });
       if (result.canceled) return;
       const files = result.assets.map((asset) => {
-        const file = exportedImage(asset, process.env.EXPO_OS);
+        const file = exportedImage(asset);
         return { ...file, type: file.mimeType };
       });
       const { kept, problem } = pickPhotos(files, items.length, max, noun);
-      setNote(problem);
-      if (problem) AccessibilityInfo.announceForAccessibility(problem);
+      const words = [leftOutWords(from, result.leftOut, kept.length), problem].filter(Boolean).join(' ');
+      setNote(words);
+      if (words) AccessibilityInfo.announceForAccessibility(words);
       void photos.queue.add(kept, kind);
     } catch {
       setNote(pickFailedWords(from));

@@ -2,31 +2,30 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pickPhotos } from '@buybuild/utils/listing-form/post-photos';
 import { documentProblem } from './documents.ts';
-import { exportedImage } from './pickedImage.ts';
+import { exportedImage, PICK_FAILED } from './pickedImage.ts';
 
 const MB = 1024 * 1024;
-const picked = (uri: string, mimeType: string, fileSize: number) => ({ uri, mimeType, fileSize });
 
-test('Android: the file is described as the picker wrote it, not as the original was', () => {
-  for (const [asset, mimeType] of [
-    [picked('file:///cache/a.jpeg', 'image/heic', 2 * MB), 'image/jpeg'],
-    // Named .webp, but the bytes inside are a JPEG.
-    [picked('file:///cache/a.webp', 'image/webp', 2 * MB), 'image/jpeg'],
-    [picked('file:///cache/a.png', 'image/png', 2 * MB), 'image/png'],
-    [picked('file:///cache/a.jpeg', 'image/jpeg', 12 * MB), 'image/jpeg'],
-  ] as const) {
-    const file = exportedImage(asset, 'android');
-    assert.deepEqual(file, { uri: asset.uri, mimeType, size: null });
+test('Android: the copy has no size yet, so it is checked as it uploads', () => {
+  for (const mimeType of ['image/jpeg', 'image/png']) {
+    const file = exportedImage({ uri: 'file:///cache/a', mimeType, fileSize: undefined });
+    assert.deepEqual(file, { uri: 'file:///cache/a', mimeType, size: null });
     assert.equal(pickPhotos([{ ...file, type: file.mimeType }], 0, 20, 'photos').kept.length, 1);
     assert.equal(documentProblem(file), null);
   }
 });
 
 test('iPhone: the picker already describes the copy it made', () => {
-  assert.deepEqual(exportedImage(picked('file:///a.jpg', 'image/jpeg', 12 * MB), 'ios'), {
+  assert.deepEqual(exportedImage({ uri: 'file:///a.jpg', mimeType: 'image/jpeg', fileSize: 12 * MB }), {
     uri: 'file:///a.jpg',
     mimeType: 'image/jpeg',
     size: 12 * MB,
   });
-  assert.deepEqual(exportedImage({ uri: 'file:///a.jpg' }, 'ios'), { uri: 'file:///a.jpg', mimeType: 'image/jpeg', size: null });
+  assert.deepEqual(exportedImage({ uri: 'file:///a.jpg' }), { uri: 'file:///a.jpg', mimeType: 'image/jpeg', size: null });
+});
+
+test('a video that cannot be read may be damaged, not only out of reach', () => {
+  assert.match(PICK_FAILED, /video/);
+  assert.match(PICK_FAILED, /damaged/);
+  assert.match(PICK_FAILED, /connection/);
 });

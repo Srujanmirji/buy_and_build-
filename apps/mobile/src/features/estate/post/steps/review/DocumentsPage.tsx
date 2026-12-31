@@ -170,9 +170,9 @@ function Document({ proof, kind, label, hint, onAdd }: DocumentProps) {
       )}
       {retry ? (
         <Button
-          label="Try that file again"
+          label={retry.isEarlier ? 'Try the earlier photo again' : 'Try that file again'}
           variant="dark"
-          onPress={() => void send(kind, label, retry)}
+          onPress={() => void send(kind, label, retry.file)}
           disabled={busy !== null}
         />
       ) : null}

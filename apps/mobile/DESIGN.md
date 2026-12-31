@@ -464,11 +464,19 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2026-12-31, on Android one damaged photo no longer loses the others.** The app now prepares each photo itself, one at
+a time, and the page says how many were left out, why it may be, and that the others were added. The copies carry no location.
+The full-size duplicate the picker leaves in the app's cache is deleted once its photo is dealt with; the person's own photo is never touched.
+A photo the phone cannot hand over at all (kept online with no connection, or no free space) still stops the whole pick, as every failure does on iPhone;
+the duplicates already made for that pick stay until Android clears the cache.
+On both phones: where one is chosen the words are about one, an earlier paper that did not go up stays ("Try the earlier photo
+again"), and a video that cannot be read may be damaged.
+
 **2026-12-31, words and small faults found by posting a home and saving some.**
 
 - **A photo the phone cannot read** is no longer blamed on the connection alone: "A photo could not be read, so none were
   added. It may be damaged, or kept online and not on this phone. Choose again without it, or check your connection."
-  The same words wherever a photo is chosen. The picker hands over every photo or none, so the good ones cannot be kept.
+  The picker hands over every photo or none, so the good ones cannot be kept. On Android they now are: see the entry above.
 - **The clock on your own listing** is dark in the light theme while the pale strip is open, scrolled or not.
 - **What stops the photos step names what can be done:** "Remove photo 3 to go on" when that photo can never go up, "Fix"
   when it can be sent again. The app says "Try again" where the shared sentence says "Retry", as its button does.
