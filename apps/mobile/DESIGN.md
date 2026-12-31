@@ -471,6 +471,7 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
   empties it. The warning stays while changing a posted requirement, and where the phone could not keep the answers.
 - **At large text the yard card stacks:** past the size where words and buttons already part (`stackFromScale`), the name has
   the whole width, with the price and then Enquire under it. Nothing moves below that size.
+  A note's button ("Post your need") and Remove on a saved home that is gone do the same.
 
 **2026-12-31, four small extras: a reason, an Undo, a kept form and a kept category.**
 

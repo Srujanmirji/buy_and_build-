@@ -202,6 +202,7 @@ function savedTab(
   isReduced = false,
   data: object = { items: [{ ...home, isAvailable: false }] },
   failed: Error | null = null,
+  device: object = phone,
 ) {
   const scrolled: object[] = [];
   const told: string[] = [];
@@ -210,7 +211,7 @@ function savedTab(
   let leave = () => {};
   const { react, again } = hooks();
   const { SavedHomes } = load('./SavedHomes.tsx', {
-    ...phone,
+    ...device,
     react: {
       ...react,
       useCallback: (fn: unknown) => fn,
@@ -931,4 +932,22 @@ test('in the yard, the price and Enquire go under the name once the text is larg
   assert.equal(material(yard(1)).flexDirection, 'row');
   assert.equal(directions(yard(1.5)).at(-1), 'column');
   assert.equal(material(yard(1.5)).flexDirection, undefined);
+});
+
+test('on Saved, a button goes under its words once the text is large', () => {
+  const action = { type: 'Button', props: {} };
+  const note = (fontScale: number, props: object) => {
+    const { NoteCard } = load('./NoteCard.tsx', phoneAt(fontScale));
+    return NoteCard?.({ title: 'Not found the right one?', ...props });
+  };
+  assert.deepEqual(directions(note(1, { action })), ['row', 'row']);
+  assert.deepEqual(directions(note(1.3, { action })), ['row', 'row']);
+  assert.deepEqual(directions(note(1.5, { action })), ['row', 'column']);
+
+  const gone = (fontScale: number) => {
+    const list = all(savedTab(false, undefined, null, phoneAt(fontScale))().rows);
+    return directions(list).at(-1);
+  };
+  assert.equal(gone(1), 'row');
+  assert.equal(gone(1.5), 'column');
 });

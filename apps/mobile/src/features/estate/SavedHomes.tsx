@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  AppState,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import type { PublicListing, UnavailableListing } from '@buybuild/contracts/types';
 import { NewNearYou } from '@/features/home/NewNearYou';
 import { useCity } from '@/features/home/useCity';
@@ -19,7 +28,7 @@ import { UndoBar } from '@/features/ui/UndoBar';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri, smallCopy } from '@/lib/images';
 import { useReduceMotion } from '@/lib/motion';
-import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { pageEdge, radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { cardTitle, homeName } from './listingCard';
 import { ListingCardSkeleton } from './ListingCardSkeleton';
@@ -253,14 +262,19 @@ interface GoneCardProps {
 /** A saved home that left the market: kept, so the buyer sees what happened rather than a silent gap. */
 function GoneCard({ status, name, place, price, photo, label, onOpen, onRemove }: GoneCardProps) {
   const c = useColors();
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
-    <View style={[styles.gone, { backgroundColor: c.page }]}>
+    <View style={[styles.gone, isStacked && styles.goneStacked, { backgroundColor: c.page }]}>
       <Pressable
         onPress={onOpen}
         disabled={!onOpen}
         accessibilityRole={onOpen ? 'link' : 'text'}
         accessibilityLabel={label}
-        style={({ pressed }) => [styles.goneWords, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.goneWords,
+          !isStacked && styles.goneBeside,
+          pressed && styles.pressed,
+        ]}
       >
         <View style={[styles.goneIcon, { backgroundColor: c.raised }]}>
           {photo ? (
@@ -357,10 +371,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     borderCurve: 'continuous',
   },
+  // Large text: the name has the width to itself, with Remove under it.
+  goneStacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
+  goneBeside: { flexGrow: 1, flexShrink: 1, flexBasis: 200 },
   goneWords: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 200,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
