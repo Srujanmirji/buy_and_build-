@@ -40,9 +40,9 @@ describe('theme colours', () => {
     ];
     for (const theme of [light, { ...light, ...dark }] as Record<string, string>[]) {
       for (const on of grounds) {
-        expect(contrast(theme[name(on)], theme[name(words.slate?.['600'])])).toBeGreaterThanOrEqual(
-          4.5,
-        );
+        for (const ink of [words.slate?.['600'], words['on-surface']?.variant]) {
+          expect(contrast(theme[name(on)], theme[name(ink)])).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });

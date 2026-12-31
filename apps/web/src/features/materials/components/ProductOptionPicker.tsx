@@ -97,7 +97,7 @@ export function ProductOptionPicker({ skuCode }: ProductOptionPickerProps) {
                         ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
                         : isAvailable
                           ? 'border-outline-variant bg-white text-on-surface hover:border-[var(--color-accent)]'
-                          : 'border-dashed border-outline-variant bg-white text-on-surface-variant/60 hover:border-outline'
+                          : 'border-dashed border-outline-variant bg-white text-on-surface-variant hover:border-outline'
                     }`}
                   >
                     {value}

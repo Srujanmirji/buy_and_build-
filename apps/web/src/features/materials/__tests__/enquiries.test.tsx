@@ -547,6 +547,8 @@ describe('the product page', () => {
     const pack25 = within(picker).getByRole('link', { name: /Pack 25 kg, not with this choice/ });
     expect(pack25).toHaveAttribute('data-available', 'false');
     expect(pack25).toHaveAttribute('href', '/materials/mat-103');
+    // It still opens, so its words are the full grey, never a faded one.
+    expect(pack25).toHaveClass('text-on-surface-variant');
     expect(within(picker).getByRole('link', { name: 'Grade OPC 53' })).toHaveAttribute('data-available', 'true');
   });
 
