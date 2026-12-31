@@ -77,7 +77,7 @@ export function PropertiesMegaMenu({
                 type="button"
                 onMouseEnter={() => setActiveTab(tab.key)}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-extrabold transition cursor-pointer ${
+                className={`flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-extrabold transition cursor-pointer ${
                   isActive
                     ? 'bg-amber-50/60 text-amber-700 shadow-sm'
                     : 'text-slate-700 hover:text-amber-600 hover:bg-slate-50'
@@ -96,7 +96,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Popular Choices
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -140,7 +140,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Property Types
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -202,7 +202,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Budget
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -254,7 +254,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Explore
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -302,7 +302,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Buying Tools
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -341,7 +341,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Popular Choices
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -385,7 +385,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Property Types
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -429,7 +429,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Budget
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -477,7 +477,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Explore
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -516,7 +516,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Quick Actions
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -555,7 +555,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Buying Guides
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"
@@ -581,7 +581,7 @@ export function PropertiesMegaMenu({
               <h4 className="font-bold text-slate-900 text-sm mb-3 border-b border-slate-100 pb-1.5">
                 Renting Guides
               </h4>
-              <ul className="space-y-2 text-xs">
+              <ul className="text-xs [&_button]:min-h-11">
                 <li>
                   <button
                     type="button"

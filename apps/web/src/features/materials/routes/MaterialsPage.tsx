@@ -67,6 +67,9 @@ const PAGE_SIZE = 100;
 const COLLAPSED_CATEGORY_COUNT = 10;
 
 
+/** 44px to tap round the 24px square; the margin keeps the cart row as tall as it was. */
+const CART_STEP = '-m-2.5 flex h-11 w-11 items-center justify-center rounded font-black text-slate-700 text-xs';
+
 /** One applied filter, with a way to take it off. */
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
@@ -971,9 +974,11 @@ export function MaterialsPage() {
                 type="button"
                 onClick={() => setIsCartDrawerOpen(false)}
                 aria-label="Close cart"
-                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center text-sm cursor-pointer"
+                className="group -m-1.5 flex h-11 w-11 items-center justify-center rounded-full text-slate-700 cursor-pointer"
               >
-                <MarketplaceIcon name="close" className="h-4 w-4" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 group-hover:bg-slate-300">
+                  <MarketplaceIcon name="close" className="h-4 w-4" />
+                </span>
               </button>
             </div>
 
@@ -1036,9 +1041,9 @@ export function MaterialsPage() {
                                     type="button"
                                     onClick={() => addToCart(item.sku, -1)}
                                     aria-label={`Fewer ${item.sku.name}`}
-                                    className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                                    className={CART_STEP}
                                   >
-                                    -
+                                    <span className="flex h-6 w-6 items-center justify-center rounded bg-slate-200">-</span>
                                   </button>
                                   <span className="font-mono font-bold text-xs text-slate-900">
                                     {item.quantity}
@@ -1047,9 +1052,9 @@ export function MaterialsPage() {
                                     type="button"
                                     onClick={() => addToCart(item.sku, 1)}
                                     aria-label={`More ${item.sku.name}`}
-                                    className="w-6 h-6 rounded bg-slate-200 font-black text-slate-700 text-xs"
+                                    className={CART_STEP}
                                   >
-                                    +
+                                    <span className="flex h-6 w-6 items-center justify-center rounded bg-slate-200">+</span>
                                   </button>
                                 </div>
                               </div>
