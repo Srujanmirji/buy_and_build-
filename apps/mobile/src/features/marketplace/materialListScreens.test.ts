@@ -257,10 +257,10 @@ const offer = (skuCode: string, shop: string) => ({
 });
 
 /** "Your list" with the sheet open. */
-function listPage() {
-  const me = 'u1';
+function listPage(me: string | null = 'u1') {
   const rows = ['A', 'B', 'C'].flatMap((code) => [offer(code, 'a'), offer(code, 'b')]);
-  let list = materialList.addItem(materialList.claimList(materialList.EMPTY_LIST, me), 'A', 'a');
+  const empty = materialList.EMPTY_LIST;
+  let list = materialList.addItem(me ? materialList.claimList(empty, me) : empty, 'A', 'a');
   list = materialList.addItem(list, 'B', 'b');
   const asked: string[] = [];
   const { react, again } = hooks();
@@ -339,4 +339,18 @@ test('your list can be pulled to ask for prices and shops again', async () => {
   const pull = (scroller?.refreshControl as Drawn).props.onRefresh as () => Promise<unknown>;
   await pull();
   assert.deepEqual(asked, ['offers']);
+});
+
+test('what a guest ticked and typed is theirs once signed in, and nobody else’s after', () => {
+  const { draw, sheet, change } = listPage(null);
+  (sheet().onPick as (next: string[]) => void)(['a']);
+  (sheet().onMessage as (text: string) => void)('By Friday');
+  change((list) => materialList.claimList(list, 'u1'));
+  draw();
+  assert.deepEqual(sheet().picked, ['a']);
+  assert.equal(sheet().message, 'By Friday');
+
+  change((list) => materialList.addItem(materialList.claimList(list, 'u2'), 'C'));
+  assert.deepEqual(sheet().picked, ['a', 'b']);
+  assert.equal(sheet().message, '');
 });

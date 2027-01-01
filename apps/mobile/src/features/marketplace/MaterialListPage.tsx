@@ -77,6 +77,9 @@ function YourList() {
   const found = data ? listShops(codes, data) : [];
   // Worked out when the sheet first opens for this place, and afterwards only trimmed.
   const kept = keptPlan(plan, pincode, list);
+  // A guest's ticks and note become those of whoever signs in, and of nobody after that.
+  if (list.owner && kept && !kept.owner) setPlan({ ...kept, owner: list.owner });
+  if (list.owner && note && !note.owner) setNote({ ...note, owner: list.owner });
   const isOpen = enquiry.sheet.target !== null;
   if (isOpen && data && pincode && !kept) {
     const start = startPlan(pincode, found, list.shopIds, list.owner);
