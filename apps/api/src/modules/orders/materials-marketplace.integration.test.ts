@@ -794,10 +794,17 @@ async function shopsAndItems({ pg, seller, offer, products }: Setup, shops: numb
 }
 
 test('a list reaches each shop with only what it sells, under one time, named by the server', async () => {
-  const { pg, user, sellers, products, enquiries } = await setup();
+  const { pg, user, sellers, products, offer, enquiries } = await setup();
   const buyer = await user('Asha Patil');
   await pg.query(`update catalogue.skus set is_active = false where id = $1`, [products.sand.id]);
   const { cement, steel, sand } = products;
+
+  // Hubli has stopped selling steel, which is still listed.
+  await offer(sellers.hubli.id, steel.id);
+  await pg.query(`update catalogue.offers set is_active = false where seller_id = $1 and sku_id = $2`, [
+    sellers.hubli.id,
+    steel.id,
+  ]);
 
   const result = await enquiries.sendList(buyer, {
     pincode: HERE,
