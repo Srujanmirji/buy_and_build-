@@ -229,11 +229,12 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
 | Section | In the bar, in order |
 | --- | --- |
 | Properties | Home, Search, Sell, Saved, You |
-| Materials | Shop, Groups, Search, You |
+| Materials | Shop, Groups, Search, List, You |
 | Services | Services, Search, Interests, You |
 
 - Basket and Orders take Search's place once materials ordering is on; they are hidden
-  while it is off.
+  while it is off. **List** ("Your list", with the number of items on it) is there only
+  while it is off, empty or not.
 - **Sell** is the seller hub (post, my listings, leads): a place, not an action.
 - The bar is ours, so it carries what a system bar would: tab roles, the selected
   state, the safe area, and it must never cover content or a focused field.
@@ -463,6 +464,20 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2027-01-01, "Your list": ask shops about several materials at once.** Only while ordering is off.
+
+- A fifth Materials tab, **List**, spoken "Your list, 3 items". The page: the pincode, one card for each
+  product (photo, price range, how many shops, a minus button, a box to type in, a plus button, Remove),
+  then **Ask shops for a price**. Quantity starts empty. Remove and Clear have Undo. At most 20 products.
+- The sheet: up to 5 shops, one optional note, one Send. It names who gets the number. After sending it
+  says who will call, and what stays on the list. A guest signs in and taps Send again.
+- A product card has one button, **Add to list**, then **See your list**. A card for several sizes says
+  **Choose a size** and opens the product. Shelf, search, home and shop cards no longer say Enquire.
+- A product's bottom bar is **Enquire** (`secondary`) and **Add to list**. The price left the bar, because
+  three things do not fit on a small phone; it is still the first card. With no pincode, Add to list alone.
+- **Enquire** stays on the shop header, on each shop's price row and on the product page.
+- No list button in the product or shop headers: the card and footer buttons open the list.
 
 **2026-12-31, on Android one damaged photo no longer loses the others.** The app now prepares each photo itself, one at
 a time, and the page says how many were left out, why it may be, and that the others were added. The copies carry no location.
