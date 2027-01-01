@@ -17,12 +17,12 @@ export interface SectionTab {
   isSpare?: boolean;
 }
 
-/** Each section's tabs, in the order the design draws them. */
 /** What a screen reader says for a tab: "Your list, 3 items". */
 export function spokenTab({ label, spoken = label }: Pick<SectionTab, 'label' | 'spoken'>, badge: number): string {
   return badge > 0 ? `${spoken}, ${badge} ${badge === 1 ? 'item' : 'items'}` : spoken;
 }
 
+/** Each section's tabs, in the order the design draws them. */
 const SECTION_TABS: Record<SectionId, readonly SectionTab[]> = {
   properties: [
     { name: '(home)', label: 'Home', icon: 'home', href: '/(properties)/(home)' },

@@ -3,6 +3,7 @@ import { useWindowDimensions } from 'react-native';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useCart } from '@/features/cart/cartStore';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
+import { useMaterialList } from '@/features/marketplace/useMaterialList';
 import { useColors } from '@/lib/useColors';
 import { fonts, textStyles } from '@/lib/theme';
 import type { SectionId } from './sections';
@@ -60,6 +61,8 @@ function useTabBarSettling(): boolean {
 export function SectionTabsNative({ section }: { section: SectionId }) {
   const c = useColors();
   const { count } = useCart();
+  const { list } = useMaterialList();
+  const badges: Record<string, number> = { '(cart)': count, '(list)': list.items.length };
   const isSettling = useTabBarSettling();
 
   return (
@@ -92,8 +95,8 @@ export function SectionTabsNative({ section }: { section: SectionId }) {
             )}
             <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
             {/* Left out at zero: in Expo Go on iOS 26, `hidden` still drew a "0". */}
-            {tab.name === '(cart)' && count > 0 ? (
-              <NativeTabs.Trigger.Badge>{String(count)}</NativeTabs.Trigger.Badge>
+            {(badges[tab.name] ?? 0) > 0 ? (
+              <NativeTabs.Trigger.Badge>{String(badges[tab.name])}</NativeTabs.Trigger.Badge>
             ) : null}
           </NativeTabs.Trigger>
         );
