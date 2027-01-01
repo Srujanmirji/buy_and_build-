@@ -42,3 +42,13 @@ test('a tap on the same thing gets what was typed back; on anything else it star
   assert.equal(heldFormFor(held, { product: target.product, seller: { id: 's1', businessName: 'Sample Traders' } }), undefined);
   assert.equal(heldFormFor(null, target), undefined);
 });
+
+test('what was filled in on your list comes back once, and not after a sign-out', () => {
+  const list: HeldEnquiry = { ...held, place: '/material-list', target: {}, quantityText: '' };
+  holdEnquiry(list);
+  const back = takeEnquiry('/material-list', 0);
+  assert.deepEqual(heldFormFor(back, {}), { chosen: ['s1', 's2'], quantityText: '', message: 'By Friday' });
+  assert.equal(takeEnquiry('/material-list', 0), null);
+  holdEnquiry(list);
+  assert.equal(takeEnquiry('/material-list', 1), null);
+});
