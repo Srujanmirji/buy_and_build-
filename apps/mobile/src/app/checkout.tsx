@@ -7,6 +7,7 @@ import { useCart } from '@/features/cart/cartStore';
 import {
   checkHeld,
   HeldCartChangedError,
+  isOrderingClosed,
   isUnanswered,
   pendingAfterFailure,
   ReplayedCancelledError,
@@ -56,6 +57,9 @@ const QUOTE_WAIT_MS = 15_000;
 /** Said while a seller's order went unanswered, on screen and to screen readers. */
 const HOLD_NOTE =
   'We didn’t hear back about this order, so it may already be placed. Press Place order to check — you won’t get two. Changes are locked until we hear back.';
+/** The same, once ordering has closed: pressing Place order can't place anything now. */
+const HOLD_NOTE_CLOSED =
+  'We didn’t hear back about this order, and online ordering has closed since. Look in Orders to see if it was placed.';
 
 /**
  * Where the order is placed.
@@ -102,6 +106,8 @@ function Checkout() {
   const [error, setError] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
   const [isStartingOver, setStartingOver] = useState(false);
+  // The last press was refused because online ordering has closed.
+  const [hasClosed, setHasClosed] = useState(false);
   // Orders already placed from this basket, kept across a retry after a
   // failure partway, so the buyer is told about every one of them.
   const [placedSoFar, setPlacedSoFar] = useState<PlacedOrder[]>([]);
@@ -175,6 +181,7 @@ function Checkout() {
     isSending.current = true;
     setIsPlacing(true);
     setError('');
+    setHasClosed(false);
     const fail = (message: string) => {
       setError(message);
       // The message is at the top and the button at the bottom: bring it into
@@ -269,6 +276,7 @@ function Checkout() {
       if (result.failed) {
         setPlacedSoFar(placed);
         const cause = result.failed.error;
+        setHasClosed(isOrderingClosed(cause));
         const next = pendingAfterFailure(attempts(), result.failed.seller.sellerKey, mintedFor, cause);
         setAttempts(next);
         setHeldSellers(Object.keys(next));
@@ -375,7 +383,7 @@ function Checkout() {
 
         {heldSellers.length > 0 && !isPlacing ? (
           <View style={styles.gap} accessibilityLiveRegion="polite">
-            <TintCard icon="info" title="Is this order placed?" detail={HOLD_NOTE}>
+            <TintCard icon="info" title="Is this order placed?" detail={hasClosed ? HOLD_NOTE_CLOSED : HOLD_NOTE}>
               <Button
                 label="Start over"
                 variant="secondary"

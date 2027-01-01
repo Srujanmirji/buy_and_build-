@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   checkHeld,
   HeldCartChangedError,
+  isOrderingClosed,
   isUnanswered,
   pendingAfterFailure,
   ReplayedCancelledError,
@@ -11,7 +12,8 @@ import {
 } from './checkoutAttempt.ts';
 
 /** The app's ApiError, by shape: pure modules can't load the API client. */
-const apiError = (status: number) => Object.assign(new Error('x'), { name: 'ApiError', status });
+const apiError = (status: number, code?: string) =>
+  Object.assign(new Error('x'), { name: 'ApiError', status, code });
 
 const held: HeldAttempt = {
   key: 'key-a',
@@ -33,6 +35,19 @@ test('a refusal is an answer', () => {
   for (const status of [400, 401, 409, 429])
     assert.equal(isUnanswered(apiError(status)), false, String(status));
   assert.equal(isUnanswered(new Error('something')), false);
+});
+
+test('ordering closed is an answer, though it is a 503: a new key goes, a held one stays', () => {
+  const closed = apiError(503, 'ORDERING_CLOSED');
+  assert.equal(isOrderingClosed(closed), true);
+  assert.equal(isUnanswered(closed), false);
+  assert.equal(isOrderingClosed(apiError(503)), false);
+  assert.equal(isUnanswered(apiError(503, 'SERVICE_UNAVAILABLE')), true);
+
+  const pending = { 'seller-a': held };
+  assert.deepEqual(pendingAfterFailure(pending, 'seller-a', 'seller-a', closed), {});
+  // From an earlier try nobody answered: that one may be placed.
+  assert.deepEqual(pendingAfterFailure(pending, 'seller-a', null, closed), pending);
 });
 
 test('only a key made in that press is released, and only on a refusal', () => {
