@@ -515,8 +515,8 @@ export class OrdersService {
     // Two sent at the same moment both miss this lookup; the unique index
     // refuses the second insert, which is answered with the first order below.
     if (idempotencyKey) {
-      const existing = await this.repository.findByIdempotencyKey(userId, idempotencyKey);
-      if (existing) return toOrder(existing);
+      const existing = await this.findPlaced(userId, idempotencyKey);
+      if (existing) return existing;
     }
 
     const priced = await this.price(input.items, input.deliveryPincode);
@@ -525,10 +525,16 @@ export class OrdersService {
       return await this.create(input, userId, idempotencyKey, priced);
     } catch (error) {
       if (!idempotencyKey || !isSameKeyRace(error)) throw error;
-      const existing = await this.repository.findByIdempotencyKey(userId, idempotencyKey);
+      const existing = await this.findPlaced(userId, idempotencyKey);
       if (!existing) throw error;
-      return toOrder(existing);
+      return existing;
     }
+  }
+
+  /** The order this buyer already placed under this key, or null. */
+  async findPlaced(userId: string, idempotencyKey: string): Promise<Order | null> {
+    const existing = await this.repository.findByIdempotencyKey(userId, idempotencyKey);
+    return existing && toOrder(existing);
   }
 
   private async create(

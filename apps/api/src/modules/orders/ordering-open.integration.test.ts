@@ -75,10 +75,14 @@ test('an order is refused until the switch is opened, and again once it is close
   const address = server.address();
   assert(address && typeof address === 'object');
 
-  const place = async () => {
+  const place = async (key?: string) => {
     const response = await fetch(`http://127.0.0.1:${address.port}/v1/orders`, {
       method: 'POST',
-      headers: { authorization: 'Bearer buyer', 'content-type': 'application/json' },
+      headers: {
+        authorization: 'Bearer buyer',
+        'content-type': 'application/json',
+        ...(key && { 'idempotency-key': key }),
+      },
       body: JSON.stringify({
         items: [{ offerId, quantity: 5 }],
         deliveryName: 'Asha Rao',
@@ -88,8 +92,8 @@ test('an order is refused until the switch is opened, and again once it is close
         deliverySlot: 'Tomorrow 9am-12pm',
       }),
     });
-    const body = (await response.json()) as { code?: string };
-    return { status: response.status, code: body.code };
+    const body = (await response.json()) as { code?: string; orderCode?: string };
+    return { status: response.status, code: body.code, orderCode: body.orderCode };
   };
   const stored = async () =>
     (
@@ -98,14 +102,19 @@ test('an order is refused until the switch is opened, and again once it is close
         (select is_open from orders.ordering_settings) as is_open`)
     ).rows[0];
 
-  assert.deepEqual(await place(), { status: 503, code: 'ORDERING_CLOSED' });
+  const refused = { status: 503, code: 'ORDERING_CLOSED', orderCode: undefined };
+  assert.deepEqual(await place('first-try-1'), refused);
   assert.deepEqual(await stored(), { orders: 0, is_open: false });
 
   await ordering.save({ isOpen: true }, admin);
-  assert.equal((await place()).status, 201);
+  const first = await place('first-try-1');
+  assert.equal(first.status, 201);
   assert.deepEqual(await stored(), { orders: 1, is_open: true });
 
   await ordering.save({ isOpen: false }, admin);
-  assert.deepEqual(await place(), { status: 503, code: 'ORDERING_CLOSED' });
+  assert.deepEqual(await place(), refused);
+  assert.deepEqual(await place('second-try-2'), refused);
+  // The answer to the first try was lost: the same key still finds its order.
+  assert.deepEqual(await place('first-try-1'), first);
   assert.deepEqual(await stored(), { orders: 1, is_open: false });
 });

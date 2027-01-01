@@ -30,6 +30,7 @@ type Orders = Pick<
   | 'cancel'
   | 'confirmPayment'
   | 'findMine'
+  | 'findPlaced'
   | 'listMine'
   | 'place'
   | 'quote'
@@ -55,10 +56,11 @@ type Identity = Pick<IdentityService, 'requireUser'>;
  * refunds and the reconciler are never closed: money already taken still has
  * to be accounted for.
  */
-async function requireOrderingOpen(ordering: Ordering, staffRoles: readonly StaffRole[]): Promise<void> {
-  if (hasAnyStaffRole(staffRoles, []) || (await ordering.isOpen())) return;
-  throw new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering is closed at the moment.');
+async function isOrderingOpenTo(ordering: Ordering, staffRoles: readonly StaffRole[]): Promise<boolean> {
+  return hasAnyStaffRole(staffRoles, []) || (await ordering.isOpen());
 }
+const orderingClosed = () =>
+  new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering is closed at the moment.');
 type Catalogue = Pick<CatalogueService, 'categories'>;
 type Ordering = Pick<OrderingService, 'isOpen'>;
 
@@ -110,15 +112,6 @@ export function createOrdersRouter(
 
   router.post('/orders', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    await requireOrderingOpen(ordering, user.staffRoles);
-    const parsed = zPlaceOrderRequest.safeParse(request.body);
-
-    if (!parsed.success) {
-      throw new BadRequestError(
-        'INVALID_REQUEST_BODY',
-        'Request body is not a valid order — it needs items and a delivery address',
-      );
-    }
 
     // One key per checkout attempt, so a retry after a dropped connection gets
     // the order already placed rather than a second one. Optional: older app
@@ -128,6 +121,24 @@ export function createOrdersRouter(
       throw new BadRequestError(
         'INVALID_IDEMPOTENCY_KEY',
         'Idempotency-Key must be 8–64 letters, digits, - or _',
+      );
+    }
+
+    // Closed stops new orders. One placed just before, whose answer was lost,
+    // is still handed back: its buyer is told to ask again with the same key.
+    if (!(await isOrderingOpenTo(ordering, user.staffRoles))) {
+      const placed = idempotencyKey ? await orders.findPlaced(user.id, idempotencyKey) : null;
+      if (!placed) throw orderingClosed();
+      response.status(201).json(placed);
+      return;
+    }
+
+    const parsed = zPlaceOrderRequest.safeParse(request.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'Request body is not a valid order — it needs items and a delivery address',
       );
     }
 
@@ -159,7 +170,7 @@ export function createOrdersRouter(
 
   router.post('/orders/:orderCode/payment', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    await requireOrderingOpen(ordering, user.staffRoles);
+    if (!(await isOrderingOpenTo(ordering, user.staffRoles))) throw orderingClosed();
 
     response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
   });

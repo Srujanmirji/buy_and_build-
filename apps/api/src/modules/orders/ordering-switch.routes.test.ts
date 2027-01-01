@@ -21,6 +21,7 @@ async function serve(t: test.TestContext, isOpen: boolean) {
       asked.push('place');
       return { orderCode: 'BB-0001' };
     },
+    findPlaced: async () => null,
     startPayment: async () => {
       asked.push('pay');
       return { orderCode: 'BB-0001' };
