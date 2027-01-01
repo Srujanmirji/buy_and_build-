@@ -131,6 +131,24 @@ describe('a retry after a dropped connection', () => {
     vi.mocked(fetchCatalogue).mockResolvedValue([CEMENT, PAINT] as never);
   });
 
+  it('is not asked for when ordering has closed: that is an answer, and its key is let go', async () => {
+    const user = userEvent.setup();
+    seed([CEMENT]);
+    vi.mocked(placeOrder).mockRejectedValue(
+      new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+    );
+    renderPage();
+    await fill(user);
+    await place(user);
+
+    expect(await screen.findByText('Online ordering is closed at the moment.')).toBeInTheDocument();
+    expect(screen.queryByText(/Press Place order again/)).not.toBeInTheDocument();
+
+    await place(user);
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(2));
+    expect(keyOfCall(1)).not.toBe(keyOfCall(0));
+  });
+
   it('after a reload, sends the same key, so it gets the order back rather than a second one', async () => {
     const user = userEvent.setup();
     seed([CEMENT]);

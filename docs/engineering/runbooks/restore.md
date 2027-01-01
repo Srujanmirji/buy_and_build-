@@ -116,7 +116,19 @@ run late. Meeting the targets needs two more things:
    one in the password manager before going on. `none stored` means there is
    nothing of that kind to check. Delete `restore-shell` when the restore is over.
 
-7. **Point the API at it.** Set the API service's `DATABASE_URL` to the new
+7. **Point the API at it.** First look at the ordering switch: the restore put
+   it back where it was at the backup time, so ordering may be open again after
+   the head admin closed it, or the other way round.
+
+   ```sql
+   SELECT is_open, updated_at FROM orders.ordering_settings;
+   ```
+
+   If it is wrong, ask the head admin to set it in Admin → Online ordering as
+   soon as the API is back. To keep ordering closed until then, run
+   `UPDATE orders.ordering_settings SET is_open = false;` now.
+
+   Then set the API service's `DATABASE_URL` to the new
    database (reference variable) and deploy the change. If the API stays
    stopped, choose **Redeploy** on the deployment you removed. The migrations
    were applied in step 6; the pre-deploy step finds nothing left to apply.

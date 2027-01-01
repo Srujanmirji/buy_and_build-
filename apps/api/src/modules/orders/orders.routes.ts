@@ -57,7 +57,7 @@ type Identity = Pick<IdentityService, 'requireUser'>;
  */
 async function requireOrderingOpen(ordering: Ordering, staffRoles: readonly StaffRole[]): Promise<void> {
   if (hasAnyStaffRole(staffRoles, []) || (await ordering.isOpen())) return;
-  throw new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering has not opened yet.');
+  throw new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering is closed at the moment.');
 }
 type Catalogue = Pick<CatalogueService, 'categories'>;
 type Ordering = Pick<OrderingService, 'isOpen'>;

@@ -336,6 +336,8 @@ server lets only admins place or pay for orders.
    from the ledger and check the refund settles. While you are there, run the
    two checks still open from sandbox: a payment on an order after it was
    cancelled, and two successful payments on one order.
-6. **Launch.** Admin → Online ordering → Turn ordering on. The website follows
-   at once, with no deploy. The app needs `EXPO_PUBLIC_MATERIALS_ORDERING=true`
+6. **Launch.** Admin → Online ordering → Turn ordering on. Set the commission
+   rate of every shop it names first, or those shops disappear. The website
+   follows with no deploy: the cart on the next page load, the shelves within
+   about 90 seconds. The app needs `EXPO_PUBLIC_MATERIALS_ORDERING=true`
    in its next build.

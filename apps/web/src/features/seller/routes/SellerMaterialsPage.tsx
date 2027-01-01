@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { SellerWorkspace } from '@buybuild/contracts/types';
+import { useHasOrders } from '../../../shared/hooks/use-has-orders';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { useSession } from '../../../shared/stores/session.store';
 import { MyProducts } from '../components/MyProducts';
-import { fetchSellerWorkspace, saveSellerDelivery, saveSellerPincodes } from '../seller.api';
+import { fetchSellerWorkspace, hasSoldBefore, saveSellerDelivery, saveSellerPincodes } from '../seller.api';
 
 /** Rupees typed by a person into the integer paise the API takes. */
 function toPaise(text: string): number | null {
@@ -27,6 +28,7 @@ export function SellerMaterialsPage() {
   const isOrdering = useMaterialsOrdering();
   const session = useSession();
   const [workspace, setWorkspace] = useState<SellerWorkspace | null>(null);
+  const hasOrders = useHasOrders(hasSoldBefore, isOrdering, workspace !== null);
   const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
@@ -83,7 +85,7 @@ export function SellerMaterialsPage() {
             <Link to="/seller/enquiries" className="inline-flex min-h-[44px] items-center text-sm font-bold text-primary underline">
               Enquiries →
             </Link>
-            {isOrdering && (
+            {(isOrdering || hasOrders) && (
               <Link to="/seller/orders" className="inline-flex min-h-[44px] items-center text-sm font-bold text-primary underline">
                 Your orders →
               </Link>

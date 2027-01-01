@@ -46,11 +46,14 @@ const isConnectionLost = (error: unknown) => error instanceof TypeError;
  * No answer we can trust: the connection dropped, the server or a proxy in
  * front of it failed, or the reply couldn't be read. The order may have been
  * placed, so the same key must be sent again, never a new one.
+ *
+ * Ordering being closed is a 503 too, but a clear answer: nothing was placed,
+ * and pressing Place order again cannot help.
  */
 const isUnanswered = (error: unknown) =>
   isConnectionLost(error) ||
   error instanceof UnreadableResponseError ||
-  (error instanceof ApiError && error.status >= 500);
+  (error instanceof ApiError && error.status >= 500 && error.code !== 'ORDERING_CLOSED');
 
 /** A copy of `record` without `key`. */
 const without = <T,>(record: Record<string, T>, key: string): Record<string, T> =>

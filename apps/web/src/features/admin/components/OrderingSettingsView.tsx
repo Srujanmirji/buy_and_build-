@@ -1,13 +1,21 @@
-import { useEffect, useState } from 'react';
-import type { AdminOrdering } from '@buybuild/contracts/types';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import type { AdminOrdering, AdminSeller } from '@buybuild/contracts/types';
 import { setOrderingOpen } from '../../../shared/api/ordering.api';
-import { fetchAdminOrdering, saveAdminOrdering } from '../admin.api';
+import { fetchAdminOrdering, fetchSellers, saveAdminOrdering } from '../admin.api';
+import { isHiddenByOpening } from '../seller-trading';
+
+/** The live shops that opening would hide; 'unknown' when the list could not be read. */
+type ShopCheck = AdminSeller[] | 'checking' | 'unknown';
+
+const SHOPS_NAMED = 5;
 
 /**
  * The switch for the materials checkout.
  *
  * Closed, buyers see no cart and no delivery, and send enquiries instead. Open,
- * the cart, checkout and delivery appear for everyone. It used to need a new build of the site; now the head admin decides here.
+ * the cart, checkout and delivery appear for everyone. It used to need a new
+ * build of the site; now the head admin decides here.
  */
 export function OrderingSettingsView() {
   const [saved, setSaved] = useState<AdminOrdering | null>(null);
@@ -15,7 +23,19 @@ export function OrderingSettingsView() {
   const [message, setMessage] = useState('');
   const [isConfirming, setIsConfirming] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [shops, setShops] = useState<ShopCheck>('checking');
   const [attempt, setAttempt] = useState(0);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const switchRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+
+  // The button pressed is taken off the page each time, and keyboard focus
+  // with it: follow the question, then come back to the switch.
+  useEffect(() => {
+    if (isConfirming) confirmRef.current?.focus();
+    else if (wasConfirming.current) switchRef.current?.focus();
+    wasConfirming.current = isConfirming;
+  }, [isConfirming]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -30,6 +50,13 @@ export function OrderingSettingsView() {
       isCurrent = false;
     };
   }, [attempt]);
+
+  const checkShops = () => {
+    setShops('checking');
+    fetchSellers()
+      .then((sellers) => setShops(sellers.filter(isHiddenByOpening)))
+      .catch(() => setShops('unknown'));
+  };
 
   const change = async (isOpen: boolean) => {
     setIsSaving(true);
@@ -113,10 +140,17 @@ export function OrderingSettingsView() {
           )}
 
           {isConfirming ? (
-            <div role="group" aria-label="Confirm the change" className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+            <div
+              ref={confirmRef}
+              tabIndex={-1}
+              role="group"
+              aria-label="Confirm the change"
+              className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3"
+            >
               {saved.isOpen ? (
                 <p className="text-sm font-semibold text-slate-900">
-                  Turn ordering off? New orders and payments stop at once. Orders already paid still have to be delivered.
+                  Turn ordering off? No new order or payment can be started. A payment already started can still finish for
+                  up to 30 minutes, and paid orders still have to be delivered.
                 </p>
               ) : (
                 <>
@@ -124,15 +158,15 @@ export function OrderingSettingsView() {
                   <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
                     <li>The cart and delivery appear on the website. Buyers can place orders and pay real money at once.</li>
                     <li>An order has to be paid online before it can be sent out.</li>
-                    <li>A seller with no commission rate stops showing until you set one.</li>
                     <li>Remove the demo sellers first, or buyers can order from them.</li>
                   </ul>
+                  <ShopsWithNoRate shops={shops} />
                 </>
               )}
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  disabled={isSaving}
+                  disabled={isSaving || (!saved.isOpen && shops === 'checking')}
                   onClick={() => void change(!saved.isOpen)}
                   className="min-h-11 px-5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
                 >
@@ -150,11 +184,13 @@ export function OrderingSettingsView() {
             </div>
           ) : (
             <button
+              ref={switchRef}
               type="button"
               disabled={!saved.isOpen && !saved.isPaymentReady}
               onClick={() => {
                 setMessage('');
                 setIsConfirming(true);
+                if (!saved.isOpen) checkShops();
               }}
               className="min-h-11 px-5 bg-brand-ink hover:bg-slate-950 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
             >
@@ -163,6 +199,60 @@ export function OrderingSettingsView() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Shops are approved without a commission rate while buyers only enquire, and
+ * every one of them leaves the shelves when ordering opens.
+ */
+function ShopsWithNoRate({ shops }: { shops: ShopCheck }) {
+  const link = (text: string) => (
+    <Link
+      to="/admin?tab=sellers&sellers=needs_commission"
+      className="inline-flex min-h-11 items-center font-extrabold text-slate-900 underline"
+    >
+      {text}
+    </Link>
+  );
+
+  if (shops === 'checking') {
+    return (
+      <p role="status" className="text-sm text-slate-700">
+        Checking which shops have no commission rate…
+      </p>
+    );
+  }
+  if (shops === 'unknown') {
+    return (
+      <div role="alert" className="text-sm text-rose-900">
+        <p className="font-semibold">
+          We could not check which shops have no commission rate. Those shops disappear from the website and the app
+          when ordering opens.
+        </p>
+        {link('See shops with no rate')}
+      </div>
+    );
+  }
+  if (shops.length === 0) {
+    return <p className="text-sm text-slate-700">Every live shop has a commission rate, so none will be hidden.</p>;
+  }
+
+  const names = shops.slice(0, SHOPS_NAMED).map((shop) => shop.businessName);
+  const more = shops.length - names.length;
+  return (
+    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
+      <p className="font-extrabold">
+        {shops.length === 1
+          ? '1 live shop has no commission rate. It will disappear from the website and the app.'
+          : `${shops.length} live shops have no commission rate. They will disappear from the website and the app.`}
+      </p>
+      <p className="mt-1">
+        {names.join(', ')}
+        {more > 0 ? ` and ${more} more` : ''}
+      </p>
+      {link(shops.length === 1 ? 'Set its rate first' : 'Set their rates first')}
     </div>
   );
 }
