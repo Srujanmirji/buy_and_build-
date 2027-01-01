@@ -54,13 +54,14 @@ overrides:
   react-native-gesture-handler: ~2.32.0
   react-native-reanimated: 4.5.1
   react-native-worklets: 0.10.1
+  # Same version as react-native. Only an automatic peer asks for it, and pnpm picked
+  # 0.87, which brought a second Metro beside the 0.84 that Expo 57 uses. Raise with react-native.
+  '@react-native/metro-config': 0.86.2
+  # drizzle-kit 0.31 lists this deprecated package but never loads it. Remove the line when it stops.
+  'drizzle-kit>@esbuild-kit/esm-loader': '-'
 
 # High-severity advisories CI accepts, because a fix needs a major bump inside
-# Expo's own packages. The image-size ones only run on a developer's or EAS's
-# machine, never in the app or a server. Remove an entry when the Expo SDK
-# upgrade carries the fix; `pnpm audit` then reports nothing.
+# Expo's own packages. Remove an entry when the Expo SDK upgrade carries the fix.
 auditConfig:
   ignoreGhsas:
-    - GHSA-5p2g-fcmc-qvqq # image-size 1.x, via metro
-    - GHSA-w3rx-r6r6-pgpr # image-size 1.x, via metro
-    - GHSA-qr28-fpjm-wq7f # decode-uri-component 0.2, via expo-router
+    - GHSA-qr28-fpjm-wq7f # decode-uri-component 0.2, via expo-router > query-string 7. Expo SDK 58 drops it.
