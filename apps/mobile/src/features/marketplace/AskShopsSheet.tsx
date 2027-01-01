@@ -236,7 +236,7 @@ function Sent({
 }) {
   const c = useColors();
   const segments = useSegments();
-  const { title, isSent, rows, notes } = outcome;
+  const { title, isSent, hasEnquiries, rows, notes } = outcome;
   useAnnounce([title, ...rows.map((row) => `${row.name}: ${row.words}`), ...notes].join('. '));
   return (
     <HousePanel
@@ -263,7 +263,7 @@ function Sent({
         </Text>
       ))}
       <Button label="Done" onPress={onClose} />
-      {isSent ? (
+      {hasEnquiries ? (
         <Button
           label="See my enquiries"
           variant="secondary"

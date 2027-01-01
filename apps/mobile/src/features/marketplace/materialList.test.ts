@@ -303,12 +303,16 @@ test('a list already asked about is not sent again, and still leaves', () => {
   );
   assert.equal(outcome.title, 'You asked these shops already');
   assert.deepEqual(outcome.done, ['A']);
+  // No new enquiry, but there is an earlier one to look at.
+  assert.equal(outcome.isSent, false);
+  assert.equal(outcome.hasEnquiries, true);
 });
 
 test('when no shop could take it, nothing leaves the list', () => {
   const outcome = listOutcome({ shops: [], unavailable: ['s3'], soldByNone: ['A', 'B'] }, NAMES);
   assert.equal(outcome.title, 'Nothing was sent');
   assert.equal(outcome.isSent, false);
+  assert.equal(outcome.hasEnquiries, false);
   assert.deepEqual(outcome.done, []);
   assert.deepEqual(outcome.notes, [
     'Patil Hardware can’t take this enquiry.',

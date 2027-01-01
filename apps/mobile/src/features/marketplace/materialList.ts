@@ -347,7 +347,7 @@ export function listOutcome(
         ]
       : []),
   ];
-  return { title, isSent: done.length > 0, rows, notes, done };
+  return { title, isSent: told > 0, hasEnquiries: done.length > 0, rows, notes, done };
 }
 
 /** The server's sentence for a send that failed; at the daily limit, also that nothing is lost. */
