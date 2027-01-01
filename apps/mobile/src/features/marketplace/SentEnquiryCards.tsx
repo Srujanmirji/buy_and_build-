@@ -32,6 +32,7 @@ function SeveralProducts({ rows }: { rows: [MyMaterialEnquiry, ...MyMaterialEnqu
           </Text>
           <Text style={[textStyles.body, { color: c.ink }]}>{`For ${first.pincode}`}</Text>
         </View>
+        <Note text={first.message} />
         <View>
           {products.map(({ id, skuCode, name, amount, onlyShops }, index) => (
             // The product's page is where its other shops are, as "Ask another shop" does on a single one.
@@ -40,7 +41,7 @@ function SeveralProducts({ rows }: { rows: [MyMaterialEnquiry, ...MyMaterialEnqu
               disabled={!skuCode}
               onPress={() => router.push(`/material/${skuCode}`)}
               accessibilityRole={skuCode ? 'button' : 'text'}
-              accessibilityLabel={[name, amount, onlyShops && `Sent to ${onlyShops}`].filter(Boolean).join(', ')}
+              accessibilityLabel={[name, amount, onlyShops && `Only to ${onlyShops}`].filter(Boolean).join(', ')}
               accessibilityHint={skuCode ? 'Opens it, where you can ask another shop' : undefined}
               style={({ pressed }) => [
                 styles.productRow,
@@ -57,7 +58,6 @@ function SeveralProducts({ rows }: { rows: [MyMaterialEnquiry, ...MyMaterialEnqu
             </Pressable>
           ))}
         </View>
-        <Note text={first.message} />
         <Shops shops={shops} />
       </View>
     </OverlapCard>
