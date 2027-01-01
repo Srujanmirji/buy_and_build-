@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { SellerEnquiry, SellerEnquiryPage } from '@buybuild/contracts/types';
 import { SellerEnquiriesPage } from '../routes/SellerEnquiriesPage';
@@ -77,7 +77,10 @@ describe("A seller's enquiries", () => {
   });
 
   test('marks an enquiry called', async () => {
-    vi.spyOn(client, 'fetchSellerEnquiries').mockResolvedValue(page([enquiry()]));
+    // The waiting count is read again after marking, so the second answer is the server's new one.
+    vi.spyOn(client, 'fetchSellerEnquiries')
+      .mockResolvedValueOnce(page([enquiry()]))
+      .mockResolvedValue(page([enquiry({ status: 'called' })]));
     const save = vi.spyOn(client, 'setSellerEnquiryStatus').mockResolvedValue(enquiry({ status: 'called' }));
     renderPage();
 
@@ -86,7 +89,38 @@ describe("A seller's enquiries", () => {
 
     expect(save).toHaveBeenCalledWith('enq-1', 'called');
     expect(await within(card).findByText('Called')).toBeInTheDocument();
-    expect(screen.queryByText(/waiting for a call/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/waiting for a call/)).not.toBeInTheDocument());
+  });
+
+  test('shows a send of three products as one card, and marks all of it at once', async () => {
+    const send = (status: SellerEnquiry['status']) => [
+      enquiry({ status }),
+      enquiry({ status, id: 'enq-2', productName: 'TMT 12 mm', unit: 'kg', quantity: 200 }),
+      enquiry({ status, id: 'enq-3', productName: 'River sand', unit: 'ton', quantity: null }),
+    ];
+    // Another buyer who sent in the same instant stays a card of their own.
+    const other = enquiry({ id: 'enq-4', buyerName: 'Imran Shaikh', buyerPhone: '+919845054321' });
+    vi.spyOn(client, 'fetchSellerEnquiries')
+      .mockResolvedValueOnce(page([...send('new'), other], { newCount: 2 }))
+      .mockResolvedValue(page([...send('called'), other], { newCount: 1 }));
+    const save = vi.spyOn(client, 'setSellerEnquiryStatus').mockResolvedValue(send('called')[0]!);
+    renderPage();
+
+    const card = await screen.findByRole('article', { name: 'Enquiry from Asha Patil' });
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(within(card).getByText('3 products')).toBeInTheDocument();
+    expect(within(card).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      'OPC 53 Cement · 50 bag',
+      'TMT 12 mm · 200 kg',
+      'River sand',
+    ]);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark called' }));
+
+    expect(await screen.findByText('1 waiting for a call.')).toBeInTheDocument();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith('enq-1', 'called');
+    expect(within(card).getByText('Called')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Mark called' })).not.toBeInTheDocument();
   });
 
   test('filters by status in the URL', async () => {

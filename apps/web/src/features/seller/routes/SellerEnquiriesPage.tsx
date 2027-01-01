@@ -5,6 +5,7 @@ import type { SellerEnquiry, SellerEnquiryPage } from '@buybuild/contracts/types
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { Skeleton } from '@buybuild/ui/Skeleton';
+import { bySend } from '@buybuild/utils/enquiry-sends';
 import { formatPhone } from '@buybuild/utils/formatters';
 import { useSession } from '../../../shared/stores/session.store';
 import { fetchSellerEnquiries, setSellerEnquiryStatus, type SellerEnquiryStatus } from '../seller.api';
@@ -98,18 +99,24 @@ export function SellerEnquiriesPage() {
       { replace: next.page === undefined },
     );
 
-  /** One enquiry changed: swap it in, and keep the "new" count honest. */
-  const replace = (updated: SellerEnquiry, before: SellerEnquiryStatus) =>
+  /**
+   * Marking one row marks every product of that send, so all of them change
+   * here. The waiting count is the server's: it counts sends, over every page.
+   */
+  const mark = (ids: ReadonlySet<string>, next: SellerEnquiryStatus) => {
     setResult((current) =>
       current === null
         ? current
         : {
             ...current,
-            items: current.items.map((item) => (item.id === updated.id ? updated : item)),
-            newCount:
-              current.newCount + (updated.status === 'new' ? 1 : 0) - (before === 'new' ? 1 : 0),
+            items: current.items.map((item) => (ids.has(item.id) ? { ...item, status: next } : item)),
           },
     );
+    fetchSellerEnquiries({ status, page, limit: PAGE_SIZE })
+      .then(({ newCount }) => setResult((current) => current && { ...current, newCount }))
+      // The mark was saved; only the count is old, until the next load.
+      .catch(() => undefined);
+  };
 
   if (!session) {
     return <p className="p-8 text-sm text-on-surface-variant">Sign in to see your enquiries.</p>;
@@ -198,9 +205,9 @@ export function SellerEnquiriesPage() {
       ) : (
         <>
           <ul className="space-y-4" data-testid="seller-enquiries">
-            {result.items.map((enquiry) => (
-              <li key={enquiry.id}>
-                <EnquiryCard enquiry={enquiry} onChanged={replace} />
+            {bySend(result.items).map((rows) => (
+              <li key={rows[0].id}>
+                <EnquiryCard rows={rows} onMarked={mark} />
               </li>
             ))}
           </ul>
@@ -234,13 +241,21 @@ export function SellerEnquiriesPage() {
   );
 }
 
+/** "50 bag", or nothing when the buyer did not say. */
+function amount({ quantity, unit }: SellerEnquiry): string {
+  return quantity === null ? '' : ` · ${quantity} ${unit ?? ''}`;
+}
+
+/** One buyer's send: a row for each product they asked this seller about. */
 function EnquiryCard({
-  enquiry,
-  onChanged,
+  rows,
+  onMarked,
 }: {
-  enquiry: SellerEnquiry;
-  onChanged: (updated: SellerEnquiry, before: SellerEnquiryStatus) => void;
+  rows: [SellerEnquiry, ...SellerEnquiry[]];
+  onMarked: (ids: ReadonlySet<string>, next: SellerEnquiryStatus) => void;
 }) {
+  const [enquiry] = rows;
+  const isOne = rows.length === 1;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -248,7 +263,8 @@ function EnquiryCard({
     setIsSaving(true);
     setError('');
     try {
-      onChanged(await setSellerEnquiryStatus(enquiry.id, next), enquiry.status);
+      const updated = await setSellerEnquiryStatus(enquiry.id, next);
+      onMarked(new Set(rows.map((row) => row.id)), updated.status);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not update this enquiry.');
     } finally {
@@ -271,21 +287,29 @@ function EnquiryCard({
       <article className="space-y-3" aria-label={`Enquiry from ${enquiry.buyerName ?? 'a buyer'}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-base font-extrabold text-on-surface">{enquiry.productName ?? 'General enquiry'}</p>
+            <p className="text-base font-extrabold text-on-surface">
+              {isOne ? (enquiry.productName ?? 'General enquiry') : `${rows.length} products`}
+            </p>
             <p className="text-xs text-on-surface-variant">
               {formatWhen(enquiry.createdAt)} · For {enquiry.pincode}
-              {enquiry.quantity !== null && (
-                <>
-                  {' '}
-                  · {enquiry.quantity} {enquiry.unit ?? ''}
-                </>
-              )}
+              {isOne && amount(enquiry)}
             </p>
           </div>
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[enquiry.status]}`}>
             {STATUS_LABEL[enquiry.status]}
           </span>
         </div>
+
+        {!isOne && (
+          <ul className="space-y-1 text-sm font-bold text-on-surface">
+            {rows.map((row) => (
+              <li key={row.id}>
+                {row.productName ?? 'General enquiry'}
+                <span className="font-normal text-on-surface-variant">{amount(row)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {enquiry.message && (
           <p className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface whitespace-pre-line">
