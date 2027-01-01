@@ -3,6 +3,8 @@ import { formatINRRange } from '@buybuild/utils/formatters';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt } from '../../../shared/lib/photo-size';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { AddToListButton } from './AddToListButton';
 
 export interface ProductRowItem {
   skuCode: string;
@@ -27,16 +29,24 @@ interface ProductRowProps {
   onEnquire: () => void;
   /** The product picture loads first on the first rows only. */
   priority?: boolean;
+  /** Set on one seller's page: adding from there remembers that shop. */
+  sellerId?: string;
 }
 
+const ACTION =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-5 text-xs font-black text-white shadow-sm transition-colors hover:bg-[#C6421B]';
+
 /**
- * One product as a row: picture, name and brand, price range, Enquire.
+ * One product as a row: picture, name and brand, price range, and one button.
  *
  * Rows rather than a grid of cards, so a buyer can scan names and ranges down
  * one line instead of across a wall of near-identical tiles. Only a range is
  * ever shown — never one seller's exact price.
  */
-export function ProductRow({ item, onEnquire, priority = false }: ProductRowProps) {
+export function ProductRow({ item, onEnquire, priority = false, sellerId }: ProductRowProps) {
+  const isOrdering = useMaterialsOrdering();
+  // Nothing nobody here sells goes on the list.
+  const isListable = !isOrdering && item.sellerCount !== 0;
   const href = `/materials/${encodeURIComponent(item.skuCode)}`;
   const label = item.brand === 'Unbranded' || item.brand === '' ? item.category : item.brand;
 
@@ -110,7 +120,15 @@ export function ProductRow({ item, onEnquire, priority = false }: ProductRowProp
             <span className="text-xs font-bold text-slate-600">No seller near you yet</span>
           )}
         </p>
-        {item.priceRange ? (
+        {item.priceRange && isListable ? (
+          item.moreOptions ? (
+            <Link to={href} aria-label={`Choose a size of ${item.name}`} className={`${ACTION} no-underline`}>
+              Choose a size
+            </Link>
+          ) : (
+            <AddToListButton skuCode={item.skuCode} name={item.name} sellerId={sellerId} className={ACTION} />
+          )
+        ) : item.priceRange ? (
           <button
             type="button"
             onClick={onEnquire}
