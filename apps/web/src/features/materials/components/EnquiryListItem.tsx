@@ -52,7 +52,7 @@ export function EnquiryListItem({
       type="button"
       onClick={onRemove}
       aria-label={`Remove ${name} from your list`}
-      className="min-h-11 rounded-lg px-2 text-xs font-bold text-slate-700 underline cursor-pointer"
+      className="-ml-2 min-h-11 rounded-lg px-2 text-xs font-bold text-slate-700 underline cursor-pointer"
     >
       Remove
     </button>
@@ -94,7 +94,7 @@ export function EnquiryListItem({
         <div>
           <Link
             to={`/materials/${encodeURIComponent(item.skuCode)}`}
-            className="text-sm font-black text-slate-900"
+            className="-my-3 inline-block py-3 text-sm font-black text-slate-900"
           >
             {product.name}
           </Link>

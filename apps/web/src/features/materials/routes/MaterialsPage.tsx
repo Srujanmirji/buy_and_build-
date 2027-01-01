@@ -517,7 +517,7 @@ export function MaterialsPage() {
         </div>
       </header>
 
-      <YourListLink className="max-w-7xl mx-auto px-4 md:px-8 pt-4" />
+      <YourListLink className="max-w-7xl mx-auto px-4 md:px-8 py-4" />
 
       {/* Inside a category or a search the results come straight after the
           header, GoBuildMart's way; the banner is for the Materials home. */}

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { EmptyState } from '@buybuild/ui/EmptyState';
 import { Skeleton } from '@buybuild/ui/Skeleton';
+import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 
 export function Loading() {
   return (
@@ -15,6 +16,7 @@ export function Loading() {
 export function EmptyList() {
   return (
     <EmptyState
+      icon={<MarketplaceIcon name="file" className="h-7 w-7" />}
       title="Your list is empty"
       description="Add materials to your list, then ask shops near you for a price."
       action={

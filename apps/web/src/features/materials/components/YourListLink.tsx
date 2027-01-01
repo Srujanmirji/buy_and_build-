@@ -16,7 +16,7 @@ export function YourListLink({ className = '' }: { className?: string }) {
         to={LIST_PATH}
         className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-black text-slate-900 no-underline hover:border-slate-900"
       >
-        <MarketplaceIcon name="message" className="h-4 w-4" />
+        <MarketplaceIcon name="file" className="h-4 w-4" />
         Your list ({count})
       </Link>
     </p>
