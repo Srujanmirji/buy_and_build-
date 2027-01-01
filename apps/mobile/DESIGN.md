@@ -465,6 +465,9 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-01, Help has a Call us row.** The support number sits under the label, in the card above "About us",
+signed in or not. The number is the website's own, from `packages/contracts/contact-details.ts`.
+
 **2027-01-01, what an approved agent is told about points.** "You earn points when a property someone else
 posts with your code passes review." It replaces "Post properties and earn on every listing", which is not
 how points work: an agent's own listings earn none.

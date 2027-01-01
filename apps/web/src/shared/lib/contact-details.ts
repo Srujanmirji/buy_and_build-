@@ -21,11 +21,8 @@ export const COMPANY_GSTIN = '29AAPCB1821J1CR';
 export const SUPPORT_EMAIL = 'support@buynbuild.in';
 export const SELLER_SUPPORT_EMAIL = 'seller-support@buynbuild.in';
 
-/**
- * Given for the website on 28 December 2026. Must be a number someone answers;
- * set it to null and every place that shows a phone line hides it.
- */
-export const SUPPORT_PHONE: string | null = '+91 89048 13030';
+/** Shared with the app, so it lives in the contracts package. */
+export { SUPPORT_PHONE } from '@buybuild/contracts/contact-details';
 
 export const REGISTERED_ADDRESS = 
   'The Cowork Spaces, Green Garden, Gokul Road, Hubli Udyamnagar, Hubli, Dharwad, Karnataka - 580030, India';
