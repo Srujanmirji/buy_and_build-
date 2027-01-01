@@ -60,7 +60,7 @@ export function EnquiriesPage() {
   // Once offered it stays for the visit, so the switch is not taken away as it is turned on.
   const [wasOffered, setOffered] = useState(false);
   if (offersAlerts && !wasOffered) setOffered(true);
-  const showsAlerts = hasShop && (wasOffered || offersAlerts);
+  const showsAlerts = hasShop && !hasNoShop && (wasOffered || offersAlerts);
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
