@@ -5460,7 +5460,9 @@ paths:
       description: >-
         Newest first, one page at a time. Each carries the buyer's name and
         phone — they sent the enquiry so this seller would call them — read
-        from the buyer's account when the list is opened.
+        from the buyer's account when the list is opened. A list of several
+        products is one item per product, sharing `createdAt` and `buyerPhone`.
+        A page is cut by send: `limit` sends, each with all its items.
       tags: [seller]
       security:
         - sessionCookie: []
@@ -5500,6 +5502,7 @@ paths:
     post:
       operationId: setSellerEnquiryStatus
       summary: Mark an enquiry as called or closed
+      description: Marks everything that buyer sent this seller in the same send, since it is one call.
       tags: [seller]
       security:
         - sessionCookie: []
@@ -8108,7 +8111,9 @@ paths:
       summary: The material enquiries I have sent
       description: >-
         Signed in, own only, newest first. One press of Send to several shops is
-        one item naming each of them. The shops' own call status is not returned.
+        one item naming each of them; a list of several products is one item per
+        product, all with the same `createdAt`. The shops' own call status is not
+        returned.
       security:
         - sessionCookie: []
         - bearerAuth: []
@@ -8134,9 +8139,10 @@ paths:
         seller named gets the buyer's name and phone — read from the account,
         never typed — with the product, quantity and message. With a product,
         every seller must sell it to this pincode; without one, it is a general
-        enquiry from a seller's card. A seller this buyer already asked about
-        the same product is skipped and listed in `alreadySent`; asking only
-        those again is a 409. At most 20 seller enquiries a day per buyer.
+        enquiry from a seller's card. A seller this buyer asked about the same
+        product in the last 7 days is skipped and listed in `alreadySent`;
+        asking only those again is a 409. At most 20 sellers a day per buyer,
+        counted once per seller per send.
       security:
         - sessionCookie: []
         - bearerAuth: []
@@ -8165,6 +8171,48 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: Every seller named already has this enquiry, or the daily limit is reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/materials/enquiry-lists:
+    post:
+      tags:
+        - Orders
+      operationId: sendMaterialEnquiryList
+      summary: Ask up to five nearby sellers about a list of products at once
+      description: >-
+        Signed in only. Each seller gets one enquiry with the products on the
+        list that it sells, and the buyer's name and phone, read from the
+        account. A well-formed list is always a 201, even when nothing new was
+        sent, so sending again after a lost answer is safe: products asked about
+        in the last 7 days come back in `alreadyAsked` and are not sent twice. A
+        seller that cannot take the enquiry is skipped and the rest still get
+        it. At most 20 sellers a day per buyer, counted once per seller per
+        send, shared with /v1/materials/enquiries.
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaterialEnquiryListRequest'
+      responses:
+        '201':
+          description: What each seller was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialEnquiryListResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: The daily limit is reached. Nothing was sent.
           content:
             application/json:
               schema:
@@ -15739,6 +15787,72 @@ components:
           type: string
           maxLength: 500
 
+    MaterialEnquiryListRequest:
+      type: object
+      additionalProperties: false
+      required: [pincode, sellerIds, items]
+      properties:
+        pincode:
+          type: string
+          pattern: '^[1-9][0-9]{5}$'
+          description: Where the materials are wanted.
+        sellerIds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: { type: string, format: uuid }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [skuCode]
+            properties:
+              skuCode: { type: string, pattern: '^[A-Za-z0-9_-]{1,40}$' }
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 1000000
+                description: How many units, in the product's unit. Omit when the buyer did not say.
+        message:
+          type: string
+          maxLength: 500
+
+    MaterialEnquiryListResult:
+      type: object
+      additionalProperties: false
+      required: [shops, unavailable, soldByNone]
+      properties:
+        shops:
+          type: array
+          description: The sellers named that could take the enquiry.
+          items:
+            type: object
+            additionalProperties: false
+            required: [sellerId, businessName, sent, alreadyAsked]
+            properties:
+              sellerId: { type: string, format: uuid }
+              businessName: { type: string }
+              sent:
+                type: array
+                description: SKU codes this seller was just sent.
+                items: { type: string }
+              alreadyAsked:
+                type: array
+                description: SKU codes this buyer asked this seller about in the last 7 days; not sent again.
+                items: { type: string }
+        unavailable:
+          type: array
+          description: Sellers named that cannot take this enquiry. The reason is never given.
+          items: { type: string, format: uuid }
+        soldByNone:
+          type: array
+          description: SKU codes that no seller in `shops` sells.
+          items: { type: string }
+
     MyMaterialEnquiryPage:
       type: object
       additionalProperties: false
@@ -15748,7 +15862,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyMaterialEnquiry'
-        total: { type: integer, description: How many enquiries in all, not how many shops. }
+        total: { type: integer, description: 'How many items in all, across every page.' }
         page: { type: integer }
         limit: { type: integer }
 
@@ -15805,12 +15919,12 @@ components:
             $ref: '#/components/schemas/SellerEnquiry'
         total:
           type: integer
-          description: Enquiries matching the status filter, across every page.
+          description: Sends matching the status filter, across every page.
         page: { type: integer }
         limit: { type: integer }
         newCount:
           type: integer
-          description: Enquiries not yet marked called or closed, whatever the filter.
+          description: Sends not yet marked called or closed, whatever the filter.
 
     SellerEnquiry:
       type: object
@@ -16073,7 +16187,7 @@ components:
             it, and for an owner whose account is deleted.
         newEnquiryCount:
           type: integer
-          description: Enquiries from buyers the shop has not marked called or closed.
+          description: Sends from buyers the shop has not marked called or closed.
         oldestNewEnquiryAt:
           type: string
           format: date-time

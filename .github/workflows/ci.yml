@@ -53,7 +53,7 @@ jobs:
       - name: Parts list of the production packages
         run: pnpm sbom --sbom-format cyclonedx --prod --lockfile-only > "$RUNNER_TEMP/sbom.cdx.json"
       - name: Keep the parts list
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: ${{ runner.temp }}/sbom.cdx.json
@@ -255,7 +255,7 @@ jobs:
         run: pnpm test:e2e
       - name: Keep the report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ strategy.job-index }}
           path: apps/web/playwright-report

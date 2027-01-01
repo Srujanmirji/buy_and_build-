@@ -3868,10 +3868,52 @@ export type MaterialEnquiryRequest = {
     message?: string;
 };
 
+export type MaterialEnquiryListRequest = {
+    /**
+     * Where the materials are wanted.
+     */
+    pincode: string;
+    sellerIds: Array<string>;
+    items: Array<{
+        skuCode: string;
+        /**
+         * How many units, in the product's unit. Omit when the buyer did not say.
+         */
+        quantity?: number;
+    }>;
+    message?: string;
+};
+
+export type MaterialEnquiryListResult = {
+    /**
+     * The sellers named that could take the enquiry.
+     */
+    shops: Array<{
+        sellerId: string;
+        businessName: string;
+        /**
+         * SKU codes this seller was just sent.
+         */
+        sent: Array<string>;
+        /**
+         * SKU codes this buyer asked this seller about in the last 7 days; not sent again.
+         */
+        alreadyAsked: Array<string>;
+    }>;
+    /**
+     * Sellers named that cannot take this enquiry. The reason is never given.
+     */
+    unavailable: Array<string>;
+    /**
+     * SKU codes that no seller in `shops` sells.
+     */
+    soldByNone: Array<string>;
+};
+
 export type MyMaterialEnquiryPage = {
     items: Array<MyMaterialEnquiry>;
     /**
-     * How many enquiries in all
+     * How many items in all, across every page.
      */
     total: number;
     page: number;
@@ -3910,13 +3952,13 @@ export type EnquirySeller = {
 export type SellerEnquiryPage = {
     items: Array<SellerEnquiry>;
     /**
-     * Enquiries matching the status filter, across every page.
+     * Sends matching the status filter, across every page.
      */
     total: number;
     page: number;
     limit: number;
     /**
-     * Enquiries not yet marked called or closed, whatever the filter.
+     * Sends not yet marked called or closed, whatever the filter.
      */
     newCount: number;
 };
@@ -4104,7 +4146,7 @@ export type AdminSeller = {
      */
     ownerPhone?: string;
     /**
-     * Enquiries from buyers the shop has not marked called or closed.
+     * Sends from buyers the shop has not marked called or closed.
      */
     newEnquiryCount: number;
     /**
@@ -14299,6 +14341,39 @@ export type SendMaterialEnquiryResponses = {
 };
 
 export type SendMaterialEnquiryResponse = SendMaterialEnquiryResponses[keyof SendMaterialEnquiryResponses];
+
+export type SendMaterialEnquiryListData = {
+    body: MaterialEnquiryListRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/materials/enquiry-lists';
+};
+
+export type SendMaterialEnquiryListErrors = {
+    /**
+     * The request body is invalid.
+     */
+    400: Problem;
+    /**
+     * No valid Buy & Build session was provided.
+     */
+    401: Problem;
+    /**
+     * The daily limit is reached. Nothing was sent.
+     */
+    409: Problem;
+};
+
+export type SendMaterialEnquiryListError = SendMaterialEnquiryListErrors[keyof SendMaterialEnquiryListErrors];
+
+export type SendMaterialEnquiryListResponses = {
+    /**
+     * What each seller was sent.
+     */
+    201: MaterialEnquiryListResult;
+};
+
+export type SendMaterialEnquiryListResponse = SendMaterialEnquiryListResponses[keyof SendMaterialEnquiryListResponses];
 
 export type ListCatalogueFacetsData = {
     body?: never;

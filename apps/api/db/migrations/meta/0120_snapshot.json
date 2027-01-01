@@ -1,5 +1,5 @@
 {
-  "id": "6b91ef7e-97d7-4b6a-b889-1195fc2ede6d",
+  "id": "313a7778-ce89-49cc-98d5-469f01182b0c",
   "prevId": "966be8a6-1e7d-49b7-80df-b72ec9ff3c33",
   "version": "7",
   "dialect": "postgresql",
@@ -8866,17 +8866,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "material_enquiries_once": {
-          "name": "material_enquiries_once",
-          "nullsNotDistinct": true,
-          "columns": [
-            "user_id",
-            "seller_id",
-            "sku_code"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "material_enquiries_quantity_positive": {
@@ -9109,66 +9099,6 @@
         "order_items_commission_within_line": {
           "name": "order_items_commission_within_line",
           "value": "\"orders\".\"order_items\".\"commission_paise\" between 0 and \"orders\".\"order_items\".\"line_subtotal_paise\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "orders.ordering_settings": {
-      "name": "ordering_settings",
-      "schema": "orders",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "boolean",
-          "primaryKey": true,
-          "notNull": true,
-          "default": true
-        },
-        "is_open": {
-          "name": "is_open",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "ordering_settings_updated_by_users_id_fk": {
-          "name": "ordering_settings_updated_by_users_id_fk",
-          "tableFrom": "ordering_settings",
-          "tableTo": "users",
-          "schemaTo": "identity",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ordering_settings_id_check": {
-          "name": "ordering_settings_id_check",
-          "value": "\"orders\".\"ordering_settings\".\"id\""
         }
       },
       "isRLSEnabled": false

@@ -11,7 +11,7 @@ import { createMaterialsRouter } from './materials.routes.js';
 const SELLER = '6f1c2a54-1d1e-4a37-9b55-0c8f7d3e2a10';
 
 /** What the enquiry route accepts from the wire, before anything reaches the service. */
-async function postEnquiry(body: unknown, { signedIn = true } = {}) {
+async function postEnquiry(body: unknown, { signedIn = true, path = 'enquiries' } = {}) {
   const calls: unknown[] = [];
   const shops = {
     sellersNearby: async () => ({ items: [] }),
@@ -24,6 +24,10 @@ async function postEnquiry(body: unknown, { signedIn = true } = {}) {
     send: async (...args: unknown[]) => {
       calls.push(args);
       return { sentTo: [], alreadySent: [] };
+    },
+    sendList: async (...args: unknown[]) => {
+      calls.push(args);
+      return { shops: [], unavailable: [], soldByNone: [] };
     },
   };
   const identity = {
@@ -44,7 +48,7 @@ async function postEnquiry(body: unknown, { signedIn = true } = {}) {
   assert(address && typeof address === 'object');
 
   try {
-    const response = await fetch(`http://127.0.0.1:${address.port}/v1/materials/enquiries`, {
+    const response = await fetch(`http://127.0.0.1:${address.port}/v1/materials/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -89,4 +93,38 @@ test('a phone number in the request never reaches the service: it comes from the
 
   assert.equal(status, 201);
   assert.deepEqual(calls, [['buyer-1', { pincode: '580020', sellerIds: [SELLER] }]]);
+});
+
+const LIST = { pincode: '580020', sellerIds: [SELLER], items: [{ skuCode: 'SKU-1', quantity: 5 }, { skuCode: 'SKU-2' }] };
+const postList = (body: unknown, signedIn = true) => postEnquiry(body, { signedIn, path: 'enquiry-lists' });
+
+test('a list reaches the service with the buyer’s own id and no phone from the request', async () => {
+  const { status, calls } = await postList({ ...LIST, phone: '+919800000000' });
+
+  assert.equal(status, 201);
+  assert.deepEqual(calls, [['buyer-1', LIST]]);
+});
+
+test('a list needs a signed-in buyer', async () => {
+  const { status, calls } = await postList(LIST, false);
+
+  assert.equal(status, 401);
+  assert.deepEqual(calls, []);
+});
+
+test('an empty or over-long list, six shops, a bad code or a quantity of 0 is refused', async () => {
+  const many = Array.from({ length: 21 }, (_, index) => ({ skuCode: `SKU-${index}` }));
+  const six = Array.from({ length: 6 }, (_, index) => SELLER.replace(/0$/, String(index)));
+  for (const body of [
+    { ...LIST, items: [] },
+    { ...LIST, items: many },
+    { ...LIST, sellerIds: six },
+    { ...LIST, sellerIds: [] },
+    { ...LIST, items: [{ skuCode: 'not a code' }] },
+    { ...LIST, items: [{ skuCode: 'SKU-1', quantity: 0 }] },
+  ]) {
+    const { status, calls } = await postList(body);
+    assert.equal(status, 400, JSON.stringify(body));
+    assert.deepEqual(calls, []);
+  }
 });

@@ -257,11 +257,25 @@ export interface SellerShopFilter {
   limit: number;
 }
 
+/** One product asked of one seller. A general enquiry is one line with no product. */
+export interface EnquiryLine {
+  sellerId: string;
+  skuCode: string | null;
+  productName: string | null;
+  unit: string | null;
+  quantity: number | null;
+}
+
+export type SentEnquiry = Pick<EnquiryLine, 'sellerId' | 'skuCode' | 'productName'> & { id: string };
+
 export type EnquiryOutcome =
-  | { ok: true; sent: { id: string; sellerId: string }[]; alreadySent: string[] }
-  | { ok: false; reason: 'already_sent'; alreadySent: string[] }
+  /** `sent` is empty when everything had already been asked. */
+  | { ok: true; sent: SentEnquiry[]; alreadyAsked: EnquiryLine[] }
   | { ok: false; reason: 'daily_limit' }
   | { ok: false; reason: 'refused' };
+
+/** How many sends: rows of one buyer at one time are one. */
+const SENDS = sql<number>`count(distinct (${materialEnquiries.userId}, ${materialEnquiries.createdAt}))::int`;
 
 /** One product as a seller's card or page shows it: their price, before it becomes a range. */
 const SHOP_PRODUCT = {
@@ -1456,100 +1470,131 @@ export class OrdersRepository {
   }
 
   /**
-   * Records an enquiry to each seller not already asked about the same thing.
+   * Records one send: a row for each line not asked of that shop lately.
    *
-   * In one transaction with the buyer's row locked, so two taps at once cannot
-   * both pass the daily cap. A seller already asked is skipped, not an error,
-   * unless every one was. `onSent` runs inside the transaction for the
-   * sellers' notifications, so a rolled-back enquiry takes them with it.
+   * In one transaction with the buyer's row locked, which is the only thing
+   * that stops two taps at once sending twice or passing the day's limits.
+   * `onSent` runs inside it for the shops' notifications, so a rolled-back
+   * enquiry takes them with it.
    */
   async sendMaterialEnquiries(input: {
     userId: string;
-    sellerIds: string[];
-    skuCode: string | null;
-    productName: string | null;
-    unit: string | null;
-    quantity: number | null;
+    lines: EnquiryLine[];
     pincode: string;
     message: string | null;
+    /** Shops a day, a shop counting once for each send that reached it. */
     dailyCap: number;
+    /** Product rows a day. */
+    rowCap: number;
     since: Date;
+    repeatSince: Date;
     /** Sellers who may not be sent anything new. */
     refuse?: string[];
-    onSent?: (tx: Executor, sent: { id: string; sellerId: string }[]) => Promise<unknown>;
+    onSent?: (tx: Executor, sent: SentEnquiry[]) => Promise<unknown>;
   }): Promise<EnquiryOutcome> {
     return this.database.transaction(async (tx) => {
       await tx.select({ id: users.id }).from(users).where(eq(users.id, input.userId)).for('update').limit(1);
 
-      const sameThing =
-        input.skuCode === null ? isNull(materialEnquiries.skuCode) : eq(materialEnquiries.skuCode, input.skuCode);
-      const existing = await tx
-        .select({ sellerId: materialEnquiries.sellerId })
+      const recent = await tx
+        .select({ sellerId: materialEnquiries.sellerId, skuCode: materialEnquiries.skuCode })
         .from(materialEnquiries)
         .where(
           and(
             eq(materialEnquiries.userId, input.userId),
-            inArray(materialEnquiries.sellerId, input.sellerIds),
-            sameThing,
+            inArray(materialEnquiries.sellerId, [...new Set(input.lines.map((line) => line.sellerId))]),
+            gte(materialEnquiries.createdAt, input.repeatSince),
           ),
         );
-      const alreadySent = existing.map((row) => row.sellerId);
-      const fresh = input.sellerIds.filter((id) => !alreadySent.includes(id));
-      if (fresh.length === 0) return { ok: false as const, reason: 'already_sent' as const, alreadySent };
-      // After "already sent", which keeps its answer, and for the whole request.
-      if (fresh.some((id) => input.refuse?.includes(id))) return { ok: false as const, reason: 'refused' as const };
+      const key = (row: { sellerId: string; skuCode: string | null }) => `${row.sellerId} ${row.skuCode ?? ''}`;
+      const asked = new Set(recent.map(key));
+      const alreadyAsked = input.lines.filter((line) => asked.has(key(line)));
+      const fresh = input.lines.filter((line) => !asked.has(key(line)));
+      if (fresh.length === 0) return { ok: true as const, sent: [], alreadyAsked };
+      // After "already asked", which keeps its answer, and for the whole request.
+      if (fresh.some((line) => input.refuse?.includes(line.sellerId))) {
+        return { ok: false as const, reason: 'refused' as const };
+      }
 
       const [counted] = await tx
-        .select({ sent: count(materialEnquiries.id) })
+        .select({
+          shops: sql<number>`count(distinct (${materialEnquiries.sellerId}, ${materialEnquiries.createdAt}))::int`,
+          rows: sql<number>`count(*)::int`,
+        })
         .from(materialEnquiries)
         .where(and(eq(materialEnquiries.userId, input.userId), gte(materialEnquiries.createdAt, input.since)));
-      if (Number(counted?.sent ?? 0) + fresh.length > input.dailyCap) {
+      const shops = new Set(fresh.map((line) => line.sellerId)).size;
+      if ((counted?.shops ?? 0) + shops > input.dailyCap || (counted?.rows ?? 0) + fresh.length > input.rowCap) {
         return { ok: false as const, reason: 'daily_limit' as const };
       }
 
       const sent = await tx
         .insert(materialEnquiries)
         .values(
-          fresh.map((sellerId) => ({
-            userId: input.userId,
-            sellerId,
-            skuCode: input.skuCode,
-            productName: input.productName,
-            unit: input.unit,
-            quantity: input.quantity,
-            pincode: input.pincode,
-            message: input.message,
-          })),
+          fresh.map((line) => ({ ...line, userId: input.userId, pincode: input.pincode, message: input.message })),
         )
-        .returning({ id: materialEnquiries.id, sellerId: materialEnquiries.sellerId });
+        .returning({
+          id: materialEnquiries.id,
+          sellerId: materialEnquiries.sellerId,
+          skuCode: materialEnquiries.skuCode,
+          productName: materialEnquiries.productName,
+        });
 
       await input.onSent?.(tx, sent);
-      return { ok: true as const, sent, alreadySent };
+      return { ok: true as const, sent, alreadyAsked };
     });
   }
 
-  /** One page of a seller's enquiries, newest first, with how many are still new. */
+  /** What each of these sellers sells among these products, named as the catalogue has it now. */
+  async listLiveOffers(sellerIds: string[], skuCodes: string[]) {
+    return this.database
+      .select({ sellerId: offers.sellerId, skuCode: skus.skuCode, productName: skus.name, unit: skus.unit })
+      .from(offers)
+      .innerJoin(skus, eq(skus.id, offers.skuId))
+      .where(and(this.liveOffersOf(sellerIds), inArray(skus.skuCode, skuCodes)));
+  }
+
+  /**
+   * One page of a seller's enquiries, newest first, with how many are still
+   * new. A send is one buyer and one time: the page and both counts go by
+   * send, and a send is never split over two pages.
+   */
   async listSellerEnquiries(sellerId: string, filter: SellerEnquiryFilter) {
     const mine = eq(materialEnquiries.sellerId, sellerId);
     const matching = filter.status === null ? mine : and(mine, eq(materialEnquiries.status, filter.status));
+    const sends = this.database
+      .select({ userId: materialEnquiries.userId, createdAt: materialEnquiries.createdAt })
+      .from(materialEnquiries)
+      .where(matching)
+      .groupBy(materialEnquiries.userId, materialEnquiries.createdAt)
+      .orderBy(desc(materialEnquiries.createdAt), desc(materialEnquiries.userId))
+      .limit(filter.limit)
+      .offset((filter.page - 1) * filter.limit)
+      .as('sends');
 
     const [items, [counted], [fresh]] = await Promise.all([
       this.database
         .select(SELLER_ENQUIRY)
         .from(materialEnquiries)
         .innerJoin(users, eq(users.id, materialEnquiries.userId))
+        // Matched in SQL: a JavaScript date would drop the microseconds.
+        .innerJoin(
+          sends,
+          and(eq(sends.userId, materialEnquiries.userId), eq(sends.createdAt, materialEnquiries.createdAt)),
+        )
         .where(matching)
-        .orderBy(desc(materialEnquiries.createdAt), desc(materialEnquiries.id))
-        .limit(filter.limit)
-        .offset((filter.page - 1) * filter.limit),
-      this.database.select({ total: count(materialEnquiries.id) }).from(materialEnquiries).where(matching),
+        .orderBy(
+          desc(materialEnquiries.createdAt),
+          desc(materialEnquiries.userId),
+          desc(materialEnquiries.id),
+        ),
+      this.database.select({ total: SENDS }).from(materialEnquiries).where(matching),
       this.database
-        .select({ total: count(materialEnquiries.id) })
+        .select({ total: SENDS })
         .from(materialEnquiries)
         .where(and(mine, eq(materialEnquiries.status, 'new'))),
     ]);
 
-    return { items, total: Number(counted?.total ?? 0), newCount: Number(fresh?.total ?? 0) };
+    return { items, total: counted?.total ?? 0, newCount: fresh?.total ?? 0 };
   }
 
   /**
@@ -1594,7 +1639,10 @@ export class OrdersRepository {
         .limit(limit)
         .offset((page - 1) * limit),
       this.database
-        .select({ total: sql<number>`count(distinct ${materialEnquiries.createdAt})::int` })
+        // The items above, counted: one for each product of each send.
+        .select({
+          total: sql<number>`count(distinct (${materialEnquiries.createdAt}, ${materialEnquiries.skuCode}))::int`,
+        })
         .from(materialEnquiries)
         .where(mine),
     ]);
@@ -1607,7 +1655,7 @@ export class OrdersRepository {
     return this.database
       .select({
         sellerId: materialEnquiries.sellerId,
-        total: count(materialEnquiries.id),
+        total: SENDS,
         oldestAt: min(materialEnquiries.createdAt),
       })
       .from(materialEnquiries)
@@ -1615,20 +1663,27 @@ export class OrdersRepository {
       .groupBy(materialEnquiries.sellerId);
   }
 
-  /** Sets an enquiry's status, only if it is this seller's. Null when it is not. */
+  /**
+   * Sets the status of everything in the same send as this enquiry, since it
+   * is one call, and only if it is this seller's. Null when it is not.
+   */
   async setEnquiryStatus(sellerId: string, enquiryId: string, status: EnquiryStatus) {
-    const [updated] = await this.database
+    const mine = eq(materialEnquiries.sellerId, sellerId);
+    const named = and(eq(materialEnquiries.id, enquiryId), mine);
+    const send = this.database
+      .select({ userId: materialEnquiries.userId, createdAt: materialEnquiries.createdAt })
+      .from(materialEnquiries)
+      .where(named);
+    await this.database
       .update(materialEnquiries)
       .set({ status })
-      .where(and(eq(materialEnquiries.id, enquiryId), eq(materialEnquiries.sellerId, sellerId)))
-      .returning({ id: materialEnquiries.id });
-    if (!updated) return null;
+      .where(and(mine, sql`(${materialEnquiries.userId}, ${materialEnquiries.createdAt}) in ${send}`));
 
     const [row] = await this.database
       .select(SELLER_ENQUIRY)
       .from(materialEnquiries)
       .innerJoin(users, eq(users.id, materialEnquiries.userId))
-      .where(eq(materialEnquiries.id, updated.id))
+      .where(named)
       .limit(1);
     return row ?? null;
   }

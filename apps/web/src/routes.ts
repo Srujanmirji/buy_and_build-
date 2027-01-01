@@ -52,6 +52,7 @@ export default [
 
     route('materials', 'features/materials/routes/MaterialsPage.tsx'),
     route('materials/category/:categorySlug', 'features/materials/routes/MaterialCategoryPage.tsx'),
+    route('materials/list', 'features/materials/routes/EnquiryListPage.tsx'),
     route('materials/sellers/:sellerId', 'features/materials/routes/SellerShopPage.tsx'),
     route('materials/:productId', 'features/materials/routes/MaterialProductDetailPage.tsx'),
     route('checkout', 'features/materials/routes/CheckoutPage.tsx'),

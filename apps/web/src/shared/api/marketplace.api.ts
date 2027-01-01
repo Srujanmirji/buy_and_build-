@@ -1,4 +1,5 @@
 import {
+  zMaterialEnquiryListResult,
   zMaterialEnquiryResult,
   zNearbySellerList,
   zProductOptions,
@@ -7,6 +8,8 @@ import {
   zStockingSellerList,
 } from '@buybuild/contracts/schemas';
 import type {
+  MaterialEnquiryListRequest,
+  MaterialEnquiryListResult,
   MaterialEnquiryRequest,
   MaterialEnquiryResult,
   NearbySellerList,
@@ -110,6 +113,15 @@ export function fetchSellersStocking(skuCode: string, pincode: string): Promise<
 /** Sends an enquiry to the sellers picked. Needs a signed-in buyer. */
 export function sendMaterialEnquiry(enquiry: MaterialEnquiryRequest): Promise<MaterialEnquiryResult> {
   return read('/v1/materials/enquiries', zMaterialEnquiryResult, 'Could not send your enquiry.', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(enquiry),
+  });
+}
+
+/** Sends "Your list": one enquiry to each shop, for what it sells. Needs a signed-in buyer. */
+export function sendMaterialEnquiryList(enquiry: MaterialEnquiryListRequest): Promise<MaterialEnquiryListResult> {
+  return read('/v1/materials/enquiry-lists', zMaterialEnquiryListResult, 'Could not send your list.', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(enquiry),

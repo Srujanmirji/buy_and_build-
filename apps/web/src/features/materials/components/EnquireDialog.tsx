@@ -366,7 +366,7 @@ function EnquireForm({ target, pincode, onClose }: { target: EnquiryTarget; pinc
 }
 
 /** "A", "A and B", "A, B and C". */
-function names(list: string[]): string {
+export function names(list: string[]): string {
   if (list.length <= 1) return list[0] ?? '';
   return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
 }

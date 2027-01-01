@@ -448,8 +448,8 @@ const ENQUIRY_STEPS: { icon: MarketplaceIconName; title: string; body: string }[
   },
   {
     icon: 'message',
-    title: 'Enquire',
-    body: 'Pick up to five sellers and send one enquiry, with how much you need.',
+    title: 'Ask for a price',
+    body: 'Add up to 20 products to your list, pick up to five shops and send once.',
   },
   {
     icon: 'phone',

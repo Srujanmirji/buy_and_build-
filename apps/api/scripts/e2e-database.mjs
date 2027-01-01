@@ -56,6 +56,34 @@ const SEED = `
   insert into catalogue.offers (sku_id, seller_id, price_paise, mrp_paise, stock_qty, min_order_qty)
     select sku.id, seller.id, 6500, 7000, 5000, 1 from sku, seller;
 
+  -- For e2e/enquiry-list.spec.ts: a shop with two products of its own, on a
+  -- pincode of its own, so the seller above keeps exactly the one enquiry
+  -- e2e/enquiries.spec.ts expects.
+  insert into geo.pincodes (pincode, district, state, latitude, longitude, is_deliverable)
+    values ('580021', 'DHARWAD', 'KARNATAKA', 15.3600, 75.1300, true);
+  insert into catalogue.categories (slug, name) values ('sand', 'Sand') on conflict do nothing;
+  insert into catalogue.brands (slug, name) values ('e2e_sand', 'E2E Sand') on conflict do nothing;
+  with seller_user as (
+    insert into identity.users (phone) values ('+919800000602') returning id
+  ), application as (
+    insert into identity.seller_applications (user_id, reference_number, status, submitted_at, reviewed_at)
+      select id, 'BNB-SELLER-E2E-LIST', 'approved', now(), now() from seller_user
+      returning id, user_id
+  ), seller as (
+    insert into identity.sellers (user_id, application_id, business_name, commission_bp)
+      select user_id, id, 'Unkal Sand Supply', 500 from application
+      returning id
+  ), served as (
+    insert into identity.seller_pincodes (seller_id, pincode) select id, '580021' from seller
+  ), sku as (
+    insert into catalogue.skus (sku_code, name, category, brand, unit, gst_rate_bp, specification)
+      values ('SAND-E2E', 'River Sand', 'sand', 'e2e_sand', 'ton', 500, 'Washed'),
+             ('MSAND-E2E', 'M Sand', 'sand', 'e2e_sand', 'ton', 500, 'Plaster grade')
+      returning id
+  )
+  insert into catalogue.offers (sku_id, seller_id, price_paise, mrp_paise, stock_qty, min_order_qty)
+    select sku.id, seller.id, 180000, 200000, 100, 1 from sku, seller;
+
   with owner as (
     insert into identity.users (phone, full_name) values ('+919800000201', 'Owner Person')
       returning id

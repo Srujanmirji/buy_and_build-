@@ -10,7 +10,6 @@ import {
   smallint,
   text,
   timestamp,
-  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -462,9 +461,13 @@ export const enquiryStatus = ordersSchema.enum('enquiry_status', ['new', 'called
  * them from the account when it is opened, so deleting the account (which
  * deletes these rows) leaves nothing behind.
  *
- * One per buyer, seller and product: asking again is the same lead, and the
- * seller already has the number. `sku_code` is null for a general enquiry
- * from a seller's card, and nulls count as equal so that is once too.
+ * A list of several products is one row per product and seller. Rows of one
+ * send share `created_at`, the transaction's start, which is how they are put
+ * back together. `sku_code` is null for a general enquiry from a seller's card.
+ *
+ * No unique rule stops a repeat: the same thing may be asked again after a few
+ * days. Every writer must lock the buyer's row first and look for recent rows,
+ * as `sendMaterialEnquiries` does.
  */
 export const materialEnquiries = ordersSchema.table(
   'material_enquiries',
@@ -488,9 +491,6 @@ export const materialEnquiries = ordersSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    unique('material_enquiries_once')
-      .on(table.userId, table.sellerId, table.skuCode)
-      .nullsNotDistinct(),
     // A seller's list, newest first.
     index('material_enquiries_by_seller_idx').on(table.sellerId, table.createdAt.desc()),
     // The daily cap counts one buyer's recent enquiries.

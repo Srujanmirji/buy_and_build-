@@ -4609,6 +4609,41 @@ export const zMaterialEnquiryRequest = z.object({
     message: z.string().max(500).optional()
 });
 
+export const zMaterialEnquiryListRequest = z.object({
+    pincode: z.string().regex(/^[1-9][0-9]{5}$/).register(z.globalRegistry, {
+        description: 'Where the materials are wanted.'
+    }),
+    sellerIds: z.array(z.uuid()).min(1).max(5),
+    items: z.array(z.object({
+        skuCode: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
+        quantity: z.int().gte(1).lte(1000000).register(z.globalRegistry, {
+            description: 'How many units, in the product\'s unit. Omit when the buyer did not say.'
+        }).optional()
+    })).min(1).max(20),
+    message: z.string().max(500).optional()
+});
+
+export const zMaterialEnquiryListResult = z.object({
+    shops: z.array(z.object({
+        sellerId: z.uuid(),
+        businessName: z.string(),
+        sent: z.array(z.string()).register(z.globalRegistry, {
+            description: 'SKU codes this seller was just sent.'
+        }),
+        alreadyAsked: z.array(z.string()).register(z.globalRegistry, {
+            description: 'SKU codes this buyer asked this seller about in the last 7 days; not sent again.'
+        })
+    })).register(z.globalRegistry, {
+        description: 'The sellers named that could take the enquiry.'
+    }),
+    unavailable: z.array(z.uuid()).register(z.globalRegistry, {
+        description: 'Sellers named that cannot take this enquiry. The reason is never given.'
+    }),
+    soldByNone: z.array(z.string()).register(z.globalRegistry, {
+        description: 'SKU codes that no seller in `shops` sells.'
+    })
+});
+
 export const zEnquirySeller = z.object({
     sellerId: z.uuid(),
     businessName: z.string()
@@ -4630,7 +4665,7 @@ export const zMyMaterialEnquiry = z.object({
 export const zMyMaterialEnquiryPage = z.object({
     items: z.array(zMyMaterialEnquiry),
     total: z.int().register(z.globalRegistry, {
-        description: 'How many enquiries in all'
+        description: 'How many items in all, across every page.'
     }),
     page: z.int(),
     limit: z.int()
@@ -4664,12 +4699,12 @@ export const zSellerEnquiry = z.object({
 export const zSellerEnquiryPage = z.object({
     items: z.array(zSellerEnquiry),
     total: z.int().register(z.globalRegistry, {
-        description: 'Enquiries matching the status filter, across every page.'
+        description: 'Sends matching the status filter, across every page.'
     }),
     page: z.int(),
     limit: z.int(),
     newCount: z.int().register(z.globalRegistry, {
-        description: 'Enquiries not yet marked called or closed, whatever the filter.'
+        description: 'Sends not yet marked called or closed, whatever the filter.'
     })
 });
 
@@ -4713,7 +4748,7 @@ export const zAdminSeller = z.object({
         description: 'The shop owner\'s own number. Left out for finance, who may not see it, and for an owner whose account is deleted.'
     }).optional(),
     newEnquiryCount: z.int().register(z.globalRegistry, {
-        description: 'Enquiries from buyers the shop has not marked called or closed.'
+        description: 'Sends from buyers the shop has not marked called or closed.'
     }),
     oldestNewEnquiryAt: z.iso.datetime().nullable(),
     gstin: z.string().nullish(),
@@ -9206,6 +9241,13 @@ export const zSendMaterialEnquiryBody = zMaterialEnquiryRequest;
  * Sent. Lists who got it and who already had it.
  */
 export const zSendMaterialEnquiryResponse = zMaterialEnquiryResult;
+
+export const zSendMaterialEnquiryListBody = zMaterialEnquiryListRequest;
+
+/**
+ * What each seller was sent.
+ */
+export const zSendMaterialEnquiryListResponse = zMaterialEnquiryListResult;
 
 export const zListCatalogueFacetsQuery = z.object({
     pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
