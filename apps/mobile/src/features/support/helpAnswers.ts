@@ -22,7 +22,12 @@ const ANSWERS: readonly HelpAnswer[] = [
   {
     icon: 'shop',
     question: 'How do I ask a shop for a price?',
-    answer: 'Open the material, check the price range for your pincode, then send the shop what you need.',
+    answer: 'Add what you need to your list, open List in Materials, and pick up to 5 shops. They get your name and number and call you.',
+  },
+  {
+    icon: 'shop',
+    question: 'Can I ask the same shop again?',
+    answer: 'Yes, about the same product after 7 days.',
   },
   {
     icon: 'card',
