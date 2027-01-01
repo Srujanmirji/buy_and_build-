@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconRow } from '@/features/catalogue/IconRow';
 import { TintCard } from '@/features/catalogue/TintCard';
@@ -75,6 +75,8 @@ function YourList() {
     plan: ShopPlan | null;
   } | null>(null);
   const [isPickingPincode, setPickingPincode] = useState(false);
+  // The tab stays mounted, so the bar would still be there on the way back.
+  useFocusEffect(useCallback(() => () => setUndo(null), []));
 
   const { products, withdrawn } = data
     ? listedProducts(list.items, data)
