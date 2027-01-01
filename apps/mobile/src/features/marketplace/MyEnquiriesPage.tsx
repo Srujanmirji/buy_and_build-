@@ -1,5 +1,6 @@
 import { Stack, router, useSegments } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { bySend } from '@buybuild/utils/enquiry-sends';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { tabMethod } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -88,11 +89,12 @@ export function MyEnquiriesPage() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        data={items}
-        keyExtractor={(enquiry) => enquiry.id}
+        // Over every page loaded: the server's pages count products, so one send can straddle two.
+        data={bySend(items)}
+        keyExtractor={(rows) => rows[0].id}
         renderItem={({ item }) => (
           <View style={styles.inset}>
-            <SentCard enquiry={item} />
+            <SentCard rows={item} />
           </View>
         )}
         ListHeaderComponent={

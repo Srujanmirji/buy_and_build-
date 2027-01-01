@@ -465,6 +465,12 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-01, one send is one card in My enquiries.**
+
+- Several products sent together: the date, "3 products", the pincode, each product with its quantity, the
+  note once, then the shops. A product names its shops ("Only to ...") only when they are not all of them.
+- A product row opens the product, which is where "Ask another shop" led. A single product keeps its card.
+
 **2027-01-01, "Your list": ask shops about several materials at once.** Only while ordering is off.
 
 - A fifth Materials tab, **List**, spoken "Your list, 3 items". The page: the pincode, one card for each

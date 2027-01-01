@@ -19,6 +19,22 @@ export function askedLine({ quantity, unit, pincode }: MyMaterialEnquiry): strin
   return amount === null ? `For ${pincode}` : `${amount} for ${pincode}`;
 }
 
+/**
+ * One send of several products: every shop once, and under a product the names
+ * of its shops only when they are not all of them.
+ */
+export function sendSummary(rows: readonly MyMaterialEnquiry[]) {
+  const shops = [...new Map(rows.flatMap((row) => row.sellers).map((shop) => [shop.sellerId, shop])).values()];
+  const products = rows.map((row) => ({
+    id: row.id,
+    skuCode: row.skuCode,
+    name: enquiryName(row),
+    amount: quantityWords(row.quantity, row.unit),
+    onlyShops: row.sellers.length < shops.length ? row.sellers.map((shop) => shop.businessName).join(', ') : null,
+  }));
+  return { shops, products };
+}
+
 export const sentToWords = (shops: number) => `Sent to ${shops} ${shops === 1 ? 'shop' : 'shops'}`;
 
 /**
