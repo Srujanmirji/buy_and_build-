@@ -14,9 +14,43 @@ The dumps keep a full copy away from Railway. A restore from one goes back to
 when it was taken: up to about 6 hours earlier, and more when GitHub starts the
 run late. Meeting the targets needs two more things:
 
-- point-in-time recovery, turned on and tried once, for the 1 hour
+- point-in-time recovery, on since 1 January 2027 and tried that day, for the
+  1 hour
   ([before-launch.md](before-launch.md), section 3)
 - one full restore from start to finish, timed, for the 4 hours
+
+## Go back to a chosen moment
+
+Use this for a mistake in the data while Railway itself works. It reaches back
+about 4 weeks, and never before 1 January 2027, 15:30 UTC.
+
+Follow the steps in the next section, with one change: instead of steps 3 and 4,
+open Railway → Postgres → **Backups**, pick the moment just before the mistake
+and choose **Restore to this moment**. Or:
+
+```bash
+railway postgres pitr restore --service Postgres --at 2027-01-20T08:30:00Z
+```
+
+Railway builds a new service beside the live one and does not touch the live
+one. The times are UTC. The copy has no point-in-time recovery of its own: if it
+becomes the live database, turn that on for it too.
+
+To read the copy: `railway connect <new service> --environment production`.
+
+To get back only a few rows, copy them from the new service and then delete it.
+It holds everyone's data, erased accounts included, so do not leave it running.
+Deleting the service leaves its volume behind, with the data on it. Delete both,
+by id, and check the names first:
+
+```bash
+railway service delete --service <new service id> --environment production
+railway volume list
+railway volume delete --volume <id of the unattached postgres-restored volume>
+```
+
+Railway keeps a deleted volume for two days before it erases it. Until then
+`railway volume list --json` shows it with `isPendingDeletion: true`.
 
 ## Restore into a new database, never over the live one
 
@@ -61,10 +95,11 @@ run late. Meeting the targets needs two more things:
 3. **Make a new Postgres** in the Railway project (PostgreSQL 18).
 4. **Load the dump** with PostgreSQL 18 tools.
 
-   A file that ends in `.gpg` is encrypted. Import the private key from the
-   password manager (`gpg --import backup-private.asc`), and after the download
-   run `gpg --output <file>.sql.gz --decrypt <file>.sql.gz.gpg`. Delete the key
-   file and the plain dump when the restore is done.
+   A file that ends in `.gpg` is encrypted. Get the owner's key
+   file, which holds the key as one line of base64, and import it with
+   `base64 -d < "<key file>" | gpg --batch --import`. After the download
+   run `gpg --output <file>.sql.gz --decrypt <file>.sql.gz.gpg`. When the restore
+   is done, delete the plain dump and your copy of the key, never the owner's.
 
    ```bash
    aws s3 cp "s3://$BUCKET/postgres/<file>.sql.gz" . --endpoint-url "$R2_ENDPOINT"
@@ -169,8 +204,10 @@ only part of a real restore: all the steps above count towards the 4 hours.
 The drill warns about a backup 12 hours old or more, and fails on one 48 hours
 old or more.
 
-| Date       | Who                         | Backup file                     | Tables / users rows        | Minutes       |
-| ---------- | --------------------------- | ------------------------------- | -------------------------- | ------------- |
-| 2026-11-09 | (recorded in db-backup.yml) |                                 | 44 / — (21,131 rows total) |               |
-| 2026-12-23 | Srujanmirji                 | railway-2026-12-23T0548Z.sql.gz | 81 tables, 117500 rows     | load took 3 s |
-| 2026-12-31 | Srujanmirji                 | railway-2026-12-31T0613Z.sql.gz | 85 tables, 117555 rows     | load took 2 s |
+| Date       | Who                         | Backup file                                     | Tables / users rows        | Minutes       |
+| ---------- | --------------------------- | ----------------------------------------------- | -------------------------- | ------------- |
+| 2026-11-09 | (recorded in db-backup.yml) |                                                 | 44 / — (21,131 rows total) |               |
+| 2026-12-23 | Srujanmirji                 | railway-2026-12-23T0548Z.sql.gz                 | 81 tables, 117500 rows     | load took 3 s |
+| 2026-12-31 | Srujanmirji                 | railway-2026-12-31T0613Z.sql.gz                 | 85 tables, 117555 rows     | load took 2 s |
+| 2027-01-01 | Srujanmirji                 | railway-2027-01-01T1608Z.sql.gz.gpg (encrypted) | 85 tables, 117577 rows     | load took 2 s |
+| 2027-01-01 | Srujanmirji                 | point-in-time recovery to 16:08:00 UTC          | 85 tables, 117577 rows     | ready in 71 s |

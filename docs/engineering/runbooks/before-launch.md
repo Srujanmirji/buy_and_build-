@@ -39,37 +39,49 @@ Today one storage key can write and delete every backup.
    delete objects under `postgres/` after 31 days, one day past the lock. Then
    set the GitHub repository variable `BACKUP_EXPIRY_BY_R2` to `true`, and the
    workflow stops deleting old backups itself.
-5. Encrypt the dumps, so a stolen storage key reads nothing. On a trusted
-   computer:
+5. Encrypt the dumps, so a stolen storage key reads nothing. On since 1 January
+   2027: the repository variable `BACKUP_PUBLIC_KEY` locks each new backup, and
+   the secret `BACKUP_PRIVATE_KEY` lets the restore drill open it. The owner
+   keeps the private key. Never delete it: without it no locked backup can be
+   opened.
+   [restore.md](restore.md) says how to use it. Backups made before then stay
+   unencrypted until they expire, 30 days after they were made.
+
+   To replace the pair, on a trusted computer:
+
    ```bash
    gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'BnB backups' rsa3072 cert,sign,encrypt never
    gpg --armor --export 'BnB backups' > backup-public.asc
    gpg --armor --export-secret-keys 'BnB backups' > backup-private.asc
    ```
-   Save `backup-private.asc` in the team's password manager **first**: without
-   it no encrypted backup can ever be restored. Put its text in the GitHub
-   secret `BACKUP_PRIVATE_KEY` (for the restore drill), and the text of
-   `backup-public.asc` in the repository **variable** `BACKUP_PUBLIC_KEY`. Then
-   delete both files and the key from that computer. Run the **Database backup**
-   workflow and then the **Restore drill**. Backups made before this stay
-   unencrypted until they expire.
+
+   Save `backup-private.asc` somewhere safe **first**, and keep the old key until
+   the last backup made for it has expired. Put the text of each file in its
+   setting above, then delete both files and the key from that computer. Run the
+   **Database backup** workflow and then the **Restore drill**.
 
 Done:
 
 ## 3. Turn on point-in-time recovery
 
-Without it, a mistake at 14:00 can only be undone back to the last dump. The
-target is to lose at most 1 hour ([restore.md](restore.md)).
+On since 1 January 2027. Railway's Postgres copies every change to a storage
+bucket of its own, so the database can be put back to almost any moment since
+then, up to about 4 weeks back. Turning it on restarted Postgres once; the API
+answered errors for about 6 seconds.
 
-1. Railway → the Postgres service → **Backups**. See whether point-in-time
-   recovery is offered on the current plan, turn it on, and write down how far
-   back it can go.
-2. If it is not offered, decide between a plan that has it and a database host
-   that does. Do this before ordering or Premium opens.
-3. Until then, run the **Database backup** workflow by hand before any risky
-   change.
+1. Practise one restore into a new service ([restore.md](restore.md), "Go back
+   to a chosen moment"), write it in the drill table, then delete the copy.
+2. Look at it once a month: `railway postgres pitr status --service Postgres`.
+   "Archiver" must say healthy and "Restorable up to" must be recent. Nothing
+   raises an alarm when it stops.
+3. Before any `railway config apply`, read the plan. Stop if it would delete a
+   bucket or a `WAL_ARCHIVE_*` variable: `.railway/railway.ts` was written
+   before this was on and names neither.
 
-Done:
+The 6-hourly dumps stay: they are the copy that does not depend on Railway.
+
+Done: turned on 1 January 2027. Practice restore the same day: the copy was
+ready in 71 seconds and its counts matched that evening's dump.
 
 ## 4. Keep a second copy of uploaded files
 
