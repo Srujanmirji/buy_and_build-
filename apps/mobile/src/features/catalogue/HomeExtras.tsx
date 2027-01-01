@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { goToSection } from '@/features/navigation/goToSection';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -12,7 +13,12 @@ import { IconRow } from './IconRow';
 import { openMaterialSearch } from './openMaterialSearch';
 import { ShelfWide } from './ShelfCards';
 
-const STEPS = ['Compare prices from shops near you', 'Add what you need to your list and ask up to 5 shops', 'Settle the price with the shop directly'];
+const STEPS = [
+  'Compare prices from shops near you',
+  // Your list is there only while materials cannot be ordered.
+  MATERIALS_ORDERING ? 'Send an enquiry to the one you like' : 'Add what you need to your list and ask up to 5 shops',
+  'Settle the price with the shop directly',
+];
 
 /** "Stack it up": the groups people start with, and the way to all of them. */
 export function HomeGroups({ groups }: { groups: readonly ShownCategory[] }) {
