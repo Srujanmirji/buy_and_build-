@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { redirectFor } from '../../lib/routeGuard.ts';
+import { redirectFor, safeNext } from '../../lib/routeGuard.ts';
 import {
   buildEnquiry,
   canEnquire,
@@ -129,6 +129,13 @@ test('a guest is only ever sent to sign in, however complete the form is', () =>
 test('ticks kept through sign-in drop any seller no longer listed', () => {
   assert.deepEqual(keepPicked([A, 'gone'], [{ id: A }, { id: B }]), [A]);
   assert.deepEqual(keepPicked([], [{ id: A }]), []);
+});
+
+test('a way back with a query in it survives sign-in', () => {
+  const returnTo = '/(materials)/(shop)/shop/s1?q=opc%2053%20%26%20sand';
+  const next = new URL(signInPath(returnTo), 'app://x').searchParams.get('next') ?? undefined;
+  assert.equal(next, returnTo);
+  assert.equal(safeNext(next), returnTo);
 });
 
 test('sign-in comes back to your list', () => {
