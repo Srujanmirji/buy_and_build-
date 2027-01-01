@@ -59,6 +59,22 @@ export function nextEnquiryPage({ page, limit, total, items }: SellerEnquiryPage
   return items.length > 0 && page * limit < total ? page + 1 : undefined;
 }
 
+/** The rows of one send: its products, and the first of them for a sentence that has room for one. */
+export function sendSummary(rows: readonly SellerEnquiry[]) {
+  const products = rows.map((row) => ({
+    id: row.id,
+    name: row.productName ?? 'General enquiry',
+    amount: quantityWords(row.quantity, row.unit),
+  }));
+  const first = rows[0]?.productName ?? null;
+  const about = first !== null && rows.length > 1 ? `${first} and ${rows.length - 1} more` : first;
+  return { products, about };
+}
+
+/** Marking marks the whole send; where its rows still differ, the earliest step is the one left to do. */
+export const sendStatus = (rows: readonly SellerEnquiry[]): EnquiryStatus =>
+  ENQUIRY_STATUSES.find((each) => rows.some((row) => row.status === each.id))?.id ?? 'closed';
+
 export function waitingWords(newCount: number | undefined): string {
   if (newCount === undefined) return 'Call buyers back with your price.';
   return newCount === 0

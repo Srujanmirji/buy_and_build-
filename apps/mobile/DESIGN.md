@@ -465,6 +465,11 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-01, one send is one card in the shop's Enquiries.**
+
+- Several products sent together: "3 products", each with its quantity, one note, one Call and one set of
+  status buttons. The big quantity heading stays only for a single product.
+
 **2027-01-01, one send is one card in My enquiries.**
 
 - Several products sent together: the date, "3 products", the pincode, each product with its quantity, the

@@ -1,5 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { bySend } from '@buybuild/utils/enquiry-sends';
 import { openSitePage } from '@/features/account/legalLinks';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -20,6 +21,7 @@ import {
   asEnquiryStatus,
   emptyFilterWords,
   isNotSeller,
+  sendStatus,
   waitingWords,
   type EnquiryStatus,
 } from './enquiries';
@@ -118,15 +120,15 @@ export function EnquiriesPage() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        data={items}
-        keyExtractor={(enquiry) => enquiry.id}
+        data={bySend(items)}
+        keyExtractor={(rows) => rows[0].id}
         renderItem={({ item, index }) => (
           <View style={styles.inset}>
             {/* A new one at the top has a large Call. */}
-            {index === 0 && item.status === 'new' ? (
-              <EnquiryFeature enquiry={item} />
+            {index === 0 && sendStatus(item) === 'new' ? (
+              <EnquiryFeature rows={item} />
             ) : (
-              <EnquiryRow enquiry={item} />
+              <EnquiryRow rows={item} />
             )}
           </View>
         )}
