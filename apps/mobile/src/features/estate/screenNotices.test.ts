@@ -1062,3 +1062,30 @@ test('on a project with no photo, larger text moves its words up, clear of the s
   assert.equal(emptyTop(1), undefined);
   assert.equal(emptyTop(2), 16);
 });
+
+test('a shelf card adds to your list, and one standing for several sizes asks which first', () => {
+  const action = (moreOptions: number, { canAsk = true, isOrdering = false } = {}) => {
+    const { useCardAction: actionOf } = load<{ useCardAction: (props: object) => { label: string } | undefined }>('../catalogue/ShelfCards.tsx', {
+      '@/features/marketplace/enquiry': { canEnquire: () => canAsk },
+      '@/features/marketplace/materialsOrdering': { MATERIALS_ORDERING: isOrdering },
+      '@/features/marketplace/useMaterialList': { useListButton: () => (code: string) => ({ label: `Add ${code}` }) },
+    });
+    return actionOf({ card: { name: 'Cement', moreOptions, group: { product: { skuCode: 'A' }, sellerCount: 1 } }, pincode: '580020' });
+  };
+  assert.equal(action(0)?.label, 'Add A');
+  assert.equal(action(2)?.label, 'Choose a size');
+  assert.equal(action(0, { canAsk: false }), undefined);
+  assert.equal(action(0, { isOrdering: true }), undefined);
+});
+
+test('a product added from a shop page remembers that shop', () => {
+  const asked: unknown[][] = [];
+  const { ShopProductRow } = load('../marketplace/ShopProducts.tsx', {
+    ...phone,
+    './materialsOrdering': { MATERIALS_ORDERING: false },
+    './productWords': { priceWords: () => ({}) },
+    './useMaterialList': { useListButton: () => (...given: unknown[]) => void asked.push(given) },
+  });
+  ShopProductRow?.({ row: [{ skuCode: 'A', name: 'Cement' }], isWide: true, sellerId: 's1' });
+  assert.deepEqual(asked, [['A', 'Cement', 's1']]);
+});

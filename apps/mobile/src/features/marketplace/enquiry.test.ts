@@ -146,3 +146,8 @@ test('sign-in comes back to material search in whichever tab asked, words and ca
 test('a search with no words or category comes back to the bare tab', () => {
   assert.equal(searchReturnPath(['(materials)', '(find)', 'material-search'], { q: '', category: null }), '/(materials)/(find)/material-search');
 });
+
+test('sign-in comes back to your list', () => {
+  const next = new URL(signInPath('/material-list'), 'app://x').searchParams.get('next') ?? undefined;
+  assert.equal(redirectFor({ isRestoring: false, isSignedIn: true, isOnboarded: true, route: 'auth', next }), '/material-list');
+});
