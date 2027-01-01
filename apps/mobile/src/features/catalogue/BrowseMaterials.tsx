@@ -1,6 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { EnquireTarget } from '@/features/marketplace/enquiry';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -17,11 +16,10 @@ interface BrowseMaterialsProps {
   cards: readonly ShelfCard[];
   categories: readonly ShownCategory[];
   pincode: string | null;
-  onEnquire: (target: EnquireTarget) => void;
 }
 
 /** The category chips, four materials and the way to the rest. */
-export function BrowseMaterials({ cards, categories, pincode, onEnquire }: BrowseMaterialsProps) {
+export function BrowseMaterials({ cards, categories, pincode }: BrowseMaterialsProps) {
   const insets = useSafeAreaInsets();
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const shown = pricedFirst(cards, SHOWN);
@@ -48,7 +46,7 @@ export function BrowseMaterials({ cards, categories, pincode, onEnquire }: Brows
         {rows.map((row) => (
           <View key={row[0]?.group.id} style={styles.pair}>
             {row.map((card) => (
-              <ShelfTile key={card.group.id} card={card} pincode={pincode} onEnquire={onEnquire} />
+              <ShelfTile key={card.group.id} card={card} pincode={pincode} />
             ))}
             {row.length < 2 ? <View style={styles.half} /> : null}
           </View>

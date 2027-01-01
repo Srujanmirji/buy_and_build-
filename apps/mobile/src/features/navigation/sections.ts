@@ -108,10 +108,11 @@ export function tabMethod(segments: readonly string[], section: SectionId): 'nav
 
 /**
  * Whether a section tab is shown. While materials take enquiries there is no
- * Cart and no Orders. A hidden tab's routes can't be opened, so gate any link
- * to them on this too, and keep shared routes opened from outside their section
- * out of hidden groups: expo-router may resolve them there.
+ * Cart and no Orders, and there is List. A hidden tab's routes can't be opened,
+ * so gate any link to them on this too, and keep shared routes opened from
+ * outside their section out of hidden groups: expo-router may resolve them there.
  */
 export function isTabShown(name: string, state: { isOrdering: boolean }): boolean {
+  if (name === '(list)') return !state.isOrdering;
   return state.isOrdering || (name !== '(cart)' && name !== '(orders)');
 }

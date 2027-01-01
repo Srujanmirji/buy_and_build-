@@ -270,7 +270,7 @@ test('ordering is off unless the app was built with it on', () => {
 });
 
 test('with ordering off, the rest of Materials stays open', () => {
-  for (const route of ['materials', 'material', 'categories', 'material-search', 'shop']) {
+  for (const route of ['materials', 'material', 'categories', 'material-search', 'shop', 'material-list']) {
     assert.equal(redirectFor(state({ route, isOrdering: false })), null, route);
   }
 });

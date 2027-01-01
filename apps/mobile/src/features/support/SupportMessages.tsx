@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { router, useSegments } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MySupportTicket } from '@buybuild/contracts/types';
+import { SUPPORT_PHONE } from '@buybuild/contracts/contact-details';
 import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { IconRow } from '@/features/account/IconRow';
 import { RowCard } from '@/features/account/RowCard';
@@ -34,9 +35,16 @@ const BADGE_TONES = { open: 'tint', answered: 'good', closed: 'neutral' } as con
 
 const open = (ticket: MySupportTicket) => router.push(`/support/${ticket.ticketCode}`);
 
+const call = (phone: string) =>
+  void Linking.openURL(`tel:${phone.replace(/\s/g, '')}`).catch(() =>
+    Alert.alert('This device cannot make calls', `Call ${phone} from a phone.`),
+  );
+
 /** Help: answers to what people ask most, a way to write to us, and the messages already sent with their answers. */
 export function SupportMessages() {
   const c = useColors();
+  // Its own name, so the press below knows it is not null.
+  const phone = SUPPORT_PHONE;
   const { uncheckedReason } = useSession();
   const bottomInset = useBottomInset();
   const tabSpace = useTabBarSpace();
@@ -132,6 +140,9 @@ export function SupportMessages() {
 
           <View style={styles.section}>
             <RowCard>
+              {phone ? (
+                <IconRow icon="phone" title="Call us" detail={phone} onPress={() => call(phone)} />
+              ) : null}
               <IconRow
                 icon="document"
                 title="About us"

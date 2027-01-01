@@ -59,12 +59,36 @@ export function nextEnquiryPage({ page, limit, total, items }: SellerEnquiryPage
   return items.length > 0 && page * limit < total ? page + 1 : undefined;
 }
 
+/** The rows of one send: its products, and the first of them for a sentence that has room for one. */
+export function sendSummary(rows: readonly SellerEnquiry[]) {
+  const products = rows.map((row) => ({
+    id: row.id,
+    name: row.productName ?? 'General enquiry',
+    amount: quantityWords(row.quantity, row.unit),
+  }));
+  const first = rows[0]?.productName ?? null;
+  const about = first !== null && rows.length > 1 ? `${first} and ${rows.length - 1} more` : first;
+  return { products, about };
+}
+
+/** Marking marks the whole send; where its rows still differ, the earliest step is the one left to do. */
+export const sendStatus = (rows: readonly SellerEnquiry[]): EnquiryStatus =>
+  ENQUIRY_STATUSES.find((each) => rows.some((row) => row.status === each.id))?.id ?? 'closed';
+
 export function waitingWords(newCount: number | undefined): string {
   if (newCount === undefined) return 'Call buyers back with your price.';
   return newCount === 0
     ? 'Nobody is waiting for a call.'
     : `${newCount} waiting for a call with your price.`;
 }
+
+/** Whether the shop's page shows the alerts switch: only where it can be turned on, and is not. */
+export const isAlertsOffered = (push: { isPushAvailable: boolean; isReady: boolean; isEnabled: boolean; hasShop: boolean }) =>
+  push.isPushAvailable && push.isReady && !push.isEnabled && push.hasShop;
+
+/** What an empty list says, which promises a notification only to a phone that will get one. */
+export const emptyInboxWords = (isAlertsOn: boolean) =>
+  `When a buyer near you asks about something you sell, it appears here${isAlertsOn ? ' and you get a notification' : ''}.`;
 
 /** What an empty status filter says. New ones come from buyers; the seller marks only the others. */
 export function emptyFilterWords(status: EnquiryStatus) {

@@ -14,6 +14,7 @@ const HOME = 'M3.500 11.500L12 4l8.500 7.500M6 10v10h12V10';
  * readers skip the drawing.
  */
 const PATHS = {
+  list: 'M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01',
   lorry:
     'M2.500 7h11v9h-11zM13.500 10.500h4l4 3V16h-8M5 17.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 17.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
   flag: 'M6 21V4h11l-2 4 2 4H6',

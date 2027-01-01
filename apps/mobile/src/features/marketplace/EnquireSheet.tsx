@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { formatINR } from '@buybuild/utils/formatters';
 import { router, usePathname, useSegments } from 'expo-router';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
@@ -35,7 +34,7 @@ import {
 import { holdEnquiry } from './enquiryHold';
 import { manyOf } from './productWords';
 import { PincodeSheet } from './PincodeSheet';
-import { dispatchText, type StockingSeller } from './sellerOffers';
+import { sellerDetail } from './sellerOffers';
 import { useSellersStocking, useSendEnquiry } from './useMarketplace';
 
 export type { EnquireTarget };
@@ -186,7 +185,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
                 <Text style={[textStyles.body, { color: c.ink }]}>{`No shop near ${pincode} sells this yet.`}</Text>
               ) : (
                 <View style={styles.who}>
-                  <Text accessibilityRole="header" style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}>
+                  <Text accessibilityRole="header" style={[textStyles.rowTitle, styles.whoTitle, { color: c.ink }]}>
                     Who should call you?
                   </Text>
                   <Text style={[textStyles.note, { color: c.muted }]}>{`${count} picked, up to ${MAX_SELLERS}`}</Text>
@@ -206,7 +205,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
                     <CheckboxRow
                       isPlain
                       label={seller.businessName}
-                      detail={sellerDetail(seller)}
+                      detail={target.product ? sellerDetail(seller, target.product.gstRateBp) : undefined}
                       isChecked={picked.includes(seller.id)}
                       onChange={() => setChosen(togglePick(picked, seller.id))}
                     />
@@ -259,14 +258,6 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
   );
 }
 
-/** "₹385 before GST, dispatch same day". The price is the seller's own; the enquiry does not know the product's GST rate. */
-function sellerDetail({ inStock, pricePaise, dispatchDays }: StockingSeller): string | undefined {
-  if (!inStock) return 'Out of stock now';
-  const price = pricePaise == null ? null : `${formatINR(pricePaise)} before GST`;
-  const dispatch = dispatchText(dispatchDays);
-  return [price, price && dispatch ? dispatch.replace('D', 'd') : dispatch].filter(Boolean).join(', ') || undefined;
-}
-
 /** Who will call, and who already had it. */
 function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0]; onClose: () => void }) {
   const outcome = enquiryOutcome(result);
@@ -302,7 +293,7 @@ function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0
   );
 }
 
-function Problem({ words }: { words: string }) {
+export function Problem({ words }: { words: string }) {
   const c = useColors();
   useAnnounce(words);
   return (
@@ -317,6 +308,8 @@ const styles = StyleSheet.create({
   send: { gap: 10 },
   why: { textAlign: 'center' },
   who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  // No `flexShrink`: with both, Yoga starts the only flexible child at no width, and the count never wraps.
+  whoTitle: { flexGrow: 1 },
   grow: { flex: 1 },
   product: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: PHOTO, height: PHOTO, overflow: 'hidden', borderRadius: radius.control, borderCurve: 'continuous' },
