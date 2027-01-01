@@ -35,7 +35,7 @@ const NEXT: Partial<Record<ApplicationStatus, { title: string; copy: string; act
   },
   approved: {
     title: 'You are a Buy N Build agent',
-    copy: 'Post properties and earn on every listing that passes review.',
+    copy: 'Earn points when someone else posts a property with your code and it passes review.',
     action: { to: '/agent/dashboard', label: 'Open your agent dashboard' },
   },
   rejected: {
