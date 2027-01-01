@@ -8,6 +8,8 @@ export interface SectionTab {
   /** The route group the tab's stack lives in. */
   name: string;
   label: string;
+  /** What a screen reader says in place of the label. */
+  spoken?: string;
   icon: IconName;
   /** The tab's first screen. */
   href: string;
@@ -16,6 +18,11 @@ export interface SectionTab {
 }
 
 /** Each section's tabs, in the order the design draws them. */
+/** What a screen reader says for a tab: "Your list, 3 items". */
+export function spokenTab({ label, spoken = label }: Pick<SectionTab, 'label' | 'spoken'>, badge: number): string {
+  return badge > 0 ? `${spoken}, ${badge} ${badge === 1 ? 'item' : 'items'}` : spoken;
+}
+
 const SECTION_TABS: Record<SectionId, readonly SectionTab[]> = {
   properties: [
     { name: '(home)', label: 'Home', icon: 'home', href: '/(properties)/(home)' },
@@ -30,6 +37,8 @@ const SECTION_TABS: Record<SectionId, readonly SectionTab[]> = {
     { name: '(cart)', label: 'Basket', icon: 'lorry', href: '/(materials)/(cart)/cart' },
     { name: '(orders)', label: 'Orders', icon: 'receipt', href: '/(materials)/(orders)/orders' },
     { name: '(find)', label: 'Search', icon: 'search', href: '/(materials)/(find)/material-search', isSpare: true },
+    // While materials take enquiries: where Basket is once they can be ordered.
+    { name: '(list)', label: 'List', spoken: 'Your list', icon: 'list', href: '/(materials)/(list)/material-list' },
     { name: '(account)', label: 'You', icon: 'user', href: '/(materials)/(account)/account' },
   ],
   services: [

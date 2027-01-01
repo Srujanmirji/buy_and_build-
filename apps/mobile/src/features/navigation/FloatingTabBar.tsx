@@ -7,7 +7,7 @@ import { Icon } from '@/features/ui/Icon';
 import { radius, shadows, textStyles } from '@/lib/theme';
 import { useColors, useScheme } from '@/lib/useColors';
 import { BAR_HEIGHT, tabBarBottom } from './barMetrics';
-import type { SectionTab } from './tabs';
+import { spokenTab, type SectionTab } from './tabs';
 import { useBarSlide } from './useBarSlide';
 
 const SIDE = 12;
@@ -78,7 +78,7 @@ function TabButton({
       onPress={triggerProps.onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
-      accessibilityLabel={badge > 0 ? `${tab.label}, ${badge} items` : tab.label}
+      accessibilityLabel={spokenTab(tab, badge)}
       style={({ pressed }) => [
         styles.item,
         pressed && styles.pressed,

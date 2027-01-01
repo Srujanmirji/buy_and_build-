@@ -31,6 +31,7 @@ const SYSTEM_ICONS = {
   '(account)': { sf: 'person.crop.circle', sfOn: 'person.crop.circle.fill', png: require('../../../assets/tabs/user.png') },
   '(categories)': { sf: 'square.grid.2x2', sfOn: 'square.grid.2x2.fill', png: require('../../../assets/tabs/grid.png') },
   '(cart)': { sf: 'cart', sfOn: 'cart.fill', md: 'shopping_cart' },
+  '(list)': { sf: 'list.bullet', sfOn: 'list.bullet', md: 'list_alt' },
   '(orders)': { sf: 'shippingbox', sfOn: 'shippingbox.fill', md: 'package_2' },
 } as const;
 
