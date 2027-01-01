@@ -285,7 +285,7 @@ export function listOutcome(
       : done.length > 0
         ? 'You asked these shops already'
         : 'Nothing was sent';
-  const rows = shops.map(({ businessName, sent, alreadyAsked }) => {
+  const rows = shops.map(({ sellerId, businessName, sent, alreadyAsked }) => {
     const words = [
       sent.length > 0 ? `Asked about ${count(sent.length, 'item')}` : '',
       alreadyAsked.length > 0
@@ -293,6 +293,7 @@ export function listOutcome(
         : '',
     ].filter(Boolean);
     return {
+      id: sellerId,
       name: businessName,
       words: words.join('. ') || 'Sells nothing on your list',
       isSent: sent.length > 0,

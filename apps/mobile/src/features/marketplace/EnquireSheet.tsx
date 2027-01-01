@@ -302,7 +302,7 @@ function Sent({ result, onClose }: { result: Parameters<typeof enquiryOutcome>[0
   );
 }
 
-function Problem({ words }: { words: string }) {
+export function Problem({ words }: { words: string }) {
   const c = useColors();
   useAnnounce(words);
   return (

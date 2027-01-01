@@ -35,7 +35,7 @@ const row = (skuCode: string, shop: string | null, inStock = true): ListRow => (
   unit: 'bag',
   category: 'cement',
   imageUrl: null,
-  priceRange: { minPaise: 38_000, maxPaise: 41_000 },
+  priceRange: { lowPaise: 38_000, highPaise: 41_000 },
   sellerId: shop,
   sellerName: shop && `${shop} Traders`,
   inStock,
@@ -274,8 +274,9 @@ test('after a send, what reached a shop or was already there leaves the list', (
   assert.equal(outcome.title, '1 shop will call you');
   assert.equal(outcome.isSent, true);
   assert.deepEqual(outcome.rows, [
-    { name: 'Ravi Traders', words: 'Asked about 2 items', isSent: true },
+    { id: 's1', name: 'Ravi Traders', words: 'Asked about 2 items', isSent: true },
     {
+      id: 's2',
       name: 'Hubli Steels',
       words: 'You asked about 1 of these in the last 7 days.',
       isSent: false,
