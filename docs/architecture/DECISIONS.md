@@ -869,3 +869,33 @@ customer; only a staff route revokes the session. The website also ends a staff 
 
 **Why not a shorter session for staff:** the phone app would sign staff out of their ordinary
 account too.
+
+---
+
+## 2027-01-01 — A buyer sends a list of materials as one enquiry
+
+**Decision:** while ordering is off, a buyer can collect up to 20 products and ask up to five
+sellers at once (`POST /v1/materials/enquiry-lists`). Each seller is sent the products it sells,
+one row per product, and one alert. This amends the 2026-12-14 entry:
+
+- The same product may be asked of the same seller again after 7 days, general enquiries
+  included, on both routes. The unique rule on `orders.material_enquiries` is dropped
+  (migration 0120).
+- The daily limit is 20 shop contacts in 24 hours, a shop counting once for each send, and
+  200 product rows in the same time.
+- A send is the rows sharing the buyer and `created_at`. The seller's page, its counts, the
+  staff count and marking as called all go by send; the buyer's own list stays one item per product.
+- A list always answers 201 once it is well formed, so sending again after a lost answer is
+  safe. A seller who cannot take it is left out and named by id only.
+
+**Why:** a builder needs cement, steel and sand together, and one form for each used up the day's
+limit. A seller makes one phone call for one list.
+
+**Rejected:** a table for the send (the shared time already marks it). Refusing the whole list
+because one seller cannot take it (the buyer cannot tell which to untick).
+
+**Rollback:** redeploy the previous version and leave the migration in place. It refuses every
+repeat again, counts products towards the limit and marks one row at a time. Never add the unique
+rule back: repeats already stored would make that migration fail.
+
+**Revisit if:** sellers complain of repeat enquiries, or 20 products is too few.
