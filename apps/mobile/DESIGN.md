@@ -465,6 +465,9 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-01, Account's selling row follows the shop.** "Sell materials" reads "Manage your shop" once this
+account's shop is approved. Both open the website's seller page.
+
 **2027-01-01, Help has a Call us row.** The support number sits under the label, in the card above "About us",
 signed in or not. The number is the website's own, from `packages/contracts/contact-details.ts`.
 

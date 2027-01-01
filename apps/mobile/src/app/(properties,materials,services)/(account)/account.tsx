@@ -122,7 +122,7 @@ export default function Account() {
               <Orders userId={user.id} />
               <PremiumStrip userId={user.id} />
               <Settings userId={user.id} />
-              <Offers />
+              <Offers userId={user.id} />
 
               <SignOut phone={user.phone} onSignOut={leave} />
               <SignOutOthers />
@@ -284,12 +284,14 @@ function PushRow() {
 }
 
 /** What else an account can become. */
-function Offers() {
+function Offers({ userId }: { userId: string }) {
   const canApply = useCanApply();
+  // The answer "Enquiries to your shop" above already asks for, so no request of its own.
+  const hasShop = useHasShop(userId);
   return (
     <View style={styles.offers}>
       <RowCard>
-        <Row icon="shop" label="Sell materials" detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
+        <Row icon="shop" label={hasShop ? 'Manage your shop' : 'Sell materials'} detail={OPENS_IN_BROWSER} onPress={() => openSitePage('/seller')} />
         <Row icon="wrench" label="List your service" detail="For masons, plumbers and more" href="/sell/service" />
         {canApply ? <Row icon="idCard" label="Become an agent or builder" href="/become-pro" /> : null}
       </RowCard>
