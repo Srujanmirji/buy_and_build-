@@ -20,6 +20,9 @@ test('a buyer enquires with a seller near them, and the seller sees it and calls
   await expect(page.getByRole('heading', { name: 'Dharwad Steel Depot' })).toBeVisible();
   await page.getByRole('link', { name: /See all 1/ }).click();
 
+  // At launch the shop's row adds to the buyer's list, and asking about one
+  // product is on the product's own page.
+  if (process.env.LAUNCH_CONFIG === '1') await page.goto('/materials/TMT-E2E');
   await page.getByRole('button', { name: 'Enquire now' }).click();
   await page.getByLabel(/Quantity, in kg/).fill('2000');
   await page.getByLabel(/Anything else/).fill('Need it at the site by Friday.');

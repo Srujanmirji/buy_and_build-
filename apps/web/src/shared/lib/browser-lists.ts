@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * Small lists one visitor keeps in their own browser: recently viewed
- * listings, listings to compare, saved searches.
+ * listings, listings to compare, saved searches, materials to ask shops about.
  *
  * Conveniences, not records. They are not shared across devices, can vanish
  * with cleared site data, and the server never sees them. Every read and
@@ -17,6 +17,8 @@ export interface SavedSearch {
 export const RECENTLY_VIEWED = { key: 'bnb.properties.recent', max: 8 } as const;
 export const COMPARE = { key: 'bnb.properties.compare', max: 3 } as const;
 export const SAVED_SEARCHES = { key: 'bnb.properties.saved-searches', max: 10 } as const;
+/** "Your list" of materials; 20 is the most one enquiry takes. */
+export const ENQUIRY_LIST = { key: 'bnb.materials.enquiry-list', max: 20 } as const;
 
 const CHANGED = 'bnb:browser-list';
 const EMPTY: never[] = [];

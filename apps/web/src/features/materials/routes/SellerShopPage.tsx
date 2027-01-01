@@ -15,6 +15,7 @@ import { DEFAULT_PLACE, useSelectedPlace } from '../../../shared/stores/location
 import { EnquireDialog, type EnquiryTarget } from '../components/EnquireDialog';
 import { ProductRow } from '../components/ProductRow';
 import { SellerMonogram } from '../components/SellerMonogram';
+import { YourListLink } from '../components/YourListLink';
 
 /**
  * Only whether the shop exists. The place asked about does not matter: a shop
@@ -123,6 +124,8 @@ export function SellerShopPage() {
           </ol>
         </nav>
 
+        <YourListLink />
+
         {state.status !== 'ready' && <h1 className="sr-only">Seller</h1>}
 
         {state.status === 'not-here' && (
@@ -230,6 +233,7 @@ export function SellerShopPage() {
                   <ProductRow
                     key={item.skuCode}
                     priority={index < 3}
+                    sellerId={seller.id}
                     item={{
                       skuCode: item.skuCode,
                       name: item.name,

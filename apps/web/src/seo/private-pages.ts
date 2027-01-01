@@ -15,6 +15,7 @@ export const PRIVATE_ROUTES: ReadonlySet<string> = new Set([
   'features/auth/routes/AuthPage',
   'features/auth/routes/AgentLoginPage',
   'features/materials/routes/CheckoutPage',
+  'features/materials/routes/EnquiryListPage',
   'features/agent/routes/AgentOnboardingPage',
   'agent-onboarding-step',
   'features/agent/routes/AgentSubmittedPage',

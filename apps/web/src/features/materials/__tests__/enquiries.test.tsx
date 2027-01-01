@@ -5,9 +5,10 @@ import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, useLoc
 import { MaterialsPage } from '../routes/MaterialsPage';
 import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
 import * as sellerShopRoute from '../routes/SellerShopPage';
+import { readEnquiryList } from '../enquiry-list';
 import { ApiError } from '../../../shared/api/problem';
 import { clearSession } from '../../../shared/stores/session.store';
-import { signInAsBuyer } from '../../../test/sessionTestUtils';
+import { signInAsAdmin, signInAsBuyer } from '../../../test/sessionTestUtils';
 
 /**
  * Materials while ordering is off: buyers see price ranges, never one seller's
@@ -106,34 +107,36 @@ beforeEach(async () => {
 
 afterEach(() => clearSession());
 
+beforeEach(() => localStorage.clear());
+
 describe('the materials listing', () => {
-  it('shows one row per product with a range and Enquire, and no cart or exact price', async () => {
+  it('shows one row per product with a range and Add to list, and no cart or exact price', async () => {
     renderAt('/materials?view=all&layout=list');
 
     const rows = await screen.findAllByTestId('product-row');
     expect(rows).toHaveLength(1);
     expect(within(rows[0]!).getByText('₹360 – ₹410')).toBeInTheDocument();
     expect(within(rows[0]!).getByText('2 sellers near you')).toBeInTheDocument();
-    expect(within(rows[0]!).getByRole('button', { name: /Enquire now/ })).toBeInTheDocument();
+    expect(within(rows[0]!).getByRole('button', { name: 'Add UltraTech Super Cement to your list' })).toBeInTheDocument();
     expect(screen.queryByText(/₹365/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add to Order/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Cart/ })).not.toBeInTheDocument();
   });
 
-  it('says Enquire on a grid card, naming the product to a screen reader', async () => {
+  it('says Add to list on a grid card, naming the product to a screen reader', async () => {
     renderAt('/materials?view=all');
 
-    const button = await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' });
-    expect(button).toHaveTextContent(/^Enquire$/);
+    const button = await screen.findByRole('button', { name: 'Add UltraTech Super Cement to your list' });
+    expect(button).toHaveTextContent(/^Add to list$/);
   });
 
   it('sends a signed-in buyer’s enquiry to the sellers they keep ticked', async () => {
     signInAsBuyer();
     const user = userEvent.setup();
     const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
-    renderAt('/materials?view=all&layout=list');
+    renderAt('/materials/mat-101');
 
-    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    await user.click(await screen.findByRole('button', { name: 'Enquire with all sellers' }));
     const dialog = await screen.findByRole('dialog');
     // Everyone who sells it comes ticked, the one with none in stock too.
     const hubli = await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ });
@@ -159,9 +162,9 @@ describe('the materials listing', () => {
   it('asks a signed-out buyer to sign in before anything is sent', async () => {
     const user = userEvent.setup();
     const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
-    renderAt('/materials?view=all&layout=list');
+    renderAt('/materials/mat-101');
 
-    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    await user.click(await screen.findByRole('button', { name: 'Enquire with all sellers' }));
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('checkbox', { name: /Hubli Building Mart/ });
     await user.click(within(dialog).getByRole('button', { name: 'Sign in and send to 3 sellers' }));
@@ -179,9 +182,9 @@ describe('the materials listing', () => {
         { id: SELLER_B, businessName: 'Hubli Building Mart', inStock: false },
       ],
     });
-    renderAt('/materials?view=all&layout=list');
+    renderAt('/materials/mat-101');
 
-    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    await user.click(await screen.findByRole('button', { name: 'Enquire with all sellers' }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('button', { name: 'Sign in and send to 2 sellers' })).toBeEnabled();
 
@@ -195,6 +198,9 @@ describe('the materials listing', () => {
     const user = userEvent.setup();
     const { fetchSellersStocking } = await import('../../../shared/api/marketplace.api');
     vi.mocked(fetchSellersStocking).mockResolvedValue({ items: [] });
+    // At our own price, with no shop behind it: that card keeps Enquire.
+    const { fetchCatalogue } = await import('../../../shared/api/orders.api');
+    vi.mocked(fetchCatalogue).mockResolvedValue([{ ...CATALOGUE[0]!, sellerId: null, sellerName: null }] as never);
     renderAt('/materials?view=all&layout=list');
 
     await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
@@ -339,8 +345,22 @@ describe("a seller's page", () => {
     expect(existenceChecks()).toBe(1);
   });
 
-  it('enquires about one product with that seller only', async () => {
-    signInAsBuyer();
+  it('adds a product to the list from the shop, remembering the shop', async () => {
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellerShop).mockResolvedValue(page);
+    const user = userEvent.setup();
+    renderAt(`/materials/sellers/${SELLER_A}`);
+
+    await user.click(await screen.findByRole('button', { name: /Add .* to your list/ }));
+
+    expect(readEnquiryList()).toEqual([{ skuCode: 'mat-101', quantity: null, sellerId: SELLER_A }]);
+    expect(screen.getByRole('link', { name: 'Your list (1)' })).toHaveAttribute('href', '/materials/list');
+    expect(screen.getByRole('button', { name: 'Enquire with this shop' })).toBeInTheDocument();
+  });
+
+  // The cart's viewers have no list: their row still asks that shop alone.
+  it('enquires about one product with that seller only, where there is no list', async () => {
+    signInAsAdmin();
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellerShop).mockResolvedValue(page);
     const user = userEvent.setup();
@@ -363,6 +383,17 @@ describe("a seller's page", () => {
 });
 
 describe('the product page', () => {
+  it('adds to the list as its main button, with Enquire beside it', async () => {
+    const user = userEvent.setup();
+    renderAt('/materials/mat-101');
+
+    await user.click(await screen.findByRole('button', { name: 'Add UltraTech Super Cement to your list' }));
+
+    expect(readEnquiryList()).toEqual([{ skuCode: 'mat-101', quantity: null }]);
+    expect(screen.getByRole('link', { name: /See your list/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enquire with all sellers' })).toBeInTheDocument();
+  });
+
   it("lists each seller near you with their exact price and stock, cheapest first, and no dispatch time", async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({
@@ -447,8 +478,8 @@ describe('the product page', () => {
   it.each(['-5', '0', '1.5', '1000001'])('says so under the box when the quantity is %s, and sends nothing', async (typed) => {
     const { sendMaterialEnquiry } = await import('../../../shared/api/marketplace.api');
     signInAsBuyer();
-    renderAt('/materials?view=all');
-    fireEvent.click(await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' }));
+    renderAt('/materials/mat-101');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire with all sellers' }));
 
     const dialog = await screen.findByRole('dialog');
     const quantity = within(dialog).getByLabelText(/Quantity, in bag/);
@@ -469,8 +500,8 @@ describe('the product page', () => {
   });
 
   it('asks for a right quantity before asking a visitor to sign in', async () => {
-    renderAt('/materials?view=all');
-    fireEvent.click(await screen.findByRole('button', { name: 'Enquire about UltraTech Super Cement' }));
+    renderAt('/materials/mat-101');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enquire with all sellers' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.input(within(dialog).getByLabelText(/Quantity, in bag/), { target: { value: '-5' } });
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Sign in and send to 3 sellers' }));
