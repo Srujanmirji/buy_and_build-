@@ -26,6 +26,7 @@ import { ProductOptionPicker } from '../components/ProductOptionPicker';
 import { ProductEnquiryPanel, SellerFacts } from '../components/ProductEnquiryPanel';
 import { fetchSellersStocking } from '../../../shared/api/marketplace.api';
 import type { StockingSellerList } from '@buybuild/contracts/types';
+import { YourListLink } from '../components/YourListLink';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { ICON_TIP } from '../../../shared/lib/icon-tip';
 
@@ -371,6 +372,8 @@ export function MaterialProductDetailPage() {
       data-testid="material-product-detail-page"
     >
       <div className="mx-auto min-w-0 max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        <YourListLink className="mb-4" />
+
         {/* Every level, as GoBuildMart shows it: each one a filtered list. */}
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-on-surface-variant">
           <Link className="transition-colors hover:text-primary" to="/">
@@ -487,6 +490,7 @@ export function MaterialProductDetailPage() {
                 <ProductEnquiryPanel
                   offers={sellersOfThis?.offers ?? [product]}
                   skuCode={product.id}
+                  name={product.name}
                   gstRateBp={product.gstRateBp}
                   hsnCode={product.hsnCode ?? null}
                   unit={product.unit}

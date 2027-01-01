@@ -6,6 +6,7 @@ import { fetchSellersStocking } from '../../../shared/api/marketplace.api';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { withGstPaise } from '../../../shared/lib/catalogue';
 import type { MaterialSKU } from '../../../shared/types/materials';
+import { AddToListButton } from './AddToListButton';
 import { MAX_ENQUIRY_SELLERS } from './EnquireDialog';
 import { sellerPath } from './SellersNearYou';
 
@@ -16,6 +17,8 @@ interface ProductEnquiryPanelProps {
   offers: MaterialSKU[];
   /** The product's code, for its sellers' prices and stock. */
   skuCode: string;
+  /** The product's name, for the list button's spoken name. */
+  name: string;
   /** The product's GST rate: every seller's price is before GST. */
   gstRateBp: number;
   /** The product's HSN code, when the catalogue has one. */
@@ -57,6 +60,7 @@ const SORT_PARAM = 'sellers';
 export function ProductEnquiryPanel({
   offers,
   skuCode,
+  name,
   gstRateBp,
   hsnCode,
   unit,
@@ -174,18 +178,29 @@ export function ProductEnquiryPanel({
         <SellerFacts seller={picked} unit={unit} hsnCode={hsnCode} gstRateBp={gstRateBp} />
       </div>
 
-      <button
-        type="button"
-        onClick={() => onEnquire(null)}
-        className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#C6421B] cursor-pointer"
-      >
-        <MarketplaceIcon name="message" className="h-4 w-4" />
-        {sellerCount > MAX_ENQUIRY_SELLERS
-          ? `Enquire with ${MAX_ENQUIRY_SELLERS} sellers`
-          : sellerCount > 1
-            ? 'Enquire with all sellers'
-            : 'Enquire now'}
-      </button>
+      {/* Adding to the list is the main button; asking about this one product stays beside it. */}
+      <div className="mt-5 flex flex-wrap gap-3">
+        {sellerCount > 0 && (
+          <AddToListButton
+            key={skuCode}
+            skuCode={skuCode}
+            name={name}
+            className="inline-flex min-h-[52px] flex-[1_1_10rem] items-center justify-center gap-2 rounded-xl bg-primary-container px-6 text-sm font-extrabold text-on-primary-container shadow-sm transition-opacity hover:opacity-90"
+          />
+        )}
+        <button
+          type="button"
+          onClick={() => onEnquire(null)}
+          className="inline-flex min-h-[52px] flex-[1_1_10rem] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-extrabold text-slate-900 transition-colors hover:border-slate-900 cursor-pointer"
+        >
+          <MarketplaceIcon name="message" className="h-4 w-4" />
+          {sellerCount > MAX_ENQUIRY_SELLERS
+            ? `Enquire with ${MAX_ENQUIRY_SELLERS} sellers`
+            : sellerCount > 1
+              ? 'Enquire with all sellers'
+              : 'Enquire now'}
+        </button>
+      </div>
       <p className="mt-2 text-center text-[11px] font-semibold text-on-surface-variant">
         {sellerCount > 1
           ? 'Or enquire with one seller below. They get your name and number and call you back.'

@@ -4,21 +4,29 @@ import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
 import type { ProductRowItem } from './ProductRow';
+import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { AddToListButton } from './AddToListButton';
 
 interface ProductCardProps {
   item: ProductRowItem;
   onEnquire: () => void;
   /** The product picture loads first on the first cards only. */
   priority?: boolean;
+  sellerId?: string;
 }
+
+const ACTION =
+  'mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-container px-3 text-xs font-bold text-on-primary-container transition-opacity hover:opacity-90';
 
 /**
  * One product as a grid card, for the shelf's grid view: picture, brand,
  * name, its code (with "+N more" for a product with options), the price range
- * with GST, and Enquire. The same facts as the row, laid out to scan
+ * with GST, and one button. The same facts as the row, laid out to scan
  * across rather than down.
  */
-export function ProductCard({ item, onEnquire, priority = false }: ProductCardProps) {
+export function ProductCard({ item, onEnquire, priority = false, sellerId }: ProductCardProps) {
+  const isOrdering = useMaterialsOrdering();
+  const isListable = !isOrdering && item.sellerCount !== 0;
   const href = `/materials/${encodeURIComponent(item.skuCode)}`;
   const label = item.brand === 'Unbranded' || item.brand === '' ? item.category : item.brand;
 
@@ -78,7 +86,15 @@ export function ProductCard({ item, onEnquire, priority = false }: ProductCardPr
           </p>
         )}
 
-        {item.priceRange ? (
+        {item.priceRange && isListable ? (
+          item.moreOptions ? (
+            <Link to={href} aria-label={`Choose a size of ${item.name}`} className={`${ACTION} no-underline`}>
+              Choose a size
+            </Link>
+          ) : (
+            <AddToListButton skuCode={item.skuCode} name={item.name} sellerId={sellerId} className={ACTION} />
+          )
+        ) : item.priceRange ? (
           <button
             type="button"
             onClick={onEnquire}

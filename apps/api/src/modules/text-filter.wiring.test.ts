@@ -127,6 +127,13 @@ const WRITES: Record<string, () => unknown> = {
     reveals.enquire({ userId: 'u', subjectType: 'project', subjectCode: 'PRJ-1', message: BAD }),
   'material enquiry': () =>
     enquiries.send('u', { pincode: '580021', sellerIds: [PRODUCT_ID], message: BAD }),
+  'material enquiry list': () =>
+    enquiries.sendList('u', {
+      pincode: '580021',
+      sellerIds: [PRODUCT_ID],
+      items: [{ skuCode: 'SKU-1' }],
+      message: BAD,
+    }),
   'seller application': () =>
     seller.submit(
       { selling: { selectedTypes: ['properties'] }, business: { businessName: BAD } },
