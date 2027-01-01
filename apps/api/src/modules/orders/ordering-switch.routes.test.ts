@@ -5,6 +5,7 @@ import test from 'node:test';
 import pino from 'pino';
 
 import { createApp } from '../../app.js';
+import { orderingClosed } from './ordering.service.js';
 import { createOrdersRouter } from './orders.routes.js';
 
 /**
@@ -22,7 +23,9 @@ async function serve(t: test.TestContext, isOpen: boolean) {
       return { orderCode: 'BB-0001' };
     },
     findPlaced: async () => null,
-    startPayment: async () => {
+    // The real one opens nothing when told ordering is closed (payment.integration.test.ts).
+    startPayment: async (_orderCode: string, _userId: string, isOpen: boolean) => {
+      if (!isOpen) throw orderingClosed();
       asked.push('pay');
       return { orderCode: 'BB-0001' };
     },

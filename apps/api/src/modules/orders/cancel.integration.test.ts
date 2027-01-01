@@ -229,7 +229,7 @@ test('a cancelled order cannot be paid, and money that arrives anyway is logged 
   stubCashfree(t, terminates);
   await service.cancel('BB-0001', buyer);
 
-  await assert.rejects(service.startPayment('BB-0001', buyer), { code: 'ORDER_CANCELLED' });
+  await assert.rejects(service.startPayment('BB-0001', buyer, true), { code: 'ORDER_CANCELLED' });
   const recorded = await service.recordWebhookPayment('cf_A', {
     amountPaise: 256000,
     paymentId: 'pay_late',

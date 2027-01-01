@@ -8537,7 +8537,9 @@ paths:
         one already open. The amount comes from the stored order, never from
         the caller. Returns 409 when payments are not configured yet, so the
         app can fall back to pay-on-delivery while the merchant account is
-        pending, and when the order is already paid.
+        pending, and when the order is already paid. While online ordering is
+        closed it opens nothing and returns 503 ORDERING_CLOSED, unless the
+        order is already paid or cancelled, which it says instead.
       security:
         - sessionCookie: []
       parameters:

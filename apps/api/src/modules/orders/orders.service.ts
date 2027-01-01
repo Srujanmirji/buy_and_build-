@@ -44,6 +44,7 @@ import type {
   SkuQuery,
   SkuSort,
 } from './orders.repository.js';
+import { orderingClosed } from './ordering.service.js';
 import { sellerPartOfRefund } from './refund-split.js';
 import { priceRange, withGst } from './price-range.js';
 
@@ -749,10 +750,14 @@ export class OrdersService {
    * The amount is read from the stored order. Taking it from the request would
    * let a customer pay one rupee for a lakh of cement — the same rule that
    * keeps checkout honest, applied at the till.
+   *
+   * While ordering is closed no payment opens, but an order already paid or
+   * cancelled still says so: otherwise its buyer is told it is unpaid.
    */
-  async startPayment(orderCode: string, userId: string): Promise<PaymentIntent> {
+  async startPayment(orderCode: string, userId: string, isOrderingOpen: boolean): Promise<PaymentIntent> {
     const config = readCashfreeConfig();
     if (!config) {
+      if (!isOrderingOpen) throw orderingClosed();
       throw new ConflictError(
         'PAYMENT_NOT_CONFIGURED',
         'Online payment is not switched on yet. We will collect payment on delivery.',
@@ -784,10 +789,11 @@ export class OrdersService {
         await this.reconcile(config, order.gatewayOrderId);
         throw new ConflictError('ALREADY_PAID', 'This order has already been paid for');
       }
-      if (open.status === 'ACTIVE' && open.paymentSessionId) {
+      if (isOrderingOpen && open.status === 'ACTIVE' && open.paymentSessionId) {
         return this.intentFor(order, open.paymentSessionId, config.mode);
       }
     }
+    if (!isOrderingOpen) throw orderingClosed();
 
     const opened = await createCashfreeOrder(config, {
       amountPaise: Number(order.totalPaise),

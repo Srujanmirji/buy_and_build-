@@ -19,7 +19,7 @@ import type { BillingService } from '../billing/billing.service.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
-import type { OrderingService } from './ordering.service.js';
+import { orderingClosed, type OrderingService } from './ordering.service.js';
 import type { OrdersService } from './orders.service.js';
 import type { RefundsService } from './refunds.service.js';
 
@@ -59,8 +59,6 @@ type Identity = Pick<IdentityService, 'requireUser'>;
 async function isOrderingOpenTo(ordering: Ordering, staffRoles: readonly StaffRole[]): Promise<boolean> {
   return hasAnyStaffRole(staffRoles, []) || (await ordering.isOpen());
 }
-const orderingClosed = () =>
-  new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering is closed at the moment.');
 type Catalogue = Pick<CatalogueService, 'categories'>;
 type Ordering = Pick<OrderingService, 'isOpen'>;
 
@@ -170,9 +168,9 @@ export function createOrdersRouter(
 
   router.post('/orders/:orderCode/payment', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    if (!(await isOrderingOpenTo(ordering, user.staffRoles))) throw orderingClosed();
+    const isOpen = await isOrderingOpenTo(ordering, user.staffRoles);
 
-    response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
+    response.status(200).json(await orders.startPayment(request.params.orderCode, user.id, isOpen));
   });
 
   router.post('/orders/:orderCode/cancel', async (request, response) => {
