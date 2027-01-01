@@ -752,6 +752,22 @@ test('asking again about an enquiry sent before a block answers as it did', asyn
   });
 });
 
+test('a list says only that a shop is unavailable once it has blocked a buyer who asked it before', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const buyer = await user('Asha');
+  const code = products.cement.skuCode;
+  const list = (sellerId: string) =>
+    enquiries.sendList(buyer, { pincode: HERE, sellerIds: [sellerId], items: [{ skuCode: code }] });
+  await list(sellers.hubli.id);
+  await list(sellers.basaveshwar.id);
+  await block(pg, sellers.hubli.userId, buyer, 'contact');
+  await pg.query(`update identity.sellers set status = 'suspended' where id = $1`, [sellers.basaveshwar.id]);
+
+  for (const { id } of [sellers.hubli, sellers.basaveshwar]) {
+    assert.deepEqual(await list(id), { shops: [], unavailable: [id], soldByNone: [code] });
+  }
+});
+
 /** Makes everything already sent look `days` old. */
 const age = (pg: Setup['pg'], days: number) =>
   pg.query(`update orders.material_enquiries set created_at = created_at - make_interval(days => $1)`, [days]);
