@@ -465,6 +465,10 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-01, what an approved agent is told about points.** "You earn points when a property someone else
+posts with your code passes review." It replaces "Post properties and earn on every listing", which is not
+how points work: an agent's own listings earn none.
+
 **2027-01-01, one send is one card in the shop's Enquiries.**
 
 - Several products sent together: "3 products", each with its quantity, one note, one Call and one set of

@@ -61,3 +61,10 @@ test('the steps follow the status, and a decided application has none', () => {
   assert.deepEqual(states('approved'), []);
   assert.deepEqual(states('something_new'), []);
 });
+
+test('an approved agent is told that points come from other people’s properties', () => {
+  assert.equal(
+    applicationState({ status: 'approved' }).copy,
+    'You earn points when a property someone else posts with your code passes review.',
+  );
+});
