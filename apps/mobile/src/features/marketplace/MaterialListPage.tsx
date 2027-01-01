@@ -68,9 +68,11 @@ function YourList() {
   const enquiry = useEnquirySheet(PLACE);
   const [plan, setPlan] = useState<ShopPlan | null>(null);
   const [note, setNote] = useState<{ text: string; owner?: string } | null>(null);
-  const [undo, setUndo] = useState<{ words: string; before: MaterialList; plan: ShopPlan | null } | null>(
-    null,
-  );
+  const [undo, setUndo] = useState<{
+    words: string;
+    before: MaterialList;
+    plan: ShopPlan | null;
+  } | null>(null);
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   const { products, withdrawn } = data
