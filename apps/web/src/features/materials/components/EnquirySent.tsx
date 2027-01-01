@@ -68,7 +68,9 @@ export function EnquirySent({
       ))}
       {result.soldByNone.length > 0 && (
         <p className="text-sm font-semibold text-slate-700">
-          Nobody you picked sells: {called(result.soldByNone)}.
+          {/* A shop that could not take it may well sell these. */}
+          {result.unavailable.length > 0 ? 'Not sent to any shop' : 'Nobody you picked sells'}:{' '}
+          {called(result.soldByNone)}.
         </p>
       )}
       {remaining > 0 ? (

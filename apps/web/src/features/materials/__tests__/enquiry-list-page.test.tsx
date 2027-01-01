@@ -371,6 +371,9 @@ describe('your list', () => {
     await user.click(await screen.findByRole('button', { name: 'Send to 2 shops' }));
     expect(await screen.findByText("Anand Traders can't take this enquiry.")).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Nothing new was sent' })).toHaveFocus();
+    // The shop left out does sell it, so nothing says that nobody does.
+    expect(screen.getByText('Not sent to any shop: UltraTech PPC.')).toBeInTheDocument();
+    expect(screen.queryByText(/Nobody you picked sells/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to your list' }));
     expect(await screen.findByRole('checkbox', { name: /Anand/ })).not.toBeChecked();
   });
