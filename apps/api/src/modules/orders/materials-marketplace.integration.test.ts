@@ -1004,6 +1004,19 @@ test('a buyer can send 200 product lines a day, and no more', async () => {
   await assert.rejects(send([tiles.skuCode]), LIMIT);
 });
 
+test('what was sent more than 24 hours ago no longer counts towards the day', async () => {
+  const { pg, user, sellers, enquiries } = await setup();
+  const buyer = await user();
+  // Both limits in full, all of it just over a day old.
+  for (let index = 1; index <= 20; index += 1) {
+    await earlier(pg, buyer, sellers.basaveshwar.id, 10, 24 * 60 + index);
+  }
+
+  const sent = await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+
+  assert.equal(sent.sentTo.length, 1);
+});
+
 test('20 products to 5 shops use 5 of the day’s 20, and the buyer reads every item across pages', async () => {
   const world = await setup();
   const { pg, user, sellers, enquiries } = world;
