@@ -15,7 +15,6 @@ import {
   toggledType,
   withTicked,
 } from './materialFilters.ts';
-import { searchReturnPath } from '../marketplace/enquiry.ts';
 import { shelfQuery } from './paging.ts';
 
 const SELLER = '0b7f9c3e-1a2b-4c3d-9e8f-0123456789ab';
@@ -109,17 +108,6 @@ test('a sub-category and one of its types are never both ticked', () => {
   assert.deepEqual(toggledType(['opc', 'ppc'], opc, 'opc_53'), ['ppc', 'opc_53']);
   assert.deepEqual(toggledType(['opc'], opc, 'opc'), []);
   assert.deepEqual(toggledType(['opc_43'], opc, 'opc_53'), ['opc_43', 'opc_53']);
-});
-
-test('signing in from a filtered search comes back to the same filters', () => {
-  assert.equal(
-    searchReturnPath(['(materials)', '(find)', 'material-search'], {
-      q: 'opc',
-      category: 'cement',
-      filters: choiceParams({ ...NO_CHOICES, brands: ['acc', 'ambuja'], sort: 'price_asc' }),
-    }),
-    '/(materials)/(find)/material-search?q=opc&category=cement&brand=acc%2Cambuja&sort=price_asc',
-  );
 });
 
 test('a cement type shows the short name in brackets, and a count reads as words', () => {

@@ -164,15 +164,3 @@ export function keepPicked(chosen: readonly string[], sellers: readonly { id: st
 export function signInPath(returnTo: string): `/auth?next=${string}` {
   return `/auth?next=${encodeURIComponent(returnTo)}`;
 }
-
-/** Material search by its full address: the tab it is in, with the words, the category and the filters that were on screen. */
-export function searchReturnPath(
-  segments: readonly string[],
-  { q, category, filters = {} }: { q: string; category: string | null; filters?: Record<string, string> },
-): string {
-  const query = Object.entries({ q, category: category ?? '', ...filters })
-    .filter(([, value]) => value !== '')
-    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
-    .join('&');
-  return `/${segments.join('/')}${query ? `?${query}` : ''}`;
-}

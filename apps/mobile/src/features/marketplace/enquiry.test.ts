@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { redirectFor, safeNext } from '../../lib/routeGuard.ts';
+import { redirectFor } from '../../lib/routeGuard.ts';
 import {
   buildEnquiry,
   canEnquire,
@@ -10,7 +10,6 @@ import {
   keepPicked,
   parseQuantity,
   rangeLabel,
-  searchReturnPath,
   signInPath,
   togglePick,
 } from './enquiry.ts';
@@ -130,21 +129,6 @@ test('a guest is only ever sent to sign in, however complete the form is', () =>
 test('ticks kept through sign-in drop any seller no longer listed', () => {
   assert.deepEqual(keepPicked([A, 'gone'], [{ id: A }, { id: B }]), [A]);
   assert.deepEqual(keepPicked([], [{ id: A }]), []);
-});
-
-test('sign-in comes back to material search in whichever tab asked, words and category kept', () => {
-  for (const tab of ['(shop)', '(categories)', '(find)']) {
-    const returnTo = searchReturnPath(['(materials)', tab, 'material-search'], { q: 'opc 53 & sand', category: 'cement' });
-    assert.equal(returnTo, `/(materials)/${tab}/material-search?q=opc%2053%20%26%20sand&category=cement`);
-    const next = new URL(signInPath(returnTo), 'app://x').searchParams.get('next') ?? undefined;
-    assert.equal(next, returnTo);
-    assert.equal(safeNext(next), returnTo);
-    assert.equal(redirectFor({ isRestoring: false, isSignedIn: true, isOnboarded: true, route: 'auth', next }), returnTo);
-  }
-});
-
-test('a search with no words or category comes back to the bare tab', () => {
-  assert.equal(searchReturnPath(['(materials)', '(find)', 'material-search'], { q: '', category: null }), '/(materials)/(find)/material-search');
 });
 
 test('sign-in comes back to your list', () => {
