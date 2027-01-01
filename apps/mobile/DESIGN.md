@@ -465,6 +465,9 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-01, the enquiry sheet's prices include GST.** Under each shop: "₹486.40 incl. GST", with the
+product's own rate, as the product page shows it. It no longer says "before GST".
+
 **2027-01-01, Account's selling row follows the shop.** "Sell materials" reads "Manage your shop" once this
 account's shop is approved. Both open the website's seller page.
 

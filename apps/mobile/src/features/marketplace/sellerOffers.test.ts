@@ -8,6 +8,7 @@ import {
   pickedSeller,
   productSellersState,
   sellerCards,
+  sellerDetail,
   sortSellers,
   stockText,
   withGstPaise,
@@ -151,4 +152,12 @@ test('size tiles keep one width, and split evenly when a phone cannot take them 
       assert.ok(width >= 84 && across * width + (across - 1) * 10 <= row);
     }
   }
+});
+
+test('the enquiry sheet shows a shop’s price with the product’s own GST', () => {
+  const shop = seller('s', 38000, { dispatchDays: 0 });
+  assert.equal(sellerDetail(shop, 2800), '₹486.40 incl. GST, dispatch same day');
+  assert.equal(sellerDetail(shop, 500), '₹399 incl. GST, dispatch same day');
+  assert.equal(sellerDetail(seller('s', undefined), 2800), undefined);
+  assert.equal(sellerDetail(seller('s', 38000, { inStock: false }), 2800), 'Out of stock now');
 });

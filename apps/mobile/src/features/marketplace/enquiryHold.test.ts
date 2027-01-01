@@ -4,7 +4,7 @@ import { heldFormFor, holdEnquiry, takeEnquiry, type HeldEnquiry } from './enqui
 
 const held: HeldEnquiry = {
   place: '/material/mat-101',
-  target: { product: { skuCode: 'mat-101', name: 'UltraTech Super', unit: 'bag' }, preselect: 's1' },
+  target: { product: { skuCode: 'mat-101', name: 'UltraTech Super', unit: 'bag', gstRateBp: 2800 }, preselect: 's1' },
   chosen: ['s1', 's2'],
   quantityText: '40',
   message: 'By Friday',
@@ -38,7 +38,7 @@ test('a tap on the same thing gets what was typed back; on anything else it star
   // A seller chosen by this tap outranks the ticks held from before.
   assert.equal(heldFormFor(held, { product: target.product, preselect: 's3' })?.chosen, null);
 
-  assert.equal(heldFormFor(held, { product: { skuCode: 'mat-202', name: 'Sand', unit: 'cft' } }), undefined);
+  assert.equal(heldFormFor(held, { product: { skuCode: 'mat-202', name: 'Sand', unit: 'cft', gstRateBp: 500 } }), undefined);
   assert.equal(heldFormFor(held, { product: target.product, seller: { id: 's1', businessName: 'Sample Traders' } }), undefined);
   assert.equal(heldFormFor(null, target), undefined);
 });

@@ -94,7 +94,7 @@ function Product({ group }: { group: GroupedProduct }) {
   const shops = sellers.state.kind === 'ready' ? sellers.state.cards : null;
   const enquire = () =>
     enquiry.enquire({
-      product: { skuCode: product.skuCode, name: product.name, unit: product.unit, category: product.category, imageUrl: product.imageUrl },
+      product: { skuCode: product.skuCode, name: product.name, unit: product.unit, gstRateBp: product.gstRateBp, category: product.category, imageUrl: product.imageUrl },
     });
   // Not offered where no seller has it: there is nobody to ask.
   const canList = !MATERIALS_ORDERING && !isNobody && canEnquire(pincode, sellerCount);

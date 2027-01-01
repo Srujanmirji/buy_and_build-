@@ -66,7 +66,7 @@ export function parseQuantity(text: string): QuantityResult {
 /** What an enquiry is about: a product, one seller, or one product from one seller. */
 export interface EnquireTarget {
   /** A product: the buyer picks among the sellers near them who sell it. */
-  product?: { skuCode: string; name: string; unit: string; category?: string; imageUrl?: string | null };
+  product?: { skuCode: string; name: string; unit: string; gstRateBp: number; category?: string; imageUrl?: string | null };
   /** With a product: one seller the buyer chose on its page, ticked alone to start with. */
   preselect?: string;
   /** A seller: a general enquiry to that one shop, or about one of its products. */
