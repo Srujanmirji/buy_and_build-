@@ -42,6 +42,10 @@ export const meta: MetaFunction = () => [
 /** A fetch that never reached the server, as opposed to one the server refused. */
 const isConnectionLost = (error: unknown) => error instanceof TypeError;
 
+/** The head admin closed ordering while the buyer was at checkout. */
+const isOrderingClosed = (error: unknown) =>
+  error instanceof ApiError && error.code === 'ORDERING_CLOSED';
+
 /**
  * No answer we can trust: the connection dropped, the server or a proxy in
  * front of it failed, or the reply couldn't be read. The order may have been
@@ -53,7 +57,7 @@ const isConnectionLost = (error: unknown) => error instanceof TypeError;
 const isUnanswered = (error: unknown) =>
   isConnectionLost(error) ||
   error instanceof UnreadableResponseError ||
-  (error instanceof ApiError && error.status >= 500 && error.code !== 'ORDERING_CLOSED');
+  (error instanceof ApiError && error.status >= 500 && !isOrderingClosed(error));
 
 /** A copy of `record` without `key`. */
 const without = <T,>(record: Record<string, T>, key: string): Record<string, T> =>
@@ -290,6 +294,8 @@ export function CheckoutPage() {
   // were sent. After a reload they are gone (they are never stored), so the
   // buyer types them again; the held seller's key still can't place it twice.
   const [isHeldThisVisit, setIsHeldThisVisit] = useState(false);
+  // The last press found ordering closed: nothing more can be placed or paid for.
+  const [hasClosed, setHasClosed] = useState(false);
   // The server's copy of where each placed order is going, by order code.
   const [deliveries, setDeliveries] = useState<Record<string, Delivery>>({});
   // Once anything is placed, every order from this checkout goes to the same
@@ -437,6 +443,7 @@ export function CheckoutPage() {
     setIsPlacing(true);
     setLoadError('');
     setPlaceError('');
+    setHasClosed(false);
     const placed: PlacedOrder[] = [...placedSoFar];
     // Orders a retry got back already paid: not offered for payment again.
     const alreadyPaid = new Set<string>();
@@ -579,6 +586,7 @@ export function CheckoutPage() {
       }
       setHeldSellers(Object.keys(attempt.current?.pending ?? {}));
       if (isUnanswered(error)) setIsHeldThisVisit(true);
+      setHasClosed(isOrderingClosed(error));
       const reason = isUnanswered(error)
         ? isConnectionLost(error)
           ? 'Your connection dropped before we heard back. Press Place order again — you will not get a second order.'
@@ -648,6 +656,11 @@ export function CheckoutPage() {
           if (error instanceof ApiError && error.code === 'ORDER_CANCELLED') {
             setPlacedOrders((current) => current.filter((placed) => placed.orderCode !== order.orderCode));
             continue;
+          }
+          // Every other order would hear the same, and none can be paid for now.
+          if (isOrderingClosed(error)) {
+            setHasClosed(true);
+            return;
           }
           // This happened before Cashfree took money — payments switched off,
           // a dropped connection opening it — so this order stands unpaid and
@@ -835,6 +848,22 @@ export function CheckoutPage() {
               show as confirmed in your account and we will send you a notification — please do not
               pay again. If it did not, you can pay for it or cancel it from your orders. An order not
               paid within 3 days is cancelled.
+            </p>
+          ) : hasClosed ? (
+            <p
+              data-testid="order-payment-closed"
+              className="text-xs text-on-surface-variant mt-6 leading-relaxed"
+            >
+              {placedOrders.some((order) => paymentOf(order.orderCode) === 'paid')
+                ? 'Payment received for the orders marked paid. '
+                : 'No payment has been taken. '}
+              Online ordering has just closed, so you can&rsquo;t pay for{' '}
+              {placedOrders.length > 1 ? 'the unpaid orders' : 'this order'} for now. You can cancel{' '}
+              {placedOrders.length > 1 ? 'them' : 'it'} from{' '}
+              <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
+                your orders
+              </Link>
+              . An order not paid within 3 days is cancelled.
             </p>
           ) : placedOrders.some((order) => paymentOf(order.orderCode) === 'paid') ? (
             <p
@@ -1324,15 +1353,25 @@ export function CheckoutPage() {
                 role="status"
                 className="mt-4 text-xs text-on-surface bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2"
               >
-                <p className="font-bold">
-                  We didn’t hear back about this order, so it may already be placed. Press Place order
-                  to check — you won’t get two.{' '}
-                  {isHeldThisVisit
-                    ? 'Changes are locked until we hear back.'
-                    : 'This seller’s items are locked until we hear back; the delivery details you enter now are used only if the first try didn’t reach us.'}
-                </p>
+                {hasClosed ? (
+                  <p className="font-bold">
+                    We didn’t hear back about this order, and online ordering has closed since. Look in{' '}
+                    <Link to="/account/orders" className="text-primary underline underline-offset-2">
+                      your orders
+                    </Link>{' '}
+                    to see if it was placed.
+                  </p>
+                ) : (
+                  <p className="font-bold">
+                    We didn’t hear back about this order, so it may already be placed. Press Place order
+                    to check — you won’t get two.{' '}
+                    {isHeldThisVisit
+                      ? 'Changes are locked until we hear back.'
+                      : 'This seller’s items are locked until we hear back; the delivery details you enter now are used only if the first try didn’t reach us.'}
+                  </p>
+                )}
                 {/* Said up front: with these items gone, Place order can't check it. */}
-                {catalogue !== null &&
+                {!hasClosed && catalogue !== null &&
                   Object.entries(attempt.current?.pending ?? {})
                     .filter(([sellerKey]) => !totals.groups.some((group) => group.sellerKey === sellerKey))
                     .map(([sellerKey, held]) => (
@@ -1402,8 +1441,9 @@ export function CheckoutPage() {
                   ))}
                 </ul>
                 <p className="text-on-surface-variant leading-relaxed">
-                  These are placed and waiting for payment. You&rsquo;ll pay for them with the rest,
-                  or from{' '}
+                  {hasClosed
+                    ? 'These are placed, but can’t be paid for while online ordering is closed. See or cancel them in'
+                    : 'These are placed and waiting for payment. You’ll pay for them with the rest, or from'}{' '}
                   <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
                     your orders
                   </Link>{' '}

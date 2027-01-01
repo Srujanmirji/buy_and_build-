@@ -1,4 +1,4 @@
-import { useOrderingSetting } from '../api/ordering.api';
+import { useIsToldOrderingClosed, useOrderingSetting } from '../api/ordering.api';
 import { MATERIALS_ORDERING } from '../lib/materials-ordering';
 import { useSession } from '../stores/session.store';
 
@@ -20,6 +20,17 @@ export function useMaterialsOrdering(): boolean {
   const isOpen = useIsOrderingOpen();
   const session = useSession();
   return isOpen || session?.role === 'admin';
+}
+
+/**
+ * Whether this viewer certainly can't pay for an order now. Not the opposite
+ * of `useMaterialsOrdering`: when the setting can't be read, this stays false
+ * and the server decides, so one failed request never stops a payment.
+ */
+export function useIsPaymentClosed(): boolean {
+  const isClosed = useIsToldOrderingClosed();
+  const canOrder = useMaterialsOrdering();
+  return isClosed && !canOrder;
 }
 
 /** False while the setting is still loading, so /checkout does not show one page and then the other. */

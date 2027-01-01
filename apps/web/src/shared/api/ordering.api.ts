@@ -66,6 +66,15 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+/** True only when we were told it is closed: a failed read counts as closed, but proves nothing. */
+export function useIsToldOrderingClosed(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => answers > 0 && cached === false,
+    () => false,
+  );
+}
+
 /** Null until the server has answered. */
 export function useOrderingSetting(): boolean | null {
   return useSyncExternalStore(

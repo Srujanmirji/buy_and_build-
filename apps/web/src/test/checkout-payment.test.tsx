@@ -182,6 +182,18 @@ describe('checkout after Cashfree takes the money', () => {
     expect(confirmOrderPayment).toHaveBeenCalledTimes(2);
   });
 
+  it('does not offer to pay from the orders when ordering closed before the payment', async () => {
+    vi.mocked(startOrderPayment).mockRejectedValue(
+      new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+    );
+    await placeTheOrder();
+
+    const closed = await screen.findByTestId('order-payment-closed');
+    expect(closed).toHaveTextContent('you can’t pay for this order for now');
+    expect(closed).toHaveTextContent('An order not paid within 3 days is cancelled.');
+    expect(screen.queryByTestId('order-unpaid')).toBeNull();
+  });
+
   it('names the order it cannot check when the basket was split between sellers', async () => {
     clearCart();
     const fromHubballi = { ...CEMENT, sellerId: 'seller-a', sellerName: 'Hubballi Traders' };
