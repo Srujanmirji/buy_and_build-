@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { SellerEnquiry, SellerEnquiryPage } from '@buybuild/contracts/types';
 import { SellerEnquiriesPage } from '../routes/SellerEnquiriesPage';
@@ -121,6 +121,27 @@ describe("A seller's enquiries", () => {
     expect(save).toHaveBeenCalledWith('enq-1', 'called');
     expect(within(card).getByText('Called')).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Mark called' })).not.toBeInTheDocument();
+  });
+
+  test('keeps the latest waiting count when an earlier answer arrives last', async () => {
+    const other = enquiry({ id: 'enq-2', createdAt: '2026-12-14T06:30:00.000Z', buyerName: 'Imran Shaikh' });
+    const called = page([enquiry({ status: 'called' }), { ...other, status: 'called' }]);
+    let answerFirst: (found: SellerEnquiryPage) => void = () => undefined;
+    vi.spyOn(client, 'fetchSellerEnquiries')
+      .mockResolvedValueOnce(page([enquiry(), other]))
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValue(called);
+    vi.spyOn(client, 'setSellerEnquiryStatus').mockResolvedValue(enquiry({ status: 'called' }));
+    renderPage();
+
+    for (const name of ['Asha Patil', 'Imran Shaikh']) {
+      const card = await screen.findByRole('article', { name: `Enquiry from ${name}` });
+      fireEvent.click(within(card).getByRole('button', { name: 'Mark called' }));
+      await within(card).findByText('Called');
+    }
+    await waitFor(() => expect(screen.queryByText(/waiting for a call/)).not.toBeInTheDocument());
+    await act(async () => answerFirst(page([enquiry({ status: 'called' }), other])));
+    expect(screen.queryByText(/waiting for a call/)).not.toBeInTheDocument();
   });
 
   test('filters by status in the URL', async () => {

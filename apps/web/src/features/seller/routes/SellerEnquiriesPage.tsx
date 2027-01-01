@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { MetaFunction } from 'react-router';
 import type { SellerEnquiry, SellerEnquiryPage } from '@buybuild/contracts/types';
@@ -54,6 +54,8 @@ export function SellerEnquiriesPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  /** Numbers each read of the waiting count, so a late answer cannot replace a newer one. */
+  const countRead = useRef(0);
 
   useEffect(() => {
     if (!session) {
@@ -62,6 +64,7 @@ export function SellerEnquiriesPage() {
     }
 
     let isCurrent = true;
+    countRead.current += 1;
     setIsLoading(true);
     fetchSellerEnquiries({ status, page, limit: PAGE_SIZE })
       .then((found) => {
@@ -112,8 +115,11 @@ export function SellerEnquiriesPage() {
             items: current.items.map((item) => (ids.has(item.id) ? { ...item, status: next } : item)),
           },
     );
+    const read = ++countRead.current;
     fetchSellerEnquiries({ status, page, limit: PAGE_SIZE })
-      .then(({ newCount }) => setResult((current) => current && { ...current, newCount }))
+      .then(({ newCount }) => {
+        if (read === countRead.current) setResult((current) => current && { ...current, newCount });
+      })
       // The mark was saved; only the count is old, until the next load.
       .catch(() => undefined);
   };
