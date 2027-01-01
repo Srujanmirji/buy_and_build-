@@ -62,6 +62,19 @@ export function isOrderingClosed(error: unknown): boolean {
 }
 
 /**
+ * Sellers in the order to send them, held ones first: a refusal stops the
+ * rest, and a held seller's order may be placed already.
+ */
+export function heldFirst<T extends { sellerKey: string }>(
+  sellers: readonly T[],
+  pending: Readonly<Record<string, HeldAttempt>>,
+): T[] {
+  return [...sellers].sort(
+    (a, b) => Number(b.sellerKey in pending) - Number(a.sellerKey in pending),
+  );
+}
+
+/**
  * The pending keys after a seller failed. A key made in this press and
  * plainly refused held nothing back, so it goes; a replayed order since
  * cancelled has spent its key. Anything unanswered, or a held key refused on

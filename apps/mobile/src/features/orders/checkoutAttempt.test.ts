@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   checkHeld,
   HeldCartChangedError,
+  heldFirst,
   isOrderingClosed,
   isUnanswered,
   pendingAfterFailure,
@@ -48,6 +49,14 @@ test('ordering closed is an answer, though it is a 503: a new key goes, a held o
   assert.deepEqual(pendingAfterFailure(pending, 'seller-a', 'seller-a', closed), {});
   // From an earlier try nobody answered: that one may be placed.
   assert.deepEqual(pendingAfterFailure(pending, 'seller-a', null, closed), pending);
+});
+
+test('a held seller is sent first, and the rest keep their order', () => {
+  const sellers = ['seller-c', 'seller-b', 'seller-a'].map((sellerKey) => ({ sellerKey }));
+  assert.deepEqual(
+    heldFirst(sellers, { 'seller-a': held }).map((seller) => seller.sellerKey),
+    ['seller-a', 'seller-c', 'seller-b'],
+  );
 });
 
 test('only a key made in that press is released, and only on a refusal', () => {

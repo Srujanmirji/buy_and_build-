@@ -7,6 +7,7 @@ import { useCart } from '@/features/cart/cartStore';
 import {
   checkHeld,
   HeldCartChangedError,
+  heldFirst,
   isOrderingClosed,
   isUnanswered,
   pendingAfterFailure,
@@ -182,12 +183,12 @@ function Checkout() {
     setIsPlacing(true);
     setError('');
     setHasClosed(false);
-    const fail = (message: string) => {
+    const fail = (message: string, more = '') => {
       setError(message);
       // The message is at the top and the button at the bottom: bring it into
       // view, and say it, since VoiceOver has no live regions.
       page.current?.scrollTo({ y: 0, animated: true });
-      AccessibilityInfo.announceForAccessibility(message);
+      AccessibilityInfo.announceForAccessibility(`${message} ${more}`.trim());
     };
 
     try {
@@ -208,24 +209,27 @@ function Checkout() {
       const cartItems = lines.map((line) => ({ offerId: line.offerId, quantity: line.quantity }));
       // Ids and quantities only. Every amount is the server's to decide. A held
       // seller whose items are no longer orderable is still sent, by its key.
-      const sellers: (SellerRequest & { label: string; orderable: string[] })[] = [
-        ...groups.map((group, index) => ({
-          sellerKey: group.sellerKey,
-          sellerName: group.sellerName,
-          label: group.lines.map((line) => `${line.sku.name} × ${line.quantity}`).join(', '),
-          orderable: group.lines.map((line) => line.sku.offerId),
-          request: { items: groupItems[index] ?? [], ...delivery },
-        })),
-        ...Object.entries(attempts())
-          .filter(([sellerKey]) => !groups.some((group) => group.sellerKey === sellerKey))
-          .map(([sellerKey, held]) => ({
-            sellerKey,
-            sellerName: held.sellerName,
-            label: held.label,
-            orderable: [],
-            request: { items: held.items, ...delivery },
+      const sellers: (SellerRequest & { label: string; orderable: string[] })[] = heldFirst(
+        [
+          ...groups.map((group, index) => ({
+            sellerKey: group.sellerKey,
+            sellerName: group.sellerName,
+            label: group.lines.map((line) => `${line.sku.name} × ${line.quantity}`).join(', '),
+            orderable: group.lines.map((line) => line.sku.offerId),
+            request: { items: groupItems[index] ?? [], ...delivery },
           })),
-      ];
+          ...Object.entries(attempts())
+            .filter(([sellerKey]) => !groups.some((group) => group.sellerKey === sellerKey))
+            .map(([sellerKey, held]) => ({
+              sellerKey,
+              sellerName: held.sellerName,
+              label: held.label,
+              orderable: [],
+              request: { items: held.items, ...delivery },
+            })),
+        ],
+        attempts(),
+      );
       // Every held seller is checked before anything is sent.
       for (const seller of sellers) {
         const held = attempts()[seller.sellerKey];
@@ -280,6 +284,9 @@ function Checkout() {
         const next = pendingAfterFailure(attempts(), result.failed.seller.sellerKey, mintedFor, cause);
         setAttempts(next);
         setHeldSellers(Object.keys(next));
+        const isHeld = Object.keys(next).length > 0;
+        // The note sends them to Orders, which may be open behind and out of date.
+        if (isHeld) void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
         // A pincode nobody delivers to is not a fault, it is an answer — and it
         // is about one field, so it should not read like the order failed.
         const reason = isUnanswered(cause)
@@ -298,6 +305,7 @@ function Checkout() {
             failedSeller: result.failed.seller.sellerName,
             reason,
           }),
+          isHeld && isOrderingClosed(cause) ? HOLD_NOTE_CLOSED : '',
         );
         return;
       }
@@ -494,7 +502,9 @@ function Checkout() {
             <SectionTitle title={held.sellerName} variant="heading" />
             <Text style={[textStyles.body, { color: c.ink }]}>{held.label}</Text>
             <Text style={[textStyles.note, styles.delivery, { color: c.muted }]}>
-              No longer available to order, but this is the order we didn’t hear back about: Place order checks it.
+              {hasClosed
+                ? 'This is the order we didn’t hear back about.'
+                : 'No longer available to order, but this is the order we didn’t hear back about: Place order checks it.'}
             </Text>
           </OverlapCard>
         ))}
