@@ -122,6 +122,15 @@ describe('your list', () => {
     });
   });
 
+  it('asks how many cans, not how many can', async () => {
+    vi.mocked(fetchCataloguePage).mockResolvedValue(
+      answer([{ ...row('ADMIX', 'Grout admixture', A, 'Anand Traders'), unit: 'can' }]),
+    );
+    list('ADMIX');
+    show();
+    expect(await screen.findByLabelText(/How many cans of Grout admixture/)).toBeInTheDocument();
+  });
+
   it('keeps the list and offers Try again when it cannot be read', async () => {
     const user = userEvent.setup();
     vi.mocked(fetchCataloguePage).mockRejectedValueOnce(
