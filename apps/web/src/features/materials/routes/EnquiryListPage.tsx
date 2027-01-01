@@ -22,6 +22,7 @@ import {
   reconcilePick,
   removeFromEnquiryList,
   restoreEnquiryList,
+  restorePick,
   setEnquiryQuantity,
   type ShopPick,
   shopsFor,
@@ -59,10 +60,17 @@ export function EnquiryListPage() {
   const [refusal, setRefusal] = useState('');
   const [notice, setNotice] = useState('');
   const [sent, setSent] = useState<SentList | null>(null);
-  const [undo, setUndo] = useState<{ words: string; before: EnquiryItem[] } | null>(null);
+  const [undo, setUndo] = useState<{
+    words: string;
+    before: EnquiryItem[];
+    pick: ShopPick | null;
+    /** Who was signed in: their list is not offered back once they are not. */
+    account: string | undefined;
+  } | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  if (undo && undo.account !== session?.user.id) setUndo(null);
   /** The place and ticks on screen when Send opened the sign-in dialog. */
   const askedFor = useRef({ pincode: '', shops: '' });
 
@@ -95,18 +103,21 @@ export function EnquiryListPage() {
     setRefusal(setEnquiryQuantity(skuCode, quantity) ? '' : NOT_SAVED);
   };
 
+  const offerUndo = (words: string, before: EnquiryItem[]) =>
+    setUndo({ words, before, pick: current, account: session?.user.id });
+
   const remove = (skuCode: string) => {
     const before = readEnquiryList();
     if (!removeFromEnquiryList([skuCode])) return setRefusal(NOT_SAVED);
     dropDraft(skuCode);
-    setUndo({ words: `${products.get(skuCode)?.name ?? skuCode} removed.`, before });
+    offerUndo(`${products.get(skuCode)?.name ?? skuCode} removed.`, before);
   };
 
   const clear = () => {
     const before = readEnquiryList();
     if (!writeEnquiryList([])) return setRefusal(NOT_SAVED);
     setDrafts({});
-    setUndo({ words: 'List cleared.', before });
+    offerUndo('List cleared.', before);
   };
 
   const send = async () => {
@@ -229,6 +240,7 @@ export function EnquiryListPage() {
               words={undo.words}
               onUndo={() => {
                 restoreEnquiryList(undo.before);
+                setPick(restorePick(undo.pick, current));
                 setUndo(null);
                 heading.current?.focus();
               }}

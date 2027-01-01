@@ -159,3 +159,17 @@ export function reconcilePick(
   const isSame = order.join() === current.order.join() && picked.length === current.picked.length;
   return isSame ? current : { pincode, order, picked };
 }
+
+/**
+ * Undo, for the ticks: a shop that left the screen with what was removed comes
+ * back as it was. A choice made since, about a shop still shown, is kept.
+ */
+export function restorePick(before: ShopPick | null, now: ShopPick | null): ShopPick | null {
+  if (before === null || now === null || before.pincode !== now.pincode) return now;
+  const lost = before.picked.filter((id) => !now.order.includes(id));
+  return {
+    pincode: now.pincode,
+    order: [...before.order, ...now.order.filter((id) => !before.order.includes(id))],
+    picked: [...now.picked, ...lost].slice(0, MAX_ENQUIRY_SELLERS),
+  };
+}

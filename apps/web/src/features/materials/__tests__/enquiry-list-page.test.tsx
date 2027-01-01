@@ -209,6 +209,53 @@ describe('your list', () => {
     expect(readEnquiryList()).toHaveLength(2);
   });
 
+  it('brings back the ticks with what Remove and Clear took off', async () => {
+    const user = userEvent.setup();
+    const C = 'shop-c';
+    vi.mocked(fetchCataloguePage).mockImplementation(({ codes = [] } = {}) =>
+      Promise.resolve(
+        answer(
+          [
+            ...ROWS.slice(0, 2),
+            row('SAND', 'River sand', B, 'Bharat Mart'),
+            row('TMT', 'TMT Bar', C, 'Chetan Steel'),
+          ].filter((offer) => codes.includes(offer.skuCode)),
+        ),
+      ),
+    );
+    const ticked = (name: RegExp) => screen.queryByRole('checkbox', { name, checked: true });
+    list('CEM', 'TMT', 'SAND');
+    show();
+    await user.click(await screen.findByRole('checkbox', { name: /Anand/ }));
+
+    // Chetan sells only the removed product; Anand was unticked by hand.
+    await user.click(screen.getByRole('button', { name: 'Remove TMT Bar from your list' }));
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Chetan/ })).toBeNull());
+    // A choice made after the removal is not undone with it.
+    await user.click(screen.getByRole('checkbox', { name: /Bharat/ }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(ticked(/Chetan/)).toBeInTheDocument());
+    expect(ticked(/Anand/)).toBeNull();
+    expect(ticked(/Bharat/)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(ticked(/Chetan/)).toBeInTheDocument());
+    expect(ticked(/Anand/)).toBeNull();
+    expect(ticked(/Bharat/)).toBeNull();
+  });
+
+  it('drops Undo when the account signs out', async () => {
+    signInAsBuyer();
+    const user = userEvent.setup();
+    list('CEM', 'TMT');
+    show();
+    await screen.findByRole('checkbox', { name: /Anand/ });
+    await user.click(screen.getByRole('button', { name: 'Remove TMT Bar from your list' }));
+    act(() => clearSession());
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
   it('disables Send, and says why, when no shop is ticked', async () => {
     const user = userEvent.setup();
     list('CEM');
