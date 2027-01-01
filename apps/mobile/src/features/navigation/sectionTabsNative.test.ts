@@ -23,7 +23,14 @@ test('the List tab shows how many products are on your list', () => {
     },
     '@/features/cart/cartStore': { useCart: () => ({ count: 0 }) },
     '@/features/marketplace/useMaterialList': {
-      useMaterialList: () => ({ list: { items: [['A', 0], ['B', 0]] } }),
+      useMaterialList: () => ({
+        list: {
+          items: [
+            ['A', 0],
+            ['B', 0],
+          ],
+        },
+      }),
     },
     '@/lib/theme': { fonts: {}, textStyles: { tab: {} } },
     '@/lib/useColors': { useColors: () => ({}) },

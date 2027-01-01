@@ -260,11 +260,7 @@ const offer = (skuCode: string, shop: string) => ({
 function listPage() {
   const me = 'u1';
   const rows = ['A', 'B', 'C'].flatMap((code) => [offer(code, 'a'), offer(code, 'b')]);
-  let list = materialList.addItem(
-    materialList.claimList(materialList.EMPTY_LIST, me),
-    'A',
-    'a',
-  );
+  let list = materialList.addItem(materialList.claimList(materialList.EMPTY_LIST, me), 'A', 'a');
   list = materialList.addItem(list, 'B', 'b');
   const asked: string[] = [];
   const { react, again } = hooks();
