@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Card } from '@buybuild/ui/Card';
 import { Button } from '@buybuild/ui/Button';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches }) =>
@@ -60,7 +60,7 @@ interface Principle {
   description: string;
 }
 
-const PRINCIPLES: Principle[] = [
+const principles = (isOrdering: boolean): Principle[] => [
   {
     id: 'verified',
     title: 'Checked by our team',
@@ -77,7 +77,7 @@ const PRINCIPLES: Principle[] = [
     id: 'honest-pricing',
     title: 'Honest pricing',
     description:
-      MATERIALS_ORDERING
+      isOrdering
         ? 'Material prices include applicable taxes, and delivery charges are shown before you confirm an order. No charges appear at checkout that were not visible on the listing.'
         : 'Material prices include GST.',
   },
@@ -90,6 +90,7 @@ const PRINCIPLES: Principle[] = [
 ];
 
 export function AboutPage() {
+  const isOrdering = useIsOrderingOpen();
   useEffect(() => {
     document.title = 'About Us — Buy N Build';
   }, []);
@@ -161,7 +162,7 @@ export function AboutPage() {
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-8">
-            {PRINCIPLES.map((principle) => (
+            {principles(isOrdering).map((principle) => (
               <Card key={principle.id} className="bg-surface-container-lowest">
                 <h3 className="font-heading font-black text-base text-on-surface">
                   {principle.title}

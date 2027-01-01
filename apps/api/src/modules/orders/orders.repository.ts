@@ -36,6 +36,7 @@ import {
   orderStatus,
   refunds,
 } from './orders.schema.js';
+import { isOrderingOpen } from './ordering.service.js';
 
 /**
  * A seller who may sell: not suspended, and his account not disabled by an
@@ -315,11 +316,6 @@ export interface SellerOrderFilter {
 export class OrdersRepository {
   constructor(private readonly database: NodePgDatabase) {}
 
-  /** Whether buyers can order materials, rather than only send enquiries. */
-  private isOrderingOn() {
-    return process.env.MATERIALS_ORDERING?.trim() === 'true';
-  }
-
   /**
    * Whether a seller needs a commission rate to be shown.
    *
@@ -329,7 +325,7 @@ export class OrdersRepository {
    * with no rate (`SELLER_NOT_READY`), whatever is listed here.
    */
   private commissionShown() {
-    return this.isOrderingOn() ? isNotNull(sellers.commissionBp) : undefined;
+    return isOrderingOpen() ? isNotNull(sellers.commissionBp) : undefined;
   }
 
   /**
@@ -397,7 +393,7 @@ export class OrdersRepository {
    * exactly the offers its card would show.
    */
   private buyableHere(table: { sellerId: AnyPgColumn }, pincode: string | null) {
-    const platformStock = this.isOrderingOn() ? isNull(table.sellerId) : sql`false`;
+    const platformStock = isOrderingOpen() ? isNull(table.sellerId) : sql`false`;
     return pincode === null
       ? platformStock
       : or(

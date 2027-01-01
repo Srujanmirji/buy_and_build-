@@ -2,19 +2,20 @@ import type { MetaFunction } from 'react-router';
 import { Link, useSearchParams } from 'react-router';
 
 import {
-  DELETION_BLOCKED_NOTE,
   DELETION_ERASED,
   DELETION_FINAL,
-  DELETION_KEPT,
   DELETION_TAKEN_DOWN,
+  deletionBlockedNote,
+  deletionKept,
 } from '../../../shared/lib/account-deletion-copy';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { SUPPORT_EMAIL } from '../../../shared/lib/contact-details';
 import { useSession } from '../../../shared/stores/session.store';
 import { LegalDocumentLayout } from '../components/LegalDocumentLayout';
 import type { LegalDocument } from '../legal-content';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
-const ACCOUNT_DELETION: LegalDocument = {
+const accountDeletion = (isOrdering: boolean): LegalDocument => ({
   title: 'Delete your account',
   subtitle: 'How to delete your Buy N Build account, and what happens to your data',
   lastUpdated: '31 December 2026',
@@ -37,11 +38,11 @@ const ACCOUNT_DELETION: LegalDocument = {
       id: 'kept',
       heading: 'What we keep, and why',
       paragraphs: [DELETION_FINAL],
-      bullets: [...DELETION_KEPT],
+      bullets: deletionKept(isOrdering),
     },
-    { id: 'before', heading: 'Before you delete', paragraphs: [DELETION_BLOCKED_NOTE] },
+    { id: 'before', heading: 'Before you delete', paragraphs: [deletionBlockedNote(isOrdering)] },
   ],
-};
+});
 
 /**
  * Public: reachable without signing in. Google Play requires a web address
@@ -49,13 +50,14 @@ const ACCOUNT_DELETION: LegalDocument = {
  * flow as the account page. `?deleted=1` is where that flow lands afterwards.
  */
 export function DeleteAccountPage() {
+  const isOrdering = useIsOrderingOpen();
   const [searchParams] = useSearchParams();
   const session = useSession();
   const isDeleted = searchParams.get('deleted') === '1';
   const target = '/account/profile#delete-account';
 
   return (
-    <LegalDocumentLayout document={ACCOUNT_DELETION}>
+    <LegalDocumentLayout document={accountDeletion(isOrdering)}>
       <div className="mt-6 rounded-xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
         {isDeleted ? (
           <p role="status" className="text-sm font-bold text-on-surface">

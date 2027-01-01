@@ -45,6 +45,7 @@ test('every money and role route wants a sign-in from the last 30 minutes', asyn
     ['POST', `/v1/admin/unapplied-payments/${unapplied}/refund`],
     ['POST', `/v1/admin/unapplied-payments/${unapplied}/resolve`, { note: 'Returned by hand' }],
     ['PUT', '/v1/admin/premium', { isEnabled: false }],
+    ['PUT', '/v1/admin/ordering', { isOpen: false }],
     ['PATCH', `/v1/admin/sellers/${ids.sellerId}/commission`, { commissionBp: 250 }],
     ['PATCH', '/v1/referral/admin/settings', { isRedemptionPaused: true }],
     ['PATCH', '/v1/referral/admin/agents/BNBAUDIT7', { isRedemptionBlocked: true }],

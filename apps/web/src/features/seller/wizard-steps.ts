@@ -33,7 +33,7 @@ const ALL: readonly (WizardStep & { materialsOnly?: true; orderingOnly?: true })
   { name: 'areas', label: 'Delivery Areas', icon: 'pin', materialsOnly: true },
   { name: 'products', label: 'Products & Prices', icon: 'tag', materialsOnly: true },
   // No payments go to sellers while materials take enquiries; the step comes
-  // back with ordering (MATERIALS_ORDERING).
+  // back once the head admin opens ordering.
   { name: 'bank', label: 'Bank Details', icon: 'bank', materialsOnly: true, orderingOnly: true },
   { name: 'review', label: 'Review', icon: 'file' },
   { name: 'status', label: 'Status', icon: 'chart' },

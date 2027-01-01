@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { openCookieSettings } from '../../shared/components/StorageNotice';
 import { FOOTER_COLUMNS } from './footer-links';
+import { useMaterialsOrdering } from '../../shared/hooks/use-materials-ordering';
 import { usePremium } from '../../shared/api/premium.api';
 import { AppearanceControl } from '../../shared/components/AppearanceControl';
 import { BrandLogo } from '../../shared/components/BrandLogo';
@@ -17,6 +18,7 @@ const LEGAL_LINK =
  */
 export function Footer() {
   const isPremiumOn = usePremium()?.isEnabled === true;
+  const isOrdering = useMaterialsOrdering();
 
   return (
     <footer className="marketplace-footer">
@@ -36,7 +38,7 @@ export function Footer() {
               <h2 className="font-heading text-sm font-bold text-on-surface">{column.title}</h2>
               <ul>
                 {column.links
-                  .filter((link) => !link.isPremium || isPremiumOn)
+                  .filter((link) => (!link.isPremium || isPremiumOn) && (!link.isOrdering || isOrdering))
                   .map((link) => (
                     <li key={link.label}>
                       <Link

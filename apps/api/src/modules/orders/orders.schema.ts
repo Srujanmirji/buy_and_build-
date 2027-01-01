@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   uniqueIndex,
   index,
@@ -17,6 +18,24 @@ import { pincodes } from '../geo/geo.schema.js';
 import { sellers, users } from '../identity/identity.schema.js';
 
 export const ordersSchema = pgSchema('orders');
+
+/**
+ * Whether buyers can order materials, set by the head admin.
+ *
+ * One row, like premium.settings: `id` is fixed true by a CHECK. Closed until
+ * somebody opens it: while closed the website keeps a cart, says delivery is
+ * coming soon, and sends the cart to the sellers as enquiries.
+ */
+export const orderingSettings = ordersSchema.table(
+  'ordering_settings',
+  {
+    id: boolean('id').default(true).primaryKey(),
+    isOpen: boolean('is_open').notNull().default(false),
+    updatedBy: uuid('updated_by').references(() => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check('ordering_settings_id_check', sql`${table.id}`)],
+);
 
 /**
  * Where an order's money is.

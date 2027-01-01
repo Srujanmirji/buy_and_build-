@@ -17,6 +17,9 @@ import { OrdersRepository } from './orders.repository.js';
 import { createOrdersRouter } from './orders.routes.js';
 import { OrdersService } from './orders.service.js';
 
+/** Ordering is open: ordering-switch.routes.test.ts covers it closed. */
+const OPEN = { isOpen: async () => true };
+
 /**
  * The money path against real Postgres and the real migrations: the payment
  * SQL, the stock it takes, and every way a payment can be reported — the
@@ -473,7 +476,7 @@ test('the webhook route believes only a payload signed with the client secret', 
     undefined,
     undefined,
     undefined,
-    createOrdersRouter(service, identity as never, { categories: async () => [] } as never),
+    createOrdersRouter(service, identity as never, { categories: async () => [] } as never, OPEN),
   ).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise<void>((done) => server.close(() => done())));
@@ -528,7 +531,7 @@ test('a webhook registered with a trailing slash still verifies', async (t) => {
     undefined,
     undefined,
     undefined,
-    createOrdersRouter(service, identity as never, { categories: async () => [] } as never),
+    createOrdersRouter(service, identity as never, { categories: async () => [] } as never, OPEN),
   ).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise<void>((done) => server.close(() => done())));

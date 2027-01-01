@@ -6,7 +6,7 @@ import { lookupPincode } from '../../../shared/api/geo.api';
 import { toUserProfile } from '../../../shared/hooks/use-phone-otp';
 import { placeLabel } from '../../../shared/stores/location.store';
 import type { UserProfile } from '../../../shared/types/auth';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { completeOnboarding } from '../onboarding.api';
 
 interface BasicDetailsFormProps {
@@ -28,6 +28,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * skipped, and it asks only what an order or an owner's call back needs.
  */
 export function BasicDetailsForm({ onSaved, onSkip, continueLabel = 'Save and continue' }: BasicDetailsFormProps) {
+  const isOrdering = useIsOrderingOpen();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [pincode, setPincode] = useState('');
@@ -132,7 +133,7 @@ export function BasicDetailsForm({ onSaved, onSkip, continueLabel = 'Save and co
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={shown('email')}
-          helperText={MATERIALS_ORDERING ? 'For receipts and invoices.' : undefined}
+          helperText={isOrdering ? 'For receipts and invoices.' : undefined}
         />
 
         <div className="grid gap-5 sm:grid-cols-[minmax(0,10rem)_1fr]">
@@ -154,7 +155,7 @@ export function BasicDetailsForm({ onSaved, onSkip, continueLabel = 'Save and co
             maxLength={200}
             value={addressLine}
             onChange={(event) => setAddressLine(event.target.value)}
-            helperText={MATERIALS_ORDERING ? 'For deliveries. Never shown to anyone.' : 'Never shown to anyone.'}
+            helperText={isOrdering ? 'For deliveries. Never shown to anyone.' : 'Never shown to anyone.'}
           />
         </div>
 

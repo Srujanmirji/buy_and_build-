@@ -84,8 +84,8 @@ export default defineConfig({
         PORT: String(WEB_PORT),
         API_ORIGIN: `http://localhost:${API_PORT}`,
         VITE_GOOGLE_MAPS_API_KEY: '',
-        // Materials take enquiries for now and the cart is hidden, but its code
-        // is kept for when delivery starts; e2e/checkout.spec.ts keeps it working.
+        // On the live site the admin opens ordering; e2e/checkout.spec.ts keeps
+        // the checkout working until then.
         VITE_MATERIALS_ORDERING: MATERIALS_ORDERING,
       },
     },

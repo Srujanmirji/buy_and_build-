@@ -6,7 +6,7 @@ import { detectMyPlace, suggestPlaces } from '../api/geo.api';
 import { Button } from '@buybuild/ui/Button';
 import { MarketplaceIcon } from './MarketplaceIcon';
 import { PincodeStep } from './PincodeStep';
-import { MATERIALS_ORDERING } from '../lib/materials-ordering';
+import { useIsOrderingOpen } from '../hooks/use-materials-ordering';
 import { ICON_TIP } from '../lib/icon-tip';
 
 interface LocationPickerModalProps {
@@ -19,6 +19,7 @@ const MIN_QUERY_LENGTH = 2;
 const DEBOUNCE_MS = 300;
 
 export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationPickerModalProps) {
+  const isOrdering = useIsOrderingOpen();
   const currentPlace = useSelectedPlace();
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<PlaceSuggestion[]>([]);
@@ -291,7 +292,7 @@ export function LocationPickerModal({ isOpen, onClose, onSelectCity }: LocationP
                               </span>
                             </div>
                           </div>
-                          {MATERIALS_ORDERING && !place.isDeliverable && (
+                          {isOrdering && !place.isDeliverable && (
                             <span className="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
                               No delivery yet
                             </span>

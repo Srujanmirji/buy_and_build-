@@ -19,6 +19,7 @@ import type { BillingService } from '../billing/billing.service.js';
 import type { IdentityService } from '../identity/identity.service.js';
 import { readSessionToken } from '../identity/session-cookie.js';
 import type { CatalogueService } from '../catalogue/catalogue.service.js';
+import type { OrderingService } from './ordering.service.js';
 import type { OrdersService } from './orders.service.js';
 import type { RefundsService } from './refunds.service.js';
 
@@ -47,23 +48,25 @@ type Identity = Pick<IdentityService, 'requireUser'>;
 /**
  * Online ordering opens on the server, not only on the website.
  *
- * The website hides the cart until launch, but hiding a button stops nobody
+ * The website offers no checkout until then, but hiding a button stops nobody
  * calling the API, and with live Cashfree keys an order placed that way takes
  * real money for a delivery nobody is ready to make. Admins get through, to
  * make the first small real payment before launch. Cancelling, the webhook,
  * refunds and the reconciler are never closed: money already taken still has
  * to be accounted for.
  */
-function requireOrderingOpen(staffRoles: readonly StaffRole[]): void {
-  if (process.env.MATERIALS_ORDERING?.trim() === 'true' || hasAnyStaffRole(staffRoles, [])) return;
+async function requireOrderingOpen(ordering: Ordering, staffRoles: readonly StaffRole[]): Promise<void> {
+  if (hasAnyStaffRole(staffRoles, []) || (await ordering.isOpen())) return;
   throw new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering has not opened yet.');
 }
 type Catalogue = Pick<CatalogueService, 'categories'>;
+type Ordering = Pick<OrderingService, 'isOpen'>;
 
 export function createOrdersRouter(
   orders: Orders,
   identity: Identity,
   catalogue: Catalogue,
+  ordering: Ordering,
   // Public, the same for every viewer, keyed by URL: safe to cache. A price
   // edit reaches the shelf within the TTL; checkout always prices from the DB.
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
@@ -107,7 +110,7 @@ export function createOrdersRouter(
 
   router.post('/orders', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    requireOrderingOpen(user.staffRoles);
+    await requireOrderingOpen(ordering, user.staffRoles);
     const parsed = zPlaceOrderRequest.safeParse(request.body);
 
     if (!parsed.success) {
@@ -156,7 +159,7 @@ export function createOrdersRouter(
 
   router.post('/orders/:orderCode/payment', async (request, response) => {
     const user = await identity.requireUser(readSessionToken(request));
-    requireOrderingOpen(user.staffRoles);
+    await requireOrderingOpen(ordering, user.staffRoles);
 
     response.status(200).json(await orders.startPayment(request.params.orderCode, user.id));
   });

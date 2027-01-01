@@ -2,10 +2,11 @@ import type { MetaFunction } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, Navigate } from 'react-router';
-import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { useIsOrderingKnown, useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
+import { Skeleton } from '@buybuild/ui/Skeleton';
 import { formatINR } from '@buybuild/utils/formatters';
 import { removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
@@ -1478,7 +1479,15 @@ function GroupDelivery({ quote }: { quote: DeliveryQuote | undefined }) {
  * Admins get through, to make the first real payment before launch.
  */
 function CheckoutRoute() {
-  return useMaterialsOrdering() ? <CheckoutPage /> : <Navigate to="/materials" replace />;
+  const isOrdering = useMaterialsOrdering();
+  const isKnown = useIsOrderingKnown();
+  if (isOrdering) return <CheckoutPage />;
+  if (isKnown) return <Navigate to="/materials" replace />;
+  return (
+    <div className="bg-surface min-h-screen px-4 py-8 sm:px-6 lg:px-8" role="status" aria-label="Loading checkout">
+      <Skeleton variant="rectangular" className="mx-auto h-32 max-w-container-max rounded-2xl" />
+    </div>
+  );
 }
 
 // Route module: the framework renders the default export for this path.

@@ -964,7 +964,7 @@ export function MaterialsPage() {
       )}
 
       {MATERIALS_ORDERING && cartItemCount > 0 && (
-        <div className="fixed bottom-4 left-4 right-4 md:hidden z-40">
+        <div className="fixed bottom-20 left-4 right-4 md:hidden z-40">
           <button
             type="button"
             onClick={() => setIsCartDrawerOpen(true)}

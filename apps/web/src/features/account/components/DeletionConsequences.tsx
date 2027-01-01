@@ -1,21 +1,23 @@
 import {
   DELETION_ERASED,
   DELETION_FINAL,
-  DELETION_KEPT,
   DELETION_TAKEN_DOWN,
+  deletionKept,
 } from '../../../shared/lib/account-deletion-copy';
-
-const GROUPS = [
-  { heading: 'Erased', items: DELETION_ERASED },
-  { heading: 'Taken down', items: DELETION_TAKEN_DOWN },
-  { heading: 'Kept for tax records', items: DELETION_KEPT },
-] as const;
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 
 /** What deleting an account does: shown before confirming and on the public page. */
 export function DeletionConsequences() {
+  const isOrdering = useIsOrderingOpen();
+  const groups = [
+    { heading: 'Erased', items: DELETION_ERASED },
+    { heading: 'Taken down', items: DELETION_TAKEN_DOWN },
+    { heading: 'Kept for tax records', items: deletionKept(isOrdering) },
+  ];
+
   return (
     <div className="space-y-4">
-      {GROUPS.map((group) => (
+      {groups.map((group) => (
         <div key={group.heading}>
           <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
             {group.heading}

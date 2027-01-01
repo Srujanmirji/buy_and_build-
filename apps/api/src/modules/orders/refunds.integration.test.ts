@@ -20,6 +20,9 @@ import { OrdersService } from './orders.service.js';
 import { RefundsRepository } from './refunds.repository.js';
 import { RefundsService } from './refunds.service.js';
 
+/** Ordering is open: ordering-switch.routes.test.ts covers it closed. */
+const OPEN = { isOpen: async () => true };
+
 /**
  * Refunds against real Postgres and the real migrations: the cap on how much
  * can go back, the order turning refunded, and every way Cashfree's answer
@@ -334,6 +337,7 @@ test("Cashfree's signed refund webhook settles the refund, once", async (t) => {
       orders,
       identity as never,
       { categories: async () => [] } as never,
+      OPEN,
       undefined,
       undefined,
       service,

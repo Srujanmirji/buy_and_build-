@@ -1,12 +1,10 @@
 /**
- * Whether buyers can order materials online.
+ * Opens materials ordering in a build made for local work or tests.
  *
- * Off for now: delivery is not ready, so buyers send sellers an enquiry and
- * see price ranges instead of a cart (DECISIONS.md, 14 Dec 2026). The cart and
- * checkout code stays, hidden behind this, so delivery can come back with a
- * build flag rather than a rewrite.
+ * On the live site it stays unset, and the head admin's switch decides
+ * (Admin → Online ordering). While that is closed, buyers see no cart and no
+ * delivery: they send enquiries to the sellers.
  *
- * Components ask `useMaterialsOrdering()`, which also lets admins through
- * before launch for the first real payment.
+ * Components ask `useIsOrderingOpen()` or `useMaterialsOrdering()`, never this.
  */
 export const MATERIALS_ORDERING = import.meta.env.VITE_MATERIALS_ORDERING === 'true';

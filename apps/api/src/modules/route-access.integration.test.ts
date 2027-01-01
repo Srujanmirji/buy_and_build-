@@ -76,6 +76,7 @@ const PUBLIC: Record<string, string | [status: number, why: string]> = {
   'GET /v1/providers/:listingCode': published,
   'POST /v1/client-errors': 'error reports from the website and app, signed in or not',
   'GET /v1/premium': 'the plan and its price, shown before sign-in',
+  'GET /v1/materials/ordering': 'whether the checkout is open, shown before sign-in',
   'POST /v1/support/tickets': [400, 'help must be reachable by someone who cannot sign in'],
   'GET /v1/services/catalogue': reference,
   'GET /v1/services/offerings': published,

@@ -11,7 +11,7 @@ import { ICON_TIP } from '../../../shared/lib/icon-tip';
 import { categoryPath, findMaterialCategory } from '../categories';
 import { ProductPicture } from '../../../shared/components/MaterialArt';
 import { photoAt, photoSrcSet } from '../../../shared/lib/photo-size';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 
 /**
  * The sections of the materials home page, in the order a buyer meets them:
@@ -458,19 +458,19 @@ const ENQUIRY_STEPS: { icon: MarketplaceIconName; title: string; body: string }[
   },
 ];
 
-const STEPS = MATERIALS_ORDERING ? ORDER_STEPS : ENQUIRY_STEPS;
-
 export function HowItWorks() {
+  const isOrdering = useIsOrderingOpen();
+  const steps = isOrdering ? ORDER_STEPS : ENQUIRY_STEPS;
   return (
     <section className={`${SECTION} py-8`} data-testid="how-it-works">
       <h2 className={HEADING}>How it works</h2>
       <p className="text-xs md:text-sm text-slate-600 mt-0.5">
-        {MATERIALS_ORDERING ? 'From browsing to your site in five steps' : 'From browsing to a seller’s call in four steps'}
+        {isOrdering ? 'From browsing to your site in five steps' : 'From browsing to a seller’s call in four steps'}
       </p>
       <ol
-        className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 ${STEPS.length === 5 ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}
+        className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 ${steps.length === 5 ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}
       >
-        {STEPS.map((step, position) => (
+        {steps.map((step, position) => (
           <li key={step.title} className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-800">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@buybuild/ui/Button';
-import { MATERIALS_ORDERING } from '../../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../../shared/hooks/use-materials-ordering';
 import { problemIn } from '../../listed-products';
 import { fetchApplicantProducts } from '../../seller.api';
 import type { ListedProduct } from '../../types';
@@ -22,6 +22,7 @@ interface ProductsStepProps {
  * Prices are before GST, as every seller price is stored.
  */
 export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft }: ProductsStepProps) {
+  const isOrdering = useIsOrderingOpen();
   const [chosen, setChosen] = useState<ListedProduct[]>(initialProducts);
   const [isPricing, setIsPricing] = useState(initialProducts.length > 0);
   const [error, setError] = useState('');
@@ -79,7 +80,7 @@ export function ProductsStep({ initialProducts = [], onNext, onBack, onSaveDraft
         <p className="text-sm text-slate-600">
           {isPricing
             ? // The website shows buyers a dispatch time only where they can order.
-              `Buyers near you see your price with GST${MATERIALS_ORDERING ? ', your stock and your dispatch time' : ' and your stock'}. You can change them any day.`
+              `Buyers near you see your price with GST${isOrdering ? ', your stock and your dispatch time' : ' and your stock'}. You can change them any day.`
             : 'Open a category and tick your products. We add the photos and details, so there is nothing to write.'}
         </p>
       </div>

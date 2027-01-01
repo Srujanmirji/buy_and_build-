@@ -72,6 +72,8 @@ import { InboxRepository } from '../modules/notifications/inbox.repository.js';
 import { MaterialEnquiriesService } from '../modules/orders/material-enquiries.service.js';
 import { createMaterialsRouter } from '../modules/orders/materials.routes.js';
 import { OrdersRepository } from '../modules/orders/orders.repository.js';
+import { OrderingRepository } from '../modules/orders/ordering.repository.js';
+import { OrderingService } from '../modules/orders/ordering.service.js';
 import { createOrdersRouter } from '../modules/orders/orders.routes.js';
 import { OrdersService } from '../modules/orders/orders.service.js';
 import { RefundsRepository } from '../modules/orders/refunds.repository.js';
@@ -919,12 +921,13 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
   const catalogue = new CatalogueService(new CatalogueRepository(db));
   const refunds = new RefundsService(new RefundsRepository(db), notifications, unapplied);
   const billing = new BillingService(new BillingRepository(db), premium);
-  const ordersRouter = createOrdersRouter(orders, identity, catalogue, cache, cache, refunds, billing);
+  const ordering = new OrderingService(new OrderingRepository(db));
+  const ordersRouter = createOrdersRouter(orders, identity, catalogue, ordering, cache, cache, refunds, billing);
   ordersRouter.use('/membership', createBillingRouter(billing, identity));
   ordersRouter.use(createPlayWebhookRouter(billing));
   ordersRouter.use(createAppleWebhookRouter(billing));
   ordersRouter.use(
-    createMaterialsRouter(new ShopsService(ordersRepository), materialEnquiries, identity, cache),
+    createMaterialsRouter(new ShopsService(ordersRepository), materialEnquiries, identity, ordering, cache),
   );
   ordersRouter.use(
     createBulkProductsRouter(catalogue, new ProductPhotosService(new CatalogueRepository(db), storage), identity, audit),
@@ -1019,6 +1022,7 @@ export function buildApp(db: never, storageDir: string, notifications: Notificat
       unapplied,
       new RevenueSheetsRepository(db),
       billing,
+      ordering,
     ),
     createPremiumRouter(premium, identity),
     revealsRouter,
