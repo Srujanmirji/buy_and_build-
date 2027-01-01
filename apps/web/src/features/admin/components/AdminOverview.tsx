@@ -187,7 +187,7 @@ export function AdminOverview({
       });
     }
     return items;
-  }, [overview, caps]);
+  }, [overview, caps, isOrdering]);
 
   const sellerKycCount = overview?.pendingSellerKycCount ?? 0;
 

@@ -80,10 +80,16 @@ describe('AdminOverview, AuditLogView, and SupportQueueView upgrades', () => {
 
   it('a missing commission rate needs no attention while buyers cannot order', async () => {
     ordering.on = false;
-    render(<AdminOverview onNavigateTab={() => undefined} staffRoles={['head_admin']} />);
+    const STAFF = ['head_admin'] as const;
+    const { rerender } = render(<AdminOverview onNavigateTab={() => undefined} staffRoles={STAFF} />);
 
     expect(await screen.findByTestId('needs-attention-hub')).toBeInTheDocument();
     expect(screen.queryByText('Sellers missing commission %')).not.toBeInTheDocument();
+
+    // The switch is turned on in another tab of the console: no new figures, same page.
+    ordering.on = true;
+    rerender(<AdminOverview onNavigateTab={() => undefined} staffRoles={STAFF} />);
+    expect(screen.getByText('Sellers missing commission %')).toBeInTheDocument();
   });
 
   it('AuditLogView renders human-readable labels and passes filters to fetchAuditLog', async () => {

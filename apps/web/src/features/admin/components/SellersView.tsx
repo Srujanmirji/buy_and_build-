@@ -3,18 +3,11 @@ import type { AdminSeller, StaffRole } from '@buybuild/contracts/types';
 import { fetchSellers, setSellerCommission, setSellerStatus } from '../admin.api';
 import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { formatPhone } from '@buybuild/utils/formatters';
+import { hasNoRate, isLive, needsRate } from '../seller-trading';
 import { getStaffCapabilities } from '../staff-permissions';
 import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 
 const SELLER_FILTERS = ['all', 'trading', 'needs_commission', 'suspended'] as const;
-
-type Trading = Pick<AdminSeller, 'status' | 'commissionBp' | 'pincodeCount'>;
-
-/** A rate is needed only while buyers can order; until then a shop is live without one. */
-const needsRate = (seller: Trading, isOrdering: boolean) => isOrdering && (seller.commissionBp ?? null) === null;
-/** The same rule as the server's `canSell`. */
-const isLive = (seller: Trading, isOrdering: boolean) =>
-  seller.status === 'active' && seller.pincodeCount > 0 && !needsRate(seller, isOrdering);
 
 /** Shops with buyers waiting first, the longest wait at the top; the rest stay newest first. */
 const byLongestWait = (a: AdminSeller, b: AdminSeller) =>
@@ -55,7 +48,8 @@ export function SellersView({
         return false;
       }
       if (filter === 'suspended') return s.status === 'suspended';
-      if (filter === 'needs_commission') return needsRate(s, isOrdering);
+      // Listed while ordering is closed too, so the rates can be set before it opens.
+      if (filter === 'needs_commission') return hasNoRate(s);
       if (filter === 'trading') return isLive(s, isOrdering);
       return true;
     }).sort(byLongestWait);
@@ -102,7 +96,7 @@ export function SellersView({
               ['needs_commission', 'Missing rate'],
               ['suspended', 'On hold'],
             ] as const
-          ).filter(([id]) => isOrdering || id !== 'needs_commission').map(([id, label]) => (
+          ).map(([id, label]) => (
             <button
               key={id}
               type="button"

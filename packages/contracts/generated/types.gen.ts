@@ -3460,7 +3460,7 @@ export type SetOrderingRequest = {
 export type AdminOrdering = {
     isOpen: boolean;
     /**
-     * Whether the server has working Cashfree keys. Ordering cannot be opened without them.
+     * Whether Cashfree keys are filled in on the server. They are not tried. Ordering cannot be opened without them.
      */
     isPaymentReady: boolean;
     updatedAt: string;

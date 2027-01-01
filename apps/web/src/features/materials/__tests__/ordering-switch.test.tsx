@@ -73,4 +73,15 @@ describe('the ordering switch, for a buyer', () => {
     renderCheckout();
     expect(await screen.findByText('the materials list')).toBeInTheDocument();
   });
+
+  it('asks again on the next page after one failed request, without a reload', async () => {
+    apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { unmount } = renderCheckout();
+    await screen.findByText('the materials list');
+    unmount();
+
+    answer(true);
+    renderCheckout();
+    expect(await screen.findByRole('link', { name: 'Your cart' })).toBeInTheDocument();
+  });
 });

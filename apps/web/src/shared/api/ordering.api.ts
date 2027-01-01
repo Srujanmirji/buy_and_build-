@@ -25,9 +25,14 @@ async function fetchIsOpen(): Promise<boolean> {
 
 function load(): void {
   inFlight ??= fetchIsOpen()
-    // Closed when we cannot tell: the server would refuse the order anyway.
-    .catch(() => false)
-    .then((isOpen) => setOrderingOpen(isOpen));
+    .then((isOpen) => setOrderingOpen(isOpen))
+    .catch(() => {
+      // Closed when we cannot tell: the server would refuse the order anyway.
+      // Asked again by the next page, so one failed request does not hide the
+      // cart until a reload.
+      inFlight = null;
+      setOrderingOpen(cached ?? false);
+    });
 }
 
 /** Also called by the admin's switch, so the console follows it without a reload. */

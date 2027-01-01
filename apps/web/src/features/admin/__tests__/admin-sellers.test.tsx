@@ -45,13 +45,26 @@ describe('Sellers in the console', () => {
 
     expect(await screen.findByText('Live', { selector: 'span' })).toBeInTheDocument();
     expect(screen.queryByText(/Needs a commission rate/i)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Missing rate' })).toBeNull();
     // Still there for the first test orders, and said to do nothing yet.
     expect(screen.getAllByText(/Only needed for online orders/i)).toHaveLength(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Live' }));
     expect(screen.getByText('Dharwad Traders')).toBeInTheDocument();
     expect(screen.queryByText('Nowhere Stores')).toBeNull();
+  });
+
+  test('the shops with no rate can be listed before ordering opens', async () => {
+    ordering.on = false;
+    vi.spyOn(client, 'fetchSellers').mockResolvedValue([
+      seller({ commissionBp: null }),
+      seller({ id: 'seller-2', businessName: 'Has A Rate' }),
+    ] as never);
+
+    render(<SellersView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Missing rate' }));
+
+    expect(screen.getByText('Dharwad Traders')).toBeInTheDocument();
+    expect(screen.queryByText('Has A Rate')).toBeNull();
   });
 
   test('shops with buyers waiting come first, longest wait at the top, with a number to ring', async () => {

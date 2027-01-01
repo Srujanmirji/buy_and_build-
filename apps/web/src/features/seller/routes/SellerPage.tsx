@@ -15,8 +15,9 @@ import { ReviewStep } from '../components/steps/ReviewStep';
 import { StatusStep } from '../components/steps/StatusStep';
 import { EMPTY_SELLER_APPLICATION } from '../empty-application';
 import { clearApplicationDraft, loadApplicationDraft, offeredTypes, saveApplicationDraft } from '../application-draft';
+import { useHasOrders } from '../../../shared/hooks/use-has-orders';
 import { useSession } from '../../../shared/stores/session.store';
-import { fetchMySellerApplication, submitSellerApplication } from '../seller.api';
+import { fetchMySellerApplication, hasSoldBefore, submitSellerApplication } from '../seller.api';
 import type {
   SellerApplication,
   SellingType,
@@ -72,6 +73,7 @@ export function SellerPage() {
    * worth building a link on top of in the meantime.
    */
   const [isApprovedSeller, setIsApprovedSeller] = useState(false);
+  const hasOrders = useHasOrders(hasSoldBefore, isOrdering, isApprovedSeller);
 
   // An application already sent should be shown as sent, not offered as a
   // blank form the applicant fills in a second time.
@@ -246,7 +248,7 @@ export function SellerPage() {
         <Link to="/seller/enquiries" className="ml-4 font-bold text-emerald-800 underline">
           See enquiries →
         </Link>
-        {isOrdering && (
+        {(isOrdering || hasOrders) && (
           <>
             <Link to="/seller/orders" className="ml-4 font-bold text-emerald-800 underline">
               See your orders →

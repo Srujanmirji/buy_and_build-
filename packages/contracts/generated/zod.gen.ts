@@ -4231,7 +4231,7 @@ export const zSetOrderingRequest = z.object({
 export const zAdminOrdering = z.object({
     isOpen: z.boolean(),
     isPaymentReady: z.boolean().register(z.globalRegistry, {
-        description: 'Whether the server has working Cashfree keys. Ordering cannot be opened without them.'
+        description: 'Whether Cashfree keys are filled in on the server. They are not tried. Ordering cannot be opened without them.'
     }),
     updatedAt: z.iso.datetime()
 });

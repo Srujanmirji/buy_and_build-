@@ -23,8 +23,8 @@ export const ordersSchema = pgSchema('orders');
  * Whether buyers can order materials, set by the head admin.
  *
  * One row, like premium.settings: `id` is fixed true by a CHECK. Closed until
- * somebody opens it: while closed the website keeps a cart, says delivery is
- * coming soon, and sends the cart to the sellers as enquiries.
+ * somebody opens it: while closed the website shows no cart, checkout or
+ * delivery, and buyers send the sellers enquiries instead.
  */
 export const orderingSettings = ordersSchema.table(
   'ordering_settings',

@@ -15109,7 +15109,7 @@ components:
           type: boolean
         isPaymentReady:
           type: boolean
-          description: Whether the server has working Cashfree keys. Ordering cannot be opened without them.
+          description: Whether Cashfree keys are filled in on the server. They are not tried. Ordering cannot be opened without them.
         updatedAt:
           type: string
           format: date-time
