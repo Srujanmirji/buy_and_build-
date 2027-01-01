@@ -76,6 +76,11 @@ export function UnpaidOrderActions({ order, onCancelled, onReload }: UnpaidOrder
     }
   }, [isConfirming]);
 
+  // A refusal that said ordering was closed is out of date once it opens.
+  useEffect(() => {
+    if (!isClosed) setError('');
+  }, [isClosed]);
+
   const pay = async () => {
     setIsPaying(true);
     setError('');

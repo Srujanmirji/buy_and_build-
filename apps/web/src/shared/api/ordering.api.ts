@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { zOrdering } from '@buybuild/contracts/schemas';
 import { apiFetch } from './api-origin';
 
@@ -29,6 +29,7 @@ function load(): void {
   const asked = answers;
   inFlight ??= fetchIsOpen()
     .then((isOpen) => {
+      inFlight = null;
       // The admin turned the switch while this was on its way: theirs is newer.
       if (answers === asked) setOrderingOpen(isOpen);
     })
@@ -59,11 +60,26 @@ export function resetOrderingCache(): void {
 
 function subscribe(onChange: () => void): () => void {
   listeners.add(onChange);
-  load();
+  if (answers === 0) load();
 
   return () => {
     listeners.delete(onChange);
   };
+}
+
+/**
+ * Asks again when a page opens, and each time its tab is shown: for a page
+ * that must not go on refusing, or offering, a payment on an old answer.
+ */
+export function useLatestOrderingSetting(): void {
+  useEffect(() => {
+    const ask = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => document.removeEventListener('visibilitychange', ask);
+  }, []);
 }
 
 /** True only when we were told it is closed: a failed read counts as closed, but proves nothing. */

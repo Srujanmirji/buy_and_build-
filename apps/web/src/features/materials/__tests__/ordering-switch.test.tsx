@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../../../app/layouts/Footer';
 import { resetOrderingCache, setOrderingOpen } from '../../../shared/api/ordering.api';
-import { clearSession } from '../../../shared/stores/session.store';
+import { clearSession, setSession } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import CheckoutRoute from '../routes/CheckoutPage';
 
@@ -57,6 +57,18 @@ describe('the ordering switch, for a buyer', () => {
 
     expect(await screen.findByTestId('checkout-empty')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Your cart' })).toHaveAttribute('href', '/checkout');
+  });
+
+  it('leaves both to a head admin who signs in as a buyer, and to no other staff', async () => {
+    answer(false);
+    setSession({ id: 'owner', isOnboarded: true } as never, 'buyer', ['head_admin']);
+    const { unmount } = renderCheckout();
+    expect(await screen.findByTestId('checkout-empty')).toBeInTheDocument();
+    unmount();
+
+    setSession({ id: 'owner', isOnboarded: true } as never, 'buyer', ['verifier']);
+    renderCheckout();
+    expect(await screen.findByText('the materials list')).toBeInTheDocument();
   });
 
   it('follows the switch without a reload', async () => {

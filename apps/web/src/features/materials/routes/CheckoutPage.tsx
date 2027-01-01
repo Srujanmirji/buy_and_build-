@@ -486,6 +486,8 @@ export function CheckoutPage() {
           .filter((item) => offers.has(item.sku.offerId))
           .map((item) => ({ offerId: item.sku.offerId, quantity: item.quantity }));
       };
+      // Held sellers go first: a refusal stops the rest, and theirs may be placed already.
+      const isHeldKey = (sellerKey: string) => attempt.current?.pending[sellerKey] !== undefined;
       const sends = [
         ...totals.groups.map((group) => ({
           sellerKey: group.sellerKey,
@@ -496,7 +498,7 @@ export function CheckoutPage() {
         ...Object.entries(attempt.current?.pending ?? {})
           .filter(([sellerKey]) => !totals.groups.some((group) => group.sellerKey === sellerKey))
           .map(([sellerKey, held]) => ({ sellerKey, sellerName: held.sellerName, lines: [], label: held.label })),
-      ];
+      ].sort((a, b) => Number(isHeldKey(b.sellerKey)) - Number(isHeldKey(a.sellerKey)));
       sendOrder = sends;
       // Every held seller is checked before anything is sent: nothing goes
       // out while a held one can't be checked as it was first sent.
@@ -657,11 +659,8 @@ export function CheckoutPage() {
             setPlacedOrders((current) => current.filter((placed) => placed.orderCode !== order.orderCode));
             continue;
           }
-          // Every other order would hear the same, and none can be paid for now.
-          if (isOrderingClosed(error)) {
-            setHasClosed(true);
-            return;
-          }
+          // The next is still asked: it may be paid or cancelled already, and says so.
+          if (isOrderingClosed(error)) setHasClosed(true);
           // This happened before Cashfree took money — payments switched off,
           // a dropped connection opening it — so this order stands unpaid and
           // is collected on delivery. The next may still go through.
@@ -681,6 +680,9 @@ export function CheckoutPage() {
   };
 
   const paymentOf = (orderCode: string): PaymentState => payments[orderCode] ?? 'unpaid';
+  // One seller's order may be paid already, from the buyer's orders, before another's is placed.
+  const unpaidSoFar = placedSoFar.filter((order) => paymentOf(order.orderCode) !== 'paid').length;
+  const isSomePaidSoFar = unpaidSoFar < placedSoFar.length;
   const allPaid =
     placedOrders.length > 0 && placedOrders.every((order) => paymentOf(order.orderCode) === 'paid');
   const anyChecking = placedOrders.some((order) => paymentOf(order.orderCode) === 'checking');
@@ -936,14 +938,19 @@ export function CheckoutPage() {
             check out.
           </h2>
           <p className="text-xs text-on-surface-variant leading-relaxed">
-            They&rsquo;re waiting for payment, and are cancelled if not paid within{' '}
-            {UNPAID_ORDER_DAYS} days.
+            {unpaidSoFar === 0
+              ? 'Payment received.'
+              : `${isSomePaidSoFar ? 'Those not paid yet' : 'They'} ${
+                  hasClosed
+                    ? 'can’t be paid for while online ordering is closed'
+                    : 'are waiting for payment'
+                }, and are cancelled if not paid within ${UNPAID_ORDER_DAYS} days.`}
           </p>
           <Link
             to="/account/orders"
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 text-sm font-bold text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Pay for your orders
+            {hasClosed || unpaidSoFar === 0 ? 'See your orders' : 'Pay for your orders'}
           </Link>
         </div>
       </div>
@@ -1437,18 +1444,22 @@ export function CheckoutPage() {
                     <li key={order.orderCode}>
                       <span className="font-mono font-bold">{order.orderCode}</span> ·{' '}
                       {order.sellerName}
+                      {paymentOf(order.orderCode) === 'paid' && ' · Paid'}
                     </li>
                   ))}
                 </ul>
-                <p className="text-on-surface-variant leading-relaxed">
-                  {hasClosed
-                    ? 'These are placed, but can’t be paid for while online ordering is closed. See or cancel them in'
-                    : 'These are placed and waiting for payment. You’ll pay for them with the rest, or from'}{' '}
-                  <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
-                    your orders
-                  </Link>{' '}
-                  (they&rsquo;re cancelled if not paid within {UNPAID_ORDER_DAYS} days).
-                </p>
+                {unpaidSoFar > 0 && (
+                  <p className="text-on-surface-variant leading-relaxed">
+                    {isSomePaidSoFar ? 'Those not paid yet' : 'These'}{' '}
+                    {hasClosed
+                      ? 'are placed, but can’t be paid for while online ordering is closed. See or cancel them in'
+                      : 'are placed and waiting for payment. You’ll pay for them with the rest, or from'}{' '}
+                    <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
+                      your orders
+                    </Link>{' '}
+                    (they&rsquo;re cancelled if not paid within {UNPAID_ORDER_DAYS} days).
+                  </p>
+                )}
               </div>
             )}
 
@@ -1485,7 +1496,7 @@ export function CheckoutPage() {
                 is switched on, and states the 3-day cancel the server enforces. */}
             <p className="text-xs text-on-surface-variant mt-3 leading-relaxed">
               Nothing is charged until you pay. An order not paid within 3 days is cancelled; you
-              can pay for it or cancel it from your orders.
+              can {hasClosed ? 'cancel it' : 'pay for it or cancel it'} from your orders.
             </p>
           </Card>
         </aside>

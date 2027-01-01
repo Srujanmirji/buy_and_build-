@@ -342,7 +342,7 @@ describe('checkout after Cashfree takes the money', () => {
     } as Sku;
     const STEEL: Sku = { ...CEMENT, sellerId: 'seller-a', sellerName: 'Hubballi Traders' } as Sku;
 
-    async function placeAThenRetryB(earlier: ApiError) {
+    async function placeAThenRetryB(earlier: ApiError, later?: ApiError) {
       clearCart();
       addToCart(STEEL as never, 5);
       addToCart(PAINT as never, 1);
@@ -353,6 +353,7 @@ describe('checkout after Cashfree takes the money', () => {
         .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-B' });
       vi.mocked(startOrderPayment).mockImplementation(async (code: string) => {
         if (code === 'BNB-A') throw earlier;
+        if (later) throw later;
         return {} as never;
       });
       vi.mocked(payWithCashfree).mockResolvedValue('closed');
@@ -369,6 +370,27 @@ describe('checkout after Cashfree takes the money', () => {
 
       await vi.waitFor(() => expect(list).toHaveTextContent(/BNB-A.*Paid/s));
       expect(screen.queryByTestId('order-unpaid')).toBeNull();
+    });
+
+    it('one already paid shows as paid though ordering closed before the other could be', async () => {
+      const list = await placeAThenRetryB(
+        new ApiError(409, 'This order has already been paid for', 'ALREADY_PAID'),
+        new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+      );
+
+      const closed = await screen.findByTestId('order-payment-closed');
+      expect(closed).toHaveTextContent('Payment received for the orders marked paid.');
+      expect(list).toHaveTextContent(/BNB-A.*Paid/s);
+    });
+
+    it('asks about every order when ordering has closed, so a paid one still says so', async () => {
+      const list = await placeAThenRetryB(
+        new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+        new ApiError(409, 'This order has already been paid for', 'ALREADY_PAID'),
+      );
+
+      await vi.waitFor(() => expect(list).toHaveTextContent(/BNB-B.*Paid/s));
+      expect(screen.getByTestId('order-payment-closed')).not.toHaveTextContent('No payment has been taken');
     });
 
     it('one cancelled is no longer listed as placed', async () => {

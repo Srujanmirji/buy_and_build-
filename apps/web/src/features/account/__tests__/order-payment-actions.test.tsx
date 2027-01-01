@@ -19,6 +19,13 @@ vi.mock('../../../shared/api/orders.api', () => ({
   fetchMyOrders: vi.fn(),
   startOrderPayment: vi.fn(),
 }));
+// As on the live site, whatever this machine sets for development.
+vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: false }));
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
+vi.mock('../../../shared/api/api-origin', async (original) => ({
+  ...(await original<typeof import('../../../shared/api/api-origin')>()),
+  apiFetch,
+}));
 // Only the popup is faked: confirming afterwards is the real shared code.
 vi.mock('../../../shared/lib/cashfree-checkout', async (original) => ({
   ...(await original<typeof import('../../../shared/lib/cashfree-checkout')>()),
@@ -58,6 +65,7 @@ const card = (code: string) => screen.getByText(code).closest('li') as HTMLEleme
 describe('Paying for or cancelling an unpaid order', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
     resetOrderingCache();
   });
 
@@ -154,6 +162,19 @@ describe('Paying for or cancelling an unpaid order', () => {
     expect(payNow).toBeEnabled();
   });
 
+  it('follows ordering when it opens or closes, on opening the page and on coming back to the tab', async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue([UNPAID]);
+    setOrderingOpen(false);
+    apiFetch.mockImplementation(async () => Response.json({ isOpen: true }));
+    render(<OrderHistory />);
+    const payNow = await screen.findByRole('button', { name: 'Pay now' });
+    await vi.waitFor(() => expect(payNow).toBeEnabled());
+
+    apiFetch.mockImplementation(async () => Response.json({ isOpen: false }));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await vi.waitFor(() => expect(payNow).toBeDisabled());
+  });
+
   it('switches every Pay now off once the server says ordering has closed', async () => {
     const user = userEvent.setup();
     vi.mocked(fetchMyOrders).mockResolvedValue([UNPAID, order('BB-OTHER', 'placed', 'unpaid')]);
@@ -170,6 +191,11 @@ describe('Paying for or cancelling an unpaid order', () => {
     );
     for (const code of ['BB-UNPAID', 'BB-OTHER'])
       expect(within(card(code)).getByRole('button', { name: 'Pay now' })).toBeDisabled();
+
+    // Open again: the button works, and the old refusal is not left beside it.
+    act(() => setOrderingOpen(true));
+    expect(within(card('BB-UNPAID')).getByRole('button', { name: 'Pay now' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('a closed payment window that Cashfree confirms took nothing says so', async () => {

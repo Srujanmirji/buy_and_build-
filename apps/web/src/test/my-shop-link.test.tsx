@@ -115,9 +115,9 @@ describe('My shop', () => {
 });
 
 describe('the links to orders, once ordering is closed again', () => {
-  const renderAccount = () =>
+  const renderAccount = (path = '/account') =>
     render(
-      <MemoryRouter initialEntries={['/account']}>
+      <MemoryRouter initialEntries={[path]}>
         <AccountLayout />
       </MemoryRouter>,
     );
@@ -133,6 +133,13 @@ describe('the links to orders, once ordering is closed again', () => {
     renderAccount();
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/v1/orders'))).toBe(true));
     expect(screen.queryByRole('link', { name: 'Orders' })).not.toBeInTheDocument();
+  });
+
+  it('stay under a buyer who is on the orders page, whatever the answer', async () => {
+    answer(null);
+    renderAccount('/account/orders');
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/v1/orders'))).toBe(true));
+    expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument();
   });
 
   it('stay for a shop that has sold', async () => {
