@@ -8,7 +8,7 @@ import * as sellerShopRoute from '../routes/SellerShopPage';
 import { readEnquiryList } from '../enquiry-list';
 import { ApiError } from '../../../shared/api/problem';
 import { clearSession } from '../../../shared/stores/session.store';
-import { signInAsBuyer } from '../../../test/sessionTestUtils';
+import { signInAsAdmin, signInAsBuyer } from '../../../test/sessionTestUtils';
 
 /**
  * Materials while ordering is off: buyers see price ranges, never one seller's
@@ -358,6 +358,21 @@ describe("a seller's page", () => {
     expect(screen.getByRole('button', { name: 'Enquire with this shop' })).toBeInTheDocument();
   });
 
+  // The cart's viewers have no list: their row still asks that shop alone.
+  it('enquires about one product with that seller only, where there is no list', async () => {
+    signInAsAdmin();
+    const api = await import('../../../shared/api/marketplace.api');
+    vi.mocked(api.fetchSellerShop).mockResolvedValue(page);
+    const user = userEvent.setup();
+    renderAt(`/materials/sellers/${SELLER_A}`);
+
+    await user.click(await screen.findByRole('button', { name: /Enquire now/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Send to 1 seller' }));
+
+    expect(api.fetchSellersStocking).not.toHaveBeenCalled();
+    expect(api.sendMaterialEnquiry).toHaveBeenCalledWith({ pincode: '580020', sellerIds: [SELLER_A], skuCode: 'mat-101' });
+  });
+
   it('says the seller does not serve this pincode when the server cannot find them here', async () => {
     const { fetchSellerShop } = await import('../../../shared/api/marketplace.api');
     vi.mocked(fetchSellerShop).mockRejectedValue(new ApiError(404, 'Not here'));
@@ -368,6 +383,17 @@ describe("a seller's page", () => {
 });
 
 describe('the product page', () => {
+  it('adds to the list as its main button, with Enquire beside it', async () => {
+    const user = userEvent.setup();
+    renderAt('/materials/mat-101');
+
+    await user.click(await screen.findByRole('button', { name: 'Add UltraTech Super Cement to your list' }));
+
+    expect(readEnquiryList()).toEqual([{ skuCode: 'mat-101', quantity: null }]);
+    expect(screen.getByRole('link', { name: /See your list/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enquire with all sellers' })).toBeInTheDocument();
+  });
+
   it("lists each seller near you with their exact price and stock, cheapest first, and no dispatch time", async () => {
     const api = await import('../../../shared/api/marketplace.api');
     vi.mocked(api.fetchSellersStocking).mockResolvedValue({

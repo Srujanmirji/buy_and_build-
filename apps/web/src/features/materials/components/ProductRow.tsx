@@ -33,8 +33,9 @@ interface ProductRowProps {
   sellerId?: string;
 }
 
-const ACTION =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-5 text-xs font-black text-white shadow-sm transition-colors hover:bg-[#C6421B]';
+/** Ink on orange for the list's buttons: white on it does not reach 4.5:1. */
+const LIST_ACTION =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-container px-5 text-xs font-black text-on-primary-container shadow-sm transition-opacity hover:opacity-90';
 
 /**
  * One product as a row: picture, name and brand, price range, and one button.
@@ -122,11 +123,11 @@ export function ProductRow({ item, onEnquire, priority = false, sellerId }: Prod
         </p>
         {item.priceRange && isListable ? (
           item.moreOptions ? (
-            <Link to={href} aria-label={`Choose a size of ${item.name}`} className={`${ACTION} no-underline`}>
+            <Link to={href} aria-label={`Choose a size of ${item.name}`} className={`${LIST_ACTION} no-underline`}>
               Choose a size
             </Link>
           ) : (
-            <AddToListButton skuCode={item.skuCode} name={item.name} sellerId={sellerId} className={ACTION} />
+            <AddToListButton skuCode={item.skuCode} name={item.name} sellerId={sellerId} className={LIST_ACTION} />
           )
         ) : item.priceRange ? (
           <button

@@ -185,13 +185,13 @@ export function ProductEnquiryPanel({
             key={skuCode}
             skuCode={skuCode}
             name={name}
-            className="inline-flex min-h-[52px] flex-[1_1_10rem] items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#C6421B]"
+            className="inline-flex min-h-[52px] flex-[1_1_10rem] items-center justify-center gap-2 rounded-xl bg-primary-container px-6 text-sm font-extrabold text-on-primary-container shadow-sm transition-opacity hover:opacity-90"
           />
         )}
         <button
           type="button"
           onClick={() => onEnquire(null)}
-          className="inline-flex min-h-[52px] flex-[1_1_10rem] items-center justify-center gap-2 rounded-xl border border-[var(--color-accent)] bg-white px-4 text-sm font-extrabold text-[var(--color-accent)] transition-colors hover:bg-primary-fixed/60 cursor-pointer"
+          className="inline-flex min-h-[52px] flex-[1_1_10rem] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-extrabold text-slate-900 transition-colors hover:border-slate-900 cursor-pointer"
         >
           <MarketplaceIcon name="message" className="h-4 w-4" />
           {sellerCount > MAX_ENQUIRY_SELLERS
