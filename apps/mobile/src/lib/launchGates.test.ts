@@ -53,6 +53,12 @@ test('cart, checkout and orders send you to Materials, however they were opened'
   }
 });
 
+test('with ordering on, the materials list sends you to Materials', () => {
+  const list = 'app/(materials)/(list)/material-list.tsx';
+  const drawn = draw(load(list, { ...NO_ORDERING, '@/features/marketplace/materialsOrdering': { MATERIALS_ORDERING: true } }));
+  assert.deepEqual([drawn.type, drawn.props.href], ['Redirect', '/materials']);
+});
+
 test('an order named by a notification opens on the website instead', () => {
   assert.deepEqual(inbox.reachable({ app: '/order/BNB-1' }, false), { site: '/account/orders' });
 });
@@ -150,6 +156,7 @@ test('Account shows no Premium, Orders or push row at launch', () => {
     'react-native': { StyleSheet: { create: (styles: object) => styles }, ScrollView: 'ScrollView' },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0 }) },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1', phone: '+919000000000' }, isRestoring: false, uncheckedReason: null, signOut: () => {} }) },
+    '@/features/marketplace/useMaterialList': { useMaterialList: () => ({ list: { items: [] } }) },
     '@/features/navigation/sections': sections,
     '@/features/navigation/tabBarSpace': { PAGE_END: 14, useTabBarSpace: () => 0 },
     '@/features/notifications/pushDevice': { isPushAvailable: false },

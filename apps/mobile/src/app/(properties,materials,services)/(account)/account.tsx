@@ -27,6 +27,7 @@ import { useHasShop } from '@/features/seller/useSeller';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { formatPhone } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
+import { useMaterialList } from '@/features/marketplace/useMaterialList';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
 import type { IconName } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
@@ -149,6 +150,7 @@ export default function Account() {
 /** Asks first: coming back takes a new code. */
 function SignOut({ phone, onSignOut }: { phone: string; onSignOut: () => void }) {
   const [isAsking, setAsking] = useState(false);
+  const hasList = useMaterialList().list.items.length > 0;
   return (
     <View style={styles.signOut}>
       <Button label="Sign out" variant="secondary" onPress={() => setAsking(true)} />
@@ -156,7 +158,7 @@ function SignOut({ phone, onSignOut }: { phone: string; onSignOut: () => void })
         <ConfirmSheet
           isVisible
           title="Sign out of this phone?"
-          message={`Your saved homes and listings stay in your account. To come back, sign in with ${formatPhone(phone)}.`}
+          message={`Your saved homes and listings stay in your account.${hasList ? ' Your materials list on this phone is cleared.' : ''} To come back, sign in with ${formatPhone(phone)}.`}
           confirmLabel="Sign out"
           cancelLabel="Stay signed in"
           onConfirm={onSignOut}
