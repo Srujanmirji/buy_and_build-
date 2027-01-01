@@ -39,12 +39,9 @@ import {
 import { TintCard } from '@/features/catalogue/TintCard';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
-import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
-import { searchReturnPath } from '@/features/marketplace/enquiry';
-import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
@@ -86,10 +83,7 @@ export default function MaterialSearch() {
   const categories = useCategories();
   const listed = categories.data ?? [];
   const { data: count } = useShelfCount({ q, category, choices });
-  const enquiry = useEnquirySheet('/material-search');
   const segments = useSegments();
-  // Signing in from the sheet comes back to this tab, these words and these filters.
-  const returnTo = searchReturnPath(segments, { q, category, filters: choiceParams(choices) });
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   // The sizes of one product are one card, as on the website.
@@ -239,7 +233,7 @@ export default function MaterialSearch() {
     );
   };
 
-  const shared = { pincode, onEnquire: enquiry.enquire };
+  const shared = { pincode };
 
   return (
     <>
@@ -340,7 +334,6 @@ export default function MaterialSearch() {
         )}
       />
       <StatusBarCover />
-      <EnquireSheet {...enquiry.sheet} returnTo={returnTo} />
       <PincodeSheet isVisible={isPickingPincode} onClose={() => setPickingPincode(false)} />
     </>
   );

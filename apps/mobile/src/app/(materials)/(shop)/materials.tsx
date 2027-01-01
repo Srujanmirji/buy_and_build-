@@ -64,16 +64,16 @@ export default function Materials() {
       <>
         {failed?.error ? <RefreshError message={failed.error.message} onRetry={refresh} /> : null}
         {pincode ? (
-          <YardCard cards={yardCards(cementCards, cards)} pincode={pincode} onEnquire={enquiry.enquire} />
+          <YardCard cards={yardCards(cementCards, cards)} pincode={pincode} />
         ) : (
           <PincodeBox title="Tell us where you are building" note="Shops and prices change by pincode." />
         )}
         <HomeGroups groups={homeTiles(categories.data ?? [])} />
-        {pincode && featured ? <CementPrices card={featured} pincode={pincode} onEnquire={enquiry.enquire} /> : null}
+        {pincode && featured ? <CementPrices card={featured} pincode={pincode} /> : null}
         {MATERIALS_ORDERING ? null : <SellersNearYou pincode={pincode} onEnquire={enquiry.enquire} />}
         {/* Its chips run to the edges of the screen. */}
         <View style={styles.wide}>
-          <BrowseMaterials cards={cards} categories={categories.data ?? []} pincode={pincode} onEnquire={enquiry.enquire} />
+          <BrowseMaterials cards={cards} categories={categories.data ?? []} pincode={pincode} />
         </View>
         {pincode ? <HowItWorks /> : <WhyPincode />}
         <HomeOrHand />

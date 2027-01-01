@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import type { EnquireTarget } from '@/features/marketplace/enquiry';
 import { goToSection } from '@/features/navigation/goToSection';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { SectionTitle } from '@/features/ui/SectionTitle';
@@ -13,7 +12,7 @@ import { IconRow } from './IconRow';
 import { openMaterialSearch } from './openMaterialSearch';
 import { ShelfWide } from './ShelfCards';
 
-const STEPS = ['Compare prices from shops near you', 'Send an enquiry to the one you like', 'Settle the price with the shop directly'];
+const STEPS = ['Compare prices from shops near you', 'Add what you need to your list and ask up to 5 shops', 'Settle the price with the shop directly'];
 
 /** "Stack it up": the groups people start with, and the way to all of them. */
 export function HomeGroups({ groups }: { groups: readonly ShownCategory[] }) {
@@ -28,7 +27,7 @@ export function HomeGroups({ groups }: { groups: readonly ShownCategory[] }) {
 }
 
 /** One cement large, and every shop's price for the rest behind the link. */
-export function CementPrices({ card, pincode, onEnquire }: { card: ShelfCard; pincode: string; onEnquire: (target: EnquireTarget) => void }) {
+export function CementPrices({ card, pincode }: { card: ShelfCard; pincode: string }) {
   return (
     <View>
       <SectionTitle
@@ -36,7 +35,7 @@ export function CementPrices({ card, pincode, onEnquire }: { card: ShelfCard; pi
         action={{ label: 'Compare prices', accessibilityLabel: 'Compare cement prices', onPress: () => openMaterialSearch('shop', { category: 'cement' }) }}
       />
       <View style={styles.tiles}>
-        <ShelfWide card={card} pincode={pincode} onEnquire={onEnquire} />
+        <ShelfWide card={card} pincode={pincode} />
       </View>
     </View>
   );

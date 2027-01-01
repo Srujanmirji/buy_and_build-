@@ -1010,12 +1010,12 @@ const directions = (drawn: unknown) =>
     .filter((each) => all(each.props.children).some((inner) => inner.type === 'Button'))
     .map((each) => Object.assign({}, ...[each.props.style].flat(3).filter(Boolean)).flexDirection);
 
-test('in the yard, the price and Enquire go under the name once the text is large', () => {
+test('in the yard, the price and the button go under the name once the text is large', () => {
   const yard = (fontScale: number) => {
     const { YardCard } = load('../catalogue/YardCard.tsx', {
       ...phoneAt(fontScale),
       './shelfLayout': { isEstimate: () => false, shelfPrice: () => ({ price: '1' }) },
-      './ShelfCards': { enquireAction: () => ({ label: 'Enquire' }) },
+      './ShelfCards': { useCardAction: () => ({ label: 'Add to list' }) },
     });
     return YardCard?.({ cards: [{ name: 'Cement', group: { id: 'c' } }], pincode: '580020' });
   };

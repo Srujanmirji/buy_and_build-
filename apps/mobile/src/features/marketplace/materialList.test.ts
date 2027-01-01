@@ -21,6 +21,9 @@ import {
   writeList,
   type ListRow,
   type MaterialList,
+  LIST_FULL,
+  addedWords,
+  listButton,
 } from './materialList.ts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -319,4 +322,27 @@ test('the daily limit also says the list is kept', () => {
     `${words} Your list is saved.`,
   );
   assert.equal(sendProblem(new Error('Check your connection.')), 'Check your connection.');
+});
+
+test('a card has one button: add, and once listed, see the list', () => {
+  const done: string[] = [];
+  const on = { add: () => done.push('add'), open: () => done.push('open') };
+  const before = listButton(EMPTY_LIST, 'A', 'UltraTech PPC', on);
+  assert.equal(before.label, 'Add to list');
+  assert.equal(before.accessibilityLabel, 'Add UltraTech PPC to your list');
+  before.onPress();
+  const after = listButton(addItem(EMPTY_LIST, 'A'), 'A', 'UltraTech PPC', on);
+  assert.equal(after.label, 'See your list');
+  assert.equal(after.accessibilityLabel, 'See your list, UltraTech PPC is on it');
+  after.onPress();
+  assert.deepEqual(done, ['add', 'open']);
+});
+
+test('an add is announced once, a full list says so, and a repeat says nothing', () => {
+  const one = addItem(EMPTY_LIST, 'A');
+  assert.equal(addedWords(EMPTY_LIST, one, 'A'), 'Added to your list');
+  assert.equal(addedWords(one, one, 'A'), null);
+  let full = EMPTY_LIST;
+  for (let i = 0; i < MAX_ITEMS; i += 1) full = addItem(full, `P${i}`);
+  assert.equal(addedWords(full, addItem(full, 'Z'), 'Z'), LIST_FULL);
 });

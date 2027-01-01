@@ -59,6 +59,26 @@ export const writeList = ({ items, shopIds, owner }: MaterialList): string =>
 export const hasItem = (list: MaterialList, skuCode: string) =>
   list.items.some(([code]) => code === skuCode);
 
+export const LIST_FULL = 'Your list is full';
+
+/** A card's one button for a product: adds it, and once listed opens the list. */
+export function listButton(
+  list: MaterialList,
+  skuCode: string,
+  name: string,
+  on: { add: () => void; open: () => void },
+) {
+  return hasItem(list, skuCode)
+    ? { label: 'See your list', accessibilityLabel: `See your list, ${name} is on it`, onPress: on.open }
+    : { label: 'Add to list', accessibilityLabel: `Add ${name} to your list`, onPress: on.add };
+}
+
+/** What to say after an add: nothing when the product was listed already. */
+export function addedWords(before: MaterialList, after: MaterialList, skuCode: string): string | null {
+  if (after !== before) return 'Added to your list';
+  return hasItem(before, skuCode) ? null : LIST_FULL;
+}
+
 /** The same list back when there is nothing to do, so no screen redraws. */
 export function addItem(list: MaterialList, skuCode: string, shopId?: string): MaterialList {
   if (!CODE.test(skuCode) || hasItem(list, skuCode) || list.items.length >= MAX_ITEMS) return list;
