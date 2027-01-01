@@ -68,7 +68,9 @@ function YourList() {
   const enquiry = useEnquirySheet(PLACE);
   const [plan, setPlan] = useState<ShopPlan | null>(null);
   const [note, setNote] = useState<{ text: string; owner?: string } | null>(null);
-  const [undo, setUndo] = useState<{ words: string; before: MaterialList } | null>(null);
+  const [undo, setUndo] = useState<{ words: string; before: MaterialList; plan: ShopPlan | null } | null>(
+    null,
+  );
   const [isPickingPincode, setPickingPincode] = useState(false);
 
   const { products, withdrawn } = data
@@ -92,7 +94,9 @@ function YourList() {
     note && isTheirs(note.owner, list) ? note.text : (enquiry.sheet.restored?.message ?? '');
 
   const remove = (gone: readonly string[], words: string) => {
-    setUndo({ words, before: list });
+    setUndo({ words, before: list, plan });
+    // An emptied list is a fresh start: the next one is not sent to the shops ticked for this one.
+    if (codes.every((code) => gone.includes(code))) setPlan(null);
     void materialListStore.change((current) => removeItems(current, gone));
   };
 
@@ -265,6 +269,7 @@ function YourList() {
             message={undo.words}
             onAction={() => {
               void materialListStore.change((current) => restoreList(current, undo.before));
+              setPlan(undo.plan);
               setUndo(null);
             }}
             onDismiss={() => setUndo(null)}

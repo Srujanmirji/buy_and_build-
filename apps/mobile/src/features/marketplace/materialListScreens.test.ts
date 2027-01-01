@@ -320,6 +320,16 @@ test('an unticked shop stays unticked when more is added from another shop’s p
   assert.deepEqual(sheet().picked, ['a']);
 });
 
+test('a cleared list forgets its ticks, and Undo brings them back', () => {
+  const { draw, sheet, change } = listPage();
+  (sheet().onPick as (next: string[]) => void)(['a']);
+  (of(draw(), 'Button').find((button) => button.label === 'Clear')?.onPress as () => void)();
+  change((list) => materialList.addItem(list, 'C'));
+  assert.deepEqual(sheet().picked, ['a', 'b']);
+  (of(draw(), 'UndoBar')[0]?.onAction as () => void)();
+  assert.deepEqual(sheet().picked, ['a']);
+});
+
 test('the next person to sign in finds none of the ticks, note or Undo', () => {
   const { draw, sheet, change } = listPage();
   (sheet().onPick as (next: string[]) => void)(['a']);
