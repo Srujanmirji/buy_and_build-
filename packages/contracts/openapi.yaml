@@ -8465,6 +8465,8 @@ paths:
             earlier request under the key went unanswered: then it must send
             the same key, since that order may exist, and show the order this
             returns. Two requests with the same key at once both get the one
+            order. While online ordering is closed a new order is refused with
+            503 ORDERING_CLOSED, but a key already used still returns its
             order. Scoped to the signed-in customer. Refused with 400
             INVALID_IDEMPOTENCY_KEY unless it is 8–64 letters, digits, - or _.
           schema:
@@ -8535,7 +8537,9 @@ paths:
         one already open. The amount comes from the stored order, never from
         the caller. Returns 409 when payments are not configured yet, so the
         app can fall back to pay-on-delivery while the merchant account is
-        pending, and when the order is already paid.
+        pending, and when the order is already paid. While online ordering is
+        closed it opens nothing and returns 503 ORDERING_CLOSED, unless the
+        order is already paid or cancelled, which it says instead.
       security:
         - sessionCookie: []
       parameters:

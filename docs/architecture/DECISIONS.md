@@ -895,7 +895,9 @@ still finish for up to 30 minutes.
 in the app too. The switch names them before it is turned on.
 
 **Orders already placed:** buyers and shops who have any keep their links to them while ordering is
-closed.
+closed. A buyer whose connection dropped while ordering gets that order back when they try again. An
+unpaid order can be cancelled but not paid for, and the website says so; one already paid still says
+it is paid. The orders page reads the switch again each time it is opened or its tab is shown.
 
 **Considered:** a cart for everyone that said "Delivery coming soon" and sent its lines as
 enquiries. The owner chose to hide the cart until ordering opens.

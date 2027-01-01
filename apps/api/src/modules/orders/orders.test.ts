@@ -257,7 +257,7 @@ test('payment is refused politely while Cashfree is not configured', async () =>
   const { service } = buildPaymentService();
 
   await assert.rejects(
-    () => service.startPayment('BNB-2026-000001', 'user-1'),
+    () => service.startPayment('BNB-2026-000001', 'user-1', true),
     /not switched on yet/,
   );
 });

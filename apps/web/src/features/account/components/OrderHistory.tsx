@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useCallback, useEffect, useState } from 'react';
 import type { Order } from '@buybuild/contracts/types';
 import { Card } from '@buybuild/ui/Card';
+import { useLatestOrderingSetting } from '../../../shared/api/ordering.api';
 import { fetchMyOrders } from '../../../shared/api/orders.api';
 import { formatINR } from '@buybuild/utils/formatters';
 import { isAwaitingPayment, UnpaidOrderActions } from './UnpaidOrderActions';
@@ -68,6 +69,8 @@ export function OrderHistory() {
   // focus are gone, and the change is otherwise silent.
   const [announcement, setAnnouncement] = useState('');
   const [focusCode, setFocusCode] = useState<string | null>(null);
+  // Ordering may have closed or opened since this tab last heard, and Pay now follows it.
+  useLatestOrderingSetting();
 
   const settle = useCallback((order: Order) => {
     if (isAwaitingPayment(order)) return;

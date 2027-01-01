@@ -1,6 +1,10 @@
 import type { AdminOrdering, Ordering } from '@buybuild/contracts/types';
 
-import { BadRequestError, ConflictError } from '../../platform/http/app-error.js';
+import {
+  BadRequestError,
+  ConflictError,
+  ServiceUnavailableError,
+} from '../../platform/http/app-error.js';
 import { readCashfreeConfig } from '../payments/cashfree.js';
 import type { OrderingRepository, OrderingSettingsRow } from './ordering.repository.js';
 
@@ -29,6 +33,10 @@ export function isOrderingOpen(): boolean {
 
 /** How often each running server reads the setting again, for a change made on another one. */
 export const ORDERING_REFRESH_MS = 30_000;
+
+/** What a buyer hears when they order or pay while ordering is closed. */
+export const orderingClosed = () =>
+  new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering is closed at the moment.');
 
 export class OrderingService {
   constructor(private readonly repository: Pick<OrderingRepository, 'getSettings' | 'save'>) {}

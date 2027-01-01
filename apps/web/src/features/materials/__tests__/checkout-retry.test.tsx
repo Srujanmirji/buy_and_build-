@@ -149,6 +149,100 @@ describe('a retry after a dropped connection', () => {
     expect(keyOfCall(1)).not.toBe(keyOfCall(0));
   });
 
+  it('keeps the key of a try nobody answered when ordering closes, and points to the orders', async () => {
+    const user = userEvent.setup();
+    seed([CEMENT]);
+    vi.mocked(placeOrder)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValue(
+        new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+      );
+    renderPage();
+    await fill(user);
+    await place(user);
+    await screen.findByText(/Press Place order to check/);
+    await place(user);
+
+    expect(await screen.findByText(/online ordering has closed since/)).toBeInTheDocument();
+    expect(screen.queryByText(/Press Place order/)).not.toBeInTheDocument();
+    await place(user);
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(3));
+    expect(keyOfCall(2)).toBe(keyOfCall(0));
+  });
+
+  it('asks about the held order first, so closed ordering can’t keep it from coming back', async () => {
+    const user = userEvent.setup();
+    const held = {
+      key: 'held-key-0002',
+      sellerName: 'Asian Depot',
+      label: 'Asian Paints Primer × 1',
+      items: [{ offerId: 'offer-paint', quantity: 1 }],
+    };
+    sessionStorage.setItem(
+      CHECKOUT_ATTEMPT_KEY,
+      JSON.stringify({
+        userId: '',
+        savedAt: Date.now(),
+        pending: { 'seller-b': held },
+        placed: [],
+      }),
+    );
+    seed([CEMENT, PAINT]);
+    vi.mocked(placeOrder)
+      .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-B' } as never)
+      .mockRejectedValueOnce(
+        new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+      );
+    renderPage();
+    await fill(user);
+    await place(user);
+
+    await screen.findByTestId('placed-so-far');
+    expect(keyOfCall(0)).toBe('held-key-0002');
+
+    // What was refused is taken out: what is left can't be paid for now.
+    await user.click(screen.getByRole('button', { name: 'Remove UltraTech Cement' }));
+    const left = await screen.findByTestId('checkout-placed-only');
+    expect(left).toHaveTextContent('They can’t be paid for while online ordering is closed');
+    expect(within(left).getByRole('link', { name: 'See your orders' })).toBeInTheDocument();
+  });
+
+  it('never says a held order that came back paid still has to be paid for', async () => {
+    const user = userEvent.setup();
+    const held = {
+      key: 'held-key-0002',
+      sellerName: 'Asian Depot',
+      label: 'Asian Paints Primer × 1',
+      items: [{ offerId: 'offer-paint', quantity: 1 }],
+    };
+    sessionStorage.setItem(
+      CHECKOUT_ATTEMPT_KEY,
+      JSON.stringify({
+        userId: '',
+        savedAt: Date.now(),
+        pending: { 'seller-b': held },
+        placed: [],
+      }),
+    );
+    seed([CEMENT, PAINT]);
+    vi.mocked(placeOrder)
+      .mockResolvedValueOnce({ ...ORDER, orderCode: 'BNB-B', paymentStatus: 'paid' } as never)
+      .mockRejectedValueOnce(
+        new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+      );
+    renderPage();
+    await fill(user);
+    await place(user);
+
+    const soFar = await screen.findByTestId('placed-so-far');
+    expect(soFar).toHaveTextContent(/BNB-B · Asian Depot · Paid/);
+    expect(soFar).not.toHaveTextContent(/can’t be paid for|cancelled/);
+    await user.click(screen.getByRole('button', { name: 'Remove UltraTech Cement' }));
+    const left = await screen.findByTestId('checkout-placed-only');
+    expect(left).toHaveTextContent('Payment received.');
+    expect(left).not.toHaveTextContent(/can’t be paid for|cancelled/);
+  });
+
   it('after a reload, sends the same key, so it gets the order back rather than a second one', async () => {
     const user = userEvent.setup();
     seed([CEMENT]);
