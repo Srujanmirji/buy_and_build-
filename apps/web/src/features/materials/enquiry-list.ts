@@ -47,6 +47,15 @@ export function addToEnquiryList(skuCode: string, sellerId?: string): 'added' | 
   return writeEnquiryList([...items, item]) ? 'added' : 'blocked';
 }
 
+export function setEnquiryQuantity(skuCode: string, quantity: number | null): boolean {
+  return writeEnquiryList(readEnquiryList().map((item) => (item.skuCode === skuCode ? { ...item, quantity } : item)));
+}
+
+/** Takes products off the list: one by hand, or those a send has delivered. */
+export function removeFromEnquiryList(skuCodes: readonly string[]): boolean {
+  return writeEnquiryList(readEnquiryList().filter((item) => !skuCodes.includes(item.skuCode)));
+}
+
 /** Undo: what was there comes back where it was, and changes made since are kept. */
 export function restoreEnquiryList(before: readonly EnquiryItem[]): void {
   const now = new Map(readEnquiryList().map((item) => [item.skuCode, item]));
@@ -68,7 +77,7 @@ export interface EnquiryRow {
   skuCode: string;
   sellerId?: string | null;
   sellerName?: string | null;
-  inStock: boolean;
+  inStock: boolean | null;
 }
 
 export interface ListShop {
