@@ -73,7 +73,7 @@ export function EnquiryListItem({
   const inputId = quantityBoxId(item.skuCode);
   const text = draft ?? (item.quantity === null ? '' : String(item.quantity));
   const step =
-    'h-11 w-11 shrink-0 rounded-lg border border-slate-300 bg-white text-lg font-bold text-slate-900 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+    'h-11 w-11 shrink-0 rounded-lg border border-slate-300 bg-white text-lg font-bold text-slate-900 cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
   const type = (next: string) => {
     if (next === '') onQuantity(null);
@@ -114,10 +114,12 @@ export function EnquiryListItem({
           <button
             type="button"
             aria-label={`One fewer of ${product.name}`}
-            disabled={text === ''}
-            onClick={() =>
-              onQuantity(item.quantity === null || item.quantity <= 1 ? null : item.quantity - 1)
-            }
+            // Not `disabled`, which would drop the focus of whoever just pressed it.
+            aria-disabled={text === ''}
+            onClick={() => {
+              if (text === '') return;
+              onQuantity(item.quantity === null || item.quantity <= 1 ? null : item.quantity - 1);
+            }}
             className={step}
           >
             −

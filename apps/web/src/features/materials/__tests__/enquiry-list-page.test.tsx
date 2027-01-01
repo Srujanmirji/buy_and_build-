@@ -157,6 +157,36 @@ describe('your list', () => {
     expect(readEnquiryList()[0]?.quantity).toBeNull();
   });
 
+  it('keeps focus on the minus button when there is nothing left to take off', async () => {
+    const user = userEvent.setup();
+    writeEnquiryList([{ skuCode: 'CEM', quantity: 1 }]);
+    show();
+    const minus = await screen.findByRole('button', { name: 'One fewer of UltraTech PPC' });
+    await user.click(minus);
+    expect(readEnquiryList()[0]?.quantity).toBeNull();
+    expect(minus).toHaveFocus();
+    expect(minus).toHaveAttribute('aria-disabled', 'true');
+    expect(minus).not.toBeDisabled();
+  });
+
+  it('takes focus to Undo again when a second product of the same name goes', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchCataloguePage).mockResolvedValue(
+      answer([
+        row('CEM', 'TMT Bar', A, 'Anand Traders'),
+        row('TMT', 'TMT Bar', A, 'Anand Traders'),
+        row('SAND', 'River sand', A, 'Anand Traders'),
+      ]),
+    );
+    list('CEM', 'TMT', 'SAND');
+    show();
+    const remove = () => screen.getAllByRole('button', { name: 'Remove TMT Bar from your list' });
+    await screen.findByRole('checkbox', { name: /Anand/ });
+    await user.click(remove()[0]!);
+    await user.click(remove()[0]!);
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+  });
+
   it('takes focus to a quantity that is not a number, and sends nothing', async () => {
     signInAsBuyer();
     const user = userEvent.setup();

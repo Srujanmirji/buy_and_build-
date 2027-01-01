@@ -49,13 +49,20 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
 }
 
 /** What Remove or Clear just did. The button that was pressed has gone, so focus comes here. */
-export function UndoLine({ words, onUndo }: { words: string; onUndo: () => void }) {
+export function UndoLine({
+  undo,
+  onUndo,
+}: {
+  /** A new object for each removal, even when the words are the same. */
+  undo: { words: string };
+  onUndo: () => void;
+}) {
   const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus(), [words]);
+  useEffect(() => button.current?.focus(), [undo]);
 
   return (
     <p className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-100 px-3 py-1 text-sm text-slate-900">
-      <span role="status">{words}</span>
+      <span role="status">{undo.words}</span>
       <button
         ref={button}
         type="button"

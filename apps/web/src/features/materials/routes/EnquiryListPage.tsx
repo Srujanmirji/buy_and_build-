@@ -237,7 +237,7 @@ export function EnquiryListPage() {
 
           {undo && (
             <UndoLine
-              words={undo.words}
+              undo={undo}
               onUndo={() => {
                 restoreEnquiryList(undo.before);
                 setPick(restorePick(undo.pick, current));
