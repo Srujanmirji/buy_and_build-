@@ -3,7 +3,14 @@ import { AccessibilityInfo } from 'react-native';
 import { router, useSegments } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { tabMethod } from '@/features/navigation/sections';
-import { EMPTY_LIST, LIST_FULL, addItem, addedWords, listButton, type MaterialList } from './materialList';
+import {
+  EMPTY_LIST,
+  LIST_FULL,
+  addItem,
+  addedWords,
+  listButton,
+  type MaterialList,
+} from './materialList';
 import { createMaterialListStore } from './materialListStore';
 
 /** The list on this phone. Apart from the session, which clears it, so there is no cycle. */

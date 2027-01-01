@@ -69,12 +69,20 @@ export function listButton(
   on: { add: () => void; open: () => void },
 ) {
   return hasItem(list, skuCode)
-    ? { label: 'See your list', accessibilityLabel: `See your list, ${name} is on it`, onPress: on.open }
+    ? {
+        label: 'See your list',
+        accessibilityLabel: `See your list, ${name} is on it`,
+        onPress: on.open,
+      }
     : { label: 'Add to list', accessibilityLabel: `Add ${name} to your list`, onPress: on.add };
 }
 
 /** What to say after an add: nothing when the product was listed already. */
-export function addedWords(before: MaterialList, after: MaterialList, skuCode: string): string | null {
+export function addedWords(
+  before: MaterialList,
+  after: MaterialList,
+  skuCode: string,
+): string | null {
   if (after !== before) return 'Added to your list';
   return hasItem(before, skuCode) ? null : LIST_FULL;
 }

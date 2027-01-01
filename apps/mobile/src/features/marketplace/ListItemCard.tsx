@@ -22,7 +22,13 @@ interface ListItemCardProps {
 }
 
 /** One product on "Your list": what it is, how many if the buyer says, and Remove. */
-export function ListItemCard({ product, pincode, onOpen, onQuantity, onRemove }: ListItemCardProps) {
+export function ListItemCard({
+  product,
+  pincode,
+  onOpen,
+  onQuantity,
+  onRemove,
+}: ListItemCardProps) {
   const c = useColors();
   const [isFocused, setFocused] = useState(false);
   const { name, unit, quantity, shopCount, priceRange, category, imageUrl } = product;
@@ -50,13 +56,19 @@ export function ListItemCard({ product, pincode, onOpen, onQuantity, onRemove }:
         <View style={styles.words}>
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{name}</Text>
           {price ? <Text style={[textStyles.price, { color: c.ink }]}>{price.price}</Text> : null}
-          {price?.caption ? <Text style={[textStyles.note, { color: c.muted }]}>{price.caption}</Text> : null}
+          {price?.caption ? (
+            <Text style={[textStyles.note, { color: c.muted }]}>{price.caption}</Text>
+          ) : null}
           {shops ? <Text style={[textStyles.note, { color: c.muted }]}>{shops}</Text> : null}
         </View>
       </Pressable>
 
       {/* The box says this itself. */}
-      <Text style={[textStyles.noteStrong, styles.label, { color: c.ink }]} accessibilityElementsHidden importantForAccessibility="no">
+      <Text
+        style={[textStyles.noteStrong, styles.label, { color: c.ink }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
         {label}
       </Text>
       <View style={styles.quantity}>
@@ -69,7 +81,9 @@ export function ListItemCard({ product, pincode, onOpen, onQuantity, onRemove }:
         />
         <TextInput
           value={quantity > 0 ? String(quantity) : ''}
-          onChangeText={(text) => onQuantity(Math.min(MAX_QUANTITY, Number(text.replace(/\D/g, ''))))}
+          onChangeText={(text) =>
+            onQuantity(Math.min(MAX_QUANTITY, Number(text.replace(/\D/g, ''))))
+          }
           keyboardType="number-pad"
           maxLength={7}
           onFocus={() => setFocused(true)}
@@ -92,7 +106,11 @@ export function ListItemCard({ product, pincode, onOpen, onQuantity, onRemove }:
         />
         <Text style={[textStyles.note, { color: c.muted }]}>{many}</Text>
       </View>
-      <TextLink label="Remove" accessibilityLabel={`Remove ${name} from your list`} onPress={onRemove} />
+      <TextLink
+        label="Remove"
+        accessibilityLabel={`Remove ${name} from your list`}
+        onPress={onRemove}
+      />
     </OverlapCard>
   );
 }
@@ -100,7 +118,13 @@ export function ListItemCard({ product, pincode, onOpen, onQuantity, onRemove }:
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: 12 },
   pressed: { opacity: 0.75 },
-  photo: { width: PHOTO, height: PHOTO, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
+  photo: {
+    width: PHOTO,
+    height: PHOTO,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   words: { flex: 1, gap: 1 },
   label: { marginTop: 12, marginBottom: 6 },
   quantity: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

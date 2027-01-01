@@ -68,7 +68,9 @@ function YourList() {
   const [undo, setUndo] = useState<{ words: string; before: MaterialList } | null>(null);
   const [isPickingPincode, setPickingPincode] = useState(false);
 
-  const { products, withdrawn } = data ? listedProducts(list.items, data) : { products: [], withdrawn: [] };
+  const { products, withdrawn } = data
+    ? listedProducts(list.items, data)
+    : { products: [], withdrawn: [] };
   const found = data ? listShops(codes, data) : [];
   // Worked out when the sheet first opens for this place, and afterwards only trimmed.
   const key = `${pincode} ${list.shopIds.join()}`;
@@ -82,7 +84,8 @@ function YourList() {
 
   // Nothing of one person's is offered to another who signs in after an expired session.
   const isTheirs = (owner: string | undefined) => owner === undefined || owner === list.owner;
-  const message = note && isTheirs(note.owner) ? note.text : (enquiry.sheet.restored?.message ?? '');
+  const message =
+    note && isTheirs(note.owner) ? note.text : (enquiry.sheet.restored?.message ?? '');
 
   const remove = (gone: readonly string[], words: string) => {
     setUndo({ words, before: list });
@@ -93,7 +96,10 @@ function YourList() {
     if (pincode === null) {
       return (
         <View style={styles.block}>
-          <PincodeBox title="Tell us where you are building" note="To see prices and the shops that can call you." />
+          <PincodeBox
+            title="Tell us where you are building"
+            note="To see prices and the shops that can call you."
+          />
         </View>
       );
     }
@@ -139,19 +145,29 @@ function YourList() {
         />
       );
     }
-    if (error && !data) return <LoadProblem error={error} title="Couldn’t load your list" onRetry={() => void refetch()} />;
+    if (error && !data)
+      return (
+        <LoadProblem error={error} title="Couldn’t load your list" onRetry={() => void refetch()} />
+      );
     return (
       <View style={styles.sides}>
         {pincode ? (
           <OverlapCard padding={6}>
-            <IconRow icon="pin" title={`Near ${pincode}`} detail="Change pincode" onPress={() => setPickingPincode(true)} />
+            <IconRow
+              icon="pin"
+              title={`Near ${pincode}`}
+              detail="Change pincode"
+              onPress={() => setPickingPincode(true)}
+            />
           </OverlapCard>
         ) : null}
         {error ? <RefreshError message={error.message} onRetry={() => void refetch()} /> : null}
         {data ? (
           <>
             {codes.length >= MAX_ITEMS ? (
-              <Text style={[textStyles.note, styles.block, { color: c.ink }]}>{`Your list is full: ${MAX_ITEMS} products.`}</Text>
+              <Text
+                style={[textStyles.note, styles.block, { color: c.ink }]}
+              >{`Your list is full: ${MAX_ITEMS} products.`}</Text>
             ) : null}
             {withdrawn.length > 0 ? (
               <View style={styles.block}>
@@ -159,7 +175,13 @@ function YourList() {
                   icon="warning"
                   title={`${things(withdrawn.length, 'product')} ${withdrawn.length === 1 ? 'is' : 'are'} no longer listed`}
                 >
-                  <Button label="Remove" variant="secondary" onPress={() => remove(withdrawn, `${things(withdrawn.length, 'product')} removed`)} />
+                  <Button
+                    label="Remove"
+                    variant="secondary"
+                    onPress={() =>
+                      remove(withdrawn, `${things(withdrawn.length, 'product')} removed`)
+                    }
+                  />
                 </TintCard>
               </View>
             ) : null}
@@ -169,14 +191,22 @@ function YourList() {
                 product={product}
                 pincode={pincode}
                 onOpen={() => router.push(`/material/${product.skuCode}`)}
-                onQuantity={(quantity) => void materialListStore.change((current) => setQuantity(current, product.skuCode, quantity))}
+                onQuantity={(quantity) =>
+                  void materialListStore.change((current) =>
+                    setQuantity(current, product.skuCode, quantity),
+                  )
+                }
                 onRemove={() => remove([product.skuCode], `${product.name} removed`)}
               />
             ))}
             {ask()}
           </>
         ) : (
-          <LoadingSkeleton label="Loading your list" variant="row" count={Math.max(1, codes.length)} />
+          <LoadingSkeleton
+            label="Loading your list"
+            variant="row"
+            count={Math.max(1, codes.length)}
+          />
         )}
       </View>
     );
@@ -188,7 +218,13 @@ function YourList() {
       <ScreenHeader
         isPinned
         title="Your list"
-        subtitle={codes.length > 0 ? [things(codes.length, 'item'), pincode ? `near ${pincode}` : ''].filter(Boolean).join(' ') : undefined}
+        subtitle={
+          codes.length > 0
+            ? [things(codes.length, 'item'), pincode ? `near ${pincode}` : '']
+                .filter(Boolean)
+                .join(' ')
+            : undefined
+        }
         right={
           codes.length > 0 ? (
             <Button
@@ -211,7 +247,12 @@ function YourList() {
         {body()}
       </ScrollView>
       {undo && isTheirs(undo.before.owner) ? (
-        <View style={[styles.undo, { bottom: tabSpace + 8, left: pageEdge + insets.left, right: pageEdge + insets.right }]}>
+        <View
+          style={[
+            styles.undo,
+            { bottom: tabSpace + 8, left: pageEdge + insets.left, right: pageEdge + insets.right },
+          ]}
+        >
           <UndoBar
             message={undo.words}
             onAction={() => {

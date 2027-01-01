@@ -54,7 +54,20 @@ interface AskShopsSheetProps {
  * Who should call about "Your list": up to five shops, one note, one send.
  * A guest sees the same, signs in, and comes back to tap Send themselves.
  */
-export function AskShopsSheet({ place, pincode, items, products, shops, picked, onPick, unsold, message, onMessage, isLoading, onClose }: AskShopsSheetProps) {
+export function AskShopsSheet({
+  place,
+  pincode,
+  items,
+  products,
+  shops,
+  picked,
+  onPick,
+  unsold,
+  message,
+  onMessage,
+  isLoading,
+  onClose,
+}: AskShopsSheetProps) {
   const c = useColors();
   const { user, signOutCount } = useSession();
   const block = useAccountBlock();
@@ -78,7 +91,14 @@ export function AskShopsSheet({ place, pincode, items, products, shops, picked, 
 
   const submit = () => {
     if (!user) {
-      holdEnquiry({ place, target: {}, chosen: [...picked], quantityText: '', message, signOutCount });
+      holdEnquiry({
+        place,
+        target: {},
+        chosen: [...picked],
+        quantityText: '',
+        message,
+        signOutCount,
+      });
       close();
       router.push(signInPath(place));
       return;
@@ -104,10 +124,16 @@ export function AskShopsSheet({ place, pincode, items, products, shops, picked, 
       footer={
         outcome || shops.length === 0 ? undefined : (
           <View style={styles.send}>
-            {why ? <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text> : null}
+            {why ? (
+              <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text>
+            ) : null}
             <Button
               label={user ? 'Send enquiry' : 'Sign in to send'}
-              accessibilityLabel={user ? `Send enquiry to ${picked.length} ${picked.length === 1 ? 'shop' : 'shops'}` : undefined}
+              accessibilityLabel={
+                user
+                  ? `Send enquiry to ${picked.length} ${picked.length === 1 ? 'shop' : 'shops'}`
+                  : undefined
+              }
               accessibilityHint={why || undefined}
               onPress={submit}
               isLoading={send.isPending}
@@ -122,11 +148,18 @@ export function AskShopsSheet({ place, pincode, items, products, shops, picked, 
       ) : isLoading ? (
         <ActivityIndicator color={c.muted} accessibilityLabel="Loading shops" />
       ) : shops.length === 0 ? (
-        <Text style={[textStyles.body, { color: c.ink }]}>{pincode ? `No shop near ${pincode} sells these yet.` : 'Set your pincode first, so we know which shops serve it.'}</Text>
+        <Text style={[textStyles.body, { color: c.ink }]}>
+          {pincode
+            ? `No shop near ${pincode} sells these yet.`
+            : 'Set your pincode first, so we know which shops serve it.'}
+        </Text>
       ) : (
         <View style={styles.form}>
           <View style={styles.who}>
-            <Text accessibilityRole="header" style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}>
+            <Text
+              accessibilityRole="header"
+              style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}
+            >
               Who should call you?
             </Text>
             <Text style={[textStyles.note, { color: c.muted }]} accessibilityLiveRegion="polite">
@@ -137,7 +170,10 @@ export function AskShopsSheet({ place, pincode, items, products, shops, picked, 
           </View>
           <View style={[styles.box, { backgroundColor: c.page }]}>
             {shops.map((shop, index) => (
-              <View key={shop.id} style={index > 0 && { borderTopWidth: 1, borderTopColor: c.line }}>
+              <View
+                key={shop.id}
+                style={index > 0 && { borderTopWidth: 1, borderTopColor: c.line }}
+              >
                 <CheckboxRow
                   isPlain
                   label={shop.name}
@@ -165,7 +201,11 @@ export function AskShopsSheet({ place, pincode, items, products, shops, picked, 
             maxLength={MAX_MESSAGE}
           />
           {user ? null : (
-            <TintCard icon="lock" title="Sign in before you send" detail="Shops need a name and number to call. What you filled in stays here." />
+            <TintCard
+              icon="lock"
+              title="Sign in before you send"
+              detail="Shops need a name and number to call. What you filled in stays here."
+            />
           )}
           {pickedNames.length > 0 ? (
             <View style={styles.lock}>
@@ -184,17 +224,33 @@ export function AskShopsSheet({ place, pincode, items, products, shops, picked, 
 }
 
 /** Who will call, who already had it, and what is still on the list. */
-function Sent({ outcome, onClose }: { outcome: ReturnType<typeof listOutcome>; onClose: () => void }) {
+function Sent({
+  outcome,
+  onClose,
+}: {
+  outcome: ReturnType<typeof listOutcome>;
+  onClose: () => void;
+}) {
   const c = useColors();
   const segments = useSegments();
   const { title, isSent, rows, notes } = outcome;
   useAnnounce([title, ...rows.map((row) => `${row.name}: ${row.words}`), ...notes].join('. '));
   return (
-    <HousePanel look={isSent ? 'good' : 'tint'} icon={isSent ? 'check' : 'info'} title={title} isAlert>
+    <HousePanel
+      look={isSent ? 'good' : 'tint'}
+      icon={isSent ? 'check' : 'info'}
+      title={title}
+      isAlert
+    >
       {rows.length > 0 ? (
         <View style={[styles.box, { backgroundColor: c.page }]}>
           {rows.map((row) => (
-            <IconRow key={row.id} icon={row.isSent ? 'check' : 'clock'} title={row.name} detail={row.words} />
+            <IconRow
+              key={row.id}
+              icon={row.isSent ? 'check' : 'clock'}
+              title={row.name}
+              detail={row.words}
+            />
           ))}
         </View>
       ) : null}
@@ -210,7 +266,10 @@ function Sent({ outcome, onClose }: { outcome: ReturnType<typeof listOutcome>; o
           variant="secondary"
           onPress={() => {
             onClose();
-            router[tabMethod(segments, 'materials')]('/(materials)/(account)/my-material-enquiries', { withAnchor: true });
+            router[tabMethod(segments, 'materials')](
+              '/(materials)/(account)/my-material-enquiries',
+              { withAnchor: true },
+            );
           }}
         />
       ) : null}
