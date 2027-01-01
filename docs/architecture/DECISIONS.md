@@ -763,6 +763,8 @@ named ServiceWorkspacePage so its admin mode survives production route transform
 
 ## 2026-12-14 — Materials take enquiries, not orders, and show price ranges
 
+> Amended 2027-01-01: repeats are allowed after 7 days, and the daily limit counts shops per send.
+
 **Decision:** Ordering materials is switched off for now; buyers send an enquiry instead. A signed-in buyer picks up to five sellers near their pincode who sell the product (or enquires from one seller's card or page), and each seller gets the buyer's name and phone with the product, quantity and message, in `orders.material_enquiries`, one row per seller. The buyer's details are read from the account, never copied, and the row goes when the account is deleted. Once per buyer, seller and product; 20 seller enquiries a day per buyer. Buyers see a price range, never an exact price: lowest to highest across the sellers who reach them, or 5% either side of a lone seller's price, rounded outwards (`orders/price-range.ts`), with GST like every other materials price a buyer sees, worked out on the server so web and app agree. A "Sellers near you" list and a page per seller show what each sells, as ranges. Sellers still only price products from the platform's catalogue. The checkout code stays, hidden, so delivery can come back.
 
 **Why:** Chosen by the owner on 14 Dec: start with enquiries while delivery is not ready, and do not quote one seller's exact figure as a promise. Sign-in first so sellers only receive verified numbers.
@@ -885,8 +887,9 @@ one row per product, and one alert. This amends the 2026-12-14 entry:
   200 product rows in the same time.
 - A send is the rows sharing the buyer and `created_at`. The seller's page, its counts, the
   staff count and marking as called all go by send; the buyer's own list stays one item per product.
-- A list always answers 201 once it is well formed, so sending again after a lost answer is
-  safe. A seller who cannot take it is left out and named by id only.
+- A list answers 201 once it is well formed, even when nothing new was sent, so sending again
+  after a lost answer is safe; only the daily limit refuses it (409). A seller who cannot take
+  it is left out and named by id only.
 
 **Why:** a builder needs cement, steel and sand together, and one form for each used up the day's
 limit. A seller makes one phone call for one list.
@@ -895,7 +898,7 @@ limit. A seller makes one phone call for one list.
 because one seller cannot take it (the buyer cannot tell which to untick).
 
 **Rollback:** redeploy the previous version and leave the migration in place. It refuses every
-repeat again, counts products towards the limit and marks one row at a time. Never add the unique
-rule back: repeats already stored would make that migration fail.
+repeat again, counts products towards the limit and marks one row at a time, and a buyer's own
+list may stop before its oldest items. Never add the unique rule back: repeats already stored would make that migration fail.
 
 **Revisit if:** sellers complain of repeat enquiries, or 20 products is too few.
