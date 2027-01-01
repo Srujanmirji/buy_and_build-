@@ -69,7 +69,10 @@ export function useSendEnquiryList() {
     onSuccess: ({ shops }) => {
       const done = shops.flatMap((shop) => [...shop.sent, ...shop.alreadyAsked]);
       void materialListStore.change((list) => removeItems(list, done));
-      return queryClient.invalidateQueries({ queryKey: ['my-material-enquiries'] });
+      // Not returned: the answer shows without waiting for either page to load again.
+      void queryClient.invalidateQueries({ queryKey: ['my-material-enquiries'] });
+      // Who sells what may have changed, which is why a shop can be unavailable.
+      void queryClient.invalidateQueries({ queryKey: ['listed-products'] });
     },
   });
 }
