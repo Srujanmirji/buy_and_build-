@@ -23,6 +23,7 @@ import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
 import { enquireLabel, packOf, priceWords, unbroken } from '@/features/marketplace/productWords';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
+import { useListButton } from '@/features/marketplace/useMaterialList';
 import { useProductOptions, useProductSellers } from '@/features/marketplace/useMarketplace';
 import { ReportProduct } from '@/features/reveals/ReportProduct';
 import { Button } from '@/features/ui/Button';
@@ -87,6 +88,7 @@ function Product({ group }: { group: GroupedProduct }) {
   const enquiry = useEnquirySheet(`/material/${product.skuCode}`);
   const sellers = useProductSellers(product.skuCode, pincode, { unit: product.unit, gstRateBp: product.gstRateBp });
   const { kind } = sellers.state;
+  const listButton = useListButton();
   // The product's own count already says nobody has it, so the page does not change shape once the sellers answer.
   const isNobody = kind === 'none' || (kind === 'loading' && sellerCount === 0);
   const shops = sellers.state.kind === 'ready' ? sellers.state.cards : null;
@@ -95,17 +97,22 @@ function Product({ group }: { group: GroupedProduct }) {
       product: { skuCode: product.skuCode, name: product.name, unit: product.unit, category: product.category, imageUrl: product.imageUrl },
     });
   // Not offered where no seller has it: there is nobody to ask.
-  const canEnquireAll = !MATERIALS_ORDERING && pincode !== null && !isNobody && canEnquire(pincode, sellerCount);
+  const canList = !MATERIALS_ORDERING && !isNobody && canEnquire(pincode, sellerCount);
   const pack = packOf(product.unit, product.specification);
   const { price, caption } = priceWords(product.priceRange, product.unit, pack);
   const buyable = offers.filter(isBuyable);
   const [cheapest] = buyable;
 
   const footer = () => {
-    if (canEnquireAll) {
+    if (canList) {
+      // No price here, which the first card has: three things do not fit on a small phone.
+      const ask =
+        pincode === null ? undefined : (
+          <Button label="Enquire" variant="secondary" accessibilityLabel={enquireLabel(shops?.length ?? sellerCount, shops?.[0]?.name)} onPress={() => enquire()} />
+        );
       return (
-        <StickyAction price={price} note={caption}>
-          <Button label="Enquire" accessibilityLabel={enquireLabel(shops?.length ?? sellerCount, shops?.[0]?.name)} onPress={() => enquire()} />
+        <StickyAction secondary={ask}>
+          <Button {...listButton(product.skuCode, product.name)} />
         </StickyAction>
       );
     }
