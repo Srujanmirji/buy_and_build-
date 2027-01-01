@@ -235,6 +235,7 @@ describe('your list', () => {
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(await screen.findByText('Your list is empty')).toBeInTheDocument();
+    expect(screen.getByText('Your list is cleared.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(readEnquiryList()).toHaveLength(2);
   });

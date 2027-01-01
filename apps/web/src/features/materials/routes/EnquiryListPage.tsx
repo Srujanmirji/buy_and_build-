@@ -117,7 +117,7 @@ export function EnquiryListPage() {
     const before = readEnquiryList();
     if (!writeEnquiryList([])) return setRefusal(NOT_SAVED);
     setDrafts({});
-    offerUndo('List cleared.', before);
+    offerUndo('Your list is cleared.', before);
   };
 
   const send = async () => {
