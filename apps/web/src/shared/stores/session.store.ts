@@ -40,6 +40,11 @@ const SIGN_OUT_RETRY_TIMEOUT_MS = 10_000;
  * It owns the property draft kept through that, which does not name its owner.
  */
 const REFUSED_USER_KEY = 'buybuild_session_refused_v1';
+/**
+ * Whose materials list was kept when a session expired. Apart from the key
+ * above, which the property form removes as soon as somebody else types in it.
+ */
+const LIST_OWNER_KEY = 'buybuild_enquiry_list_owner_v1';
 /** When the admin area was last used, in any tab of this browser. Ends with the session. */
 export const ADMIN_ACTIVITY_KEY = 'buybuild_admin_active_at_v1';
 
@@ -134,6 +139,7 @@ const USER_DATA_KEYS = [
   SAVED_SEARCHES.key,
   // Materials to ask shops about. Kept when a session only expires.
   ENQUIRY_LIST.key,
+  LIST_OWNER_KEY,
 ] as const;
 
 export function getSession(): Session | null {
@@ -184,9 +190,14 @@ export function setSession(
     localStorage.removeItem(SIGN_OUT_PENDING_KEY);
     const refused = refusedUserId();
     if (refused !== null && refused !== user.id) {
-      [...OWNER_DRAFT_KEYS, ENQUIRY_LIST.key].forEach((key) => localStorage.removeItem(key));
+      OWNER_DRAFT_KEYS.forEach((key) => localStorage.removeItem(key));
+    }
+    const listOwner = localStorage.getItem(LIST_OWNER_KEY);
+    if (listOwner !== null && listOwner !== user.id) {
+      localStorage.removeItem(ENQUIRY_LIST.key);
       announceBrowserListsChanged();
     }
+    localStorage.removeItem(LIST_OWNER_KEY);
     localStorage.removeItem(REFUSED_USER_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
@@ -418,9 +429,11 @@ export function clearSession({ keepSellerDraft = false } = {}): void {
     const owner = keepSellerDraft ? accountHere() : null;
     // Before the session goes: another tab must never see it gone with no refusal beside it.
     if (owner !== null) localStorage.setItem(REFUSED_USER_KEY, owner);
+    if (owner !== null) localStorage.setItem(LIST_OWNER_KEY, owner);
     localStorage.removeItem(STORAGE_KEY);
     USER_DATA_KEYS.forEach((key) => {
-      if (keepSellerDraft && (key === SELLER_DRAFT_KEY || key === ENQUIRY_LIST.key)) return;
+      if (keepSellerDraft && [SELLER_DRAFT_KEY, ENQUIRY_LIST.key, LIST_OWNER_KEY].includes(key))
+        return;
       if (owner !== null && (key === REFUSED_USER_KEY || OWNER_DRAFT_KEYS.includes(key))) return;
       localStorage.removeItem(key);
     });

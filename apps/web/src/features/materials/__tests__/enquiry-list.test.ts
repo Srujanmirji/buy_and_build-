@@ -10,7 +10,12 @@ import {
   type EnquiryRow,
 } from '../enquiry-list';
 import { ENQUIRY_LIST } from '../../../shared/lib/browser-lists';
-import { clearSession, setSession, signOut } from '../../../shared/stores/session.store';
+import {
+  clearSession,
+  forgetRefusedUser,
+  setSession,
+  signOut,
+} from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 
 const row = (
@@ -126,6 +131,23 @@ describe('who the list belongs to', () => {
     expect(codes()).toEqual([]);
     expect(changed).toHaveBeenCalled();
     window.removeEventListener('bnb:browser-list', changed);
+    clearSession();
+  });
+
+  it('remembers whose it is after the refused session has been forgotten', () => {
+    const other = { id: 'someone-else', name: 'B', phone: '9000000000', isOnboarded: true };
+    signInAsBuyer();
+    keepOne();
+    clearSession({ keepSellerDraft: true });
+    // Typing in the property form does this, and so may a second expiry notice.
+    forgetRefusedUser();
+    clearSession({ keepSellerDraft: true });
+    signInAsBuyer();
+    expect(codes()).toEqual(['CEM-1']);
+    clearSession({ keepSellerDraft: true });
+    forgetRefusedUser();
+    setSession(other);
+    expect(codes()).toEqual([]);
     clearSession();
   });
 });
