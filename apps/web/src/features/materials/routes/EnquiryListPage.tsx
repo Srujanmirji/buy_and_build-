@@ -63,6 +63,8 @@ export function EnquiryListPage() {
   const [isPlacing, setIsPlacing] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  /** The place and ticks on screen when Send opened the sign-in dialog. */
+  const askedFor = useRef({ pincode: '', shops: '' });
 
   const { here, products, loadError, retry } = useListCatalogue(codesKey, pincode);
   const isCovered = here !== null && codes.every((code) => here.codes.includes(code));
@@ -160,17 +162,23 @@ export function EnquiryListPage() {
       document.getElementById(quantityBoxId(wrong.skuCode))?.focus();
       return;
     }
-    if (session) void send();
-    else setIsSigningIn(true);
+    if (session) return void send();
+    askedFor.current = { pincode, shops: [...picked].sort().join() };
+    setIsSigningIn(true);
   };
 
   const signedIn = () => {
     setIsSigningIn(false);
     // Admins have the cart, not the list.
     if (getSession()?.role === 'admin') return;
-    // Never to shops the buyer has not seen for the place now showing.
-    if (getStoredPlace().pincode !== pincode) {
+    // Never by itself to another place, or to other ticks, than when Send was pressed.
+    if (getStoredPlace().pincode !== askedFor.current.pincode) {
       setRefusal('Your place changed. Check the shops, then send.');
+      return;
+    }
+    // A list emptied by this sign-in has no ticks left, and nothing to say.
+    if (picked.length > 0 && [...picked].sort().join() !== askedFor.current.shops) {
+      setRefusal('The ticked shops changed. Check them, then send.');
       return;
     }
     void send();

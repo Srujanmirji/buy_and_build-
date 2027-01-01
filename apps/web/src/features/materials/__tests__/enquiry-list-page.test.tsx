@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
@@ -16,6 +16,7 @@ vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: f
 vi.mock('../../../shared/api/orders.api', () => ({ fetchCataloguePage: vi.fn() }));
 vi.mock('../../../shared/api/marketplace.api', () => ({ sendMaterialEnquiryList: vi.fn() }));
 vi.mock('../../../shared/api/geo.api', () => ({ lookupPincode: vi.fn() }));
+const signingIn = vi.hoisted(() => ({ as: {} as { id?: string } }));
 // The sign-in itself is tested with its own component: here it signs in at once.
 vi.mock('../../../shared/components/SignInDialog', () => ({
   SignInDialog: ({ isOpen, onSignedIn }: { isOpen: boolean; onSignedIn: () => void }) =>
@@ -23,7 +24,7 @@ vi.mock('../../../shared/components/SignInDialog', () => ({
       <button
         type="button"
         onClick={() => {
-          signInAsBuyer();
+          signInAsBuyer(signingIn.as);
           onSignedIn();
         }}
       >
@@ -77,6 +78,7 @@ const sendButton = () => screen.findByRole('button', { name: /^(Sign in and send
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  signingIn.as = {};
   setStoredPlace({ ...DEFAULT_PLACE });
   vi.mocked(fetchCataloguePage).mockResolvedValue(answer(ROWS));
   vi.mocked(sendMaterialEnquiryList).mockResolvedValue({
@@ -315,14 +317,51 @@ describe('your list', () => {
     expect(readEnquiryList()).toHaveLength(1);
   });
 
-  it('signs a visitor in and then sends', async () => {
+  it('signs a visitor in and then sends what was ticked and typed', async () => {
+    const user = userEvent.setup();
+    writeEnquiryList([{ skuCode: 'CEM', quantity: 50 }]);
+    show();
+    await user.click(await screen.findByRole('checkbox', { name: /Bharat/ }));
+    await user.type(screen.getByLabelText(/Anything else/), 'By Friday');
+    await user.click(screen.getByRole('button', { name: 'Sign in and send to 1 shop' }));
+    expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Finish signing in' }));
+    await waitFor(() => expect(sendMaterialEnquiryList).toHaveBeenCalledTimes(1));
+    expect(sendMaterialEnquiryList).toHaveBeenCalledWith({
+      pincode: '580020',
+      sellerIds: [A],
+      items: [{ skuCode: 'CEM', quantity: 50 }],
+      message: 'By Friday',
+    });
+  });
+
+  it('sends nothing when somebody else signs in after a session expired', async () => {
+    signInAsBuyer();
+    clearSession({ keepSellerDraft: true });
+    setStoredPlace({ ...DEFAULT_PLACE });
+    signingIn.as = { id: 'user-other' };
     const user = userEvent.setup();
     list('CEM');
     show();
     await user.click(await screen.findByRole('button', { name: 'Sign in and send to 2 shops' }));
-    expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Finish signing in' }));
-    await waitFor(() => expect(sendMaterialEnquiryList).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('Your list is empty')).toBeInTheDocument();
+    expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing by itself when the place changed while signing in', async () => {
+    const user = userEvent.setup();
+    list('CEM');
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Sign in and send to 2 shops' }));
+    act(() => setStoredPlace({ ...DEFAULT_PLACE, pincode: '560001' }));
+    // The new place's shops are on screen and ticked before sign-in ends.
+    await screen.findByRole('button', { name: 'Sign in and send to 2 shops' });
+    await user.click(screen.getByRole('button', { name: 'Finish signing in' }));
+    expect(
+      await screen.findByText('Your place changed. Check the shops, then send.'),
+    ).toBeInTheDocument();
+    expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
   });
 
   it('sends an admin, who has the cart, back to the shelf', async () => {
