@@ -122,7 +122,7 @@ export function AskShopsSheet({
       title={outcome ? (outcome.isSent ? 'Enquiry sent' : 'Enquiry') : 'Ask shops for a price'}
       onClose={close}
       footer={
-        outcome || shops.length === 0 ? undefined : (
+        outcome || items.length === 0 || shops.length === 0 ? undefined : (
           <View style={styles.send}>
             {why ? (
               <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text>
@@ -145,6 +145,9 @@ export function AskShopsSheet({
     >
       {outcome ? (
         <Sent outcome={outcome} onClose={close} />
+      ) : items.length === 0 ? (
+        // Somebody else signed in from this sheet, and the list was not theirs.
+        <Text style={[textStyles.body, { color: c.ink }]}>Nothing on your list yet.</Text>
       ) : isLoading ? (
         <ActivityIndicator color={c.muted} accessibilityLabel="Loading shops" />
       ) : shops.length === 0 ? (
