@@ -1062,6 +1062,38 @@ test('the shop’s page, counts and marking go by send, and touch nobody else’
   assert.equal(waiting.get(sellers.hubli.id)?.total, 2);
 });
 
+test('two buyers who send at the same instant are still two sends', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const shop = sellers.basaveshwar.id;
+  const items = [{ skuCode: products.cement.skuCode }];
+  for (const name of ['Asha', 'Ravi']) {
+    await enquiries.sendList(await user(name), { pincode: HERE, sellerIds: [shop], items });
+  }
+  await pg.exec(`update orders.material_enquiries set created_at = now()`);
+
+  const pages = [
+    await enquiries.listForSeller(shop, { page: 1, limit: 1 }),
+    await enquiries.listForSeller(shop, { page: 2, limit: 1 }),
+  ];
+  assert.deepEqual(
+    pages.map((page) => [page.items.length, page.total, page.newCount]),
+    [
+      [1, 2, 2],
+      [1, 2, 2],
+    ],
+  );
+  const rows = pages.flatMap((page) => page.items);
+  assert.deepEqual(rows.map((row) => row.buyerName).sort(), ['Asha', 'Ravi']);
+  assert.equal((await enquiries.newBySeller()).get(shop)?.total, 2);
+
+  await enquiries.setStatus(shop, rows[0]!.id, { status: 'called' });
+  const waiting = await enquiries.listForSeller(shop, { status: 'new' });
+  assert.deepEqual(
+    waiting.items.map((row) => row.id),
+    [rows[1]!.id],
+  );
+});
+
 test('a list costs the same number of statements for 2 products as for 15', async () => {
   const world = await setup();
   const { pg, user, notifications, blocks } = world;
