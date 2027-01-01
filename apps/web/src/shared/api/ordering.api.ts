@@ -9,6 +9,8 @@ import { apiFetch } from './api-origin';
  * ask the same question on one render, and one request answers all of them.
  */
 let cached: boolean | null = null;
+/** How often the setting was really told to us, by the server or the admin's switch. */
+let answers = 0;
 let inFlight: Promise<void> | null = null;
 
 const listeners = new Set<() => void>();
@@ -24,26 +26,33 @@ async function fetchIsOpen(): Promise<boolean> {
 }
 
 function load(): void {
+  const asked = answers;
   inFlight ??= fetchIsOpen()
-    .then((isOpen) => setOrderingOpen(isOpen))
+    .then((isOpen) => {
+      // The admin turned the switch while this was on its way: theirs is newer.
+      if (answers === asked) setOrderingOpen(isOpen);
+    })
     .catch(() => {
       // Closed when we cannot tell: the server would refuse the order anyway.
       // Asked again by the next page, so one failed request does not hide the
       // cart until a reload.
       inFlight = null;
-      setOrderingOpen(cached ?? false);
+      cached ??= false;
+      announce();
     });
 }
 
 /** Also called by the admin's switch, so the console follows it without a reload. */
 export function setOrderingOpen(isOpen: boolean): void {
   cached = isOpen;
+  answers += 1;
   announce();
 }
 
 /** Forgets what was fetched. Exists so tests start from a clean store. */
 export function resetOrderingCache(): void {
   cached = null;
+  answers = 0;
   inFlight = null;
   announce();
 }

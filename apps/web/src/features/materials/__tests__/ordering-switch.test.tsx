@@ -68,6 +68,16 @@ describe('the ordering switch, for a buyer', () => {
     expect(screen.getByRole('link', { name: 'Your cart' })).toBeInTheDocument();
   });
 
+  it('keeps the newer choice when an older answer arrives after it', async () => {
+    let answerLate = (_response: Response) => {};
+    apiFetch.mockImplementation(() => new Promise((resolve) => (answerLate = resolve)));
+    renderCheckout();
+
+    act(() => setOrderingOpen(true));
+    await act(async () => answerLate(Response.json({ isOpen: false })));
+    expect(screen.getByRole('link', { name: 'Your cart' })).toBeInTheDocument();
+  });
+
   it('stays hidden when the setting cannot be read', async () => {
     apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
     renderCheckout();
