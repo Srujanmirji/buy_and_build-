@@ -1,9 +1,12 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { bySend } from '@buybuild/utils/enquiry-sends';
 import { openSitePage } from '@/features/account/legalLinks';
+import { PushSwitch } from '@/features/account/PushSwitch';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { isPushAvailable } from '@/features/notifications/pushDevice';
+import { usePush } from '@/features/notifications/PushProvider';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
@@ -14,12 +17,13 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import {
   ENQUIRY_STATUSES,
   asEnquiryStatus,
   emptyFilterWords,
+  emptyInboxWords,
   isNotSeller,
   sendStatus,
   waitingWords,
@@ -42,6 +46,9 @@ export function EnquiriesPage() {
   const enquiries = useEnquiries(user?.id ?? null, status);
   const items = enquiries.data?.items ?? [];
   const hasNoShop = items.length === 0 && isNotSeller(enquiries.error);
+  const push = usePush();
+  // Once the list has answered, so only an account with a shop is asked.
+  const isAlertsOffered = isPushAvailable && push.isReady && !push.isEnabled && enquiries.data !== undefined && !hasNoShop;
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
@@ -92,7 +99,7 @@ export function EnquiriesPage() {
         kind="empty"
         icon="shop"
         title="No enquiries yet"
-        message="When a buyer near you asks about something you sell, it appears here and you get a notification."
+        message={emptyInboxWords(isPushAvailable && push.isEnabled)}
       />
     );
   };
@@ -160,6 +167,12 @@ export function EnquiriesPage() {
                 </View>
               )}
             </ScreenHeader>
+            {isAlertsOffered ? (
+              <View style={[styles.inset, styles.alerts]}>
+                <Text style={[textStyles.body, { color: c.ink }]}>Turn this on so you know when a buyer asks.</Text>
+                <PushSwitch />
+              </View>
+            ) : null}
             {enquiries.isRefetchError && items.length > 0 ? (
               <View style={styles.inset}>
                 <RefreshError
@@ -194,6 +207,7 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
   loading: { paddingTop: 20 },
+  alerts: { paddingTop: 16, gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   more: { paddingTop: 16 },
 });

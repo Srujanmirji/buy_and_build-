@@ -4,6 +4,7 @@ import type { SellerEnquiry } from '@buybuild/contracts/types';
 import {
   asEnquiryStatus,
   emptyFilterWords,
+  emptyInboxWords,
   enquiryActions,
   enquiryPages,
   enquiryWhen,
@@ -133,4 +134,9 @@ test('a send marked in part shows the step still to be done', () => {
 test('the next page still follows the count of sends when a page holds more rows', () => {
   assert.equal(nextEnquiryPage(page(1, 3, ['a', 'b', 'c', 'd', 'e'])), 2);
   assert.equal(nextEnquiryPage(page(2, 3, ['f'])), undefined);
+});
+
+test('a notification is promised only when alerts are on', () => {
+  assert.match(emptyInboxWords(true), /you get a notification\.$/);
+  assert.doesNotMatch(emptyInboxWords(false), /notification/);
 });

@@ -469,6 +469,8 @@ Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
 - Several products sent together: "3 products", each with its quantity, one note, one Call and one set of
   status buttons. The big quantity heading stays only for a single product.
+- While alerts are off on this phone, Account's own "Messages on this phone" switch sits above the list
+  with "Turn this on so you know when a buyer asks." The empty list mentions a notification only when on.
 
 **2027-01-01, one send is one card in My enquiries.**
 

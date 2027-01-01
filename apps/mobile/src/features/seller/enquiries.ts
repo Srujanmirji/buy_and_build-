@@ -82,6 +82,10 @@ export function waitingWords(newCount: number | undefined): string {
     : `${newCount} waiting for a call with your price.`;
 }
 
+/** What an empty list says, which promises a notification only to a phone that will get one. */
+export const emptyInboxWords = (isAlertsOn: boolean) =>
+  `When a buyer near you asks about something you sell, it appears here${isAlertsOn ? ' and you get a notification' : ''}.`;
+
 /** What an empty status filter says. New ones come from buyers; the seller marks only the others. */
 export function emptyFilterWords(status: EnquiryStatus) {
   if (status === 'new') {
