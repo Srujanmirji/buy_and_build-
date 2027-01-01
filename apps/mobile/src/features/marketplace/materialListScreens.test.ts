@@ -126,6 +126,7 @@ function hooks() {
   return {
     again: () => void (slot = 0),
     react: {
+      useCallback: <T>(run: T): T => run,
       useState: (initial: unknown) => {
         const mine = slot++;
         if (!(mine in slots)) slots[mine] = initial;
@@ -285,9 +286,15 @@ function listPage(me: string | null = 'u1') {
   let list = materialList.addItem(me ? materialList.claimList(empty, me) : empty, 'A', 'a');
   list = materialList.addItem(list, 'B', 'b');
   const asked: string[] = [];
+  let leave = () => {};
   const { react, again } = hooks();
   const { MaterialListPage } = load<{ MaterialListPage: () => Drawn }>('./MaterialListPage.tsx', {
     react,
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      router: {},
+      useFocusEffect: (shown: () => () => void) => void (leave = shown()),
+    },
     'react-native': { ...STYLES, View: 'View', Text: 'Text', ScrollView: 'ScrollView' },
     'react-native-safe-area-context': {
       useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0 }),
@@ -334,7 +341,7 @@ function listPage(me: string | null = 'u1') {
   };
   const sheet = () => of(draw(), 'AskShopsSheet')[0] as Record<string, unknown>;
   const change = (edit: (current: typeof list) => typeof list) => void (list = edit(list));
-  return { draw, sheet, change, asked };
+  return { draw, sheet, change, asked, leave: () => leave() };
 }
 
 test('an unticked shop stays unticked when more is added from another shop’s page', () => {
@@ -366,6 +373,14 @@ test('the next person to sign in finds none of the ticks, note or Undo', () => {
   assert.equal(of(draw(), 'UndoBar').length, 0);
   assert.deepEqual(sheet().picked, ['a', 'b']);
   assert.equal(sheet().message, '');
+});
+
+test('Undo goes when the page is left', () => {
+  const { draw, leave } = listPage();
+  (of(draw(), 'Button').find((button) => button.label === 'Clear')?.onPress as () => void)();
+  assert.equal(of(draw(), 'UndoBar').length, 1);
+  leave();
+  assert.equal(of(draw(), 'UndoBar').length, 0);
 });
 
 test('your list can be pulled to ask for prices and shops again', async () => {

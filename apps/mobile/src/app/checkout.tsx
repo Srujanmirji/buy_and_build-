@@ -382,7 +382,12 @@ function Checkout() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: 'Checkout', headerShown: false }} />
       <ScreenHeader leading="back" isPinned title="Where and when?" below={<StepProgress step={2} total={3} name="Then you pay" />} />
-      <ScrollView ref={page} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={page}
+        contentContainerStyle={styles.page}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+      >
         {error !== '' ? (
           <View style={styles.gap} accessibilityRole="alert">
             <TintCard icon="warning" title={error} />
