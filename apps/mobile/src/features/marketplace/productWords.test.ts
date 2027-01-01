@@ -43,6 +43,7 @@ const only = (row: Sku) => {
 
 test('units read as words where they are words', () => {
   assert.equal(manyOf('bag'), 'bags');
+  assert.equal(manyOf('ton'), 'tons');
   assert.equal(manyOf('box'), 'boxes');
   assert.equal(manyOf('kg'), 'kg');
   assert.equal(oneOf('bag'), 'a bag');

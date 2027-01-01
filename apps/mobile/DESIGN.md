@@ -229,11 +229,12 @@ the same drop. With Reduce Motion on, the pill jumps instead and the drop stays 
 | Section | In the bar, in order |
 | --- | --- |
 | Properties | Home, Search, Sell, Saved, You |
-| Materials | Shop, Groups, Search, You |
+| Materials | Shop, Groups, Search, List, You |
 | Services | Services, Search, Interests, You |
 
 - Basket and Orders take Search's place once materials ordering is on; they are hidden
-  while it is off.
+  while it is off. **List** ("Your list", with the number of items on it) is there only
+  while it is off, empty or not.
 - **Sell** is the seller hub (post, my listings, leads): a place, not an action.
 - The bar is ours, so it carries what a system bar would: tab roles, the selected
   state, the safe area, and it must never cover content or a focused field.
@@ -463,6 +464,47 @@ one.
 ## Decision log
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
+
+**2027-01-01, the enquiry sheet's prices include GST.** Under each shop: "₹486.40 incl. GST", with the
+product's own rate, as the product page shows it. It no longer says "before GST".
+
+**2027-01-01, Account's selling row follows the shop.** "Sell materials" reads "Manage your shop" once this
+account's shop is approved. Both open the website's seller page.
+
+**2027-01-01, Help has a Call us row.** The support number sits under the label, in the card above "About us",
+signed in or not. The number is the website's own, from `packages/contracts/contact-details.ts`.
+
+**2027-01-01, what an approved agent is told about points.** "You earn points when a property someone else
+posts with your code passes review." It replaces "Post properties and earn on every listing", which is not
+how points work: an agent's own listings earn none.
+
+**2027-01-01, one send is one card in the shop's Enquiries.**
+
+- Several products sent together: "3 products", each with its quantity, one note, one Call and one set of
+  status buttons. The big quantity heading stays only for a single product.
+- While alerts are off on this phone, Account's own "Messages on this phone" switch sits above the list
+  with "Turn this on so you know when a buyer asks." The empty list mentions a notification only when on.
+
+**2027-01-01, one send is one card in My enquiries.**
+
+- Several products sent together: the date, "3 products", the pincode, the note once, each product with
+  its quantity, then the shops. A product names its shops ("Only to ...") only when they are not all of them.
+- A product row opens the product, which is where "Ask another shop" led. A single product keeps its card.
+
+**2027-01-01, "Your list": ask shops about several materials at once.** Only while ordering is off.
+
+- A fifth Materials tab, **List**, spoken "Your list, 3 items". The page: the pincode, one card for each
+  product (photo, price range, how many shops, a minus button, a box to type in, a plus button, Remove),
+  then **Ask shops for a price**. Quantity starts empty. Remove and Clear have Undo. At most 20 products.
+- The sheet: up to 5 shops, one optional note, one Send. Who gets the number is named just above Send and
+  does not scroll away, except with large text, where it would leave the shops no room. After sending it
+  says who will call, and what stays on the list. A guest signs in and taps Send again.
+- A product card has one button, **Add to list**, then **See your list**. A card for several sizes says
+  **Choose a size** and opens the product. Shelf, search, home and shop cards no longer say Enquire.
+- A product's bottom bar is **Enquire** (`secondary`) and **Add to list**. The price left the bar, because
+  three things do not fit on a small phone; it is still the first card. With no pincode, Add to list alone.
+- **Enquire** stays on the shop header, on each shop's price row and on the product page.
+- No list button in the product or shop headers: the card and footer buttons open the list.
 
 **2026-12-31, on Android one damaged photo no longer loses the others.** The app now prepares each photo itself, one at
 a time, and the page says how many were left out, why it may be, and that the others were added. The copies carry no location.

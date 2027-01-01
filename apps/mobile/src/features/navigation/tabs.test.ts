@@ -3,14 +3,14 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { slideIndex, slideLeft, swipeBackLimit, tabBarBottom, tabBarSpace } from './barMetrics.ts';
-import { visibleTabs } from './tabs.ts';
+import { spokenTab, visibleTabs } from './tabs.ts';
 
 const APP = fileURLToPath(new URL('../../app', import.meta.url));
 const labels = (...args: Parameters<typeof visibleTabs>) => visibleTabs(...args).map((tab) => tab.label);
 
 test('each bar is in the drawn order, with You last', () => {
   assert.deepEqual(labels('properties', { isOrdering: false }), ['Home', 'Search', 'Sell', 'Saved', 'You']);
-  assert.deepEqual(labels('materials', { isOrdering: false }), ['Shop', 'Groups', 'Search', 'You']);
+  assert.deepEqual(labels('materials', { isOrdering: false }), ['Shop', 'Groups', 'Search', 'List', 'You']);
   assert.deepEqual(labels('services', { isOrdering: false }), ['Services', 'Search', 'Interests', 'You']);
 });
 
@@ -64,4 +64,12 @@ test('the pill stays centred under the finger and inside the bar', () => {
 test('a swipe that starts on the bar never goes back', () => {
   const [height, inset] = [874, 34];
   assert.ok(swipeBackLimit(height, inset) < height - tabBarBottom(inset, 'ios') - 66);
+});
+
+test('a badge is spoken as a number of items', () => {
+  const list = visibleTabs('materials', { isOrdering: false }).find((tab) => tab.name === '(list)');
+  assert.ok(list);
+  assert.equal(spokenTab(list, 0), 'Your list');
+  assert.equal(spokenTab(list, 3), 'Your list, 3 items');
+  assert.equal(spokenTab({ label: 'Basket' }, 1), 'Basket, 1 item');
 });

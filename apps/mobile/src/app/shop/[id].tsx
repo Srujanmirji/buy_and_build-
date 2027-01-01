@@ -18,7 +18,7 @@ import { LoadProblem } from '@/features/marketplace/LoadProblem';
 import { PincodeSheet } from '@/features/marketplace/PincodeSheet';
 import { shopRows } from '@/features/marketplace/productWords';
 import { NothingListed, ShopHeader, ShopTop } from '@/features/marketplace/ShopHeader';
-import { ShopProductRow, type ShopProduct } from '@/features/marketplace/ShopProducts';
+import { ShopProductRow } from '@/features/marketplace/ShopProducts';
 import { ShopError, ShopPincode } from '@/features/marketplace/ShopStates';
 import { shopCategory, shopNotice } from '@/features/marketplace/shopState';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
@@ -144,9 +144,6 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
   const counted = shelf.data?.pages[0]?.total;
   const rows = shopRows(items);
   const who = { id: seller.id, businessName: seller.businessName };
-  const enquireAbout = ({ skuCode, name, unit, category: group, imageUrl }: ShopProduct) =>
-    enquiry.enquire({ seller: who, product: { skuCode, name, unit, category: group, imageUrl } });
-
   const enquireShop = () => enquiry.enquire({ seller: who });
 
   // Never cancels a refresh in progress, which would leave old prices on screen.
@@ -286,7 +283,7 @@ function Shop({ seller, total, pincode, onChangePincode }: ShopProps) {
         }
         renderItem={({ item, index }) => (
           <View style={[styles.sides, index > 0 ? styles.nextRow : styles.firstRow]}>
-            <ShopProductRow row={item} isWide={index === 0} onEnquire={enquireAbout} />
+            <ShopProductRow row={item} isWide={index === 0} sellerId={seller.id} />
           </View>
         )}
       />

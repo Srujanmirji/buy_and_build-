@@ -53,7 +53,8 @@ const STATES: Record<string, ApplicationState> = {
     pill: 'Approved',
     tone: 'success',
     title: 'You are a Buy N Build agent',
-    copy: 'Post properties and earn on every listing that passes review.',
+    // Not the website's sentence: an agent's own listings earn nothing (AgentEarningsPage says so).
+    copy: 'You earn points when a property someone else posts with your code passes review.',
     action: { label: 'Open your agent dashboard', path: '/agent/dashboard' },
   },
   rejected: {

@@ -61,9 +61,9 @@ const drawn = tabStacks.map(({ file, section, shared, group }) => {
 });
 
 test('every tab opens on its own first screen, whatever else its stack names', () => {
-  // Properties 4, Materials 5 (shop, categories, find, cart, orders), Services 3, Account 1. Materials'
-  // Search tab, `(find)`, is new in page 2 and made this 13.
-  assert.equal(drawn.length, 13);
+  // Properties 4, Materials 6 (shop, categories, find, cart, orders, list), Services 3, Account 1. Materials'
+  // Search tab, `(find)`, is new in page 2 and made this 13; List made Materials 6 and this 14.
+  assert.equal(drawn.length, 14);
   // Expo Router opens a stack on `initialRouteName`, or else on the first screen named, before any it was not told of.
   const opensOn = drawn.map(({ group, anchor, stack }) => [
     group,

@@ -11,7 +11,7 @@ import { priceSpan } from './productWords.ts';
  * limits are the API's own (MaterialEnquiryRequest in openapi.yaml).
  */
 export const MAX_SELLERS = 5;
-const MAX_QUANTITY = 1_000_000;
+export const MAX_QUANTITY = 1_000_000;
 export const MAX_MESSAGE = 500;
 
 /**
@@ -66,7 +66,7 @@ export function parseQuantity(text: string): QuantityResult {
 /** What an enquiry is about: a product, one seller, or one product from one seller. */
 export interface EnquireTarget {
   /** A product: the buyer picks among the sellers near them who sell it. */
-  product?: { skuCode: string; name: string; unit: string; category?: string; imageUrl?: string | null };
+  product?: { skuCode: string; name: string; unit: string; gstRateBp: number; category?: string; imageUrl?: string | null };
   /** With a product: one seller the buyer chose on its page, ticked alone to start with. */
   preselect?: string;
   /** A seller: a general enquiry to that one shop, or about one of its products. */
@@ -121,11 +121,13 @@ export function buildEnquiry(draft: EnquiryDraft): BuiltEnquiry {
   };
 }
 
-function names(sellers: readonly { businessName: string }[]): string {
-  const all = sellers.map((seller) => seller.businessName);
+/** "A", "A and B", "A, B and C". */
+export function joined(all: readonly string[]): string {
   if (all.length <= 1) return all.join('');
   return `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`;
 }
+
+const names = (sellers: readonly { businessName: string }[]) => joined(sellers.map((seller) => seller.businessName));
 
 /** What the buyer is told after sending: who will call, and who already had it. */
 export function enquiryOutcome({ sentTo, alreadySent }: MaterialEnquiryResult): { title: string; message: string } {
@@ -161,16 +163,4 @@ export function keepPicked(chosen: readonly string[], sellers: readonly { id: st
 /** The sign-in screen's address, carrying where to come back to (`safeNext` checks it on the way out). */
 export function signInPath(returnTo: string): `/auth?next=${string}` {
   return `/auth?next=${encodeURIComponent(returnTo)}`;
-}
-
-/** Material search by its full address: the tab it is in, with the words, the category and the filters that were on screen. */
-export function searchReturnPath(
-  segments: readonly string[],
-  { q, category, filters = {} }: { q: string; category: string | null; filters?: Record<string, string> },
-): string {
-  const query = Object.entries({ q, category: category ?? '', ...filters })
-    .filter(([, value]) => value !== '')
-    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
-    .join('&');
-  return `/${segments.join('/')}${query ? `?${query}` : ''}`;
 }

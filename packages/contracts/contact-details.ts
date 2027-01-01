@@ -1,4 +1,11 @@
 /**
+ * The company’s support line, shown by the website and the app. Given on
+ * 28 December 2026. Must be a number someone answers; set it to null and every
+ * place that shows a phone line hides it.
+ */
+export const SUPPORT_PHONE: string | null = '+91 89048 13030';
+
+/**
  * Whether free text carries a way to reach someone directly.
  *
  * A professional's number is revealed through BuyNBuild's contact access —

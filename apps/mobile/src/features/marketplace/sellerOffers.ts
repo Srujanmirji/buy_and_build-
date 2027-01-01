@@ -150,6 +150,14 @@ export interface SellerCard {
   isCheapest: boolean;
 }
 
+/** "₹486.40 incl. GST, dispatch same day": the line under a shop's name in the enquiry sheet. */
+export function sellerDetail({ inStock, pricePaise, dispatchDays }: StockingSeller, gstRateBp: number): string | undefined {
+  if (!inStock) return 'Out of stock now';
+  const price = pricePaise == null ? null : `${formatINR(withGstPaise(pricePaise, gstRateBp))} incl. GST`;
+  const dispatch = dispatchText(dispatchDays);
+  return [price, price && dispatch ? dispatch.replace('D', 'd') : dispatch].filter(Boolean).join(', ') || undefined;
+}
+
 export interface SellerPricing {
   unit: string;
   gstRateBp: number;

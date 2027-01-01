@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MaterialPhoto } from '@/features/catalogue/MaterialPhoto';
+import { OverlapCard } from '@/features/ui/OverlapCard';
+import { RoundIconButton } from '@/features/ui/RoundIconButton';
+import { TextLink } from '@/features/ui/TextLink';
+import { minTouch, radius, textStyles } from '@/lib/theme';
+import { useColors } from '@/lib/useColors';
+import { MAX_QUANTITY } from './enquiry';
+import type { ListedProduct } from './materialList';
+import { manyOf, priceWords } from './productWords';
+
+const PHOTO = 72;
+
+interface ListItemCardProps {
+  product: ListedProduct;
+  /** Left out without a pincode: then neither prices nor shops are known. */
+  pincode: string | null;
+  onOpen: () => void;
+  onQuantity: (quantity: number) => void;
+  onRemove: () => void;
+}
+
+/** One product on "Your list": what it is, how many if the buyer says, and Remove. */
+export function ListItemCard({
+  product,
+  pincode,
+  onOpen,
+  onQuantity,
+  onRemove,
+}: ListItemCardProps) {
+  const c = useColors();
+  const [isFocused, setFocused] = useState(false);
+  const { name, unit, quantity, shopCount, priceRange, category, imageUrl } = product;
+  const many = manyOf(unit);
+  const label = `How many ${many} of ${name}? Optional`;
+  const price = pincode && shopCount > 0 ? priceWords(priceRange, unit) : null;
+  const shops =
+    pincode === null
+      ? ''
+      : shopCount === 0
+        ? `No shop near ${pincode} sells this yet`
+        : `${shopCount} ${shopCount === 1 ? 'shop' : 'shops'} near you`;
+
+  return (
+    <OverlapCard>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={[name, price?.price, price?.caption, shops].filter(Boolean).join(', ')}
+        style={({ pressed }) => [styles.top, pressed && styles.pressed]}
+      >
+        <View style={[styles.photo, { backgroundColor: c.tint }]}>
+          <MaterialPhoto category={category} imageUrl={imageUrl} height={PHOTO} />
+        </View>
+        <View style={styles.words}>
+          <Text style={[textStyles.rowTitle, { color: c.ink }]}>{name}</Text>
+          {price ? <Text style={[textStyles.price, { color: c.ink }]}>{price.price}</Text> : null}
+          {price?.caption ? (
+            <Text style={[textStyles.note, { color: c.muted }]}>{price.caption}</Text>
+          ) : null}
+          {shops ? <Text style={[textStyles.note, { color: c.muted }]}>{shops}</Text> : null}
+        </View>
+      </Pressable>
+
+      {/* The box says this itself. */}
+      <Text
+        style={[textStyles.noteStrong, styles.label, { color: c.ink }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
+        {label}
+      </Text>
+      <View style={styles.quantity}>
+        <RoundIconButton
+          icon="minus"
+          variant="onPage"
+          label={`Fewer ${many} of ${name}`}
+          isDisabled={quantity === 0}
+          onPress={() => onQuantity(quantity - 1)}
+        />
+        <TextInput
+          value={quantity > 0 ? String(quantity) : ''}
+          onChangeText={(text) =>
+            onQuantity(Math.min(MAX_QUANTITY, Number(text.replace(/\D/g, ''))))
+          }
+          keyboardType="number-pad"
+          maxLength={7}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          cursorColor={c.ink}
+          accessibilityLabel={label}
+          style={[
+            textStyles.input,
+            styles.box,
+            { color: c.ink, borderColor: c.controlLine },
+            isFocused && [styles.focused, { outlineColor: c.ink }],
+          ]}
+        />
+        <RoundIconButton
+          icon="plus"
+          variant="onPage"
+          label={`More ${many} of ${name}`}
+          isDisabled={quantity >= MAX_QUANTITY}
+          onPress={() => onQuantity(quantity + 1)}
+        />
+        <Text style={[textStyles.note, { color: c.muted }]}>{many}</Text>
+      </View>
+      <TextLink
+        label="Remove"
+        accessibilityLabel={`Remove ${name} from your list`}
+        onPress={onRemove}
+      />
+    </OverlapCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', gap: 12 },
+  pressed: { opacity: 0.75 },
+  photo: {
+    width: PHOTO,
+    height: PHOTO,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  words: { flex: 1, gap: 1 },
+  label: { marginTop: 12, marginBottom: 6 },
+  quantity: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  box: {
+    width: 112,
+    minHeight: minTouch,
+    paddingVertical: 0,
+    paddingHorizontal: 8,
+    textAlign: 'center',
+    borderWidth: 1.5,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
+  },
+  focused: { outlineWidth: 3, outlineOffset: 3 },
+});

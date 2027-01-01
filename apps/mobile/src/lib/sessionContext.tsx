@@ -6,6 +6,8 @@ import { zSessionUser } from '@buybuild/contracts/schemas';
 import type { SessionUser } from '@buybuild/contracts/types';
 import { PICKS_KEY, picksStore } from '@/features/estate/compare/comparePicks';
 import { recentStore } from '@/features/estate/recent/recentHomes';
+import { claimList } from '@/features/marketplace/materialList';
+import { materialListStore } from '@/features/marketplace/useMaterialList';
 import { removePushDevice } from '@/features/notifications/notifications.client';
 import { signOutInOrder, within } from '@/features/notifications/push';
 import { REMOVE_WAIT_MS, tokenToRemove } from '@/features/notifications/pushDevice';
@@ -22,6 +24,9 @@ import { outcomeOfFailedCheck } from './sessionCheck';
 
 /** How long to wait before asking about an unchecked session again by itself. */
 const RECHECK_MS = 15_000;
+
+/** A guest's materials list becomes theirs; one left by somebody else is dropped. */
+const claimMaterialList = (userId: string) => void materialListStore.change((list) => claimList(list, userId));
 
 /**
  * Who is signed in, for the whole app.
@@ -111,6 +116,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const run = latest.current;
     const settle = (found: SessionUser | null, reason: string | null) => {
       if (run !== latest.current) return;
+      if (found) claimMaterialList(found.id);
       setUser(found);
       setUnchecked(reason === null ? null : { reason });
       setIsRestoring(false);
@@ -157,6 +163,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       throw new Error('Could not save your sign-in on this phone. Try again.', { cause });
     });
     latest.current += 1;
+    claimMaterialList(signedIn.id);
     setUser(signedIn);
     setUnchecked(null);
     setIsRestoring(false);
@@ -186,6 +193,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       clear: clearSessionToken,
     });
+    // Not in endSession: an expired session must not cost anyone their list.
+    void materialListStore.clear();
     endSession();
     setSignOutCount((count) => count + 1);
   }, [endSession]);

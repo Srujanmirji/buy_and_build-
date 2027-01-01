@@ -20,7 +20,7 @@ export const quantityBoxId = (skuCode: string) => `quantity-${skuCode}`;
 
 /** Units are free text; only the words that take a plural are given one. */
 const COUNTED =
-  /^(bag|piece|brick|tonne|ton|roll|sheet|bundle|set|load|litre|metre|unit|bucket|packet|drum|tin)$/i;
+  /^(bag|piece|brick|block|tile|tonne|ton|roll|sheet|bundle|set|pair|load|litre|metre|unit|bucket|packet|pack|drum|tin|can)$/i;
 const plural = (unit: string) =>
   unit === 'box' ? 'boxes' : COUNTED.test(unit) ? `${unit}s` : unit;
 

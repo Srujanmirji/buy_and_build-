@@ -69,6 +69,11 @@ test('without ordering there is no Cart and no Orders', () => {
   assert.equal(isTabShown('(orders)', { isOrdering: false }), false);
 });
 
+test('the List tab is there only while materials take enquiries', () => {
+  assert.equal(isTabShown('(list)', { isOrdering: false }), true);
+  assert.equal(isTabShown('(list)', { isOrdering: true }), false);
+});
+
 test('with ordering on, Cart and Orders are both there', () => {
   assert.equal(isTabShown('(cart)', { isOrdering: true }), true);
   assert.equal(isTabShown('(orders)', { isOrdering: true }), true);

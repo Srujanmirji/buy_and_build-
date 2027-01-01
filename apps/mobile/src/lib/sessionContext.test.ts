@@ -7,9 +7,14 @@ import ts from 'typescript';
 const PROVIDER = fileURLToPath(new URL('./sessionContext.tsx', import.meta.url));
 
 /** The provider with React and the phone stood in for: node tests cannot load React Native. */
-test('a session that ends by itself leaves nothing of theirs on the phone', () => {
+type Session = {
+  signIn: (token: string, user: { id: string }) => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+function provider() {
   const done: string[] = [];
-  const told: { ended?: () => void } = {};
+  const told: { ended?: () => void; session?: Session } = {};
   const stands: Record<string, object> = {
     react: {
       createContext: () => ({ Provider: 'Provider' }),
@@ -20,7 +25,7 @@ test('a session that ends by itself leaves nothing of theirs on the phone', () =
       useState: (initial: unknown) => [initial, () => {}],
       useContext: () => null,
     },
-    'react/jsx-runtime': { jsx: () => null },
+    'react/jsx-runtime': { jsx: (_type: unknown, props: { value: Session }) => void (told.session = props.value) },
     'react-native': { AppState: {} },
     '@tanstack/react-query': {
       useQueryClient: () => ({
@@ -46,7 +51,21 @@ test('a session that ends by itself leaves nothing of theirs on the phone', () =
         if (listener) told.ended = listener;
       },
       readSessionToken: async () => null,
+      saveSessionToken: async () => {},
+      clearSessionToken: async () => {},
     },
+    '@/features/marketplace/useMaterialList': {
+      materialListStore: {
+        clear: async () => void done.push('list'),
+        change: async (edit: (list: object) => { owner?: string }) => void done.push(`list of ${edit({}).owner}`),
+      },
+    },
+    '@/features/marketplace/materialList': { claimList: (list: object, owner: string) => ({ ...list, owner }) },
+    '@/features/notifications/push': {
+      signOutInOrder: async () => {},
+      within: (work: Promise<unknown>) => work,
+    },
+    '@/features/notifications/pushDevice': { tokenToRemove: async () => null },
   };
   const exports: Record<string, (props: object) => unknown> = {};
   const { outputText } = ts.transpileModule(readFileSync(PROVIDER, 'utf8'), {
@@ -58,6 +77,11 @@ test('a session that ends by itself leaves nothing of theirs on the phone', () =
     process,
   );
   exports.SessionProvider?.({ children: null });
+  return { done, told };
+}
+
+test('a session that ends by itself leaves nothing of theirs on the phone', () => {
+  const { done, told } = provider();
   told.ended?.();
   assert.deepEqual(done.sort(), [
     'cache',
@@ -67,4 +91,14 @@ test('a session that ends by itself leaves nothing of theirs on the phone', () =
     'requirement',
     'viewed',
   ]);
+});
+
+test('the materials list goes on sign-out and is claimed on sign-in, never dropped by an expired session', async () => {
+  const { done, told } = provider();
+  await told.session?.signIn('token', { id: 'u1' });
+  assert.deepEqual(done, ['list of u1']);
+  told.ended?.();
+  assert.equal(done.includes('list'), false);
+  await told.session?.signOut();
+  assert.equal(done.filter((each) => each === 'list').length, 1);
 });

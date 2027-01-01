@@ -53,6 +53,12 @@ test('cart, checkout and orders send you to Materials, however they were opened'
   }
 });
 
+test('with ordering on, the materials list sends you to Materials', () => {
+  const list = 'app/(materials)/(list)/material-list.tsx';
+  const drawn = draw(load(list, { ...NO_ORDERING, '@/features/marketplace/materialsOrdering': { MATERIALS_ORDERING: true } }));
+  assert.deepEqual([drawn.type, drawn.props.href], ['Redirect', '/materials']);
+});
+
 test('an order named by a notification opens on the website instead', () => {
   assert.deepEqual(inbox.reachable({ app: '/order/BNB-1' }, false), { site: '/account/orders' });
 });
@@ -150,6 +156,7 @@ test('Account shows no Premium, Orders or push row at launch', () => {
     'react-native': { StyleSheet: { create: (styles: object) => styles }, ScrollView: 'ScrollView' },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0 }) },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1', phone: '+919000000000' }, isRestoring: false, uncheckedReason: null, signOut: () => {} }) },
+    '@/features/marketplace/useMaterialList': { useMaterialList: () => ({ list: { items: [] } }) },
     '@/features/navigation/sections': sections,
     '@/features/navigation/tabBarSpace': { PAGE_END: 14, useTabBarSpace: () => 0 },
     '@/features/notifications/pushDevice': { isPushAvailable: false },
@@ -181,6 +188,37 @@ const titles = (each: unknown): unknown[] => {
   const { props } = each as Drawn;
   return [props.title, ...titles(props.children)];
 };
+
+test('the selling row manages the shop once this account’s shop is approved', () => {
+  const rows = (hasShop: boolean) => {
+    const screen = load('app/(properties,materials,services)/(account)/account.tsx', {
+      ...NO_ORDERING,
+      react: { useState: (initial: unknown) => [initial, () => {}], useCallback: (each: unknown) => each },
+      'expo-router': { ...router, useSegments: () => ['(properties)', '(account)', 'account'], useFocusEffect: () => {} },
+      'react-native': { StyleSheet: { create: (styles: object) => styles }, ScrollView: 'ScrollView' },
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1', phone: '+919000000000' }, isRestoring: false, uncheckedReason: null, signOut: () => {} }) },
+      '@/features/marketplace/useMaterialList': { useMaterialList: () => ({ list: { items: [] } }) },
+      '@/features/navigation/sections': sections,
+      '@/features/navigation/tabBarSpace': { PAGE_END: 14, useTabBarSpace: () => 0 },
+      '@/features/notifications/pushDevice': { isPushAvailable: false },
+      '@/features/notifications/useNotifications': { useUnreadCount: () => 0 },
+      '@/features/premium/useMembership': { usePremiumAccess: () => ({ isVisible: false }) },
+      '@/features/seller/useSeller': { useHasShop: () => hasShop },
+      '@/lib/theme': { colors: {}, textStyles: {} },
+    });
+    const labels = (each: unknown): unknown[] => {
+      if (Array.isArray(each)) return each.flatMap(labels);
+      if (typeof each !== 'object' || each === null || !('props' in each)) return [];
+      const { type, props } = each as Drawn;
+      if (typeof type === 'function' && typeof type.name === 'string') return labels((type as (given: object) => unknown)(props));
+      return [props.title, ...labels(props.children)];
+    };
+    return labels(draw(screen)).filter((label) => label === 'Sell materials' || label === 'Manage your shop');
+  };
+
+  assert.deepEqual(rows(false), ['Sell materials']);
+  assert.deepEqual(rows(true), ['Manage your shop']);
+});
 
 test('Notification settings opened by a link goes to Account while push is off', () => {
   const settings = (isPushAvailable: boolean) =>

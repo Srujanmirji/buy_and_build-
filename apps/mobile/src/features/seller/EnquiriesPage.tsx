@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { bySend } from '@buybuild/utils/enquiry-sends';
 import { openSitePage } from '@/features/account/legalLinks';
+import { PushSwitch } from '@/features/account/PushSwitch';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
+import { isPushAvailable } from '@/features/notifications/pushDevice';
+import { usePush } from '@/features/notifications/PushProvider';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
@@ -13,18 +18,21 @@ import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
-import { pageEdge } from '@/lib/theme';
+import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import {
   ENQUIRY_STATUSES,
   asEnquiryStatus,
   emptyFilterWords,
+  emptyInboxWords,
+  isAlertsOffered,
   isNotSeller,
+  sendStatus,
   waitingWords,
   type EnquiryStatus,
 } from './enquiries';
 import { EnquiryFeature, EnquiryRow } from './EnquiryCards';
-import { useEnquiries } from './useSeller';
+import { useEnquiries, useHasShop } from './useSeller';
 
 /**
  * Enquiries to your shop, from Sell or from Account (`my-enquiries`): who asked
@@ -40,6 +48,19 @@ export function EnquiriesPage() {
   const enquiries = useEnquiries(user?.id ?? null, status);
   const items = enquiries.data?.items ?? [];
   const hasNoShop = items.length === 0 && isNotSeller(enquiries.error);
+  const push = usePush();
+  // Not read from the list, which has no answer yet while a filter loads.
+  const hasShop = useHasShop(user?.id ?? null);
+  const offersAlerts = isAlertsOffered({
+    isPushAvailable,
+    isReady: push.isReady,
+    isEnabled: push.isEnabled,
+    hasShop,
+  });
+  // Once offered it stays for the visit, so the switch is not taken away as it is turned on.
+  const [wasOffered, setOffered] = useState(false);
+  if (offersAlerts && !wasOffered) setOffered(true);
+  const showsAlerts = hasShop && !hasNoShop && (wasOffered || offersAlerts);
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
@@ -90,7 +111,7 @@ export function EnquiriesPage() {
         kind="empty"
         icon="shop"
         title="No enquiries yet"
-        message="When a buyer near you asks about something you sell, it appears here and you get a notification."
+        message={emptyInboxWords(isPushAvailable && push.isEnabled)}
       />
     );
   };
@@ -118,15 +139,15 @@ export function EnquiriesPage() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
-        data={items}
-        keyExtractor={(enquiry) => enquiry.id}
+        data={bySend(items)}
+        keyExtractor={(rows) => rows[0].id}
         renderItem={({ item, index }) => (
           <View style={styles.inset}>
             {/* A new one at the top has a large Call. */}
-            {index === 0 && item.status === 'new' ? (
-              <EnquiryFeature enquiry={item} />
+            {index === 0 && sendStatus(item) === 'new' ? (
+              <EnquiryFeature rows={item} />
             ) : (
-              <EnquiryRow enquiry={item} />
+              <EnquiryRow rows={item} />
             )}
           </View>
         )}
@@ -158,6 +179,12 @@ export function EnquiriesPage() {
                 </View>
               )}
             </ScreenHeader>
+            {showsAlerts ? (
+              <View style={[styles.inset, styles.alerts]}>
+                <Text style={[textStyles.body, { color: c.ink }]}>Turn this on so you know when a buyer asks.</Text>
+                <PushSwitch />
+              </View>
+            ) : null}
             {enquiries.isRefetchError && items.length > 0 ? (
               <View style={styles.inset}>
                 <RefreshError
@@ -192,6 +219,7 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
   loading: { paddingTop: 20 },
+  alerts: { paddingTop: 16, gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   more: { paddingTop: 16 },
 });

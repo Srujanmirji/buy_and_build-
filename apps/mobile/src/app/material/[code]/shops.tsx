@@ -72,10 +72,10 @@ function Compare({ group: { product } }: { group: GroupedProduct }) {
   const enquiry = useEnquirySheet(`/material/${product.skuCode}/shops`);
   const cards = state.kind === 'ready' ? state.cards : [];
   const inStock = Math.min(MAX_SELLERS, cards.filter((shop) => shop.inStock).length);
-  const { skuCode, name, unit, category, imageUrl } = product;
+  const { skuCode, name, unit, gstRateBp, category, imageUrl } = product;
   const enquire = (preselect?: string) =>
     enquiry.enquire({
-      product: { skuCode, name, unit, category, imageUrl },
+      product: { skuCode, name, unit, gstRateBp, category, imageUrl },
       ...(preselect ? { preselect } : {}),
     });
 

@@ -1,23 +1,21 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import type { EnquireTarget } from '@/features/marketplace/enquiry';
 import { Button } from '@/features/ui/Button';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import type { ShelfCard } from './grouping';
-import { enquireAction, openCard } from './ShelfCards';
+import { openCard, useCardAction } from './ShelfCards';
 import { isEstimate, shelfNote, shelfPrice } from './shelfLayout';
 
-/** Past this text size a long word ("Cement") no longer fits beside a price and Enquire on a narrow phone. */
+/** Past this text size a long word ("Cement") no longer fits beside a price and a button on a narrow phone. */
 const YARD_STACK_FROM_SCALE = 1.15;
 
 interface YardCardProps {
   cards: readonly ShelfCard[];
   pincode: string;
-  onEnquire: (target: EnquireTarget) => void;
 }
 
 /** What the home opens on: a few prices on a dark board, each with its button. */
-export function YardCard({ cards, pincode, onEnquire }: YardCardProps) {
+export function YardCard({ cards, pincode }: YardCardProps) {
   const c = useColors();
   const isStacked = useWindowDimensions().fontScale > YARD_STACK_FROM_SCALE;
   return (
@@ -31,7 +29,7 @@ export function YardCard({ cards, pincode, onEnquire }: YardCardProps) {
       {cards.map((card, index) => (
         <View key={card.group.id} style={[isStacked ? styles.stacked : styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: c.boardLine }]}>
           <Material card={card} pincode={pincode} isStacked={isStacked} />
-          <Enquire card={card} pincode={pincode} onEnquire={onEnquire} />
+          <CardButton card={card} pincode={pincode} />
         </View>
       ))}
     </View>
@@ -65,8 +63,8 @@ function Material({ card, pincode, isStacked }: { card: ShelfCard; pincode: stri
   );
 }
 
-function Enquire(props: { card: ShelfCard; pincode: string; onEnquire: (target: EnquireTarget) => void }) {
-  const action = enquireAction(props);
+function CardButton(props: { card: ShelfCard; pincode: string }) {
+  const action = useCardAction(props);
   return action ? <Button size="pill" {...action} /> : null;
 }
 

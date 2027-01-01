@@ -21,6 +21,7 @@ const COUNTED = new Set([
   'pair',
   'tin',
   'drum',
+  'ton',
   'tonne',
 ]);
 
