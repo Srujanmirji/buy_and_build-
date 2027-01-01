@@ -11,7 +11,7 @@ import { priceSpan } from './productWords.ts';
  * limits are the API's own (MaterialEnquiryRequest in openapi.yaml).
  */
 export const MAX_SELLERS = 5;
-const MAX_QUANTITY = 1_000_000;
+export const MAX_QUANTITY = 1_000_000;
 export const MAX_MESSAGE = 500;
 
 /**
@@ -121,11 +121,13 @@ export function buildEnquiry(draft: EnquiryDraft): BuiltEnquiry {
   };
 }
 
-function names(sellers: readonly { businessName: string }[]): string {
-  const all = sellers.map((seller) => seller.businessName);
+/** "A", "A and B", "A, B and C". */
+export function joined(all: readonly string[]): string {
   if (all.length <= 1) return all.join('');
   return `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`;
 }
+
+const names = (sellers: readonly { businessName: string }[]) => joined(sellers.map((seller) => seller.businessName));
 
 /** What the buyer is told after sending: who will call, and who already had it. */
 export function enquiryOutcome({ sentTo, alreadySent }: MaterialEnquiryResult): { title: string; message: string } {
