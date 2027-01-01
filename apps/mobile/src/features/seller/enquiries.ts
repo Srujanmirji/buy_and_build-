@@ -82,6 +82,10 @@ export function waitingWords(newCount: number | undefined): string {
     : `${newCount} waiting for a call with your price.`;
 }
 
+/** Whether the shop's page shows the alerts switch: only where it can be turned on, and is not. */
+export const isAlertsOffered = (push: { isPushAvailable: boolean; isReady: boolean; isEnabled: boolean; hasShop: boolean }) =>
+  push.isPushAvailable && push.isReady && !push.isEnabled && push.hasShop;
+
 /** What an empty list says, which promises a notification only to a phone that will get one. */
 export const emptyInboxWords = (isAlertsOn: boolean) =>
   `When a buyer near you asks about something you sell, it appears here${isAlertsOn ? ' and you get a notification' : ''}.`;

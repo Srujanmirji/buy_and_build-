@@ -24,6 +24,7 @@ import {
   asEnquiryStatus,
   emptyFilterWords,
   emptyInboxWords,
+  isAlertsOffered,
   isNotSeller,
   sendStatus,
   waitingWords,
@@ -48,7 +49,12 @@ export function EnquiriesPage() {
   const hasNoShop = items.length === 0 && isNotSeller(enquiries.error);
   const push = usePush();
   // Once the list has answered, so only an account with a shop is asked.
-  const isAlertsOffered = isPushAvailable && push.isReady && !push.isEnabled && enquiries.data !== undefined && !hasNoShop;
+  const showsAlerts = isAlertsOffered({
+    isPushAvailable,
+    isReady: push.isReady,
+    isEnabled: push.isEnabled,
+    hasShop: enquiries.data !== undefined && !hasNoShop,
+  });
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
@@ -167,7 +173,7 @@ export function EnquiriesPage() {
                 </View>
               )}
             </ScreenHeader>
-            {isAlertsOffered ? (
+            {showsAlerts ? (
               <View style={[styles.inset, styles.alerts]}>
                 <Text style={[textStyles.body, { color: c.ink }]}>Turn this on so you know when a buyer asks.</Text>
                 <PushSwitch />

@@ -8,6 +8,7 @@ import {
   enquiryActions,
   enquiryPages,
   enquiryWhen,
+  isAlertsOffered,
   nextEnquiryPage,
   isNotSeller,
   quantityWords,
@@ -139,4 +140,13 @@ test('the next page still follows the count of sends when a page holds more rows
 test('a notification is promised only when alerts are on', () => {
   assert.match(emptyInboxWords(true), /you get a notification\.$/);
   assert.doesNotMatch(emptyInboxWords(false), /notification/);
+});
+
+test('the alerts switch is offered to a shop only where it can be turned on and is off', () => {
+  const off = { isPushAvailable: true, isReady: true, isEnabled: false, hasShop: true };
+  assert.equal(isAlertsOffered(off), true);
+  assert.equal(isAlertsOffered({ ...off, isPushAvailable: false }), false);
+  assert.equal(isAlertsOffered({ ...off, isReady: false }), false);
+  assert.equal(isAlertsOffered({ ...off, isEnabled: true }), false);
+  assert.equal(isAlertsOffered({ ...off, hasShop: false }), false);
 });
