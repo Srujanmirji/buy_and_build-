@@ -22,10 +22,16 @@ export function isQuantity(value: unknown): value is number {
 function cleanItems(raw: readonly unknown[]): EnquiryItem[] {
   const items = new Map<string, EnquiryItem>();
   for (const entry of raw) {
-    const { skuCode, quantity, sellerId } = (entry ?? {}) as Partial<Record<keyof EnquiryItem, unknown>>;
+    const { skuCode, quantity, sellerId } = (entry ?? {}) as Partial<
+      Record<keyof EnquiryItem, unknown>
+    >;
     if (typeof skuCode !== 'string' || !SKU_CODE.test(skuCode) || items.has(skuCode)) continue;
     if (quantity !== null && !isQuantity(quantity)) continue;
-    items.set(skuCode, { skuCode, quantity, ...(typeof sellerId === 'string' ? { sellerId } : {}) });
+    items.set(skuCode, {
+      skuCode,
+      quantity,
+      ...(typeof sellerId === 'string' ? { sellerId } : {}),
+    });
   }
   return [...items.values()].slice(0, ENQUIRY_LIST.max);
 }
@@ -48,7 +54,9 @@ export function addToEnquiryList(skuCode: string, sellerId?: string): 'added' | 
 }
 
 export function setEnquiryQuantity(skuCode: string, quantity: number | null): boolean {
-  return writeEnquiryList(readEnquiryList().map((item) => (item.skuCode === skuCode ? { ...item, quantity } : item)));
+  return writeEnquiryList(
+    readEnquiryList().map((item) => (item.skuCode === skuCode ? { ...item, quantity } : item)),
+  );
 }
 
 /** Takes products off the list: one by hand, or those a send has delivered. */
@@ -60,7 +68,9 @@ export function removeFromEnquiryList(skuCodes: readonly string[]): boolean {
 export function restoreEnquiryList(before: readonly EnquiryItem[]): void {
   const now = new Map(readEnquiryList().map((item) => [item.skuCode, item]));
   const restored = before.map((item) => now.get(item.skuCode) ?? item);
-  const added = [...now.values()].filter((item) => !before.some((old) => old.skuCode === item.skuCode));
+  const added = [...now.values()].filter(
+    (item) => !before.some((old) => old.skuCode === item.skuCode),
+  );
   writeEnquiryList([...restored, ...added].slice(0, ENQUIRY_LIST.max));
 }
 
@@ -94,14 +104,20 @@ export function shopsFor(rows: readonly EnquiryRow[], items: readonly EnquiryIte
   const shops = new Map<string, ListShop>();
   for (const row of rows) {
     if (!row.sellerId || !listed.has(row.skuCode)) continue;
-    const shop = shops.get(row.sellerId) ?? { id: row.sellerId, name: row.sellerName ?? 'Shop', codes: [], inStock: 0 };
+    const shop = shops.get(row.sellerId) ?? {
+      id: row.sellerId,
+      name: row.sellerName ?? 'Shop',
+      codes: [],
+      inStock: 0,
+    };
     shops.set(row.sellerId, shop);
     if (shop.codes.includes(row.skuCode)) continue;
     shop.codes.push(row.skuCode);
     if (row.inStock) shop.inStock += 1;
   }
   return [...shops.values()].sort(
-    (a, b) => b.inStock - a.inStock || b.codes.length - a.codes.length || a.name.localeCompare(b.name),
+    (a, b) =>
+      b.inStock - a.inStock || b.codes.length - a.codes.length || a.name.localeCompare(b.name),
   );
 }
 
@@ -135,7 +151,10 @@ export function reconcilePick(
     const order = [...remembered.map((shop) => shop.id), ...ids.filter((id) => !from.has(id))];
     return { pincode, order, picked };
   }
-  const order = [...current.order.filter((id) => ids.includes(id)), ...ids.filter((id) => !current.order.includes(id))];
+  const order = [
+    ...current.order.filter((id) => ids.includes(id)),
+    ...ids.filter((id) => !current.order.includes(id)),
+  ];
   const picked = current.picked.filter((id) => ids.includes(id));
   const isSame = order.join() === current.order.join() && picked.length === current.picked.length;
   return isSame ? current : { pincode, order, picked };

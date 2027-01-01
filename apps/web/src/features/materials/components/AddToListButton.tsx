@@ -40,11 +40,21 @@ export function AddToListButton({ skuCode, name, sellerId, className }: AddToLis
   return (
     <>
       {isListed ? (
-        <Link ref={link} to={LIST_PATH} aria-label={`See your list, ${name} is on it`} className={`${className} no-underline`}>
+        <Link
+          ref={link}
+          to={LIST_PATH}
+          aria-label={`See your list, ${name} is on it`}
+          className={`${className} no-underline`}
+        >
           See your list
         </Link>
       ) : (
-        <button type="button" onClick={add} aria-label={`Add ${name} to your list`} className={`${className} cursor-pointer`}>
+        <button
+          type="button"
+          onClick={add}
+          aria-label={`Add ${name} to your list`}
+          className={`${className} cursor-pointer`}
+        >
           Add to list
         </button>
       )}

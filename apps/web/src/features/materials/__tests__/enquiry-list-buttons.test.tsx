@@ -69,7 +69,9 @@ describe.each([
 
   it('says why when the list is full', async () => {
     const user = userEvent.setup();
-    writeEnquiryList(Array.from({ length: 20 }, (_, n) => ({ skuCode: `SKU-${n}`, quantity: null })));
+    writeEnquiryList(
+      Array.from({ length: 20 }, (_, n) => ({ skuCode: `SKU-${n}`, quantity: null })),
+    );
     card();
     await user.click(screen.getByRole('button', { name: 'Add UltraTech PPC to your list' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Your list is full. It holds 20 products.');
@@ -91,7 +93,10 @@ describe('the link to your list', () => {
 
     writeEnquiryList([{ skuCode: 'CEM-1', quantity: null }]);
     show(<YourListLink />);
-    expect(screen.getByRole('link', { name: 'Your list (1)' })).toHaveAttribute('href', '/materials/list');
+    expect(screen.getByRole('link', { name: 'Your list (1)' })).toHaveAttribute(
+      'href',
+      '/materials/list',
+    );
   });
 
   it('is not shown to an admin', () => {

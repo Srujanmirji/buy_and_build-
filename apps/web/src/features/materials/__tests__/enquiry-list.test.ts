@@ -13,7 +13,12 @@ import { ENQUIRY_LIST } from '../../../shared/lib/browser-lists';
 import { clearSession, setSession, signOut } from '../../../shared/stores/session.store';
 import { signInAsBuyer } from '../../../test/sessionTestUtils';
 
-const row = (skuCode: string, sellerId: string | null, sellerName: string | null, inStock = true): EnquiryRow => ({
+const row = (
+  skuCode: string,
+  sellerId: string | null,
+  sellerName: string | null,
+  inStock = true,
+): EnquiryRow => ({
   skuCode,
   sellerId,
   sellerName,
@@ -155,7 +160,9 @@ describe('which shops start ticked', () => {
 
   it('ticks no other shop when the remembered one has nothing in stock', () => {
     const remembered = [{ skuCode: 'A', quantity: null, sellerId: 's3' }];
-    expect(reconcilePick(null, '580020', shopsFor(rows, remembered), remembered).picked).toEqual([]);
+    expect(reconcilePick(null, '580020', shopsFor(rows, remembered), remembered).picked).toEqual(
+      [],
+    );
   });
 
   it('afterwards only drops shops, keeps their order, and starts again for another pincode', () => {
@@ -165,6 +172,10 @@ describe('which shops start ticked', () => {
     const later = reconcilePick(first, '580020', shopsFor(rows, onlyB), onlyB);
     expect(later.order).toEqual(['s2', 's4', 's3']);
     expect(later.picked).toEqual(['s2', 's4']);
-    expect(reconcilePick(later, '560001', shopsFor(rows, items), items).picked).toEqual(['s2', 's4', 's1']);
+    expect(reconcilePick(later, '560001', shopsFor(rows, items), items).picked).toEqual([
+      's2',
+      's4',
+      's1',
+    ]);
   });
 });
