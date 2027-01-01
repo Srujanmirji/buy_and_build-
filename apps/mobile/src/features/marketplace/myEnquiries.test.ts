@@ -9,6 +9,7 @@ import {
   sendSummary,
   sentEnquiries,
   sentToWords,
+  wholeSends,
 } from './myEnquiries.ts';
 
 const enquiry = (over: Partial<MyMaterialEnquiry> = {}): MyMaterialEnquiry => ({
@@ -96,4 +97,11 @@ test('one send lists its shops once, and names them under a product only when th
     { id: 'a', skuCode: 'SKU-1', name: 'TMT steel bars', amount: '500\u00a0kg', onlyShops: 'Sample Traders' },
     { id: 'b', skuCode: 'SKU-1', name: 'River sand', amount: null, onlyShops: null },
   ]);
+});
+
+test('the last send of a page waits for the next page, which may hold more of it', () => {
+  assert.deepEqual(wholeSends(['new', 'cut'], true), ['new']);
+  assert.deepEqual(wholeSends(['new', 'cut'], false), ['new', 'cut']);
+  // One send filling a whole page is as long as a send gets, so nothing is missing.
+  assert.deepEqual(wholeSends(['only'], true), ['only']);
 });

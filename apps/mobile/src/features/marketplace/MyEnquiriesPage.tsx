@@ -16,6 +16,7 @@ import { useSession } from '@/lib/sessionContext';
 import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { SentCard } from './SentEnquiryCards';
+import { wholeSends } from './myEnquiries';
 import { useMyEnquiries } from './useMarketplace';
 
 /**
@@ -90,7 +91,7 @@ export function MyEnquiriesPage() {
         style={{ backgroundColor: c.surface }}
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
         // Over every page loaded: the server's pages count products, so one send can straddle two.
-        data={bySend(items)}
+        data={wholeSends(bySend(items), enquiries.hasNextPage)}
         keyExtractor={(rows) => rows[0].id}
         renderItem={({ item }) => (
           <View style={styles.inset}>

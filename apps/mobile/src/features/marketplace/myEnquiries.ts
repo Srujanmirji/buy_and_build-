@@ -11,6 +11,13 @@ export function sentEnquiries(pages: readonly MyMaterialEnquiryPage[]): MyMateri
 export const nextSentPage = ({ page, limit, total }: MyMaterialEnquiryPage) =>
   page * limit < total ? page + 1 : undefined;
 
+/**
+ * The sends that are all here. Pages count products, so the last send of a page
+ * may go on into the next. A page that is one send holds all of it: no send is longer.
+ */
+export const wholeSends = <Send>(sends: Send[], hasMore: boolean): Send[] =>
+  hasMore && sends.length > 1 ? sends.slice(0, -1) : sends;
+
 export const enquiryName = (enquiry: MyMaterialEnquiry) => enquiry.productName ?? 'General enquiry';
 
 /** "500 kg for 580021", or "For 580021" when no quantity was named. */
