@@ -308,8 +308,8 @@ const styles = StyleSheet.create({
   send: { gap: 10 },
   why: { textAlign: 'center' },
   who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
-  // Its own width first, so that the count drops to the next line when the words are large.
-  whoTitle: { flexGrow: 1, flexShrink: 1 },
+  // No `flexShrink`: with both, Yoga starts the only flexible child at no width, and the count never wraps.
+  whoTitle: { flexGrow: 1 },
   grow: { flex: 1 },
   product: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: PHOTO, height: PHOTO, overflow: 'hidden', borderRadius: radius.control, borderCurve: 'continuous' },
