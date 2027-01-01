@@ -170,7 +170,7 @@ export function EnquiryListPage() {
     if (getSession()?.role === 'admin') return;
     // Never to shops the buyer has not seen for the place now showing.
     if (getStoredPlace().pincode !== pincode) {
-      setNotice('Your place changed. Check the shops, then send.');
+      setRefusal('Your place changed. Check the shops, then send.');
       return;
     }
     void send();

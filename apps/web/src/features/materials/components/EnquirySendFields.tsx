@@ -78,8 +78,14 @@ export function SendColumn({ children }: { children: ReactNode }) {
     const measure = () => setFits((column.current?.offsetHeight ?? 0) <= window.innerHeight - 96);
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  });
+    // "Show all shops" makes it taller without this component rendering again.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (column.current) observer?.observe(column.current);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, []);
 
   return (
     <div ref={column} className={`space-y-4 ${fits ? 'lg:sticky lg:top-24' : ''}`}>
