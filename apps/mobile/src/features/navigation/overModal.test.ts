@@ -42,3 +42,7 @@ test('the list names every full-screen page in the root layout, and no other', (
 test('the root layout asks', () => {
   assert.match(layout, /isOverModal\(navigation\.getState\(\)\.routes, route\.key\)/);
 });
+
+test('no page asks for the phone’s own title bar: each draws its own, and the two would stack', () => {
+  assert.doesNotMatch(layout, /headerShown:\s*true/);
+});

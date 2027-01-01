@@ -13,7 +13,6 @@ import { LocationProvider } from '@/features/location/locationStore';
 import { redirectFor, returnPath, safeNext } from '@/lib/routeGuard';
 import { reportGlobalErrors } from '@/lib/reportError';
 import { CrashScreen } from '@/features/errors/CrashScreen';
-import { ModalCloseButton } from '@/features/navigation/ModalCloseButton';
 import { isOverModal } from '@/features/navigation/overModal';
 import { PushProvider } from '@/features/notifications/PushProvider';
 import { isOpenedByPush } from '@/features/notifications/pushDevice';
@@ -287,11 +286,7 @@ function Pages({
                   <Stack.Screen name="premium" options={{ title: 'Premium' }} />
                   {/* Full-screen modals cover the tab bar, the one place the HIG allows it. */}
                   <Stack.Screen name="auth" options={modal} />
-                  {/* Switched off at launch, and still on the native header. */}
-                  <Stack.Screen
-                    name="checkout"
-                    options={{ ...modal, title: 'Checkout', headerShown: true, headerLeft: () => <ModalCloseButton /> }}
-                  />
+                  <Stack.Screen name="checkout" options={{ ...modal, title: 'Checkout' }} />
                   <Stack.Screen name="sell/property" options={{ ...modal, title: 'Post your property' }} />
                   <Stack.Screen name="sell/service" options={{ ...modal, title: 'List your business' }} />
                   <Stack.Screen name="sell/add-job/[code]" options={modal} />

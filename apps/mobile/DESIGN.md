@@ -1946,3 +1946,7 @@ Removing a search on Saved shows the same `UndoBar` as a removed home, under the
 ## 2027-01-01 — Undo on your list goes when the page is left
 
 The bar stayed after going to another tab and back, over "Ask shops for a price". It now goes on leaving the page, as on Saved. Still no timer.
+
+## 2027-01-01 — One title bar on checkout
+
+On iPhone, checkout showed the phone's own bar ("Checkout", with Close) above ours ("Where and when?", with Back), and the page restarted as it opened. It now has only ours, like every other full-screen page. Ordering is off in released builds, so nobody met this.
