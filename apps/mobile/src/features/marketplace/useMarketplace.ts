@@ -57,7 +57,10 @@ export function useSendEnquiry() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: sendMaterialEnquiry,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-material-enquiries'] }),
+    // Not returned: the answer shows without waiting for My enquiries to load again.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['my-material-enquiries'] });
+    },
   });
 }
 
