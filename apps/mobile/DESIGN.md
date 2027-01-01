@@ -496,7 +496,8 @@ how points work: an agent's own listings earn none.
 - A fifth Materials tab, **List**, spoken "Your list, 3 items". The page: the pincode, one card for each
   product (photo, price range, how many shops, a minus button, a box to type in, a plus button, Remove),
   then **Ask shops for a price**. Quantity starts empty. Remove and Clear have Undo. At most 20 products.
-- The sheet: up to 5 shops, one optional note, one Send. It names who gets the number. After sending it
+- The sheet: up to 5 shops, one optional note, one Send. Who gets the number is named just above Send and
+  does not scroll away, except with large text, where it would leave the shops no room. After sending it
   says who will call, and what stays on the list. A guest signs in and taps Send again.
 - A product card has one button, **Add to list**, then **See your list**. A card for several sizes says
   **Choose a size** and opens the product. Shelf, search, home and shop cards no longer say Enquire.

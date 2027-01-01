@@ -9,6 +9,7 @@ import {
   type MutationObserverOptions,
 } from '@tanstack/react-query';
 import ts from 'typescript';
+import * as barMetrics from '../navigation/barMetrics.ts';
 import * as enquiry from './enquiry.ts';
 import * as materialList from './materialList.ts';
 
@@ -143,7 +144,12 @@ const SHOPS = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
   inStock: 1,
 }));
 
-function askShops(given: { picked: string[]; isGuest?: boolean; unsold?: string[] }) {
+function askShops(given: {
+  picked: string[];
+  isGuest?: boolean;
+  unsold?: string[];
+  fontScale?: number;
+}) {
   const spoken: string[] = [];
   const held: object[] = [];
   const pushed: string[] = [];
@@ -154,7 +160,12 @@ function askShops(given: { picked: string[]; isGuest?: boolean; unsold?: string[
     './AskShopsSheet.tsx',
     {
       react,
-      'react-native': { ...STYLES, View: 'View', Text: 'Text' },
+      'react-native': {
+        ...STYLES,
+        View: 'View',
+        Text: 'Text',
+        useWindowDimensions: () => ({ fontScale: given.fontScale ?? 1 }),
+      },
       'expo-router': { router: { push: (href: string) => pushed.push(href) } },
       '@/features/account/useAccountBlock': { useAccountBlock: () => null },
       '@/features/ui/Button': parts('Button'),
@@ -164,7 +175,7 @@ function askShops(given: { picked: string[]; isGuest?: boolean; unsold?: string[
       '@/lib/sessionContext': {
         useSession: () => ({ user: given.isGuest ? null : { id: 'u1' }, signOutCount: 0 }),
       },
-      '@/lib/theme': { radius: {}, textStyles: {} },
+      '@/lib/theme': { radius: {}, textStyles: {}, stackFromScale: 1.35 },
       '@/lib/useAnnounce': { useAnnounce: (words: string) => void (words && spoken.push(words)) },
       '@/lib/useColors': { useColors: () => ({}) },
       './enquiry': enquiry,
@@ -227,6 +238,17 @@ test('the line above Send names the ticked shops, and only they are sent to', ()
   ]);
 });
 
+test('who gets the number stays in sight above Send, and scrolls only when the words are large', () => {
+  const words = 'Your name and phone number go to A Traders.';
+  const pinned = (fontScale: number) => {
+    const { drawn } = askShops({ picked: ['a'], fontScale });
+    assert.equal(said(drawn).filter((line) => line === words).length, 1);
+    return said(all(of(drawn, 'Sheet')[0]?.footer)).includes(words);
+  };
+  assert.equal(pinned(1), true);
+  assert.equal(pinned(2), false);
+});
+
 test('a guest’s ticks and note are kept for after sign-in, and nothing is sent', () => {
   const { send, sent, held, pushed } = askShops({ picked: ['b'], isGuest: true });
   send();
@@ -267,7 +289,9 @@ function listPage(me: string | null = 'u1') {
   const { MaterialListPage } = load<{ MaterialListPage: () => Drawn }>('./MaterialListPage.tsx', {
     react,
     'react-native': { ...STYLES, View: 'View', Text: 'Text', ScrollView: 'ScrollView' },
-    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    'react-native-safe-area-context': {
+      useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0 }),
+    },
     '@/features/catalogue/useCatalogue': {
       useListedProducts: () => ({
         data: rows,
@@ -276,6 +300,7 @@ function listPage(me: string | null = 'u1') {
       }),
     },
     '@/features/location/locationStore': { useLocation: () => ({ pincode: '580020' }) },
+    '@/features/navigation/barMetrics': barMetrics,
     '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
     '@/features/ui/Button': parts('Button'),
     '@/features/ui/PullToRefresh': parts('PullToRefresh'),

@@ -185,7 +185,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
                 <Text style={[textStyles.body, { color: c.ink }]}>{`No shop near ${pincode} sells this yet.`}</Text>
               ) : (
                 <View style={styles.who}>
-                  <Text accessibilityRole="header" style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}>
+                  <Text accessibilityRole="header" style={[textStyles.rowTitle, styles.whoTitle, { color: c.ink }]}>
                     Who should call you?
                   </Text>
                   <Text style={[textStyles.note, { color: c.muted }]}>{`${count} picked, up to ${MAX_SELLERS}`}</Text>
@@ -308,6 +308,8 @@ const styles = StyleSheet.create({
   send: { gap: 10 },
   why: { textAlign: 'center' },
   who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  // Its own width first, so that the count drops to the next line when the words are large.
+  whoTitle: { flexGrow: 1, flexShrink: 1 },
   grow: { flex: 1 },
   product: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: PHOTO, height: PHOTO, overflow: 'hidden', borderRadius: radius.control, borderCurve: 'continuous' },

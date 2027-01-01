@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useSegments } from 'expo-router';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
@@ -13,7 +13,7 @@ import { Icon } from '@/features/ui/Icon';
 import { Sheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { useSession } from '@/lib/sessionContext';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { MAX_MESSAGE, MAX_SELLERS, joined, signInPath, togglePick } from './enquiry';
@@ -69,6 +69,7 @@ export function AskShopsSheet({
   onClose,
 }: AskShopsSheetProps) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   const { user, signOutCount } = useSession();
   const block = useAccountBlock();
   const send = useSendEnquiryList();
@@ -125,6 +126,18 @@ export function AskShopsSheet({
     send.mutate(built.request);
   };
 
+  // Pinned with Send, so that nobody sends without seeing it. Large words would leave the page no room.
+  const isNamedInPage = fontScale > stackFromScale;
+  const whoGetsIt =
+    pickedNames.length > 0 ? (
+      <View style={styles.lock}>
+        <Icon name="lock" size={16} color={c.ink} />
+        <Text style={[textStyles.note, styles.grow, { color: c.muted }]}>
+          {`Your name and phone number go to ${joined(pickedNames)}.`}
+        </Text>
+      </View>
+    ) : null;
+
   return (
     <Sheet
       isVisible
@@ -133,6 +146,7 @@ export function AskShopsSheet({
       footer={
         outcome || items.length === 0 || shops.length === 0 ? undefined : (
           <View style={styles.send}>
+            {isNamedInPage ? null : whoGetsIt}
             {why ? (
               <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text>
             ) : null}
@@ -170,7 +184,7 @@ export function AskShopsSheet({
           <View style={styles.who}>
             <Text
               accessibilityRole="header"
-              style={[textStyles.rowTitle, styles.grow, { color: c.ink }]}
+              style={[textStyles.rowTitle, styles.whoTitle, { color: c.ink }]}
             >
               Who should call you?
             </Text>
@@ -217,14 +231,7 @@ export function AskShopsSheet({
               detail="Shops need a name and number to call. What you filled in stays here."
             />
           )}
-          {pickedNames.length > 0 ? (
-            <View style={styles.lock}>
-              <Icon name="lock" size={16} color={c.ink} />
-              <Text style={[textStyles.note, styles.grow, { color: c.muted }]}>
-                {`Your name and phone number go to ${joined(pickedNames)}.`}
-              </Text>
-            </View>
-          ) : null}
+          {isNamedInPage ? whoGetsIt : null}
           {problem ? <Problem words={problem} /> : null}
           {send.error ? <Problem words={sendProblem(send.error)} /> : null}
         </View>
@@ -292,6 +299,8 @@ const styles = StyleSheet.create({
   send: { gap: 10 },
   why: { textAlign: 'center' },
   who: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  // Its own width first, so that the count drops to the next line when the words are large.
+  whoTitle: { flexGrow: 1, flexShrink: 1 },
   grow: { flex: 1 },
   box: { paddingHorizontal: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   lock: { flexDirection: 'row', gap: 10 },

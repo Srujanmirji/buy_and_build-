@@ -8,6 +8,7 @@ import { useListedProducts } from '@/features/catalogue/useCatalogue';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { useLocation } from '@/features/location/locationStore';
 import { PincodeBox } from '@/features/location/PincodeBox';
+import { BAR_HEIGHT, tabBarBottom } from '@/features/navigation/barMetrics';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
@@ -264,7 +265,12 @@ function YourList() {
         <View
           style={[
             styles.undo,
-            { bottom: tabSpace + 8, left: pageEdge + insets.left, right: pageEdge + insets.right },
+            {
+              // Measured from the bar itself: `tabSpace` leaves out what an iPhone's scroll view adds.
+              bottom: tabBarBottom(insets.bottom, process.env.EXPO_OS) + BAR_HEIGHT + 12,
+              left: pageEdge + insets.left,
+              right: pageEdge + insets.right,
+            },
           ]}
         >
           <UndoBar
