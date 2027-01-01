@@ -9,6 +9,7 @@ import {
   type MutationObserverOptions,
 } from '@tanstack/react-query';
 import ts from 'typescript';
+import * as enquiry from './enquiry.ts';
 import * as materialList from './materialList.ts';
 
 /** Anything a screen reaches for that the test does not care about. */
@@ -90,4 +91,246 @@ test('a send answers at once, takes what was asked off the list and asks for bot
   assert.equal(isAnswered, true);
   assert.deepEqual(list.items, [['C', 0]]);
   assert.deepEqual(asked.sort(), ['listed-products', 'my-material-enquiries']);
+});
+
+interface Drawn {
+  type: unknown;
+  props: Record<string, unknown>;
+}
+
+/** Every element of a drawing, with the file's own parts drawn too. */
+function all(each: unknown): Drawn[] {
+  if (Array.isArray(each)) return each.flatMap(all);
+  if (typeof each !== 'object' || each === null || !('props' in each)) return [];
+  const drawn = each as Drawn;
+  const own = typeof drawn.type === 'function' ? all(drawn.type(drawn.props)) : [];
+  const { children, footer, right, refreshControl } = drawn.props;
+  return [drawn, ...own, ...all([children, footer, right, refreshControl])];
+}
+
+const of = (drawn: Drawn[], type: string) =>
+  drawn.filter((each) => each.type === type).map((each) => each.props);
+const said = (drawn: Drawn[]) =>
+  of(drawn, 'Text').map((props) => [props.children].flat(3).join(''));
+
+/** Each imported part by its own name, so that a drawing can be searched for it. */
+const parts = (...names: string[]) => Object.fromEntries(names.map((name) => [name, name]));
+
+const STYLES = { StyleSheet: { create: (styles: object) => styles } };
+
+/** React, for a screen drawn more than once: state is kept between drawings. */
+function hooks() {
+  const slots: unknown[] = [];
+  let slot = 0;
+  return {
+    again: () => void (slot = 0),
+    react: {
+      useState: (initial: unknown) => {
+        const mine = slot++;
+        if (!(mine in slots)) slots[mine] = initial;
+        const set = (value: unknown) =>
+          void (slots[mine] = typeof value === 'function' ? value(slots[mine]) : value);
+        return [slots[mine], set];
+      },
+    },
+  };
+}
+
+const SHOPS = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
+  id,
+  name: `${id.toUpperCase()} Traders`,
+  sells: 1,
+  inStock: 1,
+}));
+
+function askShops(given: { picked: string[]; isGuest?: boolean; unsold?: string[] }) {
+  const spoken: string[] = [];
+  const held: object[] = [];
+  const pushed: string[] = [];
+  const sent: object[] = [];
+  const ticked: string[][] = [];
+  const { react } = hooks();
+  const { AskShopsSheet } = load<{ AskShopsSheet: (props: object) => Drawn }>(
+    './AskShopsSheet.tsx',
+    {
+      react,
+      'react-native': { ...STYLES, View: 'View', Text: 'Text' },
+      'expo-router': { router: { push: (href: string) => pushed.push(href) } },
+      '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+      '@/features/ui/Button': parts('Button'),
+      '@/features/ui/CheckboxRow': parts('CheckboxRow'),
+      '@/features/ui/Sheet': parts('Sheet'),
+      '@/features/ui/TextField': parts('TextField'),
+      '@/lib/sessionContext': {
+        useSession: () => ({ user: given.isGuest ? null : { id: 'u1' }, signOutCount: 0 }),
+      },
+      '@/lib/theme': { radius: {}, textStyles: {} },
+      '@/lib/useAnnounce': { useAnnounce: (words: string) => void (words && spoken.push(words)) },
+      '@/lib/useColors': { useColors: () => ({}) },
+      './enquiry': enquiry,
+      './enquiryHold': { holdEnquiry: (form: object) => void held.push(form) },
+      './materialList': materialList,
+      './useMarketplace': {
+        useSendEnquiryList: () => ({ mutate: (request: object) => void sent.push(request) }),
+      },
+    },
+  );
+  const drawn = all(
+    AskShopsSheet({
+      place: '/material-list',
+      pincode: '580020',
+      items: [['A', 2]],
+      products: [{ skuCode: 'A', name: 'UltraTech PPC' }],
+      shops: SHOPS,
+      picked: given.picked,
+      onPick: (next: string[]) => void ticked.push(next),
+      unsold: given.unsold ?? [],
+      message: 'By Friday',
+      onMessage: () => {},
+      isLoading: false,
+      onClose: () => {},
+    }),
+  );
+  const send = () => (of(drawn, 'Button')[0]?.onPress as () => void)();
+  return { drawn, spoken, held, pushed, sent, ticked, send };
+}
+
+test('at five ticked the other shops cannot be ticked', () => {
+  const full = askShops({ picked: ['a', 'b', 'c', 'd', 'e'] });
+  assert.deepEqual(
+    of(full.drawn, 'CheckboxRow').map((row) => row.isDisabled),
+    [false, false, false, false, false, true],
+  );
+});
+
+test('the line above Send names the ticked shops, and only they are sent to', () => {
+  const { drawn, send, sent } = askShops({ picked: ['a', 'c'] });
+  assert.ok(said(drawn).includes('Your name and phone number go to A Traders and C Traders.'));
+  send();
+  assert.deepEqual(sent, [
+    {
+      pincode: '580020',
+      sellerIds: ['a', 'c'],
+      items: [{ skuCode: 'A', quantity: 2 }],
+      message: 'By Friday',
+    },
+  ]);
+});
+
+test('a guest’s ticks and note are kept for after sign-in, and nothing is sent', () => {
+  const { send, sent, held, pushed } = askShops({ picked: ['b'], isGuest: true });
+  send();
+  assert.deepEqual(sent, []);
+  assert.deepEqual(held, [
+    {
+      place: '/material-list',
+      target: {},
+      chosen: ['b'],
+      quantityText: '',
+      message: 'By Friday',
+      signOutCount: 0,
+    },
+  ]);
+  assert.deepEqual(pushed, ['/auth?next=%2Fmaterial-list']);
+});
+
+const offer = (skuCode: string, shop: string) => ({
+  skuCode,
+  name: skuCode,
+  unit: 'bag',
+  category: 'cement',
+  imageUrl: null,
+  priceRange: null,
+  sellerId: shop,
+  sellerName: `${shop} Traders`,
+  inStock: true,
+});
+
+/** "Your list" with the sheet open. */
+function listPage() {
+  const me = 'u1';
+  const rows = ['A', 'B', 'C'].flatMap((code) => [offer(code, 'a'), offer(code, 'b')]);
+  let list = materialList.addItem(
+    materialList.claimList(materialList.EMPTY_LIST, me),
+    'A',
+    'a',
+  );
+  list = materialList.addItem(list, 'B', 'b');
+  const asked: string[] = [];
+  const { react, again } = hooks();
+  const { MaterialListPage } = load<{ MaterialListPage: () => Drawn }>('./MaterialListPage.tsx', {
+    react,
+    'react-native': { ...STYLES, View: 'View', Text: 'Text', ScrollView: 'ScrollView' },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    '@/features/catalogue/useCatalogue': {
+      useListedProducts: () => ({
+        data: rows,
+        error: null,
+        refetch: async () => void asked.push('offers'),
+      }),
+    },
+    '@/features/location/locationStore': { useLocation: () => ({ pincode: '580020' }) },
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    '@/features/ui/Button': parts('Button'),
+    '@/features/ui/PullToRefresh': parts('PullToRefresh'),
+    '@/features/ui/UndoBar': parts('UndoBar'),
+    '@/lib/sessionContext': { useSession: () => ({ signOutCount: 0 }) },
+    '@/lib/theme': { pageEdge: 16, textStyles: {} },
+    '@/lib/useColors': { useColors: () => ({}) },
+    '@/lib/useKeyboardInset': { useKeyboardInset: () => 0 },
+    './AskShopsSheet': parts('AskShopsSheet'),
+    './enquiry': enquiry,
+    './materialList': materialList,
+    './useEnquirySheet': {
+      useEnquirySheet: () => ({ enquire: () => {}, sheet: { target: {}, onClose: () => {} } }),
+    },
+    './useMaterialList': {
+      useMaterialList: () => ({ list, isRead: true }),
+      materialListStore: {
+        change: async (edit: (current: typeof list) => typeof list) => void (list = edit(list)),
+      },
+    },
+  });
+  const draw = () => {
+    // Twice, as React draws again after state set while drawing.
+    const once = () => {
+      again();
+      const page = MaterialListPage();
+      return all((page.type as () => Drawn)());
+    };
+    once();
+    return once();
+  };
+  const sheet = () => of(draw(), 'AskShopsSheet')[0] as Record<string, unknown>;
+  const change = (edit: (current: typeof list) => typeof list) => void (list = edit(list));
+  return { draw, sheet, change, asked };
+}
+
+test('an unticked shop stays unticked when more is added from another shop’s page', () => {
+  const { sheet, change } = listPage();
+  assert.deepEqual(sheet().picked, ['a', 'b']);
+  (sheet().onPick as (next: string[]) => void)(['a']);
+  change((list) => materialList.addItem(list, 'C', 'a'));
+  assert.deepEqual(sheet().picked, ['a']);
+});
+
+test('the next person to sign in finds none of the ticks, note or Undo', () => {
+  const { draw, sheet, change } = listPage();
+  (sheet().onPick as (next: string[]) => void)(['a']);
+  (sheet().onMessage as (text: string) => void)('By Friday');
+  (of(draw(), 'Button').find((button) => button.label === 'Clear')?.onPress as () => void)();
+  assert.equal(of(draw(), 'UndoBar').length, 1);
+
+  change((list) => materialList.addItem(materialList.claimList(list, 'u2'), 'C'));
+  assert.equal(of(draw(), 'UndoBar').length, 0);
+  assert.deepEqual(sheet().picked, ['a', 'b']);
+  assert.equal(sheet().message, '');
+});
+
+test('your list can be pulled to ask for prices and shops again', async () => {
+  const { draw, asked } = listPage();
+  const [scroller] = of(draw(), 'ScrollView');
+  const pull = (scroller?.refreshControl as Drawn).props.onRefresh as () => Promise<unknown>;
+  await pull();
+  assert.deepEqual(asked, ['offers']);
 });
