@@ -76,6 +76,15 @@ export function AskShopsSheet({
   // Taken at the tap: by the time the answer shows, what was sent has left the list.
   const [names, setNames] = useState<SentNames | null>(null);
   const close = () => onClose(send.isSuccess);
+  const limitWords =
+    picked.length >= MAX_SELLERS ? `${MAX_SELLERS} picked. Untick one to pick another.` : '';
+  const unsoldWords =
+    unsold.length > 0
+      ? `Nobody you picked sells ${joined(unsold)}. ${unsold.length === 1 ? 'It stays' : 'They stay'} on your list.`
+      : '';
+  // Said aloud: the rows go dim and the line appears with nothing else to tell a screen reader why.
+  useAnnounce(limitWords);
+  useAnnounce(unsoldWords);
 
   if (block) {
     return (
@@ -166,9 +175,7 @@ export function AskShopsSheet({
               Who should call you?
             </Text>
             <Text style={[textStyles.note, { color: c.muted }]} accessibilityLiveRegion="polite">
-              {picked.length >= MAX_SELLERS
-                ? `${MAX_SELLERS} picked. Untick one to pick another.`
-                : `${picked.length} picked, up to ${MAX_SELLERS}`}
+              {limitWords || `${picked.length} picked, up to ${MAX_SELLERS}`}
             </Text>
           </View>
           <View style={[styles.box, { backgroundColor: c.page }]}>
@@ -188,9 +195,9 @@ export function AskShopsSheet({
               </View>
             ))}
           </View>
-          {unsold.length > 0 ? (
-            <Text style={[textStyles.note, { color: c.ink }]}>
-              {`Nobody you picked sells ${joined(unsold)}. ${unsold.length === 1 ? 'It stays' : 'They stay'} on your list.`}
+          {unsoldWords ? (
+            <Text style={[textStyles.note, { color: c.ink }]} accessibilityLiveRegion="polite">
+              {unsoldWords}
             </Text>
           ) : null}
           <TextField

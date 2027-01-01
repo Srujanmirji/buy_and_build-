@@ -195,12 +195,22 @@ function askShops(given: { picked: string[]; isGuest?: boolean; unsold?: string[
   return { drawn, spoken, held, pushed, sent, ticked, send };
 }
 
-test('at five ticked the other shops cannot be ticked', () => {
+test('at five ticked the other shops cannot be ticked, and that is said aloud', () => {
   const full = askShops({ picked: ['a', 'b', 'c', 'd', 'e'] });
   assert.deepEqual(
     of(full.drawn, 'CheckboxRow').map((row) => row.isDisabled),
     [false, false, false, false, false, true],
   );
+  assert.deepEqual(full.spoken, ['5 picked. Untick one to pick another.']);
+  assert.deepEqual(askShops({ picked: ['a'] }).spoken, []);
+});
+
+test('what nobody ticked sells is said aloud on both phones', () => {
+  const { drawn, spoken } = askShops({ picked: ['a'], unsold: ['River sand'] });
+  const words = 'Nobody you picked sells River sand. It stays on your list.';
+  assert.deepEqual(spoken, [words]);
+  const line = of(drawn, 'Text').find((props) => [props.children].flat(3).join('') === words);
+  assert.equal(line?.accessibilityLiveRegion, 'polite');
 });
 
 test('the line above Send names the ticked shops, and only they are sent to', () => {
