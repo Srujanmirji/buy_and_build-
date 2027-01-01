@@ -17,12 +17,12 @@ function renderFooter() {
 }
 
 describe('Footer', () => {
-  it('shows every non-premium link, pointing where it says', () => {
+  it('shows every link that needs no switch, pointing where it says', () => {
     renderFooter();
     const footer = screen.getByRole('contentinfo');
 
     for (const column of FOOTER_COLUMNS) {
-      for (const link of column.links.filter((entry) => !entry.isPremium)) {
+      for (const link of column.links.filter((entry) => !entry.isPremium && !entry.isOrdering)) {
         expect(within(footer).getByRole('link', { name: link.label })).toHaveAttribute('href', link.to);
       }
     }

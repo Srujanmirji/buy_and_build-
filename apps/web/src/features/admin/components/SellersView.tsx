@@ -3,17 +3,11 @@ import type { AdminSeller, StaffRole } from '@buybuild/contracts/types';
 import { fetchSellers, setSellerCommission, setSellerStatus } from '../admin.api';
 import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { formatPhone } from '@buybuild/utils/formatters';
+import { hasNoRate, isLive, needsRate } from '../seller-trading';
 import { getStaffCapabilities } from '../staff-permissions';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 
 const SELLER_FILTERS = ['all', 'trading', 'needs_commission', 'suspended'] as const;
-
-type Trading = Pick<AdminSeller, 'status' | 'commissionBp' | 'pincodeCount'>;
-
-/** A rate is needed only while buyers can order; until then a shop is live without one. */
-const needsRate = (seller: Trading) => MATERIALS_ORDERING && (seller.commissionBp ?? null) === null;
-/** The same rule as the server's `canSell`. */
-const isLive = (seller: Trading) => seller.status === 'active' && seller.pincodeCount > 0 && !needsRate(seller);
 
 /** Shops with buyers waiting first, the longest wait at the top; the rest stay newest first. */
 const byLongestWait = (a: AdminSeller, b: AdminSeller) =>
@@ -25,6 +19,7 @@ export function SellersView({
   staffRoles?: readonly StaffRole[];
 }) {
   const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
+  const isOrdering = useIsOrderingOpen();
   const [sellers, setSellers] = useState<AdminSeller[]>([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -53,11 +48,12 @@ export function SellersView({
         return false;
       }
       if (filter === 'suspended') return s.status === 'suspended';
-      if (filter === 'needs_commission') return needsRate(s);
-      if (filter === 'trading') return isLive(s);
+      // Listed while ordering is closed too, so the rates can be set before it opens.
+      if (filter === 'needs_commission') return hasNoRate(s);
+      if (filter === 'trading') return isLive(s, isOrdering);
       return true;
     }).sort(byLongestWait);
-  }, [sellers, search, filter]);
+  }, [sellers, search, filter, isOrdering]);
 
   if (isLoading) return <p className="text-sm text-on-surface-variant">Loading sellers…</p>;
 
@@ -100,7 +96,7 @@ export function SellersView({
               ['needs_commission', 'Missing rate'],
               ['suspended', 'On hold'],
             ] as const
-          ).filter(([id]) => MATERIALS_ORDERING || id !== 'needs_commission').map(([id, label]) => (
+          ).map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -128,7 +124,7 @@ export function SellersView({
               setSellers((current) =>
                 current.map((row) =>
                   row.id === seller.id
-                    ? { ...row, commissionBp, canSell: isLive({ ...row, commissionBp }) }
+                    ? { ...row, commissionBp, canSell: isLive({ ...row, commissionBp }, isOrdering) }
                     : row,
                 ),
               )
@@ -137,7 +133,7 @@ export function SellersView({
               setSellers((current) =>
                 current.map((row) =>
                   row.id === seller.id
-                    ? { ...row, status, canSell: isLive({ ...row, status }) }
+                    ? { ...row, status, canSell: isLive({ ...row, status }, isOrdering) }
                     : row,
                 ),
               )
@@ -162,6 +158,7 @@ function SellerRow({
   onSaved: (commissionBp: number) => void;
   onStatusChanged: (status: 'active' | 'suspended') => void;
 }) {
+  const isOrdering = useIsOrderingOpen();
   const [percent, setPercent] = useState(
     seller.commissionBp === null || seller.commissionBp === undefined
       ? ''
@@ -315,7 +312,7 @@ function SellerRow({
         </p>
       )}
 
-      {!MATERIALS_ORDERING && (
+      {!isOrdering && (
         <p className="text-xs text-on-surface-variant">Only needed for online orders, which are not open yet.</p>
       )}
 
@@ -359,14 +356,15 @@ function SellerRow({
 }
 
 function TradingState({ seller }: { seller: AdminSeller }) {
+  const isOrdering = useIsOrderingOpen();
   if (seller.status === 'suspended') {
     return <span className="text-xs font-bold text-rose-700">Suspended</span>;
   }
-  if (needsRate(seller)) {
+  if (needsRate(seller, isOrdering)) {
     return <span className="text-xs font-bold text-amber-800">Needs a commission rate</span>;
   }
   if (seller.pincodeCount === 0) {
     return <span className="text-xs font-bold text-amber-800">Delivers nowhere yet</span>;
   }
-  return <span className="text-xs font-bold text-emerald-700">{MATERIALS_ORDERING ? 'Trading' : 'Live'}</span>;
+  return <span className="text-xs font-bold text-emerald-700">{isOrdering ? 'Trading' : 'Live'}</span>;
 }

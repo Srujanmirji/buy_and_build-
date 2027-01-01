@@ -1035,6 +1035,10 @@ didn't load, so that part is unverified.
   open, scrolls to and reads out which orders were placed, and Place order
   again sends only what's left. Each placed order's idempotency key is
   forgotten, so ordering the same items again is a new order.
+- **Ordering closes meanwhile** (2027-01-01). Checkout says "Online ordering is
+  closed at the moment.", never "Press Place order again". If an earlier try went
+  unanswered, the note sends the buyer to Orders to see if it was placed, and
+  VoiceOver says so too. That seller is asked first on the next press.
 - **After.** One order opens it, as before. Several open Orders, whose rows now
   say "Sold by X". Push is offered once, after everything is placed.
 - **Tap targets.** The cart's quantity and Remove buttons now meet `minTouch`

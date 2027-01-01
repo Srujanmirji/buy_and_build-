@@ -2,10 +2,11 @@ import type { MetaFunction } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, Navigate } from 'react-router';
-import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { useIsOrderingKnown, useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
+import { Skeleton } from '@buybuild/ui/Skeleton';
 import { formatINR } from '@buybuild/utils/formatters';
 import { removeFromCart, setQuantity, useCart } from '../../../shared/stores/cart.store';
 import { useIsHydrated } from '../../../shared/hooks/use-is-hydrated';
@@ -41,15 +42,22 @@ export const meta: MetaFunction = () => [
 /** A fetch that never reached the server, as opposed to one the server refused. */
 const isConnectionLost = (error: unknown) => error instanceof TypeError;
 
+/** The head admin closed ordering while the buyer was at checkout. */
+const isOrderingClosed = (error: unknown) =>
+  error instanceof ApiError && error.code === 'ORDERING_CLOSED';
+
 /**
  * No answer we can trust: the connection dropped, the server or a proxy in
  * front of it failed, or the reply couldn't be read. The order may have been
  * placed, so the same key must be sent again, never a new one.
+ *
+ * Ordering being closed is a 503 too, but a clear answer: nothing was placed,
+ * and pressing Place order again cannot help.
  */
 const isUnanswered = (error: unknown) =>
   isConnectionLost(error) ||
   error instanceof UnreadableResponseError ||
-  (error instanceof ApiError && error.status >= 500);
+  (error instanceof ApiError && error.status >= 500 && !isOrderingClosed(error));
 
 /** A copy of `record` without `key`. */
 const without = <T,>(record: Record<string, T>, key: string): Record<string, T> =>
@@ -286,6 +294,8 @@ export function CheckoutPage() {
   // were sent. After a reload they are gone (they are never stored), so the
   // buyer types them again; the held seller's key still can't place it twice.
   const [isHeldThisVisit, setIsHeldThisVisit] = useState(false);
+  // The last press found ordering closed: nothing more can be placed or paid for.
+  const [hasClosed, setHasClosed] = useState(false);
   // The server's copy of where each placed order is going, by order code.
   const [deliveries, setDeliveries] = useState<Record<string, Delivery>>({});
   // Once anything is placed, every order from this checkout goes to the same
@@ -433,6 +443,7 @@ export function CheckoutPage() {
     setIsPlacing(true);
     setLoadError('');
     setPlaceError('');
+    setHasClosed(false);
     const placed: PlacedOrder[] = [...placedSoFar];
     // Orders a retry got back already paid: not offered for payment again.
     const alreadyPaid = new Set<string>();
@@ -475,6 +486,8 @@ export function CheckoutPage() {
           .filter((item) => offers.has(item.sku.offerId))
           .map((item) => ({ offerId: item.sku.offerId, quantity: item.quantity }));
       };
+      // Held sellers go first: a refusal stops the rest, and theirs may be placed already.
+      const isHeldKey = (sellerKey: string) => attempt.current?.pending[sellerKey] !== undefined;
       const sends = [
         ...totals.groups.map((group) => ({
           sellerKey: group.sellerKey,
@@ -485,7 +498,7 @@ export function CheckoutPage() {
         ...Object.entries(attempt.current?.pending ?? {})
           .filter(([sellerKey]) => !totals.groups.some((group) => group.sellerKey === sellerKey))
           .map(([sellerKey, held]) => ({ sellerKey, sellerName: held.sellerName, lines: [], label: held.label })),
-      ];
+      ].sort((a, b) => Number(isHeldKey(b.sellerKey)) - Number(isHeldKey(a.sellerKey)));
       sendOrder = sends;
       // Every held seller is checked before anything is sent: nothing goes
       // out while a held one can't be checked as it was first sent.
@@ -575,6 +588,7 @@ export function CheckoutPage() {
       }
       setHeldSellers(Object.keys(attempt.current?.pending ?? {}));
       if (isUnanswered(error)) setIsHeldThisVisit(true);
+      setHasClosed(isOrderingClosed(error));
       const reason = isUnanswered(error)
         ? isConnectionLost(error)
           ? 'Your connection dropped before we heard back. Press Place order again — you will not get a second order.'
@@ -645,6 +659,8 @@ export function CheckoutPage() {
             setPlacedOrders((current) => current.filter((placed) => placed.orderCode !== order.orderCode));
             continue;
           }
+          // The next is still asked: it may be paid or cancelled already, and says so.
+          if (isOrderingClosed(error)) setHasClosed(true);
           // This happened before Cashfree took money — payments switched off,
           // a dropped connection opening it — so this order stands unpaid and
           // is collected on delivery. The next may still go through.
@@ -664,6 +680,9 @@ export function CheckoutPage() {
   };
 
   const paymentOf = (orderCode: string): PaymentState => payments[orderCode] ?? 'unpaid';
+  // One seller's order may be paid already, from the buyer's orders, before another's is placed.
+  const unpaidSoFar = placedSoFar.filter((order) => paymentOf(order.orderCode) !== 'paid').length;
+  const isSomePaidSoFar = unpaidSoFar < placedSoFar.length;
   const allPaid =
     placedOrders.length > 0 && placedOrders.every((order) => paymentOf(order.orderCode) === 'paid');
   const anyChecking = placedOrders.some((order) => paymentOf(order.orderCode) === 'checking');
@@ -832,6 +851,22 @@ export function CheckoutPage() {
               pay again. If it did not, you can pay for it or cancel it from your orders. An order not
               paid within 3 days is cancelled.
             </p>
+          ) : hasClosed ? (
+            <p
+              data-testid="order-payment-closed"
+              className="text-xs text-on-surface-variant mt-6 leading-relaxed"
+            >
+              {placedOrders.some((order) => paymentOf(order.orderCode) === 'paid')
+                ? 'Payment received for the orders marked paid. '
+                : 'No payment has been taken. '}
+              Online ordering has just closed, so you can&rsquo;t pay for{' '}
+              {placedOrders.length > 1 ? 'the unpaid orders' : 'this order'} for now. You can cancel{' '}
+              {placedOrders.length > 1 ? 'them' : 'it'} from{' '}
+              <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
+                your orders
+              </Link>
+              . An order not paid within 3 days is cancelled.
+            </p>
           ) : placedOrders.some((order) => paymentOf(order.orderCode) === 'paid') ? (
             <p
               data-testid="order-part-paid"
@@ -903,14 +938,19 @@ export function CheckoutPage() {
             check out.
           </h2>
           <p className="text-xs text-on-surface-variant leading-relaxed">
-            They&rsquo;re waiting for payment, and are cancelled if not paid within{' '}
-            {UNPAID_ORDER_DAYS} days.
+            {unpaidSoFar === 0
+              ? 'Payment received.'
+              : `${isSomePaidSoFar ? 'Those not paid yet' : 'They'} ${
+                  hasClosed
+                    ? 'can’t be paid for while online ordering is closed'
+                    : 'are waiting for payment'
+                }, and are cancelled if not paid within ${UNPAID_ORDER_DAYS} days.`}
           </p>
           <Link
             to="/account/orders"
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 text-sm font-bold text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Pay for your orders
+            {hasClosed || unpaidSoFar === 0 ? 'See your orders' : 'Pay for your orders'}
           </Link>
         </div>
       </div>
@@ -1320,15 +1360,25 @@ export function CheckoutPage() {
                 role="status"
                 className="mt-4 text-xs text-on-surface bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2"
               >
-                <p className="font-bold">
-                  We didn’t hear back about this order, so it may already be placed. Press Place order
-                  to check — you won’t get two.{' '}
-                  {isHeldThisVisit
-                    ? 'Changes are locked until we hear back.'
-                    : 'This seller’s items are locked until we hear back; the delivery details you enter now are used only if the first try didn’t reach us.'}
-                </p>
+                {hasClosed ? (
+                  <p className="font-bold">
+                    We didn’t hear back about this order, and online ordering has closed since. Look in{' '}
+                    <Link to="/account/orders" className="text-primary underline underline-offset-2">
+                      your orders
+                    </Link>{' '}
+                    to see if it was placed.
+                  </p>
+                ) : (
+                  <p className="font-bold">
+                    We didn’t hear back about this order, so it may already be placed. Press Place order
+                    to check — you won’t get two.{' '}
+                    {isHeldThisVisit
+                      ? 'Changes are locked until we hear back.'
+                      : 'This seller’s items are locked until we hear back; the delivery details you enter now are used only if the first try didn’t reach us.'}
+                  </p>
+                )}
                 {/* Said up front: with these items gone, Place order can't check it. */}
-                {catalogue !== null &&
+                {!hasClosed && catalogue !== null &&
                   Object.entries(attempt.current?.pending ?? {})
                     .filter(([sellerKey]) => !totals.groups.some((group) => group.sellerKey === sellerKey))
                     .map(([sellerKey, held]) => (
@@ -1394,17 +1444,22 @@ export function CheckoutPage() {
                     <li key={order.orderCode}>
                       <span className="font-mono font-bold">{order.orderCode}</span> ·{' '}
                       {order.sellerName}
+                      {paymentOf(order.orderCode) === 'paid' && ' · Paid'}
                     </li>
                   ))}
                 </ul>
-                <p className="text-on-surface-variant leading-relaxed">
-                  These are placed and waiting for payment. You&rsquo;ll pay for them with the rest,
-                  or from{' '}
-                  <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
-                    your orders
-                  </Link>{' '}
-                  (they&rsquo;re cancelled if not paid within {UNPAID_ORDER_DAYS} days).
-                </p>
+                {unpaidSoFar > 0 && (
+                  <p className="text-on-surface-variant leading-relaxed">
+                    {isSomePaidSoFar ? 'Those not paid yet' : 'These'}{' '}
+                    {hasClosed
+                      ? 'are placed, but can’t be paid for while online ordering is closed. See or cancel them in'
+                      : 'are placed and waiting for payment. You’ll pay for them with the rest, or from'}{' '}
+                    <Link to="/account/orders" className="font-bold text-primary underline underline-offset-2">
+                      your orders
+                    </Link>{' '}
+                    (they&rsquo;re cancelled if not paid within {UNPAID_ORDER_DAYS} days).
+                  </p>
+                )}
               </div>
             )}
 
@@ -1441,7 +1496,7 @@ export function CheckoutPage() {
                 is switched on, and states the 3-day cancel the server enforces. */}
             <p className="text-xs text-on-surface-variant mt-3 leading-relaxed">
               Nothing is charged until you pay. An order not paid within 3 days is cancelled; you
-              can pay for it or cancel it from your orders.
+              can {hasClosed ? 'cancel it' : 'pay for it or cancel it'} from your orders.
             </p>
           </Card>
         </aside>
@@ -1478,7 +1533,15 @@ function GroupDelivery({ quote }: { quote: DeliveryQuote | undefined }) {
  * Admins get through, to make the first real payment before launch.
  */
 function CheckoutRoute() {
-  return useMaterialsOrdering() ? <CheckoutPage /> : <Navigate to="/materials" replace />;
+  const isOrdering = useMaterialsOrdering();
+  const isKnown = useIsOrderingKnown();
+  if (isOrdering) return <CheckoutPage />;
+  if (isKnown) return <Navigate to="/materials" replace />;
+  return (
+    <div className="bg-surface min-h-screen px-4 py-8 sm:px-6 lg:px-8" role="status" aria-label="Loading checkout">
+      <Skeleton variant="rectangular" className="mx-auto h-32 max-w-container-max rounded-2xl" />
+    </div>
+  );
 }
 
 // Route module: the framework renders the default export for this path.

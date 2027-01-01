@@ -1,5 +1,5 @@
 import { usePremium } from '../api/premium.api';
-import { MATERIALS_ORDERING } from '../lib/materials-ordering';
+import { useIsOrderingOpen } from './use-materials-ordering';
 
 /**
  * Whether the help forms offer billing as a topic: only once something can be
@@ -8,7 +8,8 @@ import { MATERIALS_ORDERING } from '../lib/materials-ordering';
  */
 export function useBillingTopic(): boolean {
   const premium = usePremium();
+  const isOrdering = useIsOrderingOpen();
   return (
-    MATERIALS_ORDERING || premium?.isPurchasable === true || premium?.isOwnerPurchasable === true
+    isOrdering || premium?.isPurchasable === true || premium?.isOwnerPurchasable === true
   );
 }

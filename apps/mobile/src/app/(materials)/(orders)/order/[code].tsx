@@ -261,8 +261,8 @@ function NotPaid({ onCancel }: { onCancel: () => void }) {
     <OverlapCard>
       <SectionTitle title="Not paid yet" variant="heading" />
       <Text style={[textStyles.body, styles.unpaid, { color: c.ink }]}>
-        Pay for this order on the website: sign in, open Your orders and choose Pay now. An order
-        not paid within 3 days is cancelled.
+        Pay for this order on the website: sign in, open Your orders and choose Pay now. You can’t
+        pay while online ordering is closed. An order not paid within 3 days is cancelled.
       </Text>
       <View style={styles.buttons}>
         <Button

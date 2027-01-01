@@ -9,7 +9,7 @@ interface ImportMetaEnv {
   readonly VITE_GOOGLE_MAPS_API_KEY?: string;
   /** "true" shows example professionals in a production build's services directory. */
   readonly VITE_SHOW_EXAMPLE_PROVIDERS?: string;
-  /** "true" turns the materials cart and checkout back on. Off: buyers send enquiries. */
+  /** "true" opens the materials checkout on a developer's machine and in tests. The live site follows the admin panel. */
   readonly VITE_MATERIALS_ORDERING?: string;
 }
 

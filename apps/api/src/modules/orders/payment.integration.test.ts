@@ -17,6 +17,9 @@ import { OrdersRepository } from './orders.repository.js';
 import { createOrdersRouter } from './orders.routes.js';
 import { OrdersService } from './orders.service.js';
 
+/** Ordering is open: ordering-switch.routes.test.ts covers it closed. */
+const OPEN = { isOpen: async () => true };
+
 /**
  * The money path against real Postgres and the real migrations: the payment
  * SQL, the stock it takes, and every way a payment can be reported — the
@@ -250,7 +253,7 @@ test('a second "Pay" reuses the open Cashfree order, so a payment in the first w
     payment_session_id: 'session_A',
   }));
 
-  const intent = await service.startPayment('BB-0001', userId);
+  const intent = await service.startPayment('BB-0001', userId, true);
 
   assert.equal(intent.paymentSessionId, 'session_A');
   assert.equal(intent.isTestMode, true);
@@ -274,7 +277,7 @@ test('an expired Cashfree order is replaced by a new one', async (t) => {
         },
   );
 
-  const intent = await service.startPayment('BB-0001', userId);
+  const intent = await service.startPayment('BB-0001', userId, true);
 
   assert.equal(intent.paymentSessionId, 'session_B');
   const created = calls.find((c) => c.method === 'POST')!.body as { order_id: string };
@@ -297,7 +300,7 @@ test('a "Pay" that loses a race to another one opens nothing the buyer could pay
     };
   });
 
-  await assert.rejects(() => service.startPayment('BB-0001', userId), /already open/);
+  await assert.rejects(() => service.startPayment('BB-0001', userId, true), /already open/);
   assert.equal((await state()).gateway_order_id, 'cf_other');
 });
 
@@ -309,8 +312,45 @@ test('"Pay" on an order Cashfree already has paid records it instead of charging
       : { order_id: 'cf_A', order_status: 'PAID', payment_session_id: 'session_A' },
   );
 
-  await assert.rejects(() => service.startPayment('BB-0001', userId), /already been paid/);
+  await assert.rejects(() => service.startPayment('BB-0001', userId, true), /already been paid/);
   assert.equal((await state()).payment_status, 'paid');
+});
+
+test('while ordering is closed, no payment opens, new or already started', async (t) => {
+  const calls = stubCashfree(t, () => ({
+    order_id: 'cf_A',
+    order_status: 'ACTIVE',
+    payment_session_id: 'session_A',
+  }));
+  for (const paymentStatus of ['unpaid', 'pending'] as const) {
+    const { service, state, userId } = await setup(paymentStatus);
+    await assert.rejects(() => service.startPayment('BB-0001', userId, false), {
+      code: 'ORDERING_CLOSED',
+    });
+    assert.equal((await state()).payment_status, paymentStatus);
+  }
+  assert.deepEqual(
+    calls.map((call) => call.method),
+    ['GET'],
+  );
+});
+
+test('while ordering is closed, an order Cashfree has been paid for still says so', async (t) => {
+  const { service, state, userId } = await setup('pending');
+  stubCashfree(t, (call) =>
+    call.url.endsWith('/payments')
+      ? payments({ id: 'pay_1', status: 'SUCCESS' })
+      : { order_id: 'cf_A', order_status: 'PAID', payment_session_id: 'session_A' },
+  );
+
+  await assert.rejects(() => service.startPayment('BB-0001', userId, false), {
+    code: 'ALREADY_PAID',
+  });
+  assert.equal((await state()).payment_status, 'paid');
+  // And again, from our own record.
+  await assert.rejects(() => service.startPayment('BB-0001', userId, false), {
+    code: 'ALREADY_PAID',
+  });
 });
 
 test('the first "Pay" opens a Cashfree order for the stored amount', async (t) => {
@@ -322,7 +362,7 @@ test('the first "Pay" opens a Cashfree order for the stored amount', async (t) =
   }));
 
   const before = Date.now();
-  const intent = await service.startPayment('BB-0001', userId);
+  const intent = await service.startPayment('BB-0001', userId, true);
 
   assert.equal(intent.paymentSessionId, 'session_B');
   assert.equal(intent.amountPaise, 256000);
@@ -360,14 +400,14 @@ test('Cashfree is told where to send the buyer back to, once the site address is
   }));
 
   delete process.env.WEB_ORIGIN;
-  await service.startPayment('BB-0001', userId);
+  await service.startPayment('BB-0001', userId, true);
   assert.equal((calls[0]!.body as { order_meta?: unknown }).order_meta, undefined);
 
   // Another order, with the site address set.
   calls.length = 0;
   process.env.WEB_ORIGIN = 'https://www.example.in';
   const { service: again, userId: buyer } = await setup('unpaid');
-  await again.startPayment('BB-0001', buyer);
+  await again.startPayment('BB-0001', buyer, true);
   assert.deepEqual((calls[0]!.body as { order_meta?: unknown }).order_meta, {
     // A page the website has: the buyer's orders. It has none for one order.
     return_url: 'https://www.example.in/account/orders',
@@ -473,7 +513,7 @@ test('the webhook route believes only a payload signed with the client secret', 
     undefined,
     undefined,
     undefined,
-    createOrdersRouter(service, identity as never, { categories: async () => [] } as never),
+    createOrdersRouter(service, identity as never, { categories: async () => [] } as never, OPEN),
   ).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise<void>((done) => server.close(() => done())));
@@ -528,7 +568,7 @@ test('a webhook registered with a trailing slash still verifies', async (t) => {
     undefined,
     undefined,
     undefined,
-    createOrdersRouter(service, identity as never, { categories: async () => [] } as never),
+    createOrdersRouter(service, identity as never, { categories: async () => [] } as never, OPEN),
   ).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise<void>((done) => server.close(() => done())));

@@ -1,4 +1,3 @@
-import { MATERIALS_ORDERING } from '../../shared/lib/materials-ordering';
 /**
  * The footer's link columns, as data — one set for every page.
  *
@@ -12,6 +11,8 @@ export interface FooterLink {
   to: string;
   /** Shown only while Premium is switched on. */
   isPremium?: boolean;
+  /** Shown only while buyers can order. */
+  isOrdering?: boolean;
 }
 
 export interface FooterColumn {
@@ -34,8 +35,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     title: 'Materials',
     links: [
       { label: 'Browse materials', to: '/materials' },
-      // The cart is hidden while materials take enquiries instead of orders.
-      ...(MATERIALS_ORDERING ? [{ label: 'Your cart', to: '/checkout' }] : []),
+      { label: 'Your cart', to: '/checkout', isOrdering: true },
       { label: 'Sell on Buy N Build', to: '/seller' },
     ],
   },

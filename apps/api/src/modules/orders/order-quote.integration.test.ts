@@ -17,6 +17,9 @@ import { OrdersRepository } from './orders.repository.js';
 import { createOrdersRouter } from './orders.routes.js';
 import { OrdersService } from './orders.service.js';
 
+/** Ordering is open: ordering-switch.routes.test.ts covers it closed. */
+const OPEN = { isOpen: async () => true };
+
 /**
  * POST /v1/orders/quote over HTTP, against real Postgres: who may ask, what a
  * bad request gets back, and that asking changes nothing.
@@ -60,6 +63,7 @@ async function setup(t: TestContext) {
       new OrdersService(new OrdersRepository(db as never)),
       identity as never,
       { categories: async () => [] } as never,
+    OPEN,
     ),
   ).listen(0, '127.0.0.1');
   await once(server, 'listening');

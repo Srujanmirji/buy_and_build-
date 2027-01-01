@@ -11,7 +11,11 @@ import {
   getStoredPlace,
   useSelectedPlace,
 } from '../../../shared/stores/location.store';
-import { getSession, useSession } from '../../../shared/stores/session.store';
+import {
+  effectiveSessionStaffRoles,
+  getSession,
+  useSession,
+} from '../../../shared/stores/session.store';
 import { EnquiryListItem, quantityBoxId } from '../components/EnquiryListItem';
 import { EmptyList, LoadError, Loading, UndoLine } from '../components/EnquiryListStates';
 import { EnquiryShops } from '../components/EnquiryShops';
@@ -186,8 +190,8 @@ export function EnquiryListPage() {
 
   const signedIn = () => {
     setIsSigningIn(false);
-    // Admins have the cart, not the list.
-    if (getSession()?.role === 'admin') return;
+    // Head admins have the cart, not the list.
+    if (effectiveSessionStaffRoles(getSession()).includes('head_admin')) return;
     // Never by itself to another place, or to other ticks, than when Send was pressed.
     if (getStoredPlace().pincode !== askedFor.current.pincode) {
       setRefusal('Your place changed. Check the shops, then send.');

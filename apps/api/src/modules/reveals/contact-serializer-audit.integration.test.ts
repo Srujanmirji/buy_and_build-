@@ -232,6 +232,8 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/memberships', 'admin'],
     ['/v1/admin/support-tickets', 'admin', 'TKT-7Q'],
     ['/v1/support/tickets', 'buyer', 'TKT-7Q'],
+    // Whether ordering is open, shown before sign-in: a yes or no and nothing else.
+    ['/v1/materials/ordering', null],
     ['/v1/materials/enquiries', 'buyer', 'MATERIAL-7Q'],
     ['/v1/admin/seller-applications', 'admin', 'SELW-7Q'],
     [`/v1/admin/seller-applications/${ids.sellerApplicationId}/documents`, 'admin', 'seller.pdf'],
@@ -257,6 +259,7 @@ function checks(ids: Awaited<ReturnType<typeof seed>>): Check[] {
     ['/v1/admin/ledger', 'admin'],
     ['/v1/admin/unapplied-payments', 'admin'],
     ['/v1/admin/premium', 'admin'],
+    ['/v1/admin/ordering', 'admin'],
     ['/v1/admin/revenue-sheets', 'admin'],
     ['/v1/admin/revenue-sheets/export.csv', 'admin'],
   ];

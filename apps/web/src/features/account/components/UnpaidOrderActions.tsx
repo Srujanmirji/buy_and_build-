@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Order } from '@buybuild/contracts/types';
 import { Button } from '@buybuild/ui/Button';
 import { cancelOrder, startOrderPayment } from '../../../shared/api/orders.api';
+import { setOrderingOpen } from '../../../shared/api/ordering.api';
 import { ApiError } from '../../../shared/api/problem';
+import { useIsPaymentClosed } from '../../../shared/hooks/use-materials-ordering';
 import {
   confirmPaymentWithRetries,
   payWithCashfree,
@@ -52,6 +54,8 @@ interface UnpaidOrderActionsProps {
 }
 
 export function UnpaidOrderActions({ order, onCancelled, onReload }: UnpaidOrderActionsProps) {
+  const isClosed = useIsPaymentClosed();
+  const closedNoteId = `order-${order.id}-payment-closed`;
   const [isPaying, setIsPaying] = useState(false);
   // Paid, but the list couldn't be fetched to show it: never offer to pay again.
   const [isPaid, setIsPaid] = useState(false);
@@ -72,6 +76,11 @@ export function UnpaidOrderActions({ order, onCancelled, onReload }: UnpaidOrder
     }
   }, [isConfirming]);
 
+  // A refusal that said ordering was closed is out of date once it opens.
+  useEffect(() => {
+    if (!isClosed) setError('');
+  }, [isClosed]);
+
   const pay = async () => {
     setIsPaying(true);
     setError('');
@@ -89,6 +98,8 @@ export function UnpaidOrderActions({ order, onCancelled, onReload }: UnpaidOrder
           );
           if (latest && !isAwaitingPayment(latest)) return;
         }
+        // Closed since this page loaded: every other Pay now here goes off too.
+        if (cause instanceof ApiError && cause.code === 'ORDERING_CLOSED') setOrderingOpen(false);
         // Includes a refusal the fresh list couldn't explain: the server's reason stands.
         throw cause;
       }
@@ -118,7 +129,8 @@ export function UnpaidOrderActions({ order, onCancelled, onReload }: UnpaidOrder
           type="button"
           size="md"
           isLoading={isPaying}
-          disabled={isPaying || isPaid}
+          disabled={isPaying || isPaid || isClosed}
+          aria-describedby={isClosed ? closedNoteId : undefined}
           onClick={() => void pay()}
         >
           Pay now
@@ -134,6 +146,12 @@ export function UnpaidOrderActions({ order, onCancelled, onReload }: UnpaidOrder
           Cancel order
         </Button>
       </div>
+      {isClosed && !isPaid && (
+        <p id={closedNoteId} className="mt-3 text-xs font-medium text-on-surface-variant">
+          You can&rsquo;t pay for this order while online ordering is closed. An order not paid
+          within 3 days is cancelled.
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-xs font-bold text-error">
           {error}

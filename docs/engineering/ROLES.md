@@ -80,6 +80,7 @@ A reviewer other than `head_admin` does not decide their own application.
 | Remove or reinstate a referral agent; referral settings | -                                                  | `head_admin`, recent sign-in |
 | Revenue sheets and their export                         | `finance`                                          | -                            |
 | Premium plan settings                                   | `head_admin`                                       | `head_admin`, recent sign-in |
+| Online ordering, open or closed                         | `head_admin`                                       | `head_admin`, recent sign-in |
 | Memberships                                             | `support`                                          | -                            |
 | Support tickets                                         | `support`                                          | `support` (reply)            |
 

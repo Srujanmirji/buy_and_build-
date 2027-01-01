@@ -335,6 +335,9 @@ export async function fetchSellerOrders(query: SellerOrderQuery = {}): Promise<S
   return parsed.data;
 }
 
+/** Whether anybody has ever ordered from this shop. */
+export const hasSoldBefore = () => fetchSellerOrders({ limit: 1 }).then((page) => page.total > 0);
+
 /**
  * The signed-in seller's balance and one page of their ledger. The server
  * takes the seller from the session; nothing here names one.

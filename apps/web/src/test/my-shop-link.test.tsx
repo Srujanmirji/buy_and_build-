@@ -21,12 +21,37 @@ const application = (status: string) => ({
   reviewerFeedback: status === 'more_info_required' ? 'The GST certificate is blurred.' : null,
 });
 
+const BOUGHT = {
+  id: '00000000-0000-4000-8000-000000000001',
+  orderCode: 'BNB-A',
+  status: 'delivered',
+  items: [],
+  deliveryName: 'Ravi',
+  deliveryPhone: '9800000001',
+  deliveryPincode: '580020',
+  deliveryAddress: 'Dharwad',
+  deliverySlot: 'Tomorrow, 8 AM – 12 PM',
+  subtotalPaise: 100,
+  gstPaise: 18,
+  deliveryPaise: 0,
+  totalPaise: 118,
+  paymentStatus: 'paid',
+  placedAt: '2026-12-30T10:00:00.000Z',
+};
+
 let asked = 0;
-function answer(body: unknown) {
+function answer(body: unknown, { bought = 0, sold = 0 } = {}) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string | URL | Request) => {
-      if (!String(input).includes('/v1/seller/applications/mine')) return Response.json({ items: [], unreadCount: 0 });
+      const path = String(input);
+      if (path.includes('/v1/materials/ordering')) return Response.json({ isOpen: false });
+      if (path.includes('/v1/seller/orders')) {
+        const counts = { placed: 0, confirmed: 0, dispatched: 0, delivered: sold, cancelled: 0 };
+        return Response.json({ items: [], total: sold, page: 1, limit: 1, counts });
+      }
+      if (path.endsWith('/v1/orders')) return Response.json(Array.from({ length: bought }, () => BOUGHT));
+      if (!path.includes('/v1/seller/applications/mine')) return Response.json({ items: [], unreadCount: 0 });
       asked += 1;
       return Response.json(body);
     }),
@@ -86,6 +111,46 @@ describe('My shop', () => {
     await within(nav).findByRole('link', { name: 'My shop' });
     const names = within(nav).getAllByRole('link').map((link) => link.textContent);
     expect(names.slice(0, 3)).toEqual(['Overview', 'My shop', 'Notifications']);
+  });
+});
+
+describe('the links to orders, once ordering is closed again', () => {
+  const renderAccount = (path = '/account') =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AccountLayout />
+      </MemoryRouter>,
+    );
+
+  it('stay for a buyer who has ordered', async () => {
+    answer(null, { bought: 1 });
+    renderAccount();
+    expect(await screen.findByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/account/orders');
+  });
+
+  it('are not shown to a buyer who never did', async () => {
+    answer(null);
+    renderAccount();
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/v1/orders'))).toBe(true));
+    expect(screen.queryByRole('link', { name: 'Orders' })).not.toBeInTheDocument();
+  });
+
+  it('stay under a buyer who is on the orders page, whatever the answer', async () => {
+    answer(null);
+    renderAccount('/account/orders');
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/v1/orders'))).toBe(true));
+    expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument();
+  });
+
+  it('stay for a shop that has sold', async () => {
+    answer(application('approved'), { sold: 2 });
+    render(
+      <MemoryRouter initialEntries={['/seller']}>
+        <SellerPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('link', { name: /See your orders/ })).toHaveAttribute('href', '/seller/orders');
+    expect(screen.getByRole('link', { name: /See your earnings/ })).toHaveAttribute('href', '/seller/earnings');
   });
 });
 

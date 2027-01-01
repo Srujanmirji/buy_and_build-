@@ -10,7 +10,7 @@ import { getStaffCapabilities, type AdminTab } from '../staff-permissions';
 import { PAISE_PER_POINT } from '../../../shared/types/referral';
 import { formatINR } from '@buybuild/utils/formatters';
 import { type MarketplaceIconName, MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 
 interface AdminOverviewProps {
   onNavigateTab: (tab: AdminTab) => void;
@@ -55,6 +55,7 @@ export function AdminOverview({
   onNavigateTab,
   staffRoles = ['head_admin'],
 }: AdminOverviewProps) {
+  const isOrdering = useIsOrderingOpen();
   const caps = useMemo(() => getStaffCapabilities(staffRoles), [staffRoles]);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -154,7 +155,7 @@ export function AdminOverview({
       });
     }
     // While buyers only enquire, a shop is live without a rate.
-    if (MATERIALS_ORDERING && caps.canEditCommission && (overview.sellersMissingCommissionCount ?? 0) > 0) {
+    if (isOrdering && caps.canEditCommission && (overview.sellersMissingCommissionCount ?? 0) > 0) {
       items.push({
         id: 'sellers',
         tab: 'sellers',
@@ -186,7 +187,7 @@ export function AdminOverview({
       });
     }
     return items;
-  }, [overview, caps]);
+  }, [overview, caps, isOrdering]);
 
   const sellerKycCount = overview?.pendingSellerKycCount ?? 0;
 

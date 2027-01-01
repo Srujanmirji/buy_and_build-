@@ -4218,6 +4218,24 @@ export const zPremium = z.object({
     priceNotice: zPremiumPriceNotice.nullable()
 });
 
+export const zOrdering = z.object({
+    isOpen: z.boolean().register(z.globalRegistry, {
+        description: 'True once buyers can place and pay for materials orders.'
+    })
+});
+
+export const zSetOrderingRequest = z.object({
+    isOpen: z.boolean()
+});
+
+export const zAdminOrdering = z.object({
+    isOpen: z.boolean(),
+    isPaymentReady: z.boolean().register(z.globalRegistry, {
+        description: 'Whether Cashfree keys are filled in on the server. They are not tried. Ordering cannot be opened without them.'
+    }),
+    updatedAt: z.iso.datetime()
+});
+
 export const zAdminPremium = z.object({
     isEnabled: z.boolean(),
     isBillingEnabled: z.boolean().register(z.globalRegistry, {
@@ -9003,6 +9021,18 @@ export const zSetAdminPremiumBody = z.object({
 export const zSetAdminPremiumResponse = zAdminPremium;
 
 /**
+ * The ordering setting
+ */
+export const zGetAdminOrderingResponse = zAdminOrdering;
+
+export const zSetAdminOrderingBody = zSetOrderingRequest;
+
+/**
+ * The saved setting
+ */
+export const zSetAdminOrderingResponse = zAdminOrdering;
+
+/**
  * Delivery areas, by state then district
  */
 export const zListDeliveryAreasResponse = z.array(zDeliveryArea).register(z.globalRegistry, {
@@ -9190,6 +9220,11 @@ export const zListProductOptionsPath = z.object({
  */
 export const zListProductOptionsResponse = zProductOptions;
 
+/**
+ * Open or closed
+ */
+export const zGetOrderingResponse = zOrdering;
+
 export const zListMyMaterialEnquiriesQuery = z.object({
     page: z.int().gte(1).optional().default(1),
     limit: z.int().gte(1).lte(50).optional().default(20)
@@ -9310,7 +9345,7 @@ export const zPlaceOrderBody = zPlaceOrderRequest;
 
 export const zPlaceOrderHeaders = z.object({
     'Idempotency-Key': z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).register(z.globalRegistry, {
-        description: 'Names this checkout attempt. Sent again (after a dropped connection, say), it returns the order already placed under that key instead of placing a second one, whatever the body says. So a client makes a new key for a changed request, except while an earlier request under the key went unanswered: then it must send the same key, since that order may exist, and show the order this returns. Two requests with the same key at once both get the one order. Scoped to the signed-in customer. Refused with 400 INVALID_IDEMPOTENCY_KEY unless it is 8–64 letters, digits, - or _.'
+        description: 'Names this checkout attempt. Sent again (after a dropped connection, say), it returns the order already placed under that key instead of placing a second one, whatever the body says. So a client makes a new key for a changed request, except while an earlier request under the key went unanswered: then it must send the same key, since that order may exist, and show the order this returns. Two requests with the same key at once both get the one order. While online ordering is closed a new order is refused with 503 ORDERING_CLOSED, but a key already used still returns its order. Scoped to the signed-in customer. Refused with 400 INVALID_IDEMPOTENCY_KEY unless it is 8–64 letters, digits, - or _.'
     }).optional()
 });
 

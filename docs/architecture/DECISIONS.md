@@ -874,6 +874,38 @@ account too.
 
 ---
 
+## 2027-01-01 — Ordering is opened from the admin panel
+
+**Decision:** the head admin opens or closes ordering in Admin → Online ordering
+(`orders.ordering_settings`, closed to start with). While it is closed, buyers see no cart,
+checkout or delivery on the website and send enquiries, as before. Opening it shows all three to
+everyone from their next page load. It can be opened only when Cashfree is set up, because an unpaid order is never
+sent out.
+
+**Why:** the owner decides when deliveries start, without a deploy. `MATERIALS_ORDERING` and
+`VITE_MATERIALS_ORDERING` needed both, and could disagree. They still open ordering in development
+and tests; the live server ignores the first.
+
+**How it stays right:** placing and paying for an order reads the setting from the database each
+time. The shelves can show the old rule for up to about 90 seconds: each server reads the setting
+every 30 seconds, and a cached page lives for 60. A payment started before ordering closes can
+still finish for up to 30 minutes.
+
+**Shops with no commission rate:** they are live while ordering is closed and hidden once it opens,
+in the app too. The switch names them before it is turned on.
+
+**Orders already placed:** buyers and shops who have any keep their links to them while ordering is
+closed. A buyer whose connection dropped while ordering gets that order back when they try again. An
+unpaid order can be cancelled but not paid for, and the website says so; one already paid still says
+it is paid. The orders page reads the switch again each time it is opened or its tab is shown.
+
+**Considered:** a cart for everyone that said "Delivery coming soon" and sent its lines as
+enquiries. The owner chose to hide the cart until ordering opens.
+
+**Not covered:** the mobile app has its own build-time switch and still takes enquiries only.
+
+---
+
 ## 2027-01-01 — A buyer sends a list of materials as one enquiry
 
 **Decision:** while ordering is off, a buyer can collect up to 20 products and ask up to five

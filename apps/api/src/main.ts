@@ -118,6 +118,8 @@ import { createMaterialsRouter } from './modules/orders/materials.routes.js';
 import { MaterialEnquiriesService } from './modules/orders/material-enquiries.service.js';
 import { ShopsService } from './modules/orders/shops.service.js';
 import { OrdersRepository } from './modules/orders/orders.repository.js';
+import { OrderingRepository } from './modules/orders/ordering.repository.js';
+import { isOrderingOpen, ORDERING_REFRESH_MS, OrderingService } from './modules/orders/ordering.service.js';
 import { OrdersService } from './modules/orders/orders.service.js';
 import { EstateService } from './modules/estate/listings/listings.service.js';
 import { AgentApplicationsRepository } from './modules/referral/agent-applications.repository.js';
@@ -272,9 +274,6 @@ if (useDevAuthBypass) {
       'Cashfree payments are on',
     );
   } else logger.warn('Cashfree keys are not set — online payment is unavailable until they are.');
-  if (process.env.MATERIALS_ORDERING?.trim() !== 'true') {
-    logger.info('MATERIALS_ORDERING is not "true" — only admins can place or pay for orders.');
-  }
 }
 
 /**
@@ -445,6 +444,7 @@ const unappliedPaymentsService = new UnappliedPaymentsService(
   notificationsService,
   logger,
 );
+const orderingService = new OrderingService(new OrderingRepository(database));
 const ordersRepository = new OrdersRepository(database);
 const ordersService = new OrdersService(
   ordersRepository,
@@ -488,6 +488,7 @@ const ordersRouter = createOrdersRouter(
   ordersService,
   identityService,
   catalogueService,
+  orderingService,
   publicReadCache,
   rareReadCache,
   refundsService,
@@ -505,6 +506,7 @@ ordersRouter.use(
     new ShopsService(ordersRepository),
     materialEnquiriesService,
     identityService,
+    orderingService,
     publicReadCache,
   ),
 );
@@ -604,6 +606,17 @@ projectsRouter.use(
 // it, so this is what keeps a deploy that cannot reach it from taking traffic.
 await waitForDatabase((error) => logger.warn({ err: error }, 'waiting for the database'));
 
+// The head admin opens and closes ordering in the console. Read before the
+// first request, then again now and then for a change made on another server.
+// A failed read keeps the last answer; taking an order always reads it afresh.
+const refreshOrdering = () =>
+  orderingService.isOpen().catch((error: unknown) => {
+    logger.error({ err: error }, 'ordering setting could not be read');
+    return isOrderingOpen();
+  });
+logger.info({ isOpen: await refreshOrdering() }, 'materials ordering');
+setInterval(() => void refreshOrdering(), ORDERING_REFRESH_MS).unref();
+
 // Shop and product reads are keyed by pincode and filters, so a shop's or our
 // team's change drops them all; the catalogue is rebuilt on the next read.
 const shopWrites = Router();
@@ -633,6 +646,7 @@ const server = createApp(
     unappliedPaymentsService,
     new RevenueSheetsRepository(database),
     billingService,
+    orderingService,
   ),
   createPremiumRouter(premiumService, identityService),
   revealsRouter,

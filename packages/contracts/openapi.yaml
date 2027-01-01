@@ -7526,6 +7526,47 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/ordering:
+    get:
+      operationId: getAdminOrdering
+      summary: Whether buyers can order materials, and whether online payment is ready
+      tags: [admin]
+      responses:
+        '200':
+          description: The ordering setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrdering'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: setAdminOrdering
+      summary: Open or close the materials checkout for every buyer
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetOrderingRequest'
+      responses:
+        '200':
+          description: The saved setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrdering'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Online payment is not set up, so ordering cannot be opened.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /v1/admin/delivery-areas:
     get:
       operationId: listDeliveryAreas
@@ -8046,6 +8087,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductOptions'
 
+  /v1/materials/ordering:
+    get:
+      tags:
+        - Orders
+      operationId: getOrdering
+      summary: Whether buyers can order materials yet
+      description: >-
+        Public. While it is closed the website shows no cart and no delivery, and
+        buyers send enquiries instead.
+      responses:
+        '200':
+          description: Open or closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ordering'
   /v1/materials/enquiries:
     get:
       tags:
@@ -8408,6 +8465,8 @@ paths:
             earlier request under the key went unanswered: then it must send
             the same key, since that order may exist, and show the order this
             returns. Two requests with the same key at once both get the one
+            order. While online ordering is closed a new order is refused with
+            503 ORDERING_CLOSED, but a key already used still returns its
             order. Scoped to the signed-in customer. Refused with 400
             INVALID_IDEMPOTENCY_KEY unless it is 8–64 letters, digits, - or _.
           schema:
@@ -8478,7 +8537,9 @@ paths:
         one already open. The amount comes from the stored order, never from
         the caller. Returns 409 when payments are not configured yet, so the
         app can fall back to pay-on-delivery while the merchant account is
-        pending, and when the order is already paid.
+        pending, and when the order is already paid. While online ordering is
+        closed it opens nothing and returns 503 ORDERING_CLOSED, unless the
+        order is already paid or cancelled, which it says instead.
       security:
         - sessionCookie: []
       parameters:
@@ -15031,6 +15092,31 @@ components:
           allOf:
             - $ref: '#/components/schemas/PremiumPriceNotice'
           nullable: true
+    Ordering:
+      type: object
+      required: [isOpen]
+      properties:
+        isOpen:
+          type: boolean
+          description: True once buyers can place and pay for materials orders.
+    SetOrderingRequest:
+      type: object
+      required: [isOpen]
+      properties:
+        isOpen:
+          type: boolean
+    AdminOrdering:
+      type: object
+      required: [isOpen, isPaymentReady, updatedAt]
+      properties:
+        isOpen:
+          type: boolean
+        isPaymentReady:
+          type: boolean
+          description: Whether Cashfree keys are filled in on the server. They are not tried. Ordering cannot be opened without them.
+        updatedAt:
+          type: string
+          format: date-time
     AdminPremium:
       type: object
       required:

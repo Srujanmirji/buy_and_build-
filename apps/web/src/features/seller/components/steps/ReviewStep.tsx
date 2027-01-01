@@ -5,7 +5,7 @@ import { formatINR, parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { SellerApplication } from '../../types';
 import type { WizardStep, WizardStepName } from '../../wizard-steps';
 import { MarketplaceIcon } from '../../../../shared/components/MarketplaceIcon';
-import { MATERIALS_ORDERING } from '../../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../../shared/hooks/use-materials-ordering';
 
 interface ReviewStepProps {
   application: SellerApplication;
@@ -37,6 +37,7 @@ export function ReviewStep({
   onSubmitForReview,
   onBack,
 }: ReviewStepProps) {
+  const isOrdering = useIsOrderingOpen();
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [declAccurate, setDeclAccurate] = useState(application.declarations.accurateInfo);
   const [declTerms, setDeclTerms] = useState(application.declarations.sellerTerms);
@@ -199,7 +200,7 @@ export function ReviewStep({
               )}
               <p className="text-xs text-slate-600">
                 Once approved, buyers in these pincodes see your price (with GST)
-                {MATERIALS_ORDERING ? ', stock and dispatch time' : ' and stock'} beside other
+                {isOrdering ? ', stock and dispatch time' : ' and stock'} beside other
                 sellers&apos;, and can send you enquiries. Your number is shared only through an enquiry.
               </p>
             </div>

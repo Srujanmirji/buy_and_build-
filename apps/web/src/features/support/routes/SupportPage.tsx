@@ -8,7 +8,7 @@ import type { SupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-details';
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
-import { MATERIALS_ORDERING } from '../../../shared/lib/materials-ordering';
+import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { useBillingTopic } from '../../../shared/hooks/use-billing-topic';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
@@ -90,8 +90,7 @@ const FAQ_ARTICLES: FAQArticle[] = [
     content:
       'Open a product, check the price range for your pincode and press Enquire now to send the seller your requirement.',
   },
-  // Article 2 is about paying for an order: it comes back with ordering.
-].filter((article) => MATERIALS_ORDERING || article.id !== '2');
+];
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'message', string>>;
 
@@ -108,6 +107,7 @@ function ticketProblems(name: string, email: string, message: string): FieldErro
 }
 
 export function SupportPage() {
+  const isOrdering = useIsOrderingOpen();
   const hasBillingTopic = useBillingTopic();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -156,7 +156,7 @@ export function SupportPage() {
     'All',
     'Materials',
     // Its only article is about paying for an order.
-    ...(MATERIALS_ORDERING ? ['Payments & Pricing'] : []),
+    ...(isOrdering ? ['Payments & Pricing'] : []),
     'Seller Help',
     'Account & Security',
     'Property Listings',
@@ -168,6 +168,8 @@ export function SupportPage() {
   ];
 
   const filteredArticles = FAQ_ARTICLES.filter((article) => {
+    // Article 2 is about paying for an order: it is there once buyers can order.
+    if (!isOrdering && article.id === '2') return false;
     const matchesCategory = selectedCategory === 'All' || article.category === selectedCategory;
     const matchesSearch =
       searchQuery === '' ||
@@ -370,11 +372,11 @@ export function SupportPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-emerald-700 transition-colors">
-                      {MATERIALS_ORDERING ? 'Orders & Logistics' : 'Buying materials'}
+                      {isOrdering ? 'Orders & Logistics' : 'Buying materials'}
                     </h3>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
-                    {MATERIALS_ORDERING
+                    {isOrdering
                       ? 'Delivery slots, delivery charges and receiving your order.'
                       : 'Comparing price ranges, enquiring with sellers and bulk prices.'}
                   </p>
@@ -385,7 +387,7 @@ export function SupportPage() {
               </span>
             </button>
 
-            {MATERIALS_ORDERING && (
+            {isOrdering && (
             <button
               type="button"
               onClick={() => setSelectedCategory('Payments & Pricing')}

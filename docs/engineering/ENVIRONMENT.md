@@ -47,7 +47,7 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `CASHFREE_CLIENT_SECRET`                                            | **no**         | for online payment  | yes    | Cashfree Secret Key. Authenticates the API and checks webhook signatures.                                                                    |
 | `CASHFREE_ENV`                                                      | **no**         | for online payment  | no     | `production` for live money; unset or `sandbox` for testing. Anything else switches Cashfree off, and sandbox is refused on the live server. |
 | `WEB_ORIGIN`                                                        | **no**         | no                  | no     | The website's https address. Cashfree sends a buyer back to their orders there if the payment leaves our page.                               |
-| `MATERIALS_ORDERING`                                                | **no**         | to sell materials   | no     | `true` lets everyone place and pay for orders. Otherwise only admins can, for testing before launch.                                         |
+| `MATERIALS_ORDERING`                                                | **no**         | no                  | no     | For development and tests only; the live server ignores it. Ordering is opened in Admin → Online ordering.                                   |
 | `WEB_CONCURRENCY`                                                   | yes            | no                  | no     | API processes per replica. The database pool is shared out between them.                                                                     |
 | `DB_POOL_MAX`                                                       | no             | no                  | no     | Overrides the pool size per process. Default: 20, shared across `WEB_CONCURRENCY`.                                                           |
 | `LOG_LEVEL`                                                         | no             | no                  | no     | pino level. Default `info`; keep it there in production (runbooks/restore.md).                                                               |
@@ -70,7 +70,7 @@ No custom domain is attached to any service in the pull: only Railway's generate
 | `VITE_ADMIN_HOST`                               | **no**     | no          | Hostname of the admin console, e.g. `admin.buynbuild.in`. Unset: the console is at `/admin`. Set: it is at `/` on that host and `/admin` is a 404. Attach the domain first, or nobody can open admin. |
 | `VITE_APP_TITLE`                                | yes        | no          | The site title.                                                                             |
 | `VITE_GOOGLE_MAPS_API_KEY`                      | yes        | no          | Map picker and nearby places. Restrict it in Google Cloud to our domains and the APIs used. |
-| `VITE_MATERIALS_ORDERING`                       | **no**     | no          | `true` shows the cart and checkout. Set it with the API's `MATERIALS_ORDERING`.             |
+| `VITE_MATERIALS_ORDERING`                       | **no**     | no          | Development and tests only: opens the checkout. Leave it unset on the live site.            |
 
 ### `API_ORIGIN` and the rate limits
 

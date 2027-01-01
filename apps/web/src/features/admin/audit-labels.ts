@@ -82,6 +82,7 @@ export const AUDIT_ACTION_META: Record<string, AuditActionMeta> = {
   'ad.deleted': { label: 'Ad deleted', category: 'catalogue' },
 
   // Settings
+  'ordering.settings.changed': { label: 'Online ordering turned on or off', category: 'settings' },
   'premium.settings.changed': { label: 'Premium & reveal settings changed', category: 'settings' },
 };
 
@@ -113,4 +114,5 @@ export const AUDIT_ACTION_FILTERS = [
   { prefix: 'catalogue.', label: 'Catalogue' },
   { prefix: 'delivery_area.', label: 'Delivery areas' },
   { prefix: 'premium.', label: 'Settings' },
+  { prefix: 'ordering.', label: 'Online ordering' },
 ] as const;

@@ -476,6 +476,7 @@ test('staff and shop writes ignore fields they do not own', async (t) => {
       isBillingEnabled: false,
       isOwnerBillingEnabled: false,
     }),
+    admin('PUT', '/v1/admin/ordering', { isOpen: false }),
     admin('PUT', '/v1/admin/delivery-areas/580021', {
       baseFeePaise: 7000,
       freeAbovePaise: 800000,

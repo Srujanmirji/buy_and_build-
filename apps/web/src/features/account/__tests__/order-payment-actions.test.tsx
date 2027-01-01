@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Order } from '@buybuild/contracts/types';
 import { OrderHistory } from '../components/OrderHistory';
@@ -10,6 +10,7 @@ import {
   startOrderPayment,
 } from '../../../shared/api/orders.api';
 import { payWithCashfree } from '../../../shared/lib/cashfree-checkout';
+import { resetOrderingCache, setOrderingOpen } from '../../../shared/api/ordering.api';
 import { ApiError } from '../../../shared/api/problem';
 
 vi.mock('../../../shared/api/orders.api', () => ({
@@ -17,6 +18,13 @@ vi.mock('../../../shared/api/orders.api', () => ({
   confirmOrderPayment: vi.fn(),
   fetchMyOrders: vi.fn(),
   startOrderPayment: vi.fn(),
+}));
+// As on the live site, whatever this machine sets for development.
+vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: false }));
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
+vi.mock('../../../shared/api/api-origin', async (original) => ({
+  ...(await original<typeof import('../../../shared/api/api-origin')>()),
+  apiFetch,
 }));
 // Only the popup is faked: confirming afterwards is the real shared code.
 vi.mock('../../../shared/lib/cashfree-checkout', async (original) => ({
@@ -55,7 +63,11 @@ const INTENT = {
 const card = (code: string) => screen.getByText(code).closest('li') as HTMLElement;
 
 describe('Paying for or cancelling an unpaid order', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+    resetOrderingCache();
+  });
 
   it('offers Pay now and Cancel only on placed orders nobody has paid for', async () => {
     vi.mocked(fetchMyOrders).mockResolvedValue([
@@ -132,6 +144,58 @@ describe('Paying for or cancelling an unpaid order', () => {
       'Online payment is not switched on yet.',
     );
     expect(within(card('BB-UNPAID')).getByRole('button', { name: 'Pay now' })).toBeEnabled();
+  });
+
+  it('switches Pay now off, and says why, while online ordering is closed', async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue([UNPAID]);
+    setOrderingOpen(false);
+    render(<OrderHistory />);
+
+    const payNow = await screen.findByRole('button', { name: 'Pay now' });
+    expect(payNow).toBeDisabled();
+    expect(payNow).toHaveAccessibleDescription(
+      /can’t pay for this order while online ordering is closed/,
+    );
+    expect(screen.getByRole('button', { name: 'Cancel order' })).toBeEnabled();
+
+    act(() => setOrderingOpen(true));
+    expect(payNow).toBeEnabled();
+  });
+
+  it('follows ordering when it opens or closes, on opening the page and on coming back to the tab', async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue([UNPAID]);
+    setOrderingOpen(false);
+    apiFetch.mockImplementation(async () => Response.json({ isOpen: true }));
+    render(<OrderHistory />);
+    const payNow = await screen.findByRole('button', { name: 'Pay now' });
+    await vi.waitFor(() => expect(payNow).toBeEnabled());
+
+    apiFetch.mockImplementation(async () => Response.json({ isOpen: false }));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await vi.waitFor(() => expect(payNow).toBeDisabled());
+  });
+
+  it('switches every Pay now off once the server says ordering has closed', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchMyOrders).mockResolvedValue([UNPAID, order('BB-OTHER', 'placed', 'unpaid')]);
+    vi.mocked(startOrderPayment).mockRejectedValue(
+      new ApiError(503, 'Online ordering is closed at the moment.', 'ORDERING_CLOSED'),
+    );
+    setOrderingOpen(true);
+    render(<OrderHistory />);
+    await screen.findByText('BB-UNPAID');
+    await user.click(within(card('BB-UNPAID')).getByRole('button', { name: 'Pay now' }));
+
+    expect(await within(card('BB-UNPAID')).findByRole('alert')).toHaveTextContent(
+      'Online ordering is closed at the moment.',
+    );
+    for (const code of ['BB-UNPAID', 'BB-OTHER'])
+      expect(within(card(code)).getByRole('button', { name: 'Pay now' })).toBeDisabled();
+
+    // Open again: the button works, and the old refusal is not left beside it.
+    act(() => setOrderingOpen(true));
+    expect(within(card('BB-UNPAID')).getByRole('button', { name: 'Pay now' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('a closed payment window that Cashfree confirms took nothing says so', async () => {

@@ -1,5 +1,7 @@
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { MarketplaceIcon, type MarketplaceIconName } from '../../../shared/components/MarketplaceIcon';
+import { fetchMyOrders } from '../../../shared/api/orders.api';
+import { useHasOrders } from '../../../shared/hooks/use-has-orders';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { useIsApprovedSeller } from '../../../shared/hooks/use-is-approved-seller';
 import { signOut, useSession } from '../../../shared/stores/session.store';
@@ -22,6 +24,8 @@ const SECTIONS: ReadonlyArray<{ to: string; label: string; icon: MarketplaceIcon
   { to: '/account/profile', label: 'Profile', icon: 'user' },
 ];
 
+const hasBoughtBefore = () => fetchMyOrders().then((orders) => orders.length > 0);
+
 /** For approved sellers only: their products, prices, stock and enquiries. */
 const MY_SHOP: (typeof SECTIONS)[number] = { to: '/seller/materials', label: 'My shop', icon: 'box' };
 
@@ -40,9 +44,12 @@ export function AccountLayout() {
   const unread = useUnreadNotifications();
   const hasShop = useIsApprovedSeller();
   const canOrder = useMaterialsOrdering();
+  const hasOrders = useHasOrders(hasBoughtBefore, canOrder);
+  // Never taken away under a buyer who is on that page.
+  const isOnOrders = useLocation().pathname === '/account/orders';
   // Right after Overview: it is what a shop owner signs in for.
   const sections = [...SECTIONS.slice(0, 1), ...(hasShop ? [MY_SHOP] : []), ...SECTIONS.slice(1)].filter(
-    (section) => canOrder || section.to !== '/account/orders',
+    (section) => canOrder || hasOrders || isOnOrders || section.to !== '/account/orders',
   );
 
   return (

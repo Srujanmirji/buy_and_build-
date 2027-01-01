@@ -42,9 +42,36 @@ export class HeldCartChangedError extends Error {}
  */
 export function isUnanswered(error: unknown): boolean {
   if (error instanceof TypeError) return true;
+  if (isOrderingClosed(error)) return false;
   if (!(error instanceof Error) || error.name !== 'ApiError') return false;
   const status = (error as { status?: unknown }).status;
   return typeof status === 'number' && (status === 0 || status >= 500);
+}
+
+/**
+ * Online ordering was closed while the buyer was at checkout. A 503 like a
+ * failed server, but an answer: this request placed nothing, and pressing
+ * Place order again can't help.
+ */
+export function isOrderingClosed(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.name === 'ApiError' &&
+    (error as { code?: unknown }).code === 'ORDERING_CLOSED'
+  );
+}
+
+/**
+ * Sellers in the order to send them, held ones first: a refusal stops the
+ * rest, and a held seller's order may be placed already.
+ */
+export function heldFirst<T extends { sellerKey: string }>(
+  sellers: readonly T[],
+  pending: Readonly<Record<string, HeldAttempt>>,
+): T[] {
+  return [...sellers].sort(
+    (a, b) => Number(b.sellerKey in pending) - Number(a.sellerKey in pending),
+  );
 }
 
 /**

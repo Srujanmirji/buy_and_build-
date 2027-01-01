@@ -23,6 +23,7 @@ import { ProductGroupsView } from '../components/ProductGroupsView';
 import { BulkProductsView } from '../components/BulkProductsView';
 import { SubcategorySuggestionsView } from '../components/SubcategorySuggestionsView';
 import { MembershipsView } from '../components/MembershipsView';
+import { OrderingSettingsView } from '../components/OrderingSettingsView';
 import { PremiumSettingsView } from '../components/PremiumSettingsView';
 import { SupportQueueView } from '../components/SupportQueueView';
 import { AuditLogView } from '../components/AuditLogView';
@@ -310,6 +311,7 @@ export function AdminPage({ servicesPanel }: { servicesPanel?: ReactNode } = {})
           {currentTab === 'localities' && <DeliveryAreasView />}
 
           {currentTab === 'support' && <SupportQueueView onDecided={countAgain} />}
+          {currentTab === 'ordering' && <OrderingSettingsView />}
           {currentTab === 'premium' && <PremiumSettingsView />}
           {currentTab === 'memberships' && <MembershipsView />}
           {currentTab === 'audit' && <AuditLogView />}

@@ -5,23 +5,27 @@ import test from 'node:test';
 import pino from 'pino';
 
 import { createApp } from '../../app.js';
+import { orderingClosed } from './ordering.service.js';
 import { createOrdersRouter } from './orders.routes.js';
 
 /**
- * Online ordering is hidden on the website until launch, but hiding a button
+ * The website offers no checkout until ordering opens, but hiding a button
  * does not stop anyone calling the API. With live Cashfree keys set, an order
  * placed that way takes real money for a delivery nobody is ready to make. So
  * the server keeps its own switch, and only an admin gets past it, to make
  * the first small real payment before launch.
  */
-async function serve(t: test.TestContext) {
+async function serve(t: test.TestContext, isOpen: boolean) {
   const asked: string[] = [];
   const orders = {
     place: async () => {
       asked.push('place');
       return { orderCode: 'BB-0001' };
     },
-    startPayment: async () => {
+    findPlaced: async () => null,
+    // The real one opens nothing when told ordering is closed (payment.integration.test.ts).
+    startPayment: async (_orderCode: string, _userId: string, isOpen: boolean) => {
+      if (!isOpen) throw orderingClosed();
       asked.push('pay');
       return { orderCode: 'BB-0001' };
     },
@@ -43,7 +47,12 @@ async function serve(t: test.TestContext) {
     undefined,
     undefined,
     undefined,
-    createOrdersRouter(orders as never, identity as never, { categories: async () => [] } as never),
+    createOrdersRouter(
+      orders as never,
+      identity as never,
+      { categories: async () => [] } as never,
+      { isOpen: async () => isOpen },
+    ),
   ).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise<void>((done) => server.close(() => done())));
@@ -72,19 +81,8 @@ const ORDER = {
   },
 };
 
-function ordering(t: test.TestContext, value: string | undefined) {
-  const saved = process.env.MATERIALS_ORDERING;
-  t.after(() => {
-    if (saved === undefined) delete process.env.MATERIALS_ORDERING;
-    else process.env.MATERIALS_ORDERING = saved;
-  });
-  if (value === undefined) delete process.env.MATERIALS_ORDERING;
-  else process.env.MATERIALS_ORDERING = value;
-}
-
 test('while ordering is closed, a buyer can neither order nor pay', async (t) => {
-  ordering(t, undefined);
-  const { asked, post } = await serve(t);
+  const { asked, post } = await serve(t, false);
 
   assert.deepEqual(await post('/orders/BB-0001/payment', 'buyer'), {
     status: 503,
@@ -94,33 +92,22 @@ test('while ordering is closed, a buyer can neither order nor pay', async (t) =>
   assert.deepEqual(asked, []);
 });
 
-test('only the word "true" opens ordering', async (t) => {
-  ordering(t, 'yes');
-  const { asked, post } = await serve(t);
-
-  assert.equal((await post('/orders/BB-0001/payment', 'buyer')).status, 503);
-  assert.deepEqual(asked, []);
-});
-
 test('while ordering is closed, an admin can still pay, for the first real test payment', async (t) => {
-  ordering(t, undefined);
-  const { asked, post } = await serve(t);
+  const { asked, post } = await serve(t, false);
 
   assert.equal((await post('/orders/BB-0001/payment', 'admin')).status, 200);
   assert.deepEqual(asked, ['pay']);
 });
 
 test('while ordering is closed, an order already placed can still be cancelled', async (t) => {
-  ordering(t, undefined);
-  const { asked, post } = await serve(t);
+  const { asked, post } = await serve(t, false);
 
   assert.equal((await post('/orders/BB-0001/cancel', 'buyer')).status, 200);
   assert.deepEqual(asked, ['cancel']);
 });
 
 test('once ordering is open, a buyer pays as before', async (t) => {
-  ordering(t, 'true');
-  const { asked, post } = await serve(t);
+  const { asked, post } = await serve(t, true);
 
   assert.equal((await post('/orders/BB-0001/payment', 'buyer')).status, 200);
   assert.deepEqual(asked, ['pay']);
