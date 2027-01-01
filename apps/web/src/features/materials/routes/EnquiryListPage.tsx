@@ -4,6 +4,7 @@ import { LocationPickerModal } from '../../../shared/components/LocationPickerMo
 import { SignInDialog } from '../../../shared/components/SignInDialog';
 import { useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
 import { sendMaterialEnquiryList } from '../../../shared/api/marketplace.api';
+import { UNANSWERED_MESSAGE } from '../../../shared/api/api-origin';
 import { ApiError } from '../../../shared/api/problem';
 import {
   DEFAULT_PLACE,
@@ -35,6 +36,9 @@ export const meta: MetaFunction = () => [{ title: 'Your list — Buy N Build' }]
 
 const LIMIT_WORDS =
   'You can ask 20 shops a day, and you have reached that. Try again tomorrow. Your list is saved.';
+/** The usual words say to check first. Here a second send is safe, and the website has nowhere to check. */
+const NO_ANSWER_WORDS =
+  'No answer came back. You can send again: no shop gets the same enquiry twice.';
 const NOT_SAVED = 'Your browser would not save that change.';
 
 /**
@@ -156,9 +160,11 @@ export function EnquiryListPage() {
       setRefusal(
         error instanceof ApiError && error.code === 'ENQUIRY_DAILY_LIMIT'
           ? LIMIT_WORDS
-          : error instanceof Error
-            ? error.message
-            : 'Could not send your list.',
+          : !(error instanceof Error)
+            ? 'Could not send your list.'
+            : error.message === UNANSWERED_MESSAGE
+              ? NO_ANSWER_WORDS
+              : error.message,
       );
       retry();
     } finally {
@@ -228,7 +234,7 @@ export function EnquiryListPage() {
               <button
                 type="button"
                 onClick={clear}
-                className="min-h-11 rounded-lg px-3 text-sm font-bold text-slate-700 underline cursor-pointer"
+                className="-mr-3 min-h-11 rounded-lg px-3 text-sm font-bold text-slate-700 underline cursor-pointer"
               >
                 Clear
               </button>
@@ -278,7 +284,7 @@ export function EnquiryListPage() {
                     }
                   }}
                   noValidate
-                  className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
+                  className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
                 >
                   <ul className="space-y-3">
                     {items.map((item) => (

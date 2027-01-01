@@ -7,6 +7,7 @@ import { EnquiryListPage } from '../routes/EnquiryListPage';
 import { readEnquiryList, writeEnquiryList } from '../enquiry-list';
 import { fetchCataloguePage } from '../../../shared/api/orders.api';
 import { sendMaterialEnquiryList } from '../../../shared/api/marketplace.api';
+import { UNANSWERED_MESSAGE } from '../../../shared/api/api-origin';
 import { ApiError } from '../../../shared/api/problem';
 import { setStoredPlace, DEFAULT_PLACE } from '../../../shared/stores/location.store';
 import { clearSession } from '../../../shared/stores/session.store';
@@ -394,6 +395,19 @@ describe('your list', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(
         'You can ask 20 shops a day, and you have reached that. Try again tomorrow. Your list is saved.',
       ),
+    );
+    expect(readEnquiryList()).toHaveLength(1);
+  });
+
+  it('says it is safe to send again when no answer came back', async () => {
+    signInAsBuyer();
+    const user = userEvent.setup();
+    vi.mocked(sendMaterialEnquiryList).mockRejectedValue(new Error(UNANSWERED_MESSAGE));
+    list('CEM');
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Send to 2 shops' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No answer came back. You can send again: no shop gets the same enquiry twice.',
     );
     expect(readEnquiryList()).toHaveLength(1);
   });
