@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { bySend } from '@buybuild/utils/enquiry-sends';
@@ -31,7 +32,7 @@ import {
   type EnquiryStatus,
 } from './enquiries';
 import { EnquiryFeature, EnquiryRow } from './EnquiryCards';
-import { useEnquiries } from './useSeller';
+import { useEnquiries, useHasShop } from './useSeller';
 
 /**
  * Enquiries to your shop, from Sell or from Account (`my-enquiries`): who asked
@@ -48,13 +49,18 @@ export function EnquiriesPage() {
   const items = enquiries.data?.items ?? [];
   const hasNoShop = items.length === 0 && isNotSeller(enquiries.error);
   const push = usePush();
-  // Once the list has answered, so only an account with a shop is asked.
-  const showsAlerts = isAlertsOffered({
+  // Not read from the list, which has no answer yet while a filter loads.
+  const hasShop = useHasShop(user?.id ?? null);
+  const offersAlerts = isAlertsOffered({
     isPushAvailable,
     isReady: push.isReady,
     isEnabled: push.isEnabled,
-    hasShop: enquiries.data !== undefined && !hasNoShop,
+    hasShop,
   });
+  // Once offered it stays for the visit, so the switch is not taken away as it is turned on.
+  const [wasOffered, setOffered] = useState(false);
+  if (offersAlerts && !wasOffered) setOffered(true);
+  const showsAlerts = hasShop && (wasOffered || offersAlerts);
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
