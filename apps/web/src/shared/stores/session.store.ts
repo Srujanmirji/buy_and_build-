@@ -2,7 +2,7 @@ import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { StaffRole } from '@buybuild/contracts/types';
 import type { UserProfile } from '../types/auth';
 import { lookupPincode } from '../api/geo.api';
-import { announceBrowserListsChanged, COMPARE, RECENTLY_VIEWED, SAVED_SEARCHES } from '../lib/browser-lists';
+import { announceBrowserListsChanged, COMPARE, ENQUIRY_LIST, RECENTLY_VIEWED, SAVED_SEARCHES } from '../lib/browser-lists';
 import { clearCart } from './cart.store';
 import { clearCheckoutAttempt } from './checkout-attempt.store';
 import { getStoredPlace, hasChosenPlace, setProfilePlace } from './location.store';
@@ -132,6 +132,8 @@ const USER_DATA_KEYS = [
   RECENTLY_VIEWED.key,
   COMPARE.key,
   SAVED_SEARCHES.key,
+  // Materials to ask shops about. Kept when a session only expires.
+  ENQUIRY_LIST.key,
 ] as const;
 
 export function getSession(): Session | null {
@@ -181,7 +183,10 @@ export function setSession(
     cancelPendingSignOut();
     localStorage.removeItem(SIGN_OUT_PENDING_KEY);
     const refused = refusedUserId();
-    if (refused !== null && refused !== user.id) OWNER_DRAFT_KEYS.forEach((key) => localStorage.removeItem(key));
+    if (refused !== null && refused !== user.id) {
+      [...OWNER_DRAFT_KEYS, ENQUIRY_LIST.key].forEach((key) => localStorage.removeItem(key));
+      announceBrowserListsChanged();
+    }
     localStorage.removeItem(REFUSED_USER_KEY);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
@@ -403,8 +408,8 @@ export function forgetRefusedUser(): void {
 }
 
 /**
- * `keepSellerDraft` is for a session that expired: the seller application and the
- * property form must still be there after signing in again. Only their owner is
+ * `keepSellerDraft` is for a session that expired: the seller application, the
+ * property form and the materials list must still be there after signing in again. Only their owner is
  * shown them: the application names its account, and for the property draft the
  * account is kept beside it. The other keys always go.
  */
@@ -415,7 +420,7 @@ export function clearSession({ keepSellerDraft = false } = {}): void {
     if (owner !== null) localStorage.setItem(REFUSED_USER_KEY, owner);
     localStorage.removeItem(STORAGE_KEY);
     USER_DATA_KEYS.forEach((key) => {
-      if (keepSellerDraft && key === SELLER_DRAFT_KEY) return;
+      if (keepSellerDraft && (key === SELLER_DRAFT_KEY || key === ENQUIRY_LIST.key)) return;
       if (owner !== null && (key === REFUSED_USER_KEY || OWNER_DRAFT_KEYS.includes(key))) return;
       localStorage.removeItem(key);
     });
