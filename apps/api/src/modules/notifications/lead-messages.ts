@@ -78,10 +78,12 @@ export function interestShown(interest: {
 export function materialEnquiryReceived(enquiry: {
   enquiryId: string;
   sellerUserId: string;
-  productName: string | null;
+  /** What this shop was sent; empty for a general enquiry. */
+  productNames: string[];
   pincode: string;
 }): NotificationInput {
-  const about = enquiry.productName ?? 'your products';
+  const [first = 'your products', ...others] = enquiry.productNames;
+  const about = others.length === 0 ? first : `${first} and ${others.length} more`;
   return {
     userId: enquiry.sellerUserId,
     kind: 'material_enquiry_received',

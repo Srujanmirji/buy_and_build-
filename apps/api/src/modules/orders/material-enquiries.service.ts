@@ -1,4 +1,6 @@
 import type {
+  MaterialEnquiryListRequest,
+  MaterialEnquiryListResult,
   MaterialEnquiryRequest,
   MaterialEnquiryResult,
   MyMaterialEnquiryPage,
@@ -9,7 +11,7 @@ import type {
 import { materialEnquiryReceived } from '../notifications/lead-messages.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../platform/http/app-error.js';
-import type { EnquiryStatus, OrdersRepository } from './orders.repository.js';
+import type { EnquiryLine, EnquiryStatus, OrdersRepository, SentEnquiry } from './orders.repository.js';
 import { requirePincode } from './shops.service.js';
 import { assertCleanText } from '../../platform/content/word-filter.js';
 
@@ -18,15 +20,20 @@ type Repository = Pick<
   | 'findLiveSku'
   | 'findEnquiryTargets'
   | 'sendMaterialEnquiries'
+  | 'listLiveOffers'
   | 'listSellerEnquiries'
   | 'listBuyerEnquiries'
   | 'countNewEnquiriesBySeller'
   | 'setEnquiryStatus'
 >;
 
-/** Seller enquiries one buyer can send in a day: one per seller, so five sellers at once count five. */
+/** Shops one buyer can ask in a day: a shop counts once for each send, however many products. */
 export const MATERIAL_ENQUIRY_DAILY_CAP = 20;
+/** Product lines one buyer can send in a day, over all shops. */
+export const MATERIAL_ENQUIRY_DAILY_ROW_CAP = 200;
 export const MATERIAL_ENQUIRY_MAX_SELLERS = 5;
+export const MATERIAL_ENQUIRY_MAX_ITEMS = 20;
+const REPEAT_AFTER_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ENQUIRY_STATUSES: readonly EnquiryStatus[] = ['new', 'called', 'closed'];
@@ -60,6 +67,22 @@ function sellerNotHere(): NotFoundError {
   );
 }
 
+/** Lowercase, as the database returns ids, so that one shop is one shop however it is typed. */
+function pickedSellers(ids: string[]): string[] {
+  const picked = [...new Set(ids.map((id) => id.toLowerCase()))];
+  if (picked.length === 0 || picked.length > MATERIAL_ENQUIRY_MAX_SELLERS) {
+    throw new BadRequestError('INVALID_SELLERS', `Pick between 1 and ${MATERIAL_ENQUIRY_MAX_SELLERS} sellers.`);
+  }
+  return picked;
+}
+
+function dailyLimit(): ConflictError {
+  return new ConflictError(
+    'ENQUIRY_DAILY_LIMIT',
+    `You can ask ${MATERIAL_ENQUIRY_DAILY_CAP} shops a day, and you have reached that. Try again tomorrow.`,
+  );
+}
+
 function toStatus(value: unknown): EnquiryStatus {
   const status = ENQUIRY_STATUSES.find((known) => known === value);
   if (!status) {
@@ -84,7 +107,7 @@ function positiveInt(value: unknown, fallback: number, max: number): number {
 export class MaterialEnquiriesService {
   constructor(
     private readonly repository: Repository,
-    private readonly notifications?: Pick<NotificationsService, 'record'>,
+    private readonly notifications?: Pick<NotificationsService, 'recordMany'>,
     /** Which of these sellers' accounts a block keeps this buyer from (BlocksService.enquiryBlocked). */
     private readonly blockedWith?: (buyerUserId: string, sellerUserIds: string[]) => Promise<string[]>,
     private readonly now: () => Date = () => new Date(),
@@ -93,13 +116,7 @@ export class MaterialEnquiriesService {
   async send(userId: string, input: MaterialEnquiryRequest): Promise<MaterialEnquiryResult> {
     const pincode = requirePincode(input.pincode);
     assertCleanText({ message: input.message });
-    const sellerIds = [...new Set(input.sellerIds)];
-    if (sellerIds.length === 0 || sellerIds.length > MATERIAL_ENQUIRY_MAX_SELLERS) {
-      throw new BadRequestError(
-        'INVALID_SELLERS',
-        `Pick between 1 and ${MATERIAL_ENQUIRY_MAX_SELLERS} sellers.`,
-      );
-    }
+    const sellerIds = pickedSellers(input.sellerIds);
 
     const skuCode = input.skuCode?.trim() || null;
     const sku = skuCode === null ? null : await this.repository.findLiveSku(skuCode);
@@ -119,61 +136,139 @@ export class MaterialEnquiriesService {
     );
     const refuse = targets.filter((target) => blocked?.includes(target.userId)).map((target) => target.id);
 
-    const productName = sku?.name ?? null;
-    const notifications = this.notifications;
-    const sellerUser = new Map(targets.map((target) => [target.id, target.userId]));
-
-    const outcome = await this.repository.sendMaterialEnquiries({
-      userId,
-      sellerIds,
+    const line = {
       skuCode,
-      productName,
+      productName: sku?.name ?? null,
       unit: sku?.unit ?? null,
       quantity: input.quantity ?? null,
+    };
+    const outcome = await this.record(userId, targets, {
+      lines: sellerIds.map((sellerId) => ({ ...line, sellerId })),
       pincode,
-      message: input.message?.trim() || null,
-      dailyCap: MATERIAL_ENQUIRY_DAILY_CAP,
-      since: new Date(this.now().getTime() - DAY_MS),
+      message: input.message,
       refuse,
-      onSent: notifications
-        ? async (tx, sent) => {
-            // One at a time: these share the transaction's connection.
-            for (const row of sent) {
-              await notifications.record(
-                tx,
-                materialEnquiryReceived({
-                  enquiryId: row.id,
-                  sellerUserId: sellerUser.get(row.sellerId) ?? '',
-                  productName,
-                  pincode,
-                }),
-              );
-            }
-          }
-        : undefined,
     });
 
-    if (!outcome.ok) {
-      if (outcome.reason === 'refused') throw sellerNotHere();
-      throw outcome.reason === 'already_sent'
-        ? new ConflictError(
-            'ENQUIRY_ALREADY_SENT',
-            'You have already asked these sellers about this. They have your number and will call you.',
-          )
-        : new ConflictError(
-            'ENQUIRY_DAILY_LIMIT',
-            `You can send ${MATERIAL_ENQUIRY_DAILY_CAP} enquiries a day. Try again tomorrow.`,
-          );
+    if (!outcome.ok) throw outcome.reason === 'refused' ? sellerNotHere() : dailyLimit();
+    if (outcome.sent.length === 0) {
+      throw new ConflictError(
+        'ENQUIRY_ALREADY_SENT',
+        `You have already asked these sellers about this. You can ask again after ${REPEAT_AFTER_DAYS} days.`,
+      );
     }
 
-    const named = (sellerId: string) => ({
+    const named = ({ sellerId }: { sellerId: string }) => ({
       sellerId,
       businessName: targets.find((target) => target.id === sellerId)?.businessName ?? '',
     });
+    return { sentTo: outcome.sent.map(named), alreadySent: outcome.alreadyAsked.map(named) };
+  }
+
+  /**
+   * A list of products to up to five sellers, each sent only what it sells.
+   *
+   * A seller who cannot take it is left out and named by id alone, the same for
+   * every reason. Asking again is not an error, so that a buyer whose answer was
+   * lost on the way can press Send once more.
+   */
+  async sendList(userId: string, input: MaterialEnquiryListRequest): Promise<MaterialEnquiryListResult> {
+    const pincode = requirePincode(input.pincode);
+    assertCleanText({ message: input.message });
+    const sellerIds = pickedSellers(input.sellerIds);
+    // A product named twice is one line: where it was first named, with what was said last.
+    const items = [...new Map(input.items.map((item) => [item.skuCode, item])).values()];
+    if (items.length === 0 || items.length > MATERIAL_ENQUIRY_MAX_ITEMS) {
+      throw new BadRequestError('INVALID_ITEMS', `A list has 1 to ${MATERIAL_ENQUIRY_MAX_ITEMS} products.`);
+    }
+
+    const others = (await this.repository.findEnquiryTargets(sellerIds, pincode, null)).filter(
+      (target) => target.userId !== userId,
+    );
+    const blocked = await this.blockedWith?.(
+      userId,
+      others.map((target) => target.userId),
+    );
+    const shops = sellerIds.flatMap((id) =>
+      others.filter((target) => target.id === id && !blocked?.includes(target.userId)),
+    );
+
+    const offered = await this.repository.listLiveOffers(
+      shops.map((shop) => shop.id),
+      items.map((item) => item.skuCode),
+    );
+    const lines = shops.flatMap((shop) =>
+      items.flatMap((item) => {
+        const offer = offered.find((row) => row.sellerId === shop.id && row.skuCode === item.skuCode);
+        return offer
+          ? [
+              {
+                sellerId: shop.id,
+                skuCode: offer.skuCode,
+                productName: offer.productName,
+                unit: offer.unit,
+                quantity: item.quantity ?? null,
+              },
+            ]
+          : [];
+      }),
+    );
+
+    const outcome = await this.record(userId, shops, { lines, pincode, message: input.message });
+    // No seller is refused inside the send here: those were left out above.
+    if (!outcome.ok) throw dailyLimit();
+
+    const codes = (rows: { sellerId: string; skuCode: string | null }[], sellerId: string) =>
+      rows.flatMap((row) => (row.sellerId === sellerId && row.skuCode !== null ? [row.skuCode] : []));
     return {
-      sentTo: outcome.sent.map((row) => named(row.sellerId)),
-      alreadySent: outcome.alreadySent.map(named),
+      shops: shops.map((shop) => ({
+        sellerId: shop.id,
+        businessName: shop.businessName,
+        sent: codes(outcome.sent, shop.id),
+        alreadyAsked: codes(outcome.alreadyAsked, shop.id),
+      })),
+      unavailable: sellerIds.filter((id) => !shops.some((shop) => shop.id === id)),
+      soldByNone: items
+        .map((item) => item.skuCode)
+        .filter((code) => !lines.some((line) => line.skuCode === code)),
     };
+  }
+
+  /** The one write both kinds of send go through, with one notice for each shop it reaches. */
+  private record(
+    userId: string,
+    targets: { id: string; userId: string }[],
+    send: { lines: EnquiryLine[]; pincode: string; message?: string; refuse?: string[] },
+  ) {
+    const notifications = this.notifications;
+    const now = this.now().getTime();
+    return this.repository.sendMaterialEnquiries({
+      ...send,
+      userId,
+      message: send.message?.trim() || null,
+      dailyCap: MATERIAL_ENQUIRY_DAILY_CAP,
+      rowCap: MATERIAL_ENQUIRY_DAILY_ROW_CAP,
+      since: new Date(now - DAY_MS),
+      repeatSince: new Date(now - REPEAT_AFTER_DAYS * DAY_MS),
+      onSent: notifications
+        ? (tx, sent: SentEnquiry[]) =>
+            notifications.recordMany(
+              tx,
+              targets.flatMap((target) => {
+                const rows = sent.filter((row) => row.sellerId === target.id);
+                return rows[0]
+                  ? [
+                      materialEnquiryReceived({
+                        enquiryId: rows[0].id,
+                        sellerUserId: target.userId,
+                        productNames: rows.flatMap((row) => row.productName ?? []),
+                        pincode: send.pincode,
+                      }),
+                    ]
+                  : [];
+              }),
+            )
+        : undefined,
+    });
   }
 
   /** What this buyer has sent. The shop's own status is its private note, so it is not here. */

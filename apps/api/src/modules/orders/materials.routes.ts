@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { zMaterialEnquiryRequest } from '@buybuild/contracts/schemas';
+import { zMaterialEnquiryListRequest, zMaterialEnquiryRequest } from '@buybuild/contracts/schemas';
 
 import { BadRequestError } from '../../platform/http/app-error.js';
 import { readSessionToken } from '../identity/session-cookie.js';
@@ -14,7 +14,7 @@ import type { ShopsService } from './shops.service.js';
  */
 export function createMaterialsRouter(
   shops: Pick<ShopsService, 'sellersNearby' | 'sellerShop' | 'sellersStocking' | 'productOptions'>,
-  enquiries: Pick<MaterialEnquiriesService, 'listMine' | 'send'>,
+  enquiries: Pick<MaterialEnquiriesService, 'listMine' | 'send' | 'sendList'>,
   identity: Pick<IdentityService, 'requireUser'>,
   // Public, the same for every viewer, keyed by URL: safe to cache.
   publicReadCache: RequestHandler = (_request, _response, next) => next(),
@@ -53,6 +53,19 @@ export function createMaterialsRouter(
     }
 
     response.status(201).json(await enquiries.send(user.id, parsed.data));
+  });
+
+  router.post('/materials/enquiry-lists', async (request, response) => {
+    const user = await identity.requireUser(readSessionToken(request));
+    const parsed = zMaterialEnquiryListRequest.safeParse(request.body);
+    if (!parsed.success) {
+      throw new BadRequestError(
+        'INVALID_REQUEST_BODY',
+        'A list needs a pincode, 1 to 5 sellers and 1 to 20 products, with an optional message.',
+      );
+    }
+
+    response.status(201).json(await enquiries.sendList(user.id, parsed.data));
   });
 
   return router;

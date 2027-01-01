@@ -419,10 +419,12 @@ test('a general enquiry from a seller card is once per seller too', async () => 
 test('a buyer can send at most 20 seller enquiries a day', async () => {
   const { pg, user, sellers, enquiries } = await setup();
   const buyer = await user();
+  // Twenty separate sends: rows of one send share a time and count once.
   for (let index = 0; index < 20; index += 1) {
     await pg.query(
-      `insert into orders.material_enquiries (user_id, seller_id, sku_code, pincode) values ($1, $2, $3, $4)`,
-      [buyer, sellers.basaveshwar.id, `EARLIER-${index}`, HERE],
+      `insert into orders.material_enquiries (user_id, seller_id, sku_code, pincode, created_at)
+       values ($1, $2, $3, $4, now() - make_interval(mins => $5))`,
+      [buyer, sellers.basaveshwar.id, `EARLIER-${index}`, HERE, index + 1],
     );
   }
 
@@ -748,4 +750,405 @@ test('asking again about an enquiry sent before a block answers as it did', asyn
   await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] }), {
     code: 'ENQUIRY_ALREADY_SENT',
   });
+});
+
+test('a list says only that a shop is unavailable once it has blocked a buyer who asked it before', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const buyer = await user('Asha');
+  const code = products.cement.skuCode;
+  const list = (sellerId: string) =>
+    enquiries.sendList(buyer, { pincode: HERE, sellerIds: [sellerId], items: [{ skuCode: code }] });
+  await list(sellers.hubli.id);
+  await list(sellers.basaveshwar.id);
+  await block(pg, sellers.hubli.userId, buyer, 'contact');
+  await pg.query(`update identity.sellers set status = 'suspended' where id = $1`, [sellers.basaveshwar.id]);
+
+  for (const { id } of [sellers.hubli, sellers.basaveshwar]) {
+    assert.deepEqual(await list(id), { shops: [], unavailable: [id], soldByNone: [code] });
+  }
+});
+
+/** Makes everything already sent look `days` old. */
+const age = (pg: Setup['pg'], days: number) =>
+  pg.query(`update orders.material_enquiries set created_at = created_at - make_interval(days => $1)`, [days]);
+
+/** One earlier send to one shop, `rows` products long, `minutes` ago. */
+const earlier = (pg: Setup['pg'], buyer: string, sellerId: string, rows: number, minutes: number) =>
+  pg.query(
+    `insert into orders.material_enquiries (user_id, seller_id, sku_code, pincode, created_at)
+     select $1, $2, 'EARLIER-' || $4::int || '-' || n, $5, now() - make_interval(mins => $4::int)
+     from generate_series(1, $3::int) n`,
+    [buyer, sellerId, rows, minutes, HERE],
+  );
+
+/** Shops that all sell the same `size` products. */
+async function shopsAndItems({ pg, seller, offer, products }: Setup, shops: number, size: number) {
+  const codes = [products.cement.skuCode];
+  const ids = [products.cement.id];
+  for (let index = 1; index < size; index += 1) {
+    const extra = await makeProduct(index);
+    codes.push(extra.skuCode);
+    ids.push(extra.id);
+  }
+  const sellerIds: string[] = [];
+  for (let index = 0; index < shops; index += 1) {
+    const next = await seller(`Bulk ${index} Traders`);
+    for (const id of ids) await offer(next.id, id);
+    sellerIds.push(next.id);
+  }
+  return { sellerIds, items: codes.map((skuCode) => ({ skuCode })) };
+
+  async function makeProduct(index: number) {
+    const skuCode = `BULK-${index}`;
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into catalogue.skus (sku_code, name, brand, category, unit)
+       values ($1, $1, 'acme', 'cement', 'bag') returning id`,
+      [skuCode],
+    );
+    return { skuCode, id: rows[0]!.id };
+  }
+}
+
+test('a list reaches each shop with only what it sells, under one time, named by the server', async () => {
+  const { pg, user, sellers, products, offer, enquiries } = await setup();
+  const buyer = await user('Asha Patil');
+  await pg.query(`update catalogue.skus set is_active = false where id = $1`, [products.sand.id]);
+  const { cement, steel, sand } = products;
+
+  // Hubli has stopped selling steel, which is still listed.
+  await offer(sellers.hubli.id, steel.id);
+  await pg.query(`update catalogue.offers set is_active = false where seller_id = $1 and sku_id = $2`, [
+    sellers.hubli.id,
+    steel.id,
+  ]);
+
+  const result = await enquiries.sendList(buyer, {
+    pincode: HERE,
+    sellerIds: [sellers.basaveshwar.id, sellers.hubli.id],
+    items: [
+      { skuCode: cement.skuCode, quantity: 50 },
+      { skuCode: steel.skuCode },
+      { skuCode: sand.skuCode },
+      { skuCode: 'NO-SUCH-SKU' },
+      { skuCode: cement.skuCode, quantity: 9 },
+    ],
+    message: ' Need it this week ',
+  });
+
+  assert.deepEqual(result, {
+    shops: [
+      {
+        sellerId: sellers.basaveshwar.id,
+        businessName: 'Sri Basaveshwar Traders',
+        sent: [cement.skuCode, steel.skuCode],
+        alreadyAsked: [],
+      },
+      { sellerId: sellers.hubli.id, businessName: 'Hubli Building Mart', sent: [cement.skuCode], alreadyAsked: [] },
+    ],
+    unavailable: [],
+    soldByNone: [sand.skuCode, 'NO-SUCH-SKU'],
+  });
+
+  const { rows } = await pg.query<{ product_name: string; unit: string; quantity: number | null; message: string }>(
+    `select product_name, unit, quantity, message from orders.material_enquiries order by product_name, seller_id`,
+  );
+  assert.deepEqual(
+    rows.map((row) => [row.product_name, row.unit, row.quantity, row.message]),
+    [
+      ['Product 1', 'bag', 9, 'Need it this week'],
+      ['Product 1', 'bag', 9, 'Need it this week'],
+      ['Product 2', 'bag', null, 'Need it this week'],
+    ],
+  );
+  const times = await pg.query(`select distinct created_at::text from orders.material_enquiries`);
+  assert.equal(times.rows.length, 1);
+
+  const notices = await pg.query<{ user_id: string; body: string }>(
+    `select user_id, body from notifications.notifications where kind = 'material_enquiry_received'`,
+  );
+  assert.deepEqual(
+    new Map(notices.rows.map((row) => [row.user_id, row.body])),
+    new Map([
+      [
+        sellers.basaveshwar.userId,
+        'A buyer near 580020 asked about Product 1 and 1 more. Call them back from your enquiries page.',
+      ],
+      [sellers.hubli.userId, 'A buyer near 580020 asked about Product 1. Call them back from your enquiries page.'],
+    ]),
+  );
+});
+
+test('a shop that cannot take a list is skipped, every kind alike, and the rest are sent', async () => {
+  const { pg, sellers, seller, offer, products, enquiries } = await setup();
+  const own = await seller('My Own Shop');
+  await offer(own.id, products.cement.id);
+  const bare = await seller('Sells Nothing Listed');
+  await offer(bare.id, products.tiles.id);
+  const buyer = own.userId;
+  await block(pg, sellers.basaveshwar.userId, buyer, 'contact');
+  const madeUp = '6f1c2a54-1d1e-4a37-9b55-0c8f7d3e2a10';
+  const skipped = [sellers.basaveshwar.id, sellers.suspended.id, own.id, madeUp];
+  const items = [{ skuCode: products.cement.skuCode }];
+
+  const result = await enquiries.sendList(buyer, { pincode: HERE, sellerIds: [...skipped, bare.id], items });
+
+  assert.deepEqual(result, {
+    shops: [{ sellerId: bare.id, businessName: 'Sells Nothing Listed', sent: [], alreadyAsked: [] }],
+    unavailable: skipped,
+    soldByNone: [products.cement.skuCode],
+  });
+  assert.deepEqual(await sentCounts(pg), { enquiries: 0, notices: 0 });
+
+  const none = await enquiries.sendList(buyer, { pincode: HERE, sellerIds: skipped, items });
+  assert.deepEqual(none, { shops: [], unavailable: skipped, soldByNone: [products.cement.skuCode] });
+  assert.deepEqual(await sentCounts(pg), { enquiries: 0, notices: 0 });
+
+  const mixed = await enquiries.sendList(buyer, {
+    pincode: HERE,
+    sellerIds: [sellers.elsewhere.id, sellers.hubli.id],
+    items,
+  });
+  assert.deepEqual(mixed.unavailable, [sellers.elsewhere.id]);
+  assert.deepEqual(mixed.shops[0]?.sent, [products.cement.skuCode]);
+});
+
+test('the same product may be asked of the same shop again after 7 days, not before', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const buyer = await user();
+  const { cement, steel } = products;
+  const general = () => enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+  const single = () =>
+    enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id], skuCode: cement.skuCode });
+  const list = (skuCodes: string[]) =>
+    enquiries.sendList(buyer, {
+      pincode: HERE,
+      sellerIds: [sellers.basaveshwar.id],
+      items: skuCodes.map((skuCode) => ({ skuCode })),
+    });
+
+  await general();
+  await single();
+  await list([cement.skuCode]);
+  await age(pg, 6);
+  const { notices } = await sentCounts(pg);
+
+  const refusal = {
+    code: 'ENQUIRY_ALREADY_SENT',
+    message: 'You have already asked these sellers about this. You can ask again after 7 days.',
+  };
+  await assert.rejects(general(), refusal);
+  await assert.rejects(single(), refusal);
+  assert.deepEqual((await list([cement.skuCode])).shops[0], {
+    sellerId: sellers.basaveshwar.id,
+    businessName: 'Sri Basaveshwar Traders',
+    sent: [],
+    alreadyAsked: [cement.skuCode],
+  });
+  const added = await list([cement.skuCode, steel.skuCode]);
+  assert.deepEqual([added.shops[0]?.sent, added.shops[0]?.alreadyAsked], [[steel.skuCode], [cement.skuCode]]);
+
+  await age(pg, 2);
+  assert.equal((await general()).sentTo.length, 1);
+  assert.equal((await single()).sentTo.length, 1);
+  assert.deepEqual((await list([cement.skuCode])).shops[0]?.sent, [cement.skuCode]);
+  // One for the steel added at 6 days, and one for each of the three asked again: the shop hears anew.
+  assert.equal((await sentCounts(pg)).notices, notices + 4);
+});
+
+test('a shop id typed in capitals is still the same shop', async () => {
+  const { user, sellers, enquiries } = await setup();
+  const buyer = await user();
+  await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+
+  await assert.rejects(enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id.toUpperCase()] }), {
+    code: 'ENQUIRY_ALREADY_SENT',
+  });
+});
+
+const LIMIT = {
+  code: 'ENQUIRY_DAILY_LIMIT',
+  message: 'You can ask 20 shops a day, and you have reached that. Try again tomorrow.',
+};
+
+test('a buyer can reach 20 shops a day, counted once per shop per send', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const buyer = await user();
+  for (let index = 1; index <= 18; index += 1) await earlier(pg, buyer, sellers.basaveshwar.id, 3, index);
+  const items = [{ skuCode: products.cement.skuCode }];
+  const list = () =>
+    enquiries.sendList(buyer, { pincode: HERE, sellerIds: [sellers.basaveshwar.id, sellers.hubli.id], items });
+
+  assert.equal((await list()).shops.flatMap((shop) => shop.sent).length, 2);
+  await assert.rejects(
+    enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] }),
+    LIMIT,
+  );
+  // Nothing new to send is not a refusal, even at the limit.
+  assert.deepEqual((await list()).shops.flatMap((shop) => shop.sent), []);
+});
+
+test('a buyer can send 200 product lines a day, and no more', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const buyer = await user();
+  await earlier(pg, buyer, sellers.basaveshwar.id, 198, 5);
+  const send = (skuCodes: string[]) =>
+    enquiries.sendList(buyer, {
+      pincode: HERE,
+      sellerIds: [sellers.basaveshwar.id],
+      items: skuCodes.map((skuCode) => ({ skuCode })),
+    });
+  const { cement, steel, tiles } = products;
+
+  await assert.rejects(send([cement.skuCode, steel.skuCode, tiles.skuCode]), LIMIT);
+  assert.equal((await send([cement.skuCode, steel.skuCode])).shops[0]?.sent.length, 2);
+  await assert.rejects(send([tiles.skuCode]), LIMIT);
+});
+
+test('what was sent more than 24 hours ago no longer counts towards the day', async () => {
+  const { pg, user, sellers, enquiries } = await setup();
+  const buyer = await user();
+  // Both limits in full, all of it just over a day old.
+  for (let index = 1; index <= 20; index += 1) {
+    await earlier(pg, buyer, sellers.basaveshwar.id, 10, 24 * 60 + index);
+  }
+
+  const sent = await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+
+  assert.equal(sent.sentTo.length, 1);
+});
+
+test('20 products to 5 shops use 5 of the day’s 20, and the buyer reads every item across pages', async () => {
+  const world = await setup();
+  const { pg, user, sellers, enquiries } = world;
+  const buyer = await user();
+  const { sellerIds, items } = await shopsAndItems(world, 5, 20);
+  await enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.hubli.id] });
+  await age(pg, 2);
+
+  await enquiries.sendList(buyer, { pincode: HERE, sellerIds, items });
+
+  for (let index = 1; index <= 15; index += 1) await earlier(pg, buyer, sellers.basaveshwar.id, 1, index);
+  await assert.rejects(
+    enquiries.send(buyer, { pincode: HERE, sellerIds: [sellers.basaveshwar.id] }),
+    LIMIT,
+  );
+  await pg.query(`delete from orders.material_enquiries where sku_code like 'EARLIER-%'`);
+
+  assert.equal((await enquiries.listMine(buyer, {})).total, 21);
+  for (const limit of [1, 2]) {
+    const seen: string[] = [];
+    for (let page = 1; ; page += 1) {
+      const result = await enquiries.listMine(buyer, { page, limit });
+      seen.push(...result.items.map((item) => item.id));
+      if (page * limit >= result.total) break;
+    }
+    assert.equal(new Set(seen).size, 21, `limit ${limit}`);
+  }
+});
+
+test('the shop’s page, counts and marking go by send, and touch nobody else’s', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const asha = await user('Asha');
+  const ravi = await user('Ravi');
+  const { cement, steel, tiles } = products;
+  const both = [sellers.basaveshwar.id, sellers.hubli.id];
+  const list = (buyer: string, skuCodes: string[]) =>
+    enquiries.sendList(buyer, { pincode: HERE, sellerIds: both, items: skuCodes.map((skuCode) => ({ skuCode })) });
+  await list(asha, [steel.skuCode]);
+  await age(pg, 1);
+  await list(asha, [cement.skuCode, tiles.skuCode]);
+  await age(pg, 1);
+  await list(ravi, [cement.skuCode, steel.skuCode, tiles.skuCode]);
+
+  const page = (number: number) => enquiries.listForSeller(sellers.basaveshwar.id, { page: number, limit: 1 });
+  const [first, second, third] = [await page(1), await page(2), await page(3)];
+  assert.deepEqual(
+    [first, second, third].map((result) => [result.items.length, result.total, result.newCount]),
+    [
+      [3, 3, 3],
+      [2, 3, 3],
+      [1, 3, 3],
+    ],
+  );
+  assert.deepEqual(
+    [...first.items, ...second.items, ...third.items].map((item) => item.buyerName),
+    ['Ravi', 'Ravi', 'Ravi', 'Asha', 'Asha', 'Asha'],
+  );
+
+  const named = second.items[1]!;
+  const called = await enquiries.setStatus(sellers.basaveshwar.id, named.id, { status: 'called' });
+  assert.equal(called.id, named.id);
+  assert.equal(called.status, 'called');
+  const { rows } = await pg.query<{ id: string }>(
+    `select id from orders.material_enquiries where status = 'called' order by id`,
+  );
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    second.items.map((item) => item.id).sort(),
+  );
+  const done = await enquiries.listForSeller(sellers.basaveshwar.id, { status: 'called' });
+  assert.deepEqual([done.items.length, done.total, done.newCount], [2, 1, 2]);
+  await assert.rejects(enquiries.setStatus(sellers.hubli.id, named.id, { status: 'closed' }), {
+    code: 'ENQUIRY_NOT_FOUND',
+  });
+
+  const waiting = await enquiries.newBySeller();
+  assert.equal(waiting.get(sellers.basaveshwar.id)?.total, 2);
+  // Hubli sells only cement: one line in each of the two sends that reached it.
+  assert.equal(waiting.get(sellers.hubli.id)?.total, 2);
+});
+
+test('two buyers who send at the same instant are still two sends', async () => {
+  const { pg, user, sellers, products, enquiries } = await setup();
+  const shop = sellers.basaveshwar.id;
+  const items = [{ skuCode: products.cement.skuCode }];
+  for (const name of ['Asha', 'Ravi']) {
+    await enquiries.sendList(await user(name), { pincode: HERE, sellerIds: [shop], items });
+  }
+  await pg.exec(`update orders.material_enquiries set created_at = now()`);
+
+  const pages = [
+    await enquiries.listForSeller(shop, { page: 1, limit: 1 }),
+    await enquiries.listForSeller(shop, { page: 2, limit: 1 }),
+  ];
+  assert.deepEqual(
+    pages.map((page) => [page.items.length, page.total, page.newCount]),
+    [
+      [1, 2, 2],
+      [1, 2, 2],
+    ],
+  );
+  const rows = pages.flatMap((page) => page.items);
+  assert.deepEqual(rows.map((row) => row.buyerName).sort(), ['Asha', 'Ravi']);
+  assert.equal((await enquiries.newBySeller()).get(shop)?.total, 2);
+
+  await enquiries.setStatus(shop, rows[0]!.id, { status: 'called' });
+  const waiting = await enquiries.listForSeller(shop, { status: 'new' });
+  assert.deepEqual(
+    waiting.items.map((row) => row.id),
+    [rows[1]!.id],
+  );
+});
+
+test('a list costs the same number of statements for 2 products as for 15', async () => {
+  const world = await setup();
+  const { pg, user, notifications, blocks } = world;
+  const { sellerIds, items } = await shopsAndItems(world, 2, 15);
+  let statements = 0;
+  const logged = drizzle(pg, { logger: { logQuery: () => void (statements += 1) } });
+  const enquiries = new MaterialEnquiriesService(
+    new OrdersRepository(logged as never),
+    notifications,
+    (buyer, sellerUsers) => blocks.enquiryBlocked(buyer, sellerUsers),
+  );
+  const count = async (size: number) => {
+    const buyer = await user();
+    statements = 0;
+    await enquiries.sendList(buyer, { pincode: HERE, sellerIds, items: items.slice(0, size) });
+    return statements;
+  };
+
+  const few = await count(2);
+  assert.ok(few > 0);
+  assert.equal(await count(15), few);
 });
