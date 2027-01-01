@@ -445,6 +445,24 @@ describe('your list', () => {
     expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
   });
 
+  it('sends nothing by itself when the ticks changed while signing in', async () => {
+    const user = userEvent.setup();
+    list('CEM');
+    show();
+    await user.click(await screen.findByRole('checkbox', { name: /Bharat/ }));
+    await user.click(screen.getByRole('button', { name: 'Sign in and send to 1 shop' }));
+    // Away and back again: the ticks are worked out afresh.
+    act(() => setStoredPlace({ ...DEFAULT_PLACE, pincode: '560001' }));
+    await screen.findByRole('button', { name: 'Sign in and send to 2 shops' });
+    act(() => setStoredPlace({ ...DEFAULT_PLACE }));
+    await screen.findByRole('button', { name: 'Sign in and send to 2 shops' });
+    await user.click(screen.getByRole('button', { name: 'Finish signing in' }));
+    expect(
+      await screen.findByText('The ticked shops changed. Check them, then send.'),
+    ).toBeInTheDocument();
+    expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
+  });
+
   it('sends an admin, who has the cart, back to the shelf', async () => {
     signInAsAdmin();
     list('CEM');
