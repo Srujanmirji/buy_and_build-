@@ -1950,3 +1950,5 @@ The bar stayed after going to another tab and back, over "Ask shops for a price"
 ## 2027-01-01 — One title bar on checkout
 
 On iPhone, checkout showed the phone's own bar ("Checkout", with Close) above ours ("Where and when?", with Back), and the page restarted as it opened. It now has only ours, like every other full-screen page. Ordering is off in released builds, so nobody met this.
+
+The page also moves up for the iPhone keyboard now, so the name and mobile number boxes stay in view while typing.
