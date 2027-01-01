@@ -12,6 +12,7 @@ import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { Button } from '@/features/ui/Button';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { OverlapCard } from '@/features/ui/OverlapCard';
+import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { UndoBar } from '@/features/ui/UndoBar';
@@ -241,6 +242,10 @@ function YourList() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets
+        refreshControl={
+          // With nothing listed there is nothing to ask for.
+          <PullToRefresh onRefresh={async () => (codes.length > 0 ? refetch() : undefined)} />
+        }
         style={{ marginBottom: keyboard }}
         contentContainerStyle={{ paddingBottom: PAGE_END + tabSpace + (undo ? UNDO_SPACE : 0) }}
       >
