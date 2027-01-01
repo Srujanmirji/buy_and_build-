@@ -24,6 +24,7 @@ import {
   LIST_FULL,
   addedWords,
   listButton,
+  keptPlan,
 } from './materialList.ts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -345,4 +346,21 @@ test('an add is announced once, a full list says so, and a repeat says nothing',
   let full = EMPTY_LIST;
   for (let i = 0; i < MAX_ITEMS; i += 1) full = addItem(full, `P${i}`);
   assert.equal(addedWords(full, addItem(full, 'Z'), 'Z'), LIST_FULL);
+});
+
+test('ticks stay while the list changes, for the same person at the same pincode', () => {
+  const me = uuid(1);
+  const shops = listShops(['A', 'B'], ROWS);
+  const first = addItem(addItem(claimList(EMPTY_LIST, me), 'A', 'part'), 'B', 'all');
+  const plan = { ...startPlan('580020', shops, first.shopIds, first.owner), picked: ['part'] };
+  // Another add from a shop's page changes which shops are remembered, and in what order.
+  const more = addItem(first, 'C', 'part');
+  assert.deepEqual(more.shopIds, ['all', 'part']);
+  assert.equal(keptPlan(plan, '580020', more), plan);
+  assert.equal(keptPlan(plan, '580021', more), null);
+  assert.equal(keptPlan(plan, '580020', claimList(more, uuid(2))), null);
+  // A guest's ticks are still theirs once they sign in.
+  const guest = startPlan('580020', shops, []);
+  assert.equal(keptPlan(guest, '580020', more), guest);
+  assert.equal(keptPlan(null, '580020', more), null);
 });

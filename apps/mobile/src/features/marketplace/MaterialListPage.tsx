@@ -26,6 +26,8 @@ import { LoadProblem } from './LoadProblem';
 import {
   MAX_ITEMS,
   arrange,
+  isTheirs,
+  keptPlan,
   listShops,
   listedProducts,
   removeItems,
@@ -73,19 +75,17 @@ function YourList() {
     : { products: [], withdrawn: [] };
   const found = data ? listShops(codes, data) : [];
   // Worked out when the sheet first opens for this place, and afterwards only trimmed.
-  const key = `${pincode} ${list.shopIds.join()}`;
+  const kept = keptPlan(plan, pincode, list);
   const isOpen = enquiry.sheet.target !== null;
-  if (isOpen && data && pincode && plan?.key !== key) {
-    const start = startPlan(key, found, list.shopIds);
+  if (isOpen && data && pincode && !kept) {
+    const start = startPlan(pincode, found, list.shopIds, list.owner);
     setPlan({ ...start, picked: enquiry.sheet.restored?.chosen ?? start.picked });
   }
-  const shops = plan ? arrange(plan, found) : found;
-  const picked = plan ? keepPicked(plan.picked, shops) : [];
+  const shops = kept ? arrange(kept, found) : found;
+  const picked = kept ? keepPicked(kept.picked, shops) : [];
 
-  // Nothing of one person's is offered to another who signs in after an expired session.
-  const isTheirs = (owner: string | undefined) => owner === undefined || owner === list.owner;
   const message =
-    note && isTheirs(note.owner) ? note.text : (enquiry.sheet.restored?.message ?? '');
+    note && isTheirs(note.owner, list) ? note.text : (enquiry.sheet.restored?.message ?? '');
 
   const remove = (gone: readonly string[], words: string) => {
     setUndo({ words, before: list });
@@ -246,7 +246,7 @@ function YourList() {
       >
         {body()}
       </ScrollView>
-      {undo && isTheirs(undo.before.owner) ? (
+      {undo && isTheirs(undo.before.owner, list) ? (
         <View
           style={[
             styles.undo,
@@ -272,7 +272,7 @@ function YourList() {
           products={products}
           shops={shops}
           picked={picked}
-          onPick={(next) => plan && setPlan({ ...plan, picked: next })}
+          onPick={(next) => kept && setPlan({ ...kept, picked: next })}
           unsold={unsoldByPicked(products, data ?? [], picked)}
           message={message}
           onMessage={(text) => setNote({ text, owner: list.owner })}

@@ -218,24 +218,34 @@ export function shopDetail({ sells, inStock }: ListShop, total: number): string 
 
 /** The shops' order and ticks, worked out once and then only trimmed, so that neither changes unseen. */
 export interface ShopPlan {
-  /** What it was worked out for: the pincode and the shops products were added from. */
-  key: string;
+  /** Who and where it was worked out for. Later changes to the list leave the ticks alone. */
+  pincode: string;
+  owner?: string;
   order: readonly string[];
   picked: readonly string[];
 }
 
 export function startPlan(
-  key: string,
+  pincode: string,
   shops: readonly ListShop[],
   remembered: readonly string[],
+  owner?: string,
 ): ShopPlan {
   const own = shops.filter((shop) => remembered.includes(shop.id));
   const ordered = [...own, ...shops.filter((shop) => !own.includes(shop))];
   // A buyer who added from a shop's page is not ticked into asking anyone else.
   const candidates = own.length > 0 ? own : shops;
   const picked = initialPick(candidates.map(({ id, inStock }) => ({ id, inStock: inStock > 0 })));
-  return { key, order: ordered.map(({ id }) => id), picked };
+  return { pincode, owner, order: ordered.map(({ id }) => id), picked };
 }
+
+/** Nothing of one person's is offered to another who signs in after an expired session. */
+export const isTheirs = (owner: string | undefined, list: MaterialList) =>
+  owner === undefined || owner === list.owner;
+
+/** The plan, while it still stands: a send drops it, and so does another place or person. */
+export const keptPlan = (plan: ShopPlan | null, pincode: string | null, list: MaterialList) =>
+  plan && plan.pincode === pincode && isTheirs(plan.owner, list) ? plan : null;
 
 /** The shops in the plan's order; one it has not met goes last. */
 export function arrange(plan: ShopPlan, shops: readonly ListShop[]): ListShop[] {
