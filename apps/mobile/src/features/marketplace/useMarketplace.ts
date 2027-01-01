@@ -7,8 +7,11 @@ import {
   listSellersStocking,
   listMyEnquiries,
   sendMaterialEnquiry,
+  sendMaterialEnquiryList,
 } from './marketplace.client';
+import { removeItems } from './materialList';
 import { nextSentPage, sentEnquiries } from './myEnquiries';
+import { materialListStore } from './useMaterialList';
 import { nearbySellersState } from './nearbySellers';
 import { productSellersState, type SellerPricing, type SellerSort } from './sellerOffers';
 import { shopState } from './shopState';
@@ -55,6 +58,19 @@ export function useSendEnquiry() {
   return useMutation({
     mutationFn: sendMaterialEnquiry,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-material-enquiries'] }),
+  });
+}
+
+/** The list's send. What reached a shop leaves the list even if the sheet was closed meanwhile. */
+export function useSendEnquiryList() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sendMaterialEnquiryList,
+    onSuccess: ({ shops }) => {
+      const done = shops.flatMap((shop) => [...shop.sent, ...shop.alreadyAsked]);
+      void materialListStore.change((list) => removeItems(list, done));
+      return queryClient.invalidateQueries({ queryKey: ['my-material-enquiries'] });
+    },
   });
 }
 

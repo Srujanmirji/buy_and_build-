@@ -83,6 +83,20 @@ export function useProduct(skuCode: string) {
   });
 }
 
+/** Every offer on the products on "Your list", here. Removing one of them asks for nothing new. */
+export function useListedProducts(skuCodes: readonly string[]) {
+  const { pincode } = useLocation();
+  const [asked, setAsked] = useState<readonly string[]>([]);
+  const codes = offersToAsk(asked, skuCodes);
+  if (codes !== asked) setAsked(codes);
+
+  return useQuery({
+    queryKey: ['listed-products', pincode, codes],
+    queryFn: () => getProduct(codes, pincode),
+    enabled: codes.length > 0,
+  });
+}
+
 export function useCategories() {
   return useQuery({ queryKey: ['catalogue-categories'], queryFn: listCategories });
 }

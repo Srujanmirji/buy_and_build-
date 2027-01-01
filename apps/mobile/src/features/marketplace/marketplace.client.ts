@@ -1,4 +1,5 @@
 import {
+  zMaterialEnquiryListResult,
   zMaterialEnquiryResult,
   zMyMaterialEnquiryPage,
   zNearbySellerList,
@@ -7,6 +8,8 @@ import {
   zStockingSellerList,
 } from '@buybuild/contracts/schemas';
 import type {
+  MaterialEnquiryListRequest,
+  MaterialEnquiryListResult,
   MaterialEnquiryRequest,
   MaterialEnquiryResult,
   MyMaterialEnquiryPage,
@@ -90,6 +93,15 @@ export function sendMaterialEnquiry(
       fallbackError: 'Could not send your enquiry.',
     },
   );
+}
+
+/** One enquiry per shop for everything it sells from the list. */
+export function sendMaterialEnquiryList(request: MaterialEnquiryListRequest): Promise<MaterialEnquiryListResult> {
+  return apiRequest('/v1/materials/enquiry-lists', parsedWith<MaterialEnquiryListResult>(zMaterialEnquiryListResult), {
+    method: 'POST',
+    body: request,
+    fallbackError: 'Could not send your enquiry.',
+  });
 }
 
 /** What the signed-in buyer has sent, newest first. Shops come with a name only, never a number. */

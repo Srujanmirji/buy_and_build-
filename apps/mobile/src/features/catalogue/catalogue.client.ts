@@ -71,11 +71,12 @@ export function getFacets(filters: ShelfFilters, signal?: AbortSignal): Promise<
   });
 }
 
-/** One product: a row for every seller who reaches this pincode. Empty if it is no longer sold. */
-export function getProduct(skuCode: string, pincode: string | null): Promise<Sku[]> {
+/** One product, or several: a row for every seller who reaches this pincode. A code missing from the answer is no longer sold. */
+export function getProduct(skuCode: string | readonly string[], pincode: string | null): Promise<Sku[]> {
+  const codes = [skuCode].flat().map(encodeURIComponent).join(',');
   const where = pincode === null ? '' : `&pincode=${encodeURIComponent(pincode)}`;
   return apiRequest(
-    `/v1/catalogue/skus?code=${encodeURIComponent(skuCode)}${where}`,
+    `/v1/catalogue/skus?code=${codes}${where}`,
     listOf(parseSku),
     { anonymous: true, fallbackError: 'Could not load this product.' },
   );
