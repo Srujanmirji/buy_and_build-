@@ -179,6 +179,16 @@ describe('your list', () => {
     expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
   });
 
+  it('does not send when Enter is pressed on a shop', async () => {
+    signInAsBuyer();
+    const user = userEvent.setup();
+    list('CEM');
+    show();
+    (await screen.findByRole('checkbox', { name: /Anand/ })).focus();
+    await user.keyboard('{Enter}');
+    expect(sendMaterialEnquiryList).not.toHaveBeenCalled();
+  });
+
   it('brings back what Remove and Clear took off', async () => {
     const user = userEvent.setup();
     list('CEM', 'TMT');

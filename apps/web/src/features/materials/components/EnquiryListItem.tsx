@@ -127,10 +127,6 @@ export function EnquiryListItem({
             type="text"
             inputMode="numeric"
             value={text}
-            // Enter here must not send the buyer's number off with the list.
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.preventDefault();
-            }}
             onChange={(event) => type(event.target.value)}
             aria-invalid={draft === undefined ? undefined : true}
             aria-describedby={draft === undefined ? undefined : `${inputId}-error`}

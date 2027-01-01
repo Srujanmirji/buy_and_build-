@@ -251,6 +251,12 @@ export function EnquiryListPage() {
               ) : (
                 <form
                   onSubmit={handleSubmit}
+                  // Only a button sends: Enter in a box or on a tick would submit the form.
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+                      event.preventDefault();
+                    }
+                  }}
                   noValidate
                   className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
                 >
