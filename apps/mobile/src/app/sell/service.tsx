@@ -19,10 +19,15 @@ import { listingDraft } from '@/features/trades/listingDraft';
 import { OwnedBusiness } from '@/features/trades/OwnedBusiness';
 import { PROVIDER_ALREADY_LISTED } from '@/features/trades/trades.client';
 import { useEditBusiness, useListBusiness } from '@/features/trades/useProviders';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+
+/** The longest a new form waits for the account's place. On a weak signal it opens without it. */
+const PLACE_WAIT_MS = 3000;
 
 const messageOf = (cause: unknown, fallback: string) =>
   cause instanceof Error ? cause.message : fallback;
@@ -67,7 +72,13 @@ function NewBusiness() {
   // City and pincode start as the account's, so they are not asked twice. A request is
   // waited for only while there is neither to start from, as just after About you.
   const profile = useProfile(userId ?? null);
-  const isProfileLoading = profile.isFetching && !profile.data?.city && !profile.data?.pincode;
+  const [isWaitOver, setWaitOver] = useState(false);
+  useEffect(() => {
+    const wait = setTimeout(() => setWaitOver(true), PLACE_WAIT_MS);
+    return () => clearTimeout(wait);
+  }, []);
+  const isProfileLoading =
+    !isWaitOver && profile.isFetching && !profile.data?.city && !profile.data?.pincode;
   const city = profile.data?.city ?? '';
   const pincode = profile.data?.pincode ?? '';
   // Undefined until the phone has said what it kept: the form takes its starting words once.
@@ -103,6 +114,11 @@ function NewBusiness() {
     return (
       <View style={[styles.screen, { backgroundColor: c.surface }]}>
         <ScreenHeader leading="close" />
+        {isProfileLoading ? (
+          <View style={styles.loading}>
+            <LoadingSkeleton label="Loading your details" variant="row" />
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -169,4 +185,5 @@ function EditBusiness({ code }: { code: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  loading: { padding: pageEdge },
 });
