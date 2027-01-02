@@ -586,6 +586,7 @@ test('a new requirement opens with what was typed before, and forgets it once it
     },
     '@/features/requirements/PostedPanel': { PostedPanel: 'PostedPanel' },
     '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/features/requirements/useStartCity': { useStartCity: () => 'Dharwad' },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
   });
   const draw = () => {
@@ -608,7 +609,7 @@ test('a new requirement opens with what was typed before, and forgets it once it
   const posted = draw();
   assert.equal(posted?.type, 'PostedPanel');
   (posted?.props.onAnother as () => void)();
-  assert.equal((draw()?.props.initial as { city: string }).city, '');
+  assert.equal((draw()?.props.initial as { city: string }).city, 'Dharwad');
 });
 
 /** The requirement form's page: what the phone was asked to do, and the form as drawn. */
@@ -636,6 +637,7 @@ async function requirementPage(params: object, save = async () => {}) {
       useUpdateRequirement: () => ({}),
     },
     '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/features/requirements/useStartCity': { useStartCity: () => 'Dharwad' },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
   });
   const draw = () => {
@@ -677,7 +679,7 @@ test('clearing a new requirement empties the form and what the phone kept', asyn
   assert.equal(before.initial.city, 'Hubballi');
   before.onClear?.();
   const after = draw();
-  assert.equal(after.initial.city, '');
+  assert.equal(after.initial.city, 'Dharwad');
   assert.notEqual(after.key, before.key);
   assert.deepEqual(did, ['clear']);
 });
