@@ -25,3 +25,11 @@ it('gives the boxes of the contact form 44px to tap', () => {
   const page = readFileSync('src/features/legal/routes/ContactPage.tsx', 'utf8');
   expect(page).toMatch(/const inputClass =\s*'min-h-11 /);
 });
+
+// A flex item is as wide as its words unless told it may be narrower: a long place
+// name then pushed the menu button past a 320px screen.
+it('lets a long place name give way in the phone header, never below 44px', () => {
+  const css = readFileSync('src/styles/marketplace.css', 'utf8');
+  const rule = css.split('}').find((block) => /\.marketplace-mobile-header \.marketplace-location-button \{/.test(block));
+  expect(rule).toContain('min-width: 2.75rem');
+});
