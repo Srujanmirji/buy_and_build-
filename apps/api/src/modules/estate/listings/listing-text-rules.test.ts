@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 import { LISTING_PHOTO_TAGS } from '../estate.schema.js';
-import { assertNoContactDetails, youTubeUrlOrThrow } from './listing-text-rules.js';
+import { assertListingText, assertNoContactDetails, youTubeUrlOrThrow } from './listing-text-rules.js';
 
 const ID = 'dQw4w9WgXcQ';
 const STORED = `https://www.youtube.com/watch?v=${ID}`;
@@ -214,4 +214,15 @@ test('an amenity is one of the known keys, so it cannot carry free text', () => 
     assert.equal(schema.safeParse(['whatsapp_9845012345']).success, false);
     assert.equal(schema.safeParse(['Lift']).success, false);
   }
+});
+
+test('an emoji in the area is refused; Indian scripts and punctuation are not', () => {
+  for (const localityPublic of ['ವಿದ್ಯಾನಗರ', 'क्\u200Dष नगर', '#12, 3rd Cross & Main Rd. / Phase-2 (East)']) {
+    assert.doesNotThrow(() => assertListingText({ localityPublic }), localityPublic);
+  }
+  assert.throws(() => assertListingText({ localityPublic: 'Vidyanagar 🏠' }), {
+    code: 'LOCALITY_PUBLIC_HAS_EMOJI',
+    statusCode: 400,
+    message: 'Remove the emoji from the area name.',
+  });
 });

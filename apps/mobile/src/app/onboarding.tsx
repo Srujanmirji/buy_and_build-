@@ -56,6 +56,7 @@ export default function OnboardingScreen() {
   const [addressLine, setAddressLine] = useState('');
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
+  const nameField = useRef<TextInput>(null);
   const emailField = useRef<TextInput>(null);
   const cityField = useRef<TextInput>(null);
   const pincodeField = useRef<TextInput>(null);
@@ -76,7 +77,11 @@ export default function OnboardingScreen() {
 
   const submit = async () => {
     const found = aboutYouProblem({ fullName, email, city, pincode });
-    if (found) return setProblem(found);
+    if (found) {
+      // The field may be behind the keyboard: focusing it scrolls the page to it.
+      ({ fullName: nameField, email: emailField, city: cityField, pincode: pincodeField })[found.field].current?.focus();
+      return setProblem(found);
+    }
 
     setIsBusy(true);
     setProblem(null);
@@ -136,6 +141,7 @@ export default function OnboardingScreen() {
             <View style={styles.fields}>
               <Field
                 error={errorFor('fullName')}
+                ref={nameField}
                 label="Your name"
                 value={fullName}
                 onChangeText={edit('fullName', setFullName)}
@@ -170,7 +176,7 @@ export default function OnboardingScreen() {
                     accessibilityLabel="City or district"
                     value={city}
                     onChangeText={edit('city', setCity)}
-                    placeholder="Hubballi"
+                    placeholder="e.g. Hubballi"
                     editable={!isBusy}
                     onFocus={showField}
                     {...GOES_ON}

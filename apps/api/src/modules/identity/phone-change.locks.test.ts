@@ -14,13 +14,25 @@ const WANTED = '+919845000002';
 /** PGlite runs one transaction at a time, so only a real server shows the race. */
 test(
   'two accounts moving to one number at once: one gets it',
-  { skip: needsPostgresServer },
+  // The timeout fails a barrier that only one request reaches, instead of hanging.
+  { skip: needsPostgresServer, timeout: 60_000 },
   async (t) => {
     const { db, pool } = await scratchPostgres(t);
     const repository = new IdentityRepository(db as never);
+    // Both have their code accepted before either writes. Else a quick winner clears the
+    // number's code first, and the other is rightly refused as expired: no race at all.
+    let arrived = 0;
+    let open: () => void;
+    const bothChecked = new Promise<void>((resolve) => (open = resolve));
     const identity = new IdentityService(repository, async (token) => token, {
       send: async () => {},
-      verify: async (phone) => phone,
+      verify: async (phone) => {
+        if (phone === WANTED) {
+          if (++arrived === 2) open();
+          await bothChecked;
+        }
+        return phone;
+      },
     });
     const service = new PhoneChangeService(
       identity,
