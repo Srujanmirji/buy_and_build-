@@ -1141,3 +1141,28 @@ test('a refused message says why above Send, and in the sheet where large text w
   const shown = all(large.props.children).find((each) => each.type === 'ShowInSheet');
   assert.ok(says(shown));
 });
+
+test('Try again on the contact sheet clears the last refusal, and reveals nothing by itself', () => {
+  const tried = (isError: boolean) => {
+    const calls: string[] = [];
+    const { useContact } = load<{ useContact: (type: string, code: string) => { retry: () => void } }>('../reveals/useContact.ts', {
+      react: { useEffect: () => {}, useState: (first: unknown) => [first, () => {}] },
+      'expo-router': { usePathname: () => '/' },
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' }, uncheckedReason: null }) },
+      './contactState': { contactState: () => ({ kind: 'unavailable' }) },
+      './useReveals': {
+        useContactReveals: () => ({ refetch: () => (calls.push('refetch'), Promise.resolve()) }),
+        useRevealContact: () => ({
+          isError,
+          reset: () => calls.push('reset'),
+          mutate: () => calls.push('reveal'),
+        }),
+      },
+    });
+    useContact('listing', 'BB-1').retry();
+    return calls;
+  };
+  assert.deepEqual(tried(true), ['reset', 'refetch']);
+  // A reveal still on its way, or a number already given, is left alone.
+  assert.deepEqual(tried(false), ['refetch']);
+});
