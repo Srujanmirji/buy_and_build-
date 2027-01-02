@@ -45,7 +45,13 @@ export function ContactCard({
   ];
   return (
     <>
-      <NumberState listing={listing} choice={choice} contact={contact} onCall={onCall} />
+      <NumberState
+        listing={listing}
+        choice={choice}
+        contact={contact}
+        onCall={onCall}
+        isAboveOwner={owner !== null}
+      />
       <View style={[styles.card, { backgroundColor: c.page }]}>
         <View style={styles.person}>
           <View
@@ -113,6 +119,7 @@ export function NumberState({
   contact,
   onCall,
   onSimilar,
+  isAboveOwner = false,
 }: {
   listing: PublicListing;
   choice: StickyActionChoice;
@@ -120,6 +127,8 @@ export function NumberState({
   onCall: (phone: string) => void;
   /** In the sheet: the way to other homes, where the foot of the page is covered. */
   onSimilar?: () => void;
+  /** On the page, where the poster's own card follows and names them. */
+  isAboveOwner?: boolean;
 }) {
   const { state, revealed } = contact;
   const find = () => {
@@ -131,8 +140,8 @@ export function NumberState({
     return (
       <View style={styles.state}>
         <RevealedCard
-          name={listing.sellerName ?? `The ${poster}`}
-          line={posterLine(listing)}
+          name={isAboveOwner ? undefined : (listing.sellerName ?? `The ${poster}`)}
+          line={isAboveOwner ? undefined : posterLine(listing)}
           who={`the ${poster}`}
           revealed={revealed}
           quota={state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null}
