@@ -27,7 +27,7 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
   return (
     <View style={[styles.card, { backgroundColor: isBest ? c.tint : c.page }]}>
       <View style={styles.head}>
-        <View style={[styles.who, isStacked ? styles.whole : { flexBasis: NAME_ROOM * fontScale }]}>
+        <View style={[styles.who, isStacked ? styles.whole : { flexBasis: NAME_ROOM * Math.max(fontScale, 1) }]}>
           {isBest ? <Text style={[textStyles.noteStrong, { color: c.ink }]}>Cheapest near you</Text> : null}
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             {seller.name}

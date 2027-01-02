@@ -84,7 +84,7 @@ function ShopRow({ shop }: { shop: SellerCard }) {
       <View style={[styles.circle, { backgroundColor: shop.isCheapest ? c.tint : c.surface }]}>
         <Icon name="shop" size={20} color={c.ink} />
       </View>
-      <View style={[styles.words, !isStacked && { flexBasis: NAME_ROOM * fontScale }]}>
+      <View style={[styles.words, !isStacked && { flexBasis: NAME_ROOM * Math.max(fontScale, 1) }]}>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{shop.name}</Text>
         <Text style={[textStyles.note, { color: c.muted }]}>{detail}</Text>
         {isStacked ? end : null}
