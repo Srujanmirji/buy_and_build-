@@ -1,3 +1,5 @@
+import { hasContactDetails } from '@buybuild/contracts/contact-details';
+
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../platform/http/app-error.js';
 import { contactRevealed, enquiryReceived } from '../notifications/lead-messages.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
@@ -45,6 +47,8 @@ export interface SubjectDirectory {
     code: string;
     name: string;
     ownerUserId: string;
+    /** A listing's poster by their public short name; its `name` is the title. */
+    posterName?: string | null;
     secondaryPhone?: string | null;
     shareWithAgents?: boolean;
   } | null>;
@@ -131,10 +135,15 @@ export class RevealsService {
     }
   }
 
-  /** The owner of a published listing, business or project, and its name, for a block. */
+  /**
+   * The owner of a published listing, business or project, and what to call a block on them:
+   * a listing's poster as its page names them, else the subject's name. Never a number.
+   */
   async ownerOf(subjectType: SubjectType, subjectCode: string): Promise<{ userId: string; label: string } | null> {
     const subject = await this.subjects[subjectType].findContactSubject(subjectCode);
-    return subject === null ? null : { userId: subject.ownerUserId, label: subject.name };
+    if (subject === null) return null;
+    const poster = subject.posterName?.trim();
+    return { userId: subject.ownerUserId, label: poster && !hasContactDetails(poster) ? poster : subject.name };
   }
 
   /** One of this owner's leads, to report or block it. Null when it is not theirs. */

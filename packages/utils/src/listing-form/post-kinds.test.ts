@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_PG_ROOMS, addPgRoom, newPgRoom } from './post-property.ts';
+import { MAX_PG_ROOMS, addPgRoom, asksBedroomsFor, asksFurnishingFor, newPgRoom } from './post-property.ts';
 import { roomBedsProblem } from './post-living.ts';
 import { MAX_TAGS, tagView, withTickedTags, withTypedTag } from './post-branches.ts';
 import { percentText } from './post-inputs.ts';
@@ -66,4 +66,19 @@ test('tags: a tick goes at the end and an untick keeps the order; at the limit t
   assert.deepEqual(withTickedTags(['Bakery', 'Office', 'Clinic'], SUGGESTIONS, ['Clinic']), ['Bakery', 'Clinic']);
   const full = Array.from({ length: MAX_TAGS }, (_, i) => `Tag ${i}`);
   assert.deepEqual(withTickedTags(full, SUGGESTIONS, ['Office']), full);
+});
+
+test('bedrooms are asked when a picked kind has them, or none is picked yet', () => {
+  assert.equal(asksBedroomsFor([]), true);
+  assert.equal(asksBedroomsFor(['apartment']), true);
+  assert.equal(asksBedroomsFor(['plot', 'villa']), true);
+  assert.equal(asksBedroomsFor(['plot', 'commercial_shop', 'pg']), false);
+});
+
+test('furnishing is asked for anything built, not for land alone', () => {
+  assert.equal(asksFurnishingFor([]), true);
+  assert.equal(asksFurnishingFor(['commercial_office']), true);
+  assert.equal(asksFurnishingFor(['pg']), true);
+  assert.equal(asksFurnishingFor(['plot', 'villa']), true);
+  assert.equal(asksFurnishingFor(['plot', 'agricultural']), false);
 });

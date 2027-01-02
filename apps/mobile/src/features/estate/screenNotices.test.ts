@@ -588,6 +588,7 @@ test('a new requirement opens with what was typed before, and forgets it once it
     },
     '@/features/requirements/PostedPanel': { PostedPanel: 'PostedPanel' },
     '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/features/requirements/useStartCity': { useStartCity: () => 'Dharwad' },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
   });
   const draw = () => {
@@ -610,13 +611,13 @@ test('a new requirement opens with what was typed before, and forgets it once it
   const posted = draw();
   assert.equal(posted?.type, 'PostedPanel');
   (posted?.props.onAnother as () => void)();
-  assert.equal((draw()?.props.initial as { city: string }).city, '');
+  assert.equal((draw()?.props.initial as { city: string }).city, 'Dharwad');
 });
 
 /** The requirement form's page: what the phone was asked to do, and the form as drawn. */
-async function requirementPage(params: object, save = async () => {}) {
+async function requirementPage(params: object, save = async () => {}, { city = 'Hubballi', startCity = () => 'Dharwad' as string | undefined } = {}) {
   const did: string[] = [];
-  const typed = { ...requirementForm.EMPTY_REQUIREMENT_DRAFT, intent: 'buy', city: 'Hubballi' };
+  const typed = { ...requirementForm.EMPTY_REQUIREMENT_DRAFT, intent: 'buy', city };
   const { react, again } = hooks();
   const { default: Screen } = load<{ default: () => Drawn }>('../../app/requirements/form.tsx', {
     ...phone,
@@ -638,13 +639,18 @@ async function requirementPage(params: object, save = async () => {}) {
       useUpdateRequirement: () => ({}),
     },
     '@/features/requirements/RequirementFormView': { RequirementFormView: 'Form' },
+    '@/features/requirements/RequirementsPage': { RequirementsPage: 'Page', FORM_TITLE: 'What do you want?' },
+    '@/features/requirements/useStartCity': { useStartCity: startCity },
     '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
   });
   const draw = () => {
     again();
     return Screen()?.props as {
       key: string;
+      title: string;
+      leading?: string;
       initial: { city: string };
+      blank: { city: string };
       isKept: boolean;
       onChange?: (draft: object) => void;
       onClear?: () => void;
@@ -679,9 +685,26 @@ test('clearing a new requirement empties the form and what the phone kept', asyn
   assert.equal(before.initial.city, 'Hubballi');
   before.onClear?.();
   const after = draw();
-  assert.equal(after.initial.city, '');
+  assert.equal(after.initial.city, 'Dharwad');
   assert.notEqual(after.key, before.key);
   assert.deepEqual(did, ['clear']);
+});
+
+test('a requirement waiting for the account’s city shows a way out, then opens with that city once', async () => {
+  let found: string | undefined;
+  const { draw } = await requirementPage({}, undefined, { city: '', startCity: () => found });
+  const waiting = draw();
+  assert.equal(waiting?.leading, 'close');
+  assert.equal(waiting.initial, undefined);
+
+  found = 'Dharwad';
+  draw();
+  const form = draw();
+  // What the phone kept had no city: it gets this one too, and the blank form has it, so it is not "typed".
+  assert.equal(form.initial.city, 'Dharwad');
+  assert.equal(form.blank.city, 'Dharwad');
+  found = 'Hubballi';
+  assert.equal(draw().blank.city, 'Dharwad');
 });
 
 test('the requirement form asks before it leaves only for what would be lost, and before it clears', () => {

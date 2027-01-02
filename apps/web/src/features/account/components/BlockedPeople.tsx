@@ -6,8 +6,8 @@ import { fetchBlockedPeople, unblockUser } from '../../../shared/api/blocks.api'
 /**
  * The people this account has blocked, and the way back (App Review 1.2).
  *
- * Each row is named by what was blocked from — the buyer's name on a lead, or
- * the listing or builder — since that is all the user was ever shown.
+ * Each row is named by what the user was shown where they blocked: a buyer's or
+ * a listing poster's short name, or the business, project or builder.
  */
 export function BlockedPeople() {
   const [people, setPeople] = useState<BlockedPerson[]>([]);

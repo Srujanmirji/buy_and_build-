@@ -229,3 +229,10 @@ test('a search saved on the website, in tap order, is still the same search', ()
   assert.equal(isSameSearch(saved, here), true);
   assert.equal(isSameSearch(here, webSearchUrl('sale', EMPTY_FILTERS)), false);
 });
+
+test('a search the server stored with its marks encoded is still the same search', () => {
+  const here = webSearchUrl('sale', { ...EMPTY_FILTERS, q: "Teacher's Colony (East)" });
+  const stored = here.replaceAll("'", '%27').replaceAll('(', '%28').replaceAll(')', '%29');
+  assert.notEqual(stored, here);
+  assert.equal(isSameSearch(stored, here), true);
+});

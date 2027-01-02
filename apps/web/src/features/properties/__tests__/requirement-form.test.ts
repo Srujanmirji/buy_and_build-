@@ -107,4 +107,18 @@ describe('requirement form', () => {
     expect(draft.budgetBand).toBe('saved');
     expect(toPatch(draft, odd)).toEqual({});
   });
+
+  test('a plot sends no bedrooms or furnishing left from another kind', () => {
+    const request = toRequest({ ...RENT, propertyTypes: ['plot'], bedrooms: ['2'], furnishing: ['unfurnished'] });
+    expect(request).not.toHaveProperty('bedrooms');
+    expect(request).not.toHaveProperty('furnishing');
+    const office = toRequest({ ...RENT, propertyTypes: ['commercial_office'], furnishing: ['unfurnished'] });
+    expect(office).not.toHaveProperty('bedrooms');
+    expect(office.furnishing).toEqual(['unfurnished']);
+  });
+
+  test('editing a saved plot drops the bedrooms and furnishing it was posted with', () => {
+    const plot: typeof SAVED = { ...SAVED, propertyTypes: ['plot'], bedrooms: [2], furnishing: ['unfurnished'] };
+    expect(toPatch(fromRequirement(plot), plot)).toEqual({ bedrooms: [], furnishing: [] });
+  });
 });

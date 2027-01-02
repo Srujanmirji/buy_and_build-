@@ -5,7 +5,7 @@ import type {
 } from '@buybuild/contracts/types';
 import { requirementTextProblem } from '@buybuild/contracts/contact-details';
 import { FURNISHING_OPTIONS, POSSESSION_OPTIONS, SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
-import { CATEGORIES } from '@buybuild/utils/listing-form/post-property';
+import { CATEGORIES, asksBedroomsFor, asksFurnishingFor } from '@buybuild/utils/listing-form/post-property';
 import { budgetsFor, findBand, type BudgetBand } from '../../shared/lib/budget-bands';
 
 /**
@@ -171,6 +171,8 @@ function derived(draft: RequirementDraft) {
 export function toRequest(draft: RequirementDraft): BuyerRequirementRequest {
   const d = derived(draft);
   const note = draft.note.trim();
+  // A kind picked earlier may have left answers in groups that are no longer shown.
+  const rooms = asksBedroomsFor(draft.propertyTypes);
   return {
     intent: draft.intent as Intent,
     propertyTypes: draft.propertyTypes,
@@ -180,8 +182,8 @@ export function toRequest(draft: RequirementDraft): BuyerRequirementRequest {
     ...(d.budgetMaxPaise !== undefined ? { budgetMaxPaise: d.budgetMaxPaise } : {}),
     ...(d.areaMinSqft !== undefined ? { areaMinSqft: d.areaMinSqft } : {}),
     ...(d.areaMaxSqft !== undefined ? { areaMaxSqft: d.areaMaxSqft } : {}),
-    ...(draft.bedrooms.length ? { bedrooms: draft.bedrooms.map(Number) } : {}),
-    ...(draft.furnishing.length ? { furnishing: draft.furnishing as NonNullable<BuyerRequirementRequest['furnishing']> } : {}),
+    ...(rooms && draft.bedrooms.length ? { bedrooms: draft.bedrooms.map(Number) } : {}),
+    ...(asksFurnishingFor(draft.propertyTypes) && draft.furnishing.length ? { furnishing: draft.furnishing as NonNullable<BuyerRequirementRequest['furnishing']> } : {}),
     ...(draft.intent === 'buy' && draft.possession
       ? { possession: draft.possession as NonNullable<BuyerRequirementRequest['possession']> }
       : {}),

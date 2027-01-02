@@ -9,7 +9,7 @@ import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { Button } from '@/features/ui/Button';
 import { HousePanel } from '@/features/ui/HousePanel';
-import type { IconName } from '@/features/ui/Icon';
+import { Icon, type IconName } from '@/features/ui/Icon';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -36,7 +36,7 @@ const EFFECTS: readonly { icon: IconName; words: string }[] = [
   { icon: 'bellOff', words: 'They are not told' },
 ];
 const PLACES: readonly { icon: IconName; title: string; note: string }[] = [
-  { icon: 'home', title: 'On a home', note: 'Tap Report, then Block' },
+  { icon: 'home', title: 'On a home, project or business', note: 'Tap Report or block' },
   { icon: 'people', title: 'In your Leads', note: 'Open the buyer, then Block' },
   { icon: 'pencil', title: 'In buyer requirements', note: 'Tap Report or block on the post' },
   { icon: 'message', title: 'On an answer to your requirement', note: 'Tap Report or block' },
@@ -155,7 +155,12 @@ function Person({ person, isFirst, onUnblock }: { person: BlockedPerson; isFirst
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Text style={[textStyles.price, { color: c.ink }]} maxFontSizeMultiplier={1.4}>{person.label.charAt(0).toUpperCase()}</Text>
+        {/* Older blocks are named by a listing's title, which may start with a figure. */}
+        {/^[0-9]/.test(person.label) ? (
+          <Icon name="people" color={c.ink} />
+        ) : (
+          <Text style={[textStyles.price, { color: c.ink }]} maxFontSizeMultiplier={1.4}>{person.label.charAt(0).toUpperCase()}</Text>
+        )}
       </View>
       <View style={styles.words}>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{person.label}</Text>

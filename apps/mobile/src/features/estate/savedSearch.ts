@@ -1,4 +1,5 @@
 import type { PublicListing } from '@buybuild/contracts/types';
+import { storedSearchAddress } from '@buybuild/utils/search-address';
 import { PROPERTY_TYPES, propertyTypeLabel } from './listingDisplay.ts';
 import { dealOf } from './deals.ts';
 import {
@@ -97,7 +98,7 @@ export function webSearchUrl(purpose: Purpose, filters: SearchFilters): string {
 
 /** The website keeps facings and amenities in the order they were ticked: the order does not make another search. */
 const sortedLists = (url: string): string =>
-  url.replace(
+  storedSearchAddress(url).replace(
     /([?&](?:facing|amenities)=)([^&]*)/g,
     (_, key: string, list: string) => key + list.split(/%2C|,/i).sort().join('%2C'),
   );

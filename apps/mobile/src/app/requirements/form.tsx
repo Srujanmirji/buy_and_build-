@@ -27,6 +27,7 @@ import {
   usePostRequirement,
   useUpdateRequirement,
 } from '@/features/requirements/useRequirements';
+import { useStartCity } from '@/features/requirements/useStartCity';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge } from '@/lib/theme';
 
@@ -53,16 +54,21 @@ export default function RequirementFormScreen() {
     if (isChanged) router.back();
   }, [isChanged]);
   const userId = user?.id;
-  // Undefined until the phone has said what it kept: the form takes its starting answers once.
-  // A form already open with nobody signed in stays: swapping it later would drop what was typed.
-  const [kept, setKept] = useState(id || userId === undefined ? NEW_DRAFT : undefined);
+  // The blank form, city included, so that a city filled in for the buyer is not "unsaved".
+  const found = useStartCity(userId ?? null);
+  const [city, setCity] = useState(found);
+  if (city === undefined && found !== undefined) setCity(found);
+  const blank = { ...NEW_DRAFT, city: city ?? '' };
+  // Undefined until the phone has said what it kept, null when nothing: the form takes its starting
+  // answers once. One already open with nobody signed in stays: a later swap would drop what was typed.
+  const [kept, setKept] = useState<RequirementDraft | null | undefined>(id || userId === undefined ? null : undefined);
   useEffect(() => {
     if (id || userId === undefined) return;
     let isOpen = true;
     void requirementDraft
       .read(userId)
       .catch(() => null)
-      .then((draft) => isOpen && setKept((current) => current ?? draft ?? NEW_DRAFT));
+      .then((draft) => isOpen && setKept((current) => (current === undefined ? (draft ?? null) : current)));
     return () => {
       isOpen = false;
     };
@@ -83,7 +89,7 @@ export default function RequirementFormScreen() {
   const clear = () => {
     drop();
     setFailure('');
-    setKept(NEW_DRAFT);
+    setKept(null);
     setFormKey((key) => key + 1);
     AccessibilityInfo.announceForAccessibility('Form cleared');
   };
@@ -132,7 +138,17 @@ export default function RequirementFormScreen() {
 
   // The API holds the cap too; this saves typing a form that cannot be sent.
   if (!id && mine.data && !canOpenAnother(mine.data)) return <LimitPanel all={mine.data} />;
-  if (!kept) return null;
+  if (!saved && kept === undefined) return null;
+  // A slow account can take seconds to say its city: not a blank screen with no way out.
+  if (!saved && city === undefined) {
+    return (
+      <RequirementsPage title={FORM_TITLE} leading="close">
+        <View style={styles.loading}>
+          <LoadingSkeleton label="Opening the form" variant="row" count={1} />
+        </View>
+      </RequirementsPage>
+    );
+  }
 
   const submit = async (draft: RequirementDraft) => {
     setFailure('');
@@ -145,7 +161,7 @@ export default function RequirementFormScreen() {
       } else {
         const sent = await post.mutateAsync(toRequest(draft));
         drop();
-        setKept(NEW_DRAFT);
+        setKept(null);
         setPosted(sent);
       }
     } catch (error) {
@@ -156,8 +172,9 @@ export default function RequirementFormScreen() {
   return (
     <RequirementFormView
       key={`${saved?.id ?? 'new'}-${formKey}`}
-      initial={saved ? fromRequirement(saved) : kept}
-      blank={saved ? undefined : NEW_DRAFT}
+      // One kept from before without a city gets it too.
+      initial={saved ? fromRequirement(saved) : kept ? { ...kept, city: kept.city || blank.city } : blank}
+      blank={saved ? undefined : blank}
       title={saved ? 'Change your requirement' : FORM_TITLE}
       saved={saved}
       submitLabel={saved ? 'Save changes' : 'Post it'}

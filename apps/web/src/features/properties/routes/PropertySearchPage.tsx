@@ -3,6 +3,7 @@ import { publicUrl } from '../../../shared/lib/public-url';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { storedSearchAddress } from '@buybuild/utils/search-address';
 import { useUrlFilter } from '../../../shared/hooks/use-url-filter';
 import { RouteErrorBoundary } from '../../../shared/components/RouteErrorBoundary';
 import { LISTING_PAGE_CACHE } from '../../../shared/lib/public-page-cache';
@@ -164,9 +165,10 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
     shownSearch.current = here;
     setSaveNote(null);
   }, [here]);
+  const isHere = (saved: AccountSavedSearch) => storedSearchAddress(saved.url) === storedSearchAddress(here);
   // Signed in, only the account counts: the alerts never read the browser's list.
   const isSaved = session
-    ? Boolean(accountSaved?.some((saved) => saved.url === here))
+    ? Boolean(accountSaved?.some(isHere))
     : savedSearches.some((saved) => saved.url === here);
 
   function keepList(list: AccountSavedSearch[]) {
@@ -184,7 +186,7 @@ export function PropertySearchPage({ loaderData }: { loaderData?: ListingSearchL
       // The first read may have failed or still be on its way, so ask again.
       const list = accountSaved ?? (await fetchSavedSearches());
       keepList(list);
-      const match = list.find((saved) => saved.url === here);
+      const match = list.find(isHere);
       if (match) {
         // Removed only if the button said it was saved when it was pressed.
         if (!isSaved) return;

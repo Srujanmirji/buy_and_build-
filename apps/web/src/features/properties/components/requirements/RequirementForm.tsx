@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { asksBedroomsFor, asksFurnishingFor } from '@buybuild/utils/listing-form/post-property';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { ApiError } from '../../../../shared/api/problem';
 import { ChoiceGroup, CheckGroup, TextArea, TextField } from '../post/PostFields';
@@ -208,20 +209,24 @@ export function RequirementForm({ initial, saved, submitLabel, busyLabel, onSubm
         />
       </div>
 
-      <CheckGroup
-        name="bedrooms"
-        legend="Bedrooms"
-        options={SEARCH_BEDROOM_OPTIONS}
-        values={draft.bedrooms}
-        onChange={(bedrooms) => update({ bedrooms })}
-      />
-      <CheckGroup
-        name="furnishing"
-        legend="Furnishing"
-        options={FURNISHING_OPTIONS}
-        values={draft.furnishing}
-        onChange={(furnishing) => update({ furnishing })}
-      />
+      {asksBedroomsFor(draft.propertyTypes) ? (
+        <CheckGroup
+          name="bedrooms"
+          legend="Bedrooms"
+          options={SEARCH_BEDROOM_OPTIONS}
+          values={draft.bedrooms}
+          onChange={(bedrooms) => update({ bedrooms })}
+        />
+      ) : null}
+      {asksFurnishingFor(draft.propertyTypes) ? (
+        <CheckGroup
+          name="furnishing"
+          legend="Furnishing"
+          options={FURNISHING_OPTIONS}
+          values={draft.furnishing}
+          onChange={(furnishing) => update({ furnishing })}
+        />
+      ) : null}
 
       {isBuying ? (
         <ChoiceGroup
