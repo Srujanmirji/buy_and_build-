@@ -1,7 +1,6 @@
-import { asksBedroomsFor, asksFurnishingFor } from './post-property.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_PG_ROOMS, addPgRoom, newPgRoom } from './post-property.ts';
+import { MAX_PG_ROOMS, addPgRoom, asksBedroomsFor, asksFurnishingFor, newPgRoom } from './post-property.ts';
 import { roomBedsProblem } from './post-living.ts';
 import { MAX_TAGS, tagView, withTickedTags, withTypedTag } from './post-branches.ts';
 import { percentText } from './post-inputs.ts';
