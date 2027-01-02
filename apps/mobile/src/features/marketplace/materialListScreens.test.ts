@@ -505,6 +505,46 @@ test('with large text a compared shop is a plain column: the name whole, its pri
   assert.equal(usual.who.flexBasis, 150);
 });
 
+test('with large text a shop card and a sent enquiry put the name on a line of its own', () => {
+  const row = (file: string, name: string, words: string, fontScale: number, props: object) => {
+    const drawn = drawnRow(file, name, fontScale, props);
+    const isHolder = (each: Drawn) =>
+      [each.props?.children].flat(3).some((inner) => [(inner as Drawn | null)?.props?.children].flat(3).includes(words));
+    const found = drawn.find(({ props: { children } }) =>
+      [children].flat(3).some((each) => each && isHolder(each as Drawn)),
+    );
+    assert.ok(found);
+    const { style } = found.props;
+    const outer = styled({ style: typeof style === 'function' ? style({ pressed: false }) : style });
+    const inner = [found.props.children].flat(3).find((each) => each && isHolder(each as Drawn)) as Drawn;
+    return { outer, basis: styled(inner.props).flexBasis };
+  };
+  const seller = {
+    id: 'a',
+    name: 'A Traders',
+    countLabel: '4 products',
+    categories: [],
+    products: [{ skuCode: 'x', name: 'River sand', price: '₹400', category: 'sand' }],
+  };
+  const rowsSent = [{ sellers: [{ sellerId: 'a', businessName: 'A Traders' }] }];
+  const rows = (fontScale: number) => [
+    row('./ShopCard.tsx', 'ShopCard', 'A Traders', fontScale, { seller, onEnquire: () => {} }),
+    row('./ShopCard.tsx', 'ShopCard', 'River sand', fontScale, { seller, onEnquire: () => {} }),
+    row('./SentEnquiryCards.tsx', 'SentCard', 'A Traders', fontScale, { rows: rowsSent }),
+  ];
+  for (const { outer, basis } of rows(2)) {
+    assert.equal(outer.flexDirection, 'column');
+    assert.equal(outer.flexWrap, 'nowrap');
+    // In a column a basis would be a height.
+    assert.equal(basis, undefined);
+  }
+  for (const { outer, basis } of rows(1)) {
+    assert.equal(outer.flexDirection, 'row');
+    assert.equal(outer.flexWrap, 'wrap');
+    assert.equal(basis, 150);
+  }
+});
+
 const LISTED = {
   product: { name: 'River sand', unit: 'mt', quantity: 2, shopCount: 0, priceRange: null, category: 'sand', imageUrl: null },
   pincode: null,
