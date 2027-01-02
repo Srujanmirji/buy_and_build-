@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
@@ -64,11 +64,13 @@ export default function ServiceSearch() {
   }
   // The search bar on Services asks for the keyboard. This tab may already be open, where
   // `autoFocus` has had its turn, so each ask gets a new field, and the ask is then cleared.
-  const [asks, setAsks] = useState({ typing: '', count: 0 });
-  if (typing !== asks.typing) setAsks({ typing, count: asks.count + (typing === '1' ? 1 : 0) });
+  // Not before the tab is in front: a field made behind another tab gets no keyboard.
+  const isAsked = useIsFocused() && typing === '1';
+  const [asks, setAsks] = useState({ isAsked: false, count: 0 });
+  if (isAsked !== asks.isAsked) setAsks({ isAsked, count: asks.count + (isAsked ? 1 : 0) });
   useEffect(() => {
-    if (typing === '1') router.setParams({ typing: '' });
-  }, [typing]);
+    if (isAsked) router.setParams({ typing: '' });
+  }, [isAsked]);
   const search = (next: string) => {
     if (next !== q) router.setParams({ q: next });
   };

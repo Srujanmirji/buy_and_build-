@@ -64,7 +64,7 @@ test('a new listing form waits until the sign-in is known', () => {
 });
 
 /** A Services page as drawn, with everything it imports stood in for. Returns every element's props by type. */
-function page(screen: string, params: object, pushed: object[]) {
+function page(screen: string, params: object, pushed: object[], tab = { isFocused: true }) {
   const { outputText } = ts.transpileModule(
     readFileSync(new URL(`../../app/(services)/${screen}`, import.meta.url), 'utf8'),
     {
@@ -96,6 +96,7 @@ function page(screen: string, params: object, pushed: object[]) {
       Stack: { Screen: 'Screen' },
       router: { push: (to: object) => pushed.push(to), setParams: (next: object) => Object.assign(params, next) },
       useLocalSearchParams: () => params,
+      useIsFocused: () => tab.isFocused,
     },
     'react-native': {
       StyleSheet: { create: (styles: object) => styles },
@@ -170,6 +171,17 @@ test('Search already open gets a new focused box on every tap of the search bar'
     assert.equal(box().key, keys[tap]);
   }
   assert.equal(new Set(keys).size, 3);
+});
+
+test('Search behind another tab waits to be in front before it makes the focused box', () => {
+  const params: { typing?: string } = { typing: '1' };
+  const tab = { isFocused: false };
+  const of = page('(find)/services/search.tsx', params, [], tab);
+  const key = of('SearchPill')[0]!.key;
+  assert.equal(params.typing, '1');
+  tab.isFocused = true;
+  assert.notEqual(of('SearchPill')[0]!.key, key);
+  assert.equal(params.typing, '');
 });
 
 /** The styles of every view in one of the directory's parts at a text size. */
