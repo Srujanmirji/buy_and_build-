@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isDragToClose, isFirstInLine, joinLine, leaveLine, scrollToShow } from './keyboardSheet.ts';
+import { isDragToClose, isFirstInLine, joinLine, leaveLine, scrollTarget, scrollToShow } from './keyboardSheet.ts';
 
 test('a long drag or a quick flick down closes a sheet', () => {
   assert.equal(isDragToClose(121, 0), true);
@@ -48,4 +48,16 @@ test('a field already in view does not move the sheet', () => {
 test('a field above the view is brought back down, and one taller than it shows from its top', () => {
   assert.equal(scrollToShow({ top: 90, height: 56 }, { top: 100, height: 200 }), -26);
   assert.equal(scrollToShow({ top: 150, height: 400 }, { top: 100, height: 200 }), 34);
+});
+
+test('a page under the clock keeps its resting offset and moves past where the cover shows', () => {
+  // At rest on iPhone the offset is minus the top inset: a small move must not end over the clock.
+  assert.equal(scrollTarget(-47, 20, 47), 9);
+  assert.equal(scrollTarget(0, 200, 47), 200);
+  assert.equal(scrollTarget(30, -100, 47), 9);
+});
+
+test('a sheet, with nothing above it, scrolls as far as asked and never past its top', () => {
+  assert.equal(scrollTarget(0, 20, 0), 20);
+  assert.equal(scrollTarget(5, -26, 0), 0);
 });

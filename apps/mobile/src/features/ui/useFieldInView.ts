@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { Keyboard, ScrollView, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type View } from 'react-native';
-import { scrollToShow } from '@/lib/keyboardSheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scrollTarget, scrollToShow } from '@/lib/keyboardSheet';
 
 /**
  * A ScrollView that can bring something into sight: as far as it takes, and
@@ -11,12 +12,18 @@ import { scrollToShow } from '@/lib/keyboardSheet';
  */
 export function useScrollIntoView(isTyping: boolean) {
   const scroll = useRef<ScrollView>(null);
-  const offset = useRef(0);
+  // Unknown until it first scrolls: at rest a page under the status bar is not at 0.
+  const offset = useRef<number>(null);
+  const insets = useSafeAreaInsets();
   const showView = (target: Pick<View, 'measureInWindow'>, isAnimated = true) =>
     scroll.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) =>
       target.measureInWindow((_targetX, targetTop, _targetWidth, targetHeight) => {
         const by = scrollToShow({ top: targetTop, height: targetHeight }, { top, height });
-        if (by !== 0) scroll.current?.scrollTo({ y: Math.max(0, offset.current + by), animated: isAnimated });
+        if (by === 0) return;
+        // A sheet's scroll view starts well below the status bar, so nothing is under it there.
+        const underClock = process.env.EXPO_OS === 'ios' ? Math.max(0, insets.top - top) : 0;
+        const y = scrollTarget(offset.current ?? -underClock, by, underClock);
+        scroll.current?.scrollTo({ y, animated: isAnimated });
       }),
     );
   const showField = () => {

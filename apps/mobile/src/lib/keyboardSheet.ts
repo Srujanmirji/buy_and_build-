@@ -25,6 +25,18 @@ export function scrollToShow(field: Placed, view: Placed): number {
   return fromTop < 0 ? fromTop : Math.max(0, Math.min(pastEnd, fromTop));
 }
 
+/** A page's `StatusBarCover` shows once it has scrolled past 8. */
+const COVERED_FROM = 9;
+
+/**
+ * Where to scroll to, to move `by`. `underClock` is how much of the scroll view lies under the
+ * status bar: such a page rests at minus that, so any move goes far enough for the cover to show,
+ * or its header would be left lying over the clock.
+ */
+export function scrollTarget(offset: number, by: number, underClock: number): number {
+  return Math.max(underClock > 0 ? COVERED_FROM : 0, offset + by);
+}
+
 /**
  * iOS presents one `Modal` at a time from a page, and silently never shows one
  * asked for while another is up or still leaving. Top level sheets queue here.
