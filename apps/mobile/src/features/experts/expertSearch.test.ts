@@ -42,7 +42,7 @@ test('nothing empty is sent, and no comma part the server would refuse', () => {
   assert.equal(expertQuery({ type: '', q: '', city: '' }, 0), 'offset=0');
   assert.equal(
     expertQuery({ type: 'legal', q: 'a, b', city: 'Hubballi,' }, 12),
-    'offset=12&type=Legal%20%2F%20Compliance%20Consultant&city=Hubballi&q=a%2C%20b',
+    'offset=12&type=LEGAL%20%2F%20COMPLIANCE%20CONSULTANT&city=Hubballi&q=a%2C%20b',
   );
 });
 
@@ -57,6 +57,10 @@ test('roles are named one by one, and the rest of what they typed is kept apart'
     specializations: ['tax consultants', 'Site inspection'],
   });
   assert.deepEqual(roleNames(both), ['Civil engineer', 'Tax consultant', 'Project Manager']);
+  // The website's other spelling of a kind is still that kind.
+  const sheet = { ...both, expertTypes: [], specializations: ['INTERIOR DESIGNERS'] };
+  assert.deepEqual(roleNames(sheet), ['Interior designer']);
+  assert.deepEqual(otherSpecializations(sheet), []);
   assert.deepEqual(otherSpecializations(both), ['Site inspection']);
 });
 

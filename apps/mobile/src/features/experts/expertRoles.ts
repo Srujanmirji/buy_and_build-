@@ -1,3 +1,4 @@
+import { expertFilters } from '@buybuild/contracts/trade-catalogue';
 import type { IconName } from '../ui/Icon.tsx';
 import type { PictureName } from '../ui/pictures.ts';
 
@@ -67,3 +68,12 @@ export const EXPERT_ROLES: readonly ExpertRole[] = [
 ];
 
 export const findRole = (id: string) => EXPERT_ROLES.find((each) => each.id === id);
+
+const WEBSITE_KINDS = expertFilters
+  .flatMap((section) => section.niches.flatMap((niche) => niche.options))
+  .filter((option) => !option.all);
+
+/** Every word the website searches for under this kind: an expert may be saved under any of them. */
+export const expertTerms = ({ term }: ExpertRole): readonly string[] =>
+  WEBSITE_KINDS.find(({ terms }) => terms.some((each) => each.toLowerCase() === term.toLowerCase()))
+    ?.terms ?? [term];

@@ -4,24 +4,13 @@ import { TRADES, findTrade } from './tradeList.ts';
 
 /** Where the screens put the trades. Pure, so "each trade once" is tested. */
 
-/** "Find by trade" on Services' Home: all twelve, four to a row. */
-export const HOME_TRADES: readonly string[] = [
+/** Trades to start with, for somebody who has asked nobody yet. */
+export const FIRST_TRADES: readonly string[] = [
   'plumbers',
   'electricians',
   'masonry',
   'carpenters',
-  'painting',
-  'hvac',
-  'flooring',
-  'architects',
-  'contractors',
-  'fabrication',
-  'interiors',
-  'all_packers_and_movers',
 ];
-
-/** The first row of those, for somebody who has asked nobody yet. */
-export const FIRST_TRADES = HOME_TRADES.slice(0, 4);
 
 const SEARCH_FIRST = ['contractors', 'electricians', 'plumbers', 'architects'];
 

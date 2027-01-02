@@ -2,23 +2,16 @@ import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { allOf } from '@buybuild/contracts/trade-labels';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { AskUsCard } from '@/features/trades/TintCard';
-import { TradeSectionBlock } from '@/features/trades/TradeSectionBlock';
-import {
-  TRADE_SECTIONS,
-  findKinds,
-  groupTarget,
-  shownSections,
-  type TradeGroup,
-} from '@/features/trades/catalogue';
+import { ServiceCardSection } from '@/features/trades/ServiceCardSection';
+import { findKinds } from '@/features/trades/catalogue';
 import { SEARCH_WORDS_MAX } from '@/features/trades/providerSearch';
+import { SERVICE_CARDS, shownSections } from '@/features/trades/serviceCards';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
-import { Sheet } from '@/features/ui/Sheet';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
@@ -52,18 +45,11 @@ export default function AllTrades() {
     setShownFor(next);
     router.setParams({ q: next });
   };
-  // Kept after closing, so the sheet slides away with its words.
-  const [choosing, setChoosing] = useState<{ group: TradeGroup; isOpen: boolean } | null>(null);
   const openTrade = (trade: string) =>
     router.push({ pathname: '/trades/[trade]', params: { trade, all } });
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const shown = shownSections(section);
   const isSearching = words.trim() !== '';
-
-  const pick = (trade: string) => {
-    setChoosing((now) => now && { ...now, isOpen: false });
-    openTrade(trade);
-  };
 
   return (
     <>
@@ -97,7 +83,7 @@ export default function AllTrades() {
               contentContainerStyle={[styles.chipRow, sides]}
               accessibilityLabel="Section"
             >
-              {TRADE_SECTIONS.map(({ name }) => (
+              {SERVICE_CARDS.map(({ name }) => (
                 <Chip
                   key={name}
                   label={name}
@@ -115,12 +101,9 @@ export default function AllTrades() {
             <Found words={words.trim()} all={all} onOpen={openTrade} />
           ) : (
             shown.map((each) => (
-              <TradeSectionBlock
-                key={each.name}
-                section={each}
-                onOpen={openTrade}
-                onChoose={(group) => setChoosing({ group, isOpen: true })}
-              />
+              <View key={each.name} style={styles.section}>
+                <ServiceCardSection section={each} all={all} />
+              </View>
             ))
           )}
           <View style={styles.ask}>
@@ -129,29 +112,6 @@ export default function AllTrades() {
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
-      <Sheet
-        isVisible={choosing?.isOpen ?? false}
-        title={choosing?.group.name ?? ''}
-        onClose={() => setChoosing((now) => now && { ...now, isOpen: false })}
-      >
-        {choosing ? (
-          <View style={styles.wrap}>
-            <Chip
-              label={allOf(choosing.group.name)}
-              isSelected={false}
-              onPress={() => pick(groupTarget(choosing.group))}
-            />
-            {choosing.group.kinds.map((kind) => (
-              <Chip
-                key={kind.slug}
-                label={kind.label}
-                isSelected={false}
-                onPress={() => pick(kind.slug)}
-              />
-            ))}
-          </View>
-        ) : null}
-      </Sheet>
     </>
   );
 }
@@ -204,6 +164,7 @@ const styles = StyleSheet.create({
   chips: { marginHorizontal: -pageEdge, flexGrow: 0 },
   chipRow: { gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  section: { marginTop: 20 },
   found: { marginTop: 20, gap: 14 },
   ask: { marginTop: 20 },
 });

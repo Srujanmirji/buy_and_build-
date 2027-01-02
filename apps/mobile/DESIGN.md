@@ -465,6 +465,19 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-02, Services' categories are the website's cards.** Asked for by Satvik. Each category is a white
+card with a line icon, its name and, where there are services to choose from, a chevron. Tapping it opens those
+services in a tinted panel under the section's cards, pointing at the card, with "All …" and Collapse; one panel
+a section. A card with nothing to choose goes straight to its list. Services' Home and All services show every
+section; Home's Search link opens All services. They come with the app, so Home shows them while the businesses
+load or fail. This replaces the trade photos under "Find by trade", the chips and
+photos and the sheet of kinds on All services, and the Expert consultants row: experts are a card now. Words,
+order, icons and sections are the website's, so "Travel and more" is Travel and Other again. Colours stay the
+section's green. Three to a row where the website has two on a phone, to save space; two under 340 wide or past
+1.1 text size (a panel's services as soon as text is enlarged), one past 1.6, with the panel straight under its card. Architects are under Expert consultants
+only, as there; the trade keeps its chip in Search. A kind of expert is searched by every word the website uses. Florist
+has a leaf, because our `heart` is drawn as a bookmark.
+
 **2027-01-01, the enquiry sheet's prices include GST.** Under each shop: "₹486.40 incl. GST", with the
 product's own rate, as the product page shows it. It no longer says "before GST".
 

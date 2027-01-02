@@ -10,7 +10,6 @@ import {
   groupTarget,
   kindLabel,
   otherKinds,
-  shownSections,
   tradeCategories,
 } from './catalogue.ts';
 import { TRADES } from './tradeList.ts';
@@ -36,7 +35,7 @@ test('every trade offered is a category the server seeds, so listing it is never
   for (const { slug } of kinds) assert.ok(seeded.has(slug), slug);
 });
 
-test('groups sit under the website’s sections, travel and the rest together', () => {
+test('groups sit under the website’s sections', () => {
   assert.deepEqual(
     TRADE_SECTIONS.map((section) => section.name),
     [
@@ -44,7 +43,8 @@ test('groups sit under the website’s sections, travel and the rest together', 
       'Home hygiene',
       'Appliance and electronics repair',
       'Events',
-      'Travel and more',
+      'Travel',
+      'Other',
     ],
   );
   assert.equal(findGroup('home-repairs')?.kinds.length, 14);
@@ -143,11 +143,4 @@ test('other services are the rest of the main trade’s own groups, each once', 
   // Nothing beside it in its group, or no group at all: nothing to ask.
   for (const slug of ['florist', 'pest_control_b2b', 'architects', 'tutoring', ''])
     assert.deepEqual(otherKinds(slug), [], slug);
-});
-
-test('a section the app does not know shows every section, not an empty page', () => {
-  const [first] = TRADE_SECTIONS;
-  assert.deepEqual(shownSections(first?.name ?? ''), [first]);
-  assert.equal(shownSections(''), TRADE_SECTIONS);
-  assert.equal(shownSections('Gone since'), TRADE_SECTIONS);
 });
