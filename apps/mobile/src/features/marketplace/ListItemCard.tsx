@@ -118,11 +118,14 @@ export function ListItemCard({
           {limit}
         </Text>
       ) : null}
-      <TextLink
-        label="Remove"
-        accessibilityLabel={`Remove ${name} from your list`}
-        onPress={onRemove}
-      />
+      {/* Its own width: stretched across the card, a tap on blank space removed the product. */}
+      <View style={styles.remove}>
+        <TextLink
+          label="Remove"
+          accessibilityLabel={`Remove ${name} from your list`}
+          onPress={onRemove}
+        />
+      </View>
     </OverlapCard>
   );
 }
@@ -151,5 +154,6 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   limit: { marginTop: 6 },
+  remove: { alignItems: 'flex-start' },
   focused: { outlineWidth: 3, outlineOffset: 3 },
 });

@@ -498,3 +498,18 @@ test('with large text a compared shop is a plain column: the name whole, its pri
   assert.equal(usual.head.flexWrap, 'wrap');
   assert.equal(usual.who.flexBasis, 150);
 });
+
+const LISTED = {
+  product: { name: 'River sand', unit: 'mt', quantity: 2, shopCount: 0, priceRange: null, category: 'sand', imageUrl: null },
+  pincode: null,
+  onOpen: () => {},
+  onQuantity: () => {},
+  onRemove: () => {},
+};
+
+const isRemove = (each: Drawn) => each.props?.label === 'Remove';
+
+test('Remove takes a tap on its own words, not across the card', () => {
+  const drawn = drawnRow('./ListItemCard.tsx', 'ListItemCard', 1, LISTED);
+  assert.equal(holder(drawn, isRemove).alignItems, 'flex-start');
+});
