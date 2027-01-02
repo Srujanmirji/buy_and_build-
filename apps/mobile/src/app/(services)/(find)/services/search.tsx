@@ -68,8 +68,12 @@ export default function ServiceSearch() {
   const isAsked = useIsFocused() && typing === '1';
   const [asks, setAsks] = useState({ isAsked: false, count: 0 });
   if (isAsked !== asks.isAsked) setAsks({ isAsked, count: asks.count + (isAsked ? 1 : 0) });
+  const page = useRef<FlatList>(null);
   useEffect(() => {
-    if (isAsked) router.setParams({ typing: '' });
+    if (!isAsked) return;
+    // The list keeps its place between visits, which may be far below the field.
+    page.current?.scrollToOffset({ offset: 0, animated: false });
+    router.setParams({ typing: '' });
   }, [isAsked]);
   const search = (next: string) => {
     if (next !== q) router.setParams({ q: next });
@@ -193,11 +197,13 @@ export default function ServiceSearch() {
       <Stack.Screen options={{ headerShown: false, title: 'Search' }} />
       <WithSent interest={interest}>
         <FlatList
+          ref={page}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           // With nothing found, a pincode box sits low: scrolling to it must not put the keyboard away.
           keyboardDismissMode={data?.total === 0 ? 'interactive' : 'on-drag'}
-          automaticallyAdjustKeyboardInsets
+          // Only for that box: with a list, the iPhone slides it up by the keyboard, search field and all.
+          automaticallyAdjustKeyboardInsets={data?.total === 0}
           style={{ backgroundColor: c.surface, marginBottom: keyboard }}
           contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
           data={data?.items ?? []}
