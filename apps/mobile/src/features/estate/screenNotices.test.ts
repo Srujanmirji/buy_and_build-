@@ -1215,7 +1215,7 @@ test('Try again on a home that did not load also checks whether it is yours', ()
 });
 
 test('Filters counts the words in the box after a pause, and shows no count for older words', () => {
-  const draw = (typed: string, settled: string) => {
+  const draw = (typed: string, settled: string, preview: object = { data: { total: 16 }, isFetching: false }) => {
     const asked: string[] = [];
     const { FilterSheet } = load('./FilterSheet.tsx', {
       ...phone,
@@ -1231,7 +1231,7 @@ test('Filters counts the words in the box after a pause, and shows no count for 
       './useListings': {
         useListings: (_: string, filters: { q: string }) => {
           asked.push(filters.q);
-          return { data: { total: 16 }, isFetching: false };
+          return preview;
         },
       },
     });
@@ -1239,14 +1239,19 @@ test('Filters counts the words in the box after a pause, and shows no count for 
     const props = { isVisible: true, purpose: 'sale', filters: EMPTY_FILTERS, onClose: () => {} };
     const drawn = all(FilterSheet?.({ ...props, onApply: (next: { q: string }) => applied.push(next) }));
     const foot = drawn.find((each) => each.type === 'StickyAction')!;
-    (all(foot.props.children)[0]?.props.onPress as () => void)();
-    return { asked, count: foot.props.price, applied: applied[0]?.q };
+    const show = all(foot.props.children)[0]!;
+    (show.props.onPress as () => void)();
+    return { asked, count: foot.props.price, applied: applied[0]?.q, isBusy: show.props.isLoading };
   };
-  assert.deepEqual(draw('Vidya', 'Vidya'), { asked: ['Vidya'], count: '16 homes', applied: 'Vidya' });
+  assert.deepEqual(draw('Vidya', 'Vidya'), { asked: ['Vidya'], count: '16 homes', applied: 'Vidya', isBusy: false });
   // Not settled yet: one request for the words last settled, and their count is not shown.
-  assert.deepEqual(draw('Vidyagiri ', 'Vid'), { asked: ['Vid'], count: undefined, applied: 'Vidyagiri' });
+  assert.deepEqual(draw('Vidyagiri ', 'Vid'), { asked: ['Vid'], count: undefined, applied: 'Vidyagiri', isBusy: false });
   // The search's own words, set while the sheet was closed, are counted at once.
-  assert.deepEqual(draw('', 'Vid'), { asked: [''], count: '16 homes', applied: '' });
+  assert.deepEqual(draw('', 'Vid'), { asked: [''], count: '16 homes', applied: '', isBusy: false });
+  // Words just typed can be searched before their count comes, as they always could.
+  const waiting = { data: undefined, isFetching: true };
+  assert.equal(draw('Vidya', 'Vidya', waiting).isBusy, false);
+  assert.equal(draw('', '', waiting).isBusy, true);
 });
 
 test('trying the check for your own home again keeps contact shut, and counts the visit once', async () => {

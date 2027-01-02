@@ -162,8 +162,7 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
   };
 
   // Older words' count is not shown against the ones now in the box.
-  const isSettled = settled === typed;
-  const total = isSettled ? preview.data?.total : undefined;
+  const total = settled === typed ? preview.data?.total : undefined;
   const isPg = deal === 'pg';
   const isCommercial = deal === 'commercial';
   const countLine = total === undefined ? undefined : countWords(deal, total);
@@ -319,7 +318,8 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
             label={SHOW_WORDS[deal]}
             accessibilityLabel={countLine ? `${SHOW_WORDS[deal]}, ${countLine}` : SHOW_WORDS[deal]}
             onPress={() => onApply({ ...asked, q: typed })}
-            isLoading={isSettled && preview.isFetching && total === undefined}
+            // Words just typed can be searched without waiting for their count.
+            isLoading={typed === filters.q.trim() && preview.isFetching && total === undefined}
           />
         </StickyAction>
       </View>
