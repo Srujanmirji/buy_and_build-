@@ -48,8 +48,8 @@ export function dealOf(
 
 /** The deal the typed words plainly ask for: none when they say neither, or both. */
 export function dealInWords(words: string): PublicListing['purpose'] | null {
-  const isRent = /\brent(al)?\b/i.test(words);
-  const isSale = /\b(for sale|buy)\b/i.test(words);
+  const isRent = /\brent(als?)?\b/i.test(words);
+  const isSale = /\b((for|or) sale|buy)\b/i.test(words);
   return isRent === isSale ? null : isRent ? 'rent' : 'sale';
 }
 

@@ -6,6 +6,7 @@ import { COMMERCIAL_TYPES } from './searchFilters.ts';
 test('words that say to rent or to buy are heard', () => {
   assert.equal(dealInWords('2 BHK for rent'), 'rent');
   assert.equal(dealInWords('Rental house'), 'rent');
+  assert.equal(dealInWords('house rentals'), 'rent');
   assert.equal(dealInWords('flat For Sale'), 'sale');
   assert.equal(dealInWords('buy a plot'), 'sale');
 });
@@ -16,6 +17,7 @@ test('words that say neither, or both, leave the deal alone', () => {
   assert.equal(dealInWords('Trent Nagar, Current colony'), null);
   assert.equal(dealInWords('sale yard road'), null);
   assert.equal(dealInWords('buy or rent'), null);
+  assert.equal(dealInWords('flat for rent or sale'), null);
 });
 
 test('the words move a search to their deal, and keep the place and the words', () => {

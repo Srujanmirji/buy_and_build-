@@ -59,6 +59,8 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
   const submit = (q: string) => {
     const said = dealInWords(q);
     if (!said || said === purpose) return onChange(purpose, { ...filters, q });
+    // Commercial keeps the kind of place picked, as its own To buy and For rent do.
+    if (deal === 'commercial') return onChange(said, { ...filters, q, budget: '' });
     const fresh = searchForWords(deal, filters.city, q);
     onChange(fresh.purpose, { ...fresh.filters, sort: filters.sort });
   };
