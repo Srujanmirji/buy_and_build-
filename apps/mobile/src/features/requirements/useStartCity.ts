@@ -22,5 +22,5 @@ export function useStartCity(userId: string | null): string | undefined {
   const city = chosen?.name ?? profile.data?.city;
   if (city) return city;
   // `isFetching`, not `isPending`: offline, the latter never ends.
-  return !isWaitOver && profile.isFetching ? undefined : '';
+  return !isWaitOver && profile.data === undefined && profile.isFetching ? undefined : '';
 }

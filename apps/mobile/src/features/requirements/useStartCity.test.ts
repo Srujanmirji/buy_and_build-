@@ -6,7 +6,8 @@ import ts from 'typescript';
 interface Given {
   chosen?: string;
   isChosenRead?: boolean;
-  profile?: string;
+  /** The account's city, null when it is loaded and has none. */
+  profile?: string | null;
   isFetching?: boolean;
 }
 
@@ -17,7 +18,7 @@ function startCity({ chosen, isChosenRead = true, profile, isFetching = false }:
   const stands: Record<string, object> = {
     react: { useState: (first: unknown) => [first, () => {}], useEffect: () => {} },
     '@/features/home/useCity': { useCity: () => ({ chosen: chosen ? { name: chosen } : null, isChosenRead }) },
-    '@/features/account/useProfile': { useProfile: () => ({ data: profile ? { city: profile } : undefined, isFetching }) },
+    '@/features/account/useProfile': { useProfile: () => ({ data: profile === undefined ? undefined : { city: profile }, isFetching }) },
   };
   const exports: { useStartCity?: (userId: string | null) => string | undefined } = {};
   new Function('require', 'exports', outputText)((name: string) => stands[name], exports);
@@ -30,4 +31,6 @@ test('a new requirement starts in the chosen city, else the account’s, else no
   assert.equal(startCity({}), '');
   assert.equal(startCity({ isChosenRead: false }), undefined);
   assert.equal(startCity({ isFetching: true }), undefined);
+  // Already loaded without one: checking it again in the background holds nothing back.
+  assert.equal(startCity({ profile: null, isFetching: true }), '');
 });
