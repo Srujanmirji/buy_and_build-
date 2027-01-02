@@ -80,7 +80,8 @@ export function RevealSteps({
           {state.isFree ? null : consent}
           {/* Busy in flight: a second tap on a slow connection is a second request. */}
           <Button
-            label="Reveal number"
+            // One seen before is only shown again.
+            label={state.isFree ? 'Show number' : 'Reveal number'}
             icon={card ? 'phone' : undefined}
             isLoading={isRevealing}
             onPress={reveal}
