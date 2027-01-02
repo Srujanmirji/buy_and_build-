@@ -47,6 +47,7 @@ function page() {
     './enquiries': enquiries,
     './useSeller': {
       useHasShop: () => true,
+      useFreshEnquiries: () => {},
       useEnquiries: () => ({
         data: phone.isFilterLoading ? undefined : { items: [], newCount: 0 },
         error: null,

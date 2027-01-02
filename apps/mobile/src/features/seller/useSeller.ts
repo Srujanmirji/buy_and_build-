@@ -1,3 +1,6 @@
+import { useCallback } from 'react';
+import { AppState } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { enquiryPages, nextEnquiryPage, type EnquiryStatus } from './enquiries';
 import { fetchEnquiries, fetchMyShop, setEnquiryStatus } from './seller.client';
@@ -21,6 +24,29 @@ export function useEnquiries(userId: string | null, status: EnquiryStatus | null
     select: (data) => enquiryPages(data.pages),
     enabled: userId !== null,
   });
+}
+
+/**
+ * Rereads the list each time its screen is opened or returned to, and when the
+ * app comes back to the front with it open. The rows stay while it loads.
+ */
+export function useFreshEnquiries() {
+  const queryClient = useQueryClient();
+  useFocusEffect(
+    useCallback(() => {
+      // Joins a read already on its way, such as the screen's first.
+      const reread = () =>
+        void queryClient.invalidateQueries(
+          { queryKey: ['seller-enquiries'] },
+          { cancelRefetch: false },
+        );
+      reread();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') reread();
+      });
+      return () => subscription.remove();
+    }, [queryClient]),
+  );
 }
 
 /** Marks one, then rereads the list, so the filters and the count agree. */

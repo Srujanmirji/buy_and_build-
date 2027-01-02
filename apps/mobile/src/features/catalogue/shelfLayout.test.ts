@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Sku } from '@buybuild/contracts/types';
 import type { ShelfCard } from './grouping.ts';
-import { pricedFirst, searchTitle, shelfLayout, shelfNote, shelfPrice, singleWords, yardCards } from './shelfLayout.ts';
+import { pricedFirst, relatedCards, searchTitle, shelfLayout, shelfNote, shelfPrice, singleWords, yardCards } from './shelfLayout.ts';
 
 interface Options {
   category?: string;
@@ -29,6 +30,26 @@ function card(id: string, o: Options = {}): ShelfCard {
 const shape = (cards: ShelfCard[]) =>
   shelfLayout(cards).map((row) => `${row.kind}:${row.kind === 'pair' ? row.cards.map((c) => c.name).join('+') : row.card.name}`);
 const bare = { photo: false, price: false };
+
+test('related products leave out the product and its other sizes, priced ones first', () => {
+  const row = (id: string, group: string | null = null, isPriced = true) =>
+    ({
+      id,
+      skuCode: id,
+      name: id,
+      pricePaise: null,
+      offerId: null,
+      priceRange: isPriced ? { lowPaise: 1, highPaise: 2 } : null,
+      group: group && { id: group, name: group, optionCount: 2, priceRange: null },
+    }) as unknown as Sku;
+  const names = (rows: Sku[], own: Sku, count = 4) => relatedCards(rows, own, count).map((each) => each.name);
+  const own = row('bar-8', 'bar');
+  const rows = [own, row('bar-12', 'bar'), row('bare', null, false), row('wire'), row('mesh-1', 'mesh'), row('mesh-2', 'mesh')];
+  assert.deepEqual(names(rows, own), ['wire', 'mesh', 'bare']);
+  assert.deepEqual(names(rows, own, 2), ['wire', 'mesh']);
+  assert.deepEqual(names([row('wire'), row('bare')], row('wire')), ['bare']);
+  assert.deepEqual(names([own], own), []);
+});
 
 test('the first product leads, then two to a row, and a bare one is a row of its own', () => {
   assert.deepEqual(shape([card('a'), card('b'), card('c'), card('d', bare)]), ['lead:a', 'pair:b+c', 'row:d']);

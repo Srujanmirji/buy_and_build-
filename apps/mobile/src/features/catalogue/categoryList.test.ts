@@ -29,6 +29,13 @@ test('the chips are cement, steel and tiles, then the chosen category when it is
   assert.equal(chipCategory({ slug: 'new_one', name: 'New one' }).name, 'New one');
 });
 
+test('with words, the chips are the categories that have a match, and the chosen one even with none', () => {
+  const found = listed.map((each) => ({ ...each, count: ['paints', 'tools'].includes(each.slug) ? 2 : 0 }));
+  assert.deepEqual(names(searchChips(listed, null, found)), ['Tools', 'Paint']);
+  assert.deepEqual(names(searchChips(listed, 'steel', found)), ['Steel', 'Tools', 'Paint']);
+  assert.deepEqual(searchChips(listed, null, []), []);
+});
+
 test('browsing shows four chips under their full names, then the chosen one', () => {
   assert.deepEqual(names(browseChips(listed, 'steel')), ['Cement', 'Steel and metal', 'Tiles', 'Paint']);
   assert.deepEqual(names(browseChips(listed, 'tools')), ['Cement', 'Steel and metal', 'Tiles', 'Paint', 'Tools']);
