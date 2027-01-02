@@ -1,4 +1,4 @@
-import { render as bareRender, screen } from '@testing-library/react';
+import { act, render as bareRender, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,6 +84,22 @@ describe('the online ordering switch', () => {
     fail(new Error('offline'));
     expect(await screen.findByRole('alert')).toHaveTextContent('could not check which shops');
     expect(screen.getByRole('button', { name: 'Yes, turn it on' })).toBeEnabled();
+  });
+
+  it('drops the answer of a check that was cancelled', async () => {
+    const user = userEvent.setup();
+    let answerLate = (_shops: unknown[]) => {};
+    api.fetchSellers
+      .mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)))
+      .mockResolvedValueOnce([shop('Dharwad Traders')]);
+    render(<OrderingSettingsView />);
+    await user.click(await screen.findByRole('button', { name: 'Turn ordering on' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Turn ordering on' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Dharwad Traders');
+
+    await act(async () => answerLate([]));
+    expect(screen.getByRole('alert')).toHaveTextContent('Dharwad Traders');
   });
 
   it('keeps keyboard focus on the question, then back on the switch', async () => {

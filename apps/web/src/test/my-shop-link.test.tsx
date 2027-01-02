@@ -142,6 +142,30 @@ describe('the links to orders, once ordering is closed again', () => {
     expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument();
   });
 
+  const ordersAsked = () =>
+    vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/v1/orders')).length;
+
+  it('are asked for again on the next account page after a failed request, and only until answered', async () => {
+    answer(null, { bought: 1 });
+    const server = vi.mocked(fetch).getMockImplementation()!;
+    let isDown = true;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (isDown && String(input).endsWith('/v1/orders')) throw new TypeError('Failed to fetch');
+      return server(input, init);
+    });
+    const user = userEvent.setup();
+    renderAccount();
+    await waitFor(() => expect(ordersAsked()).toBe(1));
+    expect(screen.queryByRole('link', { name: 'Orders' })).not.toBeInTheDocument();
+
+    isDown = false;
+    await user.click(screen.getByRole('link', { name: 'Profile' }));
+    expect(await screen.findByRole('link', { name: 'Orders' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Overview' }));
+    expect(ordersAsked()).toBe(2);
+  });
+
   it('stay for a shop that has sold', async () => {
     answer(application('approved'), { sold: 2 });
     render(

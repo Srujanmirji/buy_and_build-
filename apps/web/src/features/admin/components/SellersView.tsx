@@ -113,6 +113,15 @@ export function SellersView({
         </div>
       </div>
 
+      {/* Always here, so the words are read out when a filter or a saved rate empties the list. */}
+      <p role="status" className="text-sm text-on-surface-variant empty:sr-only">
+        {visibleSellers.length > 0
+          ? ''
+          : search.trim() === '' && filter === 'needs_commission'
+            ? 'Every shop has a commission rate.'
+            : 'No seller matches.'}
+      </p>
+
       <ul className="space-y-3">
         {visibleSellers.map((seller) => (
           <SellerRow

@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../../../app/layouts/Footer';
@@ -90,16 +91,34 @@ describe('the ordering switch, for a buyer', () => {
     expect(screen.getByRole('link', { name: 'Your cart' })).toBeInTheDocument();
   });
 
-  it('stays hidden when the setting cannot be read', async () => {
+  it('stays hidden when the setting cannot be read, and says so instead of leaving', async () => {
     apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
     renderCheckout();
-    expect(await screen.findByText('the materials list')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'We cannot reach our servers' })).toBeInTheDocument();
+    expect(screen.queryByText('the materials list')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('checkout-empty')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Your cart' })).not.toBeInTheDocument();
+  });
+
+  it('asks again from that page, and follows the answer', async () => {
+    for (const isOpen of [true, false]) {
+      resetOrderingCache();
+      apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+      const { unmount } = renderCheckout();
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      answer(isOpen);
+      await userEvent.setup().click(retry);
+      expect(
+        isOpen ? await screen.findByTestId('checkout-empty') : await screen.findByText('the materials list'),
+      ).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('asks again on the next page after one failed request, without a reload', async () => {
     apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
     const { unmount } = renderCheckout();
-    await screen.findByText('the materials list');
+    await screen.findByRole('button', { name: 'Try again' });
     unmount();
 
     answer(true);

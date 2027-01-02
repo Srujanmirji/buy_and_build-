@@ -9,6 +9,7 @@ import { readEnquiryList } from '../enquiry-list';
 import { ApiError } from '../../../shared/api/problem';
 import { clearSession } from '../../../shared/stores/session.store';
 import { signInAsAdmin, signInAsBuyer } from '../../../test/sessionTestUtils';
+import { listMarkupFaults } from '../../../test/list-markup';
 
 /**
  * Materials while ordering is off: buyers see price ranges, never one seller's
@@ -414,6 +415,7 @@ describe('the product page', () => {
     // Nothing can be ordered here, so nothing says when it would be sent.
     expect(panel).not.toHaveTextContent(/dispatch/i);
     expect(within(panel).getByTestId('tax-strip')).toHaveTextContent('GST: 28%');
+    expect(listMarkupFaults(document.body)).toEqual([]);
     const rows = within(within(panel).getByTestId('product-sellers')).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringMatching(/Sri Basaveshwar Traders.*1,000 bag in stock₹467\.20/),

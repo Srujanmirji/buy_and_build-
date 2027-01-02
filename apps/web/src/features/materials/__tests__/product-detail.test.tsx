@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { MaterialProductDetailPage } from '../routes/MaterialProductDetailPage';
+import { listMarkupFaults } from '../../../test/list-markup';
 
 /**
  * The grid has read the catalogue since materials went server-side; this page
@@ -340,6 +341,7 @@ describe('Product detail page', () => {
     expect(facts).toHaveTextContent('1 Day');
     expect(screen.getByTestId('tax-strip')).toHaveTextContent('HSN: 2523');
     expect(screen.getByTestId('tax-strip')).toHaveTextContent('GST: 28%');
+    expect(listMarkupFaults(document.body)).toEqual([]);
   });
 
   it('the thumbnails sit in a row under the main photo', async () => {

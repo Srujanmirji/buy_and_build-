@@ -28,6 +28,8 @@ export function OrderingSettingsView() {
   const confirmRef = useRef<HTMLDivElement>(null);
   const switchRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
+  /** The number of the shop check whose answer counts. */
+  const latestCheck = useRef(0);
 
   // The button pressed is taken off the page each time, and keyboard focus
   // with it: follow the question, then come back to the switch.
@@ -53,9 +55,11 @@ export function OrderingSettingsView() {
 
   const checkShops = () => {
     setShops('checking');
+    // A check started before this one was cancelled with its question.
+    const check = ++latestCheck.current;
     fetchSellers()
-      .then((sellers) => setShops(sellers.filter(isHiddenByOpening)))
-      .catch(() => setShops('unknown'));
+      .then((sellers) => check === latestCheck.current && setShops(sellers.filter(isHiddenByOpening)))
+      .catch(() => check === latestCheck.current && setShops('unknown'));
   };
 
   const change = async (isOpen: boolean) => {

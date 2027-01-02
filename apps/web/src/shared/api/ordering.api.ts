@@ -43,6 +43,9 @@ function load(): void {
     });
 }
 
+/** For the Try again of a page that could not read the setting. */
+export { load as askOrderingAgain };
+
 /** Also called by the admin's switch, so the console follows it without a reload. */
 export function setOrderingOpen(isOpen: boolean): void {
   cached = isOpen;

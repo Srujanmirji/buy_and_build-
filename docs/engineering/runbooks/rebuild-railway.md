@@ -5,7 +5,7 @@ Use this if the Railway project is lost or damaged beyond repair. The targets ar
 You need:
 
 - the Railway CLI, logged in to the team workspace
-- every secret listed in [ENVIRONMENT.md](../ENVIRONMENT.md), from the team's password manager
+- every secret listed in [ENVIRONMENT.md](../ENVIRONMENT.md), and the `APPLE_IAP_*` and `GOOGLE_PLAY_*` settings it does not list ([KEYS.md](../KEYS.md)), from the team's password manager
 - the newest backup in the R2 backup bucket (see [restore.md](restore.md))
 
 ## Steps
@@ -48,7 +48,7 @@ You need:
    - Run the smoke workflow.
    - Sign in.
    - Open a listing.
-   - Place a test order.
+   - Place a test order, if online ordering is open.
 
 ## Notes
 

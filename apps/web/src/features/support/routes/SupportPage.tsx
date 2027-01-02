@@ -10,6 +10,8 @@ import { SUPPORT_EMAIL, SUPPORT_PHONE } from '../../../shared/lib/contact-detail
 import { MarketplaceIcon } from '../../../shared/components/MarketplaceIcon';
 import { useIsOrderingOpen } from '../../../shared/hooks/use-materials-ordering';
 import { useBillingTopic } from '../../../shared/hooks/use-billing-topic';
+import { useHasOrders } from '../../../shared/hooks/use-has-orders';
+import { fetchMyOrders } from '../../../shared/api/orders.api';
 import { pageUrl, publicPageTags } from '../../../shared/lib/page-meta';
 
 export const meta: MetaFunction = ({ matches }) =>
@@ -106,9 +108,14 @@ function ticketProblems(name: string, email: string, message: string): FieldErro
   return errors;
 }
 
+const hasBoughtBefore = () => fetchMyOrders().then((orders) => orders.length > 0);
+
 export function SupportPage() {
   const isOrdering = useIsOrderingOpen();
   const hasBillingTopic = useBillingTopic();
+  // Closing ordering must not hide how refunds work from somebody who has already ordered.
+  const hasOrders = useHasOrders(hasBoughtBefore, isOrdering);
+  const isRefundHelpShown = isOrdering || hasOrders;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
@@ -156,7 +163,7 @@ export function SupportPage() {
     'All',
     'Materials',
     // Its only article is about paying for an order.
-    ...(isOrdering ? ['Payments & Pricing'] : []),
+    ...(isRefundHelpShown ? ['Payments & Pricing'] : []),
     'Seller Help',
     'Account & Security',
     'Property Listings',
@@ -168,8 +175,8 @@ export function SupportPage() {
   ];
 
   const filteredArticles = FAQ_ARTICLES.filter((article) => {
-    // Article 2 is about paying for an order: it is there once buyers can order.
-    if (!isOrdering && article.id === '2') return false;
+    // Article 2 is about paying for an order: for those who can order, or have.
+    if (!isRefundHelpShown && article.id === '2') return false;
     const matchesCategory = selectedCategory === 'All' || article.category === selectedCategory;
     const matchesSearch =
       searchQuery === '' ||
@@ -400,9 +407,6 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-amber-700 transition-colors">
                       Payments &amp; Billing
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-amber-50/50">
-                      18 Articles
-                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
                     GST tax invoices, payment methods and refunds.
@@ -746,7 +750,7 @@ export function SupportPage() {
                     className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
                   >
                     {TOPICS.filter(
-                      ({ value }) => hasBillingTopic || value !== 'Payments & Pricing',
+                      ({ value }) => hasBillingTopic || hasOrders || value !== 'Payments & Pricing',
                     ).map(({ value, label }) => (
                       <option key={value} value={value}>
                         {label}

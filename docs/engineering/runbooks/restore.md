@@ -2,7 +2,9 @@
 
 Backups: the **Database backup** workflow (`.github/workflows/db-backup.yml`)
 writes a full `pg_dump` to the private R2 bucket every 6 hours and keeps 30
-days. A run that fails opens a GitHub issue. **Backup freshness** looks at the
+days (a Cloudflare rule deletes them after 31,
+[before-launch.md](before-launch.md), section 2). A run that fails opens a GitHub
+issue. **Backup freshness** looks at the
 bucket on its own schedule and opens one when the newest file is 12 hours old or
 more, which also catches runs that never started.
 
@@ -35,6 +37,11 @@ railway postgres pitr restore --service Postgres --at 2027-01-20T08:30:00Z
 Railway builds a new service beside the live one and does not touch the live
 one. The times are UTC. The copy has no point-in-time recovery of its own: if it
 becomes the live database, turn that on for it too.
+
+The copy also has the database passwords of that moment. If it becomes the live
+database and a password was changed since, change it again
+([before-launch.md](before-launch.md), section 5). Any restore to before 2 January
+2027, 04:45 UTC needs this.
 
 To read the copy: `railway connect <new service> --environment production`.
 
@@ -96,13 +103,16 @@ Railway keeps a deleted volume for two days before it erases it. Until then
 4. **Load the dump** with PostgreSQL 18 tools.
 
    A file that ends in `.gpg` is encrypted. Get the owner's key
-   file, which holds the key as one line of base64, and import it with
-   `base64 -d < "<key file>" | gpg --batch --import`. After the download
-   run `gpg --output <file>.sql.gz --decrypt <file>.sql.gz.gpg`. When the restore
-   is done, delete the plain dump and your copy of the key, never the owner's.
+   file. If it holds the key as one line of base64, import it with
+   `base64 -d < "<key file>" | gpg --batch --import`; an `.asc` file saved as in
+   [before-launch.md](before-launch.md) needs only `gpg --batch --import "<key file>"`.
+   When the restore is done, delete the plain dump and your copy of the key,
+   never the owner's.
 
    ```bash
-   aws s3 cp "s3://$BUCKET/postgres/<file>.sql.gz" . --endpoint-url "$R2_ENDPOINT"
+   aws s3 cp "s3://$BUCKET/postgres/<file>.sql.gz.gpg" . --endpoint-url "$R2_ENDPOINT"
+   gpg --output <file>.sql.gz --decrypt <file>.sql.gz.gpg
+   # An older, unencrypted backup ends in .sql.gz: copy that name and skip gpg.
    gunzip -c <file>.sql.gz | psql "$NEW_DATABASE_URL" -v ON_ERROR_STOP=1
    ```
 
@@ -112,7 +122,7 @@ Railway keeps a deleted volume for two days before it erases it. Until then
 6. **Migrate, then re-erase** the accounts from step 2 before anyone can read
    them. The migrations come first: the script erases what today's code
    erases, and an older dump may lack what that needs (for example migration
-   0077, which lets erasure blank a reason in service job history; without
+   0078, which lets erasure blank a reason in service job history; without
    it, erasing anyone with service history fails and rolls back).
 
    The API is stopped, so run this in a service made for the restore. In the
@@ -151,9 +161,11 @@ Railway keeps a deleted volume for two days before it erases it. Until then
    one in the password manager before going on. `none stored` means there is
    nothing of that kind to check. Delete `restore-shell` when the restore is over.
 
-7. **Point the API at it.** First look at the ordering switch: the restore put
-   it back where it was at the backup time, so ordering may be open again after
-   the head admin closed it, or the other way round.
+7. **Point the API at it.** First look at the ordering switch on the **new**
+   database: the restore put it back where it was at the backup time, so ordering
+   may be open again after the head admin closed it, or the other way round. Run
+   this query, and the `UPDATE` below if you need it, on the new database
+   (`psql "$NEW_DATABASE_URL"`, as in step 4), not the old one.
 
    ```sql
    SELECT is_open, updated_at FROM orders.ordering_settings;

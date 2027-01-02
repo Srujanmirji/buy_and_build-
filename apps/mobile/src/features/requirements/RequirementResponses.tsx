@@ -7,6 +7,7 @@ import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { InfoRow } from '@/features/reveals/CardParts';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { TextLink } from '@/features/ui/TextLink';
 import { radius, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
@@ -37,9 +38,7 @@ export function RequirementResponses({ requirement, title }: Props) {
   return (
     <View>
       {isPending ? (
-        <Text style={[textStyles.body, { color: c.muted }]} accessibilityRole="progressbar">
-          Loading responses
-        </Text>
+        <LoadingSkeleton label="Loading responses" variant="row" count={1} />
       ) : null}
       {error ? (
         <View>
@@ -54,7 +53,10 @@ export function RequirementResponses({ requirement, title }: Props) {
           />
         </View>
       ) : null}
-      {/* Every answer can be from someone since blocked: then there is nothing to draw. */}
+      {/* Every answer can be from someone since blocked: then say so rather than open on nothing. */}
+      {data?.length === 0 ? (
+        <Text style={[textStyles.body, { color: c.muted }]}>No responses to show.</Text>
+      ) : null}
       {data?.map((response, index) => (
         <Response
           key={response.id}

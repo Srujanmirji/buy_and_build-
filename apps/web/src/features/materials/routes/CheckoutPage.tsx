@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useSelectedPlace } from '../../../shared/stores/location.store';
 import { Link, Navigate } from 'react-router';
 import { useIsOrderingKnown, useMaterialsOrdering } from '../../../shared/hooks/use-materials-ordering';
+import { askOrderingAgain, useIsToldOrderingClosed } from '../../../shared/api/ordering.api';
+import { ErrorState } from '../../../shared/components/ErrorState';
 import { Button } from '@buybuild/ui/Button';
 import { Card } from '@buybuild/ui/Card';
 import { EmptyState } from '@buybuild/ui/EmptyState';
@@ -1531,12 +1533,17 @@ function GroupDelivery({ quote }: { quote: DeliveryQuote | undefined }) {
  * While ordering is off, /checkout goes back to the materials: a basket saved
  * before the switch must not be able to place an order nobody will deliver.
  * Admins get through, to make the first real payment before launch.
+ *
+ * A setting that could not be read keeps the checkout shut too, but says so:
+ * nobody told us it is closed.
  */
 function CheckoutRoute() {
   const isOrdering = useMaterialsOrdering();
   const isKnown = useIsOrderingKnown();
+  const isToldClosed = useIsToldOrderingClosed();
   if (isOrdering) return <CheckoutPage />;
-  if (isKnown) return <Navigate to="/materials" replace />;
+  if (isToldClosed) return <Navigate to="/materials" replace />;
+  if (isKnown) return <ErrorState kind="server_unreachable" onRetry={askOrderingAgain} />;
   return (
     <div className="bg-surface min-h-screen px-4 py-8 sm:px-6 lg:px-8" role="status" aria-label="Loading checkout">
       <Skeleton variant="rectangular" className="mx-auto h-32 max-w-container-max rounded-2xl" />

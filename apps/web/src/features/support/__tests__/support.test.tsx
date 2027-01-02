@@ -1,11 +1,16 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../shared/api/support.api');
+const { fetchMyOrders } = vi.hoisted(() => ({ fetchMyOrders: vi.fn() }));
+vi.mock('../../../shared/api/orders.api', () => ({ fetchMyOrders }));
 
 import { isSupportTopic } from '@buybuild/contracts/support-topics';
 import { openSupportTicket } from '../../../shared/api/support.api';
+import { resetOrderingCache } from '../../../shared/api/ordering.api';
+import { clearSession } from '../../../shared/stores/session.store';
+import { signInAsBuyer } from '../../../test/sessionTestUtils';
 import { SupportPage } from '../routes/SupportPage';
 
 function fillAndSubmit() {
@@ -138,5 +143,50 @@ describe('SupportPage', () => {
 
     expect(scrollTo).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Topic / Category')).toHaveValue('General Query');
+  });
+});
+
+describe('the refunds article while ordering is closed', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearSession();
+    resetOrderingCache();
+    fetchMyOrders.mockReset();
+  });
+
+  const renderClosed = () => {
+    resetOrderingCache();
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ isOpen: false })));
+    render(
+      <MemoryRouter>
+        <SupportPage />
+      </MemoryRouter>,
+    );
+  };
+  const article = () => screen.queryByRole('heading', { name: /refunds/i });
+
+  it('is there for a buyer who has an order', async () => {
+    signInAsBuyer();
+    fetchMyOrders.mockResolvedValue([{ orderCode: 'BNB-A' }]);
+    renderClosed();
+
+    expect(await screen.findByRole('heading', { name: /refunds/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Payments & Pricing' })).toBeInTheDocument();
+    // The article says to use the form, so the form offers the topic too.
+    expect(screen.getByRole('option', { name: /billing/i })).toBeInTheDocument();
+  });
+
+  it('is not there for a buyer who never ordered, and a visitor is not asked', async () => {
+    signInAsBuyer();
+    fetchMyOrders.mockResolvedValue([]);
+    renderClosed();
+    await waitFor(() => expect(fetchMyOrders).toHaveBeenCalled());
+    expect(article()).not.toBeInTheDocument();
+
+    clearSession();
+    fetchMyOrders.mockClear();
+    renderClosed();
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(fetchMyOrders).not.toHaveBeenCalled();
   });
 });
