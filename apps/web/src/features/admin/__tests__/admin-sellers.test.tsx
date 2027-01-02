@@ -67,6 +67,25 @@ describe('Sellers in the console', () => {
     expect(screen.queryByText('Has A Rate')).toBeNull();
   });
 
+  test('saving the last missing rate says none is left, and so does a search that finds nobody', async () => {
+    vi.spyOn(client, 'fetchSellers').mockResolvedValue([seller({ commissionBp: null })] as never);
+    vi.spyOn(client, 'setSellerCommission').mockResolvedValue(undefined as never);
+
+    render(<SellersView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Missing rate' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Commission for Dharwad Traders' }), {
+      target: { value: '2.5' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save rate' }));
+
+    expect(await screen.findByText('Every shop has a commission rate.')).toHaveAttribute('role', 'status');
+
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search sellers' }), { target: { value: 'nobody' } });
+    expect(screen.getByRole('status')).toHaveTextContent('No seller matches.');
+  });
+
   test('shops with buyers waiting come first, longest wait at the top, with a number to ring', async () => {
     vi.spyOn(client, 'fetchSellers').mockResolvedValue([
       seller({ id: 's-1', businessName: 'Nobody Waiting' }),
