@@ -70,7 +70,9 @@ export default function Account() {
     useCallback(() => void queryClient.refetchQueries({ queryKey: ['profile'], stale: true }), [queryClient]),
   );
 
-  const { isScrolled, scrolling } = useScrolled();
+  // Signed in and signed out are two pages: each opens at its top.
+  const page = user ? 'account' : 'guest';
+  const { isScrolled, scrolling } = useScrolled(page);
   if (isRestoring) return <LogoLoader label="Loading your account" />;
 
   const isUnchecked = uncheckedReason !== null;
@@ -80,6 +82,7 @@ export default function Account() {
   return (
     <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <ScrollView
+        key={page}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
@@ -142,7 +145,7 @@ export default function Account() {
         )}
       </ScrollView>
       {/* Keyed, so after a sign out it sets the clock last, over the guest page's orange top. */}
-      <StatusBarCover key={user ? 'account' : 'guest'} isShown={isScrolled} />
+      <StatusBarCover key={page} isShown={isScrolled} />
     </View>
   );
 }
