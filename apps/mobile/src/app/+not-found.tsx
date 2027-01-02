@@ -4,8 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { NoteCard } from '@/features/account/NoteCard';
+import { searchForWords } from '@/features/estate/deals';
 import { searchParam, webSearchUrl } from '@/features/estate/savedSearch';
-import { EMPTY_FILTERS, MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
+import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
 import { goToSection } from '@/features/navigation/goToSection';
 import type { SectionId } from '@/features/navigation/sections';
 import { Button } from '@/features/ui/Button';
@@ -33,7 +34,8 @@ export default function NotFound() {
   const streetWidth = width - pageEdge * 2 - insets.left - insets.right;
   const search = (what: string) => {
     const q = what.trim();
-    if (q) router.replace({ pathname: '/properties', params: { search: searchParam(webSearchUrl('sale', { ...EMPTY_FILTERS, q })) } });
+    const { purpose, filters } = searchForWords('buy', '', q);
+    if (q) router.replace({ pathname: '/properties', params: { search: searchParam(webSearchUrl(purpose, filters)) } });
   };
 
   return (
