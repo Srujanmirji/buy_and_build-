@@ -75,6 +75,8 @@ export interface ListingDetailProps {
   listing: PublicListing;
   /** The viewer's own record of it, when they posted it: they see the page as buyers do, with their controls in place of the contact flow. */
   own?: Listing;
+  /** Given when the check for the viewer's own home failed: the page offers it again, and no contact. */
+  ownerCheck?: { isRetrying: boolean; retry: () => void };
   now: Date;
   /** Opened by "Contact owner" on the photos: the sheet that asks first comes up on its own. */
   isAsking?: boolean;
@@ -92,6 +94,7 @@ export interface ListingDetailProps {
 export function ListingDetail({
   listing,
   own,
+  ownerCheck,
   now,
   isAsking = false,
   onAsked,
@@ -124,6 +127,7 @@ export function ListingDetail({
     isRevealed: revealed !== undefined,
     contact: state,
     errorCode: contact.error instanceof ApiError ? contact.error.code : undefined,
+    isOwnerUnknown: ownerCheck !== undefined,
   });
 
   // The sheet gives the answer; the page under it moves to the card that keeps it.
@@ -197,6 +201,9 @@ export function ListingDetail({
         icon="phone"
         onPress={() => revealed && call(revealed.phone)}
       />
+    ),
+    check_owner: (
+      <Button label="Try again" isLoading={ownerCheck?.isRetrying} onPress={() => ownerCheck?.retry()} />
     ),
     try: <Button label="Try this number" icon="lock" onPress={contact.open} />,
     sign_in: <Button label={`Contact ${poster}`} onPress={contact.open} />,
@@ -282,7 +289,7 @@ export function ListingDetail({
         )}
         {isOwn ? null : (
           <Sheet
-            isVisible={contact.isOpen && choice.kind !== 'none' && choice.kind !== 'search'}
+            isVisible={contact.isOpen && !['none', 'search', 'check_owner'].includes(choice.kind)}
             title={
               refusal
                 ? 'No agents, please'

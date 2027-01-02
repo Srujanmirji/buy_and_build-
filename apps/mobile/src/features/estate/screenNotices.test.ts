@@ -1166,3 +1166,49 @@ test('Try again on the contact sheet clears the last refusal, and reveals nothin
   // A reveal still on its way, or a number already given, is left alone.
   assert.deepEqual(tried(false), ['refetch']);
 });
+
+test('the photos offer no contact while the check for your own home has failed', () => {
+  const canContact = (check: object) => {
+    const { useCanContact } = load<{ useCanContact: (listing: object) => boolean }>('./detail/MediaFoot.tsx', {
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+      '../useListings': { useMyListings: () => check },
+      '../listingPage': listingPage,
+    });
+    return useCanContact({ listingCode: 'BB-1', isAvailable: true });
+  };
+  assert.equal(canContact({ data: [], errorUpdateCount: 0 }), true);
+  // Still on its way for the first time: offered, as before.
+  assert.equal(canContact({ data: undefined, errorUpdateCount: 0 }), true);
+  // Failed, and still unknown while it is tried again.
+  assert.equal(canContact({ data: undefined, errorUpdateCount: 1 }), false);
+  // A later reload that fails keeps what was already known.
+  assert.equal(canContact({ data: [], errorUpdateCount: 1 }), true);
+});
+
+test('Try again on a home that did not load also checks whether it is yours', () => {
+  const tried = (user: object | null) => {
+    const calls: string[] = [];
+    const ask = (name: string) => () => void calls.push(name);
+    const { default: Page } = load('../../app/properties/[code].tsx', {
+      ...phone,
+      react: { useEffect: () => {} },
+      '@/lib/sessionContext': { useSession: () => ({ user }) },
+      '@/lib/api': { ApiError: Error },
+      '@/lib/useBottomInset': { useBottomInset: () => 0 },
+      'expo-router': { useLocalSearchParams: () => ({ code: 'BB-1' }), Stack: { Screen: 'Screen' } },
+      '@/features/estate/listingPage': listingPage,
+      '@/features/estate/useListings': {
+        useListing: () => ({ isPending: false, error: new Error('offline'), refetch: ask('home') }),
+        useMyListings: () => ({ errorUpdateCount: 1, refetch: ask('mine') }),
+        useUnavailableListing: () => ({}),
+      },
+      '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
+    });
+    const state = all(Page?.()).find((each) => each.type === 'ScreenState');
+    (state?.props.action as { onPress: () => void }).onPress();
+    return calls;
+  };
+  assert.deepEqual(tried({ id: 'u1' }), ['home', 'mine']);
+  // Signed out there is nothing of theirs to ask for.
+  assert.deepEqual(tried(null), ['home']);
+});

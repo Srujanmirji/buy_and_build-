@@ -6,7 +6,7 @@ import type { StickyActionChoice } from '../stickyAction.ts';
  * in the end, and its refusal is shown in its words.
  */
 export function canMessage(isAvailable: boolean, choice: StickyActionChoice['kind']): boolean {
-  return isAvailable && choice !== 'none' && choice !== 'similar';
+  return isAvailable && !['none', 'similar', 'check_owner'].includes(choice);
 }
 
 export function messageWords(poster: string, home: string) {

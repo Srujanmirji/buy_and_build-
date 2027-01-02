@@ -81,3 +81,14 @@ test('"Contact owner" on the photos opens the sheet whenever it has something to
   assert.equal(opens({ isOwn: true }), false);
   assert.equal(opens({ standing: 'sold' }), false);
 });
+
+test('an owner check that failed offers to try again, never the number', () => {
+  for (const contact of CONTACTS) {
+    const choice = stickyAction({ ...base, contact, isOwnerUnknown: true });
+    assert.deepEqual(choice, { kind: 'check_owner', label: 'Try again' });
+    assert.equal(canOpenContact(choice), false);
+  }
+  // A number already given and a home off the market read as before.
+  assert.equal(label({ isOwnerUnknown: true, isRevealed: true }), 'Call');
+  assert.equal(label({ isOwnerUnknown: true, standing: 'sold' }), 'Search homes');
+});

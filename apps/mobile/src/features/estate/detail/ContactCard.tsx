@@ -37,7 +37,9 @@ export function ContactCard({
   const c = useColors();
   const poster = contactPoster(listing);
   const owner = ownerCard(listing);
+  const isUnchecked = choice.kind === 'check_owner';
   const isLocked =
+    isUnchecked ||
     choice.kind === 'sign_in' ||
     (choice.kind === 'reveal' && contact.state.kind !== 'quota_reached');
   const thing = { pg: 'PG', land: 'plot', commercial: 'place', rent: 'home', sale: 'home' }[
@@ -75,10 +77,12 @@ export function ContactCard({
         {isLocked ? (
           <Row icon="lock">
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>
-              {contactTitle(contact.state)}
+              {isUnchecked ? 'The number is locked' : contactTitle(contact.state)}
             </Text>
             <Text style={[textStyles.note, { color: c.muted }]}>
-              {contactWords(contact.state, `the ${poster}`)}
+              {isUnchecked
+                ? 'We couldn’t check whether this is your own listing. Tap Try again below.'
+                : contactWords(contact.state, `the ${poster}`)}
             </Text>
           </Row>
         ) : null}

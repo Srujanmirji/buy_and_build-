@@ -22,6 +22,8 @@ export type StickyActionChoice =
   | { kind: 'call'; label: 'Call' }
   | { kind: 'similar'; label: 'See similar homes' }
   | { kind: 'sign_in'; label: 'Contact owner' }
+  /** The check for the viewer's own home failed: nothing is offered until it passes. */
+  | { kind: 'check_owner'; label: 'Try again' }
   | { kind: 'try'; label: 'Try this number' }
   | { kind: 'reveal'; label: 'Reveal number'; isBusy: boolean };
 
@@ -33,11 +35,13 @@ export function stickyAction(input: {
   contact: ContactState;
   /** The code of a refused reveal. */
   errorCode?: string;
+  isOwnerUnknown?: boolean;
 }): StickyActionChoice {
   if (input.isOwn) return { kind: 'none' };
   // Theirs already, so it can still be called after the home leaves the market.
   if (input.isRevealed) return { kind: 'call', label: 'Call' };
   if (input.standing !== 'live') return { kind: 'search', label: 'Search homes' };
+  if (input.isOwnerUnknown) return { kind: 'check_owner', label: 'Try again' };
   if (input.errorCode === 'OWNER_PREFERS_NO_AGENTS')
     return { kind: 'similar', label: 'See similar homes' };
   if (input.contact.kind === 'signed_out') return { kind: 'sign_in', label: 'Contact owner' };
@@ -49,5 +53,5 @@ export function stickyAction(input: {
 /** Whether the contact sheet has something to show when it was asked for from the photos. */
 export function canOpenContact(choice: StickyActionChoice): boolean {
   if (choice.kind === 'reveal') return !choice.isBusy;
-  return choice.kind !== 'none' && choice.kind !== 'search';
+  return choice.kind !== 'none' && choice.kind !== 'search' && choice.kind !== 'check_owner';
 }
