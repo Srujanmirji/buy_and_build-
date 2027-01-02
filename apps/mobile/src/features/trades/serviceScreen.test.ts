@@ -89,12 +89,12 @@ function page(screen: string, params: object, pushed: object[]) {
         if (!(mine in slots)) slots[mine] = initial;
         return [slots[mine], (next: unknown) => void (slots[mine] = next)];
       },
-      useEffect: () => {},
+      useEffect: (run: () => void) => run(),
       useRef: () => ({ current: null }),
     },
     'expo-router': {
       Stack: { Screen: 'Screen' },
-      router: { push: (to: object) => pushed.push(to), setParams: () => {} },
+      router: { push: (to: object) => pushed.push(to), setParams: (next: object) => Object.assign(params, next) },
       useLocalSearchParams: () => params,
     },
     'react-native': {
@@ -132,11 +132,15 @@ function page(screen: string, params: object, pushed: object[]) {
     const { props } = each as Drawn;
     return [each as Drawn, ...all([props.children, props.ListHeaderComponent])];
   };
-  // Drawn twice: React draws again at once where a drawing changes its own state.
-  exports.default?.();
-  slot = 0;
-  const drawing = all(exports.default?.());
-  return (type: string) => drawing.filter((each) => each.type === type).map((each) => each.props);
+  const draw = () => {
+    slot = 0;
+    return all(exports.default?.());
+  };
+  return (type: string) => {
+    // Drawn twice: React draws again at once where a drawing changes its own state.
+    draw();
+    return draw().filter((each) => each.type === type).map((each) => each.props);
+  };
 }
 
 test('the search bar on Services home asks Search for the keyboard', () => {
@@ -151,6 +155,21 @@ test('Search focuses its box only when asked to', () => {
   assert.equal(box({ typing: '1' }).autoFocus, true);
   assert.equal(box({}).autoFocus, false);
   assert.equal(box({ typing: '' }).autoFocus, false);
+});
+
+test('Search already open gets a new focused box on every tap of the search bar', () => {
+  const params: { typing?: string } = {};
+  const of = page('(find)/services/search.tsx', params, []);
+  const box = () => of('SearchPill')[0]!;
+  const keys = [box().key];
+  for (const tap of [1, 2]) {
+    params.typing = '1';
+    keys.push(box().key);
+    // Asked and answered: the flag is gone, and drawing again keeps the same box.
+    assert.equal(params.typing, '');
+    assert.equal(box().key, keys[tap]);
+  }
+  assert.equal(new Set(keys).size, 3);
 });
 
 /** The styles of every view in one of the directory's parts at a text size. */
