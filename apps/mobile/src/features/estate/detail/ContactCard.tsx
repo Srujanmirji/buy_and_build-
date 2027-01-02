@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { revealErrorMessage } from '@/features/reveals/contactState';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { RefusedCard, RevealedCard, RevealLimitCard } from '@/features/reveals/RevealCards';
 import type { Contact } from '@/features/reveals/useContact';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { goBack } from '../DetailHero';
 import { posterLine } from '../listingPage';
@@ -103,11 +103,16 @@ export function ContactCard({
 
 function Row({ icon, children, end }: { icon: IconName; children: ReactNode; end?: ReactNode }) {
   const c = useColors();
+  // At large text the link beside the words leaves them too narrow to stay whole.
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
     <View style={[styles.row, { borderColor: c.line }]}>
       <Icon name={icon} size={20} color={c.ink} />
-      <View style={styles.words}>{children}</View>
-      {end}
+      <View style={styles.words}>
+        {children}
+        {isStacked && end ? <View style={styles.under}>{end}</View> : null}
+      </View>
+      {isStacked ? null : end}
     </View>
   );
 }
@@ -203,6 +208,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   words: { flex: 1 },
+  under: { alignSelf: 'flex-start' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
