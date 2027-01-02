@@ -43,6 +43,7 @@ import {
   type PhotoTag,
   type TenantKind,
 } from './listings.repository.js';
+import { assertPriceLimits } from './listing-price-rules.js';
 import { assertListingText, contactProblem, youTubeUrlOrThrow } from './listing-text-rules.js';
 
 type Repository = Pick<
@@ -829,6 +830,7 @@ export class EstateService {
 
   async submit(input: SubmitListingRequest, userId: string): Promise<Listing> {
     assertListingText(input);
+    assertPriceLimits(input);
     const bedRent = pgRent(input);
     const reraNumber = normaliseRera(input.reraNumber);
     const videoUrl = input.videoUrl === undefined ? undefined : youTubeUrlOrThrow(input.videoUrl);
@@ -890,6 +892,12 @@ export class EstateService {
     }
     // Text saved before the rule existed is checked here too, as submit checks it.
     assertListingText(draft satisfies Record<ListingTextField, unknown>);
+    // Numbers too: a draft saved before the limits did not meet them.
+    assertPriceLimits({
+      salePricePaise: numberOrNull(draft.salePricePaise),
+      monthlyRentPaise: numberOrNull(draft.monthlyRentPaise),
+      pgRoomOptions: draft.pgRoomOptions,
+    });
     pgRent(draft);
     const shape = mergedShape(draft, {});
     assertCoherent(shape);
@@ -1021,8 +1029,9 @@ export class EstateService {
     patch: UpdateListingRequest,
   ): Promise<Listing> {
     const current = await this.mine(listingId, userId);
-    // Only what this edit sends: text already stored is not re-judged.
+    // Only what this edit sends: what is already stored is not re-judged.
     assertListingText(patch);
+    assertPriceLimits(patch);
     if (typeof patch.videoUrl === 'string') patch = { ...patch, videoUrl: youTubeUrlOrThrow(patch.videoUrl) };
     assertWholePoint(patch.latitude, patch.longitude);
     const bedRent = pgRent({

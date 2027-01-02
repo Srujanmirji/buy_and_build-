@@ -1,4 +1,5 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import { MAX_RENT_PAISE, RENT_TOO_HIGH } from '@buybuild/contracts/listing-rules';
 import { listingFieldProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from './furnishing-items.ts';
@@ -546,6 +547,7 @@ export const givenAreaSqft = (draft: AreaDraft) => areaSqft(draft, givenAreaText
 function pgRoomsProblem(rooms: readonly PgRoomDraft[]): string | null {
   if (rooms.length === 0) return 'Add at least one kind of room with its rent per bed.';
   if (rooms.some((room) => parseRupeesToPaise(room.rent) === null)) return 'Enter the rent per bed for each kind of room.';
+  if (rooms.some((room) => (parseRupeesToPaise(room.rent) ?? 0) > MAX_RENT_PAISE)) return RENT_TOO_HIGH;
   const kinds = new Set(rooms.map((room) => `${room.sharing}/${room.hasAttachedBath}/${room.hasAc}`));
   if (kinds.size < rooms.length) return 'Each kind of room appears once. Change the sharing, bath or AC on one.';
   return null;

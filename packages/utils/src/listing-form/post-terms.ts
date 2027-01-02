@@ -1,3 +1,9 @@
+import {
+  MAX_RENT_PAISE,
+  MAX_SALE_PRICE_PAISE,
+  RENT_TOO_HIGH,
+  SALE_PRICE_TOO_HIGH,
+} from '@buybuild/contracts/listing-rules';
 import { parseRupeesToPaise } from '@buybuild/utils/formatters';
 import type { ListingFields } from './listing-request.ts';
 import { AREA_UNITS } from './land-units.ts';
@@ -207,8 +213,13 @@ export function pricingFields(draft: OwnerListingDraft, relationship: ListingFie
 export function pricingErrors(draft: OwnerListingDraft): Errors {
   const errors: Errors = {};
   if (draft.propertyType === 'pg') return brokerageErrors(draft, false);
-  if (parseRupeesToPaise(draft.price) === null) {
+  const price = parseRupeesToPaise(draft.price);
+  if (price === null) {
     errors.price = draft.purpose === 'rent' ? 'Enter the monthly rent.' : 'Enter the asking price.';
+  } else if (draft.purpose === 'rent' && price > MAX_RENT_PAISE) {
+    errors.price = RENT_TOO_HIGH;
+  } else if (draft.purpose === 'sale' && price > MAX_SALE_PRICE_PAISE) {
+    errors.price = SALE_PRICE_TOO_HIGH;
   }
   for (const field of ['deposit', 'maintenance', 'bookingAmount', 'annualDues', 'expectedRental', 'membershipCharge'] as const) {
     if (field === 'deposit' && isZeroRupees(draft.deposit)) continue;
