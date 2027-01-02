@@ -42,6 +42,15 @@ describe('saving a search: the result is on screen', () => {
   });
   const renderSearch = () => renderAt('/properties/search?city=Hubballi', <PropertySearchPage />);
 
+  test('a search stored with its marks encoded reads as saved', async () => {
+    signInAsBuyer();
+    const url = '/properties/search?city=Hubballi&q=a%2A';
+    vi.spyOn(saved, 'fetchSavedSearches').mockResolvedValue([{ ...created, url }]);
+    renderAt('/properties/search?city=Hubballi&q=a*', <PropertySearchPage />);
+
+    expect(await screen.findByRole('button', { name: /Search saved/ })).toBeInTheDocument();
+  });
+
   test('signed out, the note can be seen, and goes when the search is removed', async () => {
     const user = userEvent.setup();
     renderSearch();
