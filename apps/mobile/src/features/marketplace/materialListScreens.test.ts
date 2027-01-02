@@ -513,3 +513,8 @@ test('Remove takes a tap on its own words, not across the card', () => {
   const drawn = drawnRow('./ListItemCard.tsx', 'ListItemCard', 1, LISTED);
   assert.equal(holder(drawn, isRemove).alignItems, 'flex-start');
 });
+
+test('the quantity pad on iPhone has a Done key', () => {
+  const [box] = of(drawnRow('./ListItemCard.tsx', 'ListItemCard', 1, LISTED), 'TextInput');
+  assert.equal(box?.returnKeyType, 'done');
+});

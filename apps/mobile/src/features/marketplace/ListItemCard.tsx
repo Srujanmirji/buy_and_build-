@@ -89,6 +89,7 @@ export function ListItemCard({
             onQuantity(Math.min(MAX_QUANTITY, Number(text.replace(/\D/g, ''))))
           }
           keyboardType="number-pad"
+          returnKeyType="done"
           maxLength={7}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
