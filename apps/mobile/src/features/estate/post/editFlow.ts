@@ -6,7 +6,7 @@ import {
   startRequest,
   savePatch,
   stepPatch,
-  withoutRefusedText,
+  withoutRefusedAnswers,
   type SentText,
 } from '@buybuild/utils/listing-form/post-draft';
 import type { OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
@@ -59,7 +59,7 @@ export function editChanges(
   draft: OwnerListingDraft,
   baseline: EditBaseline,
 ): UpdateListingRequest {
-  return withoutRefusedText(changedFields(baseline.patch, stepPatch(draft, baseline.sent)));
+  return withoutRefusedAnswers(changedFields(baseline.patch, stepPatch(draft, baseline.sent)));
 }
 
 export const FIXED_ANSWERS_MESSAGE =

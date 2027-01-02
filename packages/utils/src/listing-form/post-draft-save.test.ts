@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changedFields, savePatch, stepPatch, toDraftPatch, withoutRefusedText } from './post-draft.ts';
+import { changedFields, savePatch, stepPatch, toDraftPatch, withoutRefusedAnswers } from './post-draft.ts';
 import { CATEGORIES, EMPTY_DRAFT, FORM_TEXT_FIELDS, stepErrors, type OwnerListingDraft } from './post-property.ts';
 import { LISTING_TEXT_FIELDS } from '@buybuild/contracts/contact-details';
 
@@ -47,10 +47,25 @@ test('any public text with contact details waits on its own step instead of fail
   assert.match(stepErrors('details', { ...draft, pgName: 'Sai PG wa.me/919845012345' }).pgName ?? '', /from the PG name/);
 });
 
+test('an emoji area or a price over the limit waits on its own step instead of failing every save', () => {
+  const emoji = savePatch({ ...DRAFT, locality: 'Vidyanagar 🏠' }, {});
+  assert.equal('localityPublic' in emoji, false);
+  assert.equal(emoji.monthlyRentPaise, 1_500_000);
+  const rent = savePatch({ ...DRAFT, price: '20000000' }, {});
+  assert.equal('monthlyRentPaise' in rent, false);
+  assert.equal(rent.localityPublic, 'Vidyanagar');
+  assert.equal(savePatch({ ...DRAFT, price: '10000000' }, {}).monthlyRentPaise, 1_000_000_000);
+  assert.equal('salePricePaise' in savePatch({ ...DRAFT, purpose: 'sale', price: '20000000000' }, {}), false);
+  const beds = (rentPaise: number) =>
+    withoutRefusedAnswers({ pgRoomOptions: [{ occupancy: 'single', rentPaise }] } as Parameters<typeof withoutRefusedAnswers>[0]);
+  assert.equal('pgRoomOptions' in beds(2_000_000_000), false);
+  assert.equal('pgRoomOptions' in beds(1_000_000), true);
+});
+
 test('an edit leaves stored text with a number alone unless the owner changes or empties it', () => {
   const stored = { ...DRAFT, landmark: 'Call 98450 12345', towerName: 'Tower B' };
   const before = stepPatch(stored, {});
-  const edit = (draft: OwnerListingDraft) => withoutRefusedText(changedFields(before, stepPatch(draft, {})));
+  const edit = (draft: OwnerListingDraft) => withoutRefusedAnswers(changedFields(before, stepPatch(draft, {})));
   // Only the rent changed: the landmark is neither sent nor cleared.
   assert.deepEqual(edit({ ...stored, price: '16000' }), { monthlyRentPaise: 1_600_000 });
   // Rubbed out, it is cleared; corrected, the new words are sent.

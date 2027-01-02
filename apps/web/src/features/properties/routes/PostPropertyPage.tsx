@@ -23,7 +23,7 @@ import {
   savePatch,
   startRequest,
   stepPatch,
-  withoutRefusedText,
+  withoutRefusedAnswers,
   type SentText,
 } from '@buybuild/utils/listing-form/post-draft';
 import { ListingDocuments } from '../../../shared/components/ListingDocuments';
@@ -120,11 +120,15 @@ function refreshBrowserCopies(listingCode: string): void {
 }
 
 /** Fields the server refuses by code, and the step each is on; its message goes on the field. */
-type RefusedField = (typeof FORM_TEXT_FIELDS)[number]['key'] | 'videoUrl' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
+type RefusedField = (typeof FORM_TEXT_FIELDS)[number]['key'] | 'videoUrl' | 'price' | 'visitFrom' | 'secondaryPhone' | 'shownBy';
 const FIELD_FOR_CODE: Partial<Record<string, { field: RefusedField; step: PostStep }>> = {
   // TITLE_HAS_CONTACT_DETAILS, LANDMARK_HAS_CONTACT_DETAILS...: each public text field on its own step.
   ...Object.fromEntries(FORM_TEXT_FIELDS.map(({ key, field, step }) => [contactDetailsCode(field), { field: key, step }])),
   VIDEO_URL_INVALID: { field: 'videoUrl', step: 'photos' },
+  // A PG's rents are stopped on the details step, before they can be sent.
+  RENT_TOO_HIGH: { field: 'price', step: 'pricing' },
+  SALE_PRICE_TOO_HIGH: { field: 'price', step: 'pricing' },
+  LOCALITY_PUBLIC_HAS_EMOJI: { field: 'locality', step: 'location' },
   INVALID_VISIT_TIMES: { field: 'visitFrom', step: 'review' },
   SECONDARY_PHONE_IS_YOURS: { field: 'secondaryPhone', step: 'review' },
   // A second number that is not an Indian mobile: the only phone a listing save takes.
@@ -520,7 +524,7 @@ function PostPropertyForm({ editListingId, holderId, onOwnerBack }: PostProperty
           throw new Error('Who is posting and rent or sale cannot change on a posted listing.');
         }
         // Compared with refused text still in, so text left alone is not taken for text rubbed out.
-        const changed = withoutRefusedText(changedFields(baseline.current, stepPatch(draft, sentText.current)));
+        const changed = withoutRefusedAnswers(changedFields(baseline.current, stepPatch(draft, sentText.current)));
         if (Object.keys(changed).length > 0) {
           const updated = await updateListing(id, changed);
           if (hasChangedHands(sender)) return null;

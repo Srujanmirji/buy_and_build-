@@ -31,6 +31,10 @@ const DEFAULT_MESSAGE: Record<string, string> = {
 const FIELD_FOR_CODE: Record<string, { field: keyof OwnerListingDraft; step: PostStep; message?: string }> = {
   PROFESSIONAL_CANNOT_POST_AS_OWNER: { field: 'role', step: 'basics' },
   VIDEO_URL_INVALID: { field: 'videoUrl', step: 'photos', message: 'Paste a YouTube link.' },
+  // A PG's rents are stopped on the details step, before they can be sent.
+  RENT_TOO_HIGH: { field: 'price', step: 'pricing' },
+  SALE_PRICE_TOO_HIGH: { field: 'price', step: 'pricing' },
+  LOCALITY_PUBLIC_HAS_EMOJI: { field: 'locality', step: 'location' },
   INVALID_VISIT_TIMES: { field: 'visitFrom', step: 'review' },
   SECONDARY_PHONE_IS_YOURS: { field: 'secondaryPhone', step: 'review' },
   PHONE_NOT_SUPPORTED: { field: 'secondaryPhone', step: 'review' },
