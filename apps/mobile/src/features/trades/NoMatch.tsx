@@ -27,6 +27,8 @@ interface NoMatchProps {
 export function NoMatch({ title, trade, area, onPick, onClear }: NoMatchProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  // Large text: the other trades are a plain column. A wrapping row cannot be trusted to break at 100%.
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
       <PersonBanner
@@ -48,7 +50,7 @@ export function NoMatch({ title, trade, area, onPick, onClear }: NoMatchProps) {
       </OverlapCard>
       <View style={styles.other}>
         <SectionTitle title="They can help too" />
-        <View style={styles.grid}>
+        <View style={[styles.grid, fontScale >= stackFromScale && styles.column]}>
           {otherTrades(trade).map((each) => (
             <TradeCard key={each} trade={each} onPress={() => onPick(each)} />
           ))}
@@ -70,7 +72,8 @@ function TradeCard({ trade, onPress }: { trade: string; onPress: () => void }) {
       accessibilityLabel={tradePlural(trade)}
       style={({ pressed }) => [
         styles.trade,
-        { flexBasis: fontScale >= stackFromScale ? '100%' : '46%', backgroundColor: c.page },
+        fontScale < stackFromScale && styles.half,
+        { backgroundColor: c.page },
         pressed && styles.pressed,
       ]}
     >
@@ -92,6 +95,8 @@ const styles = StyleSheet.create({
   card: { gap: 12 },
   other: { marginTop: 20, gap: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  column: { flexDirection: 'column', flexWrap: 'nowrap' },
+  half: { flexBasis: '46%' },
   trade: { flexGrow: 1, padding: 8, borderRadius: radius.card, borderCurve: 'continuous' },
   photo: {
     height: 112 * scale,

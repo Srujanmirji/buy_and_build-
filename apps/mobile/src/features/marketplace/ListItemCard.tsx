@@ -13,7 +13,7 @@ import { manyOf, priceWords } from './productWords';
 
 const PHOTO = 72;
 const BOX = 112;
-/** The most a typed quantity grows: at this, seven digits still fit between the two buttons. */
+/** The most a typed quantity grows: bigger, and seven digits would outgrow the room between the two buttons. */
 const BOX_MAX_SCALE = 2.5;
 
 interface ListItemCardProps {

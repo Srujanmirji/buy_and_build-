@@ -152,3 +152,62 @@ test('Search focuses its box only when asked to', () => {
   assert.equal(box({}).autoFocus, false);
   assert.equal(box({ typing: '' }).autoFocus, false);
 });
+
+/** The styles of every view in one of the directory's parts at a text size. */
+function viewStyles(file: string, name: string, fontScale: number): Record<string, unknown>[] {
+  const { outputText } = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.React,
+      jsxFactory: 'h',
+      jsxFragmentFactory: 'Fragment',
+      target: ts.ScriptTarget.ES2022,
+    },
+  });
+  const anything = (): unknown =>
+    new Proxy(function () {}, { get: () => anything(), apply: () => anything() });
+  const stands: Record<string, object> = {
+    'react-native': {
+      StyleSheet: { create: (styles: object) => styles },
+      View: 'View',
+      useWindowDimensions: () => ({ fontScale }),
+    },
+    '@/lib/theme': { radius: {}, textStyles: {}, scale: 1, stackFromScale: 1.35 },
+    '@/lib/useColors': { useColors: () => ({}) },
+    './tradeLayout': { otherTrades: () => ['mason'] },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+  };
+  const h = (type: unknown, given: object | null, ...children: unknown[]) => ({
+    type,
+    props: { ...given, children },
+  });
+  const exports: Record<string, (props: object) => Drawn> = {};
+  new Function('require', 'exports', 'h', 'Fragment', outputText)(
+    (each: string) => stands[each] ?? anything(),
+    exports,
+    h,
+    'Fragment',
+  );
+  const all = (each: unknown): Drawn[] => {
+    if (Array.isArray(each)) return each.flatMap(all);
+    if (typeof each !== 'object' || each === null || !('props' in each)) return [];
+    const { props } = each as Drawn;
+    return [each as Drawn, ...all(props.children)];
+  };
+  return all(exports[name]!({ trades: ['mason'], trade: 'all', area: { city: null } }))
+    .filter(({ type }) => type === 'View')
+    .map(({ props }) => Object.assign({}, ...[props.style].flat(3).filter(Boolean)));
+}
+
+test('with large text the trade pictures are a plain column, and unchanged at the usual size', () => {
+  const grid = (file: string, name: string, fontScale: number) =>
+    viewStyles(file, name, fontScale).find((style) => style.columnGap === 10 || style.gap === 10 && style.flexDirection)!;
+  for (const [file, name] of [['./WhatTheyDo.tsx', 'WhatTheyDo'], ['./NoMatch.tsx', 'NoMatch']] as const) {
+    assert.equal(grid(file, name, 2).flexDirection, 'column');
+    assert.equal(grid(file, name, 2).flexWrap, 'nowrap');
+    assert.equal(grid(file, name, 1).flexDirection, 'row');
+    assert.equal(grid(file, name, 1).flexWrap, 'wrap');
+  }
+  assert.ok(viewStyles('./WhatTheyDo.tsx', 'WhatTheyDo', 2).every((style) => style.flexBasis === undefined));
+  assert.ok(viewStyles('./WhatTheyDo.tsx', 'WhatTheyDo', 1).some((style) => style.flexBasis === '47%'));
+});
