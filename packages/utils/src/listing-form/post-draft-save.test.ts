@@ -57,7 +57,7 @@ test('an emoji area or a price over the limit waits on its own step instead of f
   assert.equal(savePatch({ ...DRAFT, price: '10000000' }, {}).monthlyRentPaise, 1_000_000_000);
   assert.equal('salePricePaise' in savePatch({ ...DRAFT, purpose: 'sale', price: '20000000000' }, {}), false);
   const beds = (rentPaise: number) =>
-    withoutRefusedAnswers({ pgRoomOptions: [{ occupancy: 'single', rentPaise }] } as Parameters<typeof withoutRefusedAnswers>[0]);
+    withoutRefusedAnswers({ pgRoomOptions: [{ sharing: 1, rentPaise }] });
   assert.equal('pgRoomOptions' in beds(2_000_000_000), false);
   assert.equal('pgRoomOptions' in beds(1_000_000), true);
 });
