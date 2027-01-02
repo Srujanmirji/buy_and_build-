@@ -19,6 +19,7 @@ import * as requirementForm from '../requirements/requirementForm.ts';
 import { signInReturn } from '../trades/providerSearch.ts';
 import * as deals from './deals.ts';
 import * as listingPage from './listingPage.ts';
+import * as searchFilters from './searchFilters.ts';
 import { EMPTY_FILTERS } from './searchFilters.ts';
 
 const anything = (): unknown =>
@@ -1211,4 +1212,37 @@ test('Try again on a home that did not load also checks whether it is yours', ()
   assert.deepEqual(tried({ id: 'u1' }), ['home', 'mine']);
   // Signed out there is nothing of theirs to ask for.
   assert.deepEqual(tried(null), ['home']);
+});
+
+test('Filters counts the words in the box after a pause, and shows no count for older words', () => {
+  const draw = (typed: string, settled: string) => {
+    const asked: string[] = [];
+    const { FilterSheet } = load('./FilterSheet.tsx', {
+      ...phone,
+      react: { useState: (first: unknown) => [typeof first === 'string' ? typed : first, () => {}] },
+      '@/features/home/useCitySearch': { useDebounced: () => settled },
+      '@/lib/useKeyboardInset': { useKeyboardCover: () => 0 },
+      '@/lib/theme': { pageEdge: 16, radius: {}, textStyles: {} },
+      '@/features/ui/StickyAction': { StickyAction: 'StickyAction' },
+      './searchFilters': searchFilters,
+      './deals': deals,
+      './filterChoices': { NO_MORE: {}, moreLabels: () => [] },
+      './searchResults': { BUDGET_WORDS: {}, countWords: (_: string, total: number) => `${total} homes` },
+      './useListings': {
+        useListings: (_: string, filters: { q: string }) => {
+          asked.push(filters.q);
+          return { data: { total: 16 }, isFetching: false };
+        },
+      },
+    });
+    const applied: { q: string }[] = [];
+    const props = { isVisible: true, purpose: 'sale', filters: EMPTY_FILTERS, onClose: () => {} };
+    const drawn = all(FilterSheet?.({ ...props, onApply: (next: { q: string }) => applied.push(next) }));
+    const foot = drawn.find((each) => each.type === 'StickyAction')!;
+    (all(foot.props.children)[0]?.props.onPress as () => void)();
+    return { asked, count: foot.props.price, applied: applied[0]?.q };
+  };
+  assert.deepEqual(draw('Vidya', 'Vidya'), { asked: ['Vidya'], count: '16 homes', applied: 'Vidya' });
+  // Not settled yet: one request for the words last settled, and their count is not shown.
+  assert.deepEqual(draw('Vidyagiri ', 'Vid'), { asked: ['Vid'], count: undefined, applied: 'Vidyagiri' });
 });
