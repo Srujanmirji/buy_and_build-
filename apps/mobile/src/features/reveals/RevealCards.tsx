@@ -88,7 +88,7 @@ export function RevealedCard({
         ) : null}
         <View style={styles.actions}>
           <Button
-            label="Message"
+            label="Send an SMS"
             variant="soft"
             onPress={() => void Linking.openURL(`sms:${revealed.phone}`)}
           />

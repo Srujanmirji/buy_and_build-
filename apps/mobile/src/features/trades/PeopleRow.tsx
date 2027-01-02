@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { CutOut } from '@/features/ui/CutOut';
@@ -13,11 +13,15 @@ const ROUND = 118 * scale;
 /** The ring and the ground between it and the picture. */
 const RING = 3;
 const RING_GAP = 4;
+/** The most a person's column widens for larger text, so that a name is not broken mid-word. */
+const WIDEN_MAX = 2;
 
 /** The nearest businesses as round pictures of their trade, to swipe along. */
 export function PeopleRow({ providers }: { providers: readonly PublicProvider[] }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  const width = ROUND * Math.min(Math.max(fontScale, 1), WIDEN_MAX);
   return (
     <ScrollView
       horizontal
@@ -37,7 +41,7 @@ export function PeopleRow({ providers }: { providers: readonly PublicProvider[] 
             onPress={() => openBusiness(provider)}
             accessibilityRole="button"
             accessibilityLabel={providerSpoken(provider)}
-            style={({ pressed }) => [styles.person, pressed && styles.pressed]}
+            style={({ pressed }) => [{ width }, pressed && styles.pressed]}
           >
             <View style={[styles.ring, { borderColor: c.accent }]}>
               <View style={[styles.picture, { backgroundColor: c.tint }]}>
@@ -71,8 +75,8 @@ const styles = StyleSheet.create({
   // Not stretched by a page that is taller than what is on it.
   scroll: { flexGrow: 0 },
   row: { gap: 14 },
-  person: { width: ROUND },
   ring: {
+    alignSelf: 'center',
     width: ROUND,
     height: ROUND,
     padding: RING_GAP,

@@ -125,6 +125,10 @@ test('the reveal sentence says what is shared and what it costs, with no number 
     'Revealing shares your name and number with the owner, so they can call you back. This uses 1 of your 5 free reveals.',
   );
   assert.equal(
+    contactWords({ kind: 'can_reveal', remaining: 1, quota: 5, isFree: false }, 'the owner'),
+    'Revealing shares your name and number with the owner, so they can call you back. This uses your last free reveal this month.',
+  );
+  assert.equal(
     contactWords({ kind: 'signed_out' }, 'the owner'),
     "Sign in to see the owner's number. It's free.",
   );

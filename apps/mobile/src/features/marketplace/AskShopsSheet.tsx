@@ -150,6 +150,9 @@ export function AskShopsSheet({
             {why ? (
               <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text>
             ) : null}
+            {/* Pinned too: at the end of the page the keyboard leaves it half hidden. */}
+            {problem ? <Problem words={problem} /> : null}
+            {send.error ? <Problem words={sendProblem(send.error)} /> : null}
             <Button
               label={user ? 'Send enquiry' : 'Sign in to send'}
               accessibilityLabel={
@@ -232,8 +235,6 @@ export function AskShopsSheet({
             />
           )}
           {isNamedInPage ? whoGetsIt : null}
-          {problem ? <Problem words={problem} /> : null}
-          {send.error ? <Problem words={sendProblem(send.error)} /> : null}
         </View>
       )}
     </Sheet>

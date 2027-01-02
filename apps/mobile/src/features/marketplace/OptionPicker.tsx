@@ -81,7 +81,8 @@ function Choice(props: ChoiceProps) {
   return (
     <View style={styles.choice}>
       <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
-        {unbroken(`${name}: ${chosen}`)}
+        {/* A chosen chip has a tick. A chosen size tile has only a faint colour, so it is named here. */}
+        {areSizes(values) ? unbroken(`${name}: ${chosen}`) : name}
       </Text>
       {areSizes(values) ? (
         <Sizes {...props} />

@@ -141,6 +141,10 @@ test('the builder panel says what a reveal shares and costs before the tap', () 
     `${shares} This uses 1 of your 5 free reveals. Asking a question is free.`,
   );
   assert.equal(
+    talkWords({ kind: 'can_reveal', remaining: 1, quota: 5, isFree: false }, false),
+    `${shares} This uses your last free reveal this month. Asking a question is free.`,
+  );
+  assert.equal(
     talkWords({ kind: 'can_reveal', remaining: 0, quota: 5, isFree: true }, false),
     'You revealed this before, so it is free. Asking a question is free.',
   );

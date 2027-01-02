@@ -6,7 +6,7 @@ import type { Listing, PublicListing } from '@buybuild/contracts/types';
 import { pgCharges, pgRoomCards, plotDrawing } from '@buybuild/utils/listing-highlights';
 import { formatPhone, revealErrorMessage } from '@/features/reveals/contactState';
 import { useEnquiry } from '@/features/reveals/EnquirySheet';
-import { RevealSteps } from '@/features/reveals/RevealSteps';
+import { RevealSteps, SignInButtons } from '@/features/reveals/RevealSteps';
 import { useContact } from '@/features/reveals/useContact';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
@@ -64,7 +64,7 @@ import { ownerStatus } from './myListings';
 import { NoteCard } from './NoteCard';
 import { ownListingHref } from './ownListingCard';
 import { toRouteParams } from './searchRoute';
-import { listingStanding, stickyAction } from './stickyAction';
+import { canOpenContact, listingStanding, stickyAction } from './stickyAction';
 
 /** Lines of "About this home" before Read more. */
 const ABOUT_LINES = 4;
@@ -75,6 +75,8 @@ export interface ListingDetailProps {
   listing: PublicListing;
   /** The viewer's own record of it, when they posted it: they see the page as buyers do, with their controls in place of the contact flow. */
   own?: Listing;
+  /** Given when the check for the viewer's own home failed: the page offers it again, and no contact. */
+  ownerCheck?: { isRetrying: boolean; retry: () => void };
   now: Date;
   /** Opened by "Contact owner" on the photos: the sheet that asks first comes up on its own. */
   isAsking?: boolean;
@@ -92,6 +94,7 @@ export interface ListingDetailProps {
 export function ListingDetail({
   listing,
   own,
+  ownerCheck,
   now,
   isAsking = false,
   onAsked,
@@ -124,6 +127,7 @@ export function ListingDetail({
     isRevealed: revealed !== undefined,
     contact: state,
     errorCode: contact.error instanceof ApiError ? contact.error.code : undefined,
+    isOwnerUnknown: ownerCheck !== undefined,
   });
 
   // The sheet gives the answer; the page under it moves to the card that keeps it.
@@ -142,10 +146,7 @@ export function ListingDetail({
   }, [answer]);
 
   // Asked for from the photos, once it is known whether this viewer may ask.
-  const canAsk =
-    choice.kind === 'sign_in' ||
-    choice.kind === 'try' ||
-    (choice.kind === 'reveal' && !choice.isBusy);
+  const canAsk = canOpenContact(choice);
   useEffect(() => {
     if (!isAsking || !canAsk) return;
     const timer = setTimeout(() => {
@@ -200,6 +201,9 @@ export function ListingDetail({
         icon="phone"
         onPress={() => revealed && call(revealed.phone)}
       />
+    ),
+    check_owner: (
+      <Button label="Try again" isLoading={ownerCheck?.isRetrying} onPress={() => ownerCheck?.retry()} />
     ),
     try: <Button label="Try this number" icon="lock" onPress={contact.open} />,
     sign_in: <Button label={`Contact ${poster}`} onPress={contact.open} />,
@@ -285,7 +289,7 @@ export function ListingDetail({
         )}
         {isOwn ? null : (
           <Sheet
-            isVisible={contact.isOpen && choice.kind !== 'none' && choice.kind !== 'search'}
+            isVisible={contact.isOpen && !['none', 'search', 'check_owner'].includes(choice.kind)}
             title={
               refusal
                 ? 'No agents, please'
@@ -294,6 +298,13 @@ export function ListingDetail({
                   : `${revealed ? 'Call' : 'Contact'} ${ownerName}`
             }
             onClose={close}
+            footer={
+              revealed ? (
+                <Button label="Call now" icon="phone" onPress={() => call(revealed.phone)} />
+              ) : !refusal && contact.state.kind === 'signed_out' ? (
+                <SignInButtons contact={contact} />
+              ) : undefined
+            }
           >
             {revealed || refusal ? (
               <View style={styles.answer}>
@@ -304,11 +315,7 @@ export function ListingDetail({
                   onCall={call}
                   onSimilar={searchSimilar}
                 />
-                {revealed ? (
-                  <Button label="Call now" icon="phone" onPress={() => call(revealed.phone)} />
-                ) : (
-                  <Button label="Close" variant="secondary" onPress={close} />
-                )}
+                {revealed ? null : <Button label="Close" variant="secondary" onPress={close} />}
               </View>
             ) : (
               <RevealSteps contact={contact} who={`the ${poster}`} />

@@ -11,6 +11,7 @@ test('a live home takes a message, signed in or not, before and after a reveal',
 test('your own, a sold or rented home and an owner who takes no agents do not', () => {
   assert.equal(canMessage(true, 'none'), false);
   assert.equal(canMessage(true, 'similar'), false);
+  assert.equal(canMessage(true, 'check_owner'), false);
   assert.equal(canMessage(false, 'search'), false);
   // A number revealed earlier can still be called, but the home takes nothing new.
   assert.equal(canMessage(false, 'call'), false);

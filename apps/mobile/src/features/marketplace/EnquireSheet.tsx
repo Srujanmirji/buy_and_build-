@@ -147,6 +147,9 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
         sent || isNobodyToAsk ? undefined : (
           <View style={styles.send}>
             {why ? <Text style={[textStyles.note, styles.why, { color: c.muted }]}>{why}</Text> : null}
+            {/* Pinned, as in AskShopsSheet: at the end of the page the keyboard hides it. */}
+            {problem ? <Problem words={problem} /> : null}
+            {send.error ? <Problem words={send.error.message} /> : null}
             <Button
               label={user ? 'Send enquiry' : 'Sign in to send'}
               accessibilityLabel={user ? `Send enquiry to ${count} ${count === 1 ? 'shop' : 'shops'}` : undefined}
@@ -225,6 +228,7 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
                   value={quantityText}
                   onChangeText={(next) => setQuantityText(next.replace(/[^\d]/g, ''))}
                   keyboardType="number-pad"
+                  returnKeyType="done"
                   maxLength={7}
                 />
               ) : null}
@@ -250,8 +254,6 @@ function EnquireForm({ place, target, restored, returnTo, onClose }: EnquireShee
               </View>
             </>
           )}
-          {problem ? <Problem words={problem} /> : null}
-          {send.error ? <Problem words={send.error.message} /> : null}
         </View>
       )}
     </Sheet>

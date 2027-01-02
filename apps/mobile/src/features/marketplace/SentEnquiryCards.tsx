@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { MyMaterialEnquiry } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { Icon } from '@/features/ui/Icon';
@@ -8,7 +8,7 @@ import { Photo } from '@/features/ui/Photo';
 import { PlainBag } from '@/features/ui/PlainBag';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { enquiryWhen } from '../seller/enquiries';
 import { askedLine, enquiryName, isBaggedCement, sendSummary, sentToWords } from './myEnquiries';
@@ -72,12 +72,14 @@ function Note({ text }: { text: string | null }) {
 
 function Shops({ shops }: { shops: MyMaterialEnquiry['sellers'] }) {
   const c = useColors();
+  // With large text the button goes under the name: beside it, it breaks the name mid-word.
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
     <View>
       <Text style={[textStyles.noteStrong, { color: c.ink }]}>{sentToWords(shops.length)}</Text>
       {shops.map(({ sellerId, businessName }, index) => (
-        <View key={sellerId} style={[styles.shop, index > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
-          <View style={styles.shopWords}>
+        <View key={sellerId} style={[styles.shop, isStacked && styles.column, index > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
+          <View style={!isStacked && styles.shopWords}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>{businessName}</Text>
             <Text style={[textStyles.note, { color: c.muted }]}>Has your name and number</Text>
           </View>
@@ -151,7 +153,7 @@ const styles = StyleSheet.create({
   productRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   pressed: { opacity: 0.6 },
   message: { padding: 12, borderRadius: radius.control, borderCurve: 'continuous', overflow: 'hidden' },
-  // The button goes under the name when large text needs the width.
   shop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  column: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'flex-start' },
   shopWords: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
 });

@@ -25,7 +25,7 @@ import { useUnreadCount } from '@/features/notifications/useNotifications';
 import { useCanApply } from '@/features/professional/useCanApply';
 import { useHasShop } from '@/features/seller/useSeller';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
-import { formatPhone } from '@/features/reveals/contactState';
+import { formatPhoneUnbroken } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { useMaterialList } from '@/features/marketplace/useMaterialList';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
@@ -70,7 +70,9 @@ export default function Account() {
     useCallback(() => void queryClient.refetchQueries({ queryKey: ['profile'], stale: true }), [queryClient]),
   );
 
-  const { isScrolled, scrolling } = useScrolled();
+  // Signed in and signed out are two pages: each opens at its top.
+  const page = user ? 'account' : 'guest';
+  const { isScrolled, scrolling } = useScrolled(page);
   if (isRestoring) return <LogoLoader label="Loading your account" />;
 
   const isUnchecked = uncheckedReason !== null;
@@ -80,6 +82,7 @@ export default function Account() {
   return (
     <View style={[styles.fill, { backgroundColor: c.surface }]}>
       <ScrollView
+        key={page}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
@@ -142,7 +145,7 @@ export default function Account() {
         )}
       </ScrollView>
       {/* Keyed, so after a sign out it sets the clock last, over the guest page's orange top. */}
-      <StatusBarCover key={user ? 'account' : 'guest'} isShown={isScrolled} />
+      <StatusBarCover key={`${page}-clock`} isShown={isScrolled} />
     </View>
   );
 }
@@ -158,7 +161,7 @@ function SignOut({ phone, onSignOut }: { phone: string; onSignOut: () => void })
         <ConfirmSheet
           isVisible
           title="Sign out of this phone?"
-          message={`Your saved homes and listings stay in your account.${hasList ? ' Your materials list on this phone is cleared.' : ''} To come back, sign in with ${formatPhone(phone)}.`}
+          message={`Your saved homes and listings stay in your account.${hasList ? ' Your materials list on this phone is cleared.' : ''} To come back, sign in with ${formatPhoneUnbroken(phone)}.`}
           confirmLabel="Sign out"
           cancelLabel="Stay signed in"
           onConfirm={onSignOut}

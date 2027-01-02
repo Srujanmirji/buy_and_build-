@@ -4021,7 +4021,7 @@ export const zBlockedPerson = z.object({
         description: 'The block\'s id'
     }),
     label: z.string().register(z.globalRegistry, {
-        description: 'What the user blocked from, as it was then: the buyer\'s name on a lead, or the listing, business, project or builder\'s name. Never a number, and never a name the user had not already been shown.'
+        description: 'What the user blocked from, as it was then: the buyer\'s name on a lead, the public short name of a listing\'s poster (the listing\'s title when there is none), or the business, project or builder\'s name. Never a number, and never a name the user had not already been shown.'
     }),
     blockedAt: z.iso.datetime()
 });

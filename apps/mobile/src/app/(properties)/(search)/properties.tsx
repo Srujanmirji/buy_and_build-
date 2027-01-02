@@ -92,10 +92,13 @@ export default function Search() {
   const isEmpty = total === 0 && !listings.isError;
   const searchUrl = webSearchUrl(purpose, filters);
 
-  // Nothing for sale (or for rent) here at all: offer the other, when it has some.
+  // Nothing for sale (or for rent) here at all, or nothing for the typed words:
+  // offer the other, when it has some.
+  const typed = filters.q.trim();
   const otherDeal = deal === 'buy' ? 'rent' : 'buy';
-  const other = dealSearch(otherDeal, filters.city);
-  const isOtherAsked = isEmpty && narrowedBy.length === 0 && (deal === 'buy' || deal === 'rent');
+  const other = dealSearch(otherDeal, filters.city, typed);
+  const isOtherAsked =
+    isEmpty && (narrowedBy.length === 0 || typed !== '') && (deal === 'buy' || deal === 'rent');
   const others = useListings(other.purpose, other.filters, isOtherAsked);
   const otherTotal = others.data?.total ?? 0;
   const refresh = () => Promise.all([listings.refetch(), isOtherAsked && others.refetch()]);
@@ -108,6 +111,8 @@ export default function Search() {
     const fresh = dealSearch(deal, narrowedBy.length > 0 ? filters.city : '');
     show(fresh.purpose, { ...fresh.filters, sort: filters.sort });
   };
+
+  const showOther = () => show(other.purpose, { ...other.filters, sort: filters.sort });
 
   const show = (nextPurpose: ListingPurpose, next: SearchFilters) =>
     router.setParams(toRouteParams(nextPurpose, next));
@@ -175,7 +180,7 @@ export default function Search() {
                 kept={[city, ...narrowedBy, SORT_LABELS[filters.sort]].filter(Boolean)}
                 onRetry={() => void listings.refetch()}
               />
-            ) : isOtherAsked && otherTotal > 0 ? (
+            ) : isOtherAsked && otherTotal > 0 && !typed ? (
               <ListingsMessage
                 top={0}
                 icon="search"
@@ -184,7 +189,7 @@ export default function Search() {
                 message={`You can see ${countWords(otherDeal, otherTotal)} instead.`}
                 action={{
                   label: `See ${foundNoun(otherDeal)}`,
-                  onPress: () => show(other.purpose, { ...other.filters, sort: filters.sort }),
+                  onPress: showOther,
                 }}
               />
             ) : narrowedBy.length > 0 || city ? (
@@ -196,6 +201,15 @@ export default function Search() {
                 filters={filters}
                 onChange={(next) => show(purpose, next)}
                 onClear={clearFilters}
+                elsewhere={
+                  isOtherAsked && otherTotal > 0
+                    ? {
+                        title: `See ${countWords(otherDeal, otherTotal)}`,
+                        note: 'With the same words',
+                        onShow: showOther,
+                      }
+                    : undefined
+                }
               />
             ) : (
               <ListingsMessage

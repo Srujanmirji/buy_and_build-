@@ -12,6 +12,7 @@ import ts from 'typescript';
 import * as barMetrics from '../navigation/barMetrics.ts';
 import * as enquiry from './enquiry.ts';
 import * as materialList from './materialList.ts';
+import * as productWords from './productWords.ts';
 
 /** Anything a screen reaches for that the test does not care about. */
 const anything = (): unknown =>
@@ -150,6 +151,7 @@ function askShops(given: {
   isGuest?: boolean;
   unsold?: string[];
   fontScale?: number;
+  sendError?: Error;
 }) {
   const spoken: string[] = [];
   const held: object[] = [];
@@ -180,10 +182,11 @@ function askShops(given: {
       '@/lib/useAnnounce': { useAnnounce: (words: string) => void (words && spoken.push(words)) },
       '@/lib/useColors': { useColors: () => ({}) },
       './enquiry': enquiry,
+      './EnquireSheet': parts('Problem'),
       './enquiryHold': { holdEnquiry: (form: object) => void held.push(form) },
       './materialList': materialList,
       './useMarketplace': {
-        useSendEnquiryList: () => ({ mutate: (request: object) => void sent.push(request) }),
+        useSendEnquiryList: () => ({ mutate: (request: object) => void sent.push(request), error: given.sendError }),
       },
     },
   );
@@ -248,6 +251,14 @@ test('who gets the number stays in sight above Send, and scrolls only when the w
   };
   assert.equal(pinned(1), true);
   assert.equal(pinned(2), false);
+});
+
+test('a send that failed says so above Send, where the keyboard cannot cover it', () => {
+  const { drawn } = askShops({ picked: ['a'], sendError: new Error('offline') });
+  const words = materialList.sendProblem(new Error('offline'));
+  const [sheet] = of(drawn, 'Sheet');
+  assert.deepEqual(of(all(sheet?.footer), 'Problem').map((each) => each.words), [words]);
+  assert.equal(of(drawn, 'Problem').length, 1);
 });
 
 test('a guest’s ticks and note are kept for after sign-in, and nothing is sent', () => {
@@ -403,4 +414,172 @@ test('what a guest ticked and typed is theirs once signed in, and nobody else’
   change((list) => materialList.addItem(materialList.claimList(list, 'u2'), 'C'));
   assert.deepEqual(sheet().picked, ['a', 'b']);
   assert.equal(sheet().message, '');
+});
+
+test('a quantity at the limit says what the limit is', () => {
+  const { ListItemCard } = load<{ ListItemCard: (props: object) => Drawn }>('./ListItemCard.tsx', {
+    react: { useState: (initial: unknown) => [initial, () => {}] },
+    'react-native': {
+      ...STYLES,
+      View: 'View',
+      Text: 'Text',
+      TextInput: 'TextInput',
+      useWindowDimensions: () => ({ fontScale: 1 }),
+    },
+    '@/lib/theme': { radius: {}, textStyles: {}, minTouch: 44 },
+    '@/lib/useColors': { useColors: () => ({}) },
+    './enquiry': enquiry,
+    './productWords': productWords,
+  });
+  const lines = (quantity: number) =>
+    said(
+      all(
+        ListItemCard({
+          product: { name: 'UltraTech PPC', unit: 'bag', quantity, shopCount: 0 },
+          pincode: null,
+        }),
+      ),
+    );
+  assert.ok(lines(enquiry.MAX_QUANTITY).includes('Up to 10,00,000'));
+  assert.ok(!lines(enquiry.MAX_QUANTITY - 1).includes('Up to 10,00,000'));
+});
+
+/** One of the marketplace's rows drawn at a text size, its styles kept so that they can be read. */
+function drawnRow(file: string, name: string, fontScale: number, props: object): Drawn[] {
+  const { react } = hooks();
+  const loaded = load<Record<string, (given: object) => Drawn>>(file, {
+    react,
+    'react-native': {
+      ...STYLES,
+      View: 'View',
+      Text: 'Text',
+      TextInput: 'TextInput',
+      Pressable: 'Pressable',
+      useWindowDimensions: () => ({ fontScale }),
+    },
+    'expo-router': { router: {} },
+    '@/features/ui/OverlapCard': parts('OverlapCard'),
+    '@/features/ui/TextLink': parts('TextLink'),
+    '@/lib/theme': { radius: {}, textStyles: {}, stackFromScale: 1.35, minTouch: 48 },
+    '@/lib/useAnnounce': { useAnnounce: () => {} },
+    '@/lib/useColors': { useColors: () => ({}) },
+    './enquiry': enquiry,
+    './productWords': productWords,
+  });
+  return all(loaded[name]!(props));
+}
+
+/** An element's styles as the phone would merge them. */
+const styled = (props: Record<string, unknown>): Record<string, unknown> =>
+  Object.assign({}, ...[props.style].flat(3).filter(Boolean));
+
+/** The styles of the view that holds `child` directly. */
+const holder = (drawn: Drawn[], child: (each: Drawn) => boolean) => {
+  const found = of(drawn, 'View').find((props) => [props.children].flat(3).some((each) => each && child(each as Drawn)));
+  assert.ok(found);
+  return styled(found);
+};
+
+const SELLER = { id: 'a', name: 'A Traders', price: '₹400', inStock: true, stock: 'In stock', dispatch: null };
+
+test('with large text a compared shop is a plain column: the name whole, its price under it', () => {
+  const card = (fontScale: number) => {
+    const drawn = drawnRow('./CompareSellers.tsx', 'SellerCompareCard', fontScale, {
+      seller: SELLER,
+      unit: 'bag',
+      onEnquire: () => {},
+    });
+    const name = (each: Drawn) => each.props?.accessibilityRole === 'header';
+    const who = of(drawn, 'View').find((props) => [props.children].flat(3).some((each) => each && name(each as Drawn)))!;
+    const head = holder(drawn, (each) => [each.props?.children].flat(3).some((inner) => inner && name(inner as Drawn)));
+    return { head, who: styled(who) };
+  };
+  const large = card(2);
+  assert.equal(large.head.flexDirection, 'column');
+  assert.equal(large.head.flexWrap, 'nowrap');
+  // In a column a basis would be a height.
+  assert.equal(large.who.flexBasis, undefined);
+  const usual = card(1);
+  assert.equal(usual.head.flexDirection, 'row');
+  assert.equal(usual.head.flexWrap, 'wrap');
+  assert.equal(usual.who.flexBasis, 150);
+});
+
+test('with large text a shop card and a sent enquiry put the name on a line of its own', () => {
+  const row = (file: string, name: string, words: string, fontScale: number, props: object) => {
+    const drawn = drawnRow(file, name, fontScale, props);
+    const isHolder = (each: Drawn) =>
+      [each.props?.children].flat(3).some((inner) => [(inner as Drawn | null)?.props?.children].flat(3).includes(words));
+    const found = drawn.find(({ props: { children } }) =>
+      [children].flat(3).some((each) => each && isHolder(each as Drawn)),
+    );
+    assert.ok(found);
+    const { style } = found.props;
+    const outer = styled({ style: typeof style === 'function' ? style({ pressed: false }) : style });
+    const inner = [found.props.children].flat(3).find((each) => each && isHolder(each as Drawn)) as Drawn;
+    return { outer, basis: styled(inner.props).flexBasis };
+  };
+  const seller = {
+    id: 'a',
+    name: 'A Traders',
+    countLabel: '4 products',
+    categories: [],
+    products: [{ skuCode: 'x', name: 'River sand', price: '₹400', category: 'sand' }],
+  };
+  const rowsSent = [{ sellers: [{ sellerId: 'a', businessName: 'A Traders' }] }];
+  const rows = (fontScale: number) => [
+    row('./ShopCard.tsx', 'ShopCard', 'A Traders', fontScale, { seller, onEnquire: () => {} }),
+    row('./ShopCard.tsx', 'ShopCard', 'River sand', fontScale, { seller, onEnquire: () => {} }),
+    row('./SentEnquiryCards.tsx', 'SentCard', 'A Traders', fontScale, { rows: rowsSent }),
+  ];
+  for (const { outer, basis } of rows(2)) {
+    assert.equal(outer.flexDirection, 'column');
+    assert.equal(outer.flexWrap, 'nowrap');
+    // In a column a basis would be a height.
+    assert.equal(basis, undefined);
+  }
+  for (const { outer, basis } of rows(1)) {
+    assert.equal(outer.flexDirection, 'row');
+    assert.equal(outer.flexWrap, 'wrap');
+    assert.equal(basis, 150);
+  }
+});
+
+const LISTED = {
+  product: { name: 'River sand', unit: 'mt', quantity: 2, shopCount: 0, priceRange: null, category: 'sand', imageUrl: null },
+  pincode: null,
+  onOpen: () => {},
+  onQuantity: () => {},
+  onRemove: () => {},
+};
+
+const isRemove = (each: Drawn) => each.props?.label === 'Remove';
+
+test('Remove takes a tap on its own words, not across the card', () => {
+  const drawn = drawnRow('./ListItemCard.tsx', 'ListItemCard', 1, LISTED);
+  assert.equal(holder(drawn, isRemove).alignItems, 'flex-start');
+});
+
+test('the quantity pad on iPhone has a Done key', () => {
+  const [box] = of(drawnRow('./ListItemCard.tsx', 'ListItemCard', 1, LISTED), 'TextInput');
+  assert.equal(box?.returnKeyType, 'done');
+});
+
+test('the quantity box grows taller with the text, so the digits keep their tops', () => {
+  const height = (fontScale: number) =>
+    styled(of(drawnRow('./ListItemCard.tsx', 'ListItemCard', fontScale, LISTED), 'TextInput')[0]!).minHeight;
+  assert.equal(height(2), 64);
+  assert.equal(height(3.1), 80);
+});
+
+test('the quantity box widens with the text, and stays 112 at the usual size', () => {
+  const box = (fontScale: number) => {
+    const [input] = of(drawnRow('./ListItemCard.tsx', 'ListItemCard', fontScale, LISTED), 'TextInput');
+    return styled(input!).width;
+  };
+  assert.equal(box(0.85), 112);
+  assert.equal(box(1), 112);
+  assert.equal(box(2), 224);
+  // Past this the digits stop growing, so the box does too.
+  assert.equal(box(3.1), 280);
 });

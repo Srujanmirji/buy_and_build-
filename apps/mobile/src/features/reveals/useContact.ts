@@ -54,6 +54,8 @@ export function useContact(subjectType: SubjectType, subjectCode: string) {
     close: () => setOpen(false),
     reveal: () => request.mutate({ subjectType, subjectCode }),
     retry: () => {
+      // The refusal on screen belongs to the last try. Only a failed one: a number given stays.
+      if (request.isError) reset();
       setRetrying(true);
       void (uncheckedReason === null ? summary.refetch() : recheck()).finally(() =>
         setRetrying(false),

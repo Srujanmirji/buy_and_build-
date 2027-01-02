@@ -3282,7 +3282,7 @@ export type BlockedPerson = {
      */
     id: string;
     /**
-     * What the user blocked from, as it was then: the buyer's name on a lead, or the listing, business, project or builder's name. Never a number, and never a name the user had not already been shown.
+     * What the user blocked from, as it was then: the buyer's name on a lead, the public short name of a listing's poster (the listing's title when there is none), or the business, project or builder's name. Never a number, and never a name the user had not already been shown.
      */
     label: string;
     blockedAt: string;

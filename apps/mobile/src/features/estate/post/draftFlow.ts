@@ -3,13 +3,13 @@ import type {
   StartListingDraftRequest,
   UpdateListingRequest,
 } from '@buybuild/contracts/types';
-import { draftKey, startRequest, toDraftPatch } from '@buybuild/utils/listing-form/post-draft';
 import {
-  LISTING_TEXT_FIELDS,
-  listingFieldProblem,
-  listingTextProblem,
-  type ListingTextField,
-} from '@buybuild/contracts/contact-details';
+  draftKey,
+  startRequest,
+  toDraftPatch,
+  withoutRefusedAnswers,
+} from '@buybuild/utils/listing-form/post-draft';
+import { listingTextProblem } from '@buybuild/contracts/contact-details';
 import {
   stepErrors,
   type OwnerListingDraft,
@@ -198,13 +198,10 @@ export function draftPatch(
   draft: OwnerListingDraft,
   from: DraftStep = 'basics',
 ): UpdateListingRequest {
-  const patch: UpdateListingRequest = { ...toDraftPatch(draft) };
+  // Any other answer the server would refuse waits on its step, which says why.
+  const patch = withoutRefusedAnswers(toDraftPatch(draft));
   delete patch.title;
   delete patch.description;
-  // Other text the server would refuse waits on its step, which says why.
-  for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
-    if (listingFieldProblem(field, patch[field])) delete patch[field];
-  }
   if (!asksText(from)) return patch;
   const title = draft.title.trim();
   if (title.length >= 3 && title.length <= 200 && !listingTextProblem('title', title))

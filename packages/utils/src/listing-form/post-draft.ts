@@ -1,4 +1,5 @@
 import { LISTING_TEXT_FIELDS, listingFieldProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
+import { MAX_RENT_PAISE, MAX_SALE_PRICE_PAISE, areaProblem } from '@buybuild/contracts/listing-rules';
 import type { OwnedListing, StartListingDraftRequest, UpdateListingRequest } from '@buybuild/contracts/types';
 import { toListingRequest } from './listing-request.ts';
 import {
@@ -98,12 +99,12 @@ export interface SentText {
 /**
  * What one step's save sends: the draft's patch, less a title or description
  * that is unchanged from what the server holds (so an old one the server would
- * refuse today does not block every step), and less any text it would refuse
- * for holding contact details, which that field's step asks to be fixed.
+ * refuse today does not block every step), and less any answer it would
+ * refuse, which that field's own step asks to be fixed.
  * An emptied description is sent as empty, so an old one can be cleared.
  */
 export function savePatch(draft: OwnerListingDraft, sent: SentText): UpdateListingRequest {
-  return withoutRefusedText(stepPatch(draft, sent));
+  return withoutRefusedAnswers(stepPatch(draft, sent));
 }
 
 /**
@@ -119,12 +120,19 @@ export function stepPatch(draft: OwnerListingDraft, sent: SentText): UpdateListi
   return patch;
 }
 
-/** The patch less any text the server would refuse; that field's step says why. */
-export function withoutRefusedText(patch: UpdateListingRequest): UpdateListingRequest {
+/**
+ * The patch less any answer the server would refuse: contact details, an emoji in the area,
+ * a price over the limit. That field's own step says why, so it must not fail every other save.
+ */
+export function withoutRefusedAnswers(patch: UpdateListingRequest): UpdateListingRequest {
   const kept = { ...patch };
   for (const field of Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]) {
     if (listingFieldProblem(field, kept[field])) delete kept[field];
   }
+  if (areaProblem(kept.localityPublic ?? '')) delete kept.localityPublic;
+  if ((kept.monthlyRentPaise ?? 0) > MAX_RENT_PAISE) delete kept.monthlyRentPaise;
+  if ((kept.salePricePaise ?? 0) > MAX_SALE_PRICE_PAISE) delete kept.salePricePaise;
+  if (kept.pgRoomOptions?.some((room) => room.rentPaise > MAX_RENT_PAISE)) delete kept.pgRoomOptions;
   return kept;
 }
 

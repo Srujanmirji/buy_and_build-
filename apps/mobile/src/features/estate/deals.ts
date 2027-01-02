@@ -45,3 +45,24 @@ export function dealOf(
     return 'commercial';
   return purpose === 'rent' ? 'rent' : 'buy';
 }
+
+/** The deal the typed words plainly ask for: none when they say neither, or both. */
+export function dealInWords(words: string): PublicListing['purpose'] | null {
+  const isRent = /\brent(als?)?\b/i.test(words);
+  const isSale = /\b((for|or) sale|buy)\b/i.test(words);
+  return isRent === isSale ? null : isRent ? 'rent' : 'sale';
+}
+
+/** The search for words typed with `deal` picked: words that name the other deal win over the pick. */
+export function searchForWords(
+  deal: ListingDeal,
+  city: string,
+  words: string,
+): ReturnType<typeof dealSearch> {
+  const picked = dealSearch(deal, city, words);
+  const said = dealInWords(words);
+  if (!said || said === picked.purpose) return picked;
+  // Commercial is bought or rented; PG is only rented, so buying leaves it.
+  if (deal === 'commercial') return { ...picked, purpose: said };
+  return dealSearch(said === 'rent' ? 'rent' : 'buy', city, words);
+}

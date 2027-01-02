@@ -14,15 +14,25 @@ export interface NoteCardProps {
   action?: ReactNode;
 }
 
+/** The room the words want beside a button, at the usual text size. */
+const WORDS_WIDTH = 180;
+
 /** A short note among the cards: "Cannot find it?", "Before you pay a booking amount". */
 export function NoteCard({ icon, title, message, isPlain = false, action }: NoteCardProps) {
   const c = useColors();
-  const isStacked = useWindowDimensions().fontScale > stackFromScale && Boolean(action);
+  const { fontScale } = useWindowDimensions();
+  const isStacked = fontScale > stackFromScale && Boolean(action);
   return (
     <View style={[styles.card, { backgroundColor: isPlain ? c.page : c.tint }]}>
       {icon ? <Icon name={icon} size={22} color={c.ink} /> : null}
       <View style={isStacked ? styles.stacked : styles.body}>
-        <View style={isStacked ? styles.wordsStacked : styles.words}>
+        <View
+          style={
+            isStacked
+              ? styles.wordsStacked
+              : [styles.words, { flexBasis: WORDS_WIDTH * Math.max(1, fontScale) }]
+          }
+        >
           <Text style={[textStyles.rowTitle, { color: c.ink }]}>{title}</Text>
           {message ? <Text style={[textStyles.body, { color: c.ink }]}>{message}</Text> : null}
         </View>
@@ -41,7 +51,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   body: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  words: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 2 },
+  words: { flexGrow: 1, flexShrink: 1, gap: 2 },
   stacked: { flex: 1, flexDirection: 'column', gap: 12 },
   wordsStacked: { gap: 2 },
 });

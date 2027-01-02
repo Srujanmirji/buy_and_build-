@@ -79,6 +79,15 @@ export function formatPhone(e164: string): string {
 }
 
 /**
+ * The same with no-break spaces, so large text does not split the number where
+ * it has a line to itself or sits in a sentence. Not for the big title sizes:
+ * one wider than its line would break between any two digits.
+ */
+export function formatPhoneUnbroken(e164: string): string {
+  return formatPhone(e164).replaceAll(' ', '\u00a0');
+}
+
+/**
  * What a refused reveal says. The server's own words, except an owner who
  * asked agents not to call, which is said the same plainly on web and here.
  */
@@ -100,6 +109,9 @@ export function isLeadEdited(
 ): boolean {
   return status !== saved.status || note.trim() !== (saved.note ?? '').trim();
 }
+
+/** What a reveal spends, said before the tap when it is the last one. */
+export const LAST_FREE_REVEAL = 'This uses your last free reveal this month.';
 
 /** The line under the button: what tapping costs, before it is tapped. */
 export function inlineNote(state: ContactState, who: string, isRevealed: boolean): string {
