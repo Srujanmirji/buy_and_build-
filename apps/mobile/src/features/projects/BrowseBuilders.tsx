@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { TextLink } from '@/features/ui/TextLink';
@@ -9,9 +9,14 @@ import { BuilderMark } from './BuilderMark';
 import { builderPath } from './builderSearch';
 import { useBuilderPages } from './useBuilders';
 
+const CARD = 160;
+
 /** The first few builders of the city, in a row to swipe through; "See all" opens their list. `bleed` is the page's side padding. */
 export function BrowseBuilders({ city, bleed }: { city: string; bleed: { left: number; right: number } }) {
   const c = useColors();
+  const { width, fontScale } = useWindowDimensions();
+  // Wider with the text, so a long word in a name is not split.
+  const cardWidth = Math.min(CARD * scale * Math.max(fontScale, 1), width - bleed.left - bleed.right);
   const builders = useBuilderPages({ q: '', city, isVerifiedOnly: false });
   return (
     <View style={styles.section}>
@@ -46,7 +51,7 @@ export function BrowseBuilders({ city, bleed }: { city: string; bleed: { left: n
                 onPress={() => router.push(builderPath(slug))}
                 accessibilityRole="button"
                 accessibilityLabel={`${name}, ${count}`}
-                style={({ pressed }) => [styles.card, { backgroundColor: c.page }, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.card, { width: cardWidth, backgroundColor: c.page }, pressed && styles.pressed]}
               >
                 <BuilderMark name={name} logoUrl={logoUrl} size={44} fill={c.tint} />
                 <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{name}</Text>
@@ -63,7 +68,7 @@ export function BrowseBuilders({ city, bleed }: { city: string; bleed: { left: n
 const styles = StyleSheet.create({
   section: { gap: 6 },
   row: { gap: 10 },
-  card: { width: 160 * scale, padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
+  card: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   name: { marginTop: 10 },
   pressed: { opacity: 0.75 },
 });
