@@ -189,7 +189,7 @@ export function EnquirySheet({
               {enquiryCount(message)}
             </Text>
           </View>
-          {why && !isPinned ? <ShowInSheet>{why}</ShowInSheet> : null}
+          {why && !isPinned ? <ShowInSheet key={problem}>{why}</ShowInSheet> : null}
           <Text style={[textStyles.note, { color: c.ink }]}>{sharing}</Text>
         </View>
       )}

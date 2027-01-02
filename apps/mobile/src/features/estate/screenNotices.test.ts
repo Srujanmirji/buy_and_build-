@@ -1116,7 +1116,7 @@ test('Home’s big card stays one column at large text, so Visit cannot move off
 
 test('a refused message says why above Send, and in the sheet where large text would push Send out', () => {
   const why = 'You have already sent an enquiry';
-  const sheet = (fontScale: number) => {
+  const sheet = (fontScale: number, problem = why) => {
     const { EnquirySheet } = load('../reveals/EnquirySheet.tsx', {
       ...phoneAt(fontScale),
       react: { useCallback: (run: unknown) => run, useEffect: () => {}, useState: () => [] },
@@ -1126,7 +1126,7 @@ test('a refused message says why above Send, and in the sheet where large text w
       '@/lib/theme': { radius: {}, scale: 1, textStyles: { bodySmall: {}, note: {} } },
       '@/features/projects/projectEnquiry': { ENQUIRY_MAX: 1000, enquiryCount: () => '0' },
     });
-    const enquiry = { isOpen: true, isSent: false, isSignedIn: true, problem: why, message: '' };
+    const enquiry = { isOpen: true, isSent: false, isSignedIn: true, problem, message: '' };
     return EnquirySheet?.({ enquiry }) as Drawn;
   };
   const says = (drawn: unknown) => all(drawn).some((each) => [each.props.children].flat().includes(why));
@@ -1141,6 +1141,9 @@ test('a refused message says why above Send, and in the sheet where large text w
   assert.ok(!says(large.props.footer));
   const shown = all(large.props.children).find((each) => each.type === 'ShowInSheet');
   assert.ok(says(shown));
+  // `ShowInSheet` scrolls once, when first drawn: another reason has to be drawn afresh to be scrolled to.
+  const other = all(sheet(2, 'Write at least 10 characters').props.children).find((each) => each.type === 'ShowInSheet');
+  assert.notEqual(other?.props.key, shown?.props.key);
 });
 
 test('Try again on the contact sheet clears the last refusal, and reveals nothing by itself', () => {
