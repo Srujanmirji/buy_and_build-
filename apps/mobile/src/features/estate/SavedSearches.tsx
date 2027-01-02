@@ -22,7 +22,7 @@ import { NoteCard } from './NoteCard';
 import { openSearch } from './openSearch';
 import { RefreshError } from './RefreshError';
 import { searchCardWords } from './savedCards';
-import { searchFromWebUrl, searchParam } from './savedSearch';
+import { savedUrl, searchFromWebUrl, searchParam } from './savedSearch';
 import { SavedSearchCard } from './SavedSearchCard';
 import { PLOT_TYPES, type SearchFilters } from './searchFilters';
 import { useSavedSearchActions, useSavedSearches } from './useSavedSearches';
@@ -74,7 +74,10 @@ export function SavedSearches({ held, onHold }: SavedSearchesProps) {
     // A website URL this app cannot read still opens the plain list.
     router.push(
       searchFromWebUrl(search.url) !== null
-        ? { pathname: '/properties', params: { search: searchParam(search.url) } }
+        ? {
+            pathname: '/properties',
+            params: { search: searchParam(savedUrl(search) ?? search.url) },
+          }
         : '/properties',
     );
 

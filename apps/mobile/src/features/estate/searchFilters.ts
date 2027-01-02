@@ -1,6 +1,13 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { SEARCH_AMENITY_KEYS } from '@buybuild/utils/listing-form/amenities';
-import { MAX_AMENITIES, NO_MORE, moreLabels, type MoreFilters } from './filterChoices.ts';
+import {
+  MAX_AMENITIES,
+  NO_MORE,
+  POSTED_BY,
+  moreLabels,
+  type MoreFilters,
+  type PostedBy,
+} from './filterChoices.ts';
 
 type Purpose = PublicListing['purpose'];
 type PropertyType = PublicListing['propertyType'];
@@ -24,7 +31,10 @@ export interface SearchFilters extends MoreFilters {
   budget: string;
   furnishing: Furnishing[];
   isOwnerOnly: boolean;
-  isVerifiedOnly: boolean;
+  /** Who posted it, any of these. */
+  posted: PostedBy[];
+  /** Our team has seen an ownership document for it. Not about who posted it: `posted` is. */
+  isOwnershipChecked: boolean;
   /** PGs only: who it is for. '' is anyone; a PG for anyone matches both. */
   pgFor: PgFor;
   /** PGs only: at least one meal included. */
@@ -54,7 +64,8 @@ export const EMPTY_FILTERS: SearchFilters = {
   budget: '',
   furnishing: [],
   isOwnerOnly: false,
-  isVerifiedOnly: false,
+  posted: [],
+  isOwnershipChecked: false,
   pgFor: '',
   hasMeals: false,
   hasPhotosOnly: false,
@@ -87,6 +98,9 @@ export function offeredFilters(purpose: Purpose, filters: Pick<SearchFilters, 'p
     hasParking: kind === 'home' || kind === 'commercial',
     hasPossession: isSale && (kind === 'home' || kind === 'commercial'),
     hasResale: isSale && kind === 'home',
+    hasSharing: kind === 'pg',
+    hasRera: kind === 'land' || (isSale && kind === 'home'),
+    hasOwnership: isSale && kind === 'home',
     hasTenantRules: !isSale && kind === 'home',
   };
 }
@@ -98,6 +112,7 @@ export function offeredFilters(purpose: Purpose, filters: Pick<SearchFilters, 'p
 export function fitting(purpose: Purpose, filters: SearchFilters): SearchFilters {
   const offered = offeredFilters(purpose, filters);
   const keys = SEARCH_AMENITY_KEYS[offered.kind];
+  const amenities = filters.amenities.filter((key) => keys.includes(key)).slice(0, MAX_AMENITIES);
   const isSizeSort = filters.sort === 'area_low_high' || filters.sort === 'area_high_low';
   return {
     ...filters,
@@ -113,7 +128,12 @@ export function fitting(purpose: Purpose, filters: SearchFilters): SearchFilters
       ? {}
       : { tenant: '', hasPets: false, isNonVegOk: false, available: '' }),
     ...(offered.kind === 'pg' ? {} : { pgFor: '', hasMeals: false }),
-    amenities: filters.amenities.filter((key) => keys.includes(key)).slice(0, MAX_AMENITIES),
+    ...(offered.hasSharing ? {} : { sharing: [] }),
+    ...(offered.hasRera ? {} : { isReraOnly: false }),
+    ...(offered.hasOwnership ? {} : { ownership: [] }),
+    amenities,
+    // Any of one is all of one.
+    isAnyAmenity: filters.isAnyAmenity && amenities.length > 1,
   };
 }
 
@@ -167,9 +187,6 @@ export const BUDGETS: Record<Purpose, readonly Budget[]> = {
   ],
 };
 
-/** Every verified kind of poster: a DigiLocker owner or an agent our team has checked. */
-const VERIFIED_POSTERS = ['owner_verified', 'bnb_verified_agent'];
-
 /**
  * What these filters ask /v1/listings/search, as its parameters. Without paging
  * or order, this is also what a saved search stores and its alert runs.
@@ -193,10 +210,19 @@ export function searchParams(
     ['maxPricePaise', budget?.maxPaise],
     ['furnishing', filters.furnishing.join(',') || undefined],
     ['listedBy', filters.isOwnerOnly ? 'owner' : undefined],
-    ['postedBy', filters.isVerifiedOnly ? VERIFIED_POSTERS.join(',') : undefined],
+    [
+      'postedBy',
+      POSTED_BY.filter(({ id }) => filters.posted.includes(id))
+        .map(({ query }) => query)
+        .join(',') || undefined,
+    ],
+    ['verified', filters.isOwnershipChecked ? 'true' : undefined],
     ['pgFor', filters.pgFor || undefined],
     ['food', filters.hasMeals ? 'true' : undefined],
     ['hasPhotos', filters.hasPhotosOnly ? 'true' : undefined],
+    ['sharing', filters.sharing.join(',') || undefined],
+    ['reraApproved', filters.isReraOnly ? 'true' : undefined],
+    ['ownership', filters.ownership.join(',') || undefined],
     ['minBathrooms', filters.bathrooms || undefined],
     ['minAreaSqft', filters.minArea || undefined],
     ['maxAreaSqft', filters.maxArea || undefined],
@@ -208,6 +234,7 @@ export function searchParams(
     ['possession', filters.possession || undefined],
     ['transactionType', filters.transaction || undefined],
     ['amenities', filters.amenities.join(',') || undefined],
+    ['amenitiesMatch', filters.isAnyAmenity ? 'any' : undefined],
     ['tenant', filters.tenant || undefined],
     ['pets', filters.hasPets ? 'true' : undefined],
     ['nonVeg', filters.isNonVegOk ? 'true' : undefined],
@@ -260,7 +287,8 @@ export function activeFilterCount(filters: SearchFilters): number {
       filters.budget !== '',
       filters.furnishing.length > 0,
       filters.isOwnerOnly,
-      filters.isVerifiedOnly,
+      filters.posted.length > 0,
+      filters.isOwnershipChecked,
       filters.pgFor !== '',
       filters.hasMeals,
       filters.hasPhotosOnly,

@@ -4,12 +4,24 @@ import {
   savedSearchLabel,
   savedSearchParts,
   searchFromParam,
+  shortLabel,
   searchFromWebUrl,
   searchParam,
+  MAX_SAVED_URL,
   isSameSearch,
+  isSavedAs,
+  savedUrl,
+  urlToSave,
   webSearchUrl,
 } from './savedSearch.ts';
-import { COMMERCIAL_TYPES, EMPTY_FILTERS } from './searchFilters.ts';
+import {
+  COMMERCIAL_TYPES,
+  EMPTY_FILTERS,
+  PLOT_TYPES,
+  searchParams,
+  type SearchFilters,
+} from './searchFilters.ts';
+import { fromRouteParams, toRouteParams } from './searchRoute.ts';
 
 const twoBhkInHubballi = {
   ...EMPTY_FILTERS,
@@ -20,7 +32,7 @@ const twoBhkInHubballi = {
   budget: '10k-25k',
   furnishing: ['semi_furnished' as const],
   isOwnerOnly: true,
-  isVerifiedOnly: true,
+  posted: ['verified_owner' as const, 'bnb_agent' as const],
   sort: 'price_low_high' as const,
 };
 
@@ -134,7 +146,7 @@ test('a saved search splits into kind, place, budget and the rest, for its card'
   });
 });
 
-test('several types stay in the card, though the website URL cannot carry them', () => {
+test('several types stay in the card, in its words', () => {
   const two = { ...EMPTY_FILTERS, propertyTypes: ['apartment' as const, 'villa' as const] };
   const parts = savedSearchParts({
     url: webSearchUrl('sale', two),
@@ -174,7 +186,7 @@ test('a saved search this app cannot read keeps its own words', () => {
   });
 });
 
-test('a plot or independent-house search saved in the app keeps its type, though the website URL drops it', () => {
+test('a plot or independent-house search saved in the app keeps its type', () => {
   const cases = [
     ['sale', 'plot'],
     ['rent', 'independent_house'],
@@ -228,4 +240,250 @@ test('a search saved on the website, in tap order, is still the same search', ()
   assert.notEqual(saved, here);
   assert.equal(isSameSearch(saved, here), true);
   assert.equal(isSameSearch(here, webSearchUrl('sale', EMPTY_FILTERS)), false);
+});
+
+/** The server's own check (saved-searches.service.ts). */
+const SERVER_PATTERN = /^\/properties\/[A-Za-z0-9/_?=&,.%+-]*$/;
+type Purpose = Parameters<typeof webSearchUrl>[0];
+const HOMES = [
+  'apartment',
+  'villa',
+  'independent_house',
+  'duplex',
+  'penthouse',
+  'builder_floor',
+  'serviced_apartment',
+  'farmhouse',
+  'other_residential',
+] as const;
+const search = (patch: Partial<SearchFilters>): SearchFilters => ({ ...EMPTY_FILTERS, ...patch });
+const CASES: [Purpose, SearchFilters][] = [
+  ...(['sale', 'rent'] as const).flatMap((purpose) => [
+    [purpose, EMPTY_FILTERS] as [Purpose, SearchFilters],
+    ...[...HOMES, ...PLOT_TYPES, ...COMMERCIAL_TYPES].map((type): [Purpose, SearchFilters] => [
+      purpose,
+      search({ propertyTypes: [type] }),
+    ]),
+    ...[
+      search({ propertyTypes: ['apartment', 'duplex'] }),
+      search({ propertyTypes: ['apartment', 'plot'] }),
+      search({ propertyTypes: ['commercial_office', 'warehouse'] }),
+      search({ propertyTypes: [...PLOT_TYPES] }),
+      search({ propertyTypes: [...COMMERCIAL_TYPES] }),
+      search({ propertyTypes: [...HOMES] }),
+      search({ furnishing: ['unfurnished'] }),
+      search({ furnishing: ['unfurnished', 'semi_furnished'] }),
+      search({ furnishing: ['unfurnished', 'semi_furnished', 'fully_furnished'] }),
+      search({ isOwnershipChecked: true }),
+      search({ posted: ['owner'] }),
+      search({ posted: ['verified_owner'] }),
+      search({ posted: ['bnb_agent'] }),
+      search({ posted: ['any_agent'] }),
+      search({ posted: ['verified_owner', 'bnb_agent'] }),
+      search({ posted: ['verified_owner'], isOwnershipChecked: true }),
+      search({ isOwnerOnly: true }),
+      search({ amenities: ['gym', 'lift'] }),
+      search({ amenities: ['gym', 'lift'], isAnyAmenity: true }),
+      search({ q: "St. Mary's (Phase 1)! *~" }),
+    ].map((filters): [Purpose, SearchFilters] => [purpose, filters]),
+  ]),
+  ['rent', search({ propertyTypes: ['pg'] })],
+  ['sale', search({ propertyTypes: ['pg'] })],
+  ['rent', search({ propertyTypes: ['pg'], sharing: ['1'] })],
+  ['rent', search({ propertyTypes: ['pg'], sharing: ['1', '2'] })],
+  ['sale', search({ isReraOnly: true })],
+  ['sale', search({ propertyTypes: ['plot'], isReraOnly: true })],
+  ['sale', search({ ownership: ['freehold'] })],
+  ['sale', search({ ownership: ['freehold', 'leasehold'] })],
+];
+const sorted = ({ propertyTypes, furnishing, ...rest }: SearchFilters) => ({
+  ...rest,
+  propertyTypes: [...propertyTypes].sort(),
+  furnishing: [...furnishing].sort(),
+});
+
+test('every kind of search comes back whole from its address, which the server takes', () => {
+  for (const [purpose, filters] of CASES) {
+    const url = webSearchUrl(purpose, filters);
+    assert.match(url, SERVER_PATTERN);
+    assert.ok(url.length <= MAX_SAVED_URL, url);
+    const back = searchFromWebUrl(url);
+    assert.ok(back);
+    assert.equal(back.purpose, purpose, url);
+    assert.deepEqual(sorted(back.filters), sorted(filters), url);
+    // The app's own route keeps it too.
+    assert.deepEqual(fromRouteParams(toRouteParams(purpose, filters)), { purpose, filters });
+    // Saved now, its label never makes it look like an older, shorter address.
+    const label = shortLabel(savedSearchLabel(purpose, filters));
+    assert.equal(isSavedAs({ label, url }, url), true, label);
+  }
+});
+
+test('two different searches are never the same one', () => {
+  CASES.forEach(([purpose, filters], at) => {
+    CASES.slice(at + 1).forEach(([otherPurpose, other]) => {
+      const [one, two] = [webSearchUrl(purpose, filters), webSearchUrl(otherPurpose, other)];
+      assert.equal(isSameSearch(one, two), false, `${one} ${two}`);
+    });
+  });
+});
+
+test('a well-filled search fits the address the server keeps, and its label still matches it', () => {
+  const full = search({
+    city: 'Hubballi',
+    q: "near St. Mary's school",
+    propertyTypes: ['apartment', 'builder_floor', 'villa', 'duplex'],
+    bedrooms: ['2', '3'],
+    budget: '1cr-2.5cr',
+    furnishing: ['semi_furnished', 'fully_furnished'],
+    posted: ['verified_owner', 'bnb_agent'],
+    isOwnershipChecked: true,
+    hasPhotosOnly: true,
+    isReraOnly: true,
+    ownership: ['freehold'],
+    bathrooms: '2',
+    minArea: '1000',
+    maxArea: '2000',
+    facing: ['east', 'north_east'],
+    parking: 'four_wheeler',
+    possession: 'ready',
+    amenities: ['lift', 'gym', 'security'],
+    isAnyAmenity: true,
+  });
+  const url = webSearchUrl('sale', full);
+  assert.ok(url.length <= MAX_SAVED_URL, String(url.length));
+  assert.match(url, SERVER_PATTERN);
+  const label = shortLabel(savedSearchLabel('sale', full));
+  assert.match(label, / more$/);
+  assert.equal(isSavedAs({ label, url }, url), true);
+});
+
+test('the website’s own filters open whole', () => {
+  const opened = (query: string) => searchFromWebUrl(`/properties/search?${query}`)?.filters;
+  assert.deepEqual(opened('tab=rent&type=independent_house')?.propertyTypes, ['independent_house']);
+  assert.deepEqual(opened('tab=commercial&type=warehouse')?.propertyTypes, ['warehouse']);
+  // A type the tab does not offer is ignored, as there.
+  assert.deepEqual(opened('tab=commercial&type=villa')?.propertyTypes, COMMERCIAL_TYPES);
+  assert.deepEqual(opened('tab=buy&posted=verified_owner')?.posted, ['verified_owner']);
+  assert.equal(opened('tab=buy&verified=1')?.isOwnershipChecked, true);
+  assert.deepEqual(opened('tab=buy&verified=1')?.posted, []);
+  // `agent` is its old word.
+  assert.deepEqual(opened('tab=buy&posted=agent')?.posted, ['any_agent']);
+  assert.deepEqual(opened('tab=buy&posted=verified_owner,agent,bnb_agent')?.posted, [
+    'verified_owner',
+    'bnb_agent',
+  ]);
+});
+
+test('an address is compared by what it asks, not how it is written', () => {
+  const here = webSearchUrl('sale', search({ q: 'near park', bedrooms: ['2', '3'] }));
+  assert.ok(isSameSearch('/properties/search?q=near+park&bhk=3,2&tab=buy&type=', here));
+  assert.ok(!isSameSearch('/properties/search?q=near+park&bhk=3,2&tab=buy&new=1', here));
+  // The website leaves the tab out on Buy, and adds its layout and page.
+  assert.ok(isSameSearch('/properties/search?q=near+park&bhk=2,3&view=list&page=2', here));
+  assert.ok(!isSameSearch('/properties/search?q=near+park&bhk=2,3&tab=rent', here));
+  assert.equal(
+    webSearchUrl('sale', search({ propertyTypes: ['duplex', 'apartment'] })),
+    webSearchUrl('sale', search({ propertyTypes: ['apartment', 'duplex'] })),
+  );
+});
+
+/** Rows as the app saved them before its address named every type. */
+const OLD = '/properties/search?tab=buy&city=Hubballi';
+const oldRow = (words: string, url = OLD) => ({ label: `For sale in Hubballi${words}`, url });
+const inHubballi = (patch: Partial<SearchFilters>) =>
+  webSearchUrl('sale', search({ city: 'Hubballi', ...patch }));
+
+test('an older saved search gets its types and furnishing back from its label', () => {
+  const duplex = oldRow(' · Duplex');
+  assert.ok(isSavedAs(duplex, inHubballi({ propertyTypes: ['duplex'] })));
+  assert.ok(!isSavedAs(duplex, inHubballi({})));
+  assert.ok(!isSavedAs(duplex, inHubballi({ propertyTypes: ['penthouse'] })));
+  assert.deepEqual(searchFromWebUrl(savedUrl(duplex) ?? '')?.filters.propertyTypes, ['duplex']);
+  assert.ok(
+    isSavedAs(
+      oldRow(' · Duplex, Villa or independent house · Unfurnished, Semi-furnished'),
+      inHubballi({
+        propertyTypes: ['villa', 'duplex'],
+        furnishing: ['semi_furnished', 'unfurnished'],
+      }),
+    ),
+  );
+  assert.ok(
+    isSavedAs(
+      oldRow(' · Warehouse', '/properties/search?tab=commercial&city=Hubballi'),
+      inHubballi({ propertyTypes: ['warehouse'] }),
+    ),
+  );
+  // Every commercial type is the tab itself, so nothing was lost.
+  assert.ok(
+    isSavedAs(
+      oldRow(' · 6 property types', '/properties/search?tab=commercial&city=Hubballi'),
+      inHubballi({ propertyTypes: COMMERCIAL_TYPES }),
+    ),
+  );
+});
+
+test('an older saved search that only counted what it asked matches nothing', () => {
+  for (const words of [' · 3 property types', ' · 2 more']) {
+    assert.equal(savedUrl(oldRow(words)), null);
+    assert.ok(!isSavedAs(oldRow(words), inHubballi({})));
+  }
+  assert.equal(
+    savedUrl(oldRow(' · 3 property types', '/properties/search?tab=commercial&city=Hubballi')),
+    null,
+  );
+});
+
+test('a type typed as words is not a type', () => {
+  const q = 'near, Duplex · Villa';
+  const typed = inHubballi({ q });
+  const row = { label: savedSearchLabel('sale', search({ city: 'Hubballi', q })), url: typed };
+  assert.equal(savedUrl(row), typed);
+  assert.ok(isSavedAs(row, typed));
+});
+
+test('saving every home does not replace an older Duplex search at the same address', () => {
+  const every = inHubballi({});
+  const duplex = oldRow(' · Duplex');
+  const address = urlToSave(every, [duplex]);
+  assert.notEqual(address, duplex.url);
+  assert.match(address, SERVER_PATTERN);
+  const saved = { label: 'For sale in Hubballi', url: address };
+  assert.ok(isSavedAs(saved, every));
+  assert.ok(!isSavedAs(saved, inHubballi({ propertyTypes: ['duplex'] })));
+  // Nothing in the way, or only itself: the plain address.
+  assert.equal(urlToSave(every, []), every);
+  assert.equal(urlToSave(every, [{ label: 'For sale in Hubballi', url: every }]), every);
+});
+
+test('the alert asks the server for the same filters', () => {
+  const params = (purpose: Purpose, patch: Partial<SearchFilters>) =>
+    searchParams(purpose, search(patch));
+  assert.deepEqual(
+    params('sale', {
+      isReraOnly: true,
+      ownership: ['freehold', 'leasehold'],
+      amenities: ['lift', 'gym'],
+      isAnyAmenity: true,
+      posted: ['any_agent', 'owner'],
+      isOwnershipChecked: true,
+      sharing: ['2'],
+    }),
+    {
+      purpose: 'sale',
+      postedBy: 'owner_unverified,agent',
+      verified: 'true',
+      reraApproved: 'true',
+      ownership: 'freehold,leasehold',
+      amenities: 'lift,gym',
+      amenitiesMatch: 'any',
+    },
+  );
+  assert.equal(params('rent', { propertyTypes: ['pg'], sharing: ['1', '2'] }).sharing, '1,2');
+  assert.ok(!('reraApproved' in params('rent', { isReraOnly: true })));
+  assert.ok('reraApproved' in params('sale', { propertyTypes: ['plot'], isReraOnly: true }));
+  assert.ok(!('ownership' in params('sale', { propertyTypes: ['plot'], ownership: ['freehold'] })));
+  // Any of one amenity is all of it.
+  assert.ok(!('amenitiesMatch' in params('sale', { amenities: ['lift'], isAnyAmenity: true })));
 });

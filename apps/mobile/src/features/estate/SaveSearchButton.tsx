@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import type { ListingPurpose } from './estate.client';
 import {
+  MAX_SAVED_URL,
+  isSavedAs,
   savedSearchLabel,
   searchParam,
   shortLabel,
-  isSameSearch,
+  urlToSave,
   webSearchUrl,
 } from './savedSearch';
 import { savedQuery, type SearchFilters } from './searchFilters';
@@ -40,14 +42,20 @@ export function SaveSearchButton({
   const { save, remove } = useSavedSearchActions(userId);
   const { offer: offerPush } = usePush();
   const url = webSearchUrl(purpose, filters);
-  const match = saved.data?.find((search) => isSameSearch(search.url, url));
-  const isBusy = save.isPending || remove.isPending;
+  const match = saved.data?.find((search) => isSavedAs(search, url));
+  const isBusy = save.isPending || remove.isPending || saved.isLoading;
 
   const press = () => {
     if (!userId) {
       router.push(
         `/auth?next=${encodeURIComponent(`/properties?search=${encodeURIComponent(searchParam(url))}`)}`,
       );
+      return;
+    }
+    // Saving unseen could replace an older search at the same address.
+    if (!saved.data) {
+      void saved.refetch();
+      onNote('Your saved searches did not load. Try again.');
       return;
     }
     if (match) {
@@ -57,11 +65,16 @@ export function SaveSearchButton({
       });
       return;
     }
+    const address = urlToSave(url, saved.data);
+    if (address.length > MAX_SAVED_URL) {
+      onNote('This search is too long to save. Use fewer words or filters, then save it.');
+      return;
+    }
     // The alert runs this query: the filters without paging or order.
     save.mutate(
       {
         label: shortLabel(savedSearchLabel(purpose, filters)),
-        url,
+        url: address,
         query: savedQuery(purpose, filters),
       },
       {
