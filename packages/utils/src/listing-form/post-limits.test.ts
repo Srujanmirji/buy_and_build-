@@ -35,3 +35,10 @@ test('an area takes any script and ordinary punctuation, but no emoji', () => {
     assert.equal(areaError(area), 'Remove the emoji from the area name.', area);
   }
 });
+
+test('six digits that are no pincode are not asked for six digits', () => {
+  const pincodeError = (pincode: string) => stepErrors('location', { ...FLAT, pincode, locality: 'Vidyanagar' }).pincode;
+  assert.equal(pincodeError('58002'), 'Enter the 6-digit pincode.');
+  assert.equal(pincodeError('000000'), 'We could not find that pincode. Check it and try again.');
+  assert.equal(pincodeError('012345'), 'We could not find that pincode. Check it and try again.');
+});
