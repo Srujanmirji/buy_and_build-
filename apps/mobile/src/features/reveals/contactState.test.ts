@@ -141,7 +141,7 @@ test("the server's reset date wins over the phone's clock, read in India time", 
 });
 
 test('an Indian mobile number is spaced the way people read it out', () => {
-  assert.equal(formatPhone('+919845012345'), '+91 98450 12345');
+  assert.equal(formatPhone('+919845012345'), '+91\u00a098450\u00a012345');
   assert.equal(formatPhone('+14155550123'), '+14155550123');
 });
 
@@ -181,7 +181,7 @@ test('signed in, the note quotes the allowance the server sent', () => {
 });
 
 test('the property page shows the number without the country code, and leaves other numbers alone', () => {
-  assert.equal(formatPhoneShort('+919845012345'), '98450 12345');
+  assert.equal(formatPhoneShort('+919845012345'), '98450\u00a012345');
   assert.equal(formatPhoneShort('+14155550123'), '+14155550123');
 });
 

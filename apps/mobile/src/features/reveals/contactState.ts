@@ -72,10 +72,14 @@ export function allowanceResetsOn(resetsAt: string | undefined, now: Date): stri
   return `1 ${MONTHS[month]}`;
 }
 
-/** +919845012345 → "+91 98450 12345". Anything else is shown as it came. */
+/**
+ * +919845012345 → "+91 98450 12345". Anything else is shown as it came. The
+ * spaces are no-break ones, so that large text never splits a number over two
+ * lines: for reading only, never to compare or dial.
+ */
 export function formatPhone(e164: string): string {
   const match = /^\+91(\d{5})(\d{5})$/.exec(e164);
-  return match ? `+91 ${match[1]} ${match[2]}` : e164;
+  return match ? `+91\u00a0${match[1]}\u00a0${match[2]}` : e164;
 }
 
 /**
@@ -124,5 +128,5 @@ export function inlineNote(state: ContactState, who: string, isRevealed: boolean
 
 /** The number as the property page shows it large, "98450 12345": +91 would push it on to a second line. */
 export function formatPhoneShort(e164: string): string {
-  return formatPhone(e164).replace(/^\+91 /, '');
+  return formatPhone(e164).replace(/^\+91\u00a0/, '');
 }
