@@ -407,9 +407,6 @@ export function SupportPage() {
                     <h3 className="font-bold text-slate-900 text-base font-heading group-hover:text-amber-700 transition-colors">
                       Payments &amp; Billing
                     </h3>
-                    <Badge variant="neutral" className="text-[10px] bg-amber-50/50">
-                      18 Articles
-                    </Badge>
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
                     GST tax invoices, payment methods and refunds.
@@ -753,7 +750,7 @@ export function SupportPage() {
                     className="min-h-11 w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/60 bg-white"
                   >
                     {TOPICS.filter(
-                      ({ value }) => hasBillingTopic || value !== 'Payments & Pricing',
+                      ({ value }) => hasBillingTopic || hasOrders || value !== 'Payments & Pricing',
                     ).map(({ value, label }) => (
                       <option key={value} value={value}>
                         {label}

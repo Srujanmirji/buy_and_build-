@@ -172,6 +172,8 @@ describe('the refunds article while ordering is closed', () => {
 
     expect(await screen.findByRole('heading', { name: /refunds/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Payments & Pricing' })).toBeInTheDocument();
+    // The article says to use the form, so the form offers the topic too.
+    expect(screen.getByRole('option', { name: /billing/i })).toBeInTheDocument();
   });
 
   it('is not there for a buyer who never ordered, and a visitor is not asked', async () => {
