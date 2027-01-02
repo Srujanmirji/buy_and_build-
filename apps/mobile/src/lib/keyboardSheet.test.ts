@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isDragToClose, isFirstInLine, joinLine, leaveLine, scrollTarget, scrollToShow } from './keyboardSheet.ts';
+import { isDragToClose, isFirstInLine, joinLine, leaveLine, lookAtField, scrollTarget, scrollToShow } from './keyboardSheet.ts';
 
 test('a long drag or a quick flick down closes a sheet', () => {
   assert.equal(isDragToClose(121, 0), true);
@@ -69,4 +69,15 @@ test('a field that has grown past the view shows its end, where the words are', 
   assert.equal(scrollToShow({ top: -300, height: 400 }, { top: 100, height: 200 }, true), -184);
   // One that fits is placed as any other.
   assert.equal(scrollToShow({ top: 400, height: 56 }, { top: 100, height: 200 }, true), 172);
+});
+
+test('a field counts as grown from its first new line until another is typed in', () => {
+  const note = {};
+  const opened = lookAtField(null, note, 88);
+  assert.equal(opened.hasGrown, false);
+  const grown = lookAtField(opened, note, 120);
+  assert.equal(grown.hasGrown, true);
+  // The keyboard changed, not the note.
+  assert.equal(lookAtField(grown, note, 120).hasGrown, true);
+  assert.equal(lookAtField(grown, {}, 300).hasGrown, false);
 });

@@ -29,6 +29,18 @@ export function scrollToShow(field: Placed, view: Placed, hasGrown = false): num
   return fromTop < 0 ? fromTop : Math.max(0, Math.min(pastEnd, fromTop));
 }
 
+/** The field being typed in: its height when last looked at, and whether its words have made it grow. */
+export interface TypedField {
+  field: unknown;
+  height: number;
+  hasGrown: boolean;
+}
+
+export function lookAtField(before: TypedField | null, field: unknown, height: number): TypedField {
+  if (!before || before.field !== field) return { field, height, hasGrown: false };
+  return { field, height, hasGrown: before.hasGrown || height > before.height };
+}
+
 /** A page's `StatusBarCover` shows once it has scrolled past 8. */
 const COVERED_FROM = 9;
 

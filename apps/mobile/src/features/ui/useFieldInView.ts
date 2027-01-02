@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { Keyboard, ScrollView, TextInput, type NativeScrollEvent, type NativeSyntheticEvent, type View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scrollTarget, scrollToShow } from '@/lib/keyboardSheet';
+import { lookAtField, scrollTarget, scrollToShow, type TypedField } from '@/lib/keyboardSheet';
 
 /**
  * A ScrollView that can bring something into sight: as far as it takes, and
@@ -15,18 +15,13 @@ export function useScrollIntoView(isTyping: boolean) {
   // Unknown until it first scrolls: at rest a page under the status bar is not at 0.
   const offset = useRef<number>(null);
   const insets = useSafeAreaInsets();
-  /** The field being typed in, its height when last looked at, and whether its words have made it grow. */
-  const typed = useRef<{ field: unknown; height: number; hasGrown: boolean }>(null);
+  const typed = useRef<TypedField>(null);
   const showView = (target: Pick<View, 'measureInWindow'>, isAnimated = true) =>
     scroll.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) =>
       target.measureInWindow((_targetX, targetTop, _targetWidth, targetHeight) => {
         const field = TextInput.State.currentlyFocusedInput();
-        let hasGrown = false;
-        if (target === field) {
-          const before = typed.current?.field === field ? typed.current : null;
-          hasGrown = before !== null && (before.hasGrown || targetHeight > before.height);
-          typed.current = { field, height: targetHeight, hasGrown };
-        }
+        if (target === field) typed.current = lookAtField(typed.current, field, targetHeight);
+        const hasGrown = target === field && typed.current?.hasGrown;
         const by = scrollToShow({ top: targetTop, height: targetHeight }, { top, height }, hasGrown);
         if (by === 0) return;
         // A sheet's scroll view starts well below the status bar, so nothing is under it there.
@@ -45,15 +40,21 @@ export function useScrollIntoView(isTyping: boolean) {
   const followGrowth = () => {
     const field = TextInput.State.currentlyFocusedInput();
     field?.measureInWindow((_x, _y, _width, height) => {
-      if (typed.current?.field !== field) typed.current = { field, height, hasGrown: false };
+      if (typed.current?.field !== field) typed.current = lookAtField(null, field, height);
       else if (height > typed.current.height) showField();
     });
   };
   // iOS scrolls to the field too, flush with the edge, which cuts its focus ring: once it has finished, ask again.
   const showSettled = useEffectEvent(showField);
   useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidShow', () => showSettled());
-    return () => subscription.remove();
+    const subscriptions = [
+      Keyboard.addListener('keyboardDidShow', () => showSettled()),
+      // Opened again, a grown field shows from its top like any other.
+      Keyboard.addListener('keyboardDidHide', () => {
+        typed.current = null;
+      }),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
   }, []);
   const scrollProps = {
     ref: scroll,
