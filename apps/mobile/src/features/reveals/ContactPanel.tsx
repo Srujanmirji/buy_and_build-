@@ -122,7 +122,7 @@ export function ContactPanel({
             onFind={findInAccount}
           />
         ) : (
-          <RevealSteps contact={contact} who={who} tone={tone} card={card} isSignInPinned />
+          <RevealSteps contact={contact} who={who} tone={tone} card={card} />
         )}
       </Sheet>
     </View>

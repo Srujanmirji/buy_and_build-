@@ -314,7 +314,7 @@ export function ListingDetail({
                 {revealed ? null : <Button label="Close" variant="secondary" onPress={close} />}
               </View>
             ) : (
-              <RevealSteps contact={contact} who={`the ${poster}`} isSignInPinned />
+              <RevealSteps contact={contact} who={`the ${poster}`} />
             )}
           </Sheet>
         )}
