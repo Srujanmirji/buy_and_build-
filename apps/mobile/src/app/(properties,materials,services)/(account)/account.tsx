@@ -145,7 +145,7 @@ export default function Account() {
         )}
       </ScrollView>
       {/* Keyed, so after a sign out it sets the clock last, over the guest page's orange top. */}
-      <StatusBarCover key={page} isShown={isScrolled} />
+      <StatusBarCover key={`${page}-clock`} isShown={isScrolled} />
     </View>
   );
 }
