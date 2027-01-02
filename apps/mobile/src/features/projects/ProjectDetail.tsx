@@ -39,6 +39,8 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
   const contact = useContact('project', project.projectCode);
   const enquiry = useProjectEnquiry(project.projectCode);
   const isRevealed = contact.revealed !== undefined;
+  const { state } = contact;
+  const isOpened = isRevealed || (state.kind === 'can_reveal' && state.isFree);
   const builder = project.builder.name;
 
   const photos = projectPhotos(project.media, 'photo', API_BASE_URL);
@@ -130,7 +132,7 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
           <ReraAndBuilder project={project} />
           <Location project={project} />
           <ListedHomes codes={project.listingCodes} now={now} />
-          <AskCard title={`Ask ${builder}`} words={talkWords(contact.state, isRevealed)} />
+          <AskCard title={`Ask ${builder}`} words={talkWords(state, isRevealed)} />
           <View style={styles.report}>
             <ReportOrBlock
               subject={{ kind: 'project', code: project.projectCode }}
@@ -144,9 +146,9 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
       <StickyAction
         secondary={
           <Button
-            label={isRevealed ? 'Show number' : 'Reveal number'}
+            label={isOpened ? 'Show number' : 'Reveal number'}
             variant="secondary"
-            isLoading={contact.state.kind === 'loading'}
+            isLoading={state.kind === 'loading'}
             onPress={contact.open}
           />
         }
