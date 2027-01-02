@@ -1961,3 +1961,35 @@ With the keyboard open on "Area or landmark", "Show homes" sat behind it. The pa
 
 - **Projects, "Browse by builder":** the heading stood over a blank while loading, after a failure or with no builders. It now shows the skeleton, "Couldn’t load builders." with Try again, or "No builders listed in <city> yet."
 - **Responses to a requirement:** the loading line is now the row skeleton, and "No responses to show." when every answer is from someone since blocked.
+
+## 2027-01-02 — What eight testers stumbled on
+
+Search
+
+- Submitted words that name a deal ("rent", "rental", "for sale", "buy") move the search to that deal and keep place, words and sort. Words naming both, or neither, keep the picked deal, and tapping a chip never re-reads them. Commercial switches between To buy and For rent and clears only the budget. In PG, "rent" stays and "buy" leaves for Buy.
+- An empty Buy or Rent search offers "See N for rent" (or for sale) first when the same words find homes there.
+- Services: the chosen trade chip comes first and the row scrolls back to its start, without being rebuilt, so a screen reader keeps its place. Kinds named by the words show even with a trade chosen.
+
+Large text
+
+- Past `stackFromScale`, these stack instead of sharing a line: the Home featured card (below the arch, Visit under the words), "Report or block" under its question, a shop's price under its name, a fact's value under its label, and the You header.
+- Widths that words ask for (note cards, shop names, round business cards up to twice) grow with the text, so things drop under before they are squeezed.
+- The opening tagline wraps inside the page edges. Your own number keeps its halves whole in the You header and the sign-out sentence.
+
+Contact
+
+- Every contact sheet pins Sign in with Not now, then Call, in its footer.
+- A number opened before is offered as "Show number". On a property page it does not repeat the name when the poster's card follows, and the SMS button reads "Send an SMS".
+
+Typing
+
+- iPhone: when the keyboard moves a page that runs under the clock, it lands past the point where the clock cover shows. A field that grows while typed in is followed; one only opened shows from its top.
+- About you moves the cursor to the field a problem names. List your business starts City and Pincode from the account, and waits at most three seconds for it.
+
+Words
+
+- Posting: rent up to ₹1 crore a month, asking price up to ₹1,000 crore, no emoji in the area.
+- "Up to 10,00,000" under a quantity at its limit. "More than the home’s price." under a down payment above it.
+- "What you sent" on a requirement shows the message as the buyer gets it.
+- Options shown as chips are headed by the option alone; size tiles still name the chosen size, because their chosen colour is faint.
+- After Mark called, Undo stays until it is used, dismissed, replaced, or the page is left.
