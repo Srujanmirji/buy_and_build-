@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bySend } from '@buybuild/utils/enquiry-sends';
@@ -73,6 +73,8 @@ export function EnquiriesPage() {
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
   // One tap marks a send as called, so it can be taken back from here.
   const [called, setCalled] = useState<{ id: string; who: string } | null>(null);
+  // It goes on leaving the page, as on Your list.
+  useFocusEffect(useCallback(() => () => setCalled(null), []));
   const undoing = useSetEnquiryStatus();
   const forget = (id: string) => setCalled((now: typeof called) => (now?.id === id ? null : now));
   const onMarked = (next: EnquiryStatus, id: string, who: string) => {

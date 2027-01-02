@@ -26,6 +26,7 @@ function page() {
   const slots: unknown[] = [];
   let slot = 0;
   const react = {
+    useCallback: (callback: unknown) => callback,
     useState: (initial: unknown) => {
       const mine = slot++;
       if (!(mine in slots)) slots[mine] = initial;
@@ -35,6 +36,7 @@ function page() {
     },
   };
   const marked: object[] = [];
+  let leave = () => {};
   const stands: Record<string, object> = {
     react,
     'react-native': {
@@ -48,7 +50,12 @@ function page() {
     '@/features/navigation/barMetrics': { BAR_HEIGHT: 0, tabBarBottom: () => 0 },
     '@/features/ui/UndoBar': { UndoBar: 'UndoBar' },
     './EnquiryCards': { EnquiryFeature: 'EnquiryFeature', EnquiryRow: 'EnquiryRow' },
-    'expo-router': { useLocalSearchParams: () => ({}), router: {}, Stack: { Screen: 'Screen' } },
+    'expo-router': {
+      useLocalSearchParams: () => ({}),
+      useFocusEffect: (effect: () => () => void) => void (leave = effect()),
+      router: {},
+      Stack: { Screen: 'Screen' },
+    },
     '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
     '@/features/account/PushSwitch': { PushSwitch: 'PushSwitch' },
     '@/features/notifications/pushDevice': { isPushAvailable: true },
@@ -119,7 +126,7 @@ function page() {
     (card?.props.onMarked as (...given: string[]) => void)(status, 'e1', 'Asha');
   };
   const bar = () => draw().find((each) => each.type === 'UndoBar')?.props;
-  return { phone, hasSwitch, mark, bar, marked };
+  return { phone, hasSwitch, mark, bar, marked, leave: () => leave() };
 }
 
 test('the alerts switch stays while a filter loads, and after it is turned on', () => {
@@ -150,5 +157,13 @@ test('closing that enquiry takes the Undo away', () => {
   const { mark, bar } = page();
   mark('called');
   mark('closed');
+  assert.equal(bar(), undefined);
+});
+
+test('leaving the page takes the Undo away', () => {
+  const { mark, bar, leave } = page();
+  mark('called');
+  assert.ok(bar());
+  leave();
   assert.equal(bar(), undefined);
 });
