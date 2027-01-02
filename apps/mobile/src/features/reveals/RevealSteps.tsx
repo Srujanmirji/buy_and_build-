@@ -28,12 +28,15 @@ export function RevealSteps({
   who,
   tone,
   card,
+  isSignInPinned = false,
 }: {
   contact: Contact;
   who: string;
   tone?: SectionTone;
   /** A business's or builder's sheet: who gets what, drawn first, with the phone on the button. */
   card?: ReactNode;
+  /** The sheet draws `SignInButtons` as its footer, so large text cannot push them out of sight. */
+  isSignInPinned?: boolean;
 }) {
   const c = useColors();
   const { state, error, isRevealing, isRetrying, reveal, close, retry } = contact;
@@ -61,10 +64,9 @@ export function RevealSteps({
         card
       )}
       {state.kind === 'signed_out' ? (
-        <>
-          <Button label="Sign in" onPress={contact.signIn} />
-          {notNow}
-        </>
+        isSignInPinned ? null : (
+          <SignInButtons contact={contact} />
+        )
       ) : state.kind === 'can_reveal' ? (
         <>
           <View style={[styles.card, { backgroundColor: c.page }]}>
@@ -119,6 +121,15 @@ export function RevealSteps({
           {problem}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+export function SignInButtons({ contact }: { contact: Contact }) {
+  return (
+    <View style={styles.block}>
+      <Button label="Sign in" onPress={contact.signIn} />
+      <Button label="Not now" variant="secondary" onPress={contact.close} />
     </View>
   );
 }

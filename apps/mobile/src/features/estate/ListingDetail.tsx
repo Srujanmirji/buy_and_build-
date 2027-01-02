@@ -6,7 +6,7 @@ import type { Listing, PublicListing } from '@buybuild/contracts/types';
 import { pgCharges, pgRoomCards, plotDrawing } from '@buybuild/utils/listing-highlights';
 import { formatPhone, revealErrorMessage } from '@/features/reveals/contactState';
 import { useEnquiry } from '@/features/reveals/EnquirySheet';
-import { RevealSteps } from '@/features/reveals/RevealSteps';
+import { RevealSteps, SignInButtons } from '@/features/reveals/RevealSteps';
 import { useContact } from '@/features/reveals/useContact';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
@@ -294,6 +294,11 @@ export function ListingDetail({
                   : `${revealed ? 'Call' : 'Contact'} ${ownerName}`
             }
             onClose={close}
+            footer={
+              !revealed && !refusal && contact.state.kind === 'signed_out' ? (
+                <SignInButtons contact={contact} />
+              ) : undefined
+            }
           >
             {revealed || refusal ? (
               <View style={styles.answer}>
@@ -311,7 +316,7 @@ export function ListingDetail({
                 )}
               </View>
             ) : (
-              <RevealSteps contact={contact} who={`the ${poster}`} />
+              <RevealSteps contact={contact} who={`the ${poster}`} isSignInPinned />
             )}
           </Sheet>
         )}

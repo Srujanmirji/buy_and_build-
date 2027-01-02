@@ -8,7 +8,7 @@ import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import { formatPhone, inlineNote, type SubjectType } from './contactState';
 import { RevealedCard } from './RevealCards';
-import { RevealSteps } from './RevealSteps';
+import { RevealSteps, SignInButtons } from './RevealSteps';
 import { useContact } from './useContact';
 
 interface ContactPanelProps {
@@ -95,6 +95,7 @@ export function ContactPanel({
         isVisible={contact.isOpen}
         title={revealed ? revealed.name : `Contact ${name ?? who}`}
         onClose={contact.close}
+        footer={state.kind === 'signed_out' ? <SignInButtons contact={contact} /> : undefined}
       >
         {revealed ? (
           <View style={styles.block}>
@@ -114,7 +115,13 @@ export function ContactPanel({
             />
           </View>
         ) : (
-          <RevealSteps contact={contact} who={who} tone={tone} card={card} />
+          <RevealSteps
+            contact={contact}
+            who={who}
+            tone={tone}
+            card={card}
+            isSignInPinned
+          />
         )}
       </Sheet>
     </View>
