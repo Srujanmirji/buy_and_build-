@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { useSession } from '../stores/session.store';
 import { useIsOrderingKnown } from './use-materials-ordering';
 
@@ -14,19 +15,26 @@ export function useHasOrders(ask: () => Promise<boolean>, isOrdering: boolean, i
   const isKnown = useIsOrderingKnown();
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const isAsked = isWanted && isKnown && !isOrdering;
+  const { pathname } = useLocation();
+  /** Whose question has had an answer; a failed request is not one. */
+  const answeredFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (userId === null || !isAsked) return;
+    if (userId === null || !isAsked || answeredFor.current === userId) return;
     let isCurrent = true;
     ask()
-      .then((hasOrders) => isCurrent && setOwnerId(hasOrders ? userId : null))
+      .then((hasOrders) => {
+        if (!isCurrent) return;
+        answeredFor.current = userId;
+        setOwnerId(hasOrders ? userId : null);
+      })
       .catch(() => {
-        // No link, as for somebody with no orders; asked again on the next visit.
+        // No link, as for somebody with no orders; asked again on the next page.
       });
     return () => {
       isCurrent = false;
     };
-  }, [ask, userId, isAsked]);
+  }, [ask, userId, isAsked, pathname]);
 
   return userId !== null && ownerId === userId;
 }
