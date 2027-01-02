@@ -112,5 +112,8 @@ describe('requirement form', () => {
     const request = toRequest({ ...RENT, propertyTypes: ['plot'], bedrooms: ['2'], furnishing: ['unfurnished'] });
     expect(request).not.toHaveProperty('bedrooms');
     expect(request).not.toHaveProperty('furnishing');
+    const office = toRequest({ ...RENT, propertyTypes: ['commercial_office'], furnishing: ['unfurnished'] });
+    expect(office).not.toHaveProperty('bedrooms');
+    expect(office.furnishing).toEqual(['unfurnished']);
   });
 });

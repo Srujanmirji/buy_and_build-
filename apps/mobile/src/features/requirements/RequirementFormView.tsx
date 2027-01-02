@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { asksBedroomsFor } from '@buybuild/utils/listing-form/post-property';
+import { asksBedroomsFor, asksFurnishingFor } from '@buybuild/utils/listing-form/post-property';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
@@ -239,7 +239,7 @@ export function RequirementFormView({
                 />
               </View>
             </View>
-            {asksBedrooms ? (
+            {asksFurnishingFor(draft.propertyTypes) ? (
               <ChipGroup
                 legend="Furnishing"
                 role="checkbox"

@@ -1,4 +1,4 @@
-import { asksBedroomsFor } from './post-property.ts';
+import { asksBedroomsFor, asksFurnishingFor } from './post-property.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MAX_PG_ROOMS, addPgRoom, newPgRoom } from './post-property.ts';
@@ -74,4 +74,12 @@ test('bedrooms are asked when a picked kind has them, or none is picked yet', ()
   assert.equal(asksBedroomsFor(['apartment']), true);
   assert.equal(asksBedroomsFor(['plot', 'villa']), true);
   assert.equal(asksBedroomsFor(['plot', 'commercial_shop', 'pg']), false);
+});
+
+test('furnishing is asked for anything built, not for land alone', () => {
+  assert.equal(asksFurnishingFor([]), true);
+  assert.equal(asksFurnishingFor(['commercial_office']), true);
+  assert.equal(asksFurnishingFor(['pg']), true);
+  assert.equal(asksFurnishingFor(['plot', 'villa']), true);
+  assert.equal(asksFurnishingFor(['plot', 'agricultural']), false);
 });

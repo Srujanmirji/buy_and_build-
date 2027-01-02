@@ -5,7 +5,7 @@ import type {
 } from '@buybuild/contracts/types';
 import { requirementTextProblem } from '@buybuild/contracts/contact-details';
 import { FURNISHING_OPTIONS, POSSESSION_OPTIONS, SEARCH_BEDROOM_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
-import { CATEGORIES, asksBedroomsFor } from '@buybuild/utils/listing-form/post-property';
+import { CATEGORIES, asksBedroomsFor, asksFurnishingFor } from '@buybuild/utils/listing-form/post-property';
 import { budgetsFor, findBand, type BudgetBand } from '../../shared/lib/budget-bands';
 
 /**
@@ -183,7 +183,7 @@ export function toRequest(draft: RequirementDraft): BuyerRequirementRequest {
     ...(d.areaMinSqft !== undefined ? { areaMinSqft: d.areaMinSqft } : {}),
     ...(d.areaMaxSqft !== undefined ? { areaMaxSqft: d.areaMaxSqft } : {}),
     ...(rooms && draft.bedrooms.length ? { bedrooms: draft.bedrooms.map(Number) } : {}),
-    ...(rooms && draft.furnishing.length ? { furnishing: draft.furnishing as NonNullable<BuyerRequirementRequest['furnishing']> } : {}),
+    ...(asksFurnishingFor(draft.propertyTypes) && draft.furnishing.length ? { furnishing: draft.furnishing as NonNullable<BuyerRequirementRequest['furnishing']> } : {}),
     ...(draft.intent === 'buy' && draft.possession
       ? { possession: draft.possession as NonNullable<BuyerRequirementRequest['possession']> }
       : {}),

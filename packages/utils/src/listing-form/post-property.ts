@@ -132,13 +132,20 @@ export const CATEGORIES: ReadonlyArray<{
   },
 ];
 
+const kindsIn = (id: Category): readonly string[] =>
+  CATEGORIES.find((category) => category.id === id)?.types.map((type) => type.value) ?? [];
+
 /**
- * Whether a form asking about several kinds at once asks for bedrooms (and the
- * furnishing with them): some kind is a residential one, or none is picked yet.
+ * What a form asking about several kinds at once still asks: bedrooms when some
+ * kind is residential, furnishing when some kind is not land (offices, shops and
+ * PGs have it, as their listings do). Both while no kind is picked.
  */
 export function asksBedroomsFor(types: readonly string[]): boolean {
-  const homes = CATEGORIES.find((category) => category.id === 'residential')?.types ?? [];
-  return types.length === 0 || homes.some((home) => types.includes(home.value));
+  return types.length === 0 || types.some((type) => kindsIn('residential').includes(type));
+}
+
+export function asksFurnishingFor(types: readonly string[]): boolean {
+  return types.length === 0 || types.some((type) => !kindsIn('plot').includes(type));
 }
 
 /** Who is posting. Agents and builders post here too, and wait for approval (decided 2026-12-11). */

@@ -140,4 +140,7 @@ test('a plot asks for no bedrooms or furnishing, and answers left from another k
   assert.equal('bedrooms' in plot, false);
   assert.equal('furnishing' in plot, false);
   assert.deepEqual(toRequest(draft({ propertyTypes: ['plot', 'villa'], bedrooms: ['2'] })).bedrooms, [2]);
+  const office = toRequest(draft({ propertyTypes: ['commercial_office'], bedrooms: ['2'], furnishing: ['unfurnished'] }));
+  assert.equal('bedrooms' in office, false);
+  assert.deepEqual(office.furnishing, ['unfurnished']);
 });
