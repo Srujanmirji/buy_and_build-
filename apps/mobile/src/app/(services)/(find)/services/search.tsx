@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { areaPlace } from '@/features/trades/areaFilter';
 import { AreaSheet } from '@/features/trades/AreaSheet';
-import { findKinds } from '@/features/trades/catalogue';
 import { DirectoryFooter } from '@/features/trades/DirectoryFooter';
 import { WithSent } from '@/features/trades/InterestSent';
 import { IconRow, RowsCard } from '@/features/trades/IconRow';
@@ -19,7 +18,7 @@ import {
   tradePlural,
 } from '@/features/trades/providerDisplay';
 import { SEARCH_WORDS_MAX, areaNote } from '@/features/trades/providerSearch';
-import { searchChips } from '@/features/trades/tradeLayout';
+import { searchChips, suggestedKinds } from '@/features/trades/tradeLayout';
 import { findTrade } from '@/features/trades/tradeList';
 import { tradeIcon } from '@/features/trades/tradePhotos';
 import { AskUsCard } from '@/features/trades/TintCard';
@@ -38,9 +37,6 @@ import { StatusBarCover } from '@/features/ui/StatusBarCover';
 import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
-
-/** Kinds of work offered under the search box. */
-const SUGGESTED = 3;
 
 /**
  * The whole trade directory, by trade, by words and by area. All three live in
@@ -83,8 +79,7 @@ export default function ServiceSearch() {
   const refresh = () => (area.canRetry && !area.isAll ? area.retry() : refetch());
   const isFiltered = trade !== null || q !== '';
   const chosen = trade === null ? null : (findTrade(trade)?.code ?? trade);
-  // Kinds of work the words name, to pick in one tap.
-  const suggested = trade === null ? findKinds(words).slice(0, SUGGESTED) : [];
+  const suggested = suggestedKinds(words, chosen);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   const empty = () => {
@@ -126,6 +121,8 @@ export default function ServiceSearch() {
           maxLength={SEARCH_WORDS_MAX}
         />
         <ScrollView
+          // Back to the start when the choice changes: the chosen chip moves there.
+          key={chosen}
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
