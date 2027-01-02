@@ -11,10 +11,10 @@ export const RENT_TOO_HIGH = 'Enter a monthly rent of up to ₹1 crore.';
 export const SALE_PRICE_TOO_HIGH = 'Enter an asking price of up to ₹1,000 crore.';
 
 /**
- * Pictures, flags and keycaps. Letters of every script, their joiners, digits
+ * Pictures, skin tones, flags and keycaps. Letters of every script, their joiners, digits
  * and punctuation are not among them, and ©, ® and ™ are let through.
  */
-const EMOJI = /(?![©®™])[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u;
+const EMOJI = /(?![©®™])[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F3FB}-\u{1F3FF}\u20E3]/u;
 
 /** Why an area or locality is refused, or null. */
 export function areaProblem(text: string): string | null {

@@ -31,7 +31,7 @@ test('an area takes any script and ordinary punctuation, but no emoji', () => {
   ]) {
     assert.equal(areaError(area), undefined, area);
   }
-  for (const area of ['Vidyanagar 🏠', '🇮🇳 Colony', 'Block 1\uFE0F\u20E3', 'Heart ❤️ Road', 'Nagar 👍🏽']) {
+  for (const area of ['Vidyanagar 🏠', '🇮🇳 Colony', 'Block 1\uFE0F\u20E3', 'Heart ❤️ Road', 'Nagar 👍🏽', 'Nagar 🏽']) {
     assert.equal(areaError(area), 'Remove the emoji from the area name.', area);
   }
 });
