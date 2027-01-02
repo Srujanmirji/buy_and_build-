@@ -26,8 +26,8 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
 
   return (
     <View style={[styles.card, { backgroundColor: isBest ? c.tint : c.page }]}>
-      <View style={styles.head}>
-        <View style={[styles.who, isStacked ? styles.whole : { flexBasis: NAME_ROOM * Math.max(fontScale, 1) }]}>
+      <View style={[styles.head, isStacked && styles.column]}>
+        <View style={!isStacked && [styles.who, { flexBasis: NAME_ROOM * Math.max(fontScale, 1) }]}>
           {isBest ? <Text style={[textStyles.noteStrong, { color: c.ink }]}>Cheapest near you</Text> : null}
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             {seller.name}
@@ -74,7 +74,8 @@ const styles = StyleSheet.create({
   who: { flexGrow: 1, flexShrink: 1, flexBasis: NAME_ROOM },
   status: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   price: { flexShrink: 0, marginLeft: 'auto', alignItems: 'flex-end' },
-  whole: { flexBasis: '100%' },
+  // Large text: a plain column. A wrapping row kept the price beside the name and split it.
+  column: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   under: { marginLeft: 0, alignItems: 'flex-start' },
   actions: { marginTop: 12, flexDirection: 'row', gap: 8 },
   action: { flex: 1 },

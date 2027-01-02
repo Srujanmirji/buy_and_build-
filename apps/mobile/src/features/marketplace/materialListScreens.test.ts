@@ -427,3 +427,64 @@ test('a quantity at the limit says what the limit is', () => {
   assert.ok(lines(enquiry.MAX_QUANTITY).includes('Up to 10,00,000'));
   assert.ok(!lines(enquiry.MAX_QUANTITY - 1).includes('Up to 10,00,000'));
 });
+
+/** One of the marketplace's rows drawn at a text size, its styles kept so that they can be read. */
+function drawnRow(file: string, name: string, fontScale: number, props: object): Drawn[] {
+  const { react } = hooks();
+  const loaded = load<Record<string, (given: object) => Drawn>>(file, {
+    react,
+    'react-native': {
+      ...STYLES,
+      View: 'View',
+      Text: 'Text',
+      TextInput: 'TextInput',
+      Pressable: 'Pressable',
+      useWindowDimensions: () => ({ fontScale }),
+    },
+    'expo-router': { router: {} },
+    '@/features/ui/OverlapCard': parts('OverlapCard'),
+    '@/features/ui/TextLink': parts('TextLink'),
+    '@/lib/theme': { radius: {}, textStyles: {}, stackFromScale: 1.35, minTouch: 48 },
+    '@/lib/useAnnounce': { useAnnounce: () => {} },
+    '@/lib/useColors': { useColors: () => ({}) },
+    './enquiry': enquiry,
+    './productWords': productWords,
+  });
+  return all(loaded[name]!(props));
+}
+
+/** An element's styles as the phone would merge them. */
+const styled = (props: Record<string, unknown>): Record<string, unknown> =>
+  Object.assign({}, ...[props.style].flat(3).filter(Boolean));
+
+/** The styles of the view that holds `child` directly. */
+const holder = (drawn: Drawn[], child: (each: Drawn) => boolean) => {
+  const found = of(drawn, 'View').find((props) => [props.children].flat(3).some((each) => each && child(each as Drawn)));
+  assert.ok(found);
+  return styled(found);
+};
+
+const SELLER = { id: 'a', name: 'A Traders', price: '₹400', inStock: true, stock: 'In stock', dispatch: null };
+
+test('with large text a compared shop is a plain column: the name whole, its price under it', () => {
+  const card = (fontScale: number) => {
+    const drawn = drawnRow('./CompareSellers.tsx', 'SellerCompareCard', fontScale, {
+      seller: SELLER,
+      unit: 'bag',
+      onEnquire: () => {},
+    });
+    const name = (each: Drawn) => each.props?.accessibilityRole === 'header';
+    const who = of(drawn, 'View').find((props) => [props.children].flat(3).some((each) => each && name(each as Drawn)))!;
+    const head = holder(drawn, (each) => [each.props?.children].flat(3).some((inner) => inner && name(inner as Drawn)));
+    return { head, who: styled(who) };
+  };
+  const large = card(2);
+  assert.equal(large.head.flexDirection, 'column');
+  assert.equal(large.head.flexWrap, 'nowrap');
+  // In a column a basis would be a height.
+  assert.equal(large.who.flexBasis, undefined);
+  const usual = card(1);
+  assert.equal(usual.head.flexDirection, 'row');
+  assert.equal(usual.head.flexWrap, 'wrap');
+  assert.equal(usual.who.flexBasis, 150);
+});

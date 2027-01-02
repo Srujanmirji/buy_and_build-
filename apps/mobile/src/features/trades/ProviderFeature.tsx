@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingBottom: 6,
   },
-  stacked: { flexDirection: 'column' },
+  stacked: { flexDirection: 'column', flexWrap: 'nowrap' },
   see: { flexGrow: 1 },
   ask: { flexGrow: 1.4 },
   pressed: { opacity: 0.75 },
