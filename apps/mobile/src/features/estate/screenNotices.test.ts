@@ -937,7 +937,7 @@ test('the clock is dark over the pale strip on your own listing, and white once 
     '@/features/ui/PhotoTop': { PHOTO_LAP: 0 },
     '@/lib/api': { ApiError: Error },
     '@/features/reveals/useContact': { useContact: () => ({}) },
-    './stickyAction': { stickyAction: () => ({ kind: 'none' }), listingStanding: words },
+    './stickyAction': { stickyAction: () => ({ kind: 'none' }), listingStanding: words, canOpenContact: () => false },
     './listingDisplay': { listingPhotos: () => [], priceParts: () => ({ amount: '1' }) },
     './listingPage': { floorPlanUrls: () => [] },
     './detail/detailModel': { contactPoster: () => 'owner', ownerCard: () => null },

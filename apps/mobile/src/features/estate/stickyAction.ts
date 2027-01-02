@@ -45,3 +45,9 @@ export function stickyAction(input: {
   if (input.contact.kind === 'quota_reached') return { kind: 'try', label: 'Try this number' };
   return { kind: 'reveal', label: 'Reveal number', isBusy: input.contact.kind === 'loading' };
 }
+
+/** Whether the contact sheet has something to show when it was asked for from the photos. */
+export function canOpenContact(choice: StickyActionChoice): boolean {
+  if (choice.kind === 'reveal') return !choice.isBusy;
+  return choice.kind !== 'none' && choice.kind !== 'search';
+}

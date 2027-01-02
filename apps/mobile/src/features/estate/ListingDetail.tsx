@@ -64,7 +64,7 @@ import { ownerStatus } from './myListings';
 import { NoteCard } from './NoteCard';
 import { ownListingHref } from './ownListingCard';
 import { toRouteParams } from './searchRoute';
-import { listingStanding, stickyAction } from './stickyAction';
+import { canOpenContact, listingStanding, stickyAction } from './stickyAction';
 
 /** Lines of "About this home" before Read more. */
 const ABOUT_LINES = 4;
@@ -142,10 +142,7 @@ export function ListingDetail({
   }, [answer]);
 
   // Asked for from the photos, once it is known whether this viewer may ask.
-  const canAsk =
-    choice.kind === 'sign_in' ||
-    choice.kind === 'try' ||
-    (choice.kind === 'reveal' && !choice.isBusy);
+  const canAsk = canOpenContact(choice);
   useEffect(() => {
     if (!isAsking || !canAsk) return;
     const timer = setTimeout(() => {

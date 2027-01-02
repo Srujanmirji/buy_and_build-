@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ContactState } from '../reveals/contactState.ts';
-import { listingStanding, stickyAction, type ListingStanding } from './stickyAction.ts';
+import { canOpenContact, listingStanding, stickyAction, type ListingStanding } from './stickyAction.ts';
 
 const CAN: ContactState = { kind: 'can_reveal', remaining: 5, quota: 5, isFree: false };
 const CONTACTS: ContactState[] = [
@@ -65,4 +65,19 @@ test('a listing that is not available reads sold or rented by what it was for', 
   assert.equal(listingStanding({ isAvailable: true, purpose: 'sale' }), 'live');
   assert.equal(listingStanding({ isAvailable: false, purpose: 'sale' }), 'sold');
   assert.equal(listingStanding({ isAvailable: false, purpose: 'rent' }), 'rented');
+});
+
+test('"Contact owner" on the photos opens the sheet whenever it has something to say', () => {
+  const opens = (over: Partial<Parameters<typeof stickyAction>[0]>) =>
+    canOpenContact(stickyAction({ ...base, ...over }));
+  assert.equal(opens({}), true);
+  assert.equal(opens({ contact: { kind: 'signed_out' } }), true);
+  assert.equal(opens({ contact: { kind: 'quota_reached', quota: 5 } }), true);
+  // Already revealed: the sheet shows the number. Refused: it says why.
+  assert.equal(opens({ isRevealed: true }), true);
+  assert.equal(opens({ errorCode: 'OWNER_PREFERS_NO_AGENTS' }), true);
+  // Still checking the allowance: it waits.
+  assert.equal(opens({ contact: { kind: 'loading' } }), false);
+  assert.equal(opens({ isOwn: true }), false);
+  assert.equal(opens({ standing: 'sold' }), false);
 });
