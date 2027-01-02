@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   section: { marginTop: 12 },
   retry: { alignItems: 'flex-start' },
   row: { minHeight: 62, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2, paddingVertical: 8 },
-  // With the price inside the name's column there is nothing to wrap, and wrapping can split the name.
+  // With the price inside the name's column there is nothing to wrap.
   oneLine: { flexWrap: 'nowrap' },
   circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: NAME_ROOM, gap: 1 },

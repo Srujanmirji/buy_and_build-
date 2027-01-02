@@ -9,7 +9,7 @@ import { tradeCrop, tradeIcon, tradePicture } from './tradePhotos';
 export function WhatTheyDo({ trades }: { trades: readonly string[] }) {
   const c = useColors();
   const { fontScale } = useWindowDimensions();
-  // Large text: a plain column, one to a row. A wrapping row cannot be trusted to break at 100%.
+  // Large text: a plain column, one to a row.
   const isStacked = fontScale >= stackFromScale;
   const basis = !isStacked && styles.half;
   return (

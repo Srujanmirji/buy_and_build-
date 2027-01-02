@@ -27,7 +27,7 @@ interface NoMatchProps {
 export function NoMatch({ title, trade, area, onPick, onClear }: NoMatchProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  // Large text: the other trades are a plain column. A wrapping row cannot be trusted to break at 100%.
+  // Large text: the other trades are a plain column, one to a row.
   const { fontScale } = useWindowDimensions();
   return (
     <View style={{ paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }}>
