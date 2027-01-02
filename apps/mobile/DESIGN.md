@@ -2034,6 +2034,7 @@ Large text
 
 - **Stacking rule:** in a wrapping row, an only child that can both grow and shrink starts at no width, so the row never wraps. Past `stackFromScale` use a plain column that does not wrap, without the child's `flexBasis`. Done for Home's big card, Compare shops, shop cards, sent enquiries, a trade's first business and trade pictures.
 - The quantity box on Your list grows with the text; its digits stop at 2.5 times, so 10,00,000 fits on a 375-wide phone.
+- Its height grows too: Android cuts the tops off digits in a box that is too low. Builder cards widen with the text, up to the page's width.
 
 Errors where they can be seen
 
@@ -2051,7 +2052,7 @@ Contact
 Searching and forms
 
 - Filters: the count follows the Area box 300 ms after typing and hides while it is older than the words. Show homes never waits for it.
-- Services: the search bar opens Search with the keyboard. "See all" does not.
+- Services: every tap on the search bar opens Search at its top with the keyboard. "See all" does not.
 - A requirement asks for bedrooms only for homes, and for furnishing unless it is only for land. City starts from the chosen city, then the account's.
 - Your list: Remove takes taps on its own words only. Number pads have Done on iPhone.
 - A detail drops its label when the value already says it: "43 Grade", not "Grade: 43 Grade".
