@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Badge } from '@/features/ui/Badge';
 import { Button } from '@/features/ui/Button';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { oneOf } from './productWords';
 import type { SellerCard } from './sellerOffers';
@@ -17,6 +17,8 @@ interface SellerCompareCardProps {
 export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCardProps) {
   const c = useColors();
   const isBest = seller.isCheapest;
+  // With large text the price goes under the name: beside it, it breaks the name mid-word.
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   // Grey is too faint on the tint.
   const quiet = isBest ? c.ink : c.muted;
   const note = seller.inStock ? seller.dispatch : 'Ask when it is back';
@@ -24,7 +26,7 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
   return (
     <View style={[styles.card, { backgroundColor: isBest ? c.tint : c.page }]}>
       <View style={styles.head}>
-        <View style={styles.who}>
+        <View style={[styles.who, isStacked && styles.whole]}>
           {isBest ? <Text style={[textStyles.noteStrong, { color: c.ink }]}>Cheapest near you</Text> : null}
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             {seller.name}
@@ -35,7 +37,7 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
           </View>
         </View>
         {seller.price ? (
-          <View style={styles.price}>
+          <View style={[styles.price, isStacked && styles.under]}>
             <Text style={[isBest ? textStyles.cardPrice : textStyles.price, { color: c.ink }]}>{seller.price}</Text>
             <Text style={[textStyles.note, { color: quiet }]}>{`${oneOf(unit)}, incl. GST`}</Text>
           </View>
@@ -68,6 +70,8 @@ const styles = StyleSheet.create({
   who: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   status: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   price: { flexShrink: 0, marginLeft: 'auto', alignItems: 'flex-end' },
+  whole: { flexBasis: '100%' },
+  under: { marginLeft: 0, alignItems: 'flex-start' },
   actions: { marginTop: 12, flexDirection: 'row', gap: 8 },
   action: { flex: 1 },
 });
