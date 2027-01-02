@@ -1,3 +1,4 @@
+import { asksBedroomsFor } from './post-property.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MAX_PG_ROOMS, addPgRoom, newPgRoom } from './post-property.ts';
@@ -66,4 +67,11 @@ test('tags: a tick goes at the end and an untick keeps the order; at the limit t
   assert.deepEqual(withTickedTags(['Bakery', 'Office', 'Clinic'], SUGGESTIONS, ['Clinic']), ['Bakery', 'Clinic']);
   const full = Array.from({ length: MAX_TAGS }, (_, i) => `Tag ${i}`);
   assert.deepEqual(withTickedTags(full, SUGGESTIONS, ['Office']), full);
+});
+
+test('bedrooms are asked when a picked kind has them, or none is picked yet', () => {
+  assert.equal(asksBedroomsFor([]), true);
+  assert.equal(asksBedroomsFor(['apartment']), true);
+  assert.equal(asksBedroomsFor(['plot', 'villa']), true);
+  assert.equal(asksBedroomsFor(['plot', 'commercial_shop', 'pg']), false);
 });

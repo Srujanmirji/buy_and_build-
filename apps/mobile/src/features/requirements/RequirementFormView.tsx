@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { asksBedroomsFor } from '@buybuild/utils/listing-form/post-property';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { MyBuyerRequirement } from '@buybuild/contracts/types';
 import { useUnsavedChangesGuard } from '@/features/account/unsavedChanges';
@@ -113,6 +114,7 @@ export function RequirementFormView({
     if (draft !== first) onChange?.(draft);
   }, [draft, first, onChange]);
   const [errors, setErrors] = useState<RequirementErrors>({});
+  const asksBedrooms = asksBedroomsFor(draft.propertyTypes);
   // A saved kind that is not among the first six must not be hidden.
   const [isShowingAll, setShowingAll] = useState(() => initial.propertyTypes.some((kind) => !FIRST_KINDS.includes(kind)));
   // Android's footer rides its own keyboard; iPhone's needs the whole page lifted.
@@ -181,13 +183,15 @@ export function RequirementFormView({
                 <TextLink label="Show all kinds" onPress={() => setShowingAll(true)} />
               </View>
             )}
-            <ChipGroup
-              legend="Bedrooms"
-              role="checkbox"
-              options={SEARCH_BEDROOM_OPTIONS}
-              values={draft.bedrooms}
-              onToggle={(bedroom) => update({ bedrooms: toggled(draft.bedrooms, bedroom) })}
-            />
+            {asksBedrooms ? (
+              <ChipGroup
+                legend="Bedrooms"
+                role="checkbox"
+                options={SEARCH_BEDROOM_OPTIONS}
+                values={draft.bedrooms}
+                onToggle={(bedroom) => update({ bedrooms: toggled(draft.bedrooms, bedroom) })}
+              />
+            ) : null}
           </Card>
 
           <Card title="Where">
@@ -235,13 +239,15 @@ export function RequirementFormView({
                 />
               </View>
             </View>
-            <ChipGroup
-              legend="Furnishing"
-              role="checkbox"
-              options={FURNISHING_OPTIONS}
-              values={draft.furnishing}
-              onToggle={(value) => update({ furnishing: toggled(draft.furnishing, value) })}
-            />
+            {asksBedrooms ? (
+              <ChipGroup
+                legend="Furnishing"
+                role="checkbox"
+                options={FURNISHING_OPTIONS}
+                values={draft.furnishing}
+                onToggle={(value) => update({ furnishing: toggled(draft.furnishing, value) })}
+              />
+            ) : null}
             {draft.intent === 'buy' ? (
               <ChipGroup
                 legend="Ready when"

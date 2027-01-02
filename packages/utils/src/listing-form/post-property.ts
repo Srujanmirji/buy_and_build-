@@ -132,6 +132,15 @@ export const CATEGORIES: ReadonlyArray<{
   },
 ];
 
+/**
+ * Whether a form asking about several kinds at once asks for bedrooms (and the
+ * furnishing with them): some kind is a residential one, or none is picked yet.
+ */
+export function asksBedroomsFor(types: readonly string[]): boolean {
+  const homes = CATEGORIES.find((category) => category.id === 'residential')?.types ?? [];
+  return types.length === 0 || homes.some((home) => types.includes(home.value));
+}
+
 /** Who is posting. Agents and builders post here too, and wait for approval (decided 2026-12-11). */
 export type PosterRole = 'owner' | 'agent' | 'builder';
 export const ROLE_OPTIONS: ReadonlyArray<{ value: PosterRole; label: string }> = [

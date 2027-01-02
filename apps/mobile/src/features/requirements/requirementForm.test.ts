@@ -134,3 +134,10 @@ test('editing: a ceiling-only budget replaces a saved floor with zero', () => {
   const patch = toPatch({ ...fromRequirement(original), budgetBand: 'under-50l' }, original);
   assert.deepEqual(patch, { budgetMinPaise: 0, budgetMaxPaise: 5_000_000_00 });
 });
+
+test('a plot asks for no bedrooms or furnishing, and answers left from another kind are not sent', () => {
+  const plot = toRequest(draft({ propertyTypes: ['plot'], bedrooms: ['2'], furnishing: ['unfurnished'] }));
+  assert.equal('bedrooms' in plot, false);
+  assert.equal('furnishing' in plot, false);
+  assert.deepEqual(toRequest(draft({ propertyTypes: ['plot', 'villa'], bedrooms: ['2'] })).bedrooms, [2]);
+});
