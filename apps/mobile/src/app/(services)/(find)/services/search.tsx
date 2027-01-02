@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -80,6 +80,9 @@ export default function ServiceSearch() {
   const isFiltered = trade !== null || q !== '';
   const chosen = trade === null ? null : (findTrade(trade)?.code ?? trade);
   const suggested = suggestedKinds(words, chosen);
+  const chips = useRef<ScrollView>(null);
+  // The chosen chip moves to the start. Not a `key`: that would take a screen reader off the chip it tapped.
+  useEffect(() => chips.current?.scrollTo({ x: 0, animated: false }), [chosen]);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   const empty = () => {
@@ -121,8 +124,7 @@ export default function ServiceSearch() {
           maxLength={SEARCH_WORDS_MAX}
         />
         <ScrollView
-          // Back to the start when the choice changes: the chosen chip moves there.
-          key={chosen}
+          ref={chips}
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
