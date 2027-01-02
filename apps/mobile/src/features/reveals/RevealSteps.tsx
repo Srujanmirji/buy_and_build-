@@ -13,7 +13,7 @@ import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { IconLine, InfoRow } from './CardParts';
-import { inlineNote, revealErrorMessage } from './contactState';
+import { LAST_FREE_REVEAL, inlineNote, revealErrorMessage } from './contactState';
 import { RevealLimitCard, RevealMeter } from './RevealCards';
 import type { Contact } from './useContact';
 
@@ -60,18 +60,15 @@ export function RevealSteps({
       ) : (
         card
       )}
-      {state.kind === 'signed_out' ? (
-        <>
-          <Button label="Sign in" onPress={contact.signIn} />
-          {notNow}
-        </>
-      ) : state.kind === 'can_reveal' ? (
+      {state.kind === 'signed_out' ? null : state.kind === 'can_reveal' ? (
         <>
           <View style={[styles.card, { backgroundColor: c.page }]}>
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>
               {state.isFree
                 ? 'You revealed this before, so it is free.'
-                : `This uses 1 of your ${state.remaining} free ${state.remaining === 1 ? 'reveal' : 'reveals'} left this month.`}
+                : state.remaining === 1
+                  ? LAST_FREE_REVEAL
+                  : `This uses 1 of your ${state.remaining} free reveals left this month.`}
             </Text>
             {state.isFree ? null : (
               <RevealMeter remaining={state.remaining} quota={state.quota} tone={tone} isSpending />
@@ -80,7 +77,8 @@ export function RevealSteps({
           {state.isFree ? null : consent}
           {/* Busy in flight: a second tap on a slow connection is a second request. */}
           <Button
-            label="Reveal number"
+            // One seen before is only shown again.
+            label={state.isFree ? 'Show number' : 'Reveal number'}
             icon={card ? 'phone' : undefined}
             isLoading={isRevealing}
             onPress={reveal}
@@ -118,6 +116,16 @@ export function RevealSteps({
           {problem}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** The sheet's footer while signed out, so large text cannot push them out of sight. */
+export function SignInButtons({ contact }: { contact: Contact }) {
+  return (
+    <View style={styles.block}>
+      <Button label="Sign in" onPress={contact.signIn} />
+      <Button label="Not now" variant="secondary" onPress={contact.close} />
     </View>
   );
 }

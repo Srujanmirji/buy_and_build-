@@ -41,5 +41,6 @@ export function useCity(param?: string) {
     navigation.setParams({ city: undefined });
   }, [param, isReady, name, state, choose, navigation]);
 
-  return { city, isReady, choose, places };
+  // `chosen` is null for someone who never chose: `city` is then a stand-in.
+  return { city, isReady, choose, places, chosen: chosen.data ?? null, isChosenRead: !chosen.isPending };
 }

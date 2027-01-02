@@ -8,7 +8,7 @@ import { useColors } from '@/lib/useColors';
 import { textStyles } from '@/lib/theme';
 import { formatPhone, inlineNote, type SubjectType } from './contactState';
 import { RevealedCard } from './RevealCards';
-import { RevealSteps } from './RevealSteps';
+import { RevealSteps, SignInButtons } from './RevealSteps';
 import { useContact } from './useContact';
 
 interface ContactPanelProps {
@@ -81,7 +81,11 @@ export function ContactPanel({
       ) : (
         <>
           <Button
-            label={revealed ? 'Show number' : 'Reveal number'}
+            label={
+              revealed || (state.kind === 'can_reveal' && state.isFree)
+                ? 'Show number'
+                : 'Reveal number'
+            }
             onPress={contact.open}
             isLoading={state.kind === 'loading'}
           />
@@ -95,24 +99,28 @@ export function ContactPanel({
         isVisible={contact.isOpen}
         title={revealed ? revealed.name : `Contact ${name ?? who}`}
         onClose={contact.close}
-      >
-        {revealed ? (
-          <View style={styles.block}>
-            <RevealedCard
-              who={who}
-              line={line}
-              revealed={revealed}
-              quota={quota}
-              tone={tone}
-              onCall={call}
-              onFind={findInAccount}
-            />
+        footer={
+          revealed ? (
             <Button
               label={`Call ${revealed.name}`}
               icon="phone"
               onPress={() => call(revealed.phone)}
             />
-          </View>
+          ) : state.kind === 'signed_out' ? (
+            <SignInButtons contact={contact} />
+          ) : undefined
+        }
+      >
+        {revealed ? (
+          <RevealedCard
+            who={who}
+            line={line}
+            revealed={revealed}
+            quota={quota}
+            tone={tone}
+            onCall={call}
+            onFind={findInAccount}
+          />
         ) : (
           <RevealSteps contact={contact} who={who} tone={tone} card={card} />
         )}
@@ -123,6 +131,5 @@ export function ContactPanel({
 
 const styles = StyleSheet.create({
   inline: { gap: 12 },
-  block: { gap: 12 },
   note: { textAlign: 'center' },
 });

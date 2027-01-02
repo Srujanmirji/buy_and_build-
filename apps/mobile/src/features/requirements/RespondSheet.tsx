@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
+import { scrubContactDetails } from '@buybuild/contracts/contact-details';
 import type { BuyerRequirementForSeller, Listing, RequirementResponseResult } from '@buybuild/contracts/types';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
@@ -70,7 +71,8 @@ export function RespondSheet({ requirement, onClose, onResponded, onStale }: Pro
     respond.mutate(
       { id: requirementId, body: { message: message.trim(), ...(code ? { listingCode: code } : {}) } },
       {
-        onSuccess: (result) => onResponded(result, message.trim(), picked),
+        // As the server saves it, so "What you sent" shows what the buyer gets.
+        onSuccess: (result) => onResponded(result, scrubContactDetails(message.trim()), picked),
         onError: (error) => {
           const text = describeFailure(error, 'Could not send your response.');
           if (error instanceof ApiError && isStale(error)) return onStale(text);

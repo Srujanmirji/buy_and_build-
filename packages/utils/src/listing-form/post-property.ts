@@ -1,4 +1,5 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
+import { MAX_RENT_PAISE, RENT_TOO_HIGH, areaProblem } from '@buybuild/contracts/listing-rules';
 import { listingFieldProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from './furnishing-items.ts';
@@ -130,6 +131,22 @@ export const CATEGORIES: ReadonlyArray<{
     types: [{ value: 'pg', label: 'PG / Hostel' }],
   },
 ];
+
+const kindsIn = (id: Category): readonly string[] =>
+  CATEGORIES.find((category) => category.id === id)?.types.map((type) => type.value) ?? [];
+
+/**
+ * What a form asking about several kinds at once still asks: bedrooms when some
+ * kind is residential, furnishing when some kind is not land (offices, shops and
+ * PGs have it, as their listings do). Both while no kind is picked.
+ */
+export function asksBedroomsFor(types: readonly string[]): boolean {
+  return types.length === 0 || types.some((type) => kindsIn('residential').includes(type));
+}
+
+export function asksFurnishingFor(types: readonly string[]): boolean {
+  return types.length === 0 || types.some((type) => !kindsIn('plot').includes(type));
+}
 
 /** Who is posting. Agents and builders post here too, and wait for approval (decided 2026-12-11). */
 export type PosterRole = 'owner' | 'agent' | 'builder';
@@ -546,6 +563,7 @@ export const givenAreaSqft = (draft: AreaDraft) => areaSqft(draft, givenAreaText
 function pgRoomsProblem(rooms: readonly PgRoomDraft[]): string | null {
   if (rooms.length === 0) return 'Add at least one kind of room with its rent per bed.';
   if (rooms.some((room) => parseRupeesToPaise(room.rent) === null)) return 'Enter the rent per bed for each kind of room.';
+  if (rooms.some((room) => (parseRupeesToPaise(room.rent) ?? 0) > MAX_RENT_PAISE)) return RENT_TOO_HIGH;
   const kinds = new Set(rooms.map((room) => `${room.sharing}/${room.hasAttachedBath}/${room.hasAc}`));
   if (kinds.size < rooms.length) return 'Each kind of room appears once. Change the sharing, bath or AC on one.';
   return null;
@@ -641,9 +659,14 @@ function fieldErrors(
   }
 
   if (step === 'location') {
-    if (!/^[1-9]\d{5}$/.test(draft.pincode)) errors.pincode = 'Enter the 6-digit pincode.';
-    else if (draft.city === '') errors.pincode = 'We could not find that pincode. Check it and try again.';
+    if (!/^\d{6}$/.test(draft.pincode)) errors.pincode = 'Enter the 6-digit pincode.';
+    // Six digits that no place has: none starts with 0, and a looked-up one fills in the city.
+    else if (draft.pincode.startsWith('0') || draft.city === '') {
+      errors.pincode = 'We could not find that pincode. Check it and try again.';
+    }
     if (draft.locality.trim() === '') errors.locality = 'Enter the area or locality, e.g. Vidyanagar.';
+    const emoji = areaProblem(draft.locality);
+    if (emoji) errors.locality = emoji;
   }
 
   if (step === 'details' && isPg(draft)) {

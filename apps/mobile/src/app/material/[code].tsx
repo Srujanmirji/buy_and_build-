@@ -22,7 +22,7 @@ import { ProductPhotoRow } from '@/features/marketplace/ProductPhotoRow';
 import { ProductSellers } from '@/features/marketplace/ProductSellers';
 import { canEnquire } from '@/features/marketplace/enquiry';
 import { MATERIALS_ORDERING } from '@/features/marketplace/materialsOrdering';
-import { enquireLabel, packOf, priceWords, unbroken } from '@/features/marketplace/productWords';
+import { enquireLabel, packOf, priceWords, specWords } from '@/features/marketplace/productWords';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useListButton } from '@/features/marketplace/useMaterialList';
 import { useProductOptions, useProductSellers } from '@/features/marketplace/useMarketplace';
@@ -137,7 +137,7 @@ function Product({ group }: { group: GroupedProduct }) {
             <Text style={[textStyles.heading, { color: c.ink }]}>{product.name}</Text>
           )}
           {pack === null && product.specification ? (
-            <Text style={[textStyles.body, styles.specification, { color: c.ink }]}>{unbroken(product.specification)}</Text>
+            <Text style={[textStyles.body, styles.specification, { color: c.ink }]}>{specWords(product.specification)}</Text>
           ) : null}
           <ProductPhotoRow product={product} />
         </OverlapCard>

@@ -6,5 +6,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["generated/**/*.ts", "service-taxonomy.ts", "trade-catalogue.ts", "trade-labels.ts"]
+  "include": ["generated/**/*.ts", "service-taxonomy.ts", "trade-catalogue.ts", "trade-labels.ts", "listing-rules.ts"]
 }

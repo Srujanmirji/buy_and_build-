@@ -54,3 +54,23 @@ test(`at ${MAX_SAVED_SEARCHES} searches, saving one of them again still renames 
   const saved = await pg.query('select 1 from estate.saved_searches where user_id = $1', [user]);
   assert.equal(saved.rows.length, MAX_SAVED_SEARCHES);
 });
+
+test('a place name with an apostrophe or brackets can be saved, as installed apps write it', async () => {
+  const pg = track(new PGlite({ extensions: { pg_trgm } }));
+  const db = drizzle(pg);
+  await migrate(db, { migrationsFolder });
+  const user = (await pg.query<{ id: string }>(`insert into identity.users (phone) values ('+919800000903') returning id`))
+    .rows[0]!.id;
+  const service = new SavedSearchesService(new SavedSearchesRepository(db as never), async () => ({ total: 0 }));
+  // encodeURIComponent leaves ' ( ) ! * ~ as they are.
+  const url = `/properties/search?q=${encodeURIComponent("Teacher's Colony (East)!*~")}`;
+
+  const saved = await service.add(user, { label: 'x', url, query: {} });
+
+  assert.equal(saved.url, '/properties/search?q=Teacher%27s%20Colony%20%28East%29%21%2A%7E');
+  assert.equal(decodeURIComponent(saved.url.split('q=')[1]!), "Teacher's Colony (East)!*~");
+  assert.equal((await service.add(user, { label: 'again', url, query: {} })).id, saved.id);
+  for (const bad of ['//evil.example/properties/', '/properties/a"b', '/properties/<b>', '/properties/a#b', '/properties/a b', '/properties/a\\b']) {
+    await assert.rejects(service.add(user, { label: 'x', url: bad, query: {} }), /cannot be saved/, bad);
+  }
+});

@@ -127,6 +127,9 @@ export default function LoanCalculator() {
               ends={['Nothing', 'Full price']}
               maxLength={MAX_AMOUNT_DIGITS}
             />
+            {pricePaise > 0 && typedPaise(first) > pricePaise ? (
+              <Note>More than the home’s price.</Note>
+            ) : null}
             {/* Only while the two are still the ones the page worked out. */}
             {price === start.price && first === start.first ? (
               <Note>{`The loan is ${lendingNote(pricePaise)}`}</Note>

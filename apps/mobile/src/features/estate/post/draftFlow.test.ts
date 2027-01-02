@@ -204,6 +204,14 @@ describe('saving', () => {
     assert.equal(patch.propertySubtype, 'ready_to_move');
   });
 
+  test('an emoji area or a rent over the limit waits on its step and never blocks another save', () => {
+    const emoji = draftPatch({ ...LOCATED, locality: 'Vidyanagar 🏠' });
+    assert.equal('localityPublic' in emoji, false);
+    const rent = draftPatch({ ...LOCATED, purpose: 'rent', price: '20000000' }, 'location');
+    assert.equal('monthlyRentPaise' in rent, false);
+    assert.equal(rent.localityPublic, LOCATED.locality);
+  });
+
   test('a landmark with a phone number is held back from the save, and the location step says why', () => {
     const draft = {
       ...BASICS,

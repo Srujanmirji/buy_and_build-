@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { G, Path } from 'react-native-svg';
 import type { SectionId } from '@/features/navigation/sections';
 import { useReduceMotion } from '@/lib/motion';
-import { palettes, textStyles } from '@/lib/theme';
+import { pageEdge, palettes, textStyles } from '@/lib/theme';
 import { Logo } from './Logo';
 import { SHAPES, SPOTS } from './logoPieces';
 
@@ -110,6 +118,9 @@ export function LogoLoader({
   isWaiting = false,
 }: LogoLoaderProps) {
   const isReduced = useReduceMotion();
+  const { width } = useWindowDimensions();
+  // The stage is wider than a phone: this keeps the line under the logo on the screen.
+  const inScreen = { paddingHorizontal: Math.max(0, (PICTURE.width - width) / 2 + pageEdge) };
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -167,8 +178,13 @@ export function LogoLoader({
             </Text>
           ) : null}
         </Animated.View>
-        {isOpening && hasWords ? <Tagline opacity={words} style={styles.under} /> : null}
-        {isWaiting ? <ActivityIndicator color={colors.page} style={styles.waiting} /> : null}
+        {/* One column, so a line that wraps at large text pushes the spinner down. */}
+        <View style={[styles.under, inScreen]}>
+          <View style={styles.line}>
+            {isOpening && hasWords ? <Tagline opacity={words} /> : null}
+          </View>
+          {isWaiting ? <ActivityIndicator color={colors.page} style={styles.waiting} /> : null}
+        </View>
       </View>
       {!isOpening && hasWords ? <Tagline opacity={words} style={styles.low} /> : null}
     </View>
@@ -180,7 +196,7 @@ function Tagline({
   style,
 }: {
   opacity: number | Animated.AnimatedInterpolation<number>;
-  style: object;
+  style?: object;
 }) {
   return (
     <Animated.Text
@@ -284,7 +300,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   under: { position: 'absolute', left: 0, right: 0, top: PICTURE.height - 8 },
-  waiting: { position: 'absolute', left: 0, right: 0, top: PICTURE.height + 36 },
+  // One line of the words, held while there are none, so the spinner does not move.
+  line: { minHeight: textStyles.button.lineHeight },
+  // 36 under the stage when the words are one line.
+  waiting: { marginTop: 44 - textStyles.button.lineHeight },
   low: { position: 'absolute', left: 0, right: 0, bottom: 96 },
   centre: { textAlign: 'center' },
 });

@@ -5,7 +5,7 @@ import { UnavailablePage } from '@/features/estate/detail/UnavailablePage';
 import { ListingDetail } from '@/features/estate/ListingDetail';
 import { ListingLoading } from '@/features/estate/ListingStates';
 import { recordListingView } from '@/features/estate/estate.client';
-import { missingView, shouldRecordView } from '@/features/estate/listingPage';
+import { isOwnerUnknown, missingView, shouldRecordView } from '@/features/estate/listingPage';
 import { useRecordViewed } from '@/features/estate/recent/recentHomes';
 import { useListing, useMyListings, useUnavailableListing } from '@/features/estate/useListings';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
@@ -30,7 +30,7 @@ export default function PropertyDetail() {
   useRecordViewed(listing.data?.listingCode);
   const { user } = useSession();
   // The public listing never says who posted it, so ask the viewer's own
-  // listings. A failed check leaves contact offered, as it always was.
+  // listings. A failed check offers no contact until it is tried again.
   const ownCheck = useMyListings(user?.id ?? null);
   const mine = ownCheck.data;
   const own = mine?.find((entry) => entry.listingCode === code);
@@ -40,7 +40,9 @@ export default function PropertyDetail() {
   const missing = missingView(isNotFound, stub);
   // Once per open of a live page that is not the viewer's own; never waits on, or fails, the page.
   // isOwn settles after the page does, so wait for the owner check before counting.
-  const isChecked = !user || mine !== undefined || ownCheck.isError;
+  // `isError` would drop while a failed check is tried again, and count the same open twice.
+  const isUnknown = isOwnerUnknown(ownCheck);
+  const isChecked = !user || mine !== undefined || isUnknown;
   const isCountable = shouldRecordView(listing.data, isOwn) && isChecked;
   useEffect(() => {
     if (isCountable && code) recordListingView(code);
@@ -56,6 +58,11 @@ export default function PropertyDetail() {
           key={listing.data.listingCode}
           listing={listing.data}
           own={own}
+          ownerCheck={
+            isUnknown
+              ? { isRetrying: ownCheck.isFetching, retry: () => void ownCheck.refetch() }
+              : undefined
+          }
           now={new Date()}
           isAsking={contact === '1' && isChecked}
           onAsked={() => router.setParams({ contact: undefined })}
@@ -79,7 +86,14 @@ export default function PropertyDetail() {
                 kind="error"
                 title="Couldn't load this home"
                 message="Check your connection, then try again."
-                action={{ label: 'Try again', onPress: () => void (isNotFound ? stub.refetch() : listing.refetch()) }}
+                action={{
+                  label: 'Try again',
+                  onPress: () => {
+                    void (isNotFound ? stub.refetch() : listing.refetch());
+                    // It fails with the page when offline. A signed-out `refetch` would still ask.
+                    if (user) void ownCheck.refetch();
+                  },
+                }}
               />
             </>
           )}

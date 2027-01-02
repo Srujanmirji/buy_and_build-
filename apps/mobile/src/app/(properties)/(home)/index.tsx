@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dealSearch } from '@/features/estate/deals';
+import { dealSearch, searchForWords } from '@/features/estate/deals';
 import { openSearch } from '@/features/estate/openSearch';
 import { RefreshError } from '@/features/estate/RefreshError';
 import { BlueHero } from '@/features/home/BlueHero';
@@ -101,7 +101,7 @@ export default function Home() {
     openSearch(purpose, filters);
   };
   const searchFor = (words: string) => {
-    const { purpose, filters } = dealSearch('buy', cityName, words);
+    const { purpose, filters } = searchForWords('buy', cityName, words);
     openSearch(purpose, filters);
   };
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };

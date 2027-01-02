@@ -10,7 +10,7 @@ import { CompareShops } from '@/features/marketplace/CompareShops';
 import { EnquireSheet } from '@/features/marketplace/EnquireSheet';
 import { MAX_SELLERS } from '@/features/marketplace/enquiry';
 import { LoadProblem } from '@/features/marketplace/LoadProblem';
-import { unbroken } from '@/features/marketplace/productWords';
+import { specWords } from '@/features/marketplace/productWords';
 import { ProductGone } from '@/features/marketplace/ProductGone';
 import { useEnquirySheet } from '@/features/marketplace/useEnquirySheet';
 import { useProductSellers } from '@/features/marketplace/useMarketplace';
@@ -145,7 +145,7 @@ function Compare({ group: { product } }: { group: GroupedProduct }) {
               <Text style={[textStyles.rowTitle, { color: c.ink }]}>{name}</Text>
               {product.specification ? (
                 <Text style={[textStyles.note, { color: c.muted }]}>
-                  {unbroken(product.specification)}
+                  {specWords(product.specification)}
                 </Text>
               ) : null}
             </View>

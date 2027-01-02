@@ -1,11 +1,10 @@
-import { useState } from 'react';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Stack, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { areaPlace } from '@/features/trades/areaFilter';
 import { AreaSheet } from '@/features/trades/AreaSheet';
-import { findKinds } from '@/features/trades/catalogue';
 import { DirectoryFooter } from '@/features/trades/DirectoryFooter';
 import { WithSent } from '@/features/trades/InterestSent';
 import { IconRow, RowsCard } from '@/features/trades/IconRow';
@@ -19,7 +18,7 @@ import {
   tradePlural,
 } from '@/features/trades/providerDisplay';
 import { SEARCH_WORDS_MAX, areaNote } from '@/features/trades/providerSearch';
-import { searchChips } from '@/features/trades/tradeLayout';
+import { searchChips, suggestedKinds } from '@/features/trades/tradeLayout';
 import { findTrade } from '@/features/trades/tradeList';
 import { tradeIcon } from '@/features/trades/tradePhotos';
 import { AskUsCard } from '@/features/trades/TintCard';
@@ -35,12 +34,10 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { usePageTop } from '@/lib/pageTop';
 import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
-
-/** Kinds of work offered under the search box. */
-const SUGGESTED = 3;
 
 /**
  * The whole trade directory, by trade, by words and by area. All three live in
@@ -52,7 +49,7 @@ export default function ServiceSearch() {
   const insets = useSafeAreaInsets();
   const c = useColors();
   const [isPickingArea, setPickingArea] = useState(false);
-  const { trade: tradeParam, q = '' } = useLocalSearchParams<{ trade?: string; q?: string }>();
+  const { trade: tradeParam, q = '', typing = '' } = useLocalSearchParams<{ trade?: string; q?: string; typing?: string }>();
   const trade = tradeParam || null;
   const area = useDirectoryArea();
   const interest = useSendInterest();
@@ -66,6 +63,20 @@ export default function ServiceSearch() {
     setShownFor(q);
     setWords(q);
   }
+  // The search bar on Services asks for the keyboard. This tab may already be open, where
+  // `autoFocus` has had its turn, so each ask gets a new field, and the ask is then cleared.
+  // Not before the tab is in front: a field made behind another tab gets no keyboard.
+  const isAsked = useIsFocused() && typing === '1';
+  const [asks, setAsks] = useState({ isAsked: false, count: 0 });
+  if (isAsked !== asks.isAsked) setAsks({ isAsked, count: asks.count + (isAsked ? 1 : 0) });
+  const page = useRef<FlatList>(null);
+  const pageTop = usePageTop();
+  useEffect(() => {
+    if (!isAsked) return;
+    // The list keeps its place between visits, which may be far below the field.
+    page.current?.scrollToOffset({ offset: pageTop, animated: false });
+    router.setParams({ typing: '' });
+  }, [isAsked, pageTop]);
   const search = (next: string) => {
     if (next !== q) router.setParams({ q: next });
   };
@@ -83,8 +94,10 @@ export default function ServiceSearch() {
   const refresh = () => (area.canRetry && !area.isAll ? area.retry() : refetch());
   const isFiltered = trade !== null || q !== '';
   const chosen = trade === null ? null : (findTrade(trade)?.code ?? trade);
-  // Kinds of work the words name, to pick in one tap.
-  const suggested = trade === null ? findKinds(words).slice(0, SUGGESTED) : [];
+  const suggested = suggestedKinds(words, chosen);
+  const chips = useRef<ScrollView>(null);
+  // The chosen chip moves to the start. Not a `key`: that would take a screen reader off the chip it tapped.
+  useEffect(() => chips.current?.scrollTo({ x: 0, animated: false }), [chosen]);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
 
   const empty = () => {
@@ -115,6 +128,8 @@ export default function ServiceSearch() {
     <View>
       <ScreenHeader title="Search">
         <SearchPill
+          key={asks.count}
+          autoFocus={asks.count > 0}
           value={words}
           onChangeText={(next) => {
             setWords(next);
@@ -126,6 +141,7 @@ export default function ServiceSearch() {
           maxLength={SEARCH_WORDS_MAX}
         />
         <ScrollView
+          ref={chips}
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -183,11 +199,14 @@ export default function ServiceSearch() {
       <Stack.Screen options={{ headerShown: false, title: 'Search' }} />
       <WithSent interest={interest}>
         <FlatList
+          ref={page}
+          scrollToOverflowEnabled
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           // With nothing found, a pincode box sits low: scrolling to it must not put the keyboard away.
           keyboardDismissMode={data?.total === 0 ? 'interactive' : 'on-drag'}
-          automaticallyAdjustKeyboardInsets
+          // Only for that box: with a list, the iPhone slides it up by the keyboard, search field and all.
+          automaticallyAdjustKeyboardInsets={data?.total === 0}
           style={{ backgroundColor: c.surface, marginBottom: keyboard }}
           contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
           data={data?.items ?? []}

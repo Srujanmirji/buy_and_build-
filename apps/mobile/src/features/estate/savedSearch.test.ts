@@ -242,6 +242,13 @@ test('a search saved on the website, in tap order, is still the same search', ()
   assert.equal(isSameSearch(here, webSearchUrl('sale', EMPTY_FILTERS)), false);
 });
 
+test('an address saved with its marks as typed is still the same search', () => {
+  const here = webSearchUrl('sale', { ...EMPTY_FILTERS, q: "Teacher's Colony (East)" });
+  const asTyped = here.replaceAll('%27', "'").replaceAll('%28', '(').replaceAll('%29', ')');
+  assert.notEqual(asTyped, here);
+  assert.equal(isSameSearch(asTyped, here), true);
+});
+
 /** The server's own check (saved-searches.service.ts). */
 const SERVER_PATTERN = /^\/properties\/[A-Za-z0-9/_?=&,.%+-]*$/;
 type Purpose = Parameters<typeof webSearchUrl>[0];

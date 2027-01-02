@@ -16,7 +16,7 @@ test('an agent or builder posting as the owner is refused on the "I am" answer',
   assert.deepEqual(refusal, { message: 'Post this as an agent or builder.', field: 'role', step: 'basics' });
 });
 
-test('contact details are refused on the exact field, one code per public text field', () => {
+test('a refusal that names an answer lands on that answer', () => {
   const cases: [string, string, string][] = [
     ['TITLE_HAS_CONTACT_DETAILS', 'title', 'photos'],
     ['DESCRIPTION_HAS_CONTACT_DETAILS', 'description', 'photos'],
@@ -25,6 +25,9 @@ test('contact details are refused on the exact field, one code per public text f
     ['DIRECTIONS_HAS_CONTACT_DETAILS', 'directions', 'location'],
     ['PG_NAME_HAS_CONTACT_DETAILS', 'pgName', 'details'],
     ['RERA_NUMBER_HAS_CONTACT_DETAILS', 'reraNumber', 'details'],
+    ['LOCALITY_PUBLIC_HAS_EMOJI', 'locality', 'location'],
+    ['RENT_TOO_HIGH', 'price', 'pricing'],
+    ['SALE_PRICE_TOO_HIGH', 'price', 'pricing'],
   ];
   for (const [code, field, step] of cases) {
     const refusal = refusalFor(new Refused('Remove the phone number.', code), 'x');

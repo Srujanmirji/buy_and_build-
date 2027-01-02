@@ -295,3 +295,11 @@ export function moreFacts(listing: PublicListing, now: Date): Fact[] {
     ]),
   ];
 }
+
+/**
+ * Whether it is the viewer's own home could not be checked, so contact is not
+ * offered. Still unknown while it is tried again: React Query reads as pending
+ * then, with no error.
+ */
+export const isOwnerUnknown = (check: { data?: unknown; errorUpdateCount: number }): boolean =>
+  check.data === undefined && check.errorUpdateCount > 0;

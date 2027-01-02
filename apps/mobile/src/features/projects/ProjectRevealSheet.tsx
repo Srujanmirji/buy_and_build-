@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, Linking, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { formatPhone } from '@/features/reveals/contactState';
 import { RevealedCard } from '@/features/reveals/RevealCards';
-import { RevealSteps } from '@/features/reveals/RevealSteps';
+import { RevealSteps, SignInButtons } from '@/features/reveals/RevealSteps';
 import type { Contact } from '@/features/reveals/useContact';
 import { Button } from '@/features/ui/Button';
 import { Icon, type IconName } from '@/features/ui/Icon';
@@ -49,19 +49,27 @@ export function ProjectRevealSheet({
   };
 
   return (
-    <Sheet isVisible={contact.isOpen} title={`Contact ${name}`} onClose={contact.close}>
-      {revealed ? (
-        <View style={styles.block}>
-          <RevealedCard
-            who={who}
-            tone={tone}
-            revealed={revealed}
-            quota={quota}
-            onCall={call}
-            onFind={findInAccount}
-          />
+    <Sheet
+      isVisible={contact.isOpen}
+      title={`Contact ${name}`}
+      onClose={contact.close}
+      footer={
+        revealed ? (
           <Button label={`Call ${name}`} icon="phone" onPress={() => call(revealed.phone)} />
-        </View>
+        ) : state.kind === 'signed_out' ? (
+          <SignInButtons contact={contact} />
+        ) : undefined
+      }
+    >
+      {revealed ? (
+        <RevealedCard
+          who={who}
+          tone={tone}
+          revealed={revealed}
+          quota={quota}
+          onCall={call}
+          onFind={findInAccount}
+        />
       ) : (
         <RevealSteps
           contact={contact}
@@ -105,7 +113,6 @@ function Swap({ kind }: { kind: 'builder' | 'expert' }) {
 }
 
 const styles = StyleSheet.create({
-  block: { gap: 12 },
   sides: { flexDirection: 'row', gap: 10 },
   side: {
     flex: 1,

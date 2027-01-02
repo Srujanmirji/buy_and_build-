@@ -3,16 +3,19 @@ import type { PublicListing } from '@buybuild/contracts/types';
 import { Button } from '@/features/ui/Button';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { useSession } from '@/lib/sessionContext';
+import { isOwnerUnknown } from '../listingPage';
 import { useMyListings } from '../useListings';
 import { contactPoster } from './detailModel';
 import { SaveButton } from './SaveButton';
 
-/** False for a home off the market, and for the viewer's own. */
+/** False for a home off the market, for the viewer's own, and when that could not be checked. */
 export function useCanContact(listing: PublicListing | undefined): boolean {
   const { user } = useSession();
-  const mine = useMyListings(user?.id ?? null).data;
+  const check = useMyListings(user?.id ?? null);
   return (
-    Boolean(listing?.isAvailable) && !mine?.some((own) => own.listingCode === listing?.listingCode)
+    Boolean(listing?.isAvailable) &&
+    !isOwnerUnknown(check) &&
+    !check.data?.some((own) => own.listingCode === listing?.listingCode)
   );
 }
 

@@ -1,5 +1,5 @@
-import { zPublicProject, zSearchProjectsResponse } from '@buybuild/contracts/schemas';
-import type { ProjectSearchResult, PublicProject } from '@buybuild/contracts/types';
+import { zOwnProject, zPublicProject, zSearchProjectsResponse } from '@buybuild/contracts/schemas';
+import type { OwnProject, ProjectSearchResult, PublicProject } from '@buybuild/contracts/types';
 import { apiRequest, parsedList, parsedWith } from '@/lib/api';
 import { projectQuery, type ProjectFilters } from './projectSearch';
 
@@ -45,5 +45,16 @@ export function getPublicProject(projectCode: string): Promise<PublicProject> {
       anonymous: true,
       fallbackError: 'Could not load this project.',
     },
+  );
+}
+
+/** The signed-in builder's own projects, in every state; empty for everyone else. */
+export function listMyProjects(): Promise<OwnProject[]> {
+  const project = parsedWith(zOwnProject);
+  return apiRequest(
+    '/v1/projects/mine',
+    // Not `parsedList`: these are the person's own. Anything but a list fails here too.
+    (json) => (json as unknown[]).map(project),
+    { fallbackError: 'Could not load your projects.' },
   );
 }

@@ -4,6 +4,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
+import { useProfile } from '@/features/account/useProfile';
 import { usePush } from '@/features/notifications/PushProvider';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
@@ -18,10 +19,15 @@ import { listingDraft } from '@/features/trades/listingDraft';
 import { OwnedBusiness } from '@/features/trades/OwnedBusiness';
 import { PROVIDER_ALREADY_LISTED } from '@/features/trades/trades.client';
 import { useEditBusiness, useListBusiness } from '@/features/trades/useProviders';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/sessionContext';
+import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
+
+/** The longest a new form waits for the account's place. On a weak signal it opens without it. */
+const PLACE_WAIT_MS = 3000;
 
 const messageOf = (cause: unknown, fallback: string) =>
   cause instanceof Error ? cause.message : fallback;
@@ -62,20 +68,38 @@ function NewBusiness() {
   const list = useListBusiness();
   const { offer: offerPush } = usePush();
   const userId = useSession().user?.id;
+  const c = useColors();
+  // City and pincode start as the account's, so they are not asked twice. A request is
+  // waited for only while there is neither to start from, as just after About you.
+  const profile = useProfile(userId ?? null);
+  const [isWaitOver, setWaitOver] = useState(false);
+  useEffect(() => {
+    const wait = setTimeout(() => setWaitOver(true), PLACE_WAIT_MS);
+    return () => clearTimeout(wait);
+  }, []);
+  const isProfileLoading =
+    !isWaitOver && profile.isFetching && !profile.data?.city && !profile.data?.pincode;
+  const city = profile.data?.city ?? '';
+  const pincode = profile.data?.pincode ?? '';
   // Undefined until the phone has said what it kept: the form takes its starting words once.
   // A form already open with nobody signed in stays: swapping it later would drop what was typed.
-  const [kept, setKept] = useState(userId === undefined ? EMPTY_DRAFT : undefined);
+  const [start, setStart] = useState(
+    userId === undefined ? { initial: EMPTY_DRAFT, blank: EMPTY_DRAFT } : undefined,
+  );
   useEffect(() => {
-    if (userId === undefined) return;
+    if (userId === undefined || isProfileLoading) return;
     let isOpen = true;
     void listingDraft
       .read(userId)
       .catch(() => null)
-      .then((draft) => isOpen && setKept((current) => current ?? draft ?? EMPTY_DRAFT));
+      .then((draft) => {
+        const blank = { ...EMPTY_DRAFT, city, pincode };
+        if (isOpen) setStart((current) => current ?? { initial: draft ?? blank, blank });
+      });
     return () => {
       isOpen = false;
     };
-  }, [userId]);
+  }, [userId, isProfileLoading, city, pincode]);
   // A phone that cannot keep it still sends it.
   const keep = useCallback(
     (draft: BusinessDraft) => {
@@ -85,7 +109,19 @@ function NewBusiness() {
   );
   const drop = () => void listingDraft.clear().catch(() => undefined);
   if (listed) return <BusinessListed business={listed} />;
-  if (!kept) return null;
+  // Waiting can take a request, so the page can still be closed.
+  if (!start) {
+    return (
+      <View style={[styles.screen, { backgroundColor: c.surface }]}>
+        <ScreenHeader leading="close" />
+        {isProfileLoading ? (
+          <View style={styles.loading}>
+            <LoadingSkeleton label="Loading your details" variant="row" />
+          </View>
+        ) : null}
+      </View>
+    );
+  }
 
   const submit = async (draft: BusinessDraft) => {
     const built = buildBusiness(draft);
@@ -107,8 +143,8 @@ function NewBusiness() {
 
   return (
     <ListingForm
-      initial={kept}
-      blank={EMPTY_DRAFT}
+      initial={start.initial}
+      blank={start.blank}
       isEdit={false}
       onSubmit={submit}
       onChange={keep}
@@ -149,4 +185,5 @@ function EditBusiness({ code }: { code: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  loading: { padding: pageEdge },
 });

@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./formatters": "./src/formatters.ts",
+    "./search-address": "./src/search-address.ts",
     "./enquiry-sends": "./src/enquiry-sends.ts",
     "./size-order": "./src/size-order.ts",
     "./listing-area": "./src/listing-area.ts",

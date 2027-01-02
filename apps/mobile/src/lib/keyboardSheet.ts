@@ -18,11 +18,39 @@ interface Placed {
 /** Space kept around the field being typed in. */
 const FIELD_GAP = 16;
 
-/** How far to scroll so that `field` shows inside `view`: 0 when it does already. A field too tall for it shows from its top. */
-export function scrollToShow(field: Placed, view: Placed): number {
+/**
+ * How far to scroll so that `field` shows inside `view`: 0 when it does already. Something too tall
+ * for it shows from its top, except a field that has just grown with its words, which shows its end.
+ */
+export function scrollToShow(field: Placed, view: Placed, hasGrown = false): number {
   const fromTop = field.top - FIELD_GAP - view.top;
   const pastEnd = field.top + field.height + FIELD_GAP - (view.top + view.height);
+  if (hasGrown && field.height + 2 * FIELD_GAP > view.height) return pastEnd;
   return fromTop < 0 ? fromTop : Math.max(0, Math.min(pastEnd, fromTop));
+}
+
+/** The field being typed in: its height when last looked at, and whether its words have made it grow. */
+export interface TypedField {
+  field: unknown;
+  height: number;
+  hasGrown: boolean;
+}
+
+export function lookAtField(before: TypedField | null, field: unknown, height: number): TypedField {
+  if (!before || before.field !== field) return { field, height, hasGrown: false };
+  return { field, height, hasGrown: before.hasGrown || height > before.height };
+}
+
+/** A page's `StatusBarCover` shows once it has scrolled past 8. */
+const COVERED_FROM = 9;
+
+/**
+ * Where to scroll to, to move `by`. `underClock` is how much of the scroll view lies under the
+ * status bar: such a page rests at minus that, so any move goes far enough for the cover to show,
+ * or its header would be left lying over the clock.
+ */
+export function scrollTarget(offset: number, by: number, underClock: number): number {
+  return Math.max(underClock > 0 ? COVERED_FROM : 0, offset + by);
 }
 
 /**

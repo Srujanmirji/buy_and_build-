@@ -234,3 +234,32 @@ test('the poster reads their own draft back, private fields included; nobody els
   assert.equal(own.listing.title, COMPLETE.title);
   await assert.rejects(estate.findOwn(draft.id, agent), { code: 'LISTING_NOT_FOUND' });
 });
+
+test('a rent or price above the limit is refused on posting and editing; a stored one still reads', async () => {
+  const { owner, estate, pg } = await setup();
+  const flat = { ...COMPLETE, purpose: 'rent', propertyType: 'apartment', relationship: 'owner' };
+  const rentTooHigh = { code: 'RENT_TOO_HIGH', statusCode: 400, message: 'Enter a monthly rent of up to ₹1 crore.' };
+
+  await assert.rejects(estate.submit({ ...flat, monthlyRentPaise: 1_000_000_001 } as never, owner), rentTooHigh);
+  await assert.rejects(
+    estate.submit({ ...flat, purpose: 'sale', monthlyRentPaise: undefined, salePricePaise: 1_000_000_000_001 } as never, owner),
+    { code: 'SALE_PRICE_TOO_HIGH', statusCode: 400 },
+  );
+  await assert.rejects(
+    estate.submit({ ...flat, propertyType: 'pg', bedrooms: undefined, pgFor: 'anyone', pgRoomOptions: [{ sharing: 2, rentPaise: 1_000_000_001 }] } as never, owner),
+    rentTooHigh,
+  );
+
+  const live = await estate.submit({ ...flat, monthlyRentPaise: 1_000_000_000 } as never, owner);
+  await assert.rejects(estate.update(live.id, owner, { monthlyRentPaise: 1_000_000_001 } as never), rentTooHigh);
+
+  // Stored before the limit: it still reads, and other words can still be corrected.
+  await pg.query(`update estate.listings set monthly_rent_paise = 99999999999900 where id = $1`, [live.id]);
+  assert.equal((await estate.findPublic(live.listingCode)).monthlyRentPaise, 99999999999900);
+  assert.equal((await estate.update(live.id, owner, { title: 'Two bedroom flat by the park' } as never)).monthlyRentPaise, 99999999999900);
+
+  const draft = await estate.startDraft({ purpose: 'rent', propertyType: 'apartment', relationship: 'owner' } as never, owner);
+  await estate.update(draft.id, owner, COMPLETE as never);
+  await pg.query(`update estate.listings set monthly_rent_paise = 1000000001 where id = $1`, [draft.id]);
+  await assert.rejects(estate.publish(draft.id, owner), rentTooHigh);
+});

@@ -14,7 +14,9 @@ import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
 import { TextLink } from '@/features/ui/TextLink';
 import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
+import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { AskCard } from './AskCard';
 import { builderPath } from './builderSearch';
@@ -24,6 +26,9 @@ import { ProjectRevealSheet } from './ProjectRevealSheet';
 import { ListedHomes, Location, ReraAndBuilder } from './ProjectPlaceSections';
 import { About, BuildingStage, FloorPlans, Units } from './ProjectSections';
 import { projectWords } from './projectWords';
+import { useMyProjects } from './useProjects';
+
+const PAGE_END = 24;
 
 /**
  * A project's page: its photo, name and price range, how far along it is, the
@@ -35,11 +40,18 @@ import { projectWords } from './projectWords';
 export function ProjectDetail({ project, now }: { project: PublicProject; now: Date }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const bottomInset = useBottomInset();
   const { isScrolled, scrolling } = useScrolled();
   const contact = useContact('project', project.projectCode);
   const enquiry = useProjectEnquiry(project.projectCode);
   const isRevealed = contact.revealed !== undefined;
+  const { state } = contact;
+  const isOpened = isRevealed || (state.kind === 'can_reveal' && state.isFree);
   const builder = project.builder.name;
+  // A check still loading or failed leaves contact offered: the server refuses an own reveal.
+  const { user } = useSession();
+  const mine = useMyProjects(user?.id ?? null).data;
+  const isOwn = mine?.some((entry) => entry.projectCode === project.projectCode) ?? false;
 
   const photos = projectPhotos(project.media, 'photo', API_BASE_URL);
   const plans = projectPhotos(project.media, 'floor_plan', API_BASE_URL);
@@ -81,7 +93,8 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.page}
+        // Your own has no footer, which is what keeps the page's end clear of Android's own bar.
+        contentContainerStyle={[styles.page, isOwn && { paddingBottom: PAGE_END + bottomInset }]}
         {...scrolling}
       >
         <PhotoTop
@@ -130,33 +143,41 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
           <ReraAndBuilder project={project} />
           <Location project={project} />
           <ListedHomes codes={project.listingCodes} now={now} />
-          <AskCard title={`Ask ${builder}`} words={talkWords(contact.state, isRevealed)} />
-          <View style={styles.report}>
-            <ReportOrBlock
-              subject={{ kind: 'project', code: project.projectCode }}
-              onBlocked={goBack}
-            />
-          </View>
+          {isOwn ? (
+            <AskCard title="Your project" words="This is your project, as buyers see it." />
+          ) : (
+            <>
+              <AskCard title={`Ask ${builder}`} words={talkWords(state, isRevealed)} />
+              <View style={styles.report}>
+                <ReportOrBlock
+                  subject={{ kind: 'project', code: project.projectCode }}
+                  onBlocked={goBack}
+                />
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
       <StatusBarCover isShown={isScrolled} />
 
-      <StickyAction
-        secondary={
+      {isOwn ? null : (
+        <StickyAction
+          secondary={
+            <Button
+              label={isOpened ? 'Show number' : 'Reveal number'}
+              variant="secondary"
+              isLoading={state.kind === 'loading'}
+              onPress={contact.open}
+            />
+          }
+        >
           <Button
-            label={isRevealed ? 'Show number' : 'Reveal number'}
-            variant="secondary"
-            isLoading={contact.state.kind === 'loading'}
-            onPress={contact.open}
+            label="Ask builder"
+            accessibilityLabel={`Ask builder, ${builder}`}
+            onPress={enquiry.open}
           />
-        }
-      >
-        <Button
-          label="Ask builder"
-          accessibilityLabel={`Ask builder, ${builder}`}
-          onPress={enquiry.open}
-        />
-      </StickyAction>
+        </StickyAction>
+      )}
 
       <ProjectRevealSheet contact={contact} name={builder} />
       <ProjectEnquirySheet enquiry={enquiry} project={project} />
@@ -166,7 +187,7 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  page: { paddingBottom: 24 },
+  page: { paddingBottom: PAGE_END },
   gap: { flex: 1 },
   // Over the foot of the photo.
   intro: { marginTop: -PHOTO_LAP },

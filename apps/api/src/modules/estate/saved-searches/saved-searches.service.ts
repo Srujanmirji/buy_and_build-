@@ -27,8 +27,15 @@ const QUERY_KEYS = new Set(
   Object.keys(parseSearchQuery({})).filter((key) => !['limit', 'offset', 'sort'].includes(key)),
 );
 
-/** A saved search opens on the properties pages, as a path and query: never another site. */
-const URL_PATTERN = /^\/properties\/[A-Za-z0-9/_?=&,.%+-]*$/;
+/**
+ * A saved search opens on the properties pages, as a path and query: never another site.
+ * The last six are what `encodeURIComponent` leaves as they are ("Teacher's Colony");
+ * they are stored encoded, which is all the table's own check allows.
+ */
+const URL_PATTERN = /^\/properties\/[A-Za-z0-9/_?=&,.%+!'()*~-]*$/;
+
+const encoded = (url: string): string =>
+  url.replace(/[!'()*~]/g, (mark) => `%${mark.charCodeAt(0).toString(16).toUpperCase()}`);
 
 function cleanQuery(value: unknown): Record<string, string> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -67,7 +74,7 @@ export class SavedSearchesService {
     }
     const apiQuery = cleanQuery(body.query);
 
-    const saved = await this.repository.add({ userId, label, url, apiQuery }, MAX_SAVED_SEARCHES);
+    const saved = await this.repository.add({ userId, label, url: encoded(url), apiQuery }, MAX_SAVED_SEARCHES);
     if (!saved) {
       throw new ConflictError(
         'SAVED_SEARCH_LIMIT',

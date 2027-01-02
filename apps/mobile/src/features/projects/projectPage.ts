@@ -5,7 +5,7 @@ import { propertyTypeLabel } from '@buybuild/utils/listing-facts';
 import { imageUri } from '../../lib/images.ts';
 import { shortType } from '../estate/listingCard.ts';
 import type { LabelledPhoto } from '../estate/listingDisplay';
-import type { ContactState } from '../reveals/contactState';
+import { LAST_FREE_REVEAL, type ContactState } from '../reveals/contactState.ts';
 import type { IconName } from '../ui/Icon';
 import { monthYear, roomCounts } from './projectWords.ts';
 
@@ -154,7 +154,9 @@ export function talkWords(state: ContactState, isRevealed: boolean): string {
     return `You revealed this before, so it is free. ${free}`;
   const cost =
     state.kind === 'can_reveal'
-      ? `This uses 1 of your ${state.remaining} free ${state.remaining === 1 ? 'reveal' : 'reveals'}.`
+      ? state.remaining === 1
+        ? LAST_FREE_REVEAL
+        : `This uses 1 of your ${state.remaining} free reveals.`
       : state.kind === 'quota_reached'
         ? 'You have no free reveals left this month.'
         : null;

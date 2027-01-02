@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { PublicListing } from '@buybuild/contracts/types';
 import { revealErrorMessage } from '@/features/reveals/contactState';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { RefusedCard, RevealedCard, RevealLimitCard } from '@/features/reveals/RevealCards';
 import type { Contact } from '@/features/reveals/useContact';
 import { Icon, type IconName } from '@/features/ui/Icon';
-import { radius, textStyles } from '@/lib/theme';
+import { radius, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { goBack } from '../DetailHero';
 import { posterLine } from '../listingPage';
@@ -37,7 +37,9 @@ export function ContactCard({
   const c = useColors();
   const poster = contactPoster(listing);
   const owner = ownerCard(listing);
+  const isUnchecked = choice.kind === 'check_owner';
   const isLocked =
+    isUnchecked ||
     choice.kind === 'sign_in' ||
     (choice.kind === 'reveal' && contact.state.kind !== 'quota_reached');
   const thing = { pg: 'PG', land: 'plot', commercial: 'place', rent: 'home', sale: 'home' }[
@@ -45,7 +47,13 @@ export function ContactCard({
   ];
   return (
     <>
-      <NumberState listing={listing} choice={choice} contact={contact} onCall={onCall} />
+      <NumberState
+        listing={listing}
+        choice={choice}
+        contact={contact}
+        onCall={onCall}
+        isAboveOwner={owner !== null}
+      />
       <View style={[styles.card, { backgroundColor: c.page }]}>
         <View style={styles.person}>
           <View
@@ -69,10 +77,12 @@ export function ContactCard({
         {isLocked ? (
           <Row icon="lock">
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>
-              {contactTitle(contact.state)}
+              {isUnchecked ? 'The number is locked' : contactTitle(contact.state)}
             </Text>
             <Text style={[textStyles.note, { color: c.muted }]}>
-              {contactWords(contact.state, `the ${poster}`)}
+              {isUnchecked
+                ? 'We couldn’t check whether this is your own listing. Tap Try again below.'
+                : contactWords(contact.state, `the ${poster}`)}
             </Text>
           </Row>
         ) : null}
@@ -97,11 +107,16 @@ export function ContactCard({
 
 function Row({ icon, children, end }: { icon: IconName; children: ReactNode; end?: ReactNode }) {
   const c = useColors();
+  // At large text the link beside the words leaves them too narrow to stay whole.
+  const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (
     <View style={[styles.row, { borderColor: c.line }]}>
       <Icon name={icon} size={20} color={c.ink} />
-      <View style={styles.words}>{children}</View>
-      {end}
+      <View style={styles.words}>
+        {children}
+        {isStacked && end ? <View style={styles.under}>{end}</View> : null}
+      </View>
+      {isStacked ? null : end}
     </View>
   );
 }
@@ -113,6 +128,7 @@ export function NumberState({
   contact,
   onCall,
   onSimilar,
+  isAboveOwner = false,
 }: {
   listing: PublicListing;
   choice: StickyActionChoice;
@@ -120,6 +136,8 @@ export function NumberState({
   onCall: (phone: string) => void;
   /** In the sheet: the way to other homes, where the foot of the page is covered. */
   onSimilar?: () => void;
+  /** On the page, where the poster's own card follows and names them. */
+  isAboveOwner?: boolean;
 }) {
   const { state, revealed } = contact;
   const find = () => {
@@ -131,8 +149,8 @@ export function NumberState({
     return (
       <View style={styles.state}>
         <RevealedCard
-          name={listing.sellerName ?? `The ${poster}`}
-          line={posterLine(listing)}
+          name={isAboveOwner ? undefined : (listing.sellerName ?? `The ${poster}`)}
+          line={isAboveOwner ? undefined : posterLine(listing)}
           who={`the ${poster}`}
           revealed={revealed}
           quota={state.kind === 'can_reveal' || state.kind === 'quota_reached' ? state.quota : null}
@@ -194,6 +212,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   words: { flex: 1 },
+  under: { alignSelf: 'flex-start' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

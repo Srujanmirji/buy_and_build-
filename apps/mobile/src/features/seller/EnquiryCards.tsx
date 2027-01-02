@@ -32,6 +32,9 @@ const ACTIONS_WIDTH = 118;
 /** The rows of one send, from `bySend`. The first carries what they share: buyer, note, pincode and the id to mark. */
 type Send = [SellerEnquiry, ...SellerEnquiry[]];
 
+/** Told to the page once a mark is saved: the card itself may be gone by then, under a filter. */
+type OnMarked = (status: EnquiryStatus, enquiryId: string, who: string) => void;
+
 function wordsFor(rows: Send) {
   const [enquiry] = rows;
   const { products, about } = sendSummary(rows);
@@ -81,7 +84,7 @@ function Message({ text }: { text: string }) {
 }
 
 /** The buttons that move an enquiry on, each busy on its own, with the server's words when it refuses. */
-function useActions(rows: Send, isFeature: boolean) {
+function useActions(rows: Send, isFeature: boolean, onMarked: OnMarked) {
   const mark = useSetEnquiryStatus();
   const gate = useBlockedGate();
   const words = wordsFor(rows);
@@ -96,7 +99,12 @@ function useActions(rows: Send, isFeature: boolean) {
       isLoading={mark.isPending && mark.variables.status === action.status}
       disabled={mark.isPending && mark.variables.status !== action.status}
       onPress={() => {
-        if (!mark.isPending && !gate.stop()) mark.mutate({ enquiryId: rows[0].id, status: action.status });
+        if (mark.isPending || gate.stop()) return;
+        // Not `mutate`'s own callback, which is dropped when the card leaves the list.
+        mark.mutateAsync({ enquiryId: rows[0].id, status: action.status }).then(
+          () => onMarked(action.status, rows[0].id, words.who),
+          () => {}, // Said under the buttons, from `mark.error`.
+        );
       }}
     />
   ));
@@ -118,11 +126,11 @@ function Problem({ message }: { message: string | undefined }) {
 }
 
 /** The newest enquiry nobody has called, with an orange Call. */
-export function EnquiryFeature({ rows }: { rows: Send }) {
+export function EnquiryFeature({ rows, onMarked }: { rows: Send; onMarked: OnMarked }) {
   const c = useColors();
   const [enquiry] = rows;
   const words = wordsFor(rows);
-  const { buttons, error, blockedSheet } = useActions(rows, true);
+  const { buttons, error, blockedSheet } = useActions(rows, true, onMarked);
   return (
     <OverlapCard>
       <View style={styles.top}>
@@ -169,11 +177,11 @@ export function EnquiryFeature({ rows }: { rows: Send }) {
 }
 
 /** One send on its own white card. */
-export function EnquiryRow({ rows }: { rows: Send }) {
+export function EnquiryRow({ rows, onMarked }: { rows: Send; onMarked: OnMarked }) {
   const c = useColors();
   const [enquiry] = rows;
   const words = wordsFor(rows);
-  const { buttons, error, blockedSheet } = useActions(rows, false);
+  const { buttons, error, blockedSheet } = useActions(rows, false, onMarked);
   // With large text the buttons would squeeze the words to a sliver, so they go under them.
   const isStacked = useWindowDimensions().fontScale > stackFromScale;
   return (

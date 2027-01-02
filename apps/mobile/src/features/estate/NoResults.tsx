@@ -22,14 +22,28 @@ export interface NoResultsProps {
   filters: SearchFilters;
   onChange: (filters: SearchFilters) => void;
   onClear: () => void;
+  /** Another search that has some: it stands first among the changes. */
+  elsewhere?: { title: string; note: string; onShow: () => void };
 }
 
 /** Nothing matches the search: one thing to change at a time, an alert for later, or a clean start. */
-export function NoResults({ title, purpose, filters, onChange, onClear }: NoResultsProps) {
+export function NoResults({
+  title,
+  purpose,
+  filters,
+  onChange,
+  onClear,
+  elsewhere,
+}: NoResultsProps) {
   const c = useColors();
   const [note, setNote] = useState('');
   useAnnounce(note);
-  const options = relaxations(purpose, filters).slice(0, MOST_SHOWN);
+  const changes = relaxations(purpose, filters).map(({ title, note, patch }) => ({
+    title,
+    note,
+    onShow: () => onChange({ ...filters, ...patch }),
+  }));
+  const options = [...(elsewhere ? [elsewhere] : []), ...changes].slice(0, MOST_SHOWN);
 
   return (
     <View>
@@ -56,7 +70,7 @@ export function NoResults({ title, purpose, filters, onChange, onClear }: NoResu
                 variant="soft"
                 size="small"
                 accessibilityLabel={`Show, ${option.title}`}
-                onPress={() => onChange({ ...filters, ...option.patch })}
+                onPress={option.onShow}
               />
             </View>
           ))}
