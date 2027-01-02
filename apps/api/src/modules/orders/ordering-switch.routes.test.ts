@@ -40,6 +40,8 @@ async function serve(t: test.TestContext, isOpen: boolean) {
       id: 'user-1',
       role: token,
       staffRoles: token === 'admin' ? ['head_admin'] : [],
+      // A staff sign-in that has run out comes back with no roles.
+      isStaffSessionOver: token === 'lapsed-staff',
     }),
   };
   const server = createApp(
@@ -59,15 +61,18 @@ async function serve(t: test.TestContext, isOpen: boolean) {
   const address = server.address();
   assert(address && typeof address === 'object');
 
+  const messages: string[] = [];
   const post = async (path: string, role: string, body: unknown = {}) => {
     const response = await fetch(`http://127.0.0.1:${address.port}/v1${path}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${role}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    return { status: response.status, code: ((await response.json()) as { code?: string }).code };
+    const answer = (await response.json()) as { code?: string; detail?: string };
+    messages.push(answer.detail ?? '');
+    return { status: response.status, code: answer.code };
   };
-  return { asked, post };
+  return { asked, post, messages };
 }
 
 const ORDER = {
@@ -89,6 +94,20 @@ test('while ordering is closed, a buyer can neither order nor pay', async (t) =>
     code: 'ORDERING_CLOSED',
   });
   assert.equal((await post('/orders', 'buyer', ORDER)).code, 'ORDERING_CLOSED');
+  assert.deepEqual(asked, []);
+});
+
+test('while ordering is closed, checkout tells staff who need a fresh sign-in what to do', async (t) => {
+  const { asked, post, messages } = await serve(t, false);
+
+  assert.deepEqual(await post('/orders', 'lapsed-staff', ORDER), {
+    status: 503,
+    code: 'ORDERING_CLOSED',
+  });
+  await post('/orders', 'buyer', ORDER);
+
+  assert.match(messages[0] ?? '', /sign out and sign in again/);
+  assert.equal(messages[1], orderingClosed().message);
   assert.deepEqual(asked, []);
 });
 

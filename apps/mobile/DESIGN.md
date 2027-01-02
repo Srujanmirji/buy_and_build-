@@ -1952,3 +1952,12 @@ The bar stayed after going to another tab and back, over "Ask shops for a price"
 On iPhone, checkout showed the phone's own bar ("Checkout", with Close) above ours ("Where and when?", with Back), and the page restarted as it opened. It now has only ours, like every other full-screen page. Ordering is off in released builds, so nobody met this.
 
 The page also moves up for the iPhone keyboard now, so the name and mobile number boxes stay in view while typing.
+
+## 2027-01-02 — Filters stand clear of the iPhone keyboard
+
+With the keyboard open on "Area or landmark", "Show homes" sat behind it. The page now stops where the keyboard starts, so the button rides on it and the filters scroll above, as Android already did.
+
+## 2027-01-02 — Two lists that opened on nothing
+
+- **Projects, "Browse by builder":** the heading stood over a blank while loading, after a failure or with no builders. It now shows the skeleton, "Couldn’t load builders." with Try again, or "No builders listed in <city> yet."
+- **Responses to a requirement:** the loading line is now the row skeleton, and "No responses to show." when every answer is from someone since blocked.
