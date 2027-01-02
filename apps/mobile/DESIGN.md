@@ -1952,3 +1952,7 @@ The bar stayed after going to another tab and back, over "Ask shops for a price"
 On iPhone, checkout showed the phone's own bar ("Checkout", with Close) above ours ("Where and when?", with Back), and the page restarted as it opened. It now has only ours, like every other full-screen page. Ordering is off in released builds, so nobody met this.
 
 The page also moves up for the iPhone keyboard now, so the name and mobile number boxes stay in view while typing.
+
+## 2027-01-02 — Filters stand clear of the iPhone keyboard
+
+With the keyboard open on "Area or landmark", "Show homes" sat behind it. The page now stops where the keyboard starts, so the button rides on it and the filters scroll above, as Android already did.

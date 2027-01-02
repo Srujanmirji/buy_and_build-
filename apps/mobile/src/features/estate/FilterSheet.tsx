@@ -11,6 +11,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { ToggleRow } from '@/features/ui/ToggleRow';
 import { useReduceMotion } from '@/lib/motion';
 import { useColors } from '@/lib/useColors';
+import { useKeyboardCover } from '@/lib/useKeyboardInset';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
 import { ChoiceBoxes } from './ChoiceBoxes';
 import { dealOf, dealSearch, type ListingDeal } from './deals';
@@ -120,6 +121,8 @@ export interface FilterSheetProps {
 export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: FilterSheetProps) {
   const c = useColors();
   const isReduced = useReduceMotion();
+  const cover = useKeyboardCover();
+  const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
   const [draft, setDraft] = useState(filters);
   const [wasVisible, setWasVisible] = useState(isVisible);
   const [isMore, setMore] = useState(false);
@@ -165,7 +168,7 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
       navigationBarTranslucent
       onRequestClose={() => (isMore ? setMore(false) : onClose())}
     >
-      <View style={[styles.page, { backgroundColor: c.surface }]}>
+      <View style={[styles.page, { backgroundColor: c.surface, paddingBottom: lifted }]}>
         {/* Close and Reset stay in reach however far the filters are scrolled. */}
         <ScreenHeader
           isPinned
@@ -300,6 +303,7 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
           )}
         </ScrollView>
         <StickyAction
+          isLifted={lifted > 0}
           price={countLine}
           note={countLine && (total === 1 ? 'matches your picks' : 'match your picks')}
         >
