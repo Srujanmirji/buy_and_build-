@@ -26,7 +26,8 @@ export const userBlocks = blocksSchema.table(
       .references(() => users.id, { onDelete: 'cascade' }),
     /**
      * What the blocker blocked from, as they saw it: the buyer's name on a
-     * lead, or the listing's title. Stored so the Blocked people list never
+     * lead, or the public short name of a listing's poster (its title when there
+     * is none). Stored so the Blocked people list never
      * shows a name the blocker was not already shown.
      */
     label: text('label').notNull(),
