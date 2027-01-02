@@ -1,9 +1,8 @@
 import { canonicalServiceType } from '@buybuild/contracts/service-taxonomy';
 import { providerFilters } from '@buybuild/contracts/trade-catalogue';
 import { displayLabel, tradeNiches, tradeTerms, urlSlug } from '@buybuild/contracts/trade-labels';
-// Type-only, so both are erased: the icons and pictures cannot load in a test.
+// Type-only, so it is erased: the icons cannot load in a test.
 import type { IconName } from '@/features/ui/Icon';
-import type { PictureName } from '@/features/ui/pictures';
 import { TRADES, findTrade } from './tradeList.ts';
 
 /** The website's trade catalogue, as the app reads it. No list of trades is typed here. */
@@ -22,7 +21,6 @@ export interface TradeGroup {
   /** Every category the website asks for under "All" of this group. */
   terms: readonly string[];
   icon: IconName;
-  pictureName: PictureName | null;
 }
 
 export interface TradeSection {
@@ -30,34 +28,35 @@ export interface TradeSection {
   groups: readonly TradeGroup[];
 }
 
-/** How each group is drawn: a bundled picture where one shows its kind of work, an icon where none does. */
-const LOOKS: Readonly<Record<string, readonly [IconName, PictureName?]>> = {
-  'construction-workers': ['people', 'steelWork'],
-  'home-repairs': ['wrench', 'carpenters'],
-  'construction-equipment': ['hardware', 'concrete'],
-  'construction-contractors': ['building', 'contractors'],
-  'house-keeping-cleaning': ['broom'],
-  'package-cleaning-services': ['cleaning'],
-  'pest-control': ['shield'],
-  'domestic-help': ['user'],
-  'packers-and-movers': ['box', 'packers_and_movers'],
-  'appliance-and-electronics-repair': ['washingMachine', 'hvac'],
-  'appliance-sales-and-services': ['tv'],
-  'cable-and-internet-services': ['wifi'],
-  'security-cctv-sales-and-services': ['cctv', 'cctv_networking'],
-  florist: ['leaf'],
-  photography: ['camera'],
-  lightings: ['bulb'],
-  'event-organisers': ['people'],
-  'banquet-halls': ['building'],
-  'catering-services': ['meals'],
-  decorators: ['pencil'],
-  'sound-systems': ['bell'],
-  'beauty-makeover': ['heart'],
-  'rent-and-hire': ['key'],
-  insurance: ['shield'],
-  'automobile-vehicle-services': ['car'],
-  'book-tickets': ['tag'],
+/** The website's icon for each group. */
+const ICONS: Readonly<Record<string, IconName>> = {
+  'construction-workers': 'people',
+  'home-repairs': 'wrench',
+  'construction-equipment': 'crane',
+  'construction-contractors': 'building',
+  'house-keeping-cleaning': 'home',
+  'package-cleaning-services': 'box',
+  'pest-control': 'shield',
+  'domestic-help': 'user',
+  'packers-and-movers': 'lorry',
+  'appliance-and-electronics-repair': 'bolt',
+  'appliance-sales-and-services': 'cart',
+  'cable-and-internet-services': 'wifi',
+  'security-cctv-sales-and-services': 'camera',
+  // The app's `heart` is drawn as a bookmark.
+  florist: 'leaf',
+  photography: 'camera',
+  lightings: 'bulb',
+  'event-organisers': 'calendar',
+  'banquet-halls': 'bank',
+  'catering-services': 'star',
+  decorators: 'brush',
+  'sound-systems': 'headset',
+  'beauty-makeover': 'star',
+  'rent-and-hire': 'key',
+  insurance: 'shield',
+  'automobile-vehicle-services': 'lorry',
+  'book-tickets': 'tag',
 };
 
 /** The twelve keep their own names; "Electrical contractors" still says it means contractors. */
@@ -69,15 +68,13 @@ function toKind(slug: string, catalogueLabel: string): Kind {
 
 function toGroup(niche: (typeof providerFilters)[number]['niches'][number]): TradeGroup {
   const slug = urlSlug(niche.heading);
-  const [icon, pictureName = null] = LOOKS[slug] ?? ['wrench'];
   const choices = tradeNiches.find((each) => each.id === niche.id)?.choices ?? [];
   return {
     slug,
     name: displayLabel(niche.heading),
     kinds: choices.map((choice) => toKind(choice.term, choice.label)),
     terms: (niche.options.find((option) => option.all) ?? niche.options[0])?.terms ?? [],
-    icon,
-    pictureName,
+    icon: ICONS[slug] ?? 'grid',
   };
 }
 
@@ -90,32 +87,23 @@ const OUTSIDE: readonly TradeGroup[] = TRADES.filter(
   kinds: [{ slug: trade.code, label: trade.one }],
   terms: [trade.code],
   icon: trade.icon,
-  pictureName: trade.pictureName,
 }));
 
-/** The website's sections in its order, the two loose groups joined to the last as page 2 draws them. */
+/** The one section the website gives no heading reads "Other", as there. */
+export const sectionName = (heading: string | null): string =>
+  heading ? displayLabel(heading) : 'Other';
+
+/** The website's sections in its order. */
 function buildSections(): TradeSection[] {
-  const sections: { name: string; groups: TradeGroup[] }[] = [];
-  for (const section of providerFilters) {
-    const groups = section.niches.map(toGroup);
-    const last = sections.at(-1);
-    if (section.heading) sections.push({ name: displayLabel(section.heading), groups });
-    else if (last) {
-      last.name = `${last.name} and more`;
-      last.groups.push(...groups);
-    }
-  }
+  const sections = providerFilters.map(({ heading, niches }) => ({
+    name: sectionName(heading),
+    groups: niches.map(toGroup),
+  }));
   sections[0]?.groups.push(...OUTSIDE);
   return sections;
 }
 
 export const TRADE_SECTIONS: readonly TradeSection[] = buildSections();
-
-/** The section the address asks for; one the app does not know asks for none. */
-export function shownSections(name: string): readonly TradeSection[] {
-  const named = TRADE_SECTIONS.filter((section) => section.name === name);
-  return named.length > 0 ? named : TRADE_SECTIONS;
-}
 
 const GROUPS = TRADE_SECTIONS.flatMap((section) => section.groups);
 

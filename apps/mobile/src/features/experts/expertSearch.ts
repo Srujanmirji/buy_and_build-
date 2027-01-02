@@ -3,7 +3,7 @@
  * lives in the URL), what they ask the server, and the words about an expert.
  */
 import type { ProfessionalProfile, PublicProvider } from '@buybuild/contracts/types';
-import { EXPERT_ROLES, findRole, type ExpertRole } from './expertRoles.ts';
+import { EXPERT_ROLES, expertTerms, findRole, type ExpertRole } from './expertRoles.ts';
 
 /** The server refuses longer words. */
 export const MAX_EXPERT_SEARCH = 160;
@@ -58,8 +58,9 @@ export function expertQuery(filters: ExpertFilters, offset: number): string {
       .map((part) => part.trim())
       .filter(Boolean)
       .join(',');
+  const role = findRole(filters.type);
   const pairs: [string, string][] = [
-    ['type', list(findRole(filters.type)?.term ?? '')],
+    ['type', role ? list(expertTerms(role).join(',')) : ''],
     ['city', list(filters.city)],
     ['q', filters.q],
   ];
@@ -81,22 +82,24 @@ const lower = (words: readonly string[]) => new Set(words.map((word) => word.toL
 /** The kinds of expert they chose to be, in the list's order. */
 export function rolesOf(profile: ProfessionalProfile): ExpertRole[] {
   const chosen = lower([...profile.expertTypes, ...profile.specializations]);
-  return EXPERT_ROLES.filter((role) => chosen.has(role.term.toLowerCase()));
+  return EXPERT_ROLES.filter((role) =>
+    expertTerms(role).some((term) => chosen.has(term.toLowerCase())),
+  );
 }
+
+const LISTED = lower(EXPERT_ROLES.flatMap(expertTerms));
 
 /** Their kinds in words, then any expert type the list has no tile for. */
 export function roleNames(profile: ProfessionalProfile): string[] {
-  const listed = lower(EXPERT_ROLES.map((role) => role.term));
   return [
     ...rolesOf(profile).map((role) => role.one),
-    ...profile.expertTypes.filter((type) => !listed.has(type.toLowerCase())),
+    ...profile.expertTypes.filter((type) => !LISTED.has(type.toLowerCase())),
   ];
 }
 
 /** What they typed besides their kinds. */
 export function otherSpecializations(profile: ProfessionalProfile): string[] {
-  const listed = lower(EXPERT_ROLES.map((role) => role.term));
-  return profile.specializations.filter((word) => !listed.has(word.toLowerCase()));
+  return profile.specializations.filter((word) => !LISTED.has(word.toLowerCase()));
 }
 
 /** "Kannada, Hindi and English" */

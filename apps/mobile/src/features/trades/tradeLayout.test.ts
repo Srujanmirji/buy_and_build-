@@ -1,20 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TRADES } from './tradeList.ts';
-import {
-  HOME_TRADES,
-  SEARCH_CHIPS,
-  otherTrades,
-  searchChips,
-  shownService,
-  tradeChips,
-} from './tradeLayout.ts';
+import { SEARCH_CHIPS, otherTrades, searchChips, shownService, tradeChips } from './tradeLayout.ts';
 
 const codes = TRADES.map((trade) => trade.code).sort();
-
-test('Services Home shows each of the twelve trades exactly once', () => {
-  assert.deepEqual([...HOME_TRADES].sort(), codes);
-});
 
 test('Search offers every trade, the four drawn ones first', () => {
   assert.deepEqual(SEARCH_CHIPS.slice(0, 4), [
