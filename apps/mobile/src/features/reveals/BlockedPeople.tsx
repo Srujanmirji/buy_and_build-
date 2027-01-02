@@ -36,7 +36,7 @@ const EFFECTS: readonly { icon: IconName; words: string }[] = [
   { icon: 'bellOff', words: 'They are not told' },
 ];
 const PLACES: readonly { icon: IconName; title: string; note: string }[] = [
-  { icon: 'home', title: 'On a home', note: 'Tap Report, then Block' },
+  { icon: 'home', title: 'On a home, project or business', note: 'Tap Report or block' },
   { icon: 'people', title: 'In your Leads', note: 'Open the buyer, then Block' },
   { icon: 'pencil', title: 'In buyer requirements', note: 'Tap Report or block on the post' },
   { icon: 'message', title: 'On an answer to your requirement', note: 'Tap Report or block' },
