@@ -20,7 +20,7 @@ import type { ListingPurpose } from './estate.client';
 import { filterLabels } from './filterLabels';
 import { propertyTypeLabel } from './listingDisplay';
 import { MoreFilters, Section, type SetFilter } from './MoreFilters';
-import { NO_MORE, moreLabels } from './filterChoices';
+import { CHECKED_POSTERS, NO_MORE, POSTED_BY, isCheckedOnly, moreLabels } from './filterChoices';
 import {
   BUDGETS,
   COMMERCIAL_TYPES,
@@ -68,8 +68,8 @@ const HOME_TYPES: readonly PropertyType[] = [
 
 /** The types each deal offers to narrow by, in the design's order; PGs have none. */
 const DEAL_TYPES: Record<ListingDeal, readonly PropertyType[]> = {
-  buy: [...HOME_TYPES, ...PLOT_TYPES, 'farmhouse'],
-  rent: [...HOME_TYPES, 'serviced_apartment'],
+  buy: [...HOME_TYPES, ...PLOT_TYPES, 'farmhouse', 'serviced_apartment'],
+  rent: [...HOME_TYPES, ...PLOT_TYPES, 'farmhouse', 'serviced_apartment'],
   pg: [],
   commercial: COMMERCIAL_TYPES,
 };
@@ -97,10 +97,10 @@ const SHOW_WORDS: Record<ListingDeal, string> = {
 
 /** Under "More filters": what is behind it for this kind of search. */
 const MORE_WORDS = {
-  home: 'Area, bathrooms, floor, facing, amenities',
-  land: 'Area, facing, amenities',
+  home: 'RERA, ownership, area, floor, amenities',
+  land: 'RERA, area, facing, amenities',
   commercial: 'Area, parking, facing, amenities',
-  pg: 'Amenities',
+  pg: 'Room sharing, amenities',
 };
 const RENT_WORDS = 'Tenants, pets, area, floor, amenities';
 const COUNT_AFTER_MS = 300;
@@ -303,6 +303,21 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
                 />
               </View>
 
+              <Section title="Posted by">
+                <View style={styles.chips}>
+                  {POSTED_BY.map(({ id, label }) => (
+                    <Chip
+                      key={id}
+                      role="checkbox"
+                      label={label}
+                      accessibilityLabel={`Posted by: ${label}`}
+                      isSelected={draft.posted.includes(id)}
+                      onPress={() => set('posted', toggled(draft.posted, id))}
+                    />
+                  ))}
+                </View>
+              </Section>
+
               <Section title="Show only">
                 <Switches isPg={isPg} draft={draft} set={set} />
               </Section>
@@ -381,8 +396,14 @@ function Switches({ isPg, draft, set }: { isPg: boolean; draft: SearchFilters; s
       <ToggleRow
         label="Checked by Buy N Build"
         detail="Owners and agents we have checked"
-        isOn={draft.isVerifiedOnly}
-        onChange={(isOn) => set('isVerifiedOnly', isOn)}
+        isOn={isCheckedOnly(draft.posted)}
+        onChange={(isOn) => set('posted', isOn ? CHECKED_POSTERS : [])}
+      />
+      <ToggleRow
+        label="Ownership checked"
+        detail="Our team has seen a document showing who owns it"
+        isOn={draft.isOwnershipChecked}
+        onChange={(isOn) => set('isOwnershipChecked', isOn)}
       />
     </View>
   );

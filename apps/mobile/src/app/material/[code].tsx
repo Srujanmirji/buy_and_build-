@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Sku } from '@buybuild/contracts/types';
 import { aboutTitle } from '@/features/catalogue/categoryList';
+import { AlsoNeed } from '@/features/catalogue/AlsoNeed';
 import { groupByProduct, type GroupedProduct } from '@/features/catalogue/grouping';
 import { TintCard } from '@/features/catalogue/TintCard';
 import { useProduct } from '@/features/catalogue/useCatalogue';
@@ -153,6 +154,8 @@ function Product({ group }: { group: GroupedProduct }) {
         {/* The steel page is drawn with "Specification". */}
         <ProductFacts product={product} title={product.category === 'steel' ? 'Specification' : aboutTitle(product.category)} />
         <ReportProduct code={product.skuCode} />
+        {/* Last, so nothing jumps when it loads. */}
+        <AlsoNeed product={product} />
       </Sides>
 
       <EnquireSheet {...enquiry.sheet} />

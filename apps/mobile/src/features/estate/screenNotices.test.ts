@@ -8,6 +8,7 @@ import {
   type MutationObserverOptions,
 } from '@tanstack/react-query';
 import ts from 'typescript';
+import * as filterChoices from './filterChoices.ts';
 import * as layoutRules from '../account/layoutRules.ts';
 import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
@@ -1252,7 +1253,7 @@ test('Filters counts the words in the box after a pause, and shows no count for 
       '@/features/ui/StickyAction': { StickyAction: 'StickyAction' },
       './searchFilters': searchFilters,
       './deals': deals,
-      './filterChoices': { NO_MORE: {}, moreLabels: () => [] },
+      './filterChoices': filterChoices,
       './searchResults': { BUDGET_WORDS: {}, countWords: (_: string, total: number) => `${total} homes` },
       './useListings': {
         useListings: (_: string, filters: { q: string }) => {

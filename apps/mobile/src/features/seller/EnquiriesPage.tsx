@@ -35,7 +35,7 @@ import {
   type EnquiryStatus,
 } from './enquiries';
 import { EnquiryFeature, EnquiryRow } from './EnquiryCards';
-import { useEnquiries, useHasShop, useSetEnquiryStatus } from './useSeller';
+import { useEnquiries, useFreshEnquiries, useHasShop, useSetEnquiryStatus } from './useSeller';
 
 /** Room for the Undo bar, so that it covers nothing at the end of the page. */
 const UNDO_SPACE = 72;
@@ -53,6 +53,7 @@ export function EnquiriesPage() {
   const params = useLocalSearchParams<{ status?: string }>();
   const status = asEnquiryStatus(params.status);
   const enquiries = useEnquiries(user?.id ?? null, status);
+  useFreshEnquiries();
   const items = enquiries.data?.items ?? [];
   const hasNoShop = items.length === 0 && isNotSeller(enquiries.error);
   const push = usePush();

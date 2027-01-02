@@ -41,6 +41,7 @@ const ICONS: Record<SheetChoice, IconName> = {
   leads: 'people',
   continue: 'pencil',
   edit: 'pencil',
+  papers: 'shield',
   post_again: 'refresh',
   renew: 'refresh',
   keep_live: 'clock',
@@ -61,6 +62,7 @@ function detail(choice: SheetChoice, status: Listing['status'], asked: string | 
       status === 'published'
         ? 'It usually stays live while you change it.'
         : 'Change the details or the photos.',
+    papers: 'Proof of ownership for our team to check',
     post_again: 'Starts a new listing with these answers',
     renew: 'Brings it back to search',
     keep_live: 'Keeps it in search for longer',

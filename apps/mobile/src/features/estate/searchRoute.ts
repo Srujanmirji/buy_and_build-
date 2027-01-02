@@ -7,14 +7,14 @@ import {
   type SearchFilters,
   type SortOrder,
 } from './searchFilters.ts';
-import { readMore, writeMore } from './filterChoices.ts';
+import { readMore, readPosted, writeMore, writePosted } from './filterChoices.ts';
 
 type Purpose = PublicListing['purpose'];
 type PropertyType = PublicListing['propertyType'];
 type Furnishing = SearchFilters['furnishing'][number];
 export type RouteParams = Record<string, string | string[] | undefined>;
 
-const ALL_TYPES: readonly PropertyType[] = [
+export const ALL_TYPES: readonly PropertyType[] = [
   'apartment',
   'villa',
   'plot',
@@ -49,8 +49,8 @@ const SORTS: readonly SortOrder[] = [
  * The Search screen's filters as its route parameters: filter state lives in
  * the URL (project rule), so Back and a shared link restore it exactly.
  *
- * Not the website URL a saved search keeps: that one is lossy (one furnishing,
- * one type), so it is only an entry point, read once into these.
+ * Not the website URL a saved search keeps: that one is only an entry point,
+ * read once into these.
  *
  * Every key is present, undefined when unset, because `router.setParams`
  * merges and only an undefined clears an old value.
@@ -69,7 +69,8 @@ export function toRouteParams(
     budget: filters.budget || undefined,
     furnishing: list(filters.furnishing),
     owner: filters.isOwnerOnly ? '1' : undefined,
-    verified: filters.isVerifiedOnly ? '1' : undefined,
+    posted: writePosted(filters.posted),
+    verified: filters.isOwnershipChecked ? '1' : undefined,
     pgfor: filters.pgFor || undefined,
     food: filters.hasMeals ? '1' : undefined,
     photos: filters.hasPhotosOnly ? '1' : undefined,
@@ -105,7 +106,8 @@ export function fromRouteParams(params: RouteParams): { purpose: Purpose; filter
       budget: BUDGETS[purpose].some((band) => band.id === budget) ? budget : '',
       furnishing: many('furnishing', FURNISHINGS),
       isOwnerOnly: one('owner') === '1',
-      isVerifiedOnly: one('verified') === '1',
+      posted: readPosted(one('posted')),
+      isOwnershipChecked: one('verified') === '1',
       pgFor: PG_FOR.find((option) => option === one('pgfor')) ?? '',
       hasMeals: one('food') === '1',
       hasPhotosOnly: one('photos') === '1',

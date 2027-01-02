@@ -1,13 +1,15 @@
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { Listing } from '@buybuild/contracts/types';
+import { useMyAgentApplication } from '@/features/professional/useMyAgentApplication';
 import { Button } from '@/features/ui/Button';
+import { useSession } from '@/lib/sessionContext';
 import { radius, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { DeleteListingSheet, ListingActionsSheet, type SheetChoice } from './ListingActionsSheet';
 import { CompactCard, LargeCard, TakenDownCard } from './MyListingCards';
 import { statusBadge, wordsFor, type MyListingRowProps } from './myListingParts';
 import { OwnPhoto } from './OwnPhoto';
-import { cardActionLabel, cardControls, ownListingCard } from './ownListingCard';
+import { cardActionLabel, cardControls, ownListingCard, shownVerified } from './ownListingCard';
 import { Block } from './post/parts';
 import { useCardActions } from './useCardActions';
 
@@ -20,7 +22,10 @@ export function MyListingRow(props: MyListingRowProps & { isLarge?: boolean }) {
   const { listing } = props;
   const actions = useCardActions(listing);
   const words = wordsFor(props);
+  const { user } = useSession();
+  const application = useMyAgentApplication(user?.id ?? null);
   const card = ownListingCard(listing);
+  const verified = shownVerified(card.verified, application.data, user?.role);
   const controls = cardControls(listing);
   const inSheet = actions.sheetListing;
   const sheetWords = wordsFor({ listing: inSheet, askedCount: props.askedCount });
@@ -35,7 +40,13 @@ export function MyListingRow(props: MyListingRowProps & { isLarge?: boolean }) {
 
   return (
     <View>
-      <Card listing={listing} words={words} card={card} controls={controls} actions={actions} />
+      <Card
+        listing={listing}
+        words={words}
+        card={{ ...card, verified }}
+        controls={controls}
+        actions={actions}
+      />
       {actions.blockedSheet}
       <ListingActionsSheet
         listing={inSheet}

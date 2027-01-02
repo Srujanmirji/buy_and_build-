@@ -199,17 +199,15 @@ export function EnquiryRow({ rows, onMarked }: { rows: Send; onMarked: OnMarked 
             </View>
           </View>
           <View style={styles.actions}>
-            {words.status === 'closed' ? null : (
-              <Button
-                label="Call"
-                icon="phone"
-                size="small"
-                isStretched
-                variant="soft"
-                accessibilityLabel={`Call ${words.who}`}
-                onPress={() => call(enquiry)}
-              />
-            )}
+            <Button
+              label="Call"
+              icon="phone"
+              size="small"
+              isStretched
+              variant="soft"
+              accessibilityLabel={`Call ${words.who}`}
+              onPress={() => call(enquiry)}
+            />
             {buttons}
           </View>
         </View>

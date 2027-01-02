@@ -7,6 +7,8 @@ import { useContact } from '@/features/reveals/useContact';
 import { Figures } from '@/features/trades/Figures';
 import { InterestSent } from '@/features/trades/InterestSent';
 import { WorkNeededSheet } from '@/features/trades/WorkNeededSheet';
+import { sortWork } from '@/features/trades/pastWork';
+import { PastWorkRow } from '@/features/trades/PastWorkRow';
 import { useSendInterest } from '@/features/trades/useSendInterest';
 import { Button } from '@/features/ui/Button';
 import { CutOut } from '@/features/ui/CutOut';
@@ -19,14 +21,9 @@ import { StickyAction } from '@/features/ui/StickyAction';
 import { ASSET_BASE_URL } from '@/lib/config';
 import { displayMaxScale, pageEdge, radius, scale, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
-import {
-  expertPath,
-  expertPlace,
-  otherSpecializations,
-  roleNames,
-  rolesOf,
-  spoken,
-} from './expertSearch';
+import { expertPath, expertPlace, otherSpecializations, roleNames, rolesOf } from './expertSearch';
+import { OfferingsCard } from './OfferingsCard';
+import { QualificationsCard } from './QualificationsCard';
 
 interface ExpertProfileProps extends ProfessionalDetail {
   profile: ProfessionalProfile;
@@ -39,7 +36,13 @@ interface ExpertProfileProps extends ProfessionalDetail {
  * this expert's own code. No ratings, prices or bookings. Give this a `key` of
  * the listing code.
  */
-export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertProfileProps) {
+export function ExpertProfile({
+  provider,
+  profile,
+  offerings,
+  portfolio,
+  onBack,
+}: ExpertProfileProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
@@ -64,7 +67,6 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
     { value: projects, label: projects === 1 ? 'Project' : 'Projects' },
   ].filter((figure) => figure.value > 0);
   const chips = otherSpecializations(profile);
-  const languages = spoken(profile.languages);
   const { isSending, error } = interest.of(provider.listingCode);
   const sides = { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right };
   const isStacked = fontScale > stackFromScale;
@@ -129,29 +131,11 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
             </OverlapCard>
           ) : null}
 
-          {offerings.length > 0 ? (
-            <OverlapCard>
-              <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-                How they can help
-              </Text>
-              {offerings.map((offering) => (
-                <View key={offering.id} style={styles.offering} accessible>
-                  <Icon name={icon} size={21} color={c.accent} />
-                  <View style={styles.grow}>
-                    <Text style={[textStyles.rowTitle, { color: c.ink }]}>{offering.title}</Text>
-                    {offering.inclusions ? (
-                      <Text style={[textStyles.note, { color: c.muted }]}>
-                        {offering.inclusions}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              ))}
-              <Text style={[textStyles.note, styles.under, { color: c.muted }]}>
-                Prices are agreed directly with the professional.
-              </Text>
-            </OverlapCard>
+          {portfolio.length > 0 ? (
+            <PastWorkRow listingCode={provider.listingCode} work={sortWork(portfolio)} />
           ) : null}
+
+          <OfferingsCard offerings={offerings} icon={icon} />
 
           {provider.about || chips.length > 0 ? (
             <OverlapCard>
@@ -175,26 +159,7 @@ export function ExpertProfile({ provider, profile, offerings, onBack }: ExpertPr
             </OverlapCard>
           ) : null}
 
-          {profile.credentials || languages ? (
-            <OverlapCard>
-              <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
-                Qualifications
-              </Text>
-              {profile.credentials ? (
-                <Text style={[textStyles.body, styles.under, { color: c.ink }]} selectable>
-                  {profile.credentials}
-                </Text>
-              ) : null}
-              <Text style={[textStyles.note, { color: c.muted }]}>
-                As stated by the professional
-              </Text>
-              {languages ? (
-                <Text style={[textStyles.body, styles.under, { color: c.ink }]}>
-                  <Text style={textStyles.label}>Speaks</Text> {languages}
-                </Text>
-              ) : null}
-            </OverlapCard>
-          ) : null}
+          <QualificationsCard profile={profile} />
 
           <OverlapCard>
             <FactRows facts={[{ label: 'Listing', value: provider.listingCode }]} />
@@ -271,13 +236,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   under: { marginTop: 8 },
-  offering: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 8,
-  },
   chips: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
   report: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },

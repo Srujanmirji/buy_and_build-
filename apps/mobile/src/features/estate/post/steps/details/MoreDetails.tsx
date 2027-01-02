@@ -13,6 +13,7 @@ import {
   todayInIndia,
 } from '@buybuild/utils/listing-form/post-inputs';
 import { FLOORING_OPTIONS, KITCHEN_OPTIONS, OPEN_SIDES_OPTIONS } from '@buybuild/utils/listing-form/post-options';
+import { asksOwnership } from '@buybuild/utils/listing-form/post-property';
 import { asksCarSpaces, conditionOptions } from '@buybuild/utils/listing-form/post-terms';
 import { ToggleRow } from '@/features/ui/ToggleRow';
 import { CheckBox, CheckGroup, ChoiceGroup, Field, NumberInput, ReadField, fieldStyles, type FieldsProps } from '../../fields';
@@ -122,13 +123,15 @@ export function Parking({ legend, draft, update }: FieldsProps & { legend: strin
   );
 }
 
-/** Asked of a sale. */
+/** Asked of a sale, and of commercial space for rent; a loan only of a sale. */
 export function Ownership({ draft, update }: FieldsProps) {
-  if (draft.purpose !== 'sale') return null;
+  if (!asksOwnership(draft)) return null;
   return (
     <>
       <ChoiceGroup legend="Ownership" options={OWNERSHIP_OPTIONS} value={draft.ownershipType} onChange={(ownershipType) => update({ ownershipType })} />
-      <ChoiceGroup legend="Is there a loan on it?" isSegmented options={YES_NO} value={draft.isUnderLoan} onChange={(isUnderLoan) => update({ isUnderLoan })} />
+      {draft.purpose === 'sale' ? (
+        <ChoiceGroup legend="Is there a loan on it?" isSegmented options={YES_NO} value={draft.isUnderLoan} onChange={(isUnderLoan) => update({ isUnderLoan })} />
+      ) : null}
     </>
   );
 }

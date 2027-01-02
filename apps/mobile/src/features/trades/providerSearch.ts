@@ -18,12 +18,19 @@ export interface ProviderFilter {
   q?: string;
 }
 
-/** `offset` is how many are already on screen. */
+/**
+ * `offset` is how many are already on screen. Newest first, as on the website:
+ * left out, the server orders by a rating the app never shows.
+ */
 export function providerSearchPath(
   { trade, city, areas = [], q = '' }: ProviderFilter,
   offset = 0,
 ): string {
-  const query = new URLSearchParams({ limit: String(PROVIDER_PAGE_SIZE), offset: String(offset) });
+  const query = new URLSearchParams({
+    limit: String(PROVIDER_PAGE_SIZE),
+    offset: String(offset),
+    sort: 'recent',
+  });
   if (trade !== null) query.set('category', tradeCategories(trade));
   if (city !== null) query.set('city', city);
   if (city !== null && areas.length > 0) query.set('area', areas.join(','));

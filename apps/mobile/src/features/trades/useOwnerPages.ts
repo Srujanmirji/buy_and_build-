@@ -26,6 +26,7 @@ export function useReloadWork() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['my-work'] }),
       queryClient.invalidateQueries({ queryKey: ['past-work'] }),
+      queryClient.invalidateQueries({ queryKey: ['professional'] }),
     ]);
 }
 

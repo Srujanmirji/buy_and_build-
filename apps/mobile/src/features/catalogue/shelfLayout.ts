@@ -1,5 +1,6 @@
 import { cardPrice, heroCard, sellersNote } from '../marketplace/productWords.ts';
-import type { ShelfCard } from './grouping.ts';
+import type { Sku } from '@buybuild/contracts/types';
+import { groupByProduct, mergeOptions, type ShelfCard } from './grouping.ts';
 
 export type ShelfLayoutRow =
   | { kind: 'lead'; card: ShelfCard }
@@ -75,6 +76,14 @@ export const isEstimate = ({ priceRange, group }: ShelfCard) => Boolean(priceRan
 /** The first few to show on the home: the ones with a price first, otherwise in the shelf's order. */
 export function pricedFirst(cards: readonly ShelfCard[], count: number): ShelfCard[] {
   return [...cards].sort((a, b) => Number(!a.priceRange) - Number(!b.priceRange)).slice(0, count);
+}
+
+/** A few more from a product's own category, without the product or its other sizes. */
+export function relatedCards(rows: readonly Sku[], product: Sku, count: number): ShelfCard[] {
+  const others = rows.filter(
+    (row) => row.id !== product.id && (!product.group || row.group?.id !== product.group.id),
+  );
+  return pricedFirst(mergeOptions(groupByProduct(others)), count);
 }
 
 /** One material that is not cement: steel, else another with a picture. */

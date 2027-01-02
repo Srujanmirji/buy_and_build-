@@ -38,7 +38,7 @@ test('every filter becomes the parameter the API reads', () => {
     budget: '10k-25k',
     furnishing: ['semi_furnished'],
     isOwnerOnly: true,
-    isVerifiedOnly: true,
+    posted: ['verified_owner' as const, 'bnb_agent' as const],
     pgFor: '',
     hasMeals: false,
     hasPhotosOnly: false,

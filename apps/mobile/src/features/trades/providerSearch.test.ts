@@ -11,10 +11,10 @@ import {
 } from './providerSearch.ts';
 
 test('the search names the trade and the district only when there is one', () => {
-  assert.equal(providerSearchPath({ trade: null, city: null }), '/v1/providers/search?limit=24&offset=0');
+  assert.equal(providerSearchPath({ trade: null, city: null }), '/v1/providers/search?limit=24&offset=0&sort=recent');
   assert.equal(
     providerSearchPath({ trade: 'plumbing', city: 'North & Middle Andaman' }, 24),
-    '/v1/providers/search?limit=24&offset=24&category=plumbing&city=North+%26+Middle+Andaman',
+    '/v1/providers/search?limit=24&offset=24&sort=recent&category=plumbing&city=North+%26+Middle+Andaman',
   );
 });
 

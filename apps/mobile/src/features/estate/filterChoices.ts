@@ -1,6 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { formatArea } from '../../lib/area.ts';
 import { AMENITIES } from '@buybuild/utils/listing-form/amenities';
+import { OWNERSHIP_OPTIONS } from '@buybuild/utils/listing-form/post-inputs';
 import { FACING_OPTIONS, TENANT_OPTIONS } from '@buybuild/utils/listing-form/post-property';
 
 /**
@@ -8,6 +9,12 @@ import { FACING_OPTIONS, TENANT_OPTIONS } from '@buybuild/utils/listing-form/pos
  * the website's (property-filters.ts), so one reader and one writer serve both.
  */
 export interface MoreFilters {
+  /** PG only: beds in the room, any of '1' to '4'; '4' is four or more. */
+  sharing: string[];
+  /** Homes for sale, and land: RERA approved or registered. */
+  isReraOnly: boolean;
+  /** Homes for sale only: any of these. */
+  ownership: (typeof OWNERSHIP_OPTIONS)[number]['value'][];
   /** At least this many: '' or '1' to '4'. */
   bathrooms: string;
   /** Sq ft, one of AREA_STOPS, or ''. */
@@ -23,8 +30,9 @@ export interface MoreFilters {
   parking: '' | 'four_wheeler' | 'two_wheeler';
   possession: '' | NonNullable<PublicListing['possessionStatus']>;
   transaction: '' | 'new' | 'resale';
-  /** Amenity keys; a home must have them all. */
+  /** Amenity keys; a home must have them all, or any one when `isAnyAmenity`. */
   amenities: string[];
+  isAnyAmenity: boolean;
   /** Rent only: who it must be open to. */
   tenant: '' | NonNullable<PublicListing['preferredTenants']>[number];
   hasPets: boolean;
@@ -34,6 +42,9 @@ export interface MoreFilters {
 }
 
 export const NO_MORE: MoreFilters = {
+  sharing: [],
+  isReraOnly: false,
+  ownership: [],
   bathrooms: '',
   minArea: '',
   maxArea: '',
@@ -45,11 +56,55 @@ export const NO_MORE: MoreFilters = {
   possession: '',
   transaction: '',
   amenities: [],
+  isAnyAmenity: false,
   tenant: '',
   hasPets: false,
   isNonVegOk: false,
   available: '',
 };
+
+export const SHARING = [
+  { id: '1', label: 'Single room' },
+  { id: '2', label: 'Twin sharing' },
+  { id: '3', label: 'Triple sharing' },
+  { id: '4', label: '4+ sharing' },
+] as const;
+export const OWNERSHIPS = OWNERSHIP_OPTIONS.map(({ value, label }) => ({ id: value, label }));
+
+/** Who posted it, any of these: the website's URL words, and the API's. */
+export const POSTED_BY = [
+  { id: 'owner', label: 'Owner, not verified', query: 'owner_unverified' },
+  { id: 'verified_owner', label: 'Owner, Verified by Buy N Build', query: 'owner_verified' },
+  { id: 'bnb_agent', label: 'Checked agent or builder', query: 'bnb_verified_agent' },
+  { id: 'any_agent', label: 'Any agent or builder', query: 'agent' },
+] as const;
+export type PostedBy = (typeof POSTED_BY)[number]['id'];
+
+/** Everyone we have checked: what the "Checked by Buy N Build" switch asks for. */
+export const CHECKED_POSTERS: PostedBy[] = ['verified_owner', 'bnb_agent'];
+export const isCheckedOnly = (posted: readonly PostedBy[]): boolean =>
+  posted.length === CHECKED_POSTERS.length &&
+  CHECKED_POSTERS.every((kind) => posted.includes(kind));
+
+/** In the website's order, so the order they were tapped in does not make another address. */
+export const writePosted = (posted: readonly PostedBy[]): string | undefined =>
+  POSTED_BY.filter(({ id }) => posted.includes(id))
+    .map(({ id }) => id)
+    .join(',') || undefined;
+
+/** `agent` is the website's old word: nothing beside both checked kinds, any agent otherwise. */
+export function readPosted(value: string): PostedBy[] {
+  const posted = listOf(value, ids(POSTED_BY));
+  const isOldAgent = value.split(',').includes('agent') && !isCheckedOnly(posted);
+  return isOldAgent && !posted.includes('any_agent') ? [...posted, 'any_agent'] : posted;
+}
+
+export const postedLabel = (posted: readonly PostedBy[]): string =>
+  isCheckedOnly(posted)
+    ? 'Checked by us'
+    : POSTED_BY.filter(({ id }) => posted.includes(id))
+        .map(({ label }) => label)
+        .join(' or ');
 
 /** The website's stops: it drops any other value. */
 export const AREA_STOPS = ['500', '750', '1000', '1500', '2000', '3000', '5000', '10000'];
@@ -98,6 +153,9 @@ const ids = <T extends string>(options: readonly { id: T }[]) => options.map((op
 /** From a URL's values. Anything unknown is dropped: a URL is user-editable. */
 export function readMore(get: (key: string) => string): MoreFilters {
   return {
+    sharing: listOf(get('sharing'), ids(SHARING)),
+    isReraOnly: get('rera') === '1',
+    ownership: listOf(get('ownership'), ids(OWNERSHIPS)),
     bathrooms: oneOf(get('bathrooms'), ids(BATHROOMS)),
     minArea: oneOf(get('minarea'), AREA_STOPS),
     maxArea: oneOf(get('maxarea'), AREA_STOPS),
@@ -112,6 +170,7 @@ export function readMore(get: (key: string) => string): MoreFilters {
     possession: oneOf(get('possession'), ids(POSSESSIONS)),
     transaction: oneOf(get('txn'), ids(TRANSACTIONS)),
     amenities: listOf(get('amenities'), Object.keys(AMENITIES)).slice(0, MAX_AMENITIES),
+    isAnyAmenity: get('amenany') === '1',
     tenant: oneOf(
       get('tenant'),
       TENANT_OPTIONS.map((option) => option.value),
@@ -125,6 +184,9 @@ export function readMore(get: (key: string) => string): MoreFilters {
 /** Every key, undefined when unset, so `router.setParams` clears an old value. */
 export function writeMore(filters: MoreFilters): Record<string, string | undefined> {
   return {
+    sharing: [...filters.sharing].sort().join(',') || undefined,
+    rera: filters.isReraOnly ? '1' : undefined,
+    ownership: [...filters.ownership].sort().join(',') || undefined,
     bathrooms: filters.bathrooms || undefined,
     minarea: filters.minArea || undefined,
     maxarea: filters.maxArea || undefined,
@@ -137,6 +199,7 @@ export function writeMore(filters: MoreFilters): Record<string, string | undefin
     possession: filters.possession || undefined,
     txn: filters.transaction || undefined,
     amenities: [...filters.amenities].sort().join(',') || undefined,
+    amenany: filters.isAnyAmenity ? '1' : undefined,
     tenant: filters.tenant || undefined,
     pets: filters.hasPets ? '1' : undefined,
     nonveg: filters.isNonVegOk ? '1' : undefined,
@@ -170,8 +233,16 @@ export function moreLabels(filters: MoreFilters): string[] {
     (option) => option.label,
   );
   const amenities = filters.amenities.map(amenityLabel);
+  const chosen = (options: readonly { id: string; label: string }[], picked: readonly string[]) =>
+    options
+      .filter((option) => picked.includes(option.id))
+      .map((option) => option.label)
+      .join(', ');
   const available = label(AVAILABLE, filters.available);
   return [
+    chosen(SHARING, filters.sharing),
+    filters.isReraOnly ? 'RERA approved' : '',
+    chosen(OWNERSHIPS, filters.ownership),
     filters.bathrooms ? `${filters.bathrooms}+ bathrooms` : '',
     areaRange(filters),
     floorRange(filters),
@@ -180,7 +251,9 @@ export function moreLabels(filters: MoreFilters): string[] {
     label(PARKING, filters.parking),
     label(POSSESSIONS, filters.possession),
     label(TRANSACTIONS, filters.transaction),
-    amenities.length > 2 ? `${amenities.length} amenities` : amenities.join(', '),
+    amenities.length > 2
+      ? `${filters.isAnyAmenity ? 'Any of ' : ''}${amenities.length} amenities`
+      : amenities.join(filters.isAnyAmenity ? ' or ' : ', '),
     TENANT_OPTIONS.find((option) => option.value === filters.tenant)?.label,
     filters.hasPets ? 'Pets allowed' : '',
     filters.isNonVegOk ? 'Non-veg OK' : '',

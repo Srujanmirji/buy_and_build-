@@ -39,7 +39,7 @@ const DRAWN: readonly DrawnCategory[] = [
   { slug: 'safety', name: 'Safety wear' },
 ];
 
-/** The only categories the design draws as chips on Material search. */
+/** The chips on Material search until the server says which categories have a match. */
 const DRAWN_CHIPS = ['cement', 'steel', 'tiles'];
 /** The picture tiles on the Materials home, in their order. */
 const HOME_TILES = ['cement', 'steel', 'aggregates', 'concrete', 'plumbing', 'electrical', 'walling', 'tiles', 'paints'];
@@ -72,8 +72,19 @@ export function browseChips(listed: readonly ShownCategory[], chosen: string | n
   return pick(orderCategories(listed), withChosen(BROWSE_CHIPS, chosen));
 }
 
-/** The filter chips on Material search: the drawn three, then the chosen category when it is another one. */
-export function searchChips(listed: readonly ShownCategory[], chosen: string | null): ShownCategory[] {
+/**
+ * The filter chips on Material search: every category with a match for the
+ * words, and the chosen one even with none. Until the counts are `found`, or
+ * without them, the drawn three, then the chosen category when it is another one.
+ */
+export function searchChips(
+  listed: readonly ShownCategory[],
+  chosen: string | null,
+  found?: readonly (ShownCategory & { count: number })[],
+): ShownCategory[] {
+  if (found) {
+    return orderCategories(found.filter(({ slug, count }) => count > 0 || slug === chosen)).map(chipCategory);
+  }
   return pick(orderCategories(listed), withChosen(DRAWN_CHIPS, chosen)).map(chipCategory);
 }
 

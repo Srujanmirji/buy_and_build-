@@ -2,6 +2,8 @@ import { Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicProvider } from '@buybuild/contracts/types';
+import { OfferingsCard } from '@/features/experts/OfferingsCard';
+import { QualificationsCard } from '@/features/experts/QualificationsCard';
 import { ReportOrBlock } from '@/features/reveals/ReportOrBlock';
 import { Button } from '@/features/ui/Button';
 import { FactRows } from '@/features/ui/FactRows';
@@ -21,7 +23,7 @@ import { OthersInTrade } from './OthersInTrade';
 import { PastWorkRow } from './PastWorkRow';
 import { SendError } from './ProviderRow';
 import { BusinessContact } from './BusinessContact';
-import { useBusinessViewer, useOwnBusiness, usePastWork } from './useProviders';
+import { useBusinessProfile, useBusinessViewer, useOwnBusiness, usePastWork } from './useProviders';
 import { useSendInterest, type SendInterest } from './useSendInterest';
 import { WhatTheyDo } from './WhatTheyDo';
 import { WorkNeededSheet } from './WorkNeededSheet';
@@ -51,6 +53,8 @@ export function BusinessPage({
   const provider = own ?? listed;
   // Nothing about past work is shown until there is some.
   const work = usePastWork(listed.listingCode).data ?? [];
+  // Only what was added on the website; while loading or on error, the page does without.
+  const details = useBusinessProfile(listed.listingCode).data;
 
   if (interest.sent) {
     return (
@@ -113,6 +117,7 @@ export function BusinessPage({
               </View>
             </OverlapCard>
           ) : null}
+          <OfferingsCard offerings={details?.offerings ?? []} icon={tradeIcon(provider.category)} />
           {provider.about ? (
             <OverlapCard>
               <View style={styles.block}>
@@ -125,6 +130,7 @@ export function BusinessPage({
               </View>
             </OverlapCard>
           ) : null}
+          {details?.profile ? <QualificationsCard profile={details.profile} /> : null}
           <OverlapCard>
             {/* The number is asked for through its own confirm step; no part of it is here. */}
             {viewer === 'customer' ? <BusinessContact provider={provider} /> : null}

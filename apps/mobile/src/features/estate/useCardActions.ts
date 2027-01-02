@@ -75,6 +75,10 @@ export function useCardActions(listing: Listing) {
     if (chosen === 'continue' || chosen === 'edit') {
       return leave(() => router.push(ownListingHref(listing.id, listing.status)));
     }
+    // The review step holds the proof of ownership.
+    if (chosen === 'papers') {
+      return leave(() => router.push(ownListingHref(listing.id, listing.status, 'review')));
+    }
     if (chosen === 'post_again') return postAgain.mutate(listing);
     if (chosen === 'delete') return askDelete();
     run(chosen);

@@ -39,7 +39,7 @@ function CardTap({ listing, words, card, controls, actions, style }: CardTapProp
     <Pressable
       onPress={isPage ? (pageOf(listing) ?? undefined) : actions.openSheet}
       accessibilityRole="button"
-      accessibilityLabel={[words.title, words.line, words.status, words.asked, card.note]
+      accessibilityLabel={[words.title, words.line, words.status, card.verified, words.asked, card.note]
         .filter(Boolean)
         .join(', ')}
       accessibilityHint={isPage ? 'Opens the page buyers see' : 'Shows what you can do with it'}
@@ -138,7 +138,7 @@ function ReviewNote({ title, text, isRefused = false }: { title: string; text: s
 }
 
 /** The price, the name and how many asked. The count is a link once somebody has. */
-function Words({ listing, words, children }: Pick<CardProps, 'listing' | 'words'> & { children?: ReactNode }) {
+function Words({ listing, words, card, children }: Pick<CardProps, 'listing' | 'words' | 'card'> & { children?: ReactNode }) {
   const c = useColors();
   return (
     <View style={[styles.words, styles.through]}>
@@ -146,6 +146,7 @@ function Words({ listing, words, children }: Pick<CardProps, 'listing' | 'words'
         {children}
         <Text style={[textStyles.price, { color: c.ink }]}>{words.title}</Text>
         <Text style={[textStyles.bodySmall, { color: c.ink }]}>{words.line}</Text>
+        {card.verified ? <Text style={[textStyles.caption, { color: listing.isVerified ? c.good : c.muted }]}>{card.verified}</Text> : null}
         {words.asked && !words.hasAsked ? <Text style={[textStyles.caption, { color: c.muted }]}>{words.asked}</Text> : null}
       </Quiet>
       <Asked listing={listing} words={words} />
@@ -155,7 +156,7 @@ function Words({ listing, words, children }: Pick<CardProps, 'listing' | 'words'
 
 export function LargeCard(props: CardProps) {
   const c = useColors();
-  const { listing, words } = props;
+  const { listing, words, card } = props;
   return (
     <View style={[styles.large, { backgroundColor: c.page }]}>
       <CardTap {...props} style={styles.tapShape} />
@@ -164,7 +165,7 @@ export function LargeCard(props: CardProps) {
         <View style={styles.largeStatus}>{statusBadge(listing.status, words.status)}</View>
       </View>
       <View style={styles.largeFoot}>
-        <Words listing={listing} words={words} />
+        <Words listing={listing} words={words} card={card} />
         <CardButton {...props} />
       </View>
       <View style={styles.largeExtras}>
@@ -189,7 +190,7 @@ export function CompactCard(props: CardProps) {
             <OwnPhoto url={words.photo} isThumb />
           </View>
         )}
-        <Words listing={listing} words={words}>
+        <Words listing={listing} words={words} card={card}>
           <View style={styles.status}>{statusBadge(listing.status, words.status)}</View>
         </Words>
       </View>
