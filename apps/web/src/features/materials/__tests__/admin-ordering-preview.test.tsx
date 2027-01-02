@@ -14,6 +14,12 @@ import { signInAsAdmin, signInAsBuyer } from '../../../test/sessionTestUtils';
  */
 vi.mock('../../../shared/lib/materials-ordering', () => ({ MATERIALS_ORDERING: false }));
 
+// The server saying ordering is closed, which is what this page acts on.
+vi.mock('../../../shared/api/api-origin', async (original) => ({
+  ...(await original<typeof import('../../../shared/api/api-origin')>()),
+  apiFetch: vi.fn(async () => Response.json({ isOpen: false })),
+}));
+
 vi.mock('../../../shared/api/orders.api', async () => {
   const { facetsFrom, pagedFrom } = await import('../../../test/catalogue-page-mock');
   const fetchCatalogue = vi.fn();
