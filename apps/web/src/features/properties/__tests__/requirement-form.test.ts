@@ -116,4 +116,9 @@ describe('requirement form', () => {
     expect(office).not.toHaveProperty('bedrooms');
     expect(office.furnishing).toEqual(['unfurnished']);
   });
+
+  test('editing a saved plot drops the bedrooms and furnishing it was posted with', () => {
+    const plot: typeof SAVED = { ...SAVED, propertyTypes: ['plot'], bedrooms: [2], furnishing: ['unfurnished'] };
+    expect(toPatch(fromRequirement(plot), plot)).toEqual({ bedrooms: [], furnishing: [] });
+  });
 });

@@ -144,3 +144,8 @@ test('a plot asks for no bedrooms or furnishing, and answers left from another k
   assert.equal('bedrooms' in office, false);
   assert.deepEqual(office.furnishing, ['unfurnished']);
 });
+
+test('editing: a saved plot with bedrooms and furnishing from before loses both', () => {
+  const original = saved({ propertyTypes: ['plot'], bedrooms: [2], furnishing: ['unfurnished'] });
+  assert.deepEqual(toPatch(fromRequirement(original), original), { bedrooms: [], furnishing: [] });
+});
