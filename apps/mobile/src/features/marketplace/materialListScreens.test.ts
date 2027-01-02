@@ -12,6 +12,7 @@ import ts from 'typescript';
 import * as barMetrics from '../navigation/barMetrics.ts';
 import * as enquiry from './enquiry.ts';
 import * as materialList from './materialList.ts';
+import * as productWords from './productWords.ts';
 
 /** Anything a screen reaches for that the test does not care about. */
 const anything = (): unknown =>
@@ -403,4 +404,26 @@ test('what a guest ticked and typed is theirs once signed in, and nobody else’
   change((list) => materialList.addItem(materialList.claimList(list, 'u2'), 'C'));
   assert.deepEqual(sheet().picked, ['a', 'b']);
   assert.equal(sheet().message, '');
+});
+
+test('a quantity at the limit says what the limit is', () => {
+  const { ListItemCard } = load<{ ListItemCard: (props: object) => Drawn }>('./ListItemCard.tsx', {
+    react: { useState: (initial: unknown) => [initial, () => {}] },
+    'react-native': { ...STYLES, View: 'View', Text: 'Text', TextInput: 'TextInput' },
+    '@/lib/theme': { radius: {}, textStyles: {}, minTouch: 44 },
+    '@/lib/useColors': { useColors: () => ({}) },
+    './enquiry': enquiry,
+    './productWords': productWords,
+  });
+  const lines = (quantity: number) =>
+    said(
+      all(
+        ListItemCard({
+          product: { name: 'UltraTech PPC', unit: 'bag', quantity, shopCount: 0 },
+          pincode: null,
+        }),
+      ),
+    );
+  assert.ok(lines(enquiry.MAX_QUANTITY).includes('Up to 10,00,000'));
+  assert.ok(!lines(enquiry.MAX_QUANTITY - 1).includes('Up to 10,00,000'));
 });

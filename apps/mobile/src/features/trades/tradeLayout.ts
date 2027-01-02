@@ -1,4 +1,5 @@
 import { tradeLabel as catalogueLabel, tradeTerms } from '@buybuild/contracts/trade-labels';
+import { findKinds } from './catalogue.ts';
 import { interestService, tradeLabel, tradePlural } from './providerDisplay.ts';
 import { TRADES, findTrade } from './tradeList.ts';
 
@@ -31,11 +32,21 @@ export const SEARCH_CHIPS: readonly string[] = [
   ...TRADES.map((trade) => trade.code).filter((code) => !SEARCH_FIRST.includes(code)),
 ];
 
-/** Search's chips with `chosen`: a trade outside the twelve gets its own, first, so it can be seen and cleared. */
+/** Search's chips, `chosen` first so it is seen without swiping; it is added when it is not one of the twelve. */
 export function searchChips(chosen: string | null): readonly string[] {
-  return chosen === null || SEARCH_CHIPS.includes(chosen)
+  return chosen === null
     ? SEARCH_CHIPS
-    : [chosen, ...SEARCH_CHIPS];
+    : [chosen, ...SEARCH_CHIPS.filter((chip) => chip !== chosen)];
+}
+
+/** Kinds of work offered under the search box. */
+const SUGGESTED = 3;
+
+/** The kinds the typed words name, to pick in one tap, also while another trade is chosen. */
+export function suggestedKinds(words: string, chosen: string | null) {
+  return findKinds(words)
+    .filter((kind) => kind.slug !== chosen)
+    .slice(0, SUGGESTED);
 }
 
 const PAGE_CHIPS = ['all', 'architects', 'plumbers', 'electricians', 'contractors'];

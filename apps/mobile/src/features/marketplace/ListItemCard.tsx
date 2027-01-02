@@ -5,6 +5,7 @@ import { OverlapCard } from '@/features/ui/OverlapCard';
 import { RoundIconButton } from '@/features/ui/RoundIconButton';
 import { TextLink } from '@/features/ui/TextLink';
 import { minTouch, radius, textStyles } from '@/lib/theme';
+import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { MAX_QUANTITY } from './enquiry';
 import type { ListedProduct } from './materialList';
@@ -33,6 +34,9 @@ export function ListItemCard({
   const [isFocused, setFocused] = useState(false);
   const { name, unit, quantity, shopCount, priceRange, category, imageUrl } = product;
   const many = manyOf(unit);
+  // Typing more is cut to the limit, so say what it is.
+  const limit = quantity >= MAX_QUANTITY ? 'Up to 10,00,000' : '';
+  useAnnounce(limit);
   const label = `How many ${many} of ${name}? Optional`;
   const price = pincode && shopCount > 0 ? priceWords(priceRange, unit) : null;
   const shops =
@@ -106,6 +110,14 @@ export function ListItemCard({
         />
         <Text style={[textStyles.note, { color: c.muted }]}>{many}</Text>
       </View>
+      {limit ? (
+        <Text
+          style={[textStyles.note, styles.limit, { color: c.muted }]}
+          accessibilityLiveRegion="polite"
+        >
+          {limit}
+        </Text>
+      ) : null}
       <TextLink
         label="Remove"
         accessibilityLabel={`Remove ${name} from your list`}
@@ -138,5 +150,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     borderCurve: 'continuous',
   },
+  limit: { marginTop: 6 },
   focused: { outlineWidth: 3, outlineOffset: 3 },
 });

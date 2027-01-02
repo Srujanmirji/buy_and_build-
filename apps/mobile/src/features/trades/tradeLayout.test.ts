@@ -6,6 +6,7 @@ import {
   SEARCH_CHIPS,
   otherTrades,
   searchChips,
+  suggestedKinds,
   shownService,
   tradeChips,
 } from './tradeLayout.ts';
@@ -53,8 +54,19 @@ test('an interest sent in the website’s words reads as the trade, and other wo
   assert.equal(shownService('Wiring & Elecrtician', 'contractors'), 'Electrician');
 });
 
-test('Search shows the chosen trade’s chip even when it is not one of the twelve', () => {
+test('Search puts the chosen trade’s chip first, so it is seen without swiping', () => {
   assert.deepEqual(searchChips(null), SEARCH_CHIPS);
-  assert.deepEqual(searchChips('plumbers'), SEARCH_CHIPS);
+  const plumbers = searchChips('plumbers');
+  assert.equal(plumbers[0], 'plumbers');
+  assert.deepEqual([...plumbers].sort(), [...SEARCH_CHIPS].sort());
   assert.deepEqual(searchChips('lock'), ['lock', ...SEARCH_CHIPS]);
+});
+
+test('with a trade chosen, words that name another one still offer it', () => {
+  const slugs = (words: string, chosen: string | null) =>
+    suggestedKinds(words, chosen).map((kind) => kind.slug);
+  assert.deepEqual(slugs('painter', 'electricians'), ['painting']);
+  assert.deepEqual(slugs('painter', 'painting'), []);
+  assert.deepEqual(slugs('painter', null), ['painting']);
+  assert.equal(slugs('a', null).length, 3);
 });
