@@ -419,7 +419,13 @@ test('what a guest ticked and typed is theirs once signed in, and nobody else’
 test('a quantity at the limit says what the limit is', () => {
   const { ListItemCard } = load<{ ListItemCard: (props: object) => Drawn }>('./ListItemCard.tsx', {
     react: { useState: (initial: unknown) => [initial, () => {}] },
-    'react-native': { ...STYLES, View: 'View', Text: 'Text', TextInput: 'TextInput' },
+    'react-native': {
+      ...STYLES,
+      View: 'View',
+      Text: 'Text',
+      TextInput: 'TextInput',
+      useWindowDimensions: () => ({ fontScale: 1 }),
+    },
     '@/lib/theme': { radius: {}, textStyles: {}, minTouch: 44 },
     '@/lib/useColors': { useColors: () => ({}) },
     './enquiry': enquiry,
@@ -517,4 +523,16 @@ test('Remove takes a tap on its own words, not across the card', () => {
 test('the quantity pad on iPhone has a Done key', () => {
   const [box] = of(drawnRow('./ListItemCard.tsx', 'ListItemCard', 1, LISTED), 'TextInput');
   assert.equal(box?.returnKeyType, 'done');
+});
+
+test('the quantity box widens with the text, and stays 112 at the usual size', () => {
+  const box = (fontScale: number) => {
+    const [input] = of(drawnRow('./ListItemCard.tsx', 'ListItemCard', fontScale, LISTED), 'TextInput');
+    return styled(input!).width;
+  };
+  assert.equal(box(0.85), 112);
+  assert.equal(box(1), 112);
+  assert.equal(box(2), 224);
+  // Past this the digits stop growing, so the box does too.
+  assert.equal(box(3.1), 280);
 });
