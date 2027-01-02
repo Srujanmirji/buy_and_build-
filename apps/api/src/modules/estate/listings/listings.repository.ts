@@ -1236,6 +1236,8 @@ export class EstateRepository {
         code: listings.listingCode,
         name: listings.title,
         ownerUserId: listings.postedByUserId,
+        // The poster as this listing's page names them, for the Blocked people list.
+        posterName: sql<string | null>`(${SELLER_NAME})`,
         secondaryPhone: listings.secondaryPhone,
         shareWithAgents: listings.shareWithAgents,
       })

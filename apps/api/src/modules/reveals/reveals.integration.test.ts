@@ -404,8 +404,23 @@ test('blocking is refused for yourself, idempotent, and only from the owner’s 
 
   // A buyer blocks the listing's owner from the listing page: one way, so the owner's leads are untouched.
   await blocks.block(buyer, { from: 'listing', ref: listing.listingCode });
-  assert.deepEqual((await blocks.list(buyer)).map((row) => row.label), ['Flat']);
+  // The person as the listing page names them, not the listing's title.
+  assert.deepEqual((await blocks.list(buyer)).map((row) => row.label), ['Owner']);
   assert.ok(JSON.stringify(await blocks.list(buyer)).match(/\+91/) === null, 'the list carries no number');
+});
+
+test('a block from a listing names its poster no more fully than the page, and never by a number', async () => {
+  const { pg, user, owner, post, reveals } = await setup();
+  const listing = await post('30x40 plot off Gokul Road');
+  const named = async (fullName: string | null) => {
+    await pg.query('update identity.users set full_name = $1 where id = $2', [fullName, owner]);
+    return (await reveals.ownerOf('listing', listing.listingCode))?.label;
+  };
+  await user();
+
+  assert.equal(await named('Manjunath Joshi'), 'Manjunath J.');
+  assert.equal(await named(null), '30x40 plot off Gokul Road');
+  assert.equal(await named('9876543210'), '30x40 plot off Gokul Road');
 });
 
 test('blocking someone from a listing hides their live listings and businesses, until unblocked', async () => {
