@@ -62,3 +62,93 @@ test('a new listing form waits until the sign-in is known', () => {
   ]);
   assert.deepEqual(drawn({ isRestoring: false, uncheckedReason: null }), ['NewBusiness']);
 });
+
+/** A Services page as drawn, with everything it imports stood in for. Returns every element's props by type. */
+function page(screen: string, params: object, pushed: object[]) {
+  const { outputText } = ts.transpileModule(
+    readFileSync(new URL(`../../app/(services)/${screen}`, import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.React,
+        jsxFactory: 'h',
+        jsxFragmentFactory: 'Fragment',
+        target: ts.ScriptTarget.ES2022,
+      },
+    },
+  );
+  const anything = (): unknown =>
+    new Proxy(function () {}, { get: () => anything(), apply: () => anything() });
+  const named = (...names: string[]) => Object.fromEntries(names.map((name) => [name, name]));
+  const slots: unknown[] = [];
+  let slot = 0;
+  const stands: Record<string, object> = {
+    react: {
+      useState: (initial: unknown) => {
+        const mine = slot++;
+        if (!(mine in slots)) slots[mine] = initial;
+        return [slots[mine], (next: unknown) => void (slots[mine] = next)];
+      },
+      useEffect: () => {},
+      useRef: () => ({ current: null }),
+    },
+    'expo-router': {
+      Stack: { Screen: 'Screen' },
+      router: { push: (to: object) => pushed.push(to), setParams: () => {} },
+      useLocalSearchParams: () => params,
+    },
+    'react-native': {
+      StyleSheet: { create: (styles: object) => styles },
+      FlatList: 'FlatList',
+      ScrollView: 'ScrollView',
+      View: 'View',
+    },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0, top: 0 }) },
+    '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
+    '@/features/trades/useDirectoryArea': { useDirectoryArea: () => ({ areas: [] }) },
+    '@/features/trades/useProviders': { useProviders: () => ({ error: null }) },
+    '@/features/trades/tradeLayout': { searchChips: () => [], suggestedKinds: () => [] },
+    '@/features/ui/SearchPill': named('SearchPill'),
+    '@/features/ui/SectionTitle': named('SectionTitle'),
+    '@/features/ui/StatusBarCover': { useScrolled: () => ({ scrolling: {} }) },
+    '@/lib/theme': { pageEdge: 16, textStyles: {} },
+    '@/lib/useColors': { useColors: () => ({}) },
+    '@/lib/useKeyboardInset': { useKeyboardInset: () => 0 },
+  };
+  const h = (type: unknown, given: object | null, ...children: unknown[]) => ({
+    type,
+    props: { ...given, children },
+  });
+  const exports: { default?: () => Drawn } = {};
+  new Function('require', 'exports', 'h', 'Fragment', outputText)(
+    (name: string) => stands[name] ?? anything(),
+    exports,
+    h,
+    'Fragment',
+  );
+  const all = (each: unknown): Drawn[] => {
+    if (Array.isArray(each)) return each.flatMap(all);
+    if (typeof each !== 'object' || each === null || !('props' in each)) return [];
+    const { props } = each as Drawn;
+    return [each as Drawn, ...all([props.children, props.ListHeaderComponent])];
+  };
+  // Drawn twice: React draws again at once where a drawing changes its own state.
+  exports.default?.();
+  slot = 0;
+  const drawing = all(exports.default?.());
+  return (type: string) => drawing.filter((each) => each.type === type).map((each) => each.props);
+}
+
+test('the search bar on Services home asks Search for the keyboard', () => {
+  const pushed: { params: { typing: string } }[] = [];
+  const of = page('(pros)/services.tsx', {}, pushed);
+  (of('SearchPill')[0]!.onPress as () => void)();
+  assert.deepEqual(pushed.map(({ params }) => params.typing), ['1']);
+});
+
+test('Search focuses its box only when asked to', () => {
+  const box = (params: object) => page('(find)/services/search.tsx', params, [])('SearchPill')[0]!;
+  assert.equal(box({ typing: '1' }).autoFocus, true);
+  assert.equal(box({}).autoFocus, false);
+  assert.equal(box({ typing: '' }).autoFocus, false);
+});
