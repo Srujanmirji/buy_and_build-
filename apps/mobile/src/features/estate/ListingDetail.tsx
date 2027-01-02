@@ -295,7 +295,9 @@ export function ListingDetail({
             }
             onClose={close}
             footer={
-              !revealed && !refusal && contact.state.kind === 'signed_out' ? (
+              revealed ? (
+                <Button label="Call now" icon="phone" onPress={() => call(revealed.phone)} />
+              ) : !refusal && contact.state.kind === 'signed_out' ? (
                 <SignInButtons contact={contact} />
               ) : undefined
             }
@@ -309,9 +311,7 @@ export function ListingDetail({
                   onCall={call}
                   onSimilar={searchSimilar}
                 />
-                {revealed ? (
-                  <Button label="Call now" icon="phone" onPress={() => call(revealed.phone)} />
-                ) : (
+                {revealed ? null : (
                   <Button label="Close" variant="secondary" onPress={close} />
                 )}
               </View>

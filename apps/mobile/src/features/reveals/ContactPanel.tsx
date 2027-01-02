@@ -95,25 +95,28 @@ export function ContactPanel({
         isVisible={contact.isOpen}
         title={revealed ? revealed.name : `Contact ${name ?? who}`}
         onClose={contact.close}
-        footer={state.kind === 'signed_out' ? <SignInButtons contact={contact} /> : undefined}
-      >
-        {revealed ? (
-          <View style={styles.block}>
-            <RevealedCard
-              who={who}
-              line={line}
-              revealed={revealed}
-              quota={quota}
-              tone={tone}
-              onCall={call}
-              onFind={findInAccount}
-            />
+        footer={
+          revealed ? (
             <Button
               label={`Call ${revealed.name}`}
               icon="phone"
               onPress={() => call(revealed.phone)}
             />
-          </View>
+          ) : state.kind === 'signed_out' ? (
+            <SignInButtons contact={contact} />
+          ) : undefined
+        }
+      >
+        {revealed ? (
+          <RevealedCard
+            who={who}
+            line={line}
+            revealed={revealed}
+            quota={quota}
+            tone={tone}
+            onCall={call}
+            onFind={findInAccount}
+          />
         ) : (
           <RevealSteps
             contact={contact}
@@ -130,6 +133,5 @@ export function ContactPanel({
 
 const styles = StyleSheet.create({
   inline: { gap: 12 },
-  block: { gap: 12 },
   note: { textAlign: 'center' },
 });
