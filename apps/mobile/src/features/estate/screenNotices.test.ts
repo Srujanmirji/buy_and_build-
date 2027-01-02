@@ -1248,3 +1248,59 @@ test('Filters counts the words in the box after a pause, and shows no count for 
   // The search's own words, set while the sheet was closed, are counted at once.
   assert.deepEqual(draw('', 'Vid'), { asked: [''], count: '16 homes', applied: '' });
 });
+
+test('trying the check for your own home again keeps contact shut, and counts the visit once', async () => {
+  let answer: () => Promise<object[]> = () => Promise.reject(new Error('offline'));
+  const check = new QueryObserver(new QueryClient(), {
+    queryKey: ['my-listings', 'u1'],
+    queryFn: () => answer(),
+    retry: false,
+  });
+  const stop = check.subscribe(() => {});
+  const counted: string[] = [];
+  let last: unknown[] = [];
+  /** Draws the page, running its effect as React would: only when what it watches changed. */
+  const draw = () => {
+    const { default: Page } = load('../../app/properties/[code].tsx', {
+      ...phone,
+      react: {
+        useEffect: (run: () => void, watched: unknown[]) => {
+          if (watched.some((each, index) => each !== last[index])) run();
+          last = watched;
+        },
+      },
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+      '@/lib/api': { ApiError: Error },
+      '@/lib/useBottomInset': { useBottomInset: () => 0 },
+      'expo-router': { useLocalSearchParams: () => ({ code: 'BB-1' }), Stack: { Screen: 'Screen' } },
+      '@/features/estate/listingPage': listingPage,
+      '@/features/estate/estate.client': { recordListingView: (code: string) => void counted.push(code) },
+      '@/features/estate/ListingDetail': { ListingDetail: 'ListingDetail' },
+      '@/features/estate/useListings': {
+        useListing: () => ({ data: { listingCode: 'BB-1', isAvailable: true } }),
+        useMyListings: () => check.getCurrentResult(),
+        useUnavailableListing: () => ({}),
+      },
+    });
+    return all(Page?.()).find((each) => each.type === 'ListingDetail')?.props.ownerCheck as
+      | { isRetrying: boolean; retry: () => void }
+      | undefined;
+  };
+  const settle = () => new Promise((done) => setTimeout(done, 5));
+
+  await settle();
+  const failed = draw();
+  assert.equal(failed?.isRetrying, false);
+
+  let arrive: (mine: object[]) => void = () => {};
+  answer = () => new Promise((done) => void (arrive = done));
+  failed?.retry();
+  await settle();
+  assert.equal(draw()?.isRetrying, true);
+
+  arrive([]);
+  await settle();
+  assert.equal(draw(), undefined);
+  assert.deepEqual(counted, ['BB-1']);
+  stop();
+});

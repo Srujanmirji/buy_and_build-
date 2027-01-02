@@ -40,7 +40,9 @@ export default function PropertyDetail() {
   const missing = missingView(isNotFound, stub);
   // Once per open of a live page that is not the viewer's own; never waits on, or fails, the page.
   // isOwn settles after the page does, so wait for the owner check before counting.
-  const isChecked = !user || mine !== undefined || ownCheck.isError;
+  // `isError` would drop while a failed check is tried again, and count the same open twice.
+  const isUnknown = isOwnerUnknown(ownCheck);
+  const isChecked = !user || mine !== undefined || isUnknown;
   const isCountable = shouldRecordView(listing.data, isOwn) && isChecked;
   useEffect(() => {
     if (isCountable && code) recordListingView(code);
@@ -57,7 +59,7 @@ export default function PropertyDetail() {
           listing={listing.data}
           own={own}
           ownerCheck={
-            isOwnerUnknown(ownCheck)
+            isUnknown
               ? { isRetrying: ownCheck.isFetching, retry: () => void ownCheck.refetch() }
               : undefined
           }
