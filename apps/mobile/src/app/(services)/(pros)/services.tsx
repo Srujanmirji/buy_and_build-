@@ -7,18 +7,17 @@ import { SectionHeader } from '@/features/navigation/SectionHeader';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { AreaSheet } from '@/features/trades/AreaSheet';
 import { HomeTiles } from '@/features/trades/HomeTiles';
-import { IconRow, RowsCard } from '@/features/trades/IconRow';
 import { WithSent } from '@/features/trades/InterestSent';
 import { PeopleRow } from '@/features/trades/PeopleRow';
 import { ProviderRow } from '@/features/trades/ProviderRow';
+import { ServiceCardSection } from '@/features/trades/ServiceCardSection';
 import { ServicesLoading } from '@/features/trades/ServicesLoading';
 import { ServicesProblem } from '@/features/trades/ServicesProblem';
 import { ListWorkCard } from '@/features/trades/TintCard';
 import { ToolStrip } from '@/features/trades/ToolStrip';
-import { TradeTiles } from '@/features/trades/TradeTiles';
 import { directoryHeading, tradeAndPlace } from '@/features/trades/providerDisplay';
 import { areaNote } from '@/features/trades/providerSearch';
-import { HOME_TRADES } from '@/features/trades/tradeLayout';
+import { SERVICE_CARDS } from '@/features/trades/serviceCards';
 import { useDirectoryArea } from '@/features/trades/useDirectoryArea';
 import { useProviders } from '@/features/trades/useProviders';
 import { useSendInterest } from '@/features/trades/useSendInterest';
@@ -36,7 +35,7 @@ const NEAR_YOU = 2;
 
 /**
  * Services' Home, for anybody: browsing needs no account. People in the person's
- * own district first, then trades to pick from. The whole directory is in the
+ * own district first, then the website's service cards. The whole directory is in the
  * Search tab.
  */
 export default function Services() {
@@ -58,9 +57,6 @@ export default function Services() {
       pathname: '/services/search',
       params: { trade: '', q: '', all: area.all ?? '' },
     });
-  const openTrade = (trade: string) =>
-    router.push({ pathname: '/trades/[trade]', params: { trade, all: area.all ?? '' } });
-
   const openTrades = () => router.push({ pathname: '/trades', params: { all: area.all ?? '' } });
 
   const people = (data?.items ?? []).slice(0, PEOPLE);
@@ -138,20 +134,20 @@ export default function Services() {
         ) : null}
         <View style={[styles.section, sides]}>
           <SectionTitle
-            title="Find by trade"
-            action={{ onPress: openTrades, accessibilityLabel: 'See all trades' }}
+            title="Find a service"
+            action={{
+              label: 'Search',
+              onPress: openTrades,
+              accessibilityLabel: 'Search all services',
+            }}
           />
-          <TradeTiles trades={HOME_TRADES} onOpen={openTrade} />
+          <View style={styles.sections}>
+            {SERVICE_CARDS.map((section) => (
+              <ServiceCardSection key={section.name} section={section} all={area.all ?? ''} />
+            ))}
+          </View>
         </View>
         <View style={[styles.section, styles.cards, sides]}>
-          <RowsCard>
-            <IconRow
-              icon="briefcase"
-              title="Expert consultants"
-              subtitle="Advice before you buy or build"
-              onPress={() => router.push('/experts')}
-            />
-          </RowsCard>
           <ListWorkCard />
         </View>
         <View style={[styles.section, sides]}>
@@ -204,5 +200,6 @@ const styles = StyleSheet.create({
   search: { paddingTop: 14 },
   who: { paddingTop: 4, paddingBottom: 12, gap: 2 },
   section: { paddingTop: 16, gap: 6 },
+  sections: { gap: 20 },
   cards: { gap: 12 },
 });

@@ -3,7 +3,7 @@
  * lives in the URL), what they ask the server, and the words about an expert.
  */
 import type { ProfessionalProfile, PublicProvider } from '@buybuild/contracts/types';
-import { EXPERT_ROLES, findRole, type ExpertRole } from './expertRoles.ts';
+import { EXPERT_ROLES, expertTerms, findRole, type ExpertRole } from './expertRoles.ts';
 
 /** The server refuses longer words. */
 export const MAX_EXPERT_SEARCH = 160;
@@ -58,8 +58,9 @@ export function expertQuery(filters: ExpertFilters, offset: number): string {
       .map((part) => part.trim())
       .filter(Boolean)
       .join(',');
+  const role = findRole(filters.type);
   const pairs: [string, string][] = [
-    ['type', list(findRole(filters.type)?.term ?? '')],
+    ['type', role ? list(expertTerms(role).join(',')) : ''],
     ['city', list(filters.city)],
     ['q', filters.q],
   ];

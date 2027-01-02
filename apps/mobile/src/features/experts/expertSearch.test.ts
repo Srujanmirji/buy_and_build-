@@ -42,7 +42,7 @@ test('nothing empty is sent, and no comma part the server would refuse', () => {
   assert.equal(expertQuery({ type: '', q: '', city: '' }, 0), 'offset=0');
   assert.equal(
     expertQuery({ type: 'legal', q: 'a, b', city: 'Hubballi,' }, 12),
-    'offset=12&type=Legal%20%2F%20Compliance%20Consultant&city=Hubballi&q=a%2C%20b',
+    'offset=12&type=LEGAL%20%2F%20COMPLIANCE%20CONSULTANT&city=Hubballi&q=a%2C%20b',
   );
 });
 
