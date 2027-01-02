@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoadingSkeleton } from '@/features/ui/LoadingSkeleton';
 import { SectionTitle } from '@/features/ui/SectionTitle';
+import { TextLink } from '@/features/ui/TextLink';
 import { radius, scale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { BuilderMark } from './BuilderMark';
@@ -18,29 +20,42 @@ export function BrowseBuilders({ city, bleed }: { city: string; bleed: { left: n
         title="Browse by builder"
         action={{ accessibilityLabel: 'See all builders', onPress: () => router.push('/builders') }}
       />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginLeft: -bleed.left, marginRight: -bleed.right }}
-        contentContainerStyle={[styles.row, { paddingLeft: bleed.left, paddingRight: bleed.right }]}
-      >
-        {(builders.data?.items ?? []).map(({ slug, name, logoUrl, projectCount }) => {
-          const count = `${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`;
-          return (
-            <Pressable
-              key={slug}
-              onPress={() => router.push(builderPath(slug))}
-              accessibilityRole="button"
-              accessibilityLabel={`${name}, ${count}`}
-              style={({ pressed }) => [styles.card, { backgroundColor: c.page }, pressed && styles.pressed]}
-            >
-              <BuilderMark name={name} logoUrl={logoUrl} size={44} fill={c.tint} />
-              <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{name}</Text>
-              <Text style={[textStyles.note, { color: c.muted }]}>{count}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {builders.isPending ? (
+        <LoadingSkeleton label="Loading builders" variant="small" count={2} />
+      ) : !builders.data ? (
+        <View accessibilityRole="alert">
+          <Text style={[textStyles.body, { color: c.ink }]}>Couldn’t load builders.</Text>
+          <TextLink label="Try again" variant="strong" onPress={() => void builders.refetch()} />
+        </View>
+      ) : builders.data.items.length === 0 ? (
+        <Text style={[textStyles.body, { color: c.muted }]}>
+          {city ? `No builders listed in ${city} yet.` : 'No builders listed yet.'}
+        </Text>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginLeft: -bleed.left, marginRight: -bleed.right }}
+          contentContainerStyle={[styles.row, { paddingLeft: bleed.left, paddingRight: bleed.right }]}
+        >
+          {builders.data.items.map(({ slug, name, logoUrl, projectCount }) => {
+            const count = `${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`;
+            return (
+              <Pressable
+                key={slug}
+                onPress={() => router.push(builderPath(slug))}
+                accessibilityRole="button"
+                accessibilityLabel={`${name}, ${count}`}
+                style={({ pressed }) => [styles.card, { backgroundColor: c.page }, pressed && styles.pressed]}
+              >
+                <BuilderMark name={name} logoUrl={logoUrl} size={44} fill={c.tint} />
+                <Text style={[textStyles.rowTitle, styles.name, { color: c.ink }]}>{name}</Text>
+                <Text style={[textStyles.note, { color: c.muted }]}>{count}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
     </View>
   );
 }
