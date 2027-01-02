@@ -17,17 +17,16 @@ export function useScrollIntoView(isTyping: boolean) {
   const insets = useSafeAreaInsets();
   /** The field being typed in, and its height when last looked at. */
   const typed = useRef<{ field: unknown; height: number }>(null);
-  const showView = (target: Pick<View, 'measureInWindow'>, isAnimated = true) =>
+  const showView = (
+    target: Pick<View, 'measureInWindow'>,
+    isAnimated = true,
+    hasGrown = false,
+  ) =>
     scroll.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) =>
       target.measureInWindow((_targetX, targetTop, _targetWidth, targetHeight) => {
         const field = TextInput.State.currentlyFocusedInput();
-        const isTyped = target === field;
-        if (isTyped) typed.current = { field, height: targetHeight };
-        const by = scrollToShow(
-          { top: targetTop, height: targetHeight },
-          { top, height },
-          isTyped,
-        );
+        if (target === field) typed.current = { field, height: targetHeight };
+        const by = scrollToShow({ top: targetTop, height: targetHeight }, { top, height }, hasGrown);
         if (by === 0) return;
         // A sheet's scroll view starts well below the status bar, so nothing is under it there.
         const underClock = process.env.EXPO_OS === 'ios' ? Math.max(0, insets.top - top) : 0;
@@ -35,29 +34,30 @@ export function useScrollIntoView(isTyping: boolean) {
         scroll.current?.scrollTo({ y, animated: isAnimated });
       }),
     );
-  const showField = () => {
+  const showField = (hasGrown = false) => {
     const field = TextInput.State.currentlyFocusedInput();
     if (process.env.EXPO_OS !== 'ios' || !isTyping || !field) return;
-    showView(field);
+    showView(field, true, hasGrown);
   };
   // A box that grows with its words would otherwise grow out of sight. Only growth counts, so
   // something else arriving on the page does not pull a person back to the field.
   const followGrowth = () => {
     const field = TextInput.State.currentlyFocusedInput();
     field?.measureInWindow((_x, _y, _width, height) => {
-      if (typed.current?.field !== field) typed.current = { field, height };
-      else if (height > typed.current.height) showField();
+      const before = typed.current;
+      typed.current = { field, height };
+      if (before?.field === field && height > before.height) showField(true);
     });
   };
   // iOS scrolls to the field too, flush with the edge, which cuts its focus ring: once it has finished, ask again.
-  const showSettled = useEffectEvent(showField);
+  const showSettled = useEffectEvent(() => showField());
   useEffect(() => {
     const subscription = Keyboard.addListener('keyboardDidShow', () => showSettled());
     return () => subscription.remove();
   }, []);
   const scrollProps = {
     ref: scroll,
-    onLayout: showField,
+    onLayout: () => showField(),
     onContentSizeChange: followGrowth,
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       offset.current = event.nativeEvent.contentOffset.y;
