@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useDebounced } from '@/features/home/useCitySearch';
 import { BudgetBars } from '@/features/ui/BudgetBars';
 import { Button } from '@/features/ui/Button';
 import { Chip } from '@/features/ui/Chip';
@@ -102,6 +103,7 @@ const MORE_WORDS = {
   pg: 'Amenities',
 };
 const RENT_WORDS = 'Tenants, pets, area, floor, amenities';
+const COUNT_AFTER_MS = 300;
 
 export interface FilterSheetProps {
   isVisible: boolean;
@@ -127,8 +129,13 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
   const [draft, setDraft] = useState(filters);
   const [wasVisible, setWasVisible] = useState(isVisible);
   const [isMore, setMore] = useState(false);
-  // The words typed join the draft when the field is left, so the count is not asked for at every letter.
   const [words, setWords] = useState(filters.q);
+  // Counted after a pause, not at every letter. Read from the box itself: Android's
+  // Back closes the keyboard without leaving it.
+  const typed = words.trim();
+  const paused = useDebounced(typed, COUNT_AFTER_MS);
+  // The search's own words need no pause: opening shows their count at once.
+  const settled = typed === filters.q.trim() ? typed : paused;
   // Each opening starts from the search, not from a draft that was closed.
   if (isVisible !== wasVisible) {
     setWasVisible(isVisible);
@@ -140,7 +147,7 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
   }
   const deal = dealOf(purpose, filters);
   // What the draft will really ask: a choice hidden by a later one does not narrow it.
-  const asked = fitting(purpose, draft);
+  const asked = fitting(purpose, { ...draft, q: settled });
   const offered = offeredFilters(purpose, draft);
   const moreCount = moreLabels(asked).length;
   const preview = useListings(purpose, asked, isVisible);
@@ -154,7 +161,8 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
     setDraft({ ...dealSearch(deal, filters.city, filters.q).filters, sort: filters.sort });
   };
 
-  const total = preview.data?.total;
+  // Older words' count is not shown against the ones now in the box.
+  const total = settled === typed ? preview.data?.total : undefined;
   const isPg = deal === 'pg';
   const isCommercial = deal === 'commercial';
   const countLine = total === undefined ? undefined : countWords(deal, total);
@@ -198,8 +206,6 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
                 label={isPg ? 'College, office or area' : 'Area or landmark'}
                 value={words}
                 onChangeText={setWords}
-                onBlur={() => set('q', words.trim())}
-                onSubmitEditing={() => set('q', words.trim())}
                 placeholder={filters.city ? `Anywhere in ${filters.city}` : 'Anywhere'}
                 maxLength={MAX_SEARCH_TEXT}
                 autoCorrect={false}
@@ -311,8 +317,9 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
           <Button
             label={SHOW_WORDS[deal]}
             accessibilityLabel={countLine ? `${SHOW_WORDS[deal]}, ${countLine}` : SHOW_WORDS[deal]}
-            onPress={() => onApply({ ...asked, q: words.trim() })}
-            isLoading={preview.isFetching && total === undefined}
+            onPress={() => onApply({ ...asked, q: typed })}
+            // Words just typed can be searched without waiting for their count.
+            isLoading={typed === filters.q.trim() && preview.isFetching && total === undefined}
           />
         </StickyAction>
       </View>

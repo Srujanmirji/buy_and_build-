@@ -8,6 +8,7 @@ import {
   type MutationObserverOptions,
 } from '@tanstack/react-query';
 import ts from 'typescript';
+import * as layoutRules from '../account/layoutRules.ts';
 import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
 import { tabMethod } from '../navigation/sections.ts';
@@ -18,6 +19,7 @@ import * as requirementForm from '../requirements/requirementForm.ts';
 import { signInReturn } from '../trades/providerSearch.ts';
 import * as deals from './deals.ts';
 import * as listingPage from './listingPage.ts';
+import * as searchFilters from './searchFilters.ts';
 import { EMPTY_FILTERS } from './searchFilters.ts';
 
 const anything = (): unknown =>
@@ -936,7 +938,7 @@ test('the clock is dark over the pale strip on your own listing, and white once 
     '@/features/ui/PhotoTop': { PHOTO_LAP: 0 },
     '@/lib/api': { ApiError: Error },
     '@/features/reveals/useContact': { useContact: () => ({}) },
-    './stickyAction': { stickyAction: () => ({ kind: 'none' }), listingStanding: words },
+    './stickyAction': { stickyAction: () => ({ kind: 'none' }), listingStanding: words, canOpenContact: () => false },
     './listingDisplay': { listingPhotos: () => [], priceParts: () => ({ amount: '1' }) },
     './listingPage': { floorPlanUrls: () => [] },
     './detail/detailModel': { contactPoster: () => 'owner', ownerCard: () => null },
@@ -998,6 +1000,7 @@ const phoneAt = (fontScale: number) => ({
     ...phone['react-native'],
     useWindowDimensions: () => ({ width: 412, fontScale }),
     Text: 'Text',
+    View: 'View',
     Pressable: 'Pressable',
   },
   '@/lib/theme': { ...phone['@/lib/theme'], stackFromScale: 1.35 },
@@ -1088,4 +1091,224 @@ test('a product added from a shop page remembers that shop', () => {
   });
   ShopProductRow?.({ row: [{ skuCode: 'A', name: 'Cement' }], isWide: true, sellerId: 's1' });
   assert.deepEqual(asked, [['A', 'Cement', 's1']]);
+});
+
+test('Home’s big card stays one column at large text, so Visit cannot move off it', () => {
+  const card = (fontScale: number) => {
+    const { FeaturedHome } = load('../home/FeaturedHome.tsx', {
+      ...phoneAt(fontScale),
+      './homeListings': { homeWords: () => ({ price: '1', featured: '3 BHK' }) },
+      '@/features/estate/listingDisplay': { postedBy: () => 'Posted by owner' },
+      '@/lib/images': { imageUri: () => null },
+      'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    });
+    // The card stands inside the arch at normal size, and below it at large.
+    const styles = all(FeaturedHome?.({ listing: { listingCode: 'BB-1' } }))
+      .map((each) => Object.assign({}, ...[each.props.style].flat(3).filter(Boolean)));
+    return styles.find((style) => style.flexWrap);
+  };
+  assert.equal(card(1).flexDirection, 'row');
+  assert.equal(card(1).flexWrap, 'wrap');
+  assert.equal(card(2).flexDirection, 'column');
+  // A column that may wrap starts a second column beside the first.
+  assert.equal(card(2).flexWrap, 'nowrap');
+});
+
+test('a refused message says why above Send, and in the sheet where large text would push Send out', () => {
+  const why = 'You have already sent an enquiry';
+  const sheet = (fontScale: number, problem = why) => {
+    const { EnquirySheet } = load('../reveals/EnquirySheet.tsx', {
+      ...phoneAt(fontScale),
+      react: { useCallback: (run: unknown) => run, useEffect: () => {}, useState: () => [] },
+      '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+      '@/features/account/layoutRules': layoutRules,
+      '@/features/ui/Sheet': { Sheet: 'Sheet', ShowInSheet: 'ShowInSheet' },
+      '@/lib/theme': { radius: {}, scale: 1, textStyles: { bodySmall: {}, note: {} } },
+      '@/features/projects/projectEnquiry': { ENQUIRY_MAX: 1000, enquiryCount: () => '0' },
+    });
+    const enquiry = { isOpen: true, isSent: false, isSignedIn: true, problem, message: '' };
+    return EnquirySheet?.({ enquiry }) as Drawn;
+  };
+  const says = (drawn: unknown) => all(drawn).some((each) => [each.props.children].flat().includes(why));
+
+  const pinned = sheet(1);
+  const footer = all(pinned.props.footer);
+  assert.ok(says(pinned.props.footer));
+  assert.ok(!says(pinned.props.children));
+  assert.equal(footer.findIndex((each) => each.type === 'Button') > footer.findIndex((each) => each.props.accessibilityRole === 'alert'), true);
+
+  const large = sheet(2);
+  assert.ok(!says(large.props.footer));
+  const shown = all(large.props.children).find((each) => each.type === 'ShowInSheet');
+  assert.ok(says(shown));
+  // `ShowInSheet` scrolls once, when first drawn: another reason has to be drawn afresh to be scrolled to.
+  const other = all(sheet(2, 'Write at least 10 characters').props.children).find((each) => each.type === 'ShowInSheet');
+  assert.notEqual(other?.props.key, shown?.props.key);
+});
+
+test('Try again on the contact sheet clears the last refusal, and reveals nothing by itself', () => {
+  const tried = (isError: boolean) => {
+    const calls: string[] = [];
+    const { useContact: readContact } = load<{ useContact: (type: string, code: string) => { retry: () => void } }>('../reveals/useContact.ts', {
+      react: { useEffect: () => {}, useState: (first: unknown) => [first, () => {}] },
+      'expo-router': { usePathname: () => '/' },
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' }, uncheckedReason: null }) },
+      './contactState': { contactState: () => ({ kind: 'unavailable' }) },
+      './useReveals': {
+        useContactReveals: () => ({ refetch: () => (calls.push('refetch'), Promise.resolve()) }),
+        useRevealContact: () => ({
+          isError,
+          reset: () => calls.push('reset'),
+          mutate: () => calls.push('reveal'),
+        }),
+      },
+    });
+    readContact('listing', 'BB-1').retry();
+    return calls;
+  };
+  assert.deepEqual(tried(true), ['reset', 'refetch']);
+  // A reveal still on its way, or a number already given, is left alone.
+  assert.deepEqual(tried(false), ['refetch']);
+});
+
+test('the photos offer no contact while the check for your own home has failed', () => {
+  const canContact = (check: object) => {
+    const { useCanContact: readCanContact } = load<{ useCanContact: (listing: object) => boolean }>('./detail/MediaFoot.tsx', {
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+      '../useListings': { useMyListings: () => check },
+      '../listingPage': listingPage,
+    });
+    return readCanContact({ listingCode: 'BB-1', isAvailable: true });
+  };
+  assert.equal(canContact({ data: [], errorUpdateCount: 0 }), true);
+  // Still on its way for the first time: offered, as before.
+  assert.equal(canContact({ data: undefined, errorUpdateCount: 0 }), true);
+  // Failed, and still unknown while it is tried again.
+  assert.equal(canContact({ data: undefined, errorUpdateCount: 1 }), false);
+  // A later reload that fails keeps what was already known.
+  assert.equal(canContact({ data: [], errorUpdateCount: 1 }), true);
+});
+
+test('Try again on a home that did not load also checks whether it is yours', () => {
+  const tried = (user: object | null) => {
+    const calls: string[] = [];
+    const ask = (name: string) => () => void calls.push(name);
+    const { default: Page } = load('../../app/properties/[code].tsx', {
+      ...phone,
+      react: { useEffect: () => {} },
+      '@/lib/sessionContext': { useSession: () => ({ user }) },
+      '@/lib/api': { ApiError: Error },
+      '@/lib/useBottomInset': { useBottomInset: () => 0 },
+      'expo-router': { useLocalSearchParams: () => ({ code: 'BB-1' }), Stack: { Screen: 'Screen' } },
+      '@/features/estate/listingPage': listingPage,
+      '@/features/estate/useListings': {
+        useListing: () => ({ isPending: false, error: new Error('offline'), refetch: ask('home') }),
+        useMyListings: () => ({ errorUpdateCount: 1, refetch: ask('mine') }),
+        useUnavailableListing: () => ({}),
+      },
+      '@/features/ui/ScreenState': { ScreenState: 'ScreenState' },
+    });
+    const state = all(Page?.()).find((each) => each.type === 'ScreenState');
+    (state?.props.action as { onPress: () => void }).onPress();
+    return calls;
+  };
+  assert.deepEqual(tried({ id: 'u1' }), ['home', 'mine']);
+  // Signed out there is nothing of theirs to ask for.
+  assert.deepEqual(tried(null), ['home']);
+});
+
+test('Filters counts the words in the box after a pause, and shows no count for older words', () => {
+  const draw = (typed: string, settled: string, preview: object = { data: { total: 16 }, isFetching: false }) => {
+    const asked: string[] = [];
+    const { FilterSheet } = load('./FilterSheet.tsx', {
+      ...phone,
+      react: { useState: (first: unknown) => [typeof first === 'string' ? typed : first, () => {}] },
+      '@/features/home/useCitySearch': { useDebounced: () => settled },
+      '@/lib/useKeyboardInset': { useKeyboardCover: () => 0 },
+      '@/lib/theme': { pageEdge: 16, radius: {}, textStyles: {} },
+      '@/features/ui/StickyAction': { StickyAction: 'StickyAction' },
+      './searchFilters': searchFilters,
+      './deals': deals,
+      './filterChoices': { NO_MORE: {}, moreLabels: () => [] },
+      './searchResults': { BUDGET_WORDS: {}, countWords: (_: string, total: number) => `${total} homes` },
+      './useListings': {
+        useListings: (_: string, filters: { q: string }) => {
+          asked.push(filters.q);
+          return preview;
+        },
+      },
+    });
+    const applied: { q: string }[] = [];
+    const props = { isVisible: true, purpose: 'sale', filters: EMPTY_FILTERS, onClose: () => {} };
+    const drawn = all(FilterSheet?.({ ...props, onApply: (next: { q: string }) => applied.push(next) }));
+    const foot = drawn.find((each) => each.type === 'StickyAction')!;
+    const show = all(foot.props.children)[0]!;
+    (show.props.onPress as () => void)();
+    return { asked, count: foot.props.price, applied: applied[0]?.q, isBusy: show.props.isLoading };
+  };
+  assert.deepEqual(draw('Vidya', 'Vidya'), { asked: ['Vidya'], count: '16 homes', applied: 'Vidya', isBusy: false });
+  // Not settled yet: one request for the words last settled, and their count is not shown.
+  assert.deepEqual(draw('Vidyagiri ', 'Vid'), { asked: ['Vid'], count: undefined, applied: 'Vidyagiri', isBusy: false });
+  // The search's own words, set while the sheet was closed, are counted at once.
+  assert.deepEqual(draw('', 'Vid'), { asked: [''], count: '16 homes', applied: '', isBusy: false });
+  // Words just typed can be searched before their count comes, as they always could.
+  const waiting = { data: undefined, isFetching: true };
+  assert.equal(draw('Vidya', 'Vidya', waiting).isBusy, false);
+  assert.equal(draw('', '', waiting).isBusy, true);
+});
+
+test('trying the check for your own home again keeps contact shut, and counts the visit once', async () => {
+  let answer: () => Promise<object[]> = () => Promise.reject(new Error('offline'));
+  const check = new QueryObserver(new QueryClient(), {
+    queryKey: ['my-listings', 'u1'],
+    queryFn: () => answer(),
+    retry: false,
+  });
+  const stop = check.subscribe(() => {});
+  const counted: string[] = [];
+  let last: unknown[] = [];
+  /** Draws the page, running its effect as React would: only when what it watches changed. */
+  const draw = () => {
+    const { default: Page } = load('../../app/properties/[code].tsx', {
+      ...phone,
+      react: {
+        useEffect: (run: () => void, watched: unknown[]) => {
+          if (watched.some((each, index) => each !== last[index])) run();
+          last = watched;
+        },
+      },
+      '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
+      '@/lib/api': { ApiError: Error },
+      '@/lib/useBottomInset': { useBottomInset: () => 0 },
+      'expo-router': { useLocalSearchParams: () => ({ code: 'BB-1' }), Stack: { Screen: 'Screen' } },
+      '@/features/estate/listingPage': listingPage,
+      '@/features/estate/estate.client': { recordListingView: (code: string) => void counted.push(code) },
+      '@/features/estate/ListingDetail': { ListingDetail: 'ListingDetail' },
+      '@/features/estate/useListings': {
+        useListing: () => ({ data: { listingCode: 'BB-1', isAvailable: true } }),
+        useMyListings: () => check.getCurrentResult(),
+        useUnavailableListing: () => ({}),
+      },
+    });
+    return all(Page?.()).find((each) => each.type === 'ListingDetail')?.props.ownerCheck as
+      | { isRetrying: boolean; retry: () => void }
+      | undefined;
+  };
+  const settle = () => new Promise((done) => setTimeout(done, 5));
+
+  await settle();
+  const failed = draw();
+  assert.equal(failed?.isRetrying, false);
+
+  let arrive: (mine: object[]) => void = () => {};
+  answer = () => new Promise((done) => void (arrive = done));
+  failed?.retry();
+  await settle();
+  assert.equal(draw()?.isRetrying, true);
+
+  arrive([]);
+  await settle();
+  assert.equal(draw(), undefined);
+  assert.deepEqual(counted, ['BB-1']);
+  stop();
 });
