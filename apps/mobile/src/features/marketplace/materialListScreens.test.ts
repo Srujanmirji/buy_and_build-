@@ -151,6 +151,7 @@ function askShops(given: {
   isGuest?: boolean;
   unsold?: string[];
   fontScale?: number;
+  sendError?: Error;
 }) {
   const spoken: string[] = [];
   const held: object[] = [];
@@ -181,10 +182,11 @@ function askShops(given: {
       '@/lib/useAnnounce': { useAnnounce: (words: string) => void (words && spoken.push(words)) },
       '@/lib/useColors': { useColors: () => ({}) },
       './enquiry': enquiry,
+      './EnquireSheet': parts('Problem'),
       './enquiryHold': { holdEnquiry: (form: object) => void held.push(form) },
       './materialList': materialList,
       './useMarketplace': {
-        useSendEnquiryList: () => ({ mutate: (request: object) => void sent.push(request) }),
+        useSendEnquiryList: () => ({ mutate: (request: object) => void sent.push(request), error: given.sendError }),
       },
     },
   );
@@ -249,6 +251,14 @@ test('who gets the number stays in sight above Send, and scrolls only when the w
   };
   assert.equal(pinned(1), true);
   assert.equal(pinned(2), false);
+});
+
+test('a send that failed says so above Send, where the keyboard cannot cover it', () => {
+  const { drawn } = askShops({ picked: ['a'], sendError: new Error('offline') });
+  const words = materialList.sendProblem(new Error('offline'));
+  const [sheet] = of(drawn, 'Sheet');
+  assert.deepEqual(of(all(sheet?.footer), 'Problem').map((each) => each.words), [words]);
+  assert.equal(of(drawn, 'Problem').length, 1);
 });
 
 test('a guest’s ticks and note are kept for after sign-in, and nothing is sent', () => {
