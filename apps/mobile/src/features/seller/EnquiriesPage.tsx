@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bySend } from '@buybuild/utils/enquiry-sends';
 import { openSitePage } from '@/features/account/legalLinks';
 import { PushSwitch } from '@/features/account/PushSwitch';
 import { RefreshError } from '@/features/estate/RefreshError';
+import { BAR_HEIGHT, tabBarBottom } from '@/features/navigation/barMetrics';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { isPushAvailable } from '@/features/notifications/pushDevice';
 import { usePush } from '@/features/notifications/PushProvider';
@@ -16,6 +18,7 @@ import { PullToRefresh } from '@/features/ui/PullToRefresh';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { ScreenState } from '@/features/ui/ScreenState';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { UndoBar } from '@/features/ui/UndoBar';
 import { isOffline } from '@/lib/network';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, textStyles } from '@/lib/theme';
@@ -32,7 +35,10 @@ import {
   type EnquiryStatus,
 } from './enquiries';
 import { EnquiryFeature, EnquiryRow } from './EnquiryCards';
-import { useEnquiries, useHasShop } from './useSeller';
+import { useEnquiries, useHasShop, useSetEnquiryStatus } from './useSeller';
+
+/** Room for the Undo bar, so that it covers nothing at the end of the page. */
+const UNDO_SPACE = 72;
 
 /**
  * Enquiries to your shop, from Sell or from Account (`my-enquiries`): who asked
@@ -41,6 +47,7 @@ import { useEnquiries, useHasShop } from './useSeller';
  */
 export function EnquiriesPage() {
   const tabSpace = useTabBarSpace();
+  const insets = useSafeAreaInsets();
   const c = useColors();
   const { user, uncheckedReason } = useSession();
   const params = useLocalSearchParams<{ status?: string }>();
@@ -64,6 +71,20 @@ export function EnquiriesPage() {
   const setStatus = (next: EnquiryStatus | null) => router.setParams({ status: next ?? '' });
   // Never cancels a refresh in progress, which would leave old states on screen.
   const loadMore = () => void enquiries.fetchNextPage({ cancelRefetch: false });
+  // One tap marks a send as called, so it can be taken back from here.
+  const [called, setCalled] = useState<{ id: string; who: string } | null>(null);
+  const undoing = useSetEnquiryStatus();
+  const forget = (id: string) => setCalled((now: typeof called) => (now?.id === id ? null : now));
+  const onMarked = (next: EnquiryStatus, id: string, who: string) => {
+    if (next !== 'called') return forget(id);
+    undoing.reset();
+    setCalled({ id, who });
+  };
+  const undo = (id: string) => {
+    if (!undoing.isPending) {
+      undoing.mutate({ enquiryId: id, status: 'new' }, { onSuccess: () => forget(id) });
+    }
+  };
 
   const empty = () => {
     // Say why, instead of loading forever.
@@ -138,16 +159,19 @@ export function EnquiriesPage() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: c.surface }}
-        contentContainerStyle={[styles.page, { paddingBottom: PAGE_END + tabSpace }]}
+        contentContainerStyle={[
+          styles.page,
+          { paddingBottom: PAGE_END + tabSpace + (called ? UNDO_SPACE : 0) },
+        ]}
         data={bySend(items)}
         keyExtractor={(rows) => rows[0].id}
         renderItem={({ item, index }) => (
           <View style={styles.inset}>
             {/* A new one at the top has a large Call. */}
             {index === 0 && sendStatus(item) === 'new' ? (
-              <EnquiryFeature rows={item} />
+              <EnquiryFeature rows={item} onMarked={onMarked} />
             ) : (
-              <EnquiryRow rows={item} />
+              <EnquiryRow rows={item} onMarked={onMarked} />
             )}
           </View>
         )}
@@ -209,6 +233,28 @@ export function EnquiriesPage() {
         }}
         refreshControl={<PullToRefresh onRefresh={() => enquiries.refetch()} />}
       />
+      {called ? (
+        <View
+          style={[
+            styles.undo,
+            {
+              bottom: tabBarBottom(insets.bottom, process.env.EXPO_OS) + BAR_HEIGHT + 12,
+              left: pageEdge + insets.left,
+              right: pageEdge + insets.right,
+            },
+          ]}
+        >
+          <UndoBar
+            message={
+              undoing.error
+                ? `Couldn’t undo. ${undoing.error.message}`
+                : `Marked ${called.who} as called`
+            }
+            onAction={() => undo(called.id)}
+            onDismiss={() => setCalled(null)}
+          />
+        </View>
+      ) : null}
       <StatusBarCover />
     </View>
   );
@@ -222,4 +268,5 @@ const styles = StyleSheet.create({
   alerts: { paddingTop: 16, gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   more: { paddingTop: 16 },
+  undo: { position: 'absolute' },
 });

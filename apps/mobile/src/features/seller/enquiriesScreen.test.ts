@@ -29,12 +29,25 @@ function page() {
     useState: (initial: unknown) => {
       const mine = slot++;
       if (!(mine in slots)) slots[mine] = initial;
-      return [slots[mine], (value: unknown) => void (slots[mine] = value)];
+      const set = (value: unknown) =>
+        void (slots[mine] = typeof value === 'function' ? value(slots[mine]) : value);
+      return [slots[mine], set];
     },
   };
+  const marked: object[] = [];
   const stands: Record<string, object> = {
     react,
-    'react-native': { StyleSheet: { create: (styles: object) => styles }, View: 'View' },
+    'react-native': {
+      StyleSheet: { create: (styles: object) => styles },
+      View: 'View',
+      FlatList: 'FlatList',
+    },
+    'react-native-safe-area-context': {
+      useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0 }),
+    },
+    '@/features/navigation/barMetrics': { BAR_HEIGHT: 0, tabBarBottom: () => 0 },
+    '@/features/ui/UndoBar': { UndoBar: 'UndoBar' },
+    './EnquiryCards': { EnquiryFeature: 'EnquiryFeature', EnquiryRow: 'EnquiryRow' },
     'expo-router': { useLocalSearchParams: () => ({}), router: {}, Stack: { Screen: 'Screen' } },
     '@/features/navigation/tabBarSpace': { PAGE_END: 0, useTabBarSpace: () => 0 },
     '@/features/account/PushSwitch': { PushSwitch: 'PushSwitch' },
@@ -46,6 +59,12 @@ function page() {
     '@/lib/theme': { textStyles: {}, pageEdge: 16 },
     './enquiries': enquiries,
     './useSeller': {
+      useSetEnquiryStatus: () => ({
+        mutate: (asked: object) => void marked.push(asked),
+        reset: () => {},
+        isPending: false,
+        error: null,
+      }),
       useHasShop: () => true,
       useEnquiries: () => ({
         data: phone.isFilterLoading ? undefined : { items: [], newCount: 0 },
@@ -73,7 +92,9 @@ function page() {
   new Function('require', 'exports', 'h', outputText)(
     (name: string) =>
       stands[name] ??
-      (name === '@buybuild/utils/enquiry-sends' ? { bySend: () => [] } : anything()),
+      (name === '@buybuild/utils/enquiry-sends'
+        ? { bySend: () => [[{ id: 'e1', status: 'new' }]] }
+        : anything()),
     exports,
     h,
   );
@@ -84,7 +105,21 @@ function page() {
     slot = 0;
     return all(exports.EnquiriesPage?.()).some((each) => each.type === 'PushSwitch');
   };
-  return { phone, hasSwitch };
+  const draw = () => {
+    slot = 0;
+    return all(exports.EnquiriesPage?.());
+  };
+  /** The card says its enquiry was marked. */
+  const mark = (status: string) => {
+    const list = draw().find((each) => each.type === 'FlatList');
+    const render = list?.props.renderItem as (row: object) => Drawn;
+    const card = all(render({ item: [{ id: 'e1', status: 'new' }], index: 0 })).find(
+      (each) => each.type === 'EnquiryFeature',
+    );
+    (card?.props.onMarked as (...given: string[]) => void)(status, 'e1', 'Asha');
+  };
+  const bar = () => draw().find((each) => each.type === 'UndoBar')?.props;
+  return { phone, hasSwitch, mark, bar, marked };
 }
 
 test('the alerts switch stays while a filter loads, and after it is turned on', () => {
@@ -100,4 +135,20 @@ test('with alerts already on, no switch is offered', () => {
   const { phone, hasSwitch } = page();
   phone.isEnabled = true;
   assert.equal(hasSwitch(), false);
+});
+
+test('marking an enquiry called offers Undo, which makes it new again', () => {
+  const { mark, bar, marked } = page();
+  assert.equal(bar(), undefined);
+  mark('called');
+  assert.equal(bar()?.message, 'Marked Asha as called');
+  (bar()?.onAction as () => void)();
+  assert.deepEqual(marked, [{ enquiryId: 'e1', status: 'new' }]);
+});
+
+test('closing that enquiry takes the Undo away', () => {
+  const { mark, bar } = page();
+  mark('called');
+  mark('closed');
+  assert.equal(bar(), undefined);
 });
