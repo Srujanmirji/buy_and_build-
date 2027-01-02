@@ -48,7 +48,7 @@ export default function ServiceSearch() {
   const insets = useSafeAreaInsets();
   const c = useColors();
   const [isPickingArea, setPickingArea] = useState(false);
-  const { trade: tradeParam, q = '' } = useLocalSearchParams<{ trade?: string; q?: string }>();
+  const { trade: tradeParam, q = '', typing = '' } = useLocalSearchParams<{ trade?: string; q?: string; typing?: string }>();
   const trade = tradeParam || null;
   const area = useDirectoryArea();
   const interest = useSendInterest();
@@ -62,6 +62,13 @@ export default function ServiceSearch() {
     setShownFor(q);
     setWords(q);
   }
+  // The search bar on Services asks for the keyboard. This tab may already be open, where
+  // `autoFocus` has had its turn, so each ask gets a new field, and the ask is then cleared.
+  const [asks, setAsks] = useState({ typing: '', count: 0 });
+  if (typing !== asks.typing) setAsks({ typing, count: asks.count + (typing === '1' ? 1 : 0) });
+  useEffect(() => {
+    if (typing === '1') router.setParams({ typing: '' });
+  }, [typing]);
   const search = (next: string) => {
     if (next !== q) router.setParams({ q: next });
   };
@@ -113,6 +120,8 @@ export default function ServiceSearch() {
     <View>
       <ScreenHeader title="Search">
         <SearchPill
+          key={asks.count}
+          autoFocus={asks.count > 0}
           value={words}
           onChangeText={(next) => {
             setWords(next);

@@ -53,10 +53,11 @@ export default function Services() {
   );
   // While the district is unknown, that is what to ask for again: the list follows it.
   const refresh = () => (area.canRetry && !area.isAll ? area.retry() : refetch());
-  const openSearch = () =>
+  // `typing` opens the keyboard there: only the search bar asks for it, not "See all".
+  const openSearch = (typing: '' | '1') =>
     router.push({
       pathname: '/services/search',
-      params: { trade: '', q: '', all: area.all ?? '' },
+      params: { trade: '', q: '', all: area.all ?? '', typing },
     });
   const openTrade = (trade: string) =>
     router.push({ pathname: '/trades/[trade]', params: { trade, all: area.all ?? '' } });
@@ -87,7 +88,7 @@ export default function Services() {
         <View style={[styles.section, sides]}>
           <SectionTitle
             title={area.city === null ? 'All areas' : 'Near you'}
-            action={{ onPress: openSearch, accessibilityLabel: 'See all businesses' }}
+            action={{ onPress: () => openSearch(''), accessibilityLabel: 'See all businesses' }}
             // Why it is not their district, when the pincode could not be looked up.
             detail={
               area.hasFailed && !area.isAll ? areaNote({ ...area, isListed: true }) : undefined
@@ -187,7 +188,7 @@ export default function Services() {
             placeHint="Choose your area"
           />
           <View style={[styles.search, sides]}>
-            <SearchPill onPress={openSearch} placeholder="Mason, plumber, architect" />
+            <SearchPill onPress={() => openSearch('1')} placeholder="Mason, plumber, architect" />
           </View>
           <ToolStrip />
           {content()}

@@ -79,7 +79,7 @@ function ShopRow({ shop }: { shop: SellerCard }) {
       accessibilityRole="button"
       accessibilityLabel={[shop.name, detail, shop.price, shop.dispatch].filter(Boolean).join(', ')}
       accessibilityHint="Opens the shop"
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, isStacked && styles.oneLine, pressed && styles.pressed]}
     >
       <View style={[styles.circle, { backgroundColor: shop.isCheapest ? c.tint : c.surface }]}>
         <Icon name="shop" size={20} color={c.ink} />
@@ -101,6 +101,8 @@ const styles = StyleSheet.create({
   section: { marginTop: 12 },
   retry: { alignItems: 'flex-start' },
   row: { minHeight: 62, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2, paddingVertical: 8 },
+  // With the price inside the name's column there is nothing to wrap.
+  oneLine: { flexWrap: 'nowrap' },
   circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: NAME_ROOM, gap: 1 },
   end: { marginLeft: 'auto', alignItems: 'flex-end', gap: 1 },
