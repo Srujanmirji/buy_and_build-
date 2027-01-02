@@ -244,56 +244,58 @@ export function ProductEnquiryPanel({
             ))}
           </div>
         ) : sorted !== null ? (
-          <ul className="mt-3 space-y-2" role="radiogroup" aria-label="Choose a seller">
-            {sorted.map((seller) => {
-              const isPicked = seller.id === picked?.id;
-              return (
-                <li
-                  key={seller.id}
-                  className={`rounded-xl border p-[min(0.75rem,3.5vw)] transition-colors ${
-                    isPicked ? 'border-primary bg-primary-fixed/40' : 'border-outline-variant bg-white'
-                  }`}
-                >
-                  <label className="flex cursor-pointer items-start gap-[min(0.75rem,3.5vw)]">
-                    <input
-                      type="radio"
-                      name={radioName}
-                      checked={isPicked}
-                      onChange={() => setPickedId(seller.id)}
-                      className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
-                    />
-                    {/* Larger text leaves no room beside the price: the price goes under the name. */}
-                    <span className="flex min-w-0 flex-1 flex-wrap gap-x-3">
-                      <span className="min-w-0 flex-[1_1_6.5rem]">
-                        <span className="block break-words text-sm font-bold text-on-surface">{seller.businessName}</span>
-                        <span className="block text-xs text-on-surface-variant">{stockText(seller, unit)}</span>
-                      </span>
-                      {seller.pricePaise != null && (
-                        <span className="ml-auto min-w-0 text-right font-heading text-base font-black text-brand-ink">
-                          {formatINR(withGstPaise(seller.pricePaise, gstRateBp))}
-                          <span className="block text-[11px] font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+          <div className="mt-3" role="radiogroup" aria-label="Choose a seller">
+            <ul className="space-y-2">
+              {sorted.map((seller) => {
+                const isPicked = seller.id === picked?.id;
+                return (
+                  <li
+                    key={seller.id}
+                    className={`rounded-xl border p-[min(0.75rem,3.5vw)] transition-colors ${
+                      isPicked ? 'border-primary bg-primary-fixed/40' : 'border-outline-variant bg-white'
+                    }`}
+                  >
+                    <label className="flex cursor-pointer items-start gap-[min(0.75rem,3.5vw)]">
+                      <input
+                        type="radio"
+                        name={radioName}
+                        checked={isPicked}
+                        onChange={() => setPickedId(seller.id)}
+                        className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                      />
+                      {/* Larger text leaves no room beside the price: the price goes under the name. */}
+                      <span className="flex min-w-0 flex-1 flex-wrap gap-x-3">
+                        <span className="min-w-0 flex-[1_1_6.5rem]">
+                          <span className="block break-words text-sm font-bold text-on-surface">{seller.businessName}</span>
+                          <span className="block text-xs text-on-surface-variant">{stockText(seller, unit)}</span>
                         </span>
-                      )}
-                    </span>
-                  </label>
-                  <div className="ml-[calc(1rem+min(0.75rem,3.5vw))] mt-1 flex flex-wrap items-center justify-between gap-x-3">
-                    <Link to={sellerPath(seller.id)} className="text-xs font-extrabold text-primary hover:underline">
-                      Their shop →
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => onEnquire(seller.id)}
-                      aria-label={`Enquire with ${seller.businessName}`}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--color-accent)] bg-white px-3 text-xs font-extrabold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent)] hover:text-white"
-                    >
-                      <MarketplaceIcon name="message" className="h-3.5 w-3.5" />
-                      Enquire
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                        {seller.pricePaise != null && (
+                          <span className="ml-auto min-w-0 text-right font-heading text-base font-black text-brand-ink">
+                            {formatINR(withGstPaise(seller.pricePaise, gstRateBp))}
+                            <span className="block text-[11px] font-semibold text-on-surface-variant">/ {unit} incl. GST</span>
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                    <div className="ml-[calc(1rem+min(0.75rem,3.5vw))] mt-1 flex flex-wrap items-center justify-between gap-x-3">
+                      <Link to={sellerPath(seller.id)} className="text-xs font-extrabold text-primary hover:underline">
+                        Their shop →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => onEnquire(seller.id)}
+                        aria-label={`Enquire with ${seller.businessName}`}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--color-accent)] bg-white px-3 text-xs font-extrabold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent)] hover:text-white"
+                      >
+                        <MarketplaceIcon name="message" className="h-3.5 w-3.5" />
+                        Enquire
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ) : (
           <ul className="mt-3 divide-y divide-outline-variant">
             {named.map((seller) => (
@@ -361,24 +363,24 @@ export function SellerFacts({
     <>
       {seller !== null && (
         <dl className={`mt-4 grid gap-3 ${hasDispatch ? 'grid-cols-2' : ''}`} data-testid="picked-seller-facts">
-          <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
-            <MarketplaceIcon name="box" className="h-5 w-5 shrink-0 text-on-surface-variant" />
-            <div>
-              <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Stock</dt>
-              <dd className={`text-sm font-extrabold ${seller.inStock ? 'text-on-surface' : 'text-error'}`}>
-                {stockTile(seller, unit)}
-              </dd>
-            </div>
+          <div className="relative flex flex-col justify-center rounded-xl border border-outline-variant bg-white p-3 pl-11">
+            <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+              <MarketplaceIcon name="box" className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
+              Stock
+            </dt>
+            <dd className={`text-sm font-extrabold ${seller.inStock ? 'text-on-surface' : 'text-error'}`}>
+              {stockTile(seller, unit)}
+            </dd>
           </div>
           {hasDispatch && (
-            <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-white p-3">
-              <MarketplaceIcon name="clock" className="h-5 w-5 shrink-0 text-on-surface-variant" />
-              <div>
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Dispatch</dt>
-                <dd className="text-sm font-extrabold text-on-surface">
-                  {seller.dispatchDays == null ? 'Ask the seller' : dispatchTile(seller.dispatchDays)}
-                </dd>
-              </div>
+            <div className="relative flex flex-col justify-center rounded-xl border border-outline-variant bg-white p-3 pl-11">
+              <dt className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                <MarketplaceIcon name="clock" className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
+                Dispatch
+              </dt>
+              <dd className="text-sm font-extrabold text-on-surface">
+                {seller.dispatchDays == null ? 'Ask the seller' : dispatchTile(seller.dispatchDays)}
+              </dd>
             </div>
           )}
         </dl>
