@@ -18,3 +18,20 @@ test('a PG bed has the same highest rent', () => {
   assert.equal(pg('10000000'), undefined);
   assert.equal(pg('10000001'), 'Enter a monthly rent of up to ₹1 crore.');
 });
+
+test('an area takes any script and ordinary punctuation, but no emoji', () => {
+  const areaError = (locality: string) => stepErrors('location', { ...FLAT, pincode: '580021', city: 'Hubballi', locality }).locality;
+  for (const area of [
+    'Vidyanagar',
+    'ವಿದ್ಯಾನಗರ',
+    'ರಾಜ್\u200Cಕುಮಾರ್ ರಸ್ತೆ',
+    'विद्यानगर',
+    'क्\u200Dष नगर',
+    'Sector #12, 3rd Cross & Main Rd. / Phase-2 (East) ©®™',
+  ]) {
+    assert.equal(areaError(area), undefined, area);
+  }
+  for (const area of ['Vidyanagar 🏠', '🇮🇳 Colony', 'Block 1\uFE0F\u20E3', 'Heart ❤️ Road', 'Nagar 👍🏽']) {
+    assert.equal(areaError(area), 'Remove the emoji from the area name.', area);
+  }
+});

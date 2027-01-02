@@ -1,5 +1,5 @@
 import type { SubmitListingRequest } from '@buybuild/contracts/types';
-import { MAX_RENT_PAISE, RENT_TOO_HIGH } from '@buybuild/contracts/listing-rules';
+import { MAX_RENT_PAISE, RENT_TOO_HIGH, areaProblem } from '@buybuild/contracts/listing-rules';
 import { listingFieldProblem, type ListingTextField } from '@buybuild/contracts/contact-details';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 import { FURNISHING_ITEMS, FURNISHING_ITEM_MAX } from './furnishing-items.ts';
@@ -646,6 +646,8 @@ function fieldErrors(
     if (!/^[1-9]\d{5}$/.test(draft.pincode)) errors.pincode = 'Enter the 6-digit pincode.';
     else if (draft.city === '') errors.pincode = 'We could not find that pincode. Check it and try again.';
     if (draft.locality.trim() === '') errors.locality = 'Enter the area or locality, e.g. Vidyanagar.';
+    const emoji = areaProblem(draft.locality);
+    if (emoji) errors.locality = emoji;
   }
 
   if (step === 'details' && isPg(draft)) {

@@ -6,6 +6,7 @@ import {
   listingFieldProblem,
   type ListingTextField,
 } from '@buybuild/contracts/contact-details';
+import { areaProblem } from '@buybuild/contracts/listing-rules';
 import { normaliseYouTubeUrl } from '@buybuild/contracts/youtube';
 
 import { assertCleanText } from '../../../platform/content/word-filter.js';
@@ -24,6 +25,8 @@ export type ListingText = Partial<Record<ListingTextField, string | readonly str
 /** Every check on the text a poster types, for each place it is saved or published. */
 export function assertListingText(text: ListingText): void {
   assertNoContactDetails(text);
+  const emoji = typeof text.localityPublic === 'string' ? areaProblem(text.localityPublic) : null;
+  if (emoji) throw new BadRequestError('LOCALITY_PUBLIC_HAS_EMOJI', emoji);
   assertCleanText(
     Object.fromEntries(
       (Object.keys(LISTING_TEXT_FIELDS) as ListingTextField[]).map((field) => {
