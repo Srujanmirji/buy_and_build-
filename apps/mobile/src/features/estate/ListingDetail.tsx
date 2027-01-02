@@ -311,9 +311,7 @@ export function ListingDetail({
                   onCall={call}
                   onSimilar={searchSimilar}
                 />
-                {revealed ? null : (
-                  <Button label="Close" variant="secondary" onPress={close} />
-                )}
+                {revealed ? null : <Button label="Close" variant="secondary" onPress={close} />}
               </View>
             ) : (
               <RevealSteps contact={contact} who={`the ${poster}`} isSignInPinned />
