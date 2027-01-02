@@ -34,6 +34,7 @@ import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { SearchPill } from '@/features/ui/SearchPill';
 import { SectionTitle } from '@/features/ui/SectionTitle';
 import { StatusBarCover } from '@/features/ui/StatusBarCover';
+import { usePageTop } from '@/lib/pageTop';
 import { pageEdge } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
@@ -69,12 +70,13 @@ export default function ServiceSearch() {
   const [asks, setAsks] = useState({ isAsked: false, count: 0 });
   if (isAsked !== asks.isAsked) setAsks({ isAsked, count: asks.count + (isAsked ? 1 : 0) });
   const page = useRef<FlatList>(null);
+  const pageTop = usePageTop();
   useEffect(() => {
     if (!isAsked) return;
     // The list keeps its place between visits, which may be far below the field.
-    page.current?.scrollToOffset({ offset: 0, animated: false });
+    page.current?.scrollToOffset({ offset: pageTop, animated: false });
     router.setParams({ typing: '' });
-  }, [isAsked]);
+  }, [isAsked, pageTop]);
   const search = (next: string) => {
     if (next !== q) router.setParams({ q: next });
   };
@@ -198,6 +200,7 @@ export default function ServiceSearch() {
       <WithSent interest={interest}>
         <FlatList
           ref={page}
+          scrollToOverflowEnabled
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           // With nothing found, a pincode box sits low: scrolling to it must not put the keyboard away.
