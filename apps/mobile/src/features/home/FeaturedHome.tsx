@@ -5,7 +5,7 @@ import { postedBy } from '@/features/estate/listingDisplay';
 import { ArchPhoto } from '@/features/ui/ArchPhoto';
 import { API_BASE_URL } from '@/lib/config';
 import { imageUri } from '@/lib/images';
-import { minTouch, pageEdge, radius, scale, textStyles } from '@/lib/theme';
+import { minTouch, pageEdge, radius, scale, stackFromScale, textStyles } from '@/lib/theme';
 import { useColors } from '@/lib/useColors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { homeWords } from './homeListings';
@@ -16,9 +16,24 @@ const HEIGHT = 330;
 export function FeaturedHome({ listing }: { listing: PublicListing }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  // Large text does not fit inside the arch, which clips it: the card then stands below.
+  const isStacked = fontScale > stackFromScale;
   const { price, featured } = homeWords(listing, new Date());
   const photo = imageUri(listing.coverImageUrl, API_BASE_URL);
+
+  const card = (
+    <View style={[styles.card, isStacked && styles.below, { backgroundColor: c.page }]}>
+      <View style={!isStacked && styles.words}>
+        <Text style={[textStyles.cardPrice, { color: c.ink }]}>{price}</Text>
+        <Text style={[textStyles.rowTitle, { color: c.ink }]}>{featured}</Text>
+        <Text style={[textStyles.note, { color: c.muted }]}>{postedBy(listing)}</Text>
+      </View>
+      <View style={[styles.button, { backgroundColor: c.action }]}>
+        <Text style={[textStyles.buttonSmall, { color: c.onAction }]}>Visit</Text>
+      </View>
+    </View>
+  );
 
   return (
     <View style={[styles.section, { paddingLeft: pageEdge + insets.left, paddingRight: pageEdge + insets.right }]}>
@@ -29,17 +44,9 @@ export function FeaturedHome({ listing }: { listing: PublicListing }) {
         style={({ pressed }) => pressed && styles.pressed}
       >
         <ArchPhoto photo={photo} width={width - 2 * pageEdge - insets.left - insets.right} height={HEIGHT * scale} iconSize={40} emptyLabel="No photo yet">
-          <View style={[styles.card, { backgroundColor: c.page }]}>
-            <View style={styles.words}>
-              <Text style={[textStyles.cardPrice, { color: c.ink }]}>{price}</Text>
-              <Text style={[textStyles.rowTitle, { color: c.ink }]}>{featured}</Text>
-              <Text style={[textStyles.note, { color: c.muted }]}>{postedBy(listing)}</Text>
-            </View>
-            <View style={[styles.button, { backgroundColor: c.action }]}>
-              <Text style={[textStyles.buttonSmall, { color: c.onAction }]}>Visit</Text>
-            </View>
-          </View>
+          {isStacked ? null : card}
         </ArchPhoto>
+        {isStacked ? card : null}
       </Pressable>
     </View>
   );
@@ -59,6 +66,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  below: { marginHorizontal: 0, marginBottom: 0, marginTop: 10, flexDirection: 'column', alignItems: 'stretch' },
   button: { minHeight: minTouch, paddingHorizontal: 16, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },
 });
