@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   getPublicProject,
+  listMyProjects,
   searchProjectPage,
   searchProjects,
 } from './projects.client';
@@ -31,5 +32,14 @@ export function useProject(projectCode: string) {
     queryKey: ['project', projectCode],
     queryFn: () => getPublicProject(projectCode),
     enabled: projectCode !== '',
+  });
+}
+
+/** To know a builder's own project: the public page never says whose it is. */
+export function useMyProjects(userId: string | null) {
+  return useQuery({
+    queryKey: ['my-projects', userId],
+    queryFn: listMyProjects,
+    enabled: userId !== null,
   });
 }
