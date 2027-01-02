@@ -4,6 +4,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import type { PublicProvider } from '@buybuild/contracts/types';
 import { BlockedPage } from '@/features/account/BlockedPage';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
+import { useProfile } from '@/features/account/useProfile';
 import { usePush } from '@/features/notifications/PushProvider';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
 import { EMPTY_DRAFT, ListingForm } from '@/features/trades/ListingForm';
@@ -62,20 +63,32 @@ function NewBusiness() {
   const list = useListBusiness();
   const { offer: offerPush } = usePush();
   const userId = useSession().user?.id;
+  const c = useColors();
+  // City and pincode start as the account's, so they are not asked twice. A copy being
+  // refreshed is waited for (About you may have just changed it), but not offline.
+  const profile = useProfile(userId ?? null);
+  const isProfileLoading = profile.isFetching;
+  const city = profile.data?.city ?? '';
+  const pincode = profile.data?.pincode ?? '';
   // Undefined until the phone has said what it kept: the form takes its starting words once.
   // A form already open with nobody signed in stays: swapping it later would drop what was typed.
-  const [kept, setKept] = useState(userId === undefined ? EMPTY_DRAFT : undefined);
+  const [start, setStart] = useState(
+    userId === undefined ? { initial: EMPTY_DRAFT, blank: EMPTY_DRAFT } : undefined,
+  );
   useEffect(() => {
-    if (userId === undefined) return;
+    if (userId === undefined || isProfileLoading) return;
     let isOpen = true;
     void listingDraft
       .read(userId)
       .catch(() => null)
-      .then((draft) => isOpen && setKept((current) => current ?? draft ?? EMPTY_DRAFT));
+      .then((draft) => {
+        const blank = { ...EMPTY_DRAFT, city, pincode };
+        if (isOpen) setStart((current) => current ?? { initial: draft ?? blank, blank });
+      });
     return () => {
       isOpen = false;
     };
-  }, [userId]);
+  }, [userId, isProfileLoading, city, pincode]);
   // A phone that cannot keep it still sends it.
   const keep = useCallback(
     (draft: BusinessDraft) => {
@@ -85,7 +98,14 @@ function NewBusiness() {
   );
   const drop = () => void listingDraft.clear().catch(() => undefined);
   if (listed) return <BusinessListed business={listed} />;
-  if (!kept) return null;
+  // Waiting can take a request, so the page can still be closed.
+  if (!start) {
+    return (
+      <View style={[styles.screen, { backgroundColor: c.surface }]}>
+        <ScreenHeader leading="close" />
+      </View>
+    );
+  }
 
   const submit = async (draft: BusinessDraft) => {
     const built = buildBusiness(draft);
@@ -107,8 +127,8 @@ function NewBusiness() {
 
   return (
     <ListingForm
-      initial={kept}
-      blank={EMPTY_DRAFT}
+      initial={start.initial}
+      blank={start.blank}
       isEdit={false}
       onSubmit={submit}
       onChange={keep}
