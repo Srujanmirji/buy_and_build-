@@ -27,6 +27,7 @@ function page(mine: { projectCode: string }[] | undefined, user: { id: string } 
   const stands: Record<string, object> = {
     'react-native': { View: 'View', Text: 'Text', ScrollView: 'ScrollView', Share: {}, StyleSheet: { create: (styles: object) => styles } },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    '@/lib/useBottomInset': { useBottomInset: () => 48 },
     '@/lib/theme': { pageEdge: 16, radius: {}, textStyles: {} },
     '@/features/ui/PhotoTop': { PHOTO_LAP: 0, PhotoTop: 'PhotoTop' },
     '@/features/reveals/ReportOrBlock': { ReportOrBlock: 'ReportOrBlock' },
@@ -44,7 +45,12 @@ function page(mine: { projectCode: string }[] | undefined, user: { id: string } 
     exports.ProjectDetail?.({ project: { projectCode: 'PRJ-1', name: 'Green Acres', builder: { name: 'Patil Homes', slug: 'patil' }, media: [], configurations: [], listingCodes: [] }, now: new Date() }),
   );
   const types = drawn.map((each) => each.type);
-  return { types, ask: drawn.find((each) => each.type === 'AskCard')?.props.title };
+  const content = drawn.find((each) => each.type === 'ScrollView')?.props.contentContainerStyle;
+  return {
+    types,
+    ask: drawn.find((each) => each.type === 'AskCard')?.props.title,
+    endSpace: (Object.assign({}, ...[content].flat()) as { paddingBottom?: number }).paddingBottom,
+  };
 }
 
 test('a builder is not offered their own number, a message to themselves or a block on themselves', () => {
@@ -52,6 +58,8 @@ test('a builder is not offered their own number, a message to themselves or a bl
   assert.equal(own.ask, 'Your project');
   assert.equal(own.types.includes('StickyAction'), false);
   assert.equal(own.types.includes('ReportOrBlock'), false);
+  // No footer, so the page itself keeps clear of the phone's own bar.
+  assert.equal(own.endSpace, 24 + 48);
 });
 
 test('anyone else, and an unfinished check, can still ask the builder', () => {
@@ -59,5 +67,6 @@ test('anyone else, and an unfinished check, can still ask the builder', () => {
     assert.equal(drawn.ask, 'Ask Patil Homes');
     assert.equal(drawn.types.includes('StickyAction'), true);
     assert.equal(drawn.types.includes('ReportOrBlock'), true);
+    assert.equal(drawn.endSpace, 24);
   }
 });

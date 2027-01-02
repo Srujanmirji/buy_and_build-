@@ -16,6 +16,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { API_BASE_URL, ASSET_BASE_URL } from '@/lib/config';
 import { useSession } from '@/lib/sessionContext';
 import { pageEdge, radius, textStyles } from '@/lib/theme';
+import { useBottomInset } from '@/lib/useBottomInset';
 import { useColors } from '@/lib/useColors';
 import { AskCard } from './AskCard';
 import { builderPath } from './builderSearch';
@@ -27,6 +28,8 @@ import { About, BuildingStage, FloorPlans, Units } from './ProjectSections';
 import { projectWords } from './projectWords';
 import { useMyProjects } from './useProjects';
 
+const PAGE_END = 24;
+
 /**
  * A project's page: its photo, name and price range, how far along it is, the
  * unit types, what was said about it, then the way to ask its builder.
@@ -37,6 +40,7 @@ import { useMyProjects } from './useProjects';
 export function ProjectDetail({ project, now }: { project: PublicProject; now: Date }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const bottomInset = useBottomInset();
   const { isScrolled, scrolling } = useScrolled();
   const contact = useContact('project', project.projectCode);
   const enquiry = useProjectEnquiry(project.projectCode);
@@ -89,7 +93,8 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.page}
+        // Your own has no footer, which is what keeps the page's end clear of Android's own bar.
+        contentContainerStyle={[styles.page, isOwn && { paddingBottom: PAGE_END + bottomInset }]}
         {...scrolling}
       >
         <PhotoTop
@@ -182,7 +187,7 @@ export function ProjectDetail({ project, now }: { project: PublicProject; now: D
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  page: { paddingBottom: 24 },
+  page: { paddingBottom: PAGE_END },
   gap: { flex: 1 },
   // Over the foot of the photo.
   intro: { marginTop: -PHOTO_LAP },
