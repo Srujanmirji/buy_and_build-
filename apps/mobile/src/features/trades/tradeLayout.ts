@@ -34,7 +34,9 @@ export const SEARCH_CHIPS: readonly string[] = [
 
 /** Search's chips, `chosen` first so it is seen without swiping; it is added when it is not one of the twelve. */
 export function searchChips(chosen: string | null): readonly string[] {
-  return chosen === null ? SEARCH_CHIPS : [chosen, ...SEARCH_CHIPS.filter((chip) => chip !== chosen)];
+  return chosen === null
+    ? SEARCH_CHIPS
+    : [chosen, ...SEARCH_CHIPS.filter((chip) => chip !== chosen)];
 }
 
 /** Kinds of work offered under the search box. */

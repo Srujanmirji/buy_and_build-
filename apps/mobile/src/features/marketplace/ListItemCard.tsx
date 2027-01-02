@@ -111,7 +111,10 @@ export function ListItemCard({
         <Text style={[textStyles.note, { color: c.muted }]}>{many}</Text>
       </View>
       {limit ? (
-        <Text style={[textStyles.note, styles.limit, { color: c.muted }]} accessibilityLiveRegion="polite">
+        <Text
+          style={[textStyles.note, styles.limit, { color: c.muted }]}
+          accessibilityLiveRegion="polite"
+        >
           {limit}
         </Text>
       ) : null}

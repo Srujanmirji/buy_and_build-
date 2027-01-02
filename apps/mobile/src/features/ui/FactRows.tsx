@@ -16,9 +16,18 @@ export function FactRows({ facts }: FactRowsProps) {
   return (
     <View>
       {facts.map(({ label, value }) => (
-        <View key={label} style={[styles.row, isStacked && styles.stacked]} accessible accessibilityLabel={`${label}, ${value}`}>
+        <View
+          key={label}
+          style={[styles.row, isStacked && styles.stacked]}
+          accessible
+          accessibilityLabel={`${label}, ${value}`}
+        >
           <Text style={[textStyles.bodySmall, styles.label, { color: c.muted }]}>{label}</Text>
-          <Text style={[textStyles.label, styles.value, isStacked && styles.under, { color: c.ink }]}>{value}</Text>
+          <Text
+            style={[textStyles.label, styles.value, isStacked && styles.under, { color: c.ink }]}
+          >
+            {value}
+          </Text>
         </View>
       ))}
     </View>
