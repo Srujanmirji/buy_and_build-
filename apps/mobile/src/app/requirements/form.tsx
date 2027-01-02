@@ -162,7 +162,8 @@ export default function RequirementFormScreen() {
   return (
     <RequirementFormView
       key={`${saved?.id ?? 'new'}-${formKey}`}
-      initial={saved ? fromRequirement(saved) : (kept ?? blank)}
+      // One kept from before without a city gets it too.
+      initial={saved ? fromRequirement(saved) : kept ? { ...kept, city: kept.city || blank.city } : blank}
       blank={saved ? undefined : blank}
       title={saved ? 'Change your requirement' : FORM_TITLE}
       saved={saved}
