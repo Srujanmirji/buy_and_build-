@@ -10,7 +10,8 @@ import {
 import { RefreshError } from '@/features/estate/RefreshError';
 import { ownListPath } from '@/features/navigation/sections';
 import { PAGE_END, useTabBarSpace } from '@/features/navigation/tabBarSpace';
-import { LeadFilter } from '@/features/reveals/LeadFilter';
+import { LeadFilter, LeadSinceFilter } from '@/features/reveals/LeadFilter';
+import { asLeadSince, leadsSince } from '@/features/reveals/leadSince';
 import {
   ListingLeadsFoot,
   ListingLeadsTop,
@@ -34,7 +35,7 @@ import { useColors } from '@/lib/useColors';
 /**
  * Leads, pushed from See all on Sell or from Account (`my-leads`): buyers who revealed the owner's number or
  * sent an enquiry (the latest 500), new ones first, the newest new one on its own
- * card. The status filter lives in the URL (`/sell/leads?status=new`). Tapping a
+ * card. The status and date filters live in the URL (`/sell/leads?status=new&since=7`). Tapping a
  * lead opens its sheet. `?listing=CODE`, from a listing's count, keeps to that
  * home and names it at the top.
  */
@@ -42,8 +43,9 @@ export function LeadsPage() {
   const tabSpace = useTabBarSpace();
   const c = useColors();
   const { user } = useSession();
-  const params = useLocalSearchParams<{ status?: string; listing?: string }>();
+  const params = useLocalSearchParams<{ status?: string; since?: string; listing?: string }>();
   const status = asLeadStatus(params.status);
+  const since = asLeadSince(params.since);
   const leads = useReceivedReveals(user?.id ?? null);
   const [openId, setOpenId] = useState<string | null>(null);
   const items = leads.data?.items ?? [];
@@ -51,7 +53,8 @@ export function LeadsPage() {
   const segments = useSegments();
   const signInBack = returnPath(segments, usePathname(), code);
   const home = useListingLeads(user?.id ?? null, code);
-  const about = leadsForListing(items, code);
+  // Listing, then date: the status chips count what is left.
+  const about = leadsSince(leadsForListing(items, code), since, new Date());
   const shown = newLeadsFirst(status ? about.filter((lead) => lead.status === status) : about);
   const feature = shown[0]?.status === 'new' ? shown[0] : null;
   const rest = feature ? shown.slice(1) : shown;
@@ -62,16 +65,22 @@ export function LeadsPage() {
 
   // Nothing to filter for someone nobody has asked.
   const filter =
-    user && (status || !leads.data || about.length > 0) ? (
-      <LeadFilter
-        selected={status}
-        onSelect={(next) => setStatus(next ?? undefined)}
-        countOf={
-          isAllHere
-            ? (id) => (id ? about.filter((lead) => lead.status === id).length : about.length)
-            : undefined
-        }
-      />
+    user && (status || since || !leads.data || about.length > 0) ? (
+      <View style={styles.filters}>
+        <LeadFilter
+          selected={status}
+          onSelect={(next) => setStatus(next ?? undefined)}
+          countOf={
+            isAllHere
+              ? (id) => (id ? about.filter((lead) => lead.status === id).length : about.length)
+              : undefined
+          }
+        />
+        <LeadSinceFilter
+          selected={since}
+          onSelect={(next) => router.setParams({ since: next ?? undefined })}
+        />
+      </View>
     ) : null;
 
   const empty = () => {
@@ -105,6 +114,19 @@ export function LeadsPage() {
           title="Couldn’t load your leads"
           message={leads.error.message}
           action={{ label: 'Try again', onPress: () => void leads.refetch() }}
+        />
+      );
+    }
+    if (since) {
+      return (
+        <ScreenState
+          kind="empty"
+          title="No leads here"
+          message={`${status ? 'No lead with this status' : 'No buyer'} asked in the last ${since} days.`}
+          action={{
+            label: 'Show all',
+            onPress: () => router.setParams({ status: undefined, since: undefined }),
+          }}
         />
       );
     }
@@ -173,7 +195,9 @@ export function LeadsPage() {
             <ListingLeadsFoot
               hasRows={shown.length > 0}
               total={leads.data && items.length < RECEIVED_LIMIT ? items.length : null}
-              onAll={() => router.setParams({ listing: undefined, status: undefined })}
+              onAll={() =>
+                router.setParams({ listing: undefined, status: undefined, since: undefined })
+              }
             />
           ) : shown.length > 0 ? (
             <Text style={[textStyles.note, styles.foot, { color: c.muted }]}>
@@ -218,6 +242,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1 },
   inset: { paddingHorizontal: pageEdge },
+  filters: { gap: 8 },
   top: { height: 12 },
   loading: { paddingTop: 12 },
   feature: { marginTop: 12 },

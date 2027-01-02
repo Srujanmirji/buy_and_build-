@@ -57,12 +57,10 @@ export function SpaceDetails({ onPick, ...fields }: BoardProps) {
         <FloorType {...fields} />
         <Parking legend="Parking" {...fields} />
       </Block>
-      {ask.office || draft.purpose === 'sale' ? (
-        <Block title={ask.office ? 'Papers and changes' : 'Papers'}>
-          {ask.office ? <Papers {...fields} /> : null}
-          <Ownership {...fields} />
-        </Block>
-      ) : null}
+      <Block title={ask.office ? 'Papers and changes' : 'Papers'}>
+        {ask.office ? <Papers {...fields} /> : null}
+        <Ownership {...fields} />
+      </Block>
       <Block title="Who it suits">
         <Condition {...fields} />
         <CurrentBusiness {...fields} />

@@ -6,7 +6,7 @@ import { suggestedTitle } from '@buybuild/utils/listing-form/post-property';
 import { TextLink } from '@/features/ui/TextLink';
 import { Field, FieldError, type FieldsProps } from '../fields';
 import { Block, TipCard } from '../parts';
-import { PHOTO_LOAD_HOLD } from '../photoQueue';
+import { PHOTO_LOAD_HOLD, takenDownLines } from '../photoQueue';
 import type { PickedVideo } from '../publishFlow';
 import type { DraftPhotos } from '../useDraftPhotos';
 import { PhotoGrid } from './photos/PhotoGrid';
@@ -34,6 +34,11 @@ export function PhotosStep({ draft, errors, update, photos, video, onVideo }: Ph
   const suggestion = suggestedTitle(draft);
   return (
     <>
+      {photos.takenDown.length > 0 ? (
+        <TipCard icon="warning" tone="danger" title="Removed by Buy N Build">
+          {takenDownLines(photos.takenDown)}
+        </TipCard>
+      ) : null}
       <View style={styles.photos}>
         <PhotoGrid photos={photos} kind="photo" items={photos.photos} max={MAX_PHOTOS} tags={photoTagsFor(kind)} />
         <FieldError message={photos.problem} isLive />

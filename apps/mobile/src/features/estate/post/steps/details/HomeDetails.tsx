@@ -10,7 +10,8 @@ import { Condition, FloorType, Floors, Kitchen, MoveInCard, OpenSides, Ownership
 
 /** The shared options stop at 9, which means nine or more. */
 const MOST_BEDROOMS = 9;
-const MOST_ROOMS = 99;
+/** The API refuses more bathrooms or balconies. */
+const MOST_ROOMS = 50;
 
 export type BoardProps = FieldsProps & { onPick: () => void };
 

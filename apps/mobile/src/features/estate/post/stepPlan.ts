@@ -3,7 +3,7 @@ import { takesFloorPlans } from '@buybuild/utils/listing-form/photo-tags';
 import { branchAsks } from '@buybuild/utils/listing-form/post-branches';
 import { isAgentOrBuilder, pricingChoices } from '@buybuild/utils/listing-form/post-inputs';
 import { livingAsks } from '@buybuild/utils/listing-form/post-living';
-import { SUBTYPE_OPTIONS, asksOccupancy, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
+import { SUBTYPE_OPTIONS, asksOccupancy, asksOwnership, type OwnerListingDraft } from '@buybuild/utils/listing-form/post-property';
 import { asksKhata, asksPapers, asksReraApproval, asksShowing } from '@buybuild/utils/listing-form/post-review';
 import { asksCarSpaces, asksMembership, conditionOptions, hasParking } from '@buybuild/utils/listing-form/post-terms';
 import type { DraftStep } from './draftFlow.ts';
@@ -38,6 +38,7 @@ function basicsFields(draft: OwnerListingDraft): StepField[] {
     'purpose',
     'role',
     ...when(draft.role === 'agent', 'agentMandate'),
+    ...when(isAgentOrBuilder(draft), 'referralCode'),
     ...when(draft.purpose === 'sale', 'transactionType'),
     ...when(asksOccupancy(draft), 'occupancy'),
   ];
@@ -106,7 +107,8 @@ function detailsFields(draft: OwnerListingDraft): StepField[] {
     ...when(isHome, 'kitchenType'),
     ...when(!isPlot, 'flooring', 'parking'),
     ...when(!isPlot && asksCarSpaces(draft), 'coveredParking', 'openParking'),
-    ...when(isSale, 'ownershipType', 'isUnderLoan'),
+    ...when(asksOwnership(draft), 'ownershipType'),
+    ...when(isSale, 'isUnderLoan'),
     'availableFrom',
     ...when(conditionOptions(draft).length > 0, 'currentCondition'),
     ...when(!isPlot, 'carpetArea', 'superBuiltUpArea', 'floor', 'totalFloors', 'roadWidth', 'roadWidthUnit'),

@@ -12,6 +12,7 @@ import {
 import { pickDraft } from './draftFlow';
 import { canEdit, openForEdit, type EditSession } from './editFlow';
 import type { PublishApi } from './publishFlow';
+import { withKeptCode } from './referralCode';
 
 export const API: PublishApi = {
   start: startListingDraft,
@@ -27,10 +28,11 @@ export const EDIT_API = { update: updateListing };
 
 /** The draft asked for (or else the account's newest) as the form holds it, or null to start a new one; missing when the one asked for is gone. */
 export async function loadSavedDraft(wantedId?: string): Promise<{ saved: OwnerListingDraft | null; isMissing: boolean }> {
-  const id = pickDraft(await listMyListings(), wantedId);
+  const listings = await listMyListings();
+  const id = pickDraft(listings, wantedId);
   const owned = id ? await getOwnListing(id) : null;
   // Posted in the meantime (here or elsewhere): start a new one instead.
-  const saved = owned?.status === 'draft' ? fromOwnedListing(owned) : null;
+  const saved = owned?.status === 'draft' ? withKeptCode(fromOwnedListing(owned), listings) : null;
   return { saved, isMissing: Boolean(wantedId) && saved?.serverId !== wantedId };
 }
 
