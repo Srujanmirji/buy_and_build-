@@ -11,7 +11,7 @@ import { TextLink } from '@/features/ui/TextLink';
 import { pageEdge, textStyles } from '@/lib/theme';
 import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
-import { dealOf, dealSearch } from './deals';
+import { dealInWords, dealOf, dealSearch, searchForWords } from './deals';
 import type { ListingPurpose } from './estate.client';
 import { filterLabels } from './filterLabels';
 import { SaveSearchButton } from './SaveSearchButton';
@@ -55,12 +55,20 @@ export function SearchHeader({ purpose, filters, onChange, onOpenFilters }: Sear
     onChange(fresh.purpose, { ...fresh.filters, sort: filters.sort });
   };
 
+  // Words such as "for rent" move the search to that deal; other words keep the one picked.
+  const submit = (q: string) => {
+    const said = dealInWords(q);
+    if (!said || said === purpose) return onChange(purpose, { ...filters, q });
+    const fresh = searchForWords(deal, filters.city, q);
+    onChange(fresh.purpose, { ...fresh.filters, sort: filters.sort });
+  };
+
   return (
     <ScreenHeader>
       <SearchPill
         value={words}
         onChangeText={type}
-        onSubmit={(q) => onChange(purpose, { ...filters, q })}
+        onSubmit={submit}
         placeholder="Area, project or landmark"
         maxLength={MAX_SEARCH_TEXT}
       />

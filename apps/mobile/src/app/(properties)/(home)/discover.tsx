@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LISTING_DEALS, dealSearch, type ListingDeal } from '@/features/estate/deals';
+import { LISTING_DEALS, searchForWords, type ListingDeal } from '@/features/estate/deals';
 import { DiscoverBrowse } from '@/features/estate/DiscoverBrowse';
 import { openSearch } from '@/features/estate/openSearch';
 import { MAX_SEARCH_TEXT } from '@/features/estate/searchFilters';
@@ -63,7 +63,7 @@ export default function Discover() {
             placeholder="Area, project or landmark"
             maxLength={MAX_SEARCH_TEXT}
             onSubmit={(typed) => {
-              const { purpose, filters } = dealSearch(deal, cityName, typed);
+              const { purpose, filters } = searchForWords(deal, cityName, typed);
               openSearch(purpose, filters);
             }}
           />
