@@ -5,7 +5,6 @@ import type { OtpRequestResult, SessionResponse, StaffRole } from '@buybuild/con
 import {
   BadRequestError,
   UpstreamServiceError,
-  ConflictError,
   ForbiddenError,
   TooManyRequestsError,
   UnauthorizedError,
@@ -72,6 +71,7 @@ export function hashSessionToken(sessionToken: string): Buffer {
 
 /** The only fields a profile update may touch. */
 const EDITABLE_PROFILE_FIELDS = [
+  'addressLine',
   'buyerRole',
   'city',
   'deliverySpeed',
@@ -505,18 +505,9 @@ export class IdentityService {
     const safe = pickProfileFields(patch);
     assertCleanText({ fullName: safe.fullName });
 
-    try {
-      const profile = await this.repository.updateProfile(user.id, safe);
-      if (!profile) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
-      return profile;
-    } catch (error) {
-      // A unique index on email is what actually prevents two accounts sharing
-      // one address; this turns that refusal into something the form can show.
-      if (/users_email_key|duplicate key/i.test(String(error))) {
-        throw new ConflictError('EMAIL_TAKEN', 'That email already belongs to another account');
-      }
-      throw error;
-    }
+    const profile = await this.repository.updateProfile(user.id, safe);
+    if (!profile) throw new UnauthorizedError('SESSION_REQUIRED', 'Sign in to continue');
+    return profile;
   }
 
   /**

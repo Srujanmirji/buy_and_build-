@@ -138,6 +138,20 @@ export function phoneInUse(): ConflictError {
 }
 
 /**
+ * The unique constraint is what stops two accounts sharing one email; this makes
+ * its refusal something a form can show. Drizzle wraps the driver's error.
+ */
+function throwEmailTaken(error: unknown): never {
+  let cause = error;
+  while (cause instanceof Error && cause.cause instanceof Error) cause = cause.cause;
+  const { code, constraint } = (cause ?? {}) as { code?: string; constraint?: string };
+  if (code === '23505' && constraint === 'users_email_unique') {
+    throw new ConflictError('EMAIL_TAKEN', 'That email already belongs to another account');
+  }
+  throw error;
+}
+
+/**
  * What `failed_code_count` holds while wrong codes have a number locked.
  *
  * `locked_until` is one column for two locks: out of texts, and too many wrong
@@ -616,7 +630,10 @@ export class IdentityRepository {
     const changes: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(patch)) {
       if (value === undefined) continue;
-      changes[key] = key === 'email' ? String(value).toLowerCase() : value;
+      if (key === 'email') changes[key] = String(value).toLowerCase();
+      // An empty address clears it.
+      else if (key === 'addressLine') changes[key] = String(value).trim() || null;
+      else changes[key] = value;
     }
 
     if (Object.keys(changes).length === 0) return this.findProfile(userId);
@@ -625,7 +642,8 @@ export class IdentityRepository {
       .update(users)
       .set({ ...changes, updatedAt: new Date() })
       .where(eq(users.id, userId))
-      .returning(SELECT_PROFILE);
+      .returning(SELECT_PROFILE)
+      .catch(throwEmailTaken);
 
     return row ?? null;
   }
@@ -659,7 +677,8 @@ export class IdentityRepository {
         isOnboarded: users.isOnboarded,
         phone: users.phone,
         role: users.role,
-      });
+      })
+      .catch(throwEmailTaken);
 
     if (!user) {
       throw new Error('Onboarding update matched no user');

@@ -235,6 +235,7 @@ export function createIdentityRouter(
     const result = await service.completeOnboarding(
       readSessionToken(request),
       {
+        addressLine: parsed.data.addressLine,
         buyerRole: parsed.data.buyerRole,
         city: parsed.data.city,
         deliverySpeed: parsed.data.deliverySpeed ?? 'standard',

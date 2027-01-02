@@ -7,7 +7,7 @@ import pino from 'pino';
 
 import { createApp } from '../../app.js';
 import { UnauthorizedError, UpstreamServiceError } from '../../platform/http/app-error.js';
-import type { IdentityRepository, IdentityUser } from './identity.repository.js';
+import { IdentityRepository, type IdentityUser } from './identity.repository.js';
 import { createIdentityRouter } from './identity.routes.js';
 import { IdentityService } from './identity.service.js';
 import { verifyMsg91AccessToken } from './msg91.client.js';
@@ -344,16 +344,24 @@ test('the profile cannot be used to change phone, role or onboarding status', as
 });
 
 test('a duplicate email is reported as a conflict, not a crash', async () => {
+  // As Drizzle hands it over: the driver's error is only the cause.
+  const refusal = new Error('Failed query: update "identity"."users"', {
+    cause: Object.assign(new Error('duplicate key value violates unique constraint'), {
+      code: '23505',
+      constraint: 'users_email_unique',
+    }),
+  });
+  const returning = () => Promise.reject(refusal);
+  const database = { update: () => ({ set: () => ({ where: () => ({ returning }) }) }) };
+  const repository = new IdentityRepository(database as never);
   const { service } = buildProfileService({
-    async updateProfile() {
-      throw new Error('duplicate key value violates unique constraint "users_email_key"');
-    },
+    updateProfile: repository.updateProfile.bind(repository),
   });
 
-  await assert.rejects(
-    () => service.updateProfile('token', { email: 'taken@example.com' }),
-    /already belongs to another account/,
-  );
+  await assert.rejects(() => service.updateProfile('token', { email: 'taken@example.com' }), {
+    statusCode: 409,
+    code: 'EMAIL_TAKEN',
+  });
 });
 
 test('reading a profile requires a session', async () => {

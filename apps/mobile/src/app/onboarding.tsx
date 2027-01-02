@@ -16,6 +16,7 @@ import { Icon } from '@/features/ui/Icon';
 import { OverlapCard } from '@/features/ui/OverlapCard';
 import { StatusBarCover, useScrolled } from '@/features/ui/StatusBarCover';
 import { StickyAction } from '@/features/ui/StickyAction';
+import { ApiError } from '@/lib/api';
 import { safeNext } from '@/lib/routeGuard';
 import { useFieldInView } from '@/features/ui/useFieldInView';
 import { useSession } from '@/lib/sessionContext';
@@ -59,7 +60,7 @@ export default function OnboardingScreen() {
   const emailField = useRef<TextInput>(null);
   const cityField = useRef<TextInput>(null);
   const pincodeField = useRef<TextInput>(null);
-  /** What to fix, and the field it sits under; a refusal from the server names none. */
+  /** What to fix, and the field it sits under; of the server's refusals only a taken email names one. */
   const [problem, setProblem] = useState<{ message: string; field?: keyof AboutYou } | null>(null);
   useAnnounce(problem?.message ?? '');
   const errorFor = (field: keyof AboutYou) => (problem?.field === field ? problem.message : undefined);
@@ -98,7 +99,10 @@ export default function OnboardingScreen() {
       void queryClient.invalidateQueries({ queryKey: ['profile', id] });
       setUser(session.user);
     } catch (cause) {
-      setProblem({ message: cause instanceof Error ? cause.message : 'Something went wrong.' });
+      setProblem({
+        message: cause instanceof Error ? cause.message : 'Something went wrong.',
+        field: cause instanceof ApiError && cause.code === 'EMAIL_TAKEN' ? 'email' : undefined,
+      });
     } finally {
       setIsBusy(false);
     }
