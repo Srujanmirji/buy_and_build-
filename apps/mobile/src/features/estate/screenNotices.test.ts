@@ -8,6 +8,7 @@ import {
   type MutationObserverOptions,
 } from '@tanstack/react-query';
 import ts from 'typescript';
+import * as layoutRules from '../account/layoutRules.ts';
 import * as images from '../../lib/images.ts';
 import { HOME_DEALS } from '../home/homeDeals.ts';
 import { tabMethod } from '../navigation/sections.ts';
@@ -1110,4 +1111,33 @@ test('Home’s big card stays one column at large text, so Visit cannot move off
   assert.equal(card(2).flexDirection, 'column');
   // A column that may wrap starts a second column beside the first.
   assert.equal(card(2).flexWrap, 'nowrap');
+});
+
+test('a refused message says why above Send, and in the sheet where large text would push Send out', () => {
+  const why = 'You have already sent an enquiry';
+  const sheet = (fontScale: number) => {
+    const { EnquirySheet } = load('../reveals/EnquirySheet.tsx', {
+      ...phoneAt(fontScale),
+      react: { useCallback: (run: unknown) => run, useEffect: () => {}, useState: () => [] },
+      '@/features/account/useAccountBlock': { useAccountBlock: () => null },
+      '@/features/account/layoutRules': layoutRules,
+      '@/features/ui/Sheet': { Sheet: 'Sheet', ShowInSheet: 'ShowInSheet' },
+      '@/lib/theme': { radius: {}, scale: 1, textStyles: { bodySmall: {}, note: {} } },
+      '@/features/projects/projectEnquiry': { ENQUIRY_MAX: 1000, enquiryCount: () => '0' },
+    });
+    const enquiry = { isOpen: true, isSent: false, isSignedIn: true, problem: why, message: '' };
+    return EnquirySheet?.({ enquiry }) as Drawn;
+  };
+  const says = (drawn: unknown) => all(drawn).some((each) => [each.props.children].flat().includes(why));
+
+  const pinned = sheet(1);
+  const footer = all(pinned.props.footer);
+  assert.ok(says(pinned.props.footer));
+  assert.ok(!says(pinned.props.children));
+  assert.equal(footer.findIndex((each) => each.type === 'Button') > footer.findIndex((each) => each.props.accessibilityRole === 'alert'), true);
+
+  const large = sheet(2);
+  assert.ok(!says(large.props.footer));
+  const shown = all(large.props.children).find((each) => each.type === 'ShowInSheet');
+  assert.ok(says(shown));
 });

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { router, useFocusEffect, usePathname } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BlockedNotice } from '@/features/account/BlockedNotice';
+import { isCramped } from '@/features/account/layoutRules';
 import { useAccountBlock } from '@/features/account/useAccountBlock';
 import {
   ENQUIRY_MAX,
@@ -13,7 +14,7 @@ import {
 } from '@/features/projects/projectEnquiry';
 import { Button } from '@/features/ui/Button';
 import { Photo } from '@/features/ui/Photo';
-import { Sheet } from '@/features/ui/Sheet';
+import { Sheet, ShowInSheet } from '@/features/ui/Sheet';
 import { TextField } from '@/features/ui/TextField';
 import { useSession } from '@/lib/sessionContext';
 import { radius, scale, textStyles } from '@/lib/theme';
@@ -130,6 +131,19 @@ export function EnquirySheet({
   const { isOpen, isSent, problem, message } = enquiry;
   useAnnounce(isOpen ? problem : '');
   const block = useAccountBlock();
+  const { width, fontScale } = useWindowDimensions();
+  // Above Send, where it is seen with the keyboard up. Large text would push Send off
+  // the sheet from there, so it stays in the page and the sheet scrolls to it.
+  const isPinned = !isCramped(width, fontScale);
+  const why = problem ? (
+    <Text
+      style={[textStyles.bodySmall, { color: c.danger }]}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      {problem}
+    </Text>
+  ) : null;
 
   return (
     <Sheet
@@ -138,11 +152,14 @@ export function EnquirySheet({
       onClose={enquiry.close}
       footer={
         isSent || block ? undefined : (
-          <Button
-            label={enquiry.isSignedIn ? sendLabel : 'Sign in to send'}
-            onPress={enquiry.submit}
-            isLoading={enquiry.isSending}
-          />
+          <View style={styles.foot}>
+            {isPinned ? why : null}
+            <Button
+              label={enquiry.isSignedIn ? sendLabel : 'Sign in to send'}
+              onPress={enquiry.submit}
+              isLoading={enquiry.isSending}
+            />
+          </View>
         )
       }
     >
@@ -172,15 +189,7 @@ export function EnquirySheet({
               {enquiryCount(message)}
             </Text>
           </View>
-          {problem ? (
-            <Text
-              style={[textStyles.bodySmall, { color: c.danger }]}
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-            >
-              {problem}
-            </Text>
-          ) : null}
+          {why && !isPinned ? <ShowInSheet>{why}</ShowInSheet> : null}
           <Text style={[textStyles.note, { color: c.ink }]}>{sharing}</Text>
         </View>
       )}
@@ -190,6 +199,7 @@ export function EnquirySheet({
 
 const styles = StyleSheet.create({
   form: { gap: 16 },
+  foot: { gap: 8 },
   about: {
     flexDirection: 'row',
     alignItems: 'center',
