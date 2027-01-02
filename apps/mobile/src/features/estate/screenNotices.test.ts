@@ -1146,7 +1146,7 @@ test('a refused message says why above Send, and in the sheet where large text w
 test('Try again on the contact sheet clears the last refusal, and reveals nothing by itself', () => {
   const tried = (isError: boolean) => {
     const calls: string[] = [];
-    const { useContact } = load<{ useContact: (type: string, code: string) => { retry: () => void } }>('../reveals/useContact.ts', {
+    const { useContact: readContact } = load<{ useContact: (type: string, code: string) => { retry: () => void } }>('../reveals/useContact.ts', {
       react: { useEffect: () => {}, useState: (first: unknown) => [first, () => {}] },
       'expo-router': { usePathname: () => '/' },
       '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' }, uncheckedReason: null }) },
@@ -1160,7 +1160,7 @@ test('Try again on the contact sheet clears the last refusal, and reveals nothin
         }),
       },
     });
-    useContact('listing', 'BB-1').retry();
+    readContact('listing', 'BB-1').retry();
     return calls;
   };
   assert.deepEqual(tried(true), ['reset', 'refetch']);
@@ -1170,12 +1170,12 @@ test('Try again on the contact sheet clears the last refusal, and reveals nothin
 
 test('the photos offer no contact while the check for your own home has failed', () => {
   const canContact = (check: object) => {
-    const { useCanContact } = load<{ useCanContact: (listing: object) => boolean }>('./detail/MediaFoot.tsx', {
+    const { useCanContact: readCanContact } = load<{ useCanContact: (listing: object) => boolean }>('./detail/MediaFoot.tsx', {
       '@/lib/sessionContext': { useSession: () => ({ user: { id: 'u1' } }) },
       '../useListings': { useMyListings: () => check },
       '../listingPage': listingPage,
     });
-    return useCanContact({ listingCode: 'BB-1', isAvailable: true });
+    return readCanContact({ listingCode: 'BB-1', isAvailable: true });
   };
   assert.equal(canContact({ data: [], errorUpdateCount: 0 }), true);
   // Still on its way for the first time: offered, as before.
