@@ -12,7 +12,7 @@ const API: PhotoApi = {
   remove: deleteListingPhoto,
 };
 
-const EMPTY: PhotoQueueState = { items: [], busy: new Set() };
+const EMPTY: PhotoQueueState = { items: [], busy: new Set(), takenDown: [] };
 
 /**
  * The wizard's photos and floor plans: the pure queue, drawn. It loads what
@@ -52,6 +52,7 @@ export function useDraftPhotos(serverId: string) {
     photos: state.items.filter((item) => item.kind === 'photo'),
     floorPlans: state.items.filter((item) => item.kind === 'floor_plan'),
     busy: state.busy,
+    takenDown: state.takenDown,
     hold: tryAgainWords(mediaHold(queue.hold(), isVideoPreparing)),
     problem,
     setProblem,

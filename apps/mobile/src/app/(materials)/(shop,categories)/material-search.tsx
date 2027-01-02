@@ -100,7 +100,13 @@ export default function MaterialSearch() {
     if (isGroup && count !== undefined)
       AccessibilityInfo.announceForAccessibility(productCount(count));
   }, [isGroup, count]);
-  const facets = useFacets({ q, category, choices }, isGroup);
+  // A chip clears the types and brands, so a search counts its categories without them.
+  const facets = useFacets(
+    isSearch
+      ? { q, category: null, choices: { ...choices, types: [], brands: [] } }
+      : { q, category, choices },
+    isGroup || isSearch,
+  );
   const types = (
     facets.data?.categories.find((each) => each.slug === category)?.subcategories ?? []
   ).map(({ slug, name, subcategories }) => ({
@@ -108,7 +114,9 @@ export default function MaterialSearch() {
     subcategories,
     name: category === 'cement' ? bagName(name) : name,
   }));
-  const chips = isSearch ? searchChips(listed, category) : browseChips(listed, category);
+  const chips = isSearch
+    ? searchChips(listed, category, facets.data?.categories)
+    : browseChips(listed, category);
   const named = isSearch ? chips : orderCategories(listed);
   const heading = searchTitle({
     q,

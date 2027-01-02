@@ -116,6 +116,13 @@ export function optionChoices(group: Group): { name: string; values: string[] }[
     .filter(({ values }) => values.length > 0);
 }
 
+const exactOption = (group: Group, values: Record<string, string>) =>
+  group.options.find((option) => group.optionNames.every((each) => option.values[each] === values[each]));
+
+/** Whether a choice comes with everything already chosen for the other options. */
+export const isExactly = (group: Group, chosen: Record<string, string>, name: string, value: string): boolean =>
+  exactOption(group, { ...chosen, [name]: value }) !== undefined;
+
 /**
  * The option a choice leads to: the one matching every other value already
  * chosen, or failing that the first with this value. Changing the diameter
@@ -127,11 +134,8 @@ export function optionFor(
   name: string,
   value: string,
 ): string {
-  const wanted = { ...chosen, [name]: value };
   const match =
-    group.options.find((option) =>
-      group.optionNames.every((each) => option.values[each] === wanted[each]),
-    ) ??
+    exactOption(group, { ...chosen, [name]: value }) ??
     group.options.find((option) => option.values[name] === value) ??
     group.options[0];
   return match?.skuCode ?? '';

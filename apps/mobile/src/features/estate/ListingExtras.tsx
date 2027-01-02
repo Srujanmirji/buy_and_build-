@@ -20,6 +20,7 @@ import { listingPlace, mapsUrl } from './listingDisplay';
 import { ListingMap } from './ListingMap';
 import { youtubeLink } from './listingPage';
 import { ListingVideo } from './ListingVideo';
+import { ListingVoiceOver } from './ListingVoiceOver';
 import { PlanImage } from './PlanImage';
 import { useSimilarListings } from './useListings';
 import { VideoLink } from './VideoLink';
@@ -28,7 +29,7 @@ import { VideoLink } from './VideoLink';
 const SIMILAR_SHOWN = 6;
 
 /**
- * The second half of a property's page: plans, video, what it costs, the other
+ * The second half of a property's page: plans, video, voice recording, what it costs, the other
  * facts, where it is, then `contact` and homes like it. Each card is left out
  * when the poster gave nothing.
  */
@@ -62,6 +63,7 @@ export function ListingExtras({
     <>
       <Plans listing={listing} plans={plans} />
       <ListingVideos listing={listing} />
+      <ListingVoiceOver key={listing.voiceOver?.id} listing={listing} />
       {price ? (
         <Section title={price.title}>
           <FactRows facts={price.facts} />
@@ -225,7 +227,12 @@ function BuildHere() {
         icon="floors"
         title="Get a house plan"
         note="Architects"
-        onPress={() => router.dismissTo('/trades/architects', { withAnchor: true })}
+        onPress={() =>
+          router.dismissTo(
+            { pathname: '/experts', params: { type: 'architects' } },
+            { withAnchor: true },
+          )
+        }
       />
     </Section>
   );

@@ -64,7 +64,7 @@ test('each filter that is on can be taken off by itself', () => {
     budget: '50l-1cr',
     bedrooms: ['3', '4'],
     isOwnerOnly: true,
-    isVerifiedOnly: true,
+    posted: ['verified_owner' as const, 'bnb_agent' as const],
   };
   const applied = appliedFilters('sale', filters);
   assert.deepEqual(

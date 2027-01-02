@@ -9,7 +9,9 @@ import { useColors } from '@/lib/useColors';
 import { explainerParts } from './editFlow';
 import { ChoiceGroup, FieldError, type FieldsProps } from './fields';
 import { Block, SubLegend, TipCard } from './parts';
+import { ReferralField } from './ReferralField';
 import { labelOf } from './rowValues';
+import type { ReferralCode } from './useReferralCode';
 
 const MANDATES: Record<Exclude<OwnerListingDraft['agentMandate'], ''>, { label: string; detail: string }> = {
   authorized_agent: { label: 'Authorised by the owner', detail: 'Other agents may list it too' },
@@ -17,11 +19,14 @@ const MANDATES: Record<Exclude<OwnerListingDraft['agentMandate'], ''>, { label: 
 };
 
 /** An agent's or builder's first cards: who is posting, on what mandate, and that our team checks first. */
-export function WhoCard({ draft, errors, update }: FieldsProps) {
+export function WhoCard({ draft, errors, update, referral }: FieldsProps & { referral: ReferralCode }) {
+  // An owner is not asked for a code: one typed before would otherwise look kept on the owner's draft.
+  const changeRole = (role: OwnerListingDraft['role']) =>
+    update({ ...rolePatch(role), ...(role === 'owner' && !draft.serverId ? { referralCode: '' } : {}) });
   return (
     <>
       <Block>
-        <ChoiceGroup legend="I am the" isSegmented options={ROLE_OPTIONS} value={draft.role} onChange={(role) => update(rolePatch(role))} error={errors.role} />
+        <ChoiceGroup legend="I am the" isSegmented options={ROLE_OPTIONS} value={draft.role} onChange={changeRole} error={errors.role} />
         {draft.role === 'agent' ? (
           <View>
             <SubLegend>How are you listing it?</SubLegend>
@@ -33,6 +38,7 @@ export function WhoCard({ draft, errors, update }: FieldsProps) {
             <FieldError message={errors.agentMandate} />
           </View>
         ) : null}
+        <ReferralField draft={draft} errors={errors} update={update} referral={referral} />
       </Block>
       <TipCard icon="clock" title="Our team looks at it first">
         Posts from agents and builders go live once we approve them, usually within a working day.

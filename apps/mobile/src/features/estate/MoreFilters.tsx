@@ -16,8 +16,10 @@ import {
   BATHROOMS,
   FLOOR_STOPS,
   MAX_AMENITIES,
+  OWNERSHIPS,
   PARKING,
   POSSESSIONS,
+  SHARING,
   TRANSACTIONS,
   amenityLabel,
   areaWords,
@@ -132,8 +134,46 @@ export function MoreFilters({
     set('amenities', toggled(picked, key));
   };
 
+  /** Any of a few chips. */
+  const anyOf = <K extends 'sharing' | 'ownership'>(
+    key: K,
+    question: string,
+    options: readonly { id: SearchFilters[K][number]; label: string }[],
+  ) => {
+    const chosen: readonly string[] = draft[key];
+    return (
+      <View style={styles.chips}>
+        {options.map(({ id, label }) => (
+          <Chip
+            key={id}
+            role="checkbox"
+            label={label}
+            accessibilityLabel={`${question}: ${label}`}
+            isSelected={chosen.includes(id)}
+            onPress={() => set(key, toggled<string>(chosen, id) as SearchFilters[K])}
+          />
+        ))}
+      </View>
+    );
+  };
+  const noun = offered.kind === 'home' || offered.kind === 'pg' ? 'homes' : 'listings';
+
   return (
     <>
+      {offered.hasSharing ? (
+        <Section title="Room sharing">{anyOf('sharing', 'Room sharing', SHARING)}</Section>
+      ) : null}
+      {offered.hasRera ? (
+        <Section title="RERA">
+          <View style={[styles.card, { backgroundColor: c.page }]}>
+            <ToggleRow
+              label="RERA approved or registered"
+              isOn={draft.isReraOnly}
+              onChange={(isOn) => set('isReraOnly', isOn)}
+            />
+          </View>
+        </Section>
+      ) : null}
       {offered.hasTenantRules ? (
         <>
           <Section title="Open to">
@@ -199,6 +239,9 @@ export function MoreFilters({
           {oneOf('transaction', 'New or resale', TRANSACTIONS)}
         </Section>
       ) : null}
+      {offered.hasOwnership ? (
+        <Section title="Ownership">{anyOf('ownership', 'Ownership', OWNERSHIPS)}</Section>
+      ) : null}
       {offered.isHome ? (purpose === 'rent' ? [floor, age] : [age, floor]) : null}
 
       {offered.isMeasured ? (
@@ -234,7 +277,7 @@ export function MoreFilters({
         >
           {isFull
             ? `${MAX_AMENITIES} picked, the most one search takes. Untick one to pick another.`
-            : `Shows ${offered.kind === 'home' || offered.kind === 'pg' ? 'homes' : 'listings'} that have all the ones you pick.`}
+            : `Shows ${noun} that have ${draft.isAnyAmenity && picked.length > 1 ? 'any one' : 'all'} of the ones you pick.`}
         </Text>
         <View style={styles.chips}>
           {keys.map((key) => (
@@ -247,6 +290,15 @@ export function MoreFilters({
             />
           ))}
         </View>
+        {picked.length > 1 ? (
+          <View style={[styles.card, styles.match, { backgroundColor: c.page }]}>
+            <ToggleRow
+              label="Any one of them is enough"
+              isOn={draft.isAnyAmenity}
+              onChange={(isOn) => set('isAnyAmenity', isOn)}
+            />
+          </View>
+        ) : null}
       </Section>
     </>
   );
@@ -287,5 +339,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  match: { marginTop: 10 },
   note: { marginTop: -6, marginBottom: 10 },
 });

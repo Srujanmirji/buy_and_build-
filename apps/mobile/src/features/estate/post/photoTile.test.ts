@@ -7,7 +7,7 @@ import { photoTile, removalQuestion, tryAgainWords } from './photoTile.ts';
 /** A queue over a server that answers every upload with `failure`, until it is cleared. */
 function setUp() {
   const server = { failure: null as Error | null };
-  let state: PhotoQueueState = { items: [], busy: new Set() };
+  let state: PhotoQueueState = { items: [], busy: new Set(), takenDown: [] };
   const api: PhotoApi = {
     upload: async () => {
       if (server.failure) throw server.failure;

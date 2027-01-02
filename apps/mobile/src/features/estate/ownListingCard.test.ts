@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import type { Listing } from '@buybuild/contracts/types';
-import { cardActionLabel, cardControls, ownListingCard, ownListingHref } from './ownListingCard.ts';
+import type { AgentApplicationStatus, Listing } from '@buybuild/contracts/types';
+import {
+  cardActionLabel,
+  cardControls,
+  ownListingCard,
+  ownListingHref,
+  shownVerified,
+} from './ownListingCard.ts';
 
 const NOW = new Date('2026-12-25T10:00:00Z');
 const SOON = '2026-12-30T10:00:00Z';
@@ -11,6 +17,7 @@ const listing = (status: Listing['status'], extra: Partial<Listing> = {}) => ({
   status,
   expiresAt: null,
   coverImageUrl: '/photo.webp',
+  isVerified: false,
   ...extra,
 });
 const card = (status: Listing['status'], extra: Partial<Listing> = {}) =>
@@ -22,6 +29,7 @@ describe('a listing card’s actions', () => {
       primary: 'continue',
       menu: ['delete'],
       note: 'Buyers cannot see this',
+      verified: null,
       canAddPhotos: false,
     });
   });
@@ -29,7 +37,7 @@ describe('a listing card’s actions', () => {
   test('live: nothing is urged until its last week', () => {
     const live = card('published', { expiresAt: LATER });
     assert.equal(live.primary, null);
-    assert.deepEqual(live.menu, ['edit', 'pause', 'mark_unavailable', 'delete']);
+    assert.deepEqual(live.menu, ['edit', 'papers', 'pause', 'mark_unavailable', 'delete']);
     assert.equal(live.note, null);
   });
 
@@ -37,7 +45,7 @@ describe('a listing card’s actions', () => {
     for (const expiresAt of [SOON, '2026-12-20T10:00:00Z']) {
       const due = card('published', { expiresAt });
       assert.equal(due.primary, 'keep_live', expiresAt);
-      assert.deepEqual(due.menu, ['edit', 'pause', 'mark_unavailable', 'delete']);
+      assert.deepEqual(due.menu, ['edit', 'papers', 'pause', 'mark_unavailable', 'delete']);
       assert.match(due.note ?? '', /search/);
     }
   });
@@ -45,20 +53,21 @@ describe('a listing card’s actions', () => {
   test('paused is resumed, expired is renewed', () => {
     assert.deepEqual(card('paused'), {
       primary: 'resume',
-      menu: ['edit', 'delete'],
+      menu: ['edit', 'papers', 'delete'],
       note: 'Hidden from buyers',
+      verified: 'Not verified',
       canAddPhotos: false,
     });
     const expired = card('expired');
     assert.equal(expired.primary, 'renew');
-    assert.deepEqual(expired.menu, ['edit', 'delete']);
+    assert.deepEqual(expired.menu, ['edit', 'papers', 'delete']);
     assert.match(expired.note ?? '', /Renew/);
   });
 
   test('rented or sold can be put back from the menu', () => {
     const gone = card('unavailable');
     assert.equal(gone.primary, null);
-    assert.deepEqual(gone.menu, ['edit', 'put_back', 'delete']);
+    assert.deepEqual(gone.menu, ['edit', 'papers', 'put_back', 'delete']);
   });
 
   test('taken down or archived is posted again', () => {
@@ -71,7 +80,7 @@ describe('a listing card’s actions', () => {
   test('waiting for our team can be edited or deleted', () => {
     for (const status of ['pending_review', 'under_review', 'changes_required'] as const) {
       assert.equal(card(status).primary, null, status);
-      assert.deepEqual(card(status).menu, ['edit', 'delete'], status);
+      assert.deepEqual(card(status).menu, ['edit', 'papers', 'delete'], status);
     }
   });
 
@@ -84,6 +93,28 @@ describe('a listing card’s actions', () => {
       assert.equal(card(status, none).canAddPhotos, false, status);
     }
     assert.equal(card('published').canAddPhotos, false);
+  });
+
+  test('a listing says whether it is verified, and asks for papers only until it is', () => {
+    const verified = card('published', { isVerified: true, expiresAt: LATER });
+    assert.equal(verified.verified, 'Verified by Buy N Build');
+    assert.deepEqual(verified.menu, ['edit', 'pause', 'mark_unavailable', 'delete']);
+    assert.equal(card('pending_review').verified, 'Not verified');
+    // Nothing can be added to these, so nothing is said to be missing.
+    for (const status of ['draft', 'rejected', 'archived'] as const) {
+      assert.equal(card(status).verified, null, status);
+      assert.equal(card(status).menu.includes('papers'), false, status);
+    }
+    assert.equal(cardActionLabel('papers', 'sale'), 'Add your papers');
+  });
+
+  test('never calls an agent or builder verified, nor anyone before that is known', () => {
+    const mark = 'Verified by Buy N Build';
+    const applied = { status: 'draft' } as unknown as AgentApplicationStatus;
+    assert.equal(shownVerified(mark, null, 'user'), mark);
+    assert.equal(shownVerified(mark, undefined, 'user'), null);
+    assert.equal(shownVerified(mark, applied, 'user'), null);
+    assert.equal(shownVerified(mark, null, 'agent'), null);
   });
 
   test('names each action in the owner’s words', () => {

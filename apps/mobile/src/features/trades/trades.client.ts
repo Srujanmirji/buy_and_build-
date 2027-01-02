@@ -8,7 +8,7 @@ import {
 import type {
   ListProviderRequest,
   OwnProvider,
-  PortfolioItem,
+  ProfessionalDetail,
   ProviderSearchResult,
   ProviderStatusChange,
   PublicProvider,
@@ -82,17 +82,22 @@ export function getPublicProvider(listingCode: string): Promise<PublicProvider> 
   );
 }
 
-/** Only the portfolio is read from the business's full profile; the parse drops the rest. */
-const zPastWork = zProfessionalDetail.pick({ portfolio: true });
+/** What the app shows of a business's full profile; the parse drops the rest. */
+const zBusinessProfile = zProfessionalDetail.pick({
+  portfolio: true,
+  profile: true,
+  offerings: true,
+});
 
-/** Photos of a business's past work, as it typed them. Public. */
-export async function getPastWork(listingCode: string): Promise<PortfolioItem[]> {
-  const { portfolio } = await apiRequest(
+/** A business's past work, languages, qualifications and services, as it typed them. Public. */
+export function getBusinessProfile(
+  listingCode: string,
+): Promise<Pick<ProfessionalDetail, 'portfolio' | 'profile' | 'offerings'>> {
+  return apiRequest(
     `/v1/services/professionals/${encodeURIComponent(listingCode)}`,
-    parsedWith(zPastWork),
+    parsedWith(zBusinessProfile),
     { anonymous: true, fallbackError: 'Could not load their work.' },
   );
-  return portfolio;
 }
 
 /** Businesses this account has listed, with their status and our team's reason. */

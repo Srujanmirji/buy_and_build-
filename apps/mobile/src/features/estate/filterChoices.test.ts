@@ -249,6 +249,28 @@ test('each new filter has a word, so the badge and the empty page know about it'
   assert.equal(activeFilterCount(rent), 11);
 });
 
+test('the website’s sharing, RERA, ownership and any-amenity filters have words', () => {
+  const pg = { ...EMPTY_FILTERS, propertyTypes: ['pg' as const], sharing: ['2', '1'] };
+  assert.deepEqual(filterLabels('rent', pg), ['Single room, Twin sharing']);
+  const home = {
+    ...EMPTY_FILTERS,
+    isReraOnly: true,
+    ownership: ['freehold' as const],
+    amenities: ['lift', 'gym'],
+    isAnyAmenity: true,
+    posted: ['verified_owner' as const],
+    isOwnershipChecked: true,
+  };
+  assert.deepEqual(filterLabels('sale', home), [
+    'Owner, Verified by Buy N Build',
+    'Ownership checked',
+    'RERA approved',
+    'Freehold',
+    'Lift or Gym',
+  ]);
+  assert.equal(activeFilterCount(home), 5);
+});
+
 test('a saved search label stays within what the server keeps, and says how many it left out', () => {
   const full = {
     ...rent,

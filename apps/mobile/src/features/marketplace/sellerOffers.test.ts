@@ -4,6 +4,7 @@ import {
   areSizes,
   dispatchText,
   optionChoices,
+  isExactly,
   optionFor,
   pickedSeller,
   productSellersState,
@@ -80,6 +81,9 @@ test('options: each name with its values, and a choice keeps the others where it
   assert.equal(optionFor(group, onB12, 'Grade', 'Fe 550D'), 'a12');
   // 8 mm comes only in Fe 550D: the nearest there is.
   assert.equal(optionFor(group, onB12, 'Diameter', '8 mm'), 'a8');
+  assert.equal(isExactly(group, onB12, 'Diameter', '8 mm'), false);
+  assert.equal(isExactly(group, onB12, 'Diameter', '12 mm'), true);
+  assert.equal(isExactly(group, onB12, 'Grade', 'Fe 550D'), true);
 });
 
 test('packs run from millilitres to litres, however the server sent them', () => {

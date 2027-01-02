@@ -138,11 +138,12 @@ export function PushProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [canRegister, userId, restarts]);
 
-  // A push that arrives while the app is open refreshes the inbox and the bell.
+  // A push that arrives while the app is open refreshes the inbox, the bell and a shop's enquiries.
   useEffect(() => {
-    const subscription = Notifications.addNotificationReceivedListener(
-      () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-    );
+    const subscription = Notifications.addNotificationReceivedListener(() => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      void queryClient.invalidateQueries({ queryKey: ['seller-enquiries'] });
+    });
     return () => subscription.remove();
   }, [queryClient]);
 

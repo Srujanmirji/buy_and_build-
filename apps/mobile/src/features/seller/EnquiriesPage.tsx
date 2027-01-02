@@ -32,7 +32,7 @@ import {
   type EnquiryStatus,
 } from './enquiries';
 import { EnquiryFeature, EnquiryRow } from './EnquiryCards';
-import { useEnquiries, useHasShop } from './useSeller';
+import { useEnquiries, useFreshEnquiries, useHasShop } from './useSeller';
 
 /**
  * Enquiries to your shop, from Sell or from Account (`my-enquiries`): who asked
@@ -46,6 +46,7 @@ export function EnquiriesPage() {
   const params = useLocalSearchParams<{ status?: string }>();
   const status = asEnquiryStatus(params.status);
   const enquiries = useEnquiries(user?.id ?? null, status);
+  useFreshEnquiries();
   const items = enquiries.data?.items ?? [];
   const hasNoShop = items.length === 0 && isNotSeller(enquiries.error);
   const push = usePush();

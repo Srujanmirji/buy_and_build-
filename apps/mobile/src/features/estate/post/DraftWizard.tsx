@@ -57,6 +57,8 @@ import { backAction, createQuietSaves } from './wizardLeave';
 import { draftCard, draftLine } from './draftCard';
 import { fixLine, hasRules, isOnRules, stepCopy, stepName } from './stepPlan';
 import { usePincodeLookup } from './usePincodeLookup';
+import { asksReferralCode } from './referralCode';
+import { useReferralCode } from './useReferralCode';
 import { advisedRefusal } from './postingErrors';
 import { isWhoFirst } from './steps/BasicsStep';
 import { StartNewDraftSheet } from './StartNewDraftSheet';
@@ -175,6 +177,7 @@ export function DraftWizard({
   });
 
   const place = usePincodeLookup(draft, step === 'location', update);
+  const referral = useReferralCode(draft);
 
   const isWho = isWhoFirst(draft.role);
   const isRules = step === 'amenities' && isRulesPage && hasRules(draft);
@@ -320,6 +323,19 @@ export function DraftWizard({
     void (to === null ? post() : save(to, from));
   };
 
+  // The draft keeps the code it starts with, so the code is checked before that. Next is locked meanwhile.
+  const advancePastCode = async () => {
+    inFlight.current = true;
+    Keyboard.dismiss();
+    setSaving(true);
+    const isRefused = await referral.isRefused();
+    inFlight.current = false;
+    setSaving(false);
+    if (!isRefused) return advance('basics');
+    isUnsaid.current = true;
+    setRefusals((count) => count + 1);
+  };
+
   // Only the page knows which problem comes first on it.
   const nameProblems = (words: string[]) => {
     setShownProblems(words);
@@ -350,6 +366,7 @@ export function DraftWizard({
       AccessibilityInfo.announceForAccessibility(notOwner);
       return;
     }
+    if (from === 'basics' && asksReferralCode(draft)) return void advancePastCode();
     // The review holds too, as on the website: nothing is posted while a photo is still going up.
     if ((from === 'photos' || from === 'review') && photos.hold) {
       setHoldShown(true);
@@ -396,6 +413,7 @@ export function DraftWizard({
 
   const found: StepErrors = {
     ...refusalErrorsOn(serverErrors, step),
+    ...(step === 'basics' && referral.refusal ? { referralCode: referral.refusal } : {}),
     ...(showErrors ? errorsFor(step, draft, accountPhone) : {}),
   };
   // Under the pincode the page says why the lookup failed, so the bar has to use those words.
@@ -536,6 +554,7 @@ export function DraftWizard({
             isEditing={isEditing}
             postAgain={copied}
             explainer={explainer}
+            referral={referral}
             place={place}
             photos={photos}
             video={video}

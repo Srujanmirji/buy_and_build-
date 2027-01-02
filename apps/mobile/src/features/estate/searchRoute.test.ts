@@ -12,7 +12,7 @@ test('every filter survives the URL, including the ones the website URL drops', 
     bedrooms: ['2', '3'],
     budget: '10k-25k',
     furnishing: ['semi_furnished' as const, 'fully_furnished' as const],
-    isVerifiedOnly: true,
+    posted: ['verified_owner' as const, 'bnb_agent' as const],
     hasPhotosOnly: true,
     sort: 'price_low_high' as const,
   };
