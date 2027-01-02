@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ListingPhotoTag } from '@buybuild/contracts/types';
 import { PHOTO_FAILED_HOLD, PHOTO_REFUSED_HOLD, PHOTO_UPLOADING_HOLD } from '@buybuild/utils/listing-form/post-photos';
-import { CANCEL_CHECK_HOLD, PHOTO_LOADING_HOLD, PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, standingNote, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
+import { CANCEL_CHECK_HOLD, PHOTO_LOADING_HOLD, PHOTO_LOAD_HOLD, VIDEO_PREPARING_HOLD, createPhotoQueue, mediaHold, standingNote, takenDownLines, type PhotoApi, type PhotoKind, type PhotoQueueState } from './photoQueue.ts';
 
 type Call = [string, ...unknown[]];
 
@@ -50,7 +50,7 @@ function fakeServer(listed: Awaited<ReturnType<PhotoApi['list']>> = []) {
 
 function setUp(server = fakeServer()) {
   const problems: string[] = [];
-  let state: PhotoQueueState = { items: [], busy: new Set() };
+  let state: PhotoQueueState = { items: [], busy: new Set(), takenDown: [] };
   const queue = createPhotoQueue(server.api, { onChange: (next) => (state = next), onProblem: (message) => (message ? problems.push(message) : (problems.length = 0)) }, [0, 0]);
   return { queue, server, problems, state: () => state };
 }
@@ -60,6 +60,28 @@ const uploads = (calls: readonly Call[]) => calls.filter(([name]) => name === 'u
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('photo queue', () => {
+  test('photos our team removed are only said: not listed, counted or made the cover', async () => {
+    const gone = (id: string, kind: PhotoKind, removedReason: string) => ({ id, url: id, kind, tag: null, isCover: false, removedReason });
+    const server = fakeServer([
+      gone('bad', 'photo', 'It shows a phone number'),
+      { id: 'good', url: 'good', kind: 'photo', tag: null, isCover: false, removedReason: null },
+      gone('plan', 'floor_plan', 'Not this home'),
+    ]);
+    const { queue, state } = setUp(server);
+    await queue.load('draft-1');
+
+    assert.deepEqual(state().items.map((item) => item.id), ['good']);
+    assert.equal(queue.hold(), '');
+    assert.equal(takenDownLines(state().takenDown), 'Photo: It shows a phone number\nFloor plan: Not this home');
+
+    // The first photo still there becomes the cover, never the removed one before it.
+    await queue.add(picked('new'), 'photo');
+    assert.deepEqual(server.calls.filter(([name]) => name === 'update'), [['update', 'draft-1', 'good', { isCover: true }]]);
+
+    queue.restart('draft-2');
+    assert.deepEqual(state().takenDown, []);
+  });
+
   test('a cover picked while the first photo is being made cover is sent after it', async () => {
     const server = fakeServer(['a', 'b', 'c'].map((id) => ({ id, url: id, kind: 'photo' as const, tag: null, isCover: false })));
     const sent: string[] = [];

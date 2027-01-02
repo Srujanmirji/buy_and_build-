@@ -1,7 +1,7 @@
 import type { PublicListing } from '@buybuild/contracts/types';
 import { dealOf } from './deals.ts';
 import { propertyTypeLabel } from './listingDisplay.ts';
-import { moreLabels } from './filterChoices.ts';
+import { moreLabels, postedLabel } from './filterChoices.ts';
 import { BUDGETS, COMMERCIAL_TYPES, type SearchFilters } from './searchFilters.ts';
 
 const BEDROOM_LABEL: Record<string, string> = { '0': '1 RK', '4': '4+ BHK' };
@@ -42,7 +42,8 @@ export function filterLabels(purpose: PublicListing['purpose'], filters: SearchF
     filters.furnishing.map((id) => FURNISHING_LABEL[id]).join(', '),
     filters.isOwnerOnly ? 'Owners only' : null,
     filters.hasPhotosOnly ? 'With photos' : null,
-    filters.isVerifiedOnly ? 'Checked by us' : null,
+    postedLabel(filters.posted),
+    filters.isOwnershipChecked ? 'Ownership checked' : null,
     filters.hasMeals ? 'Meals included' : null,
     PG_FOR_LABEL[filters.pgFor],
     ...moreLabels(filters),

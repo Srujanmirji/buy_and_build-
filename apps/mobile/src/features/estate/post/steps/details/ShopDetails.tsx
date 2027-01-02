@@ -53,11 +53,9 @@ export function ShopDetails({ onPick, ...fields }: BoardProps) {
         </Counts>
         <Parking legend="Parking" {...fields} />
       </Block>
-      {draft.purpose === 'sale' ? (
-        <Block title="Papers">
-          <Ownership {...fields} />
-        </Block>
-      ) : null}
+      <Block title="Papers">
+        <Ownership {...fields} />
+      </Block>
       <MoveInCard withCondition={false} {...fields} />
       <Block>
         <SimilarUnits label="I have more shops like this" detail="Same building, same size" {...fields} />

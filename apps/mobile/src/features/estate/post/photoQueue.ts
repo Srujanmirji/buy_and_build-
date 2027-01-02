@@ -49,15 +49,30 @@ export interface PhotoApi {
     photo: PickedFile,
     options: { kind: PhotoKind; tag: ListingPhotoTag | null } & UploadOptions,
   ) => Promise<Pick<ListingPhoto, 'id' | 'isCover' | 'tag'>>;
-  list: (listingId: string) => Promise<readonly Pick<OwnListingPhoto, 'id' | 'url' | 'kind' | 'tag' | 'isCover'>[]>;
+  /** What the listing holds, and what our team took off it, with the reason. */
+  list: (
+    listingId: string,
+  ) => Promise<readonly (Pick<OwnListingPhoto, 'id' | 'url' | 'kind' | 'tag' | 'isCover'> & Partial<Pick<OwnListingPhoto, 'removedReason'>>)[]>;
   update: (listingId: string, photoId: string, patch: { isCover?: true; tag?: ListingPhotoTag | null }) => Promise<unknown>;
   remove: (listingId: string, photoId: string) => Promise<unknown>;
 }
+
+/** One our team removed: only said, never in the queue, a count or the cover. */
+export interface TakenDownPhoto {
+  id: string;
+  kind: PhotoKind;
+  reason: string;
+}
+
+/** "Photo: It shows a phone number", a line for each. */
+export const takenDownLines = (photos: readonly TakenDownPhoto[]): string =>
+  photos.map(({ kind, reason }) => `${kind === 'photo' ? 'Photo' : 'Floor plan'}: ${reason}`).join('\n');
 
 export interface PhotoQueueState {
   items: readonly QueuedPhoto[];
   /** Photos with a remove or cover request on its way; their buttons wait. */
   busy: ReadonlySet<string>;
+  takenDown: readonly TakenDownPhoto[];
 }
 
 export interface PhotoQueueListener {
@@ -102,6 +117,7 @@ export type PhotoQueue = ReturnType<typeof createPhotoQueue>;
 export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, settleMs = SETTLE_MS) {
   let items: readonly QueuedPhoto[] = [];
   let busy: ReadonlySet<string> = new Set();
+  let takenDown: readonly TakenDownPhoto[] = [];
   let listingId = '';
   /** Whether the draft's own photos have been read; a new or replaced draft has none to read. */
   let loadState: 'loading' | 'failed' | 'done' = 'done';
@@ -122,13 +138,22 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
   /** Uploads that may have arrived but got no answer, by the photo's id, as sent. Kept until the photo is up, or a removed one is found. */
   const unanswered = new Map<string, Pick<QueuedPhoto, 'kind' | 'tag'>>();
 
-  const emit = () => listener.onChange({ items, busy });
+  const emit = () => listener.onChange({ items, busy, takenDown });
   const change = (next: (list: readonly QueuedPhoto[]) => readonly QueuedPhoto[]) => {
     items = next(items);
     emit();
   };
   const patch = (id: string, fields: Partial<QueuedPhoto>) =>
     change((list) => list.map((item) => (item.id === id ? { ...item, ...fields } : item)));
+  /** What is still on the draft. */
+  const listLive = async (draftId: string): Promise<readonly Listed[]> => {
+    const started = generation;
+    const media = await api.list(draftId);
+    if (started === generation) {
+      takenDown = media.flatMap(({ id, kind, removedReason }) => (removedReason == null ? [] : [{ id, kind, reason: removedReason }]));
+    }
+    return media.filter((item) => item.removedReason == null);
+  };
   const find = (id: string) => items.find((item) => item.id === id);
 
   /** Cover requests go one at a time, so the server ends on the one asked for last. */
@@ -178,7 +203,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     const started = generation;
     for (const wait of settleMs) {
       await new Promise((resolve) => setTimeout(resolve, wait));
-      const media = await api.list(draftId).catch(() => []);
+      const media = await listLive(draftId).catch(() => []);
       // Until the draft's own photos are read, one of them would look new.
       if (started !== generation || loadState !== 'done') return;
       const stored = unknownStored(media, cancelled.kind);
@@ -213,7 +238,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     const started = generation;
     let media: readonly Listed[];
     try {
-      media = await api.list(draftId);
+      media = await listLive(draftId);
     } catch (cause) {
       if (started === generation) patch(id, { status: 'failed', failure: uploadFailure(cause) });
       return true;
@@ -333,7 +358,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
   };
 
   const queue = {
-    state: (): PhotoQueueState => ({ items, busy }),
+    state: (): PhotoQueueState => ({ items, busy, takenDown }),
     listing: () => listingId,
     /** False until a saved draft's photos are read; reload() tries again. */
     loaded: () => loadState === 'done',
@@ -449,7 +474,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
       emit();
       const started = generation;
       try {
-        const media = await api.list(draftId);
+        const media = await listLive(draftId);
         if (started !== generation) return;
         const onServer = new Set(media.map((item) => item.id));
         cover = media.find((item) => item.isCover)?.id ?? null;
@@ -488,6 +513,7 @@ export function createPhotoQueue(api: PhotoApi, listener: PhotoQueueListener, se
     restart(draftId: string): number {
       generation += 1;
       cover = null;
+      takenDown = [];
       unanswered.clear();
       loadState = 'done';
       listingId = draftId;

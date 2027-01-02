@@ -12,6 +12,7 @@ import { sourceOf } from './steps/photos/photoSource';
 import { ReviewStep } from './steps/ReviewStep';
 import type { useDraftPhotos } from './useDraftPhotos';
 import type { usePincodeLookup } from './usePincodeLookup';
+import type { ReferralCode } from './useReferralCode';
 
 interface WizardStepsProps extends FieldsProps {
   step: DraftStep;
@@ -22,6 +23,7 @@ interface WizardStepsProps extends FieldsProps {
   isEditing: boolean;
   postAgain: PostAgainNotice | null;
   explainer: string;
+  referral: ReferralCode;
   place: ReturnType<typeof usePincodeLookup>;
   photos: ReturnType<typeof useDraftPhotos>;
   video: PickedVideo | null;
@@ -33,8 +35,8 @@ interface WizardStepsProps extends FieldsProps {
 }
 
 /** The step on screen. */
-export function WizardSteps({ step, isRules, onAmenities, isEditing, postAgain, explainer, place, photos, video, onVideo, onEdit, onClose, ...fields }: WizardStepsProps) {
-  if (step === 'basics') return <BasicsFields {...fields} isLocked={isEditing} postAgain={postAgain} explainer={explainer} />;
+export function WizardSteps({ step, isRules, onAmenities, isEditing, postAgain, explainer, referral, place, photos, video, onVideo, onEdit, onClose, ...fields }: WizardStepsProps) {
+  if (step === 'basics') return <BasicsFields {...fields} isLocked={isEditing} postAgain={postAgain} explainer={explainer} referral={referral} />;
   if (step === 'location') {
     const cover = photos.photos.find((photo) => photo.status === 'uploaded');
     return (

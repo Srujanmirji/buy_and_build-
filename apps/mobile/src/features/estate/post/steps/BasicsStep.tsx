@@ -21,6 +21,7 @@ import { Block, TipCard } from '../parts';
 import { PostAgainBanner } from '../PostAgainBanner';
 import { draftCard } from '../draftCard';
 import { inOrder, labelOf, named } from '../rowValues';
+import type { ReferralCode } from '../useReferralCode';
 
 const PURPOSE_OPTIONS = [
   { value: 'rent', label: 'Rent it out' },
@@ -40,6 +41,7 @@ const TYPE_NAMES = { apartment: 'Flat', serviced_apartment: 'Serviced flat', agr
 const CATEGORY_ORDER = ['residential', 'commercial', 'pg', 'plot'] as const;
 
 interface BasicsProps extends FieldsProps {
+  referral: ReferralCode;
   /** A posted listing being edited. */
   isLocked?: boolean;
   postAgain?: PostAgainNotice | null;
@@ -51,7 +53,7 @@ interface BasicsProps extends FieldsProps {
 export const isWhoFirst = (role: OwnerListingDraft['role']) => role === 'agent' || role === 'builder';
 
 /** Who is posting, rent or sale, and what kind of property it is (mobile posting M1). */
-export function BasicsFields({ draft, errors, update, isLocked = false, postAgain = null, explainer = '' }: BasicsProps) {
+export function BasicsFields({ draft, errors, update, referral, isLocked = false, postAgain = null, explainer = '' }: BasicsProps) {
   // A change that reshapes the later steps waits until the poster confirms it, as on the website.
   const [waiting, setWaiting] = useState<Partial<OwnerListingDraft> | null>(null);
   const change = (patch: Partial<OwnerListingDraft>) => (hasLaterAnswers(draft) ? setWaiting(patch) : update(patch));
@@ -63,7 +65,7 @@ export function BasicsFields({ draft, errors, update, isLocked = false, postAgai
   return (
     <>
       {postAgain ? <PostAgainBanner notice={postAgain} name={draftCard(draft).name} /> : null}
-      {isLocked ? <LockedCard draft={draft} want={labelOf(PURPOSE_OPTIONS, draft.purpose)} /> : isWho ? <WhoCard {...fields} /> : null}
+      {isLocked ? <LockedCard draft={draft} want={labelOf(PURPOSE_OPTIONS, draft.purpose)} /> : isWho ? <WhoCard {...fields} referral={referral} /> : null}
       {isLocked && explainer ? <Explainer text={explainer} /> : null}
       {isWho ? want : null}
       <Kind {...fields} change={change} isLocked={isLocked} isFirst={isTilesFirst} />

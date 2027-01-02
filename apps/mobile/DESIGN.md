@@ -465,6 +465,26 @@ one.
 
 Newest first. Screen numbers in older entries are the canvas "Redesign v2" list.
 
+**2027-01-02, the gaps between the app and the website closed.** Asked for by Satvik: every section works as
+it does on the website.
+- Filters: "Posted by" has the website's four choices, and "Ownership checked" is its "Verified listings only".
+  Room sharing shows for PGs, "RERA approved or registered" for homes for sale and land, Ownership for homes for
+  sale. With two amenities picked, "Any one of them is enough" appears. Buy and Rent offer the same types.
+- Save search waits for the saved list, so it never replaces a search it cannot see.
+- Posting: "Referral code (optional)" for agents and builders on the first step, fixed once the draft is saved.
+  A refused code stops Next; a check that could not run does not. Commercial rentals are asked for Ownership.
+- My listings says "Verified by Buy N Build" or "Not verified", not on drafts or for registered agents and
+  builders. Manage has "Add your papers". Photos our team removed are named, with the reason.
+- Leads: Any time, Last 7 days, Last 30 days. No download: it would carry buyers' numbers out of the app.
+- Material search: with words typed, the chips are the categories that have a match. A size or grade not sold
+  with the other choice is dashed and opens the nearest. "You may also need" ends the product page.
+- A shop's closed enquiries keep Call, and the list rereads itself on a push and on coming back to it.
+- Businesses are newest first, as on the website; the hidden rating order is gone. Their page shows services
+  without prices, stated qualifications and languages. An expert's page shows past work.
+- A property's architect links open Architects under Expert consultants.
+- "Hear the owner describe this property" is a card with one Play or Pause button. Nothing downloads until Play,
+  and it stops when the page is left.
+
 **2027-01-02, Services' categories are the website's cards.** Asked for by Satvik. Each category is a white
 card with a line icon, its name and, where there are services to choose from, a chevron. Tapping it opens those
 services in a tinted panel under the section's cards, pointing at the card, with "All …" and Collapse; one panel
@@ -711,8 +731,9 @@ except nearby places.
   the number reveal and uses the project enquiry's sheet.
 - **Reverses "no camera".** The app now asks for the camera, only when "Take a photo" is
   tapped. The store forms and the privacy text have to say so before a release.
-- **Nothing is only on the website now** except the agent application and the help
-  articles, and both open from the app.
+- **Only on the website:** the agent application, the help articles, a shop's catalogue, orders
+  and earnings, an agent's earnings and projects, and quotes for service requests. All open from
+  the app. Listing as an expert is website only until the app's form is built (2027-01-02).
 - **Rejected: changing the number with a code from the new one only.** A signed-in
   session alone must not be able to move an account.
 

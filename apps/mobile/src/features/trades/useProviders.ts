@@ -9,7 +9,7 @@ import { sortWork } from './pastWork';
 import { canRetryLookup, searchArea, type ProviderFilter } from './providerSearch';
 import {
   changeBusinessStatus,
-  getPastWork,
+  getBusinessProfile,
   getPublicProvider,
   listDistrictAreas,
   listMyProviders,
@@ -106,14 +106,23 @@ export function useOwnBusiness(listingCode: string) {
   return useMyProviders(user?.id ?? null).data?.find((each) => each.listingCode === listingCode);
 }
 
+const profileQuery = (listingCode: string) => ({
+  queryKey: ['past-work', listingCode],
+  queryFn: () => getBusinessProfile(listingCode),
+  enabled: listingCode !== '',
+});
+
 /** A business's past work, photos first. */
 export function usePastWork(listingCode: string) {
   return useQuery({
-    queryKey: ['past-work', listingCode],
-    queryFn: () => getPastWork(listingCode),
-    enabled: listingCode !== '',
-    select: sortWork,
+    ...profileQuery(listingCode),
+    select: ({ portfolio }) => sortWork(portfolio),
   });
+}
+
+/** The languages, qualifications and services a business added, from the same answer as its past work. */
+export function useBusinessProfile(listingCode: string) {
+  return useQuery(profileQuery(listingCode));
 }
 
 export function useMyProviders(userId: string | null) {

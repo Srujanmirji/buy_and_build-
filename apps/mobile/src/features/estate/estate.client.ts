@@ -314,16 +314,15 @@ export async function uploadListingVideo(
   );
 }
 
-/** Photos (cover first) and floor plans on one of the account's own listings; ones an admin removed are left out. */
-export async function listListingPhotos(listingId: string): Promise<OwnListingPhoto[]> {
-  const media = await apiRequest(
+/** Photos (cover first) and floor plans on one of the account's own listings, with any our team removed and why. */
+export function listListingPhotos(listingId: string): Promise<OwnListingPhoto[]> {
+  return apiRequest(
     `/v1/listings/${encodeURIComponent(listingId)}/photos`,
     parsedWith(zListListingPhotosResponse),
     {
       fallbackError: 'Could not load the photos.',
     },
   );
-  return media.filter((item) => item.removedReason === null);
 }
 
 /** What the poster has on file against their listing: private to them and a reviewer, newest first. */

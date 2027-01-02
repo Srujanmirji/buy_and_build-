@@ -63,6 +63,17 @@ describe('which fields each kind shows', () => {
     assert.deepEqual(has({ ...FLAT, role: 'agent' }, 'pricing', 'brokerage'), ['brokerage']);
   });
 
+  test('a referral code is asked of agents and builders only', () => {
+    assert.deepEqual(has(FLAT, 'basics', 'referralCode'), []);
+    assert.deepEqual(has({ ...FLAT, role: 'builder' }, 'basics', 'referralCode'), ['referralCode']);
+  });
+
+  test('ownership is asked of a sale and of commercial space for rent, a loan only of a sale', () => {
+    assert.deepEqual(has(FLAT, 'details', 'ownershipType', 'isUnderLoan'), []);
+    for (const draft of [OFFICE, SHOP]) assert.deepEqual(has(draft, 'details', 'ownershipType', 'isUnderLoan'), ['ownershipType']);
+    for (const draft of [FLAT_SALE, PLOT, WAREHOUSE]) assert.deepEqual(has(draft, 'details', 'ownershipType', 'isUnderLoan'), ['ownershipType', 'isUnderLoan']);
+  });
+
   test('proof of ownership is on the review once there is a draft to hold it', () => {
     assert.deepEqual(has({ ...FLAT, serverId: 'draft-1' }, 'review', 'documents'), ['documents']);
     assert.deepEqual(has(FLAT, 'review', 'documents'), []);
@@ -74,6 +85,7 @@ describe('which fields each kind shows', () => {
       const wrong: OwnerListingDraft = {
         ...base,
         role: 'agent',
+        referralCode: 'a-b',
         furnishing: 'fully_furnished',
         // A sale has no deposit field.
         ...(base.purpose === 'rent' ? { deposit: 'x' } : {}),

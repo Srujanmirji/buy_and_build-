@@ -12,3 +12,14 @@ test('the Filters page and its button stand clear of an iPhone’s keyboard', ()
   // The page is mounted while closed: an animation scheduled here would reach other sheets.
   assert.match(sheet, /useKeyboardCover\(false\)/);
 });
+
+test('Buy and Rent offer the same kinds the website does, land included', () => {
+  for (const deal of ['buy', 'rent']) {
+    assert.match(
+      sheet,
+      new RegExp(
+        `${deal}: \\[\\.\\.\\.HOME_TYPES, \\.\\.\\.PLOT_TYPES, 'farmhouse', 'serviced_apartment'\\]`,
+      ),
+    );
+  }
+});

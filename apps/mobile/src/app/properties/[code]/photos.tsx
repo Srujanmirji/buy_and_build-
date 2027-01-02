@@ -185,7 +185,12 @@ function Plans({
           icon="floors"
           title="Want to change the layout?"
           note="Ask an architect"
-          onPress={() => router.dismissTo('/trades/architects', { withAnchor: true })}
+          onPress={() =>
+            router.dismissTo(
+              { pathname: '/experts', params: { type: 'architects' } },
+              { withAnchor: true },
+            )
+          }
         />
       </OverlapCard>
     </>

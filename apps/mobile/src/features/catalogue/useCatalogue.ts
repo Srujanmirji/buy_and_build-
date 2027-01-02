@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocation } from '@/features/location/locationStore';
 import { getFacets, getProduct, getShelfPage, listBasketSkus, listCategories } from './catalogue.client';
 import { nextOffset, offersToAsk, shelfQuery, shelfRows, type ShelfFilters } from './paging';
@@ -61,14 +61,15 @@ export function useShelfCount(search: ShelfSearch, isWanted = true) {
   });
 }
 
-/** What there is to filter by, counted under the other filters. The old counts stay while new ones load. */
+/** What there is to filter by, counted under the other filters. The old counts stay while new ones load, but never another search's. */
 export function useFacets(search: ShelfSearch, isWanted: boolean) {
   const { pincode } = useLocation();
+  const words = search.q.trim();
 
   return useQuery({
-    queryKey: ['catalogue-facets', pincode, shelfQuery({ pincode, ...search }, 0)],
+    queryKey: ['catalogue-facets', words, pincode, shelfQuery({ pincode, ...search }, 0)],
     queryFn: ({ signal }) => getFacets({ pincode, ...search }, signal),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => (query?.queryKey[1] === words ? previous : undefined),
     enabled: isWanted,
   });
 }
