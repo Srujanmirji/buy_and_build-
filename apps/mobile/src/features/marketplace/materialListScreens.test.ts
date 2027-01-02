@@ -565,6 +565,13 @@ test('the quantity pad on iPhone has a Done key', () => {
   assert.equal(box?.returnKeyType, 'done');
 });
 
+test('the quantity box grows taller with the text, so the digits keep their tops', () => {
+  const height = (fontScale: number) =>
+    styled(of(drawnRow('./ListItemCard.tsx', 'ListItemCard', fontScale, LISTED), 'TextInput')[0]!).minHeight;
+  assert.equal(height(2), 64);
+  assert.equal(height(3.1), 80);
+});
+
 test('the quantity box widens with the text, and stays 112 at the usual size', () => {
   const box = (fontScale: number) => {
     const [input] = of(drawnRow('./ListItemCard.tsx', 'ListItemCard', fontScale, LISTED), 'TextInput');

@@ -13,6 +13,8 @@ import { manyOf, priceWords } from './productWords';
 
 const PHOTO = 72;
 const BOX = 112;
+/** Room for one line of digits and the border: Android cuts their tops off in a lower box. */
+const BOX_LINE = 32;
 /** The most a typed quantity grows: bigger, and seven digits would outgrow the room between the two buttons. */
 const BOX_MAX_SCALE = 2.5;
 
@@ -36,7 +38,7 @@ export function ListItemCard({
   const c = useColors();
   const [isFocused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
-  const boxWidth = BOX * Math.min(Math.max(fontScale, 1), BOX_MAX_SCALE);
+  const boxScale = Math.min(Math.max(fontScale, 1), BOX_MAX_SCALE);
   const { name, unit, quantity, shopCount, priceRange, category, imageUrl } = product;
   const many = manyOf(unit);
   // Typing more is cut to the limit, so say what it is.
@@ -106,7 +108,7 @@ export function ListItemCard({
             style={[
               textStyles.input,
               styles.box,
-              { width: boxWidth, color: c.ink, borderColor: c.controlLine },
+              { width: BOX * boxScale, minHeight: Math.max(minTouch, BOX_LINE * boxScale), color: c.ink, borderColor: c.controlLine },
               isFocused && [styles.focused, { outlineColor: c.ink }],
             ]}
           />
@@ -157,7 +159,6 @@ const styles = StyleSheet.create({
   box: {
     flexShrink: 1,
     minWidth: 0,
-    minHeight: minTouch,
     paddingVertical: 0,
     paddingHorizontal: 8,
     textAlign: 'center',
