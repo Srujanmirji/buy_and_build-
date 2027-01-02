@@ -64,10 +64,10 @@ function NewBusiness() {
   const { offer: offerPush } = usePush();
   const userId = useSession().user?.id;
   const c = useColors();
-  // City and pincode start as the account's, so they are not asked twice. A copy being
-  // refreshed is waited for (About you may have just changed it), but not offline.
+  // City and pincode start as the account's, so they are not asked twice. A request is
+  // waited for only while there is neither to start from, as just after About you.
   const profile = useProfile(userId ?? null);
-  const isProfileLoading = profile.isFetching;
+  const isProfileLoading = profile.isFetching && !profile.data?.city && !profile.data?.pincode;
   const city = profile.data?.city ?? '';
   const pincode = profile.data?.pincode ?? '';
   // Undefined until the phone has said what it kept: the form takes its starting words once.
