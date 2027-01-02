@@ -110,6 +110,9 @@ export function isLeadEdited(
   return status !== saved.status || note.trim() !== (saved.note ?? '').trim();
 }
 
+/** What a reveal spends, said before the tap when it is the last one. */
+export const LAST_FREE_REVEAL = 'This uses your last free reveal this month.';
+
 /** The line under the button: what tapping costs, before it is tapped. */
 export function inlineNote(state: ContactState, who: string, isRevealed: boolean): string {
   if (isRevealed) return 'You have this number. Tap to see it again.';

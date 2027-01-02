@@ -10,7 +10,7 @@ import { LAND_TYPES } from '@buybuild/utils/listing-form/listing-strength';
 import { MANAGED_BY_OPTIONS } from '@buybuild/utils/listing-form/post-living';
 import type { IconName } from '@/features/ui/Icon';
 import { formatMemberSince, postedAgo } from '../../../lib/dates.ts';
-import { inlineNote, type ContactState } from '../../reveals/contactState.ts';
+import { LAST_FREE_REVEAL, inlineNote, type ContactState } from '../../reveals/contactState.ts';
 import { cardTitle } from '../listingCard.ts';
 import { detailFacts, furnishedItems, furnishingLabel, priceParts } from '../listingDisplay.ts';
 import { aboutFacts, homeStats, listingPapers, moreFacts } from '../listingPage.ts';
@@ -199,7 +199,8 @@ export function contactWords(state: ContactState, who: string): string {
   const shares = `Revealing shares your name and number with ${who}, so they can call you back.`;
   if (state.kind === 'loading') return shares;
   if (state.kind !== 'can_reveal' || state.isFree) return inlineNote(state, who, false);
-  return `${shares} This uses 1 of your ${state.remaining} free ${state.remaining === 1 ? 'reveal' : 'reveals'}.`;
+  const cost = state.remaining === 1 ? LAST_FREE_REVEAL : `This uses 1 of your ${state.remaining} free reveals.`;
+  return `${shares} ${cost}`;
 }
 
 const ROLES: Record<NonNullable<PublicListing['listedBy']>, string> = {

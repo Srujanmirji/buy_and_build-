@@ -13,7 +13,7 @@ import { useAnnounce } from '@/lib/useAnnounce';
 import { useColors } from '@/lib/useColors';
 import { radius, textStyles } from '@/lib/theme';
 import { IconLine, InfoRow } from './CardParts';
-import { inlineNote, revealErrorMessage } from './contactState';
+import { LAST_FREE_REVEAL, inlineNote, revealErrorMessage } from './contactState';
 import { RevealLimitCard, RevealMeter } from './RevealCards';
 import type { Contact } from './useContact';
 
@@ -66,7 +66,9 @@ export function RevealSteps({
             <Text style={[textStyles.rowTitle, { color: c.ink }]}>
               {state.isFree
                 ? 'You revealed this before, so it is free.'
-                : `This uses 1 of your ${state.remaining} free ${state.remaining === 1 ? 'reveal' : 'reveals'} left this month.`}
+                : state.remaining === 1
+                  ? LAST_FREE_REVEAL
+                  : `This uses 1 of your ${state.remaining} free reveals left this month.`}
             </Text>
             {state.isFree ? null : (
               <RevealMeter remaining={state.remaining} quota={state.quota} tone={tone} isSpending />
