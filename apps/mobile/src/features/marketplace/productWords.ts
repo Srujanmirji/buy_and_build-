@@ -39,6 +39,10 @@ export function oneOf(unit: string): string {
 /** "50 kg bag" for the screen: a number never parts from its unit at the end of a line. For drawing only: matching needs the plain space. */
 export const unbroken = (words: string): string => words.replace(/(\d) (?=[a-z])/gi, '$1\u00a0');
 
+/** A stored specification for the screen: "Grade: 43 Grade" reads "43 Grade". Wording only. */
+export const specWords = (specification: string): string =>
+  unbroken(specification.replace(/\b(\w+): (?=[^|,;\n]*\b\1\b)/gi, ''));
+
 /** "50 kg bag", when the specification is only that; otherwise null, never a guess. */
 export function packOf(unit: string, specification: string | undefined): string | null {
   const words = (specification ?? '').trim();

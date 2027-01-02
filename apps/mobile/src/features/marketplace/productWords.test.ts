@@ -16,6 +16,7 @@ import {
   shopCount,
   shopRows,
   shopShareMessage,
+  specWords,
   unbroken,
 } from './productWords.ts';
 
@@ -136,4 +137,13 @@ test('Enquire names the shop when there is only one', () => {
   assert.equal(enquireLabel(1, 'Shree Traders'), 'Enquire with Shree Traders');
   assert.equal(enquireLabel(1), 'Enquire with 1 shop');
   assert.equal(enquireLabel(3, 'Shree Traders'), 'Enquire with all shops');
+});
+
+test('a specification does not say its own label twice', () => {
+  assert.equal(specWords('Grade: 43 Grade'), '43\u00a0Grade');
+  assert.equal(specWords('Grade: 43 Grade | Weight: 50 kg'), '43\u00a0Grade | Weight: 50\u00a0kg');
+  // Steel and the rest read as they are stored.
+  for (const words of ['Size: 8 mm', 'Grade: Fe 550D', 'Diameter: 12 mm, Grade: Fe 500D', 'Grade: OPC 53', '50 kg bag']) {
+    assert.equal(specWords(words), unbroken(words));
+  }
 });
