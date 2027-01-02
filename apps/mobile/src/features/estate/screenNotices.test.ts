@@ -1245,4 +1245,6 @@ test('Filters counts the words in the box after a pause, and shows no count for 
   assert.deepEqual(draw('Vidya', 'Vidya'), { asked: ['Vidya'], count: '16 homes', applied: 'Vidya' });
   // Not settled yet: one request for the words last settled, and their count is not shown.
   assert.deepEqual(draw('Vidyagiri ', 'Vid'), { asked: ['Vid'], count: undefined, applied: 'Vidyagiri' });
+  // The search's own words, set while the sheet was closed, are counted at once.
+  assert.deepEqual(draw('', 'Vid'), { asked: [''], count: '16 homes', applied: '' });
 });

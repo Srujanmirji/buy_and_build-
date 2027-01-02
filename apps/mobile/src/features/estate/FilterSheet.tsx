@@ -133,7 +133,9 @@ export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: F
   // Counted after a pause, not at every letter. Read from the box itself: Android's
   // Back closes the keyboard without leaving it.
   const typed = words.trim();
-  const settled = useDebounced(typed, COUNT_AFTER_MS);
+  const paused = useDebounced(typed, COUNT_AFTER_MS);
+  // The search's own words need no pause: opening shows their count at once.
+  const settled = typed === filters.q.trim() ? typed : paused;
   // Each opening starts from the search, not from a draft that was closed.
   if (isVisible !== wasVisible) {
     setWasVisible(isVisible);
