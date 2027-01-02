@@ -35,8 +35,8 @@ export function isOrderingOpen(): boolean {
 export const ORDERING_REFRESH_MS = 30_000;
 
 /** What a buyer hears when they order or pay while ordering is closed. */
-export const orderingClosed = () =>
-  new ServiceUnavailableError('ORDERING_CLOSED', 'Online ordering is closed at the moment.');
+export const orderingClosed = (hint = '') =>
+  new ServiceUnavailableError('ORDERING_CLOSED', `Online ordering is closed at the moment.${hint}`);
 
 export class OrderingService {
   constructor(private readonly repository: Pick<OrderingRepository, 'getSettings' | 'save'>) {}

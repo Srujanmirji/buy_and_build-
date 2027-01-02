@@ -59,6 +59,8 @@ type Identity = Pick<IdentityService, 'requireUser'>;
 async function isOrderingOpenTo(ordering: Ordering, staffRoles: readonly StaffRole[]): Promise<boolean> {
   return hasAnyStaffRole(staffRoles, []) || (await ordering.isOpen());
 }
+/** Staff may order before ordering opens, but only on a recent sign-in: say how to get one. */
+const STAFF_HINT = ' Staff testing an order: sign out and sign in again, then retry.';
 type Catalogue = Pick<CatalogueService, 'categories'>;
 type Ordering = Pick<OrderingService, 'isOpen'>;
 
@@ -126,7 +128,7 @@ export function createOrdersRouter(
     // is still handed back: its buyer is told to ask again with the same key.
     if (!(await isOrderingOpenTo(ordering, user.staffRoles))) {
       const placed = idempotencyKey ? await orders.findPlaced(user.id, idempotencyKey) : null;
-      if (!placed) throw orderingClosed();
+      if (!placed) throw orderingClosed(user.isStaffSessionOver ? STAFF_HINT : '');
       response.status(201).json(placed);
       return;
     }
