@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { SessionUser } from '@buybuild/contracts/types';
-import { formatPhone } from '@/features/reveals/contactState';
+import { formatPhoneUnbroken } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { ScreenHeader } from '@/features/ui/ScreenHeader';
 import { TextLink } from '@/features/ui/TextLink';
@@ -31,7 +31,7 @@ export function AccountHeader({ user }: { user: SessionUser }) {
           <Text style={[textStyles.headline, { color: c.onHeader }]} accessibilityRole="header" maxFontSizeMultiplier={displayMaxScale}>
             {name || 'Add your name'}
           </Text>
-          <Text style={[textStyles.body, { color: c.onHeader }]}>{formatPhone(user.phone)}</Text>
+          <Text style={[textStyles.body, { color: c.onHeader }]}>{formatPhoneUnbroken(user.phone)}</Text>
         </View>
         <Button label="Edit" accessibilityLabel="Edit profile" variant="dark" size="pill" disabled={!data} onPress={() => router.push('/profile')} />
       </View>

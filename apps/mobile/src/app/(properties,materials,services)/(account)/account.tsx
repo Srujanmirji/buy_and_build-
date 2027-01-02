@@ -25,7 +25,7 @@ import { useUnreadCount } from '@/features/notifications/useNotifications';
 import { useCanApply } from '@/features/professional/useCanApply';
 import { useHasShop } from '@/features/seller/useSeller';
 import { SessionUnchecked } from '@/features/session/SessionUnchecked';
-import { formatPhone } from '@/features/reveals/contactState';
+import { formatPhoneUnbroken } from '@/features/reveals/contactState';
 import { Button } from '@/features/ui/Button';
 import { useMaterialList } from '@/features/marketplace/useMaterialList';
 import { ConfirmSheet } from '@/features/ui/ConfirmSheet';
@@ -158,7 +158,7 @@ function SignOut({ phone, onSignOut }: { phone: string; onSignOut: () => void })
         <ConfirmSheet
           isVisible
           title="Sign out of this phone?"
-          message={`Your saved homes and listings stay in your account.${hasList ? ' Your materials list on this phone is cleared.' : ''} To come back, sign in with ${formatPhone(phone)}.`}
+          message={`Your saved homes and listings stay in your account.${hasList ? ' Your materials list on this phone is cleared.' : ''} To come back, sign in with ${formatPhoneUnbroken(phone)}.`}
           confirmLabel="Sign out"
           cancelLabel="Stay signed in"
           onConfirm={onSignOut}
