@@ -998,6 +998,7 @@ const phoneAt = (fontScale: number) => ({
     ...phone['react-native'],
     useWindowDimensions: () => ({ width: 412, fontScale }),
     Text: 'Text',
+    View: 'View',
     Pressable: 'Pressable',
   },
   '@/lib/theme': { ...phone['@/lib/theme'], stackFromScale: 1.35 },
@@ -1088,4 +1089,25 @@ test('a product added from a shop page remembers that shop', () => {
   });
   ShopProductRow?.({ row: [{ skuCode: 'A', name: 'Cement' }], isWide: true, sellerId: 's1' });
   assert.deepEqual(asked, [['A', 'Cement', 's1']]);
+});
+
+test('Home’s big card stays one column at large text, so Visit cannot move off it', () => {
+  const card = (fontScale: number) => {
+    const { FeaturedHome } = load('../home/FeaturedHome.tsx', {
+      ...phoneAt(fontScale),
+      './homeListings': { homeWords: () => ({ price: '1', featured: '3 BHK' }) },
+      '@/features/estate/listingDisplay': { postedBy: () => 'Posted by owner' },
+      '@/lib/images': { imageUri: () => null },
+      'react-native-safe-area-context': { useSafeAreaInsets: () => ({ left: 0, right: 0 }) },
+    });
+    // The card stands inside the arch at normal size, and below it at large.
+    const styles = all(FeaturedHome?.({ listing: { listingCode: 'BB-1' } }))
+      .map((each) => Object.assign({}, ...[each.props.style].flat(3).filter(Boolean)));
+    return styles.find((style) => style.flexWrap);
+  };
+  assert.equal(card(1).flexDirection, 'row');
+  assert.equal(card(1).flexWrap, 'wrap');
+  assert.equal(card(2).flexDirection, 'column');
+  // A column that may wrap starts a second column beside the first.
+  assert.equal(card(2).flexWrap, 'nowrap');
 });

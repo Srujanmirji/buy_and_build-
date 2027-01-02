@@ -66,7 +66,8 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: 160 },
-  below: { marginHorizontal: 0, marginBottom: 0, marginTop: 10, flexDirection: 'column', alignItems: 'stretch' },
+  // A column that may wrap starts a second one beside the first, off the card.
+  below: { marginHorizontal: 0, marginBottom: 0, marginTop: 10, flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   button: { minHeight: minTouch, paddingHorizontal: 16, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },
 });
