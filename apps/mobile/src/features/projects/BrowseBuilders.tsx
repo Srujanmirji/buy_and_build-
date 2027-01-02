@@ -21,9 +21,9 @@ export function BrowseBuilders({ city, bleed }: { city: string; bleed: { left: n
         action={{ accessibilityLabel: 'See all builders', onPress: () => router.push('/builders') }}
       />
       {builders.isPending ? (
-        <LoadingSkeleton label="Loading builders" variant="small" count={2} />
+        <LoadingSkeleton label="Loading builders" variant="row" count={1} />
       ) : !builders.data ? (
-        <View accessibilityRole="alert">
+        <View accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Text style={[textStyles.body, { color: c.ink }]}>Couldn’t load builders.</Text>
           <TextLink label="Try again" variant="strong" onPress={() => void builders.refetch()} />
         </View>
