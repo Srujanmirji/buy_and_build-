@@ -18,10 +18,14 @@ interface Placed {
 /** Space kept around the field being typed in. */
 const FIELD_GAP = 16;
 
-/** How far to scroll so that `field` shows inside `view`: 0 when it does already. A field too tall for it shows from its top. */
-export function scrollToShow(field: Placed, view: Placed): number {
+/**
+ * How far to scroll so that `field` shows inside `view`: 0 when it does already. Something too tall
+ * for it shows from its top, except the field being typed in, which shows its end.
+ */
+export function scrollToShow(field: Placed, view: Placed, isTyped = false): number {
   const fromTop = field.top - FIELD_GAP - view.top;
   const pastEnd = field.top + field.height + FIELD_GAP - (view.top + view.height);
+  if (isTyped && field.height + 2 * FIELD_GAP > view.height) return pastEnd;
   return fromTop < 0 ? fromTop : Math.max(0, Math.min(pastEnd, fromTop));
 }
 

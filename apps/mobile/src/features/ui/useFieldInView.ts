@@ -15,10 +15,19 @@ export function useScrollIntoView(isTyping: boolean) {
   // Unknown until it first scrolls: at rest a page under the status bar is not at 0.
   const offset = useRef<number>(null);
   const insets = useSafeAreaInsets();
+  /** The field being typed in, and its height when last looked at. */
+  const typed = useRef<{ field: unknown; height: number }>(null);
   const showView = (target: Pick<View, 'measureInWindow'>, isAnimated = true) =>
     scroll.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) =>
       target.measureInWindow((_targetX, targetTop, _targetWidth, targetHeight) => {
-        const by = scrollToShow({ top: targetTop, height: targetHeight }, { top, height });
+        const field = TextInput.State.currentlyFocusedInput();
+        const isTyped = target === field;
+        if (isTyped) typed.current = { field, height: targetHeight };
+        const by = scrollToShow(
+          { top: targetTop, height: targetHeight },
+          { top, height },
+          isTyped,
+        );
         if (by === 0) return;
         // A sheet's scroll view starts well below the status bar, so nothing is under it there.
         const underClock = process.env.EXPO_OS === 'ios' ? Math.max(0, insets.top - top) : 0;
@@ -31,6 +40,15 @@ export function useScrollIntoView(isTyping: boolean) {
     if (process.env.EXPO_OS !== 'ios' || !isTyping || !field) return;
     showView(field);
   };
+  // A box that grows with its words would otherwise grow out of sight. Only growth counts, so
+  // something else arriving on the page does not pull a person back to the field.
+  const followGrowth = () => {
+    const field = TextInput.State.currentlyFocusedInput();
+    field?.measureInWindow((_x, _y, _width, height) => {
+      if (typed.current?.field !== field) typed.current = { field, height };
+      else if (height > typed.current.height) showField();
+    });
+  };
   // iOS scrolls to the field too, flush with the edge, which cuts its focus ring: once it has finished, ask again.
   const showSettled = useEffectEvent(showField);
   useEffect(() => {
@@ -40,6 +58,7 @@ export function useScrollIntoView(isTyping: boolean) {
   const scrollProps = {
     ref: scroll,
     onLayout: showField,
+    onContentSizeChange: followGrowth,
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       offset.current = event.nativeEvent.contentOffset.y;
     },

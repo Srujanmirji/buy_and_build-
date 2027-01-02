@@ -61,3 +61,10 @@ test('a sheet, with nothing above it, scrolls as far as asked and never past its
   assert.equal(scrollTarget(0, 20, 0), 20);
   assert.equal(scrollTarget(5, -26, 0), 0);
 });
+
+test('a field being typed in that has outgrown the view shows its end, where the words are', () => {
+  assert.equal(scrollToShow({ top: 150, height: 400 }, { top: 100, height: 200 }, true), 266);
+  assert.equal(scrollToShow({ top: -300, height: 400 }, { top: 100, height: 200 }, true), -184);
+  // One that fits is placed as any other.
+  assert.equal(scrollToShow({ top: 400, height: 56 }, { top: 100, height: 200 }, true), 172);
+});
