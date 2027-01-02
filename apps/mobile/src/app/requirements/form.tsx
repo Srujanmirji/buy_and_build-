@@ -138,7 +138,17 @@ export default function RequirementFormScreen() {
 
   // The API holds the cap too; this saves typing a form that cannot be sent.
   if (!id && mine.data && !canOpenAnother(mine.data)) return <LimitPanel all={mine.data} />;
-  if (!saved && (kept === undefined || city === undefined)) return null;
+  if (!saved && kept === undefined) return null;
+  // A slow account can take seconds to say its city: not a blank screen with no way out.
+  if (!saved && city === undefined) {
+    return (
+      <RequirementsPage title={FORM_TITLE} leading="close">
+        <View style={styles.loading}>
+          <LoadingSkeleton label="Opening the form" variant="row" count={1} />
+        </View>
+      </RequirementsPage>
+    );
+  }
 
   const submit = async (draft: RequirementDraft) => {
     setFailure('');
