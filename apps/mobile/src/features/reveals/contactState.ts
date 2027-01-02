@@ -128,5 +128,6 @@ export function inlineNote(state: ContactState, who: string, isRevealed: boolean
 
 /** The number as the property page shows it large, "98450 12345": +91 would push it on to a second line. */
 export function formatPhoneShort(e164: string): string {
-  return formatPhone(e164).replace(/^\+91\u00a0/, '');
+  // An ordinary space here: this one is drawn large beside buttons, where it has to break somewhere.
+  return formatPhone(e164).replace(/^\+91\u00a0/, '').replace('\u00a0', ' ');
 }

@@ -181,7 +181,7 @@ test('signed in, the note quotes the allowance the server sent', () => {
 });
 
 test('the property page shows the number without the country code, and leaves other numbers alone', () => {
-  assert.equal(formatPhoneShort('+919845012345'), '98450\u00a012345');
+  assert.equal(formatPhoneShort('+919845012345'), '98450 12345');
   assert.equal(formatPhoneShort('+14155550123'), '+14155550123');
 });
 
