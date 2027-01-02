@@ -23,7 +23,7 @@ export type StickyActionChoice =
   | { kind: 'similar'; label: 'See similar homes' }
   | { kind: 'sign_in'; label: 'Contact owner' }
   | { kind: 'try'; label: 'Try this number' }
-  | { kind: 'reveal'; label: 'Reveal number'; isBusy: boolean };
+  | { kind: 'reveal'; label: 'Reveal number' | 'Show number'; isBusy: boolean };
 
 export function stickyAction(input: {
   standing: ListingStanding;
@@ -43,5 +43,11 @@ export function stickyAction(input: {
   if (input.contact.kind === 'signed_out') return { kind: 'sign_in', label: 'Contact owner' };
   // An owner with a paid plan gives the number free; only the server knows.
   if (input.contact.kind === 'quota_reached') return { kind: 'try', label: 'Try this number' };
-  return { kind: 'reveal', label: 'Reveal number', isBusy: input.contact.kind === 'loading' };
+  return {
+    kind: 'reveal',
+    // One opened before is only shown again.
+    label:
+      input.contact.kind === 'can_reveal' && input.contact.isFree ? 'Show number' : 'Reveal number',
+    isBusy: input.contact.kind === 'loading',
+  };
 }

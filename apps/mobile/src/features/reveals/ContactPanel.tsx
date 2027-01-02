@@ -81,7 +81,11 @@ export function ContactPanel({
       ) : (
         <>
           <Button
-            label={revealed ? 'Show number' : 'Reveal number'}
+            label={
+              revealed || (state.kind === 'can_reveal' && state.isFree)
+                ? 'Show number'
+                : 'Reveal number'
+            }
             onPress={contact.open}
             isLoading={state.kind === 'loading'}
           />
@@ -118,13 +122,7 @@ export function ContactPanel({
             onFind={findInAccount}
           />
         ) : (
-          <RevealSteps
-            contact={contact}
-            who={who}
-            tone={tone}
-            card={card}
-            isSignInPinned
-          />
+          <RevealSteps contact={contact} who={who} tone={tone} card={card} isSignInPinned />
         )}
       </Sheet>
     </View>

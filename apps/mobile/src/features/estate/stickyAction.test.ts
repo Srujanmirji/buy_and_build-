@@ -66,3 +66,8 @@ test('a listing that is not available reads sold or rented by what it was for', 
   assert.equal(listingStanding({ isAvailable: false, purpose: 'sale' }), 'sold');
   assert.equal(listingStanding({ isAvailable: false, purpose: 'rent' }), 'rented');
 });
+
+test('a number opened before is shown again, not revealed', () => {
+  const contact = { kind: 'can_reveal', isFree: true, remaining: 0, quota: 5 } as const;
+  assert.equal(label({ contact }), 'Show number');
+});
