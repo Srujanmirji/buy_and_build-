@@ -121,7 +121,8 @@ export interface FilterSheetProps {
 export function FilterSheet({ isVisible, purpose, filters, onApply, onClose }: FilterSheetProps) {
   const c = useColors();
   const isReduced = useReduceMotion();
-  const cover = useKeyboardCover();
+  // Mounted while the page is closed, so no layout animation: it would reach other sheets.
+  const cover = useKeyboardCover(false);
   const lifted = process.env.EXPO_OS === 'ios' ? cover : 0;
   const [draft, setDraft] = useState(filters);
   const [wasVisible, setWasVisible] = useState(isVisible);

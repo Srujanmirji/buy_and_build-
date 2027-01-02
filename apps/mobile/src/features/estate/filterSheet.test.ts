@@ -9,4 +9,6 @@ test('the Filters page and its button stand clear of an iPhone’s keyboard', ()
   assert.match(sheet, /process\.env\.EXPO_OS === 'ios' \? cover : 0/);
   assert.match(sheet, /paddingBottom: lifted/);
   assert.match(sheet, /<StickyAction\s+isLifted=\{lifted > 0\}/);
+  // The page is mounted while closed: an animation scheduled here would reach other sheets.
+  assert.match(sheet, /useKeyboardCover\(false\)/);
 });
