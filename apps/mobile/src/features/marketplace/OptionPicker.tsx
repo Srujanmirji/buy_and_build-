@@ -68,7 +68,7 @@ function Choice(props: ChoiceProps) {
   return (
     <View style={styles.choice}>
       <Text style={[textStyles.rowTitle, { color: c.ink }]} accessibilityRole="header">
-        {unbroken(`${name}: ${chosen}`)}
+        {name}
       </Text>
       {areSizes(values) ? (
         <Sizes {...props} />
