@@ -57,6 +57,10 @@ test('roles are named one by one, and the rest of what they typed is kept apart'
     specializations: ['tax consultants', 'Site inspection'],
   });
   assert.deepEqual(roleNames(both), ['Civil engineer', 'Tax consultant', 'Project Manager']);
+  // The website's other spelling of a kind is still that kind.
+  const sheet = { ...both, expertTypes: [], specializations: ['INTERIOR DESIGNERS'] };
+  assert.deepEqual(roleNames(sheet), ['Interior designer']);
+  assert.deepEqual(otherSpecializations(sheet), []);
   assert.deepEqual(otherSpecializations(both), ['Site inspection']);
 });
 

@@ -120,7 +120,7 @@ export default function Services() {
     )
   ) : null;
 
-  const content = () => {
+  const businesses = () => {
     if (isFailed && error) return <ServicesProblem error={error} onRetry={refresh} />;
     // Nothing to show and more to come: the first page was all from people they blocked.
     if (!data || (items.length === 0 && hasNextPage && !error)) return <ServicesLoading />;
@@ -132,28 +132,6 @@ export default function Services() {
             <RefreshError message={error.message} onRetry={refresh} />
           </View>
         ) : null}
-        <View style={[styles.section, sides]}>
-          <SectionTitle
-            title="Find a service"
-            action={{
-              label: 'Search',
-              onPress: openTrades,
-              accessibilityLabel: 'Search all services',
-            }}
-          />
-          <View style={styles.sections}>
-            {SERVICE_CARDS.map((section) => (
-              <ServiceCardSection key={section.name} section={section} all={area.all ?? ''} />
-            ))}
-          </View>
-        </View>
-        <View style={[styles.section, styles.cards, sides]}>
-          <ListWorkCard />
-        </View>
-        <View style={[styles.section, sides]}>
-          <SectionTitle title="Need materials or a home?" />
-          <HomeTiles />
-        </View>
       </>
     );
   };
@@ -186,7 +164,30 @@ export default function Services() {
             <SearchPill onPress={openSearch} placeholder="Mason, plumber, architect" />
           </View>
           <ToolStrip />
-          {content()}
+          {/* Bundled with the app, so the cards never wait for the businesses. */}
+          {businesses()}
+          <View style={[styles.section, sides]}>
+            <SectionTitle
+              title="Find a service"
+              action={{
+                label: 'Search',
+                onPress: openTrades,
+                accessibilityLabel: 'Search all services',
+              }}
+            />
+            <View style={styles.sections}>
+              {SERVICE_CARDS.map((section) => (
+                <ServiceCardSection key={section.name} section={section} all={area.all ?? ''} />
+              ))}
+            </View>
+          </View>
+          <View style={[styles.section, styles.cards, sides]}>
+            <ListWorkCard />
+          </View>
+          <View style={[styles.section, sides]}>
+            <SectionTitle title="Need materials or a home?" />
+            <HomeTiles />
+          </View>
         </ScrollView>
         <StatusBarCover isShown={isScrolled} />
         <AreaSheet isVisible={isPickingArea} onClose={() => setPickingArea(false)} area={area} />

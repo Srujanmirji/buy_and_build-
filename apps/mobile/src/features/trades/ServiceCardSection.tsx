@@ -19,13 +19,13 @@ import type { ServiceCard, ServiceCardSection as Section } from './serviceCards'
 
 const GAP = 10;
 const BORDER = 1;
-const PANEL_PADDING = 10;
+const PANEL_PADDING = 8;
 const POINTER = 14;
 
-/** Three to a row, fewer when the words need the room. */
-function perRow(width: number, fontScale: number): number {
+/** Three to a row, fewer when the words need the room: `roomy` is the largest text three still hold. */
+function perRow(width: number, fontScale: number, roomy: number): number {
   if (fontScale > 1.6) return 1;
-  return fontScale > 1.1 || width < 340 ? 2 : 3;
+  return fontScale > roomy || width < 340 ? 2 : 3;
 }
 
 interface SectionProps {
@@ -45,11 +45,13 @@ export function ServiceCardSection({ section, all }: SectionProps) {
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const openCard = useRef<View>(null);
 
-  const columns = perRow(width, fontScale);
+  const columns = perRow(width, fontScale, 1.1);
+  // "Waterproofing" only just fits a third of the panel.
+  const choiceColumns = perRow(width, fontScale, 1);
   const room = width - insets.left - insets.right - 2 * pageEdge;
   // Rounded down, or a fraction of a pixel sends the last one to the next row.
-  const side = (space: number) => Math.floor((space - GAP * (columns - 1)) / columns);
-  const cardWidth = side(room);
+  const side = (space: number, count: number) => Math.floor((space - GAP * (count - 1)) / count);
+  const cardWidth = side(room, columns);
 
   const openIndex = section.cards.findIndex((card) => card.slug === openSlug);
   const open = section.cards[openIndex];
@@ -57,7 +59,7 @@ export function ServiceCardSection({ section, all }: SectionProps) {
   const panelAfter = columns === 1 ? openIndex : section.cards.length - 1;
   const go = (card: ServiceCard, id: string) =>
     card.isExpert
-      ? router.push({ pathname: '/experts', params: { type: id } })
+      ? router.push({ pathname: '/experts', params: { type: id, all } })
       : router.push({ pathname: '/trades/[trade]', params: { trade: id, all } });
   const collapse = () => {
     const card = openCard.current;
@@ -89,7 +91,7 @@ export function ServiceCardSection({ section, all }: SectionProps) {
                   card={open}
                   width={room}
                   pointerAt={(openIndex % columns) * (cardWidth + GAP) + cardWidth / 2}
-                  choiceWidth={side(room - 2 * (PANEL_PADDING + BORDER))}
+                  choiceWidth={side(room - 2 * (PANEL_PADDING + BORDER), choiceColumns)}
                   onOpen={(id) => go(open, id)}
                   onCollapse={collapse}
                 />
@@ -251,7 +253,7 @@ const styles = StyleSheet.create({
     minHeight: 78,
     gap: 8,
     paddingVertical: 12,
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
     borderWidth: BORDER,
     borderRadius: radius.control,
     borderCurve: 'continuous',
