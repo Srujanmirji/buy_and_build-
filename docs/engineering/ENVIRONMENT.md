@@ -104,6 +104,6 @@ To check the live result, request `https://www.buynbuild.in/v1/services/catalogu
 
 ## Where the values live
 
-Today the production values exist only in the Railway dashboard and in GitHub's secrets. Doppler holds the local development values for both apps (`pnpm env:pull`), not production's.
+Production values belong in the Railway dashboard and in GitHub's secrets. Local development values for both apps come from Doppler (`pnpm env:pull`). Before you run anything with them, check that `DATABASE_URL` in `apps/api/.env` points at `localhost` (and `DATABASE_PUBLIC_URL`, if it is set). Never put a production value there or in the Doppler config it comes from.
 
-Rebuilding the project needs every secret above. Until Doppler holds them, keep a copy in the team's password manager, and update it when one changes. See [the rebuild runbook](runbooks/rebuild-railway.md).
+Rebuilding the project needs every secret above. Keep a copy in the team's password manager, and update it when one changes. See [the rebuild runbook](runbooks/rebuild-railway.md).

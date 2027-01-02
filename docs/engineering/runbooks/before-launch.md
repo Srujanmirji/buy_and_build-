@@ -60,7 +60,8 @@ Today one storage key can write and delete every backup.
    setting above, then delete both files and the key from that computer. Run the
    **Database backup** workflow and then the **Restore drill**.
 
-Done:
+Done: the 30-day lock and encryption on 1 January 2027, the 31-day clean-up rule
+on 2 January 2027.
 
 ## 3. Turn on point-in-time recovery
 
@@ -112,16 +113,24 @@ Postgres is reachable from the internet, because the backup runs on GitHub.
 2. Set the GitHub secret `BACKUP_DATABASE_URL` to that account on the public
    proxy address, ending in `?sslmode=require`, so the connection is always
    encrypted. Run the backup and then the restore drill.
-3. In a quiet hour, change the main password: `ALTER USER postgres PASSWORD`,
-   then set the same value in the Postgres service's password variable, and
-   redeploy the API. Update the password manager and any laptop that uses it.
+3. In a quiet hour, change the main password: Railway → Postgres → **Settings**
+   → **Connection** → **Read and write** → **Regenerate**. Railway changes the
+   variable and redeploys the services that refer to it, and the site is down
+   for about a minute and a half. The page then shows the new password in plain
+   text, so close it before taking a screenshot. Do not change it with
+   `ALTER USER`: the variable would keep the old value. Afterwards check the
+   site, run the **Database backup** workflow, and update the password manager
+   and any laptop that uses it. **Read-only** on the same page has its own
+   password, which the backup uses: after changing that one, update the GitHub
+   secret `BACKUP_DATABASE_URL`.
 
 `sslmode=require` encrypts but does not check the server's certificate. Checking
 it needs the certificate to be given to `db-backup.yml`. The lasting fix is to
 run the backup as a Railway cron service on the private network and then remove
 `tcpProxies` from `.railway/railway.ts`. Neither has been done.
 
-Done:
+Done: the backup has used Railway's read-only account since 1 January 2027. Main
+password changed on 2 January 2027.
 
 ## 6. Make sure someone hears the alarm
 

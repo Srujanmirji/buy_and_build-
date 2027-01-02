@@ -38,8 +38,9 @@ Check before pressing Approve:
 - Prices are sane (a cement bag at Rs 36 is a typo) and the pincodes are realistic
 
 Approve makes the shop and its prices live in one step. With the 19 Dec change (PR 369) no commission step is needed
-while ordering is off. If the shop does not appear in step 4 after a minute, check Admin > Sellers: if the shop shows
-"no commission", a head admin sets Commission to 0 and saves.
+while ordering is off. If the shop does not appear in step 4 after a minute, check Admin > Sellers: the shop should not
+be Suspended or "Delivers nowhere yet". Once ordering is open, a shop marked "Needs a commission rate" also stays
+hidden until a head admin enters 0 and presses Save rate.
 
 ## 4. Check it is live
 

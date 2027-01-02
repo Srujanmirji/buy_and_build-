@@ -56,7 +56,9 @@ pnpm env:pull             # writes apps/api/.env and apps/web/.env
 # Your own database. Never production: the API and db:migrate refuse a remote
 # host outside Railway unless ALLOW_REMOTE_DATA names it.
 brew install postgresql@18 && brew services start postgresql@18
-createdb buybuild         # DATABASE_URL=postgresql://localhost:5432/buybuild in the Doppler dev config
+createdb buybuild         # DATABASE_URL=postgresql://localhost:5432/buybuild
+# Check that apps/api/.env has that localhost DATABASE_URL before the next two
+# commands. Never put a production value in the Doppler dev config.
 pnpm db:migrate
 pnpm dev
 ```
