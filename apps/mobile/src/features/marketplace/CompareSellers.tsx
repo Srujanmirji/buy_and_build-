@@ -18,7 +18,8 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
   const c = useColors();
   const isBest = seller.isCheapest;
   // With large text the price goes under the name: beside it, it breaks the name mid-word.
-  const isStacked = useWindowDimensions().fontScale > stackFromScale;
+  const { fontScale } = useWindowDimensions();
+  const isStacked = fontScale > stackFromScale;
   // Grey is too faint on the tint.
   const quiet = isBest ? c.ink : c.muted;
   const note = seller.inStock ? seller.dispatch : 'Ask when it is back';
@@ -26,7 +27,7 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
   return (
     <View style={[styles.card, { backgroundColor: isBest ? c.tint : c.page }]}>
       <View style={styles.head}>
-        <View style={[styles.who, isStacked && styles.whole]}>
+        <View style={[styles.who, isStacked ? styles.whole : { flexBasis: NAME_ROOM * fontScale }]}>
           {isBest ? <Text style={[textStyles.noteStrong, { color: c.ink }]}>Cheapest near you</Text> : null}
           <Text style={[textStyles.heading, { color: c.ink }]} accessibilityRole="header">
             {seller.name}
@@ -63,11 +64,14 @@ export function SellerCompareCard({ seller, unit, onEnquire }: SellerCompareCard
   );
 }
 
+/** The least room for a name beside the price. It grows with the text, or the price goes under. */
+const NAME_ROOM = 150;
+
 const styles = StyleSheet.create({
   card: { padding: 14, borderRadius: radius.card, borderCurve: 'continuous' },
   // A narrow phone puts the price under the name rather than squeeze it.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 },
-  who: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
+  who: { flexGrow: 1, flexShrink: 1, flexBasis: NAME_ROOM },
   status: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   price: { flexShrink: 0, marginLeft: 'auto', alignItems: 'flex-end' },
   whole: { flexBasis: '100%' },

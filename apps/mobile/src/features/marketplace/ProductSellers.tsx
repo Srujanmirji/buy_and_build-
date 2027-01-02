@@ -64,7 +64,8 @@ export function ProductSellers({ state, retry, onCompare }: ProductSellersProps)
 function ShopRow({ shop }: { shop: SellerCard }) {
   const c = useColors();
   // With large text the price goes under the name: beside it, it breaks the name mid-word.
-  const isStacked = useWindowDimensions().fontScale > stackFromScale;
+  const { fontScale } = useWindowDimensions();
+  const isStacked = fontScale > stackFromScale;
   const detail = [shop.isCheapest ? 'Cheapest near you' : null, shop.inStock ? shop.stock : 'Out of stock'].filter(Boolean).join(', ');
   const end = (
     <View style={[styles.end, isStacked && styles.under]}>
@@ -83,7 +84,7 @@ function ShopRow({ shop }: { shop: SellerCard }) {
       <View style={[styles.circle, { backgroundColor: shop.isCheapest ? c.tint : c.surface }]}>
         <Icon name="shop" size={20} color={c.ink} />
       </View>
-      <View style={styles.words}>
+      <View style={[styles.words, !isStacked && { flexBasis: NAME_ROOM * fontScale }]}>
         <Text style={[textStyles.rowTitle, { color: c.ink }]}>{shop.name}</Text>
         <Text style={[textStyles.note, { color: c.muted }]}>{detail}</Text>
         {isStacked ? end : null}
@@ -93,12 +94,15 @@ function ShopRow({ shop }: { shop: SellerCard }) {
   );
 }
 
+/** The least room for a name beside the price. It grows with the text, or the price goes under. */
+const NAME_ROOM = 120;
+
 const styles = StyleSheet.create({
   section: { marginTop: 12 },
   retry: { alignItems: 'flex-start' },
   row: { minHeight: 62, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2, paddingVertical: 8 },
   circle: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  words: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: 1 },
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: NAME_ROOM, gap: 1 },
   end: { marginLeft: 'auto', alignItems: 'flex-end', gap: 1 },
   under: { marginLeft: 0, alignItems: 'flex-start' },
   pressed: { opacity: 0.75 },
